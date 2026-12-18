@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 430 points**
+**Total open: 512 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 4 |
 | Avatar/puppets/SpriteLab | 16 |
-| Joybot | 32 |
+| Joybot | 114 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 52 |
 | Library/files/safety | 18 |
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **430** |
+| **Total** | **512** |
 
-**Owner (needs the owner): 116 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 314.
+**Owner (needs the owner): 117 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 395.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -158,7 +158,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (32)
+## Joybot (114)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -181,6 +181,30 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT7-a | Owner's OK on Joybot's lobby colours | 1 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | owner |
 | BOT7-b | "Sprite (edit one)" landing, model-picked trick, connected-AI checks | 2 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | worker |
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
+| PTK-core | Player toolkit core: every edit saves a NEW copy beside the source (logical name, never overwrites), progress on the player, the player follows the new copy, one Undo moves the copy to Recently deleted | 5 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-chat | Joybot serves the tools a la carte: a slider in the chat for tools with a value; while dragging, the chat goes see-through except the slider (video shows); edit strip of buttons in the player | 5 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-trail | Iteration cleanup: after several edits on one file Joybot offers keep original + final / only final / don't touch; removals to Recently deleted, only this chain's copies | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-1 | Clean my voice: one tap of Clean-up Do it all on a video's sound or a sound file | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-2 | Delete before here / delete after here at the playhead (checkered-flag buttons) | 2 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-3 | Cut out this bit: mark start and end, remove the middle | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-4 | Remove the silences | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-5 | Turn it the right way / straighten | 2 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-6 | Crop to a shape: 9:16, 1:1, 16:9 | 2 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-7 | Black and white plus five colour grades (Warm, Cool, Film, Punchy, Faded) | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-8 | Shrink to send: fit under a size (e.g. 25 MB) | 2 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-9 | Make a GIF or a loop from a section | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-10 | Speed: 2x, slow motion, time-lapse | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-11 | Steady it (FFmpeg deshake; the LGPL build has no vid.stab) | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-12 | Lock on my eyes: face tracking keeps the eyes steady and centred (track, smooth, crop-follow) | 8 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-13 | Crop to a shape follows the face | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-14 | Auto-fix brightness and colour cast | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-15 | VisLab / TextLab looks as filters on a video | 5 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-16 | Even out loudness, mute, add music that ducks under the voice | 5 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-17 | Auto captions: burned in or a subtitle file | 5 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-18 | Blur faces | 5 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-19 | Logo or title card on the start | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-p | Note 9 proof of the toolkit through the phone queue (each batch) | 2 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-o | Owner tries the player toolkit on his own recordings | 1 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | owner |
 
 ## Lobby/first-run (18)
 
@@ -862,3 +886,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 jb-goto GOTO-d editable text landed: words on a text layer of their own (plain font or TextLab look, size, colour; Layer.text, drawing format v17), T on it changes them in one Undo, Flatten text (TextLayerTest; emulator jb_text_edit run 50210690637 place / change / undo PASS, joy-creator before it fails, run 50198634704): 5 -> 1 owner try, -4
 - 2026-12-17 DRG-d Slice eraser and Smudge-takes-the-touched-piece landed ecc712be4, plus Select's paint move dropping pencil/oil state on tiles lines cross (jb-paint follow-up); fail-first (control failed the 2 target engine tests), jb-core 3306/0, jb-androidkit 1621/0, jb-android 892/0, emulator select_bench 32/0 (run 50193838824); Note 9 check owed: 8 -> 1. Totals re-added by script.
 - 2026-12-17 DRG-d Note 9 check passed (queue jblines-drgd3-note9 on joy-creator 911ffb44f: select 32/0 incl. sliceEraser + smudgeTakesLine with a real pen, selectPaint 20/0): -1. Totals re-added by script.
+
+- 2026-12-17 PTK-1 Joybot player toolkit (owner 12-17: quick edits from the player as new copies, sliders in the chat, cleanup offer): PTK-core, PTK-chat, PTK-trail, PTK-1..19, PTK-p, PTK-o new (+82)

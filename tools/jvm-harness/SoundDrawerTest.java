@@ -113,7 +113,9 @@ public class SoundDrawerTest {
         check(drawer.contains("R.string.aud1_tab_sound") && drawer.contains("withFooter(this::soundLateLink)"),
                 "Sound tab, and Move carries the \"Sound late on this phone?\" link");
         int tabsAdded = drawer.split("tabs\\.add\\(", -1).length - 1;
-        check(tabsAdded == 4, "Sound, Effects, and Move (or the link alone when locked): " + tabsAdded + " adds, 3 shown");
+        // STU-8v: Move is always added now (the merged Move tab; a locked clip's buttons say it is locked), so the
+        // locked-only fourth add (the link alone) is gone.
+        check(tabsAdded == 3, "Sound, Effects, and Move: " + tabsAdded + " adds, 3 shown");
         String settings = read("app/src/main/java/com/fadcam/ui/faditor/FaditorSettingsBottomSheet.java");
         check(settings.contains("showAvSyncSheet()"), "Studio settings opens A/V Sync");
 

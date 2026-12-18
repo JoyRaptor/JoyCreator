@@ -1215,6 +1215,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private var publishedLineRevision = 0L
     /** DRG-d: the smudge's "That line became pixels" said once a session; how many line sections smudges took (benches). */
     @Volatile private var toldSmudgeTakesLines = false
+    /** L6: the graphics start, said once in words and tried again when it throws. GL thread. */
+    private val graphicsStart = GraphicsStart(tries = 3, gapMs = GRAPHICS_RETRY_MS) { text -> post { onRefused?.invoke(text) } }
     @Volatile var linesBakedBySmudge = 0
         private set
 
@@ -1754,6 +1756,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         setRenderer(object : Renderer {
             override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
                 if (engine.ready) graphicsEpoch += 1
+                // L6: a start that throws (no graphics memory, a refused program) must not end the GL thread, and the app.
+                graphicsStart.newContext()
+                graphicsStart.start(android.os.SystemClock.uptimeMillis(), ::startGraphics)
+            }
+            /** The engine and everything that hangs off it, for a new graphics context ([graphicsStart] runs it). */
+            private fun startGraphics() {
                 engine.init()
                 mediaCanvas.forget()
                 brushPreviews.forget()
@@ -1812,6 +1820,20 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 }
             }
             private fun drawFrame() {
+                if (!engine.ready) {
+                    // L6: the graphics did not start ([graphicsStart]): the paper alone, tried again a little later.
+                    if (graphicsStart.retryDue(android.os.SystemClock.uptimeMillis()))
+                        graphicsStart.start(android.os.SystemClock.uptimeMillis(), ::startGraphics)
+                    if (!engine.ready) {
+                        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+                        GLES30.glViewport(0, 0, viewW, viewH)
+                        val pa = paperArgb
+                        GLES30.glClearColor(((pa shr 16) and 0xFF) / 255f, ((pa shr 8) and 0xFF) / 255f, (pa and 0xFF) / 255f, 1f)
+                        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+                        if (graphicsStart.willRetry) postDelayed({ requestRender() }, GRAPHICS_RETRY_MS)
+                        return
+                    }
+                }
                 while (frameWork.isNotEmpty()) {
                     val work = frameWork.removeFirst()
                     // A queued command that fails must not end the GL thread, which ends the app (R2-JB-01); the commands
@@ -5796,6 +5818,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         const val COPIES_CROSS_NOTICE = "These copies overlap, so they were kept as pixels, not editable lines."
         /** DRG-d, JB-5.20e D23's words (the smudge drops the piece of a line it touched). */
         const val SMUDGE_TAKES_LINES_NOTICE = "That line became pixels where the smudge touched it. Undo brings it back."
+        /** L6: how long a failed graphics start waits before its next try. */
+        const val GRAPHICS_RETRY_MS = 1000L
 
         /** WC-COMPLETE: how long the pen must be still before a warm-up piece for a Watercolour line not in hand starts. */
         private const val QUIET_BEFORE_WARM_MS = 1500L

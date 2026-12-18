@@ -175,14 +175,22 @@ class PaintLift private constructor(
     }
 
     /** EVD-c: Adjust colour's live preview on this paint (no history); null = as it is. */
-    fun previewColour(hueDeg: Float, saturation: Float, brightness: Float, on: Boolean) {
+    fun previewColour(hueDeg: Float, saturation: Float, brightness: Float, on: Boolean) =
+        previewAdjust(cc.joycreator.joybrush.core.select.ColourAdjust(hueDeg, saturation, brightness), on)
+
+    /** GOTO-b: the whole Adjust colour previewed live (the GPU's JB_HSB + JB_TONE), no history. */
+    fun previewAdjust(adj: cc.joycreator.joybrush.core.select.ColourAdjust, on: Boolean) {
         if (dead) return
-        val hsb = if (on) floatArrayOf(hueDeg, saturation, brightness) else null
-        gl.onGl { if (float != null && showing) gl.setLiftColour(hsb) }
+        val v = if (on) adj.vector() else null
+        gl.onGl { if (float != null && showing) gl.setLiftColour(v) }
     }
 
     /** EVD-c: this paint recoloured where it is, ONE undo step; it then floats in its new colour. */
-    fun recolour(hueDeg: Float, saturation: Float, brightness: Float): Boolean {
+    fun recolour(hueDeg: Float, saturation: Float, brightness: Float): Boolean =
+        adjust(cc.joycreator.joybrush.core.select.ColourAdjust(hueDeg, saturation, brightness))
+
+    /** GOTO-b: this paint adjusted where it is (all of Adjust colour), ONE undo step; it then floats as adjusted. */
+    fun adjust(adj: cc.joycreator.joybrush.core.select.ColourAdjust): Boolean {
         if (dead) return false
         gl.onGl {
             val f = float ?: return@onGl
@@ -190,7 +198,7 @@ class PaintLift private constructor(
             if (showing) { gl.endLift(); showing = false }
             try {
                 if (!gl.roomFor(f.floatingTiles.size * PLAN_BYTES_PER_TILE)) { fail(PaintFloat.MEMORY); return@onGl }
-                when (val p = f.planRecolour(hueDeg, saturation, brightness) { gl.readTile(layerId, it) }) {
+                when (val p = f.planAdjust(adj) { gl.readTile(layerId, it) }) {
                     is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
                     is PaintFloat.Plan.Changes -> {
                         if (gl.writeMove(layerId, p.changes, PaintMoveItems(f, f, f.sourceCover, p.placedPaint)) > 0) gl.historyChanged()

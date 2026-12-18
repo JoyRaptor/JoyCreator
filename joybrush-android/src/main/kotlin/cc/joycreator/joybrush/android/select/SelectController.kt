@@ -265,6 +265,8 @@ class SelectController(
         inkGeneration++
         boxHost.settle()
         val s = tool.selection
+        // GOTO-c: Distort lasts while something is selected; with nothing selected the corners are ordinary again.
+        if (box.isDistort && s == null) box.setDistort(false)
         // "Dim the rest while selecting" (D17 / G7): lines and paint alike (SEL-d, 12-11; paint was never dimmed before).
         host.dimRest(if (s is SelectionState.Lines || s is SelectionState.Pixels) picks.fadeRest else 0f)
         box.visibility = if (tool.canTransform && !tool.nudging) View.VISIBLE else View.GONE
@@ -485,7 +487,16 @@ class SelectController(
             item(JbIcon.PAPERCLIP, "Copy", "Copy the selected paint for pasting on any layer or drawing, or into another app") { copyPaint(cut = false) }
         }
         if (PaintClipboard.hasPaint && host is CanvasSelectionHost) item(JbIcon.PAPERCLIP, "Paste paint", "Paste the copied paint onto this layer") { pastePaint() }
-        if (host.canAdjustColour) item(JbIcon.ADJUST, "Adjust colour", "Adjust colour: hue, saturation and brightness") { showAdjust(anchor) }
+        if (tool.canTransform) {
+            val on = box.isDistort
+            item(null, if (on) "Distort corners: on" else "Distort corners",
+                if (on) "Back to the ordinary box: corners scale, a tap pins one"
+                else "Move each corner on its own, to fit this into a space or a photo's perspective") {
+                box.setDistort(!on)
+                if (!on) toast.show("Drag any corner on its own. Turn Distort off in More when done.", null, null)
+            }
+        }
+        if (host.canAdjustColour) item(JbIcon.ADJUST, "Adjust colour", "Adjust colour: hue, saturation, brightness, contrast, levels and warmth") { showAdjust(anchor) }
         if (s is SelectionState.Pixels && tool.canTransform && host is CanvasSelectionHost && inkLook.available) {
             item(JbIcon.TEXT, kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_menu),
                 kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_menu_label)) { dressPaint() }
@@ -727,62 +738,22 @@ class SelectController(
         return destination
     }
 
-    /** K17: hue, saturation and brightness, live, ONE step on release. */
+    /** K17 + GOTO-b: Adjust colour, live, ONE step per slider on release ([AdjustPanel]). */
     private fun showAdjust(anchor: View) {
-        val list = LinearLayout(kit.context).apply { orientation = LinearLayout.VERTICAL }
-        val values = floatArrayOf(0f, 1f, 1f)
         val epoch = host.selectionEpoch
         var owner = tool.selection
-        var previewing = false
-        val controls = ArrayList<Pair<SeekBar, Int>>()
         fun current() = host.selectionEpoch == epoch && tool.selection === owner
-        fun neutralValues() { values[0] = 0f; values[1] = 1f; values[2] = 1f }
-        fun resetControls() {
-            neutralValues()
-            controls.forEach { (seek, neutral) -> seek.progress = neutral }
-        }
-        fun cancelPreview() {
-            if (previewing && current()) host.adjustColour(0f, 1f, 1f, done = true)
-            previewing = false
-            resetControls()
-        }
-        fun slider(name: String, max: Int, start: Int, map: (Int) -> Float, i: Int) {
-            val label = TextView(kit.context).apply { text = name; textSize = 12f; setTextColor(kit.p.drawerInk) }
-            val seek = SeekBar(kit.context).apply { this.max = max; progress = start }
-            controls += seek to start
-            seek.setOnTouchListener { _, event ->
-                if (event.actionMasked == MotionEvent.ACTION_CANCEL) cancelPreview()
-                false // SeekBar still receives the terminal event; its stop callback must see no active preview.
-            }
-            seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
-                    if (!fromUser || !current()) return
-                    previewing = true
-                    neutralValues()
-                    values[i] = map(p)
-                    host.adjustColour(values[0], values[1], values[2], done = false)
-                }
-                override fun onStartTrackingTouch(s: SeekBar) {
-                    cancelPreview()
-                    previewing = current()
-                }
-                override fun onStopTrackingTouch(s: SeekBar) {
-                    if (previewing && current()) {
-                        host.adjustColour(values[0], values[1], values[2], done = true)
-                        previewing = false
-                        tool.reconcileLineSelection()
-                        owner = tool.selection
-                        resetControls()
-                    } else cancelPreview()
-                }
-            })
-            kit.label(seek, name)
-            list.addView(label); list.addView(seek)
-        }
-        slider("Hue", 360, 180, { (it - 180).toFloat() }, 0)
-        slider("Saturation", 200, 100, { it / 100f }, 1)
-        slider("Brightness", 200, 100, { it / 100f }, 2)
-        popovers.show(list, anchor, Popovers.Side.BELOW, widthDp = 240f, onClosed = ::cancelPreview)
+        val panel = AdjustPanel(kit, ::current,
+            preview = { host.adjust(it, done = false) },
+            commit = { adj ->
+                host.adjust(adj, done = true)
+                tool.reconcileLineSelection()
+                owner = tool.selection
+            },
+            restore = { host.adjust(cc.joycreator.joybrush.core.select.ColourAdjust.NEUTRAL, done = true) },
+        )
+        val scroll = SelectMenuScrollView(kit.context, panel) { popovers.topInsetPx + kit.dpi(12f) }
+        popovers.show(scroll, anchor, Popovers.Side.BELOW, widthDp = 260f, onClosed = panel::cancelPreview)
     }
 
     // ── the bar ──

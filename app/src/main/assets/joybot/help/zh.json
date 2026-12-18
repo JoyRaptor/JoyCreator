@@ -247,7 +247,9 @@
   "joybrush_select_swap": "在 JoyBrush 中先选中一些线条，然后打开画笔抽屉：它会用选中线条的颜色，在你的纸上显示能让线条保持可编辑的画笔，线条当前使用的画笔会被圈出。点一支画笔，就把它给选中的线条。",
   "joybrush_quick_sketch": "在 JoyBrush 中打开 Joybot 菜单，选“笔”，勾选“从锁屏快速速写”。之后手机的笔记按钮（在 Android 设置里把 Joy Creator 选为你的笔记应用）会在手机保持锁定时开始一幅画。只会打开画布，它会以“快速速写”和日期保存，屏幕熄灭时结束。",
   "joybrush_screen_on": "你画画时 JoyBrush 会保持屏幕常亮，笔画之间不会变暗。离开 JoyBrush 后，手机自己的息屏时间重新生效。从锁屏快速速写是例外：屏幕可以熄灭，速写会自动保存。",
-  "joybrush_gradient": "在 JoyBrush 中，按住工具条上的油漆桶打开它的设置，选择 Linear 或 Radial。颜色 1 是你的画笔颜色；点一个色点可以改其他颜色，+ 添加一个（最多四个），按住一个色点可以去掉它。然后在画面上拖动：开始的地方是颜色 1，抬起的地方是最后一个颜色（Radial 从中心向外）。轻点一下则从上到下填充。填充的是你开始拖动处的形状；如果选了整个图层就填满整层；有绘画选区时填充选区。按一次 Undo 撤销。选 Solid 就回到普通油漆桶。"
+  "joybrush_gradient": "在 JoyBrush 中，按住工具条上的油漆桶打开它的设置，选择 Linear 或 Radial。颜色 1 是你的画笔颜色；点一个色点可以改其他颜色，+ 添加一个（最多四个），按住一个色点可以去掉它。然后在画面上拖动：开始的地方是颜色 1，抬起的地方是最后一个颜色（Radial 从中心向外）。轻点一下则从上到下填充。填充的是你开始拖动处的形状；如果选了整个图层就填满整层；有绘画选区时填充选区。按一次 Undo 撤销。选 Solid 就回到普通油漆桶。",
+  "joybrush_adjust": "在 JoyBrush 里，先选中颜料或图片（点 Select，再画一个圈；或在 Select settings 里点 Select all paint 选中整个图层），然后点 More，再点 Adjust colour。Colour 有 Hue、Saturation 和 Brightness；Light 有 Contrast、Shadows、Midtones 和 Highlights；Warmth 有 Temperature 和 Tint。滑动时画面会实时变化；抬起手指后算作一步，滑块会弹回原位，方便你继续叠加。一次 Undo 撤销一次滑动。",
+  "joybrush_distort": "在 JoyBrush 里，先选中颜料或图片，然后点 More，再点 Distort corners。现在方框的每个角都可以单独移动：拖动它们，把图片按透视贴合到墙面、屏幕或纸页上。再点一次 More，Distort corners，就会恢复普通的角。想要更柔和的扭曲，按住一个角，在圆环上选 Bend：会出现 3 乘 3 的点阵可以拖动。每次拖动算一次 Undo。"
  },
  "keys": {
   "studio_motion_blur": "运动模糊|快门角度|快门时间|检查帧|显示精确帧|拖影|长拖尾|残影",
@@ -496,6 +498,8 @@
   "joybrush_select_swap": "更换线条的画笔|换画笔|交换画笔|给我的线条换别的画笔|用别的画笔重画我的线条|选中线条的画笔|swap brush",
   "joybrush_quick_sketch": "快速速写|从锁屏速写|在锁屏上画画|不解锁|笔记按钮|笔记应用快捷方式|quick sketch",
   "joybrush_screen_on": "屏幕保持常亮|屏幕熄灭|屏幕变暗|画画时屏幕|保持屏幕常亮|息屏时间|screen stay on",
-  "joybrush_gradient": "渐变|渐变填充|用渐变填充|从一种颜色过渡到另一种|混合两种颜色|径向渐变|线性渐变|填充天空|油漆桶|油漆桶设置|填充整个图层|gradient"
+  "joybrush_gradient": "渐变|渐变填充|用渐变填充|从一种颜色过渡到另一种|混合两种颜色|径向渐变|线性渐变|填充天空|油漆桶|油漆桶设置|填充整个图层|gradient",
+  "joybrush_adjust": "调整颜色|照片调整|编辑照片|亮度|对比度|contrast|色阶|阴影|高光|中间调|色温|更暖|更冷|色调|tint|色相|hue|饱和度|调亮|调暗|修正颜色|白平衡",
+  "joybrush_distort": "变形|distort|透视变形|四角定位|四个角|倾斜图片|把图片贴到墙上|把照片放进|扭曲图片|网格变形|弯曲图片|透视|把图片放到屏幕上"
  }
 }

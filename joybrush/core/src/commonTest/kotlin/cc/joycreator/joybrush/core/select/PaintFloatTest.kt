@@ -193,6 +193,26 @@ class PaintFloatTest {
         assertEquals(listOf(0, 0, 0, 0), at(25, 125), "Delete still restores what was under it")
     }
 
+    @Test fun photoAdjustmentsChangeTheFloatAndMovesCarryThem() {
+        paint(20, 20, 10, 10, intArrayOf(100, 100, 100, 255))
+        paint(30, 20, 10, 10, intArrayOf(160, 160, 160, 255))
+        val f = lift(RectPx(10, 10, 40, 30))
+        val p = f.planAdjust(ColourAdjust(contrast = 1.6f), read)
+        assertTrue(p is PaintFloat.Plan.Changes)
+        write(p.changes); f.accept(p)
+        assertTrue(at(25, 25)[0] < 100 - 10, "contrast: the dark grey darker, was 100, now ${at(25, 25)}")
+        assertTrue(at(35, 25)[0] > 160 + 10, "contrast: the light grey lighter, was 160, now ${at(35, 25)}")
+        val warm = f.planAdjust(ColourAdjust(temperature = 1f), read)
+        assertTrue(warm is PaintFloat.Plan.Changes)
+        write(warm.changes); f.accept(warm)
+        val w = at(35, 25)
+        assertTrue(w[0] > w[2] + 20, "warmer: red above blue, was grey, now $w")
+        assertEquals(255, w[3], "alpha kept")
+        place(f, Homography.translate(0.0, 100.0))
+        assertEquals(w, at(35, 125), "the next move carries the adjusted colour")
+        assertEquals(listOf(0, 0, 0, 0), at(35, 25))
+    }
+
     @Test fun aNeutralRecolourWritesNothing() {
         paint(20, 20, 10, 10, red)
         val f = lift(RectPx(10, 10, 30, 30))

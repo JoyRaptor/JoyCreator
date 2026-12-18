@@ -1,4 +1,4 @@
-﻿param([string]$Out)
+param([string]$Out)
 # PORTABLE (any queue device). PTK-1 player toolkit on a real phone: the encoder the phone actually has (h264_mediacodec,
 # then mpeg4), and the Clean-up bake on a phone's CPU. Opens a 20 s 720p test clip in our player through "Open with", then:
 # the strip's Turn right, the strip's flag Delete after here, Joybot's Remove the silences (slider card, Do it) and
@@ -46,10 +46,11 @@ function Pause-Player {
         & $ph tap ([int]($W / 2)) ([int]($H * 2 / 3)) | Out-Null; Start-Sleep 1
         & $ph tap ([int]($W / 2)) ([int]($H / 2)) | Out-Null; Start-Sleep 2
     }
+    Save-Lab "nopause-labels" (Get-Nodes)
     return $false
 }
 
-# Ã¢â€â‚¬Ã¢â€â‚¬ install, with the sha256 guard Ã¢â€â‚¬Ã¢â€â‚¬
+# -- install, with the sha256 guard --
 & $ph holds | Out-Null; if ($LASTEXITCODE -ne 0) { Add-Result "FAIL holds"; exit 0 }
 & $ph install $apk | Out-File (Join-Path $Out "install.txt")
 if (-not (Select-String -Path (Join-Path $Out "install.txt") -Pattern 'Success|skipped \(same build\)' -Quiet)) { Add-Result "FAIL install (install.txt)"; exit 0 }
@@ -59,7 +60,7 @@ if ($remote -ne (Get-FileHash $apk -Algorithm SHA256).Hash.ToLower()) { Add-Resu
 Add-Result "PASS install, base.apk sha256 matches"
 Temp-Line "start"
 
-# Ã¢â€â‚¬Ã¢â€â‚¬ the clip, opened the way another app opens it Ã¢â€â‚¬Ã¢â€â‚¬
+# -- the clip, opened the way another app opens it --
 & $ph adb push $clip /sdcard/Movies/TESTPTK.mp4 | Out-Null
 & $ph shell-write am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/TESTPTK.mp4 | Out-Null
 Start-Sleep 5
@@ -73,10 +74,13 @@ Start-Sleep 6
 for ($k = 0; $k -lt 2; $k++) { if (Tap-Re '^Got it') { Start-Sleep 2 } }
 if ((Front) -ne $pkg) { Add-Result "FAIL our player did not open the clip"; exit 0 }
 Start-Sleep 3
+# the player carries on where a video was left (an earlier run may have left this one at its end): start over
+if (Tap-Re '(?i)Start over') { Start-Sleep 2; Add-Result "INFO the player offered Start over (an earlier run left its place); tapped" }
+$n0 = Get-Nodes; if ($n0 | Where-Object { (Lab $_) -match '(^|\|)Play$' }) { Tap-Re '(^|\|)Play$' $n0 | Out-Null; Start-Sleep 4 }
 if (-not (Pause-Player)) { Add-Result "FAIL could not pause the player"; Shot "nopause"; exit 0 }
 Shot "player"
 
-# Ã¢â€â‚¬Ã¢â€â‚¬ 1. the strip: Turn right (one tap) Ã¢â€â‚¬Ã¢â€â‚¬
+# -- 1. the strip: Turn right (one tap) --
 if (-not (Tap-Re '(?i)Quick edits')) { Add-Result "FAIL no scissors button by label"; Save-Lab "noscissors" (Get-Nodes); exit 0 }
 Start-Sleep 2; Shot "strip"
 $sn = Reveal '^Turn right' '^Clean my voice|^Delete after here' 'strip'
@@ -85,7 +89,7 @@ if ($sn -and (Tap-Re '^Turn right' $sn)) {
     else { Add-Result "FAIL Turn right made no copy (log.txt)" }
 } else { Add-Result "FAIL no Turn right in the strip"; Save-Lab "strip" (Get-Nodes) }
 
-# Ã¢â€â‚¬Ã¢â€â‚¬ 2. the strip's flag: Delete after here, at the playhead Ã¢â€â‚¬Ã¢â€â‚¬
+# -- 2. the strip's flag: Delete after here, at the playhead --
 Start-Sleep 5
 Pause-Player | Out-Null
 $n = Get-Nodes; if (-not ($n | Where-Object { (Lab $_) -match 'Delete after here' })) { Tap-Re '(?i)Quick edits' $n | Out-Null; Start-Sleep 2 }
@@ -95,7 +99,7 @@ if ($sn -and (Tap-Re 'Delete after here' $sn)) {
     else { Add-Result "FAIL Delete after here made no copy" }
 } else { Add-Result "FAIL no Delete after here flag" }
 
-# Ã¢â€â‚¬Ã¢â€â‚¬ 3. Joybot: Remove the silences (slider card, Do it) Ã¢â€â‚¬Ã¢â€â‚¬
+# -- 3. Joybot: Remove the silences (slider card, Do it) --
 Start-Sleep 4
 Pause-Player | Out-Null
 if (Tap-Re '(?i)Joybot: share') {
@@ -113,7 +117,7 @@ if (Tap-Re '(?i)Joybot: share') {
     } else { Add-Result "FAIL no Remove the silences in Joybot's row (chat-labels.txt)" }
 } else { Add-Result "FAIL no Joybot on the player" }
 
-# Ã¢â€â‚¬Ã¢â€â‚¬ 4. Joybot: Clean my voice (the Clean-up bake on the phone) Ã¢â€â‚¬Ã¢â€â‚¬
+# -- 4. Joybot: Clean my voice (the Clean-up bake on the phone) --
 Start-Sleep 4
 if ((Front) -eq $pkg) {
     $c = Get-Nodes
@@ -126,7 +130,7 @@ if ((Front) -eq $pkg) {
 }
 Shot "end"
 
-# Ã¢â€â‚¬Ã¢â€â‚¬ the encoder the phone used Ã¢â€â‚¬Ã¢â€â‚¬
+# -- the encoder the phone used --
 $all = Log-Lines; $all | Out-File (Join-Path $Out "log.txt")
 $hw = ([regex]::Matches($all, "ffmpeg ok in \d+ ms: [^\r\n]*h264_mediacodec")).Count
 $sw = ([regex]::Matches($all, "ffmpeg ok in \d+ ms: [^\r\n]*mpeg4")).Count

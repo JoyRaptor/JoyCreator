@@ -5,8 +5,12 @@
 # `input tap` calls land about a second apart, stu8_pause_holds.sh), so the editor clicks its own play button twice
 # (debug builds only: studio_debug_tap_pair_at_ms / _gap_ms), a few ms apart, three launches with gaps 0, 10, 30 ms.
 # A film with three sound lanes under it, as in stu8_pause_holds.sh.
-#   fix:     every launch ends on a standing clock; at least one pause tap is logged "while play was still starting"
-#   control (stu8_pause_in_start_control.sh, OLD_RULE=1, the rule before STU-8 from the same APK): the film runs on
+#   every launch ends on a standing clock; at least one pause tap is logged "while play was still starting"
+# Run 50216194449: 4 of 4, the 10 ms pair landed inside the wait and held, and no start ran after any pause.
+# OLD_RULE=1 (studio_debug_old_play_rule: the rule before STU-8) is NOT a working control on the emulator (run
+# 50218653359): the sound lanes are ready in 1 to 23 ms there, the old rule started them after the pause, but the
+# picture never rolled on, so the clock stood still either way. The fault itself rests on run-playintent.sh (the old
+# rule as control) and a finger on a phone.
 # Prints RESULT lines and "STU8_PAUSE_IN_START: n passed, m failed".
 . "$HERE_LIB/lib_app.sh"
 PASSN=0; FAILN=0

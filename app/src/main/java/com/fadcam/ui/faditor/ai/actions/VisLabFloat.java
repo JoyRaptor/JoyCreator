@@ -24,9 +24,9 @@ final class VisLabFloat {
 
     static void register(@NonNull ActionRegistry<AppCtx> r) {
         r.add(ActionSpec.of("vislab_float", "Float the visualiser over the screen")
-                .help("Turns VisLab's floating visualiser on or off: a look that moves to the sound, floating over"
+                .help("Turns MusicScape's floating visualiser on or off: a look that moves to the sound, floating over"
                         + " any app, for screen recordings. look: which look floats (default: the one on screen in"
-                        + " VisLab); with the visualiser already floating, a look alone switches it. It needs"
+                        + " MusicScape); with the visualiser already floating, a look alone switches it. It needs"
                         + " Android's \"Display over other apps\" for Joy Creator (Samsung calls it \"Appear on top\"), which only the person can allow:"
                         + " if it's missing, say so and ask whether to open that settings page; call again with"
                         + " open_settings=true only when they say yes (it closes the chat).")

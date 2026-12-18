@@ -63,7 +63,7 @@
     <string name="textlab_pack_not_readable">دا ونه لوستل شو</string>
     <string name="textlab_pack_choose_folder">لومړی خپله د Joy Creator پوښۍ غوره کړئ (ترتیب)</string>
     <string name="textlab_looks_own_folder">د اپ خپله پوښۍ (د Joy Creator پوښۍ ته نه شو رسېدلی)</string>
-    <string name="textlab_could_not_open">TextLab ونه پرانیستل شو.</string>
+    <string name="textlab_could_not_open">TitleScreen ونه پرانیستل شو.</string>
     <string name="textlab_back">شاته</string>
     <string name="textlab_undo">بیرته کول</string>
     <string name="textlab_redo">بیا کول</string>
@@ -153,8 +153,8 @@
     <string name="textlab_plays">غږېږي</string>
     <string name="textlab_plays_tip">دا پخپله غږېږي (له پیله سوځي، الوزي، غټېږي یا ماتېږي)</string>
     <string name="textlab_look_label">ښکارېدنه</string>
-    <string name="textlab_edit_in_textlab">په TextLab کې سم کړئ</string>
-    <string name="textlab_hover_edit_in_textlab">د دې سرلیک ښکارېدنه په TextLab کې پرانیزئ: هر سلایډر، ټوټې، فونټ؛ پر سرلیک یې وکاروئ بیرته راوړي</string>
+    <string name="textlab_edit_in_textlab">په TitleScreen کې سم کړئ</string>
+    <string name="textlab_hover_edit_in_textlab">د دې سرلیک ښکارېدنه په TitleScreen کې پرانیزئ: هر سلایډر، ټوټې، فونټ؛ پر سرلیک یې وکاروئ بیرته راوړي</string>
     <string name="textlab_record_tilt">ټیټ و پورته ریکارډ کړئ</string>
     <string name="textlab_record_tilt_tip">چمتو کړئ، بیا خپل ګوتې پر انځور ونیسئ او موبایل ټیټ و پورته کړئ: رڼا یې تعقیبوي</string>
     <string name="textlab_armed">چمتو: انځور ونیسئ</string>
@@ -199,7 +199,7 @@
     <string name="textlab_only_delete">یوازې ستاسو خپلې ښکارېدنې ړنګېدای شي.</string>
     <string name="textlab_needs_name">ښکارېدنه نوم ته اړتیا لري.</string>
     <string name="textlab_no_original">دې ښکارېدنې اصلي نه لري چې بیرته ورشي.</string>
-    <string name="textlab_trouble_unsupported">د دې موبایل ګرافیک د TextLab ښکارېدنې نه شي رسمولی. ستاسو سرلیکونه لا هم د ساده کلمو په توګه ښکاري.</string>
+    <string name="textlab_trouble_unsupported">د دې موبایل ګرافیک د TitleScreen ښکارېدنې نه شي رسمولی. ستاسو سرلیکونه لا هم د ساده کلمو په توګه ښکاري.</string>
     <string name="textlab_trouble_memory">موبایل د دې ښکارېدنې لپاره حافظه کمه کړه. نور اپونه وتړئ او بیا هڅه وکړئ.</string>
     <string name="textlab_trouble_other">دا ښکارېدنه پدې موبایل ونه رسمول شوه. بله ښکارېدنه هڅه کړئ؛ ستاسو سرلیکونه لا هم د ساده کلمو په توګه ښکاري.</string>
     <string name="textlab_draft_title">ستا نه خوندي شوي بدلونونه</string>

@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">استمع إلى المكان عبر الميكروفون</string>
     <string name="vl_room_src_song">أغنية</string>
     <string name="vl_room_src_song_tip">اختر أغنية أو ملف MIDI أو ملف تراكر (.mod) من هذا الهاتف</string>
-    <string name="vl_room_mic_needed">يحتاج VisLab إلى الميكروفون ليستمع إلى المكان.</string>
+    <string name="vl_room_mic_needed">يحتاج MusicScape إلى الميكروفون ليستمع إلى المكان.</string>
     <string name="vl_room_mic_busy">الميكروفون مشغول أو غير مسموح به.</string>
     <string name="vl_room_song_failed">تعذّر فتح تلك الأغنية.</string>
     <string name="vl_room_part_title">حفظ كجزء</string>
@@ -39,9 +39,9 @@
 
     <!-- Sheets (LookSheets) -->
     <string name="vl_sheet_look_name">اسم المظهر</string>
-    <string name="vl_sheet_textlab_title">كلمات في مظهر من TextLab</string>
+    <string name="vl_sheet_textlab_title">كلمات في مظهر من TitleScreen</string>
     <string name="vl_sheet_textlab_row_tip">ضع الكلمات في %1$s (%2$s)</string>
-    <string name="vl_sheet_textlab_unreadable">تعذّرت قراءة مظاهر TextLab الآن.</string>
+    <string name="vl_sheet_textlab_unreadable">تعذّرت قراءة مظاهر TitleScreen الآن.</string>
     <string name="vl_sheet_as_it_came">كما جاء</string>
     <string name="vl_sheet_as_it_came_tip">أعد منزلقات هذا المظهر وألوانه كما جاء المظهر</string>
     <string name="vl_sheet_sprite_title">ورقة سبرايت</string>
@@ -116,9 +116,9 @@
     <string name="vl_knob_use_video">استخدم فيديو</string>
     <string name="vl_knob_use_video_tip">شغّل أحد فيديوهاتك في هذه الطبقة، مرارًا وتكرارًا مع المظهر</string>
     <string name="vl_knob_words_change">غيّر الكلمات</string>
-    <string name="vl_knob_words_change_tip">غيّر هذه الكلمات، أو مظهر TextLab الذي ترتديه</string>
+    <string name="vl_knob_words_change_tip">غيّر هذه الكلمات، أو مظهر TitleScreen الذي ترتديه</string>
     <string name="vl_knob_words_in_look">كلمات في مظهر</string>
-    <string name="vl_knob_words_in_look_tip">كلماتك الخاصة في أحد مظاهر TextLab: كروم وذهب ونار ونيون والمزيد، تتحرك مع المظهر</string>
+    <string name="vl_knob_words_in_look_tip">كلماتك الخاصة في أحد مظاهر TitleScreen: كروم وذهب ونار ونيون والمزيد، تتحرك مع المظهر</string>
     <string name="vl_knob_look_sliders">منزلقات المظهر</string>
     <string name="vl_knob_look_sliders_tip">غيّر منزلقات هذا المظهر وألوانه لهذه الكلمات: اللمعان والتوهج واللون والمزيد</string>
     <string name="vl_knob_joy_emblem">شعار Joy</string>
@@ -147,9 +147,9 @@
     <!-- Studio Style tab -->
     <string name="vl_style_classic">كلاسيكي</string>
     <string name="vl_style_classic_tip">اعرض أنماط المصوّر الصوتي الكلاسيكية هنا</string>
-    <string name="vl_style_look_tip">اعرض مظهر VisLab %1$s هنا</string>
+    <string name="vl_style_look_tip">اعرض مظهر MusicScape %1$s هنا</string>
     <string name="vl_style_undo_classic">المصوّر الصوتي الكلاسيكي</string>
-    <string name="vl_style_undo_look">مظهر VisLab</string>
+    <string name="vl_style_undo_look">مظهر MusicScape</string>
     <string name="vl_style_look_label">المظهر</string>
     <string name="vl_style_words_note">يعرض هذا المظهر كلمات المقطع. أنشئ نصًا مفرّغًا (النص المفرّغ، في شريط الأدوات) وستظهر هنا.</string>
     <string name="vl_style_react">التفاعل</string>
@@ -158,8 +158,8 @@
     <string name="vl_style_colour">اللون</string>
     <string name="vl_style_size">الحجم</string>
     <string name="vl_style_speed">السرعة</string>
-    <string name="vl_style_edit">تعديل في VisLab</string>
-    <string name="vl_style_edit_tip">افتح هذا المظهر في VisLab لتغيير طبقاته</string>
+    <string name="vl_style_edit">تعديل في MusicScape</string>
+    <string name="vl_style_edit_tip">افتح هذا المظهر في MusicScape لتغيير طبقاته</string>
     <string name="vl_style_follow_head">يمكن للطبقات أن تتبع كائنًا</string>
     <string name="vl_style_layer_n">الطبقة %1$d</string>
     <string name="vl_style_follow_pick_tip">اختر كائنًا ليتبعه %1$s</string>

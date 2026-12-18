@@ -1,4 +1,6 @@
-# TEXT-1: TextLab (name pending): title text that looks like a film poster
+# TEXT-1: TitleScreen (code name TextLab): title text that looks like a film poster
+
+> **Named 12-18:** the owner's launch song calls this wing **TitleScreen**; the rename is job [NAME-1](NAME-1_musicscape_titlescreen.md).
 
 **Milestone:** M1  ·  **State:** 🔨 the room, lobby door, Joybot, Studio round trip and Library actions built 11-12 night (agent-checked); left: the owner's verdicts and tries, speed, packs beyond looks, other wings; see [TEXTLAB_ROADMAP](../TEXTLAB_ROADMAP.md)  ·  **Owner:** looks: Claude Fable 5.2 "TextLab"; phone / Studio: Claude Opus 5.5  ·  **Checked:** 2026-11-12 night
 

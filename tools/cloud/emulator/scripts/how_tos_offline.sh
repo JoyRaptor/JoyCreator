@@ -39,6 +39,6 @@ room() {
     key 4; settle 2
 }
 room library-new "Joybot: find" "How do I search my library?" "filter by kind"
-room vislab "=Joybot" "How do I build a look from scratch?" "In VisLab tap Edit"
+room vislab "=Joybot" "How do I build a look from scratch?" "In MusicScape tap Edit"
 room textlab "Joybot, your helper" "How do I save my look?" "Save keeps your look"
 echo "HOW_TOS_OFFLINE: $PASS passed, $FAIL failed"

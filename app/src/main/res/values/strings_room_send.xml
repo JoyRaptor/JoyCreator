@@ -11,6 +11,6 @@
     <string name="room_send_textlab_tip">Send to Studio: these words as a title at a project\'s playhead (Joybot asks which)</string>
     <string name="room_send_use_in_studio">Use in Studio</string>
     <string name="room_send_use_in_studio_tip">Put this look into a Studio project as a visualiser on its music</string>
-    <string name="room_send_demo_song">VisLab demo song</string>
+    <string name="room_send_demo_song">MusicScape demo song</string>
     <string name="room_send_your_song">Your song</string>
 </resources>

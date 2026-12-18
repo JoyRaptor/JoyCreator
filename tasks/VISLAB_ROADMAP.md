@@ -1,5 +1,7 @@
 # VisLab roadmap — build everything that is owed (2026-10-23)
 
+> **Name (12-18, [NAME-1](jobs/NAME-1_musicscape_titlescreen.md)):** users see this room as **MusicScape**. "VisLab" below is its code name (ids, classes, `.vis.json` files keep it).
+
 For whoever picks this up (any account, any model): this is the build order for everything still
 owed in VisLab and VisLab-in-Studio, with a short spec per item. Tick a box only after the phone
 test passes, add the commit hash, and keep `tasks/VISLAB_TODO.md` (the long checklist with code

@@ -7,9 +7,10 @@ Room colours are taken from the shared palette in tasks/design/Zai-potential-web
 """
 
 CONTACT_EMAIL = "studio@joycreator.cc"   # stand-in until the owner confirms (OWNER_CLICKS step 2)
-# TextLab is a working name (owner to choose the final one). Change it here once; every page follows.
-TEXTLAB_NAME = "TextLab"
-TEXTLAB_NAME_NOTE = "[TEXTLAB'S FINAL NAME: THE OWNER CHOOSES IT]"
+# The two labs' names (owner, 12-18, from the launch song; job NAME-1). Change them here once; every page follows.
+# The page slugs (vislab.html, textlab.html) stay, so links already shared keep working.
+VISLAB_NAME = "MusicScape"
+TEXTLAB_NAME = "TitleScreen"
 
 # slug, name, colour a, colour b, one-line tag, intro, what you can do (bullets), "good to know"
 WINGS = [
@@ -30,9 +31,9 @@ WINGS = [
       "Titles, effects and transitions.",
       "Record a voice-over right on the timeline.",
       "Captions from speech, made on your phone with no upload.",
-      "Drop in your VisLab visuals and TextLab titles, then export in the background to the folder you chose."],
+      "Drop in your %s visuals and %s titles, then export in the background to the folder you chose." % (VISLAB_NAME, TEXTLAB_NAME)],
      "Studio grew out of FadCam, a free open-source recorder, and keeps its camera and screen capture."),
-    ("vislab", "VisLab", "#5c43fd", "#4397fd", "Music visuals you build",
+    ("vislab", VISLAB_NAME, "#5c43fd", "#4397fd", "Music visuals you build",
      "Looks that move with the music, and a lab where you build your own.",
      ["Forty-odd looks that react to sound.",
       "Build from parts you can browse, tweak and mix, starting from nothing if you like.",
@@ -46,7 +47,7 @@ WINGS = [
       "Type your own words; the look is drawn live.",
       "Export a picture, a video or a moving sheet.",
       "A title in Studio can wear a look, and move with a tilt."],
-     "%s is new; the owner's verdicts on the newest looks are still to come. %s" % (TEXTLAB_NAME, TEXTLAB_NAME_NOTE)),
+     "%s is new; the owner's verdicts on the newest looks are still to come." % TEXTLAB_NAME),
     ("spritelab", "SpriteLab", "#f9f462", "#ffc341", "Characters and puppets",
      "Cut sprite sheets, build animations, and puppeteer a character on your timeline.",
      ["Cut a sheet into frames and line them up.",

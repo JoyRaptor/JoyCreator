@@ -279,7 +279,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         Ui.label(back, R.string.vl_room_back);
         back.setOnClickListener(v -> finish());
         top.addView(back, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
-        TextView mark = Ui.text(this, "VisLab", 17, Studio.INK, true, 800);
+        TextView mark = Ui.text(this, getString(R.string.lobby_room_viz), 17, Studio.INK, true, 800);   // the room's one name (NAME-1)
         mark.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or2, ob) ->
                 mark.getPaint().setShader(new LinearGradient(0, 0, Math.max(1, v.getWidth()), 0, Ui.VIZ_A, Ui.VIZ_B, Shader.TileMode.CLAMP)));
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

@@ -94,8 +94,8 @@ public final class WhatHere {
     @NonNull
     private static String where(@NonNull IdeaEngine.Room room) {
         switch (room) {
-            case VISLAB: return "in VisLab";
-            case TEXTLAB: return "in TextLab";
+            case VISLAB: return "in MusicScape";
+            case TEXTLAB: return "in TitleScreen";
             case JOYBRUSH: return "in JoyBrush";
             case STUDIO:
             case SPRITELAB:

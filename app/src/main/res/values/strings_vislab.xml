@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">Listen to the room through the microphone</string>
     <string name="vl_room_src_song">A song</string>
     <string name="vl_room_src_song_tip">Pick a song, a MIDI file or a tracker module (.mod) from this phone</string>
-    <string name="vl_room_mic_needed">VisLab needs the microphone to listen to the room.</string>
+    <string name="vl_room_mic_needed">MusicScape needs the microphone to listen to the room.</string>
     <string name="vl_room_mic_busy">The microphone is busy or not allowed.</string>
     <string name="vl_room_song_failed">That song could not be opened.</string>
     <string name="vl_room_look_gone">That look is not here any more, so the room shows another one.</string>
@@ -41,9 +41,9 @@
 
     <!-- Sheets (LookSheets) -->
     <string name="vl_sheet_look_name">Look name</string>
-    <string name="vl_sheet_textlab_title">Words in a TextLab look</string>
+    <string name="vl_sheet_textlab_title">Words in a TitleScreen look</string>
     <string name="vl_sheet_textlab_row_tip">Put the words in %1$s (%2$s)</string>
-    <string name="vl_sheet_textlab_unreadable">TextLab\'s looks could not be read just now.</string>
+    <string name="vl_sheet_textlab_unreadable">TitleScreen\'s looks could not be read just now.</string>
     <string name="vl_sheet_as_it_came">As it came</string>
     <string name="vl_sheet_as_it_came_tip">Put this look\'s sliders and colours back as the look came</string>
     <string name="vl_sheet_sprite_title">Sprite sheet</string>
@@ -118,9 +118,9 @@
     <string name="vl_knob_use_video">Use a video</string>
     <string name="vl_knob_use_video_tip">Play one of your videos in this layer, round and round with the look</string>
     <string name="vl_knob_words_change">Change the words</string>
-    <string name="vl_knob_words_change_tip">Change these words, or the TextLab look they wear</string>
+    <string name="vl_knob_words_change_tip">Change these words, or the TitleScreen look they wear</string>
     <string name="vl_knob_words_in_look">Words in a look</string>
-    <string name="vl_knob_words_in_look_tip">Your own words in one of TextLab\'s looks: chrome, gold, fire, neon and more, moving with the look</string>
+    <string name="vl_knob_words_in_look_tip">Your own words in one of TitleScreen\'s looks: chrome, gold, fire, neon and more, moving with the look</string>
     <string name="vl_knob_look_sliders">Look\'s sliders</string>
     <string name="vl_knob_look_sliders_tip">Change this look\'s own sliders and colours for these words: shine, glow, colour and more</string>
     <string name="vl_knob_joy_emblem">Joy emblem</string>
@@ -152,9 +152,9 @@
     <!-- Studio Style tab -->
     <string name="vl_style_classic">Classic</string>
     <string name="vl_style_classic_tip">Show the classic visualizer styles here</string>
-    <string name="vl_style_look_tip">Show the VisLab look %1$s here</string>
+    <string name="vl_style_look_tip">Show the MusicScape look %1$s here</string>
     <string name="vl_style_undo_classic">Classic visualizer</string>
-    <string name="vl_style_undo_look">VisLab look</string>
+    <string name="vl_style_undo_look">MusicScape look</string>
     <string name="vl_style_look_label">Look</string>
     <string name="vl_style_words_note">This look shows the clip\'s words. Make a transcript (Transcript, in the toolbar) and they appear here.</string>
     <string name="vl_style_react">React</string>
@@ -163,8 +163,8 @@
     <string name="vl_style_colour">Colour</string>
     <string name="vl_style_size">Size</string>
     <string name="vl_style_speed">Speed</string>
-    <string name="vl_style_edit">Edit in VisLab</string>
-    <string name="vl_style_edit_tip">Open this look in VisLab to change its layers</string>
+    <string name="vl_style_edit">Edit in MusicScape</string>
+    <string name="vl_style_edit_tip">Open this look in MusicScape to change its layers</string>
     <string name="vl_style_follow_head">Layers can follow an object</string>
     <string name="vl_style_knobs_head">This look\'s own</string>
     <!-- W1-P007: a look's knob follows a Studio object (baked to keys) -->
@@ -241,7 +241,7 @@
     <string name="vl_pack_el_needs_missing">This layer needs %1$s from the pack %2$s, which is not installed. The layer is kept in the look.</string>
     <string name="vl_pack_el_needs_short">Needs the pack %1$s</string>
     <plurals name="vl_pack_count_element">
-        <item quantity="one">%d VisLab element (off until you turn it on)</item>
-        <item quantity="other">%d VisLab elements (off until you turn them on)</item>
+        <item quantity="one">%d MusicScape element (off until you turn it on)</item>
+        <item quantity="other">%d MusicScape elements (off until you turn them on)</item>
     </plurals>
 </resources>

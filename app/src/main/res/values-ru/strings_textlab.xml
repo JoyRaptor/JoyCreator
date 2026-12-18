@@ -63,7 +63,7 @@
     <string name="textlab_pack_not_readable">не удалось прочитать</string>
     <string name="textlab_pack_choose_folder">сначала выбери папку Joy Creator (Настройка)</string>
     <string name="textlab_looks_own_folder">собственная папка приложения (папка Joy Creator недоступна)</string>
-    <string name="textlab_could_not_open">TextLab не удалось открыть.</string>
+    <string name="textlab_could_not_open">TitleScreen не удалось открыть.</string>
     <string name="textlab_back">Назад</string>
     <string name="textlab_undo">Отменить</string>
     <string name="textlab_redo">Повторить</string>
@@ -153,8 +153,8 @@
     <string name="textlab_plays">Играет</string>
     <string name="textlab_plays_tip">Играет само (горит, развеивается, растёт или разбивается с самого начала)</string>
     <string name="textlab_look_label">ВИД</string>
-    <string name="textlab_edit_in_textlab">Править в TextLab</string>
-    <string name="textlab_hover_edit_in_textlab">Открыть вид этого заголовка в TextLab: каждый ползунок, его детали, его шрифт; «Использовать в заголовке» вернёт всё обратно</string>
+    <string name="textlab_edit_in_textlab">Править в TitleScreen</string>
+    <string name="textlab_hover_edit_in_textlab">Открыть вид этого заголовка в TitleScreen: каждый ползунок, его детали, его шрифт; «Использовать в заголовке» вернёт всё обратно</string>
     <string name="textlab_record_tilt">Записать наклон</string>
     <string name="textlab_record_tilt_tip">Включи, потом держи палец на картинке и наклоняй телефон: свет следует за ним</string>
     <string name="textlab_armed">Включено: держи картинку</string>
@@ -199,7 +199,7 @@
     <string name="textlab_only_delete">Удалить можно только твои виды.</string>
     <string name="textlab_needs_name">У вида должно быть название.</string>
     <string name="textlab_no_original">У этого вида нет оригинала, к которому можно вернуться.</string>
-    <string name="textlab_trouble_unsupported">Графика этого телефона не может нарисовать виды TextLab. Твои заголовки всё равно будут видны — простыми словами.</string>
+    <string name="textlab_trouble_unsupported">Графика этого телефона не может нарисовать виды TitleScreen. Твои заголовки всё равно будут видны — простыми словами.</string>
     <string name="textlab_trouble_memory">Этому виду не хватило памяти на телефоне. Закрой другие приложения и попробуй снова.</string>
     <string name="textlab_trouble_other">Этот вид не удалось нарисовать на этом телефоне. Попробуй другой вид; твои заголовки всё равно будут видны простыми словами.</string>
     <string name="textlab_draft_title">Твои несохранённые изменения</string>

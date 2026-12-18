@@ -47,7 +47,7 @@
     <string name="lobbyv2_kind_picture">GAMBAR</string>
     <string name="lobbyv2_kind_sheet">SPRITE SHEET</string>
     <string name="lobbyv2_kind_character">KARAKTER</string>
-    <string name="lobbyv2_kind_look">TAMPILAN VISLAB</string>
+    <string name="lobbyv2_kind_look">TAMPILAN MUSICSCAPE</string>
     <string name="lobbyv2_card_meta">%1$s · %2$s</string>
     <string name="lobbyv2_bot_newest_recording">Rekaman terbarumu masuk setelah editan terakhirmu.</string>
     <string name="lobbyv2_bot_open_library">Buka Library</string>

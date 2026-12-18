@@ -23,35 +23,35 @@ final class TextLabActions {
     private static final String FAMILY = "textlab";
 
     static void register(@NonNull ActionRegistry<AppCtx> r) {
-        r.add(ActionSpec.of("textlab_looks", "List the TextLab looks")
-                .help("Lists TextLab's looks (film-poster words: chrome, gold, neon, fire, ice…), the person's own"
+        r.add(ActionSpec.of("textlab_looks", "List the TitleScreen looks")
+                .help("Lists TitleScreen's looks (film-poster words: chrome, gold, neon, fire, ice…), the person's own"
                         + " ones marked, and which one the room shows. Call before picking a look by name.")
                 .wing("APP", FAMILY).effect(Effect.READ)
-                .where("TextLab › the looks row")
+                .where("TitleScreen › the looks row")
                 .build(), TextLabActions::looks);
 
-        r.add(ActionSpec.of("textlab_describe", "Read the TextLab look")
+        r.add(ActionSpec.of("textlab_describe", "Read the TitleScreen look")
                 .help("Reads the look on screen: its name, words, pieces, slider groups and the sliders it has"
                         + " changed. With slot (a group: Shape, Depth, Coats, Material, Light, Fire, Rust…): every"
                         + " slider of that group with its id, range and value now. With pieces=true: every piece"
                         + " a look can be built from. Read before changing.")
                 .wing("APP", FAMILY).effect(Effect.READ)
-                .where("TextLab › the tabs under the picture")
+                .where("TitleScreen › the tabs under the picture")
                 .text("slot", false, "A slider group to list in full (a tab's name)")
                 .flag("pieces", false, "List the pieces a look can be built from")
                 .build(), TextLabActions::describe);
 
-        r.add(ActionSpec.of("textlab_pick_look", "Show a TextLab look")
+        r.add(ActionSpec.of("textlab_pick_look", "Show a TitleScreen look")
                 .help("Puts a look on screen, as tapping it in the row does. look: its name. If the look on screen has"
                         + " unsaved changes it is refused: ask the person whether to keep them (textlab_save) or drop"
                         + " them (discard=true).")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("TextLab › the looks row")
+                .where("TitleScreen › the looks row")
                 .text("look", true, "The look's name (e.g. Dark Steel, Neon Sign, Blaze)")
                 .flag("discard", false, "true only when the person said to drop the unsaved changes on screen")
                 .build(), TextLabActions::pick);
 
-        r.add(ActionSpec.of("textlab_change", "Change the TextLab look")
+        r.add(ActionSpec.of("textlab_change", "Change the TitleScreen look")
                 .help("Changes the look on screen; put a whole request in one call (it is one undo step)."
                         + " changes: lines \"<slider label or id> = <number or #rrggbb>\" (textlab_describe slot=… lists"
                         + " them with their ranges), \"piece <name> on\" / \"piece <name> off\" to add or take away a"
@@ -61,16 +61,16 @@ final class TextLabActions {
                         + " far lights, dusk grid, sea and sky, night window, paper, cloth). Nothing is saved until"
                         + " textlab_save.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("TextLab › a tab › its sliders")
+                .where("TitleScreen › a tab › its sliders")
                 .param("changes", Type.STRING_LIST, true, "Lines like \"Pushed back = 1.2\" or \"piece Fire on\"")
                 .build(), TextLabActions::change);
 
-        r.add(ActionSpec.of("textlab_save", "Save the TextLab look")
+        r.add(ActionSpec.of("textlab_save", "Save the TitleScreen look")
                 .help("Saves the look on screen into the Joy Creator folder (Supplies › Looks). A built-in look"
                         + " becomes the person's own copy in its place (Back to the original undoes that). as_new:"
                         + " keep the original and save as a new look with this name.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("TextLab › Save")
+                .where("TitleScreen › Save")
                 .text("as_new", false, "Save as a new look with this name")
                 .build(), TextLabActions::save);
     }
@@ -92,7 +92,7 @@ final class TextLabActions {
                 sb.append(" On screen: ").append(semi > 0 ? d.substring(0, semi) : d).append('.');
             } catch (TextLabRoom.Refused ignored) { }
         } else {
-            sb.append(" The TextLab room isn't open (open_room textlab opens it).");
+            sb.append(" The TitleScreen room isn't open (open_room textlab opens it).");
         }
         return ActionResult.unchanged(sb.toString());
     }

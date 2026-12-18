@@ -1,5 +1,7 @@
 # TextLab roadmap: from today to a finished wing (2026-11-12 night)
 
+> **Name (12-18, [NAME-1](jobs/NAME-1_musicscape_titlescreen.md)):** users see this room as **TitleScreen**. "TextLab" below is its code name (ids, classes, `.text.json` files keep it).
+
 TextLab is Joy Creator's film-poster words wing (job card [TEXT-1](jobs/TEXT-1_textlab.md)): chrome, gold,
 steel, neon, fire, ice and more, drawn live on the phone from the same shader and look files as the web look
 book. This page is the wing's own roadmap (as VisLab has `VISLAB_ROADMAP.md`); `tasks/ROADMAP.md` links it.

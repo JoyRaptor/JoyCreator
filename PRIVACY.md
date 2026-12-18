@@ -9,7 +9,7 @@
 **Last updated:** 14 November 2026
 
 Joy Creator is a creative studio for your phone: drawing and animation (JoyBrush), video and audio editing
-(Studio), music visualisers (VisLab), title text looks (TextLab), sprites and characters (SpriteLab), camera and
+(Studio), music visualisers (MusicScape), title text looks (TitleScreen), sprites and characters (SpriteLab), camera and
 screen recording, and Joybot, an AI helper. It is made by an independent artist. This page says plainly what stays
 on your phone and what, if anything, leaves it.
 

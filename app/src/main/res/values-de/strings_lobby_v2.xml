@@ -50,7 +50,7 @@
     <string name="lobbyv2_kind_picture">BILD</string>
     <string name="lobbyv2_kind_sheet">SPRITE-BLATT</string>
     <string name="lobbyv2_kind_character">FIGUR</string>
-    <string name="lobbyv2_kind_look">VISLAB-LOOK</string>
+    <string name="lobbyv2_kind_look">MUSICSCAPE-LOOK</string>
     <string name="lobbyv2_card_meta">%1$s · %2$s</string>
     <string name="lobbyv2_bot_newest_recording">Deine neueste Aufnahme kam nach deiner letzten Bearbeitung.</string>
     <string name="lobbyv2_bot_open_library">Library öffnen</string>

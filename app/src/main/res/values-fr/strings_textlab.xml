@@ -63,7 +63,7 @@
     <string name="textlab_pack_not_readable">il n\'a pas pu être lu</string>
     <string name="textlab_pack_choose_folder">choisis d\'abord ton dossier Joy Creator (Installation)</string>
     <string name="textlab_looks_own_folder">le dossier propre à l\'app (le dossier Joy Creator est inaccessible)</string>
-    <string name="textlab_could_not_open">TextLab n\'a pas pu s\'ouvrir.</string>
+    <string name="textlab_could_not_open">TitleScreen n\'a pas pu s\'ouvrir.</string>
     <string name="textlab_back">Retour</string>
     <string name="textlab_undo">Annuler</string>
     <string name="textlab_redo">Rétablir</string>
@@ -153,8 +153,8 @@
     <string name="textlab_plays">Se joue</string>
     <string name="textlab_plays_tip">Il se joue tout seul (brûle, s\'envole, pousse ou se brise dès le début)</string>
     <string name="textlab_look_label">LOOK</string>
-    <string name="textlab_edit_in_textlab">Modifier dans TextLab</string>
-    <string name="textlab_hover_edit_in_textlab">Ouvre le look de ce titre dans TextLab : chaque curseur, ses éléments, sa police ; Utiliser sur le titre le ramène</string>
+    <string name="textlab_edit_in_textlab">Modifier dans TitleScreen</string>
+    <string name="textlab_hover_edit_in_textlab">Ouvre le look de ce titre dans TitleScreen : chaque curseur, ses éléments, sa police ; Utiliser sur le titre le ramène</string>
     <string name="textlab_record_tilt">Enregistrer l\'inclinaison</string>
     <string name="textlab_record_tilt_tip">Arme, puis garde ton pouce sur l\'image et incline le téléphone : la lumière suit</string>
     <string name="textlab_armed">Prêt : maintiens l\'image</string>
@@ -199,7 +199,7 @@
     <string name="textlab_only_delete">Seuls tes propres looks peuvent être supprimés.</string>
     <string name="textlab_needs_name">Un look a besoin d\'un nom.</string>
     <string name="textlab_no_original">Ce look n\'a pas d\'original auquel revenir.</string>
-    <string name="textlab_trouble_unsupported">Le processeur graphique de ce téléphone ne peut pas dessiner les looks de TextLab. Tes titres s\'affichent quand même, en simples mots.</string>
+    <string name="textlab_trouble_unsupported">Le processeur graphique de ce téléphone ne peut pas dessiner les looks de TitleScreen. Tes titres s\'affichent quand même, en simples mots.</string>
     <string name="textlab_trouble_memory">Le téléphone a manqué de mémoire pour ce look. Ferme d\'autres apps et réessaie.</string>
     <string name="textlab_trouble_other">Ce look n\'a pas pu être dessiné sur ce téléphone. Essaie un autre look ; tes titres s\'affichent quand même en simples mots.</string>
     <string name="textlab_draft_title">Tes modifications non enregistrées</string>

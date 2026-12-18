@@ -721,7 +721,7 @@ public final class VisLabEdit {
             if (!isHex(c)) throw new ActionError("“" + c + "” isn't a colour; use #RRGGBB.");
             a.add((c.startsWith("#") ? c : "#" + c).toUpperCase(Locale.ROOT));
         }
-        if (a.size() < 2) throw new ActionError("A palette needs at least two colours (VisLab looks use five).");
+        if (a.size() < 2) throw new ActionError("A palette needs at least two colours (MusicScape looks use five).");
         return a;
     }
 

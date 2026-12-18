@@ -128,8 +128,8 @@ public final class RoomColours {
     /** Room → the words that name it in a sentence. */
     private static final String[][] NAMES = {
             {"studio", "the studio", "studio project", "in studio", "to studio"},
-            {"vislab", "vislab", "vis lab"},
-            {"textlab", "textlab", "text lab"},
+            {"vislab", "musicscape", "music scape", "vislab", "vis lab"},
+            {"textlab", "titlescreen", "textlab", "text lab"},
             {"joybrush", "joybrush", "joy brush"},
             {"spritelab", "sprite lab", "spritelab"},
             {"avatar", "avatar studio"},

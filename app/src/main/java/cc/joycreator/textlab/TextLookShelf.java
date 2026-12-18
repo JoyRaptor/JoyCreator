@@ -107,7 +107,7 @@ public final class TextLookShelf {
         }
         for (String f : finished) {
             if (listed.contains(f)) continue;
-            Item it = assetItem(c, f, "TextLab");
+            Item it = assetItem(c, f, "TitleScreen");
             if (it != null) out.add(it);
         }
         return out;

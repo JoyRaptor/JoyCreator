@@ -63,7 +63,7 @@
     <string name="textlab_pack_not_readable">تعذّرت قراءته</string>
     <string name="textlab_pack_choose_folder">اختر مجلد Joy Creator أولًا (في الإعداد)</string>
     <string name="textlab_looks_own_folder">مجلد التطبيق نفسه (تعذّر الوصول إلى مجلد Joy Creator)</string>
-    <string name="textlab_could_not_open">تعذّر فتح TextLab.</string>
+    <string name="textlab_could_not_open">تعذّر فتح TitleScreen.</string>
     <string name="textlab_back">رجوع</string>
     <string name="textlab_undo">تراجع</string>
     <string name="textlab_redo">إعادة</string>
@@ -153,8 +153,8 @@
     <string name="textlab_plays">يعمل</string>
     <string name="textlab_plays_tip">يعمل من تلقاء نفسه (يحترق أو يتطاير أو ينمو أو ينكسر من البداية)</string>
     <string name="textlab_look_label">المظهر</string>
-    <string name="textlab_edit_in_textlab">تعديل في TextLab</string>
-    <string name="textlab_hover_edit_in_textlab">افتح مظهر هذا العنوان في TextLab: كل المنزلقات وقطعه وخطه؛ و«استخدمه على العنوان» يعيده</string>
+    <string name="textlab_edit_in_textlab">تعديل في TitleScreen</string>
+    <string name="textlab_hover_edit_in_textlab">افتح مظهر هذا العنوان في TitleScreen: كل المنزلقات وقطعه وخطه؛ و«استخدمه على العنوان» يعيده</string>
     <string name="textlab_record_tilt">تسجيل الميل</string>
     <string name="textlab_record_tilt_tip">فعّله، ثم ضع إبهامك على الصورة وأمِل الهاتف: يتبعك الضوء</string>
     <string name="textlab_armed">جاهز: اضغط على الصورة مطولًا</string>
@@ -199,7 +199,7 @@
     <string name="textlab_only_delete">يمكن حذف مظاهرك الخاصة فقط.</string>
     <string name="textlab_needs_name">المظهر يحتاج إلى اسم.</string>
     <string name="textlab_no_original">ليس لهذا المظهر أصل يمكن العودة إليه.</string>
-    <string name="textlab_trouble_unsupported">رسوميات هذا الهاتف لا تستطيع رسم مظاهر TextLab. ستظل عناوينك تظهر ككلمات عادية.</string>
+    <string name="textlab_trouble_unsupported">رسوميات هذا الهاتف لا تستطيع رسم مظاهر TitleScreen. ستظل عناوينك تظهر ككلمات عادية.</string>
     <string name="textlab_trouble_memory">نفدت ذاكرة الهاتف لهذا المظهر. أغلق التطبيقات الأخرى وحاول مرة أخرى.</string>
     <string name="textlab_trouble_other">تعذّر رسم هذا المظهر على هذا الهاتف. جرّب مظهرًا آخر؛ وستظل عناوينك تظهر ككلمات عادية.</string>
     <string name="textlab_draft_title">تغييراتك غير المحفوظة</string>

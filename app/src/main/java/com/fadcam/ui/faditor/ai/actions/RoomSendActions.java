@@ -23,25 +23,25 @@ final class RoomSendActions {
     private static final long TITLE_MS = RoomLanding.TITLE_MS;
 
     static void register(@NonNull ActionRegistry<StudioCtx> r) {
-        r.add(ActionSpec.of("add_vislab_look", "Bring a VisLab look into this project")
-                .help("Adds a NEW visualizer drawn by a VisLab look (vislab_looks lists them), moving with this project's"
+        r.add(ActionSpec.of("add_vislab_look", "Bring a MusicScape look into this project")
+                .help("Adds a NEW visualizer drawn by a MusicScape look (vislab_looks lists them), moving with this project's"
                         + " sound. It reads the song playing at \"at\" (else the first song, else a"
                         + " video clip you can hear there); give sound to choose. It runs from \"at\" (default: the sound's"
                         + " start) to the end of that sound; a visualizer gets its own row. Change it afterwards with set_visualizer_look.")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
-                .where("VisLab › Send to Studio")
-                .text("look", true, "The VisLab look, by name or id")
+                .where("MusicScape › Send to Studio")
+                .text("look", true, "The MusicScape look, by name or id")
                 .time("at", false, "Where it starts on the timeline, in milliseconds", 0.0, null)
                 .id("sound", "audio clip", false, "Which sound it moves with: a song's or a clip's id")
                 .build(), RoomSendActions::addLook);
 
-        r.add(ActionSpec.of("add_textlab_title", "Bring a TextLab title into this project")
-                .help("Adds a NEW title wearing a TextLab look (textlab_looks lists them) with the words given, centred, on"
+        r.add(ActionSpec.of("add_textlab_title", "Bring a TitleScreen title into this project")
+                .help("Adds a NEW title wearing a TitleScreen look (textlab_looks lists them) with the words given, centred, on"
                         + " its own lane on top, for five seconds from \"at\" (or \"seconds\"). Change its words with"
                         + " set_text_words and its look with set_title_look.")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
-                .where("TextLab › Send to Studio")
-                .text("look", true, "The TextLab look, by name")
+                .where("TitleScreen › Send to Studio")
+                .text("look", true, "The TitleScreen look, by name")
                 .text("words", true, "What the title says")
                 .time("at", false, "Where it starts on the timeline, in milliseconds", 0.0, null)
                 .number("seconds", false, "How long it stays, 0.5 to 60 (default 5)", 0.5, 60.0)
@@ -53,7 +53,7 @@ final class RoomSendActions {
     @NonNull
     private static ActionResult addLook(@NonNull StudioCtx ctx, @NonNull Args a) throws ActionError {
         String[] vis = VisualizerActions.visLook(ctx, a.str("look"));   // {id or null, name}
-        if (vis[0] == null) throw new ActionError("Name a VisLab look to bring in (vislab_looks lists them).");
+        if (vis[0] == null) throw new ActionError("Name a MusicScape look to bring in (vislab_looks lists them).");
         Timeline tl = ctx.project.getTimeline();
         Long atArg = a.has("at") ? a.whole("at") : null;
         RoomLanding.Sound s;
@@ -66,10 +66,10 @@ final class RoomSendActions {
             throw new ActionError(e.getMessage());
         }
         if (s == null) {
-            throw new ActionError("A VisLab look moves with sound, and this project has nothing to hear yet. Add a song first.");
+            throw new ActionError("A MusicScape look moves with sound, and this project has nothing to hear yet. Add a song first.");
         }
         WaveformOverlayInstance wo = RoomLanding.addLook(ctx.project, vis[0], s, atArg);
-        return ActionResult.changed("Brought the VisLab look “" + vis[1] + "” in as a new visualizer from "
+        return ActionResult.changed("Brought the MusicScape look “" + vis[1] + "” in as a new visualizer from "
                 + StudioCtx.clock(wo.getStartMs()) + " to " + StudioCtx.clock(wo.getEndMs()) + ", moving with " + s.name
                 + " (a visualizer has its own row).", java.util.Collections.singletonList(wo.getId()));
     }
@@ -89,7 +89,7 @@ final class RoomSendActions {
         }
         TextOverlayItem item = RoomLanding.addTitle(ctx.project,
                 cc.joycreator.textlab.TitleLook.of(found.key, found.name, found.look.toString()), words, at, len);
-        return ActionResult.changed("Brought “" + shorten(words) + "” in as a new title wearing the TextLab look "
+        return ActionResult.changed("Brought “" + shorten(words) + "” in as a new title wearing the TitleScreen look "
                 + found.name + ", from " + StudioCtx.clock(at) + " to " + StudioCtx.clock(at + len) + ", on its own lane on top.",
                 java.util.Collections.singletonList(item.getId()));
     }

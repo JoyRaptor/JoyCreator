@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- JB-TEXT (W1-P037): the words of JoyBrush's Text tool. -->
 <resources>
-    <string name="jb_text_button">Text: type words in a font or a TextLab look; on a text layer, change its words</string>
+    <string name="jb_text_button">Text: type words in a font or a TitleScreen look; on a text layer, change its words</string>
     <string name="jb_text_title">Text</string>
     <string name="jb_text_words_hint">Your words</string>
     <string name="jb_text_words_label">The words to place on the drawing</string>
@@ -14,7 +14,7 @@
     <string name="jb_text_sample">Text</string>
     <!-- W1-P037 ink as letters: Select paint > Text look… -->
     <string name="jb_ink_menu">Text look…</string>
-    <string name="jb_ink_menu_label">Text look: dress the selected drawing in a TextLab look, as if it were letters (one Undo brings it back)</string>
+    <string name="jb_ink_menu_label">Text look: dress the selected drawing in a TitleScreen look, as if it were letters (one Undo brings it back)</string>
     <string name="jb_ink_title">Text look</string>
     <string name="jb_ink_hint">Your selected drawing becomes the letters. Pick a look:</string>
     <string name="jb_ink_dress">Dress</string>
@@ -27,8 +27,8 @@
     <string name="jb_text_letters_label">Letters</string>
     <string name="jb_text_plain">Plain</string>
     <string name="jb_text_plain_label">Plain letters: pick a font; they come in your colour</string>
-    <string name="jb_text_looks">TextLab look</string>
-    <string name="jb_text_looks_label">TextLab looks: dressed letters with their own colours and effects</string>
+    <string name="jb_text_looks">TitleScreen look</string>
+    <string name="jb_text_looks_label">TitleScreen looks: dressed letters with their own colours and effects</string>
     <string name="jb_text_font_label">Font</string>
     <string name="jb_text_colour_brush">In your brush colour</string>
     <string name="jb_text_colour_own">In the colour they were written in</string>

@@ -63,7 +63,7 @@
     <string name="textlab_pack_not_readable">读不了</string>
     <string name="textlab_pack_choose_folder">请先选择你的 Joy Creator 文件夹（设置）</string>
     <string name="textlab_looks_own_folder">应用自己的文件夹（访问不到 Joy Creator 文件夹）</string>
-    <string name="textlab_could_not_open">TextLab 打不开。</string>
+    <string name="textlab_could_not_open">TitleScreen 打不开。</string>
     <string name="textlab_back">返回</string>
     <string name="textlab_undo">撤销</string>
     <string name="textlab_redo">重做</string>
@@ -153,8 +153,8 @@
     <string name="textlab_plays">自动播放</string>
     <string name="textlab_plays_tip">它自己播放（一开始就燃烧、吹散、生长或碎裂）</string>
     <string name="textlab_look_label">样式</string>
-    <string name="textlab_edit_in_textlab">在 TextLab 中编辑</string>
-    <string name="textlab_hover_edit_in_textlab">在 TextLab 中打开这个标题的样式：每个滑块、它的各个部件、它的字体；点“用在标题上”就带回来</string>
+    <string name="textlab_edit_in_textlab">在 TitleScreen 中编辑</string>
+    <string name="textlab_hover_edit_in_textlab">在 TitleScreen 中打开这个标题的样式：每个滑块、它的各个部件、它的字体；点“用在标题上”就带回来</string>
     <string name="textlab_record_tilt">录制倾斜</string>
     <string name="textlab_record_tilt_tip">先准备好，然后用拇指按住图片并倾斜手机：光会跟着动</string>
     <string name="textlab_armed">已准备好：按住图片</string>
@@ -199,7 +199,7 @@
     <string name="textlab_only_delete">只有你自己的样式才能删除。</string>
     <string name="textlab_needs_name">样式需要一个名字。</string>
     <string name="textlab_no_original">这个样式没有可以恢复的原样。</string>
-    <string name="textlab_trouble_unsupported">这部手机的图形处理画不了 TextLab 的样式。你的标题仍会显示，只是变成普通文字。</string>
+    <string name="textlab_trouble_unsupported">这部手机的图形处理画不了 TitleScreen 的样式。你的标题仍会显示，只是变成普通文字。</string>
     <string name="textlab_trouble_memory">手机的内存不够用来画这个样式。请关掉其他应用后再试。</string>
     <string name="textlab_trouble_other">这个样式在这部手机上画不出来。换一个样式试试；你的标题仍会显示为普通文字。</string>
     <string name="textlab_draft_title">你未保存的修改</string>

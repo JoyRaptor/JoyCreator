@@ -15,7 +15,7 @@
     <string name="voice_look_title">Visualizer look</string>
     <string name="voice_look_bars">Bars</string>
     <string name="voice_look_studio">Studio: %1$s</string>
-    <string name="voice_look_vislab">VisLab: %1$s</string>
+    <string name="voice_look_vislab">MusicScape: %1$s</string>
     <string name="voice_take_total">Whole recording %1$s</string>
     <string name="voice_reels">Tape reels, turning while recording</string>
     <string name="voice_strip">Bookmarks. Tap a flag to name it.</string>

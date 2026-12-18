@@ -459,7 +459,7 @@ public final class TextLabDebugActivity extends Activity {
         void fail(Throwable e) {
             error = e.toString();
             Log.e(TAG, "TextLab failed", e);
-            runOnUiThread(() -> label.setText("TextLab: " + error));
+            runOnUiThread(() -> label.setText("TitleScreen: " + error));
         }
 
         @Override

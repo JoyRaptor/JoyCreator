@@ -481,7 +481,7 @@ public final class IdeaEngine {
                 .say("Make a calmer version of this look and keep the original")
                 .hint("A new look: slower, softer, fewer flashes").needsKey().priority(38).build());
         out.add(Idea.of("vislab_brand", Idea.Kind.ASK, "Use my colours")
-                .say("Put VisLab in my brand colours")
+                .say("Put MusicScape in my brand colours")
                 .hint("Every look in your five colours").needsKey().priority(36).build());
         out.add(Idea.of("vislab_layer", Idea.Kind.ASK, "Add something on top")
                 .say("Add a layer to this look that suits it")

@@ -27,42 +27,42 @@ final class VisLabActions {
     @Nullable private static volatile VisLabEdit EDIT;
 
     static void register(@NonNull ActionRegistry<AppCtx> r) {
-        r.add(ActionSpec.of("vislab_looks", "List the VisLab looks")
-                .help("Lists VisLab's music visualiser looks (name, id, style, what it is) and says which is on"
+        r.add(ActionSpec.of("vislab_looks", "List the MusicScape looks")
+                .help("Lists MusicScape's music visualiser looks (name, id, style, what it is) and says which is on"
                         + " screen and whether brand colours are locked. Call it before picking a look by name.")
                 .wing("APP", FAMILY).effect(Effect.READ)
-                .where("VisLab › the looks strip")
+                .where("MusicScape › the looks strip")
                 .build(), VisLabActions::looks);
 
-        r.add(ActionSpec.of("vislab_describe", "Read a VisLab look")
+        r.add(ActionSpec.of("vislab_describe", "Read a MusicScape look")
                 .help("Reads a look in words. With no layer: its colours, its layers back to front with the"
                         + " knobs it sets, and its Finish and Echo. With layer (a number, name or type; or"
                         + " finish / echo): every knob of that layer with its value and range. Read before"
                         + " changing. look defaults to the one on screen; raw=true gives the look's JSON"
                         + " (for vislab_apply_look).")
                 .wing("APP", FAMILY).effect(Effect.READ)
-                .where("VisLab › tap a layer")
+                .where("MusicScape › tap a layer")
                 .text("look", false, "The look's name or id (default: the one on screen)")
                 .text("layer", false, "A layer number (1 = back), name or type; or finish / echo")
                 .flag("raw", false, "Give the look's JSON instead of words")
                 .build(), VisLabActions::describe);
 
-        r.add(ActionSpec.of("vislab_layer_types", "List VisLab layer types")
+        r.add(ActionSpec.of("vislab_layer_types", "List MusicScape layer types")
                 .help("The kinds of layer a look can have (spectrum bars, particles, lasers, tunnels…), or one"
                         + " type's knobs and their ranges. Use before adding a layer.")
                 .wing("APP", FAMILY).effect(Effect.READ)
-                .where("VisLab › Add layer")
+                .where("MusicScape › Add layer")
                 .text("type", false, "A type id or name to see its knobs")
                 .build(), VisLabActions::layerTypes);
 
-        r.add(ActionSpec.of("vislab_pick_look", "Show a VisLab look")
+        r.add(ActionSpec.of("vislab_pick_look", "Show a MusicScape look")
                 .help("Puts a look on screen, as tapping it in the strip does. look: its name or id.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("VisLab › the looks strip")
+                .where("MusicScape › the looks strip")
                 .text("look", true, "The look's name or id")
                 .build(), VisLabActions::pickLook);
 
-        r.add(ActionSpec.of("vislab_change", "Change a VisLab look")
+        r.add(ActionSpec.of("vislab_change", "Change a MusicScape look")
                 .help("Changes a look. Put everything one request needs into one call where you can (a whole request is one undo either way)."
                         + " changes: lines \"<layer>.<knob> = <value>\" — layer by number (1 = back), name or"
                         + " type, or finish / echo; knob by id or label (vislab_describe shows them). value: a"
@@ -77,7 +77,7 @@ final class VisLabActions {
                         + " Order: remove, add, move, then changes. as_new: keep the original and save the result"
                         + " as a new look with this name. look defaults to the one on screen.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("VisLab › tap a layer › its knobs")
+                .where("MusicScape › tap a layer › its knobs")
                 .param("changes", Type.STRING_LIST, false, "Lines like \"Pads.speed = 0.8\" or \"finish.bloom = 1.2 + kick 0.3\"")
                 .param("add_layers", Type.STRING_LIST, false, "Lines like \"lasers as Beams at 2\"")
                 .param("remove_layers", Type.STRING_LIST, false, "Layer numbers or names")
@@ -86,20 +86,20 @@ final class VisLabActions {
                 .text("as_new", false, "Save as a new look with this name instead of changing this one")
                 .build(), VisLabActions::change);
 
-        r.add(ActionSpec.of("vislab_apply_look", "Put a whole VisLab look on screen")
+        r.add(ActionSpec.of("vislab_apply_look", "Put a whole MusicScape look on screen")
                 .help("Shows a complete look written as joy.vis/1 JSON (start from vislab_describe raw=true)."
                         + " Same id replaces that look; a new id adds one. Prefer vislab_change for edits —"
-                        + " this is for building a look from scratch. VisLab fixes what it can and says so. Never set a layer's image: only the person picks pictures.")
+                        + " this is for building a look from scratch. MusicScape fixes what it can and says so. Never set a layer's image: only the person picks pictures.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("VisLab › Import look")
+                .where("MusicScape › Import look")
                 .text("look_json", true, "The whole look, joy.vis/1 JSON")
                 .build(), VisLabActions::applyLook);
 
-        r.add(ActionSpec.of("vislab_brand", "Lock VisLab to brand colours")
+        r.add(ActionSpec.of("vislab_brand", "Lock MusicScape to brand colours")
                 .help("Puts every look in these five colours (a brand or channel's colours), or off to let each"
                         + " look use its own.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("VisLab › Brand")
+                .where("MusicScape › Brand")
                 .param("colors", Type.STRING_LIST, false, "Five colours like #FF2BD6, darkest to brightest")
                 .flag("off", false, "true: each look uses its own colours again")
                 .build(), VisLabActions::brand);
@@ -127,7 +127,7 @@ final class VisLabActions {
         if (file != null) sb.append("It's kept in the Joy Creator folder as ").append(file).append(". ");
         String[] b = s.brand();
         sb.append(b == null ? "Brand colours: off." : "Brand colours locked: " + String.join(" ", b) + ".");
-        if (!s.isRoomOpen()) sb.append(" The VisLab room isn't open; changes show when it is (open_room vislab).");
+        if (!s.isRoomOpen()) sb.append(" The MusicScape room isn't open; changes show when it is (open_room vislab).");
         return ActionResult.unchanged(sb.toString());
     }
 
@@ -268,7 +268,7 @@ final class VisLabActions {
         try {
             return VisLabSession.get(ctx.app);
         } catch (IllegalStateException e) {
-            throw new ActionError("VisLab didn't answer; try again in a moment.");
+            throw new ActionError("MusicScape didn't answer; try again in a moment.");
         }
     }
 
@@ -289,7 +289,7 @@ final class VisLabActions {
     static JsonObject look(@NonNull VisLabSession s, @Nullable String ref) throws ActionError {
         if (ref == null || ref.trim().isEmpty()) {
             JsonObject c = current(s);
-            if (c == null) throw new ActionError("VisLab has no looks.");
+            if (c == null) throw new ActionError("MusicScape has no looks.");
             return c;
         }
         String r = ref.trim().toLowerCase(Locale.ROOT);
@@ -349,10 +349,10 @@ final class VisLabActions {
     @NonNull
     static ActionResult result(@NonNull VisLabSession s, @NonNull VisLabSession.ApplyResult r,
                                        @NonNull String said) throws ActionError {
-        if (!r.ok) throw new ActionError(r.warnings.isEmpty() ? "VisLab couldn't show that." : String.join(" ", r.warnings));
+        if (!r.ok) throw new ActionError(r.warnings.isEmpty() ? "MusicScape couldn't show that." : String.join(" ", r.warnings));
         StringBuilder sb = new StringBuilder(said);
-        if (!r.warnings.isEmpty()) sb.append("\nVisLab fixed: ").append(String.join(" ", r.warnings));
-        if (!s.isRoomOpen()) sb.append("\nThe VisLab room isn't open, so it shows next time it is (open_room vislab).");
+        if (!r.warnings.isEmpty()) sb.append("\nMusicScape fixed: ").append(String.join(" ", r.warnings));
+        if (!s.isRoomOpen()) sb.append("\nThe MusicScape room isn't open, so it shows next time it is (open_room vislab).");
         return ActionResult.changed(sb.toString(), new ArrayList<>());
     }
 }

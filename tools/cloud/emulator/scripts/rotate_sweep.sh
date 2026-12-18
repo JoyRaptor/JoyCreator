@@ -78,8 +78,8 @@ sweep studio    "Start one" "New" "demo project"
 sweep joybot    "Joybot"
 sweep joybrush  "JOY BRUSH" "Joy Brush" "JoyBrush" "Drawing or painting"
 sweep spritelab "SPRITE LAB" "SpriteLab" "Sprite Lab"
-sweep vislab    "VIS LAB" "VisLab" "Vis Lab"
-sweep textlab   "TEXT LAB" "TextLab" "Text Lab"
+sweep vislab    "MUSICSCAPE" "MusicScape" "VIS LAB" "VisLab" "Vis Lab"
+sweep textlab   "TITLESCREEN" "TitleScreen" "TEXT LAB" "TextLab" "Text Lab"
 sweep avatar    "AVATAR" "Avatar Studio" "Avatar"
 
 # Studio editor and its drawers: only if a project opened above (the editor shows "editor_title").

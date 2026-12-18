@@ -233,7 +233,7 @@ public final class StudioVis {
         });
         LookTicket.Outcome o = ticket.await(EXPORT_WAIT_MS, cancelled);
         if (o != LookTicket.Outcome.READY) {
-            throw new LookFailed("VisLab look " + o + " for " + key + " at " + timelineMs + " ms" + child.detail());
+            throw new LookFailed("MusicScape look " + o + " for " + key + " at " + timelineMs + " ms" + child.detail());
         }
         return ticket.take();
     }
@@ -270,7 +270,7 @@ public final class StudioVis {
         if (!posted) return null;   // the lane was let go after a long idle: the Bitmap route, this once
         LookTicket.Outcome o = ticket.await(EXPORT_WAIT_MS, cancelled);
         if (o != LookTicket.Outcome.READY) {
-            throw new LookFailed("VisLab look " + o + " for " + key + " at " + timelineMs + " ms" + child.detail());
+            throw new LookFailed("MusicScape look " + o + " for " + key + " at " + timelineMs + " ms" + child.detail());
         }
         LookTexture t = ticket.take();
         // Never drew here: the Bitmap route gives this look (or the classic style) from now on.

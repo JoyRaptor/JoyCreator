@@ -50,7 +50,7 @@
     <string name="lobbyv2_kind_picture">IMAGEN</string>
     <string name="lobbyv2_kind_sheet">HOJA DE SPRITES</string>
     <string name="lobbyv2_kind_character">PERSONAJE</string>
-    <string name="lobbyv2_kind_look">ASPECTO DE VISLAB</string>
+    <string name="lobbyv2_kind_look">ASPECTO DE MUSICSCAPE</string>
     <string name="lobbyv2_card_meta">%1$s · %2$s</string>
     <string name="lobbyv2_bot_newest_recording">Tu grabación más reciente llegó después de tu última edición.</string>
     <string name="lobbyv2_bot_open_library">Abrir Library</string>

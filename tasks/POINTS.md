@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 499 points**
+**Total open: 487 points**
 
 | Wing | Points |
 |---|---|
@@ -30,14 +30,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 112 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
-| Library/files/safety | 28 |
+| Library/files/safety | 16 |
 | App-wide UI | 28 |
 | Play build | 7 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **499** |
+| **Total** | **487** |
 
 **Owner (needs the owner): 121 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 391.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 366.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -250,7 +250,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (28)
+## Library/files/safety (16)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -265,9 +265,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | LIB-x1 | Export finished notice: **Watch** and **Show in Library**. **Built 12-17 for Studio (video and one frame), TextLab and screen recording** (one notice, `ui/library/ExportNotice`; emulator `lib_export_arrival` C: both buttons on the editor's notice, Show in Library opens the Library at the new card). **JoyBrush done 12-17 (jb-tools, EVD-f):** PNG, JPEG and board exports save into the Joy Creator folder and show this notice (Note 9 queue jbtools-evd-import-export-r7). Left: Avatar (shares only, saves nothing to the folder), VisLab (no export of its own), the Note 20 by the owner | 1 | owner report 12-16 (export to Library) | worker |
 | LIB-x3 | Pull to refresh back in the Library as a fallback: **built 12-17** (`library_refresh` around the grid, reads everything again); not yet pulled on a device | 1 | owner report 12-16 (export to Library) | worker |
 | LIB-v6 | Voice recordings and opening files (LIB-v1..v5, built 12-17, emulator `lib_open_voice` 16/16) tried on the owner's phone: Share after recording to the Claude app, the Library card, our player, Rename / Move, Joy Creator in another app's Open with | 2 | owner report 12-17 (voice recordings, open-with) | owner |
-| LIB-m1 | Save the sound of a video as M4A (copies the AAC stream when it can) or MP3 (libmp3lame is in our FFmpeg build): Library long-press / ⋮, one tap in the video viewer, a Joybot action; the file lands beside the video, `<name> - sound.m4a` (owner 12-17) | 4 | owner request 12-17 (rip audio) | worker |
-| LIB-m2 | Export this frame from the video viewer and Joybot: the exact full-size frame as PNG or JPG beside the video, named `<name> @ 01m23.456s.png` (the old action saved the screen-size view as a JPEG in Pictures) (owner 12-17) | 3 | owner request 12-17 (frame) | worker |
-| LIB-m3 | Rename any Library file without breaking what uses it: Studio projects and JoyBrush drawings that use the file still open after the rename (references follow in the same step, one Undo) (owner 12-17) | 5 | owner request 12-17 (safe rename) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
@@ -895,3 +892,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 STU-8d closed (-1): one owner of play: the player manager refuses every start after the user's pause (`FaditorPlayerManager.obey(PlayIntent)`: the loop wrap, the next clip, the armed start, a recovery, the engine switch, a transition's second player); recording a voiceover counts as the user's own play. A pause tapped inside play's starting wait staged on the emulator by two real clicks on the play button 0/10/30 ms apart (debug-only `studio_debug_tap_pair_*`): `stu8_pause_in_start` 4/4 (run 50216194449; the 10 ms pause landed inside the wait and held, no start ran after any pause); `stu8_pause_holds` 4/4 on the new build (run 50219538928); `run-playintent.sh` 26/26 with the old rule as control. The old rule is no control on the emulator (its sound lanes are ready in 1-23 ms; run 50218653359). Studio pattern review session.
 - 2026-12-18 MED-b measured on the Note 9 (5 probe queues): no identical-look speed-up above ~5 %; row stays (5), next step needs a look change: 0
 - 2026-12-18 jb-checks LIVE audit accepted: the captured-source gates are met by other work (Select picks up paint, Adjust colour, Bend, K26, streaming saves); row 13 -> 4 as a parked owner decision: -9
+- 2026-12-18 LIB-m1, LIB-m2, LIB-m3 closed (-12, owner request 12-17). Save the sound: the Library's long-press sheet (M4A / MP3), Joybot (`player_save_sound`); the file lands beside the video as `<name> - sound.m4a`; M4A copies the video's AAC as it is, MP3 by libmp3lame (in our FFmpeg build). Export this frame: Joybot in the viewer (`player_save_frame`, png|jpg), the exact frame at full size beside the video, `<name> @ 01m23.456s.png` (was a screen-size JPEG in Pictures). The viewer's one-tap pills come with PTK-1's edit strip (agreed with that session; its rows carry them). Rename: a Library rename or move points Studio projects (and an open editor and its undo history), TextLab and VisLab looks and JoyBrush's pinned picture at the new name in the same step; one Undo takes all of it back. Proof: emulator `lib_keep_rename` 11/11 (run 50229438016; the control without the work failed the rename with Studio reporting the video missing, run 50226770322); Note 9 queue `10-libkeep-sound`: M4A copied as is 6.00 s, MP3 6.06 s, PNG 640x360, no crash; PC `run-videokeep.sh` 17/17, `run-renamelinks.sh` 17/17. Limit: on an x86 emulator FFmpeg cannot load, so Save the sound says it could not there. Studio pattern review session.

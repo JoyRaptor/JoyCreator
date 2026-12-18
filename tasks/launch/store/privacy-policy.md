@@ -1,0 +1,107 @@
+# Privacy Policy: Joy Creator
+
+> Internal note (block quotes are not published by `tools/make_site.py`). Draft of 2026-12-18 by the store-and-legal
+> side session, read against `joy-creator` at `df73aef74`. It replaces `PRIVACY.md` (11-14) once the owner approves:
+> copy this file over `PRIVACY.md`, fill the square-bracket blanks, run `python -B tools/make_site.py`, and the page is
+> `docs/privacy.html`. The `[CAPITALS]` blanks are deliberate: they keep the "Draft" banner on the page until filled.
+> What changed since 11-14: the opt-in crash report (CRASH-1), Back up now and Share a project (BAK-1); the Play build
+> does no update check; What's New loads no outside icon file; Remote's page uses its own copy of its video script.
+> Every sentence has its code evidence in [data-safety.md](data-safety.md). This describes the Google Play build.
+> Nothing was tested by watching the phone's network traffic.
+
+**Last updated:** [PUBLISH DATE]
+
+Joy Creator is a creative studio for your phone: painting and animation (JoyBrush), video and sound editing (Studio),
+characters and sprites (Avatar and SpriteLab), music visuals (MusicScape), title looks (TitleScreen), camera and screen
+recording (Capture), your Library, and Joybot, an AI helper. It is made by one independent artist. This page says
+plainly what stays on your phone and what can leave it.
+
+## The short version
+
+- **Your work stays on your phone**, in the Joy Creator folder you choose. Removing the app never deletes that folder.
+- **No account. No ads. No analytics or tracking.** Nothing about you is sold.
+- **Joy Creator has no servers.** We never receive your work, your messages or your location.
+- Something leaves your phone **only when you use a feature that needs the internet**, and it goes straight to the
+  service named below, never through us. Or when **you** choose to send something, with your own share or email app.
+
+## What stays on your phone
+
+Projects, drawings, recordings, exports, pictures you bring in, looks, packs and settings. Your work is kept in the
+Joy Creator folder you pick; the app also keeps working copies and caches in its own storage, which Android deletes
+when the app is removed. Joy Creator does not use Android's cloud backup for its own storage. Your own backups (below)
+go only where you send them.
+
+**Camera and microphone** are used only while you record, take a photo, dictate, make a voice-over, perform a
+character with your face or voice, or ask MusicScape to listen. What they capture is saved on your phone. Face
+tracking and speech to text run entirely on your phone.
+
+**Location** is off unless you turn it on. Three switches use it, all off at the start: writing your location into a
+video file (the way a camera does: it stays in the file and **travels with the video if you share it**), a place name
+on a recording's label, and the weather on that label. Remote also asks for location once, only if you choose "Trust
+this Wi-Fi", because Android needs it to read the name of your Wi-Fi network; that name stays on the phone.
+
+## What can leave your phone, and when
+
+| When you... | What is sent | Where it goes |
+|---|---|---|
+| **Talk to Joybot with your own AI key** | Your message, and what the request needs from the open project: its outline (clip names, lengths, layers), transcripts, and any picture or video frame you attach or ask Joybot to look at | The AI service you set up: OpenRouter by default, or OpenAI, Anthropic, Google, Groq, xAI, or an address you enter. **You use your own key.** That service's own privacy policy covers what it does with your request, and its answers are its own, so check anything important. Your key is stored encrypted on your phone. Joybot also asks the service for its list of models and checks your key; these carry no project content |
+| **Ask Joybot to make a picture** | Your description, and a picture if you hand it one | OpenRouter's picture service, on your key. Joybot shows the price first |
+| **Connect your computer's AI to Joybot** (off until you turn it on) | What your computer's AI asks Joybot to do, and Joybot's answers (project facts, pictures it asks to see) | Straight between your phone and your own computer, over your Wi-Fi or a USB cable, after you confirm a pairing code. Plain http on your own network. Never through us |
+| **Use Remote** (watch and control the camera from another device on your Wi-Fi; off until you start it) | Your camera stream and controls | Only devices on your own network that know the pairing code. Plain http on your own network, so use a network you trust. If the viewing browser cannot load the page's own video script, it fetches that script from cdn.jsdelivr.net |
+| **Transcribe speech for the first time** | Nothing about you: the app downloads a speech model | alphacephei.com or huggingface.co. The transcribing itself runs on your phone |
+| **Turn on a place name for recordings** | Your location, to look up the place name | OpenStreetMap's Nominatim service |
+| **Turn on weather on the label** | Your location, to fetch the weather | Open-Meteo |
+| **Send a crash report** (after a crash, the app asks; nothing is sent unless you press Send) | A short plain-text report: what went wrong in the app's own code, the app version, the phone model and the Android version. Folder paths, web addresses, email addresses, file names, quoted words and serial numbers are taken out first, and "See what's in it" shows you the exact text | Wherever you send it from Android's share menu (for example your email app). Joy Creator itself sends nothing. "Not now" deletes it |
+| **Report a Joybot reply** (the flag beside Copy; it asks first) | The reply and the question before it, saved as a file in your Joy Creator folder; your email app opens with them filled in | To [CONTACT EMAIL], only if you press send in your email app |
+| **Share, back up or export** | The files you chose | Only where you send them: a folder, SD card, USB drive or cloud drive you pick, or another app from Android's share menu |
+| **Open a link** (an AI app, Joy Creator's source code, a key page) | Nothing from the app; your browser or the other app opens | That website or app |
+
+Any web request shows your internet (IP) address to the service that answers it, as with every app. Joy Creator adds
+nothing else about you.
+
+Joy Creator contains no advertising, analytics or tracking code, and no third-party crash-reporting service.
+
+## Permissions
+
+Joy Creator asks for a permission when you first use the feature that needs it:
+
+- **Camera** and **microphone**: to record, take photos, dictate, make voice-overs, perform characters, and let
+  MusicScape listen.
+- **Screen recording** (Android asks you each time): to record your screen, or to let a floating MusicScape look follow
+  the sound your phone plays.
+- **Photos and videos**: so the editor and Library can show and use your videos.
+- **Location**: only for the switches above.
+- **Notifications**: to show recording and export progress.
+- **Display over other apps**: for the floating recorder, drawing-on-screen and MusicScape controls you switch on.
+- **Nearby devices (Bluetooth connect)**: to record with a Bluetooth microphone or headset.
+- **Biometrics**: only if you turn on the optional app lock; Android does the checking and the app never sees your
+  fingerprint or face.
+- **Internet**: for the features in the table above.
+
+## Your control
+
+- Everything Joy Creator makes is a file in your folder: open it, move it, back it up or delete it with any file
+  manager. Deleted items go to the app's Recently deleted first.
+- Removing the app deletes its own storage, never your Joy Creator folder.
+- **We hold none of your data**, so there is nothing for us to delete or send back. For anything a service you chose
+  kept (such as your AI service), ask that service.
+- To keep everything on your phone: don't add an AI key, leave location, weather, Remote and the computer link off,
+  and press "Not now" on crash reports.
+
+## Children
+
+Joy Creator is not directed at children under 13 and does not knowingly collect information from anyone, children
+included.
+
+## Changes
+
+If this policy changes, the new version is posted here with a new date.
+
+## Contact
+
+Questions about this policy: [CONTACT EMAIL]
+
+---
+
+Joy Creator is built on FadCam by FadSec Lab, free software under the GNU GPL v3. "Joy Creator" and "JoyBrush" are the
+developer's marks (see [TRADEMARK.md](TRADEMARK.md)).

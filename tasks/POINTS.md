@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 476 points**
+**Total open: 502 points**
 
 | Wing | Points |
 |---|---|
@@ -33,11 +33,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 18 |
 | App-wide UI | 25 |
 | Play build | 7 |
+| Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **476** |
+| **Total** | **502** |
 
-**Owner (needs the owner): 123 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 353.
+**Owner (needs the owner): 134 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 368.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -302,6 +303,27 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-c | Ship-time step: trim papers (S21) + move the extras into a downloadable pack; base under 200 MB (12-09: bundle measured 293.6 MB, papers 210.9 MB; owner ruling: all papers stay in until ship) | 3 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
+## Store and legal (26)
+
+Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| SH2-a | Owner reads and approves the six store drafts in one sitting (privacy policy, data safety, listing, permissions, release checklist) | 2 | [drafts](launch/store/README.md) | owner |
+| SH2-b | Owner answers the 13 store questions (contact email, developer name, account type, category, audience, source public) | 1 | [questions](launch/store/owner-questions.md) | owner |
+| SH2-c | Contact email into the app (ReplyReport, About), the policy and the site; approved policy over PRIVACY.md, site rebuilt; owner turns on GitHub Pages | 2 | [checklist A3-A4](launch/store/release-checklist.md) | worker |
+| SH2-d | Play manifest tidy (drop unused HIGH_SAMPLING_RATE_SENSORS) and first Play version 1.0.0 | 1 | [permissions](launch/store/permissions.md) | worker |
+| SH2-e | Play Console forms filled: app created, listing, app content, data safety, content rating, target audience, photo/video and foreground-service declarations | 3 | [checklist D](launch/store/release-checklist.md) | owner |
+| SH2-f | Foreground-service demo videos (camera, microphone, screen, playback, export, specialUse), uploaded unlisted | 3 | [permissions 2b](launch/store/permissions.md) | worker |
+| SH2-g | Store pictures: icon 512, feature graphic 1024x500 (fastlane's is FadCam's), 4-8 phone screenshots | 3 | [listing](launch/store/store-listing.md) | worker |
+| SH2-h | Sign the playRelease bundle (password for the tool), upload to internal then closed testing, Play App Signing accepted | 2 | [checklist B5, C](launch/store/release-checklist.md) | worker |
+| SH2-i | Owner backs up the upload key (PLAY_UPLOAD_KEY.md) | 1 | [key steps](launch/PLAY_UPLOAD_KEY.md) | owner |
+| SH2-j | 14-day closed test with 12 testers runs; production-access answers drafted and sent | 2 | [checklist F](launch/store/release-checklist.md) | owner |
+| SH2-k | One-time history scrub right before public (runbook ready, 45-minute quiet window) | 3 | [SHOW-2](jobs/SHOW-2_store_and_legal.md) | worker |
+| SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
+| SH2-m | Store text and bundled What's New use the final room names (MusicScape, TitleScreen) once the rename lands | 1 | [listing](launch/store/store-listing.md) | worker |
+| SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
+
 ## Wave 1 (114)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
@@ -366,11 +388,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 
 ## Deferred (not counted)
 
-- SHOW-2 store and legal: privacy policy hosting, README, listing, data-safety answers, closed-test submission, history scrub ([card](jobs/SHOW-2_store_and_legal.md))
-- SHOW-3 website, screenshots, sizzle video, demo recordings, filming ([card](jobs/SHOW-3_website_and_demos.md))
-- S4: contact email, README and privacy drafts, GitHub Pages switch, support-page link
-- Release signing: sign the upload bundle, upload-key password for the tool, upload-key backup (SHOW-1 / S6)
-- Store text refresh and store pictures
+- SHOW-3 website, sizzle video, demo recordings, filming ([card](jobs/SHOW-3_website_and_demos.md)); store screenshots are counted (SH2-g). SHOW-2, S4, release signing and store text/pictures moved into "Store and legal" on 12-18
 - Pack signing, shop and paywall (PACK-1 / T14: selling is later)
 - VisLab D2 hour-long heat test (owner deferred it)
 - Parked by the owner (not counted until he reopens them): Knife 3 by his rulings (OIL-KNIFE), WATER-CARRY
@@ -899,3 +917,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-18 PTK-chat closed (-5, owner 12-17 "Joybot serves the tools a la carte"). A tool with a value shows a slider card in Joybot's chat over the player; Do it runs it with the value; while the slider is dragged the rest of the chat steps aside so the video shows, then comes back; the player's scissors open a strip of the same tools (the flags cut at the playhead at once), with LIB-m's Save this frame / Save the sound pills. Proof: emulator `ptk_player_tools` 15/15 (run 50232188067), today's code fails 15 of 16 (run 50224508042); JVM QuickEditTest 246/0. The copy-making rows (PTK-core, PTK-trail, PTK-1..10) wait for the phone queue run, since the x86 emulator build has no FFmpeg. Player-toolkit session.
 - 2026-12-18 BAK-1 off-phone backup and send to another device (owner pick via the orchestrator): BAK-a, BAK-b new (+10)
 - 2026-12-18 jb-tools BAK-a 5 -> 1 (owner try), BAK-b 5 -> 1 (second phone): -8. One-file backup of the whole Joy Creator folder to any place Android's picker offers, Restore that never replaces a file, weekly reminder, Share on a Studio project as one .joy that Open with adds as a new project elsewhere. FolderBackupTest 28/0 (14 failed first), studio 397/0, joybot all pass, emulator bak_backup 14/14; Note 9: 2,004 files / 6.7 GB backed up in 380 s, restore 1 back / 2,001 same / 1 kept / 1 beside; a TEST project packed, opened by Open with as a new project twice, Open in Studio, folder copy. Card [BAK-1](jobs/BAK-1_backup_and_send.md)
+- 2026-12-18 Store and legal counted (owner priority 12-18): drafts in tasks/launch/store/ (privacy policy, data safety, listing, permissions, release checklist, owner questions), rows SH2-a to SH2-n moved out of "Deferred, not counted": +26 (owner 11, workers 15). Total 476 -> 502, re-added by script.

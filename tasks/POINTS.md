@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 501 points**
+**Total open: 497 points**
 
 | Wing | Points |
 |---|---|
@@ -27,14 +27,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 4 |
 | Avatar/puppets/SpriteLab | 16 |
-| Joybot | 114 |
+| Joybot | 112 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
-| Library/files/safety | 18 |
+| Library/files/safety | 16 |
 | App-wide UI | 28 |
 | Play build | 7 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **501** |
+| **Total** | **497** |
 
 **Owner (needs the owner): 117 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 395.
@@ -158,14 +158,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (114)
+## Joybot (112)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | BOT1-a | With a key: free-model fallback, borrowed eyes, add_media, relink, ducking, add_marker undo, offline wording | 3 | [BOT-1](jobs/BOT-1_joybot_owed.md) | worker |
 | BOT1-b | S14: an OpenRouter key on the PC (or about $10 credit) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| BOT1-d | add_marker is refused on a phone held upright (12-17, Note 9 queue 1111): Studio's Joybot chat is its own screen there, the editor pauses and drops its live link, so `OrganiseActions.addMarker`'s live-editor gate always says "Open this project in the Studio first". The Studio's own Undo already handles a marker that comes back through the file (11-10 swapInProject fix); the chat's Undo (`DirectRunner.undo`) restores project.json only and would leave the marker in bookmarks.json. Fix: the step remembers the marks before, the chat's Undo writes them back, the gate goes; fail-first test | 3 | [BOT-1](jobs/BOT-1_joybot_owed.md) | worker |
+| BOT1-e | Find what re-saves project.json during a read-only Joybot run (seen 12-17 on the bench, before and after BOT1-d: `MarkerUndoE2E`'s `list_markers` run changes only `lastModified`, so `DirectRunner` reports a change and parks an undo step for a look). Check whether the phone shows a false "Changed" card after a read-only idea; if so, count writes as JoybotAgent does (`JoybotStorage.writes()`) instead of diffing the file | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | worker |
 | BOT2-f | Mouse / S Pen hover look: hold the S Pen over a few buttons (Studio's Joybot, JoyBrush's tools) and see each hover label. A phone shell cannot hover (sendevent is refused on the Note 9, `input` has no hover), so it is an owner look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | owner |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
@@ -251,7 +251,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (18)
+## Library/files/safety (16)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -260,7 +260,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FILE-b | Roots still outside the folder: old FadCam recordings bring-forward (owner call), Avatar scene drops, settings files; the two moved roots seen on a device (JoyBrush working copies done 12-17) | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
-| HYG3-a | Rule on the unlanded backup branches; remove landed branches and idle worktrees. 12-11: ruling table written in the HYG-3 card; 27 merged, clean, idle worktrees removed (109 to 82, no branch deleted); 3 idle unpushed branches pushed. Left: re-run when lanes are quiet (12 merged-clean worktrees touched in the last 24 h), the ~37 pushed-unmerged worktrees and 1,006 local branches need their lane's ruling | 3 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
+| HYG3-a | Lane rulings on what is left. 12-17 pass (inventory first, nothing unique lost; list in the HYG-3 card): 20 landed, clean worktrees idle 45 h+ removed (92 to 71, branches kept), 551 landed local branches deleted (1,192 to 641; names and SHAs kept in the orchestrator notes), 6 idle local-only STU-8 branches pushed to `backup/`. Left for their lanes: 61 landed branches git keeps because their remote copy moved on, 7 worktrees with a change (5 are only a missing `FadCam.wiki` gitlink), 5 pushed-unmerged and 6 backed-up STU-8 worktrees (likely landed another way), 4 on D: git will not read (safe.directory), 12 locked, 6 BOARD-named | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
 | HYG5-a | Whole-product STATE pass against the code. **12-10:** code pass done (84 old yellow/red rows: 62 hold, 6 corrected), sweep of features since 10-01 done (5 rows added). Left: the 16 rows code cannot settle (HYG-5 card) need a phone look. **12-11:** drawer toggles proven by an emulator test (fail-first); rotated-picture puppet pins (queue 358) and the job-99 batches (split per feature in STATE; queues 356, 357, 359) go by script; the owner looks are listed on the card | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: **12-11:** 5 rows proven by tests (fonts, zip, relink, loudness, apply over adb; 3 bugs fixed on the way); the 21 rows still marked "~" need a device or owner look each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | LIB-x1 | Export finished notice: **Watch** and **Show in Library**. **Built 12-17 for Studio (video and one frame), TextLab and screen recording** (one notice, `ui/library/ExportNotice`; emulator `lib_export_arrival` C: both buttons on the editor's notice, Show in Library opens the Library at the new card). **JoyBrush done 12-17 (jb-tools, EVD-f):** PNG, JPEG and board exports save into the Joy Creator folder and show this notice (Note 9 queue jbtools-evd-import-export-r7). Left: Avatar (shares only, saves nothing to the folder), VisLab (no export of its own), the Note 20 by the owner | 1 | owner report 12-16 (export to Library) | worker |
@@ -887,3 +887,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 SH1-a closed (-2): Play smoke on the cloud emulator (play flavour, release, R8, signed, cc.joycreator.app, not debuggable, no all-files access), run 50220181331: 16/0, every wing opened from a fresh install the user's way and kept running (lobby, Studio editor on a new project, Capture, Sprite Lab, JoyBrush, Avatar, VisLab, TextLab, Library, Joybot, Quick Sketch), every picture looked at. The first run (50217012041) found a real crash, added and fixed here (+1 -1): SpriteLab opened with no project closed itself, then crashed in onDestroy on a preview it never made (fixed 8775ebfc0, gone in the second run).
 - 2026-12-17 SH1-d closed (-1): the one Play-build storage run, emulator 50223458662 (no all-files access): a real folder picked in Android's picker, a Studio project saved into it (Untitled audio.joyproject) and still listed after a close and reopen, a JoyBrush JPEG exported straight into it, no crash; pictures looked at. (Run 50220211384's library PASS was false, its script matched "0 projects"; script fixed 481ef93e7.)
 - 2026-12-17 DOC-1d, DOC-1e, DOC-1g, DOC-1q closed (-4): Note 9 queue 1231-doc1-prompter-note9 (installed debug build of 12-17), camera picture hidden throughout, nothing filmed: the script opens over the lens; size 110%, column 80%, mirror apply and show (pictures); auto-scroll, volume-up faster with the phone's volume unchanged, page down ahead, play/pause stops, slow thumb drag scrolls, fling sets 8.0 lines/s and runs on, the strip's knob sets fast and its middle stops, long-press-drag moves the strip and its place is remembered, the place in the script is remembered; Screen mode shows the prompter and record first shows the warning card (Hide the words / Record them), closed with Back, no take; settings put back. "Never in the recording" stays the emulator's frame probe (capture_prompter, 44 PASS). DOC-1h stays: a stylus stroke and the exported board picture need a real pen.
+- 2026-12-17 BOT1-d closed (-3), BOT1-e new (+1): add_marker works with no Studio on screen (a phone held upright). The chat's undo steps carry the markers (`ChatMarks`): a marker-only request is a step, the chat's Undo and Review's "Undo from here" write bookmarks.json back, the Studio takes each step's own markers on return. Fail-first `MarkerUndoE2E` (joybot suite `--markerundo`): failed on the code before, passes after; emulator `bot1d_marker_upright` (Studio upright, a screen over it, add_marker over the bridge, marker on the ruler, one Studio Undo empties bookmarks.json) 4/4, screenshots looked at (run 50216798013). Not yet on the Note 9. BOT1-e: a read-only run re-saves project.json (save time only), found by the same test.
+- 2026-12-17 HYG3-a 3 -> 1 (-2): cleanup pass, see the row and the HYG-3 card. Totals re-added by script.

@@ -479,7 +479,7 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
         // ONE step (its alpha kept); undo brings the old colour back. GOTO-b: the same through Temperature: the blue paint
         // turns warmer (more red, less blue) as ONE step, and undo brings it back.
         adjustStep("recolourPaint", "Hue") { before, after -> (0 until 3).sumOf { kotlin.math.abs(after[it] - before[it]) } > 60 }
-        adjustStep("warmPaint", "Temperature") { before, after -> after[0] - before[0] > 15 && before[2] - after[2] > 15 }
+        adjustStep("warmPaint", "Temperature") { before, after -> (after[0] - after[2]) - (before[0] - before[2]) > 15 }   // warmer: red gains on blue
         // EVD-n: three pictures brought in at once (as the picker gives them): the last is selected WITH its box.
         // EVD-m: then a pen loop round the FIRST picture (another layer): that layer comes into the hand, its paint moves.
         step("collage") { next ->

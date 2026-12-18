@@ -49,12 +49,14 @@ public final class SoloView {
             p = g.getParent();
         }
         liftBlur(keep.getContext());
+        com.fadcam.FLog.i("SoloView", "stepped aside: " + undo.size() + " views and backgrounds");
     }
 
     public void restore() {
         if (!on) return;
         on = false;
         for (int i = undo.size() - 1; i >= 0; i--) undo.get(i).run();
+        com.fadcam.FLog.i("SoloView", "back: " + undo.size() + " views and backgrounds");
         undo.clear();
     }
 

@@ -96,6 +96,11 @@ public final class QuickEdit {
     /** True when it asks for a value first (a slider in the chat). */
     public boolean asks() { return !values.isEmpty(); }
 
+    /** Its one value is a moment that starts at the playhead (the flags): a player button does it there at once. */
+    public boolean atPlayhead() {
+        return values.size() == 1 && values.get(0).time && values.get(0).def == -1;
+    }
+
     /** The Joybot app action that runs it. */
     public String action() { return "player_edit_" + id; }
 

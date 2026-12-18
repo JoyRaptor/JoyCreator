@@ -9,5 +9,6 @@
     <string name="ptk_slider_do_it">Do it</string>
     <string name="ptk_slider_do_it_hint">Make a new copy with this</string>
     <string name="ptk_slider_never_mind">Never mind</string>
+    <string name="ptk_slider_never_mind_hint">Close the slider, nothing is made</string>
     <string name="ptk_slider_hint">Drag: the chat steps aside so you can see the video</string>
 </resources>

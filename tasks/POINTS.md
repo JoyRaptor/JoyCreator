@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 484 points**
+**Total open: 476 points**
 
 | Wing | Points |
 |---|---|
@@ -30,14 +30,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 107 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
-| Library/files/safety | 26 |
+| Library/files/safety | 18 |
 | App-wide UI | 25 |
 | Play build | 7 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **484** |
+| **Total** | **476** |
 
-**Owner (needs the owner): 122 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 362.
+**Owner (needs the owner): 123 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 353.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -249,15 +249,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (26)
+## Library/files/safety (18)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | SAFE-a | The work-loss report's owed phone checks still left: SpriteLab (1) sidecar import + Undo / Home and kill, (2) two removed sheets' Put back chips, (3) a full phone's "Couldn't save" choice, (4) a new sheet picture on Home; VisLab (6) a part saved with the folder away. Damaged drawing and TextLab done 12-17 | 2 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | FILE-a | JoyBrush half of the Joy Creator folder: **built 12-11** (animation frame in the picture was done 12-09; "Use this view as the Library picture" built, jb-android 831/0; doc name on rename decided). Left: the Note 9 look of the new File-menu row and its picture | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-b | Roots still outside the folder: old FadCam recordings bring-forward (owner call), Avatar scene drops, settings files; the two moved roots seen on a device (JoyBrush working copies done 12-17) | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
-| BAK-a | Back up now (one dated zip of the folder to a picked place: SD, USB, Drive/OneDrive/Dropbox) and Restore that never replaces a file; optional weekly reminder | 5 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
-| BAK-b | Send a drawing or project to another device (one `.joybrush` / `.joy` file via the share sheet) that opens and imports there as a new item; Note 9 + tablet | 5 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
+| BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
+| BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | HYG3-a | Lane rulings on what is left. 12-17 pass (inventory first, nothing unique lost; list in the HYG-3 card): 20 landed, clean worktrees idle 45 h+ removed (92 to 71, branches kept), 551 landed local branches deleted (1,192 to 641; names and SHAs kept in the orchestrator notes), 6 idle local-only STU-8 branches pushed to `backup/`. Left for their lanes: 61 landed branches git keeps because their remote copy moved on, 7 worktrees with a change (5 are only a missing `FadCam.wiki` gitlink), 5 pushed-unmerged and 6 backed-up STU-8 worktrees (likely landed another way), 4 on D: git will not read (safe.directory), 12 locked, 6 BOARD-named | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
@@ -898,3 +898,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-18 PERF-a closed (-3): AUD-RAIN was not a stutter. The live Voice chain (Enhance voice) let rain open the gate and then boosted and compressed it with the voice, so speech in rain came out worse (+3.10 dB from +5.00). A noise suppressor now runs before the gate: +7.97 dB on the Note 9 (queue `12-perfa-rain-voice`, the old chain scored in the same run as the control), 20.8% of real time for the whole chain. Limits: a perfectly steady held note is turned down after about 10 s; 10.7 ms delay. Studio pattern review session.
 - 2026-12-18 PTK-chat closed (-5, owner 12-17 "Joybot serves the tools a la carte"). A tool with a value shows a slider card in Joybot's chat over the player; Do it runs it with the value; while the slider is dragged the rest of the chat steps aside so the video shows, then comes back; the player's scissors open a strip of the same tools (the flags cut at the playhead at once), with LIB-m's Save this frame / Save the sound pills. Proof: emulator `ptk_player_tools` 15/15 (run 50232188067), today's code fails 15 of 16 (run 50224508042); JVM QuickEditTest 246/0. The copy-making rows (PTK-core, PTK-trail, PTK-1..10) wait for the phone queue run, since the x86 emulator build has no FFmpeg. Player-toolkit session.
 - 2026-12-18 BAK-1 off-phone backup and send to another device (owner pick via the orchestrator): BAK-a, BAK-b new (+10)
+- 2026-12-18 jb-tools BAK-a 5 -> 1 (owner try), BAK-b 5 -> 1 (second phone): -8. One-file backup of the whole Joy Creator folder to any place Android's picker offers, Restore that never replaces a file, weekly reminder, Share on a Studio project as one .joy that Open with adds as a new project elsewhere. FolderBackupTest 28/0 (14 failed first), studio 397/0, joybot all pass, emulator bak_backup 14/14; Note 9: 2,004 files / 6.7 GB backed up in 380 s, restore 1 back / 2,001 same / 1 kept / 1 beside; a TEST project packed, opened by Open with as a new project twice, Open in Studio, folder copy. Card [BAK-1](jobs/BAK-1_backup_and_send.md)

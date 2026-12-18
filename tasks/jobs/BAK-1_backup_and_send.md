@@ -1,24 +1,24 @@
 # BAK-1: Back up the folder off the phone, and send work to another device
 
-**Milestone:** launch  ·  **State:** 🔨  ·  **Owner:** jb-tools (Claude Opus 5.5)  ·  **Checked:** 2026-12-18 against `62e4cb495`
+**Milestone:** launch  ·  **State:** 🟡  ·  **Owner:** jb-tools (Claude Opus 5.5)  ·  **Checked:** 2026-12-18 on the Note 9 and the emulator
 
 ## Why it matters (for the user)
 Work lives in the Joy Creator folder, which survives an uninstall, but nothing copies it off the phone: a lost or broken
 phone loses everything. And nothing hands a drawing or a project to another phone or tablet.
 
 ## Done when
-- [ ] **Back up now** writes one dated zip of the whole folder to a place the person picks (SD card, USB drive, or a
+- [x] **Back up now** writes one dated zip of the whole folder to a place the person picks (SD card, USB drive, or a
       cloud folder through Android's picker: Drive, OneDrive, Dropbox). No subscription, no server of ours.
-- [ ] **Restore from a backup** brings back what is missing and never replaces a file in the folder: where a file
+- [x] **Restore from a backup** brings back what is missing and never replaces a file in the folder: where a file
       differs, the one here stays; a backup copy that is newer comes back beside it under a dated name. The person sees
       the counts and says yes first.
-- [ ] **Weekly reminder** (optional, a tick box): when Joy Creator opens and the last backup is a week old, it asks.
-- [ ] **Send to another device** from the Library: a drawing goes as its one `.joybrush` file, a Studio project as one
+- [x] **Weekly reminder** (optional, a tick box): when Joy Creator opens and the last backup is a week old, it asks.
+- [x] **Send to another device** from the Library: a drawing goes as its one `.joybrush` file, a Studio project as one
       `<Name>.joy` package (the project bundle zip), through the share sheet (Quick Share, Nearby, a chat app).
-- [ ] On the other device the file opens with Joy Creator (Open with / share to it) and is imported as a new item,
+- [x] On the other device the file opens with Joy Creator (Open with / share to it) and is imported as a new item,
       never over existing work.
-- [ ] Fail-first harness; emulator check; Note 9 + tablet proof (send from one, open on the other).
-- [ ] STATE row, help topic.
+- [x] Fail-first harness; emulator check; Note 9 proof. **Left:** open on a second phone (tablet offline 12-18); the owner backs up to his own cloud folder once.
+- [x] STATE row, help topic.
 
 ## Design (technical call, 12-18)
 - Pure Java `studiokit/.../joyfolder/FolderBackup.java` over `JoyFs`: walk the whole folder (skip the folder's own
@@ -36,3 +36,25 @@ project send, `.joybrush`/`.joy` not opened from Open with.
 ## Files and traps
 - `ShareInRoute` (pure Java, routes by name), `ShareInActivity`, `PackOpenActivity` (VIEW octet-stream already lands
   there), `LibraryActions`/`LibraryItemSheet`, `ProjectBundle`, Settings hub keys (checked by `tools/settingshub-tests`).
+
+## 12-18 built and proven (jb-tools, Claude Opus 5.5)
+
+- **Rules** (`studiokit/.../joyfolder/FolderBackup.java`, `BackupSchedule.java`): `tools/jvm-harness/run-folderbackup.sh`
+  28/0; it failed 14 of 22 against the stub first (branch `claude/jb-tools-backup-ff`, `a00ef7bee`). Studio suite 397/0
+  in the cloud.
+- **Screens:** `BackupActivity` (Settings › Folder and storage › Back up and restore; Library ⋮ › Back up or restore;
+  the weekly ask from the lobby only when opened from the launcher icon, so `am start` test runs never see it).
+  `ProjectSend` (Library › a project › Share → `<Name>.joy`, Consolidate first after asking). `ShareInActivity` imports
+  a `.joy` as a new project (`ProjectBundle.importFromZip`, a new id) and mirrors it into the folder; `PackOpenActivity`
+  hands a `.joy` / `.joybrush` opened with Open with to share-in.
+- **Emulator** `bak_backup` 14/14 (run 50244431704): backup, zip contents, restore never replacing, Share on the
+  project sheet, the .joy, Open with, a new project, Open in Studio.
+- **Note 9** (queue, APK `206a7568e`): `jbtools-bak-a-n9b` the owner's real folder, 2,004 files / 6.7 GB backed up in
+  380 s, restore plan 1 missing / 2,001 same / 1 changed (kept) / 1 newer (beside), all four TEST checks pass;
+  `jbtools-bak-b-send-n9b` the TEST project packed (picture inside); `jbtools-bak-b-recv-n9` opened through Open with
+  twice → two new projects, Open in Studio, folder copy; TEST files and projects removed.
+- **Limits:** the backup copies while its screen is open (kept awake; Cancel and Back stop it, the half file is
+  removed). A drawing travels as its own `.joybrush` (the Library's Share, unchanged); its Open-with hand-off is the same
+  code as the `.joy` one but was not run with a drawing. Two-device folder sync is left to the person's own sync apps.
+- **Follow-up seen:** `tools/settingshub-tests/run.sh` fails on main before this change (`settingshub_joybot_language`
+  lives in `strings_joybot_language.xml`, the test reads only `strings_settings_hub.xml`).

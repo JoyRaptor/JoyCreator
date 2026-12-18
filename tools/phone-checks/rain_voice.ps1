@@ -6,7 +6,7 @@ param([string]$Out)
 # No taps, no screen reading; the app is stopped and the phone left on Home.
 $wt = "C:\+Projects\JoyCreator\.claude\worktrees\studio-patterns-9bd7ed"
 $ph = "$wt\tools\phone.ps1"; $pkg = "com.fadcam.beta"
-$apk = "C:\+Projects\JoyCreator\.claude\worktrees\studio-patterns-9bd7ed\build\cloud\joycreator-defaultDebug-PERFA\app-default-arm64-v8a-debug.apk"
+$apk = "C:\+Projects\JoyCreator\.claude\worktrees\studio-patterns-9bd7ed\build\cloud\joycreator-defaultDebug-174a38b57\app-default-arm64-v8a-debug.apk"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $res = Join-Path $Out "result.txt"; Set-Content -Path $res -Value @() -Encoding utf8
 function Add-Result([string]$line) { Add-Content -Path $res -Value $line -Encoding utf8; Write-Output $line }

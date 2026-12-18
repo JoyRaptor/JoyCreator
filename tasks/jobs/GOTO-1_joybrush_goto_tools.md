@@ -1,6 +1,6 @@
 # GOTO-1: JoyBrush becomes the go-to for photos, collages and lecture notes
 
-**Milestone:** JoyBrush everyday  ·  **State:** 🔨  ·  **Owner:** jb-goto (side session of the orchestrator)  ·  **Checked:** 2026-12-17 against `47e06c3b7`
+**Milestone:** JoyBrush everyday  ·  **State:** 🟡 built, owner tries owed  ·  **Owner:** jb-goto (side session of the orchestrator)  ·  **Checked:** 2026-12-17 against `47e06c3b7`
 
 ## Why it matters (for the user)
 The owner ruled on 12-16 that JoyBrush must replace Infinite Painter and Concepts for his everyday jobs: edit a photo,
@@ -8,11 +8,11 @@ make a collage from several pictures, label lecture scribbles. On 12-17 he picke
 
 ## Done when
 - [x] GOTO-a (landed 12-17, emulator jb_gradient run 50190234930; owner try owed) Gradient fill: linear and radial, two or more colours; into a selection, the whole layer, or the shape under a bucket tap. Holding the bucket opens its settings.
-- [ ] GOTO-b Photo adjustments: brightness/contrast, levels, temperature/tint beside the existing hue/saturation; live preview, one undo step each, selection or whole layer.
-- [ ] GOTO-c Distort: four-corner perspective and grid warp on a picture, proven on the emulator; one-tap way in.
-- [ ] GOTO-d Editable text object: words, font, size, colour; re-editable until Flatten; exports correctly.
-- [ ] GOTO-e Clone brush with a source point (long-press sets it) and a heal / spot-remove brush.
-- [ ] Each: hover labels, Joybot help topic, STATE row, emulator or phone screenshots, landed on its own.
+- [x] GOTO-b (landed 12-17, emulator jb_adjust_distort run 50205376500) Photo adjustments: brightness/contrast, levels, temperature/tint beside the existing hue/saturation; live preview, one undo step each, selection or whole layer.
+- [x] GOTO-c (landed 12-17, same run; More > Distort corners) Distort: four-corner perspective and grid warp on a picture, proven on the emulator; one-tap way in.
+- [x] GOTO-d (landed 12-17, emulator jb_text_edit run 50210690637; doc v17) Editable text object: words, font, size, colour; re-editable until Flatten; exports correctly.
+- [x] GOTO-e (landed 12-17, emulator jb_clone run 50203528241) Clone brush with a source point (long-press sets it) and a heal / spot-remove brush.
+- [x] Each: hover labels, Joybot help topic, STATE row, emulator or phone screenshots, landed on its own.
 
 ## Where it stands (inventory 2026-12-17, code read)
 | Item | Exists | Missing |
@@ -25,10 +25,10 @@ make a collage from several pictures, label lecture scribbles. On 12-17 he picke
 
 ## What is left
 - [x] GOTO-a: core `GradientShade` (stops, linear/radial, dithered), `MaskPaint` per-pixel colour, `FillRequest` shade for line planes; bucket settings pop-up on hold (Solid / Linear / Radial, colours); drag = gradient axis; a bucket drag or tap with a paint selection up fills the selection (the row's Fill button stays flat colour); whole layer.
-- [ ] GOTO-b
-- [ ] GOTO-c
-- [ ] GOTO-d
-- [ ] GOTO-e
+- [x] GOTO-b: `ColourAdjust` (contrast, levels, temperature / tint) in the lift shader JB_TONE and `PaintFloat.planAdjust`; `AdjustPanel` (Colour / Light / Warmth), one step per release.
+- [x] GOTO-c: More > Distort corners pins all four corners of `TransformOverlayView` (`setDistort`).
+- [x] GOTO-d: `TextRecipe` on `Layer.text` (doc v17); `PlainLetters`; T on a text layer redraws it in one Undo (`replaceTextLayer`); layer menu Change the words / Flatten text; merges forget the words.
+- [x] GOTO-e: `CloneHeal` (clone, membrane heal, spot source, samples what shows), `JbCanvasView.cloneStroke`, `CloneTool`, stamp button + `CloneSettingsView`.
 
 ## Files and traps
 - Shared with jb-lines (Select: `SelectController`, `SelectTool`, `PaintLift`), jb-paint (`GlPaintEngine` strokes), jb-tools (activity). Check `tasks/BOARD.md` before each item.

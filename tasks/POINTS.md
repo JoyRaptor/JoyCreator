@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 444 points**
+**Total open: 430 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 32 |
-| JoyBrush | 114 |
+| JoyBrush | 100 |
 | VisLab | 6 |
 | TextLab | 4 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **444** |
+| **Total** | **430** |
 
-**Owner (needs the owner): 112 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 332.
+**Owner (needs the owner): 116 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 314.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -73,7 +73,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
 
-## JoyBrush (114)
+## JoyBrush (100)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -120,10 +120,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). **12-11 Note 9 run 111 (c942ad96f):** a 120-line page scrolled under a finger with the board fixed (05_scrolled.png). Left: a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
 | GOTO-a | Owner try: gradient fill (hold the paint bucket, Linear or Radial, drag across a photo or a shape). Built and emulator-proven 12-17 (jb_gradient run 50190234930) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
-| GOTO-b | Photo adjustments: brightness/contrast, levels, temperature/tint beside the existing hue/saturation, live preview, one undo each, selection or whole layer | 3 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
-| GOTO-c | Corner/perspective distort and grid warp for pictures in a collage: corner pin and the 3x3 Bend exist; a one-tap Distort (all four corners) and an emulator proof on a picture | 2 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
-| GOTO-d | Text you can edit until flattened: a text object (words, font, size, colour) on the drawing, re-editable, exports correctly, Flatten makes it paint | 5 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
-| GOTO-e | Clone brush (long-press sets the source) and heal / spot-remove brush that blends texture and tone | 8 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
+| GOTO-b | Owner try: photo adjustments (select a photo, More > Adjust colour: contrast, shadows / midtones / highlights, temperature, tint beside hue / saturation / brightness). Built and emulator-proven 12-17 (jb_adjust_distort run 50205376500) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
+| GOTO-c | Owner try: Distort corners (select a picture, More > Distort corners, drag one corner). Built and emulator-proven 12-17 (jb_adjust_distort run 50205376500) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
+| GOTO-d | Owner try: editable words (T button, Plain + a font or a TextLab look, "Keep the words editable"; T again on that layer changes them; layer menu > Flatten text). Built and emulator-proven 12-17 (jb_text_edit run 50210690637) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
+| GOTO-e | Owner try: clone, heal and spot heal on a photo (the stamp button; long-press the source, brush; hold the button for Heal / Spot heal). Built and emulator-proven 12-17 (jb_clone run 50203528241) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 
 ## VisLab (6)
 
@@ -856,5 +856,9 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 jb-tools SAFE-b closed (-5), SAFE-a 3 -> 2 (-1), FILE-b 3 -> 2 (-1), MED-r new (+1): every JoyBrush save first puts in wet paint owed to the drawing (the old engine's untaken brush input into its paint state; a watercolour line's fade finished, which had kept the wet sheet from printing, so the save made on leaving left a wet wash out entirely; a wash still on the sheet stamped into the read). Bench case `wetSaveProbe`: Note 9 on the code before, the leaving save held 0 px of the wash (2 of 2 runs) and 1 of 3 saves read owed paint; with the fix 2 of 2 PASS (wash 183k px in the save, 0 owed reads); tablet 1-2 of 3 owed reads before, the save never fails now. A drawing's Joy Creator folder copy left behind its working copy (once-a-minute autosave copies, a failed copy, the app closed first) is caught up at the next sync (`DrawingListRepairTest`, failed first). SAFE-a: damaged drawing choice (Note 9 + tablet) and TextLab Save as with the folder away (waits in the app, comes home to Supplies/Looks; Note 9 and tablet) passed. jb-android 894/0, jb-androidkit 1613/0. Card [SAFE-1](jobs/SAFE-1_work_loss.md)
 - 2026-12-17 GOTO-1 JoyBrush go-to tools (owner 12-17 pick of five gaps; inventory: hue/sat, corner pin and 3x3 Bend already exist): GOTO-a..e new (+21)
 - 2026-12-17 jb-goto GOTO-a gradient fill landed: hold the paint bucket for Solid / Linear / Radial, colours and shape or whole layer; a drag lays the gradient into the shape, the layer or the paint selection, one Undo (GradientShadeTest, BucketSettingsTest, TapFillGradientDragTest; emulator jb_gradient run 50190234930 ramp / undo / radial / solid PASS, joy-creator before it fails, run 50190235051): 3 -> 1 owner try, -2
+- 2026-12-17 jb-goto GOTO-b photo adjustments landed: contrast, levels (shadows / midtones / highlights), temperature and tint beside hue / saturation / brightness in Adjust colour, live GPU preview, one Undo per release (PaintFloatTest; emulator jb_adjust_distort run 50205376500 sliders / contrast / warmth / undo PASS, joy-creator before it fails, run 50203586289): 3 -> 1 owner try, -2
+- 2026-12-17 jb-goto GOTO-c Distort corners landed: More > Distort corners pins all four corners, one dragged alone puts a picture in perspective (emulator jb_adjust_distort run 50205376500 PASS, no Distort row before it): 2 -> 1 owner try, -1
+- 2026-12-17 jb-goto GOTO-e clone and heal landed: stamp button (Clone / Heal / Spot heal), long-press source, samples what shows and paints the active layer, one Undo per stroke (CloneHealTest, CloneToolTest; emulator jb_clone run 50203528241 clone / undo / spot heal PASS, no stamp button before it, run 50200535829): 8 -> 1 owner try, -7
+- 2026-12-17 jb-goto GOTO-d editable text landed: words on a text layer of their own (plain font or TextLab look, size, colour; Layer.text, drawing format v17), T on it changes them in one Undo, Flatten text (TextLayerTest; emulator jb_text_edit run 50210690637 place / change / undo PASS, joy-creator before it fails, run 50198634704): 5 -> 1 owner try, -4
 - 2026-12-17 DRG-d Slice eraser and Smudge-takes-the-touched-piece landed ecc712be4, plus Select's paint move dropping pencil/oil state on tiles lines cross (jb-paint follow-up); fail-first (control failed the 2 target engine tests), jb-core 3306/0, jb-androidkit 1621/0, jb-android 892/0, emulator select_bench 32/0 (run 50193838824); Note 9 check owed: 8 -> 1. Totals re-added by script.
 - 2026-12-17 DRG-d Note 9 check passed (queue jblines-drgd3-note9 on joy-creator 911ffb44f: select 32/0 incl. sliceEraser + smudgeTakesLine with a real pen, selectPaint 20/0): -1. Totals re-added by script.

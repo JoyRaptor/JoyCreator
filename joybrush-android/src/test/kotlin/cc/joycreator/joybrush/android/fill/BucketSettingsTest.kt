@@ -42,7 +42,7 @@ class BucketSettingsTest {
         val g = s.shadeOver(red, RectPx(100, 200, 50, 400))
         assertEquals(0.0, g.position(120, 199), 0.01)
         assertEquals(1.0, g.position(120, 600), 0.01)
-        assertEquals("sideways makes no difference", g.argbAt(101, 400), g.argbAt(148, 400))
+        assertEquals("sideways makes no difference", g.position(101, 400), g.position(148, 400), 1e-9)
     }
 
     @Test fun aTapRunsRadialFromTheCentreToTheCorners() {

@@ -228,7 +228,7 @@ outcome look_bw 120; O=$?
 echo "$(reached look_bw)" | grep -q "amount=" && result "Black & white goes with the dragged strength ($(reached look_bw | grep -o '{[^}]*}'))" 1 || result "Black & white reaches the editor with its strength" 0
 E4=$(newest look_bw); echo "E4: $E4 (outcome $O)"
 if [ $O = 2 ]; then
-    has_soon bw_said "That didn't work\|FFmpeg" && result "a failed edit is said in the chat (no crash)" 1 || result "a failed edit is said in the chat" 0
+    has_soon bw_said "can't run the video tools" && result "a failed edit is said in the chat (no crash)" 1 || result "a failed edit is said in the chat" 0
 elif [ -n "$E4" ] && pull "$(base "$E4")" e4.mp4; then
     SAT=$(ffmpeg -v error -i /tmp/e4.mp4 -vf signalstats,metadata=print:key=lavfi.signalstats.SATAVG:file=- -frames:v 5 -f null - 2>/dev/null | grep -o "SATAVG=[0-9.]*" | tail -1 | cut -d= -f2)
     echo "colour left: ${SAT:-?}"
@@ -237,7 +237,9 @@ else result "E4: a B&W copy was made" 0; fi
 if [ $NOFF = 0 ]; then
 settle 3
 reveal "Undo" && tap_text "=Undo" >/dev/null; settle 8
-ls_folder | grep -qxF "$(base "$E4")" && result "E4: Undo moved the B&W copy to Recently deleted" 0 || result "E4: Undo moved the B&W copy to Recently deleted" 1
+if [ -z "$E4" ]; then result "E4: Undo (no copy to take back)" 0
+elif ls_folder | grep -qxF "$(base "$E4")"; then result "E4: Undo moved the B&W copy to Recently deleted" 0
+else result "E4: Undo moved the B&W copy to Recently deleted" 1; fi
 fi
 
 # ── E5: Clean my voice (one tap) ──────────────────────────────────────────────────────────────────────────────────

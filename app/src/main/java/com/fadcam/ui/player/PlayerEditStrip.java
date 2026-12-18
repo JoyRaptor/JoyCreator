@@ -80,11 +80,24 @@ final class PlayerEditStrip {
         if (built && builtForPicture == picture) return;
         row.removeAllViews();
         for (QuickEdit e : QuickEdits.forFile(picture)) row.addView(button(e));
+        if (picture) {
+            // LIB-m's keepers (a picture or the sound out of the video, beside it), hosted here so the player keeps one
+            // row of tools; JPG and MP3 are a word to Joybot ("save the sound as MP3")
+            row.addView(pill("photo_camera", a.getString(R.string.keep_save_frame),
+                    a.getString(R.string.keep_save_frame_png), false, v -> keep(true)));
+            row.addView(pill("music_note", a.getString(R.string.keep_save_sound),
+                    a.getString(R.string.keep_save_sound_m4a), false, v -> keep(false)));
+        }
         built = true;
         builtForPicture = picture;
     }
 
     private View button(@NonNull QuickEdit e) {
+        return pill(e.icon, e.label, e.label + " — " + e.hint, QuickEdits.CUT_AFTER.equals(e.id), v -> tap(e));
+    }
+
+    private View pill(@NonNull String iconName, @NonNull String label, @NonNull String hint, boolean mirror,
+                      @NonNull View.OnClickListener click) {
         Context c = a;
         float dp = c.getResources().getDisplayMetrics().density;
         LinearLayout b = new LinearLayout(c);
@@ -105,15 +118,15 @@ final class PlayerEditStrip {
         TextView icon = new TextView(c);
         Typeface icons = ResourcesCompat.getFont(c, R.font.materialicons);
         icon.setTypeface(icons);
-        icon.setText(e.icon);
+        icon.setText(iconName);
         icon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         icon.setTextColor(ContextCompat.getColor(c, R.color.s_ink));
-        if (QuickEdits.CUT_AFTER.equals(e.id)) icon.setScaleX(-1f);    // the two flags face each other
+        if (mirror) icon.setScaleX(-1f);    // the two flags face each other
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         b.addView(icon);
 
         TextView words = new TextView(c);
-        words.setText(e.label);
+        words.setText(label);
         words.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         words.setTextColor(ContextCompat.getColor(c, R.color.s_ink));
         Typeface body = ResourcesCompat.getFont(c, R.font.joy_body);
@@ -122,9 +135,21 @@ final class PlayerEditStrip {
         words.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         b.addView(words);
 
-        PlayerActivity.label(b, e.label + " — " + e.hint);
-        b.setOnClickListener(v -> tap(e));
+        PlayerActivity.label(b, hint);
+        b.setOnClickListener(click);
         return b;
+    }
+
+    /** Save this frame (PNG) or the sound (M4A) beside the video; the undo puts it in Recently deleted. */
+    private void keep(boolean frame) {
+        PlayerHands.Video v = PlayerHands.open();
+        if (v == null) return;
+        PlayerHands.Then then = r -> {
+            if (r.undo != null) PlayerHands.remember(r.undo);
+            a.say(r.said, 3000L);
+        };
+        if (frame) v.saveFrame(com.fadcam.ui.library.VideoKeep.Picture.PNG, then);
+        else { a.say(a.getString(R.string.keep_sound_working), 1500L); v.saveSound(com.fadcam.ui.library.VideoKeep.Sound.M4A, then); }
     }
 
     private void tap(@NonNull QuickEdit e) {

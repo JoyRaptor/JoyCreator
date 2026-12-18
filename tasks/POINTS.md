@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 508 points**
+**Total open: 499 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 96 |
+| JoyBrush | 87 |
 | VisLab | 6 |
 | TextLab | 4 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -34,9 +34,9 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 7 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **508** |
+| **Total** | **499** |
 
-**Owner (needs the owner): 117 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 121 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 391.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
 
-## JoyBrush (96)
+## JoyBrush (87)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -112,7 +112,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L6 | Unibrush: real-driver probe on the Note 9, speed, Note 20 (retry after a failed commit and a graphics start that throws landed 9bd2eda1b) | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality. **12-16: the Boards / Tile / Sprite sweep is done** (Note 9 queue 365: Image, Animation, Sprite 2x2 and Tile boards made from Tools and painted with the real GPU; emulator 49942150885 for the chrome); **dark canvas seen** (emulator 49970993810, black paper: top-bar icons, undo and the greyed redo all read; nit: the black paper swatch in the layer column nearly vanishes into the dark panel) and **tile seam wrap seen** (Note 9 queue 370, strokes really crossing the bottom and right edges reappear on the far side); nit (0 points): the black paper swatch at the foot of the layer column has no edge and nearly disappears into the dark panel on black paper (a thin grey ring in PaperCell.onDraw would fix it, LayerColumnView.kt; not landed, not verifiable on the emulator's prebuilt app); left: physical pencil quality (S Pen, owner eyes) | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
-| LIVE | Live capture source (JB-5.20d): captured physical scene activation with save, undo, export gates | 13 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | BIM | Brush import: a real Photoshop/Procreate file through the picker waits on the owner sending one; a phone look at the new "Remove these N" button (BIM-e landed 9bd2eda1b) | 1 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | PP | Device workload portfolio gaps from the L11 audit (PP-a to PP-h): log hardware identity in each probe, a current Note 9 re-baseline (needs the owner to lift "no new benchmark admission"), big-canvas and brush-import benches, a sustained-load run, a second GPU family, a Note 20 pass, a portfolio index | 8 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -894,3 +894,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 owner request (Library and video viewer, 12-17): LIB-m1 save the sound (4), LIB-m2 export this frame (3), LIB-m3 rename keeps projects linked (5): +12. Studio pattern review session.
 - 2026-12-17 STU-8d closed (-1): one owner of play: the player manager refuses every start after the user's pause (`FaditorPlayerManager.obey(PlayIntent)`: the loop wrap, the next clip, the armed start, a recovery, the engine switch, a transition's second player); recording a voiceover counts as the user's own play. A pause tapped inside play's starting wait staged on the emulator by two real clicks on the play button 0/10/30 ms apart (debug-only `studio_debug_tap_pair_*`): `stu8_pause_in_start` 4/4 (run 50216194449; the 10 ms pause landed inside the wait and held, no start ran after any pause); `stu8_pause_holds` 4/4 on the new build (run 50219538928); `run-playintent.sh` 26/26 with the old rule as control. The old rule is no control on the emulator (its sound lanes are ready in 1-23 ms; run 50218653359). Studio pattern review session.
 - 2026-12-18 MED-b measured on the Note 9 (5 probe queues): no identical-look speed-up above ~5 %; row stays (5), next step needs a look change: 0
+- 2026-12-18 jb-checks LIVE audit accepted: the captured-source gates are met by other work (Select picks up paint, Adjust colour, Bend, K26, streaming saves); row 13 -> 4 as a parked owner decision: -9

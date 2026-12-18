@@ -88,8 +88,54 @@ object SuppliesBrushes {
         return Loaded(out, skipped)
     }
 
-    /** What [addCounted] did: the files written, and how many brushes were already in the folder exactly as they are. */
-    class Added(val written: List<String>, val alreadyHad: Int)
+    /**
+     * What [addCounted] did: the files written, and how many brushes were already in the folder exactly as they are.
+     * [stamps]: each written file's size and time as written, so [takeBack] can tell a file changed since.
+     */
+    class Added(val written: List<String>, val alreadyHad: Int, val stamps: Map<String, Pair<Long, Long>> = emptyMap())
+
+    /** What [takeBack] did: files removed, and files left because they changed after the import. */
+    class TakenBack(val removed: Int, val keptChanged: Int)
+
+    /**
+     * BIM-e (one press, one step): takes back exactly the files an import wrote ([added]), e.g. the up to 2048 brushes of
+     * one .abr. A file changed since (another size or time) stays; one already gone is nothing to do. These are fresh copies
+     * of the file just imported, so they are deleted, not sent to Trash (2048 Trash moves would each rewrite its log).
+     */
+    fun takeBack(jf: JoyFolder, added: Added): TakenBack {
+        var removed = 0
+        var kept = 0
+        for (rel in added.written) {
+            try {
+                val st = jf.fs.stat(rel) ?: continue
+                val was = added.stamps[rel]
+                if (was == null || st.size != was.first || st.modified != was.second) { kept++; continue }
+                if (jf.fs.delete(rel)) { jf.index.remove(rel); removed++ }
+            } catch (t: Throwable) {
+                Log.w(TAG, "brush $rel not taken back", t)
+            }
+        }
+        if (removed > 0) jf.saveIndex()
+        return TakenBack(removed, kept)
+    }
+
+    /** The button on the import's sentence. */
+    fun takeBackLabel(written: Int): String = if (written == 1) "Remove it" else "Remove these $written"
+
+    /** What the person reads after [takeBack]. */
+    fun takenBackSentence(t: TakenBack): String {
+        val head = when (t.removed) {
+            0 -> "Nothing was taken back."
+            1 -> "Took back the brush that just came in."
+            else -> "Took back the ${t.removed} brushes that just came in."
+        }
+        val tail = when (t.keptChanged) {
+            0 -> ""
+            1 -> " 1 you changed since is still there."
+            else -> " ${t.keptChanged} you changed since are still there."
+        }
+        return head + tail
+    }
 
     /** BIM-d: the sentence to add when [alreadyHad] of an import's brushes were already in the folder, or "". */
     fun alreadySentence(alreadyHad: Int): String = when {
@@ -108,6 +154,7 @@ object SuppliesBrushes {
     fun addCounted(jf: JoyFolder, brushes: List<BrushFileImport.Brush>): Added {
         val dir = dir(jf)
         val written = ArrayList<String>()
+        val stamps = HashMap<String, Pair<Long, Long>>()
         var already = 0
         for (b in brushes) {
             try {
@@ -116,14 +163,14 @@ object SuppliesBrushes {
                 val name = jf.freeName(dir, base + BrushFile.ENDING)
                 val rel = Placement.join(dir, name)
                 jf.writeAtomic(rel, BrushFile.write(named(b.preset, name), b.images).encodeToByteArray())
-                jf.fs.stat(rel)?.let { st -> jf.index.put(rel, st.size, st.modified, Fingerprint.of(jf.fs, rel), null) }
+                jf.fs.stat(rel)?.let { st -> jf.index.put(rel, st.size, st.modified, Fingerprint.of(jf.fs, rel), null); stamps[rel] = st.size to st.modified }
                 written += rel
             } catch (t: Throwable) {
                 Log.w(TAG, "brush ${b.preset.name} not written", t)
             }
         }
         if (written.isNotEmpty()) jf.saveIndex()
-        return Added(written, already)
+        return Added(written, already, stamps)
     }
 
     /** True when "base", "base 2", "base 3"... (a few) already holds exactly this brush, from before this import. */

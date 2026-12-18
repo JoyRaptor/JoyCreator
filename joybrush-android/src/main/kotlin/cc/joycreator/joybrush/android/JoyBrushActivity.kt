@@ -417,7 +417,8 @@ class JoyBrushActivity : Activity() {
     private var catalogBrushes: List<BrushPreset>? = null
     /** BRUSH-IMPORT: brushes the person brought in, kept in their folder's Supplies/Brushes. */
     private val brushImports = cc.joycreator.joybrush.android.library.BrushImportFlow(this,
-        changed = { rebuildBrushList(); restoreImportedTool(); applyTool() }, say = { toast(it) })
+        changed = { rebuildBrushList(); restoreImportedTool(); applyTool() }, say = { toast(it) },
+        offer = { text, button, run -> cc.joycreator.joybrush.android.chrome.JbPopups.note(this, text, action = button, onAction = Runnable(run)) })
     /**
      * The tools as saved when the screen opened, kept until the folder's brushes are in: a tool holding one of them
      * is restored then. Until that moment the saved tools are not written over, so a slow folder never loses the

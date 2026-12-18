@@ -21,6 +21,8 @@ class BrushImportFlow(
     /** The folder's brushes changed (loaded, or a file was imported): the screen rebuilds its brush list. */
     private val changed: () -> Unit,
     private val say: (String) -> Unit,
+    /** BIM-e: a sentence with one button (text, button, what it does). */
+    private val offer: (String, String, () -> Unit) -> Unit = { text, _, _ -> say(text) },
 ) {
     /** The person's brushes from `Supplies/Brushes/`, empty until [load] finishes. UI thread. */
     var brushes: List<BrushPreset> = emptyList()
@@ -72,14 +74,37 @@ class BrushImportFlow(
     private fun bringIn(uri: Uri) {
         say("Bringing the brushes in…")
         JoyFolderHome.io().execute {
-            val sentence = try { importNow(uri) } catch (t: Throwable) {
-                Log.w(TAG, "import failed", t); "Those brushes could not come in. Nothing was added."
+            val (sentence, added) = try { importNow(uri) } catch (t: Throwable) {
+                Log.w(TAG, "import failed", t); "Those brushes could not come in. Nothing was added." to null
+            }
+            ui {
+                if (added != null && added.written.isNotEmpty()) offer(sentence, SuppliesBrushes.takeBackLabel(added.written.size)) { takeBack(added) }
+                else say(sentence)
+            }
+        }
+    }
+
+    /** BIM-e: the import's button: its files leave the folder, the list is read again. */
+    private fun takeBack(added: SuppliesBrushes.Added) {
+        JoyFolderHome.io().execute {
+            val sentence = try {
+                val jf = JoyFolderHome.open(activity)
+                if (jf == null) {
+                    ui { say("Your Joy Creator folder can't be reached right now. Nothing was taken back.") }
+                    return@execute
+                }
+                val back = SuppliesBrushes.takeBack(jf, added)
+                val list = SuppliesBrushes.load(jf)
+                ui { publish(list) }
+                SuppliesBrushes.takenBackSentence(back)
+            } catch (t: Throwable) {
+                Log.w(TAG, "take back failed", t); "Those brushes could not be taken back."
             }
             ui { say(sentence) }
         }
     }
 
-    private fun importNow(uri: Uri): String {
+    private fun importNow(uri: Uri): Pair<String, SuppliesBrushes.Added?> {
         val r = activity.contentResolver
         var name: String? = null
         var size = -1L
@@ -91,19 +116,19 @@ class BrushImportFlow(
         }
         // The cap, the lying size and the missing stream are BrushFileImport.readCapped's, tested without a phone.
         val read = r.openInputStream(uri).use { BrushFileImport.readCapped(it, size) }
-        val bytes = read.bytes ?: return read.sentence ?: "That file could not be opened."
+        val bytes = read.bytes ?: return (read.sentence ?: "That file could not be opened.") to null
         val outcome = BrushFileImport.run(name, bytes)
         outcome.reasons.forEach { Log.i(TAG, "left out: $it") }
         outcome.brushes.forEach { b -> b.warnings.forEach { Log.i(TAG, "${b.preset.name}: $it") } }
-        if (outcome.brushes.isEmpty()) return outcome.sentence
+        if (outcome.brushes.isEmpty()) return outcome.sentence to null
         val jf = JoyFolderHome.open(activity)
-            ?: return "JoyBrush keeps brushes in your Joy Creator folder. Choose the folder in Setup, then try again."
+            ?: return "JoyBrush keeps brushes in your Joy Creator folder. Choose the folder in Setup, then try again." to null
         val added = SuppliesBrushes.addCounted(jf, outcome.brushes)
-        if (added.written.isEmpty() && added.alreadyHad == 0) return "Those brushes could not be saved in your folder. Nothing was added."
-        if (added.written.isEmpty()) return "Those brushes from the file are all in your brushes already. Nothing was added."
+        if (added.written.isEmpty() && added.alreadyHad == 0) return "Those brushes could not be saved in your folder. Nothing was added." to null
+        if (added.written.isEmpty()) return "Those brushes from the file are all in your brushes already. Nothing was added." to null
         val list = SuppliesBrushes.load(jf)
         ui { publish(list) }
-        return outcome.sentence + SuppliesBrushes.alreadySentence(added.alreadyHad)
+        return (outcome.sentence + SuppliesBrushes.alreadySentence(added.alreadyHad)) to added
     }
 
     /**

@@ -5181,7 +5181,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         roomChat.onDestroy();
         super.onDestroy();
         if (handoffArrival != null) { handoffArrival.drop(); handoffArrival = null; }
-        preview.setPlaying(false);
+        if (preview != null) preview.setPlaying(false);   // (SH1-a: opened with no project it closes before the preview is made)
         if (renderer != null) renderer.recycle();
     }
 

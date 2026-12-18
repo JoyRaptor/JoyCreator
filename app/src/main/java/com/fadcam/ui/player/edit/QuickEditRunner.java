@@ -40,6 +40,8 @@ public final class QuickEditRunner {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile boolean busy;
+    /** The video encoder that made the last copy ("copy" for a stream copy, "" for none): the phone bench reads it. */
+    static volatile String lastEncoder = "";
 
     /** What an edit did. */
     public static final class Outcome {
@@ -204,6 +206,8 @@ public final class QuickEditRunner {
             });
             FFmpegKitConfig.ffmpegExecute(s);
             if (ReturnCode.isSuccess(s.getReturnCode())) {
+                int cv = args.indexOf("-c:v");
+                lastEncoder = cv >= 0 && cv + 1 < args.size() ? args.get(cv + 1) : (args.contains("-c") ? "copy" : "");
                 FLog.i(TAG, "ffmpeg ok in " + (System.currentTimeMillis() - started) + " ms: " + brief(args));
                 return;
             }

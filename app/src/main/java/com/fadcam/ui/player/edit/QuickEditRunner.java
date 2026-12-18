@@ -49,6 +49,12 @@ public final class QuickEditRunner {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile boolean busy;
+    /**
+     * Stands in for the source in a plan's arguments: every FFmpeg run gets a freshly opened link in its place. A
+     * {@code saf:} link (any file in the Joy Creator folder) works for ONE run only; reusing it gave "Bad file
+     * descriptor" for every edit after the first look at the file (PTK-p phone bench, 12-18).
+     */
+    static final String SOURCE = "joy-source-link";
     /** The video encoder that made the last copy ("copy" for a stream copy, "" for none): the phone bench reads it. */
     static volatile String lastEncoder = "";
 
@@ -108,9 +114,10 @@ public final class QuickEditRunner {
     private static Outcome make(Context app, LibraryItem source, Uri uri, QuickEdit e, Map<String, Double> values,
                                 double playheadS, Listener l) throws Exception {
         long t0 = System.currentTimeMillis();
-        String input = MediaProbe.input(app, uri);
+        java.util.function.Supplier<String> src = () -> MediaProbe.input(app, uri);
+        final String input = SOURCE;
         String fileName = source.fileName != null ? source.fileName : source.name;
-        MediaFacts f = MediaProbe.read(input, fileName, source.size);
+        MediaFacts f = MediaProbe.read(src.get(), fileName, source.size);
         if (f == null || f.durationMs <= 0) throw new EditRecipe.Refused("I couldn't read this file to edit it.");
         if (e.needsPicture && !f.hasVideo) throw new EditRecipe.Refused("That needs a video with a picture.");
         String ext = EditRecipe.extFor(e, f);
@@ -124,8 +131,8 @@ public final class QuickEditRunner {
             switch (e.id) {
                 case QuickEdits.CLEAN_VOICE: {
                     if (!f.hasAudio) throw new EditRecipe.Refused("There's no sound in it to clean.");
-                    cleanVoice(app, uri, input, f, sound, l, f.hasVideo ? 0.9f : 1f);
-                    if (f.hasVideo) runPlan(EditRecipe.withSound(f, input, sound.getPath(), made.getPath()), f.durationMs, l, 90, 99);
+                    cleanVoice(app, uri, src.get(), f, sound, l, f.hasVideo ? 0.9f : 1f);
+                    if (f.hasVideo) runPlan(EditRecipe.withSound(f, input, sound.getPath(), made.getPath()), src, f.durationMs, l, 90, 99);
                     else if (!sound.renameTo(made)) throw new IllegalStateException("the cleaned sound could not be kept");
                     break;
                 }
@@ -136,29 +143,29 @@ public final class QuickEditRunner {
                     double cut = f.seconds() - KeepCut.kept(KeepCut.tidy(keep, f.seconds()));
                     if (cut < 0.3) throw new EditRecipe.Refused("I didn't find any silences worth cutting.");
                     extra = String.format(Locale.ROOT, " (%.1f s of quiet gone)", cut);
-                    runPlan(EditRecipe.keep(f, input, made.getPath(), keep), Math.round(KeepCut.kept(keep) * 1000), l, 10, 99);
+                    runPlan(EditRecipe.keep(f, input, made.getPath(), keep), src, Math.round(KeepCut.kept(keep) * 1000), l, 10, 99);
                     break;
                 }
                 case QuickEdits.LOCK_EYES:
                 case QuickEdits.FOLLOW_TALL:
                 case QuickEdits.FOLLOW_SQUARE: {
-                    extra = faceEdit(app, input, f, e, values, cache, t0, made, l);
+                    extra = faceEdit(app, src, f, e, values, cache, t0, made, l);
                     break;
                 }
                 case QuickEdits.STEADY: {
                     double amount = EditRecipe.steadyAmount(values);
                     File cmds = new File(cache, "steady-" + t0 + ".txt");
                     try {
-                        String text = steadyPath(app, input, f, amount, l);
+                        String text = steadyPath(app, src, f, amount, l);
                         try (Writer w = new OutputStreamWriter(new FileOutputStream(cmds), StandardCharsets.UTF_8)) { w.write(text); }
-                        runPlan(EditRecipe.steady(f, input, made.getPath(), cmds.getPath(), amount), f.durationMs, l, 50, 99);
+                        runPlan(EditRecipe.steady(f, input, made.getPath(), cmds.getPath(), amount), src, f.durationMs, l, 50, 99);
                     } finally {
                         if (cmds.exists()) cmds.delete();
                     }
                     break;
                 }
                 default:
-                    runPlan(EditRecipe.plan(e, values, playheadS, f, input, made.getPath()), f.durationMs, l, 2, 99);
+                    runPlan(EditRecipe.plan(e, values, playheadS, f, input, made.getPath()), src, f.durationMs, l, 2, 99);
                     break;
             }
             if (!made.isFile() || made.length() == 0) throw new IllegalStateException("the copy came out empty");
@@ -209,7 +216,7 @@ public final class QuickEditRunner {
      *
      * @return a few words for Joybot's answer when the face was often out of sight, else null
      */
-    private static String faceEdit(Context app, String input, MediaFacts f, QuickEdit e, Map<String, Double> values,
+    private static String faceEdit(Context app, java.util.function.Supplier<String> src, MediaFacts f, QuickEdit e, Map<String, Double> values,
                                    File cache, long t0, File made, Listener l) throws Exception {
         int w = FrameMath.even(f.width), h = FrameMath.even(f.height);
         boolean follow = !QuickEdits.LOCK_EYES.equals(e.id);
@@ -220,9 +227,10 @@ public final class QuickEditRunner {
             int[] c = FrameMath.crop(w, h, aw, ah);
             cw = c[0]; ch = c[1];
         }
-        double[] times = frameTimes(input);
+        final String input = SOURCE;
+        double[] times = frameTimes(src.get());
         if (times.length < 5) throw new EditRecipe.Refused("That's too short to follow a face in.");
-        List<FacePath.Sample> samples = FaceTracker.track(app, input, f, times, p -> progress(l, 2 + p * 58 / 100));
+        List<FacePath.Sample> samples = FaceTracker.track(app, src.get(), f, times, p -> progress(l, 2 + p * 58 / 100));
         int seen = 0;
         for (FacePath.Sample s : samples) if (s.eyes != null) seen++;
         if (seen == 0) throw new EditRecipe.Refused("I couldn't find a face in it to " + (follow ? "follow." : "lock on to."));
@@ -244,7 +252,7 @@ public final class QuickEditRunner {
                 plan = EditRecipe.shifted(f, input, made.getPath(), cmds.getPath(), z);
             }
             try (Writer wr = new OutputStreamWriter(new FileOutputStream(cmds), StandardCharsets.UTF_8)) { wr.write(text); }
-            runPlan(plan, f.durationMs, l, 60, 99);
+            runPlan(plan, src, f.durationMs, l, 60, 99);
         } finally {
             if (cmds.exists()) cmds.delete();
         }
@@ -256,8 +264,8 @@ public final class QuickEditRunner {
      * Steady it, first half: every frame's time (ffprobe, no decoding), then small grey frames through a pipe into
      * {@link SteadyPath#track} as FFmpeg decodes them, then the calm path as sendcmd text.
      */
-    private static String steadyPath(Context app, String input, MediaFacts f, double amount, Listener l) throws Exception {
-        double[] times = frameTimes(input);
+    private static String steadyPath(Context app, java.util.function.Supplier<String> src, MediaFacts f, double amount, Listener l) throws Exception {
+        double[] times = frameTimes(src.get());
         if (times.length < 10) throw new EditRecipe.Refused("That's too short to steady.");
         int aw = SteadyPath.ANALYSE_W, ah = SteadyPath.analyseH(f.width, f.height);
         String pipe = FFmpegKitConfig.registerNewFFmpegPipe(app);
@@ -265,7 +273,7 @@ public final class QuickEditRunner {
         CountDownLatch decoded = new CountDownLatch(1);
         try {
             dec.set(FFmpegKit.executeWithArgumentsAsync(new String[]{"-nostdin", "-y", "-hide_banner", "-v", "error",
-                    "-i", input, "-map", "0:v:0", "-vf", "scale=" + aw + ":" + ah + ",format=gray", "-fps_mode", "passthrough",
+                    "-i", src.get(), "-map", "0:v:0", "-vf", "scale=" + aw + ":" + ah + ",format=gray", "-fps_mode", "passthrough",
                     "-f", "rawvideo", pipe}, s -> {
                         // a failure before FFmpeg opened the pipe would leave the reader waiting: open and close it
                         if (!ReturnCode.isSuccess(s.getReturnCode())) {
@@ -317,9 +325,12 @@ public final class QuickEditRunner {
     }
 
     /** Each try in turn; the first that writes the copy wins. */
-    private static void runPlan(EditRecipe.Plan p, long outMs, Listener l, int from, int to) throws Exception {
+    private static void runPlan(EditRecipe.Plan p, java.util.function.Supplier<String> src, long outMs, Listener l,
+                                int from, int to) throws Exception {
         String last = null;
-        for (List<String> args : p.tries) {
+        for (List<String> planned : p.tries) {
+            List<String> args = new ArrayList<>(planned);
+            for (int i = 0; i < args.size(); i++) if (SOURCE.equals(args.get(i))) args.set(i, src.get());
             final long started = System.currentTimeMillis();
             FFmpegSession s = FFmpegSession.create(args.toArray(new String[0]), null, null, stats -> {
                 if (stats != null && outMs > 0) {

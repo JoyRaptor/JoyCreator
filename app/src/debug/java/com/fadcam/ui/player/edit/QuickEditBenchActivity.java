@@ -164,6 +164,11 @@ public final class QuickEditBenchActivity extends Activity {
             MediaFacts sf = facts(sound);
             for (QuickEdit e : QuickEdits.forFile(false)) {
                 Result r = edit(sound, e, values(e));
+                if (QuickEdits.SHRINK.equals(e.id)) {
+                    // a 0.1 MB sound is already under 5 MB: it says so instead of making a copy
+                    check(r.copy == null && r.said.contains("already"), "sound shrink on a small file says it is small already: \"" + r.said + "\"");
+                    continue;
+                }
                 if (r.copy == null) { check(false, "sound " + e.id + ": made a copy (" + r.said + ")"); continue; }
                 MediaFacts f = facts(r.copy);
                 String why = f == null ? "unreadable" : f.hasVideo ? "has a picture" : !f.hasAudio ? "no sound" : expectLength(e, f, sf);

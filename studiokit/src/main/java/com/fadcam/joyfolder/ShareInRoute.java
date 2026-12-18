@@ -39,6 +39,7 @@ public final class ShareInRoute {
         String name = displayName == null ? "" : displayName.trim();
         String lower = name.toLowerCase(Locale.ROOT);
         if (lower.endsWith(".joypack") && lower.length() > ".joypack".length()) return Home.PACK;
+        if (lower.endsWith(".joy") && lower.length() > ".joy".length()) return Home.PROJECT;
         FileKind kind = FileKind.of(name);
         if (kind == FileKind.DRAWING) return Home.DRAWING;
         if (kind == FileKind.LOOK) return Home.LOOK;

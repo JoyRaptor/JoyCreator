@@ -162,7 +162,9 @@ final class LibraryActions {
     }
 
     static boolean canShare(@NonNull LibraryItem it) {
-        return it.uri != null && it.kind != LibraryKind.PROJECTS && it.fileKind != FileKind.PLUGIN;
+        // BAK-1: a Studio project goes as one .joy file that Joy Creator on another device opens as a new project
+        if (it.kind == LibraryKind.PROJECTS) return it.projectId != null;
+        return it.uri != null && it.fileKind != FileKind.PLUGIN;
     }
 
     static boolean canTrash(@NonNull LibraryItem it) {
@@ -336,6 +338,11 @@ final class LibraryActions {
     }
 
     static void share(@NonNull Context c, @NonNull LibraryItem it) {
+        if (it.kind == LibraryKind.PROJECTS) {
+            if (it.projectId != null && c instanceof android.app.Activity)
+                com.fadcam.joyfolder.studio.ProjectSend.send((android.app.Activity) c, it.projectId, it.name);
+            return;
+        }
         Uri uri = LibraryOpener.shareable(c, it.uri);
         if (uri == null) return;
         Intent send = new Intent(Intent.ACTION_SEND).setType(LibraryOpener.mimeOf(it))

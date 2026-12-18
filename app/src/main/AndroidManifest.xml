@@ -198,6 +198,12 @@
             android:theme="@style/Theme.FadCam.JoyCreator"
             android:exported="false" />
 
+        <!-- BAK-1: back up the Joy Creator folder as one zip to a picked place, and restore from one. -->
+        <activity android:name="com.fadcam.joyfolder.studio.BackupActivity"
+            android:theme="@style/Theme.FadCam.ChatAssistant"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false" />
         <!-- "Share to Joy Creator": pictures, clips and sounds from any app land in the Joy Creator folder. -->
         <activity android:name="com.fadcam.joyfolder.studio.ShareInActivity"
             android:theme="@style/Theme.FadCam.ChatAssistant"

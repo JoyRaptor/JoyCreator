@@ -205,7 +205,8 @@ const PARTS = [
     ['Own row: Above / Below', 'as today', 'today', 'upNew'],
     ['A + twin beside each arrow', 'up+ and down+ buttons', 'new', 'upNew'],
     ['Hold an arrow', 'a long press makes the new lane; a line says so', 'new', 'upNew'],
-    ['Only when blocked', 'a refused arrow turns into "New lane"', 'new', 'upNew'] ] },
+    ['Only when blocked', 'a refused arrow turns into "New lane"', 'new', 'upNew'],
+    ['Jump past + twins', 'arrows hop over a blocker to the next free lane in front or behind (a lane is made if none); the + twins just get it off this lane, right beside it', 'new', 'upNew'] ] },
   { k: 'D', name: 'When a lane is taken', os: [
     ['Faint, tap says why', 'as today', 'today', 'down'],
     ['Faint + offer', 'faint arrow, and a cyan "New lane" chip appears next to it', 'new', 'down'],
@@ -275,6 +276,12 @@ function act(id, a) {
     if (st.edge) { sc.msg = 'Already on the ' + (a === 'up' ? 'top' : 'bottom') + ' lane.'; }
     else if (st.blk) { sc.msg = `<b>That lane is taken:</b> the ${st.blk.name} is there at ${st.blk.s}–${st.blk.e} s. Use a new lane ${a === 'up' ? 'above' : 'below'}.`; }
     else { o.lane = st.lane; sc.msg = 'Moved ' + (a === 'up' ? 'up' : 'down') + ' a lane.'; }
+  } else if (a === 'jumpUp' || a === 'jumpDown') {
+    const up = a === 'jumpUp', i = sc.lanes.indexOf(o.lane), d = up ? -1 : 1;
+    let j = i + d, hop = 0;
+    while (j >= 0 && j < sc.lanes.length && !free(sc, sc.lanes[j], o.s, o.e, o)) { j += d; hop++; }
+    if (j >= 0 && j < sc.lanes.length) { o.lane = sc.lanes[j]; sc.msg = hop ? `Hopped ${up ? 'over' : 'under'} what was in the way, ${up ? 'in front' : 'behind'}.` : 'Moved ' + (up ? 'up' : 'down') + ' a lane.'; }
+    else { const nl = 'L' + (laneSeq++); if (up) sc.lanes.unshift(nl); else sc.lanes.push(nl); o.lane = nl; sc.msg = `No free lane ${up ? 'in front' : 'behind'}, so a new one was made ${up ? 'on top' : 'at the bottom'}.`; }
   } else if (a === 'newUp' || a === 'newDown') {
     const i = sc.lanes.indexOf(o.lane), nl = 'L' + (laneSeq++);
     sc.lanes.splice(a === 'newUp' ? i : i + 1, 0, nl); o.lane = nl;
@@ -335,6 +342,7 @@ function drawer(id, p) {
     const a = isUp ? 'up' : 'down';
     const tip = isUp ? 'Move it up one lane (refused if another object is there)' : 'Move it down one lane (refused if another object is there)';
     if (st.edge) return '';
+    if (p.C === 5) return btn(id, isUp ? 'jumpUp' : 'jumpDown', { ic: isUp ? I.up : I.down, word: laneKind === 'sq' ? '' : (isUp ? 'Up, in front' : 'Down, behind'), kind: laneKind, first, last, tip: isUp ? 'Move it up, in front: hops over anything in the way to the next free lane, or makes one' : 'Move it down, behind: hops over anything in the way to the next free lane, or makes one' });
     if (st.blk && p.D === 3) return '';
     if (st.blk && p.C === 4) return btn(id, isUp ? 'newUp' : 'newDown', { ic: isUp ? I.upNew : I.downNew, word: p.B === 2 ? '' : 'New lane ' + (isUp ? 'above' : 'below'), kind: laneKind === 'sq' ? 'sq' : laneKind, offer: true, first, last, tip: `The lane ${isUp ? 'above' : 'below'} is taken here: put it in a new lane ${isUp ? 'above' : 'below'} instead` });
     let h = btn(id, a, { ic: isUp ? I.up : I.down, word: laneKind === 'sq' ? '' : (isUp ? 'Up a lane' : 'Down a lane'), kind: laneKind, faint: !!st.blk, first, last, tip, hold: p.C === 3 ? (isUp ? 'newUp' : 'newDown') : '' });
@@ -348,14 +356,14 @@ function drawer(id, p) {
   if (p.B === 3) {
     const list = [];
     const u = laneBtn(true, up, false, false), d = laneBtn(false, dn, false, false);
-    const parts = [u, p.C === 2 ? 'NU' : '', d, p.C === 2 ? 'ND' : ''].filter(Boolean);
+    const parts = [u, (p.C === 2 || p.C === 5) ? 'NU' : '', d, (p.C === 2 || p.C === 5) ? 'ND' : ''].filter(Boolean);
     parts.forEach((x, i) => { const f = i === 0, l = i === parts.length - 1;
       if (x === 'NU') list.push(btn(id, 'newUp', { ic: I.upNew, word: 'New above', kind: 'slant', first: f, last: l, tip: 'Into a new lane above this one' }));
       else if (x === 'ND') list.push(btn(id, 'newDown', { ic: I.downNew, word: 'New below', kind: 'slant', first: f, last: l, tip: 'Into a new lane below this one' }));
       else list.push(x === u ? laneBtn(true, up, f, l) : laneBtn(false, dn, f, l)); });
     laneItems = set(list);
   } else {
-    laneItems = laneBtn(true, up) + (p.C === 2 ? twin(true) : '') + laneBtn(false, dn) + (p.C === 2 ? twin(false) : '');
+    laneItems = laneBtn(true, up) + ((p.C === 2 || p.C === 5) ? twin(true) : '') + laneBtn(false, dn) + ((p.C === 2 || p.C === 5) ? twin(false) : '');
   }
   const newRow = p.C === 1 ? btn(id, 'newUp', { ic: I.upNew, word: 'Above', kind: laneKind === 'slant' ? 'chip' : 'chip', tip: 'Into a new lane above this one' }) + btn(id, 'newDown', { ic: I.downNew, word: 'Below', kind: 'chip', tip: 'Into a new lane below this one' }) : '';
   // time group
@@ -386,9 +394,9 @@ function drawer(id, p) {
     body = L('Lane', laneItems) + (newRow ? L('New lane', newRow) : '') + L('Time', timeItems) + L('Line up', target + tg) + L(p.I === 1 ? '' : '', alignBtns);
     if (p.I !== 1) body = body.replace('<div class="hd"></div>', '');
   } else if (p.A === 2) {
-    const pad = `<div class="pad${p.C === 2 ? '' : ' one'}">      ${p.C === 2 ? laneBtn(true, up) + twin(true) : laneBtn(true, up) || '<span class="b sq"></span>'}
+    const pad = `<div class="pad${(p.C === 2 || p.C === 5) ? '' : ' one'}">      ${(p.C === 2 || p.C === 5) ? laneBtn(true, up) + twin(true) : laneBtn(true, up) || '<span class="b sq"></span>'}
       <span class="lv">${o.lane.replace('L', 'Lane ')}</span>
-      ${p.C === 2 ? laneBtn(false, dn) + twin(false) : laneBtn(false, dn) || '<span class="b sq"></span>'}
+      ${(p.C === 2 || p.C === 5) ? laneBtn(false, dn) + twin(false) : laneBtn(false, dn) || '<span class="b sq"></span>'}
       ${newRow ? `<span class="lv">new lane</span>${btn(id, 'newUp', { ic: I.upNew, kind: 'sq', tip: 'Into a new lane above this one' })}${btn(id, 'newDown', { ic: I.downNew, kind: 'sq', tip: 'Into a new lane below this one' })}` : ''}
     </div>`;
     const right = (p.I === 2 ? '<div class="hd">Time</div>' : '') + `<div class="row">${timeItems}</div>` + (p.I === 2 ? '<div class="hd">Line up</div>' : '') + `<div class="row">${target}${tg}</div><div class="row">${alignBtns}</div>`;

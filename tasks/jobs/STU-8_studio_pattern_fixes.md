@@ -97,6 +97,7 @@ Order. Each lands only with a fail-first test and green Studio suites.
 - [ ] STU-8u, STU-8v the merged Move drawer (waits for the owner's pick)
   - 12-16 options page for the pick: `tasks/design/UI-Studio-Move-drawer-options.html` (artifact "Studio Move drawer options"): four directions at Note 9 size, parts A-J swappable, working mini timeline, copy-picks line. Build target: one `ObjectDrawer.Tab` replacing Lanes + Move-in-time, on `LaneRules`/`ItemOpsBind`; align to another object is new
   - Owner 12-18 (comment on the page): "If multiple items are selected this aligns them to each other". Rule: several selected = align to each other, no target; the first selected stays put (my call, asked him).
+  - Owner 12-18 (comment on C4): the arrows are for people who struggle with touch; usually they mean 'in front', so a blocked arrow should hop past to the next free lane (a lane is made if none), and a new lane beside it should be a separate choice. Added option C5 (arrows jump past, + twins put it in a new lane right beside it); my pick, awaiting his.
 - [ ] STU-8w/x phone look at the 12-13 fixes
 
 ## Specs, handoffs and evidence

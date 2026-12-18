@@ -27,11 +27,11 @@ adb shell "run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/sfx_project
 launch_app; settle 8
 through_intro; settle 4
 tap_text "Got it" >/dev/null 2>&1; settle 2
-opened=0
-for i in 1 2 3; do tap_text "Sprite fx tab" >/dev/null 2>&1 && { opened=1; break; }; settle 4; done
-[ "$opened" = 1 ] || { shot lobby; res "FAIL setup: the sprite project is not in the lobby"; exit 0; }
-settle 12
+# straight into the Studio by id: a tap on the lobby card sometimes only lands on the lobby
+adb shell am start -n "$PKG/com.fadcam.ui.faditor.FaditorEditorActivity" --es faditor_project_id emu-sprite-fx-0001 >/dev/null
+settle 20
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
+vt; [ -n "$(vbox player_container)" ] || { shot not_in_studio; res "FAIL setup: the Studio did not open the sprite project"; exit 0; }
 shot editor
 
 # hold on a point of the picture at fraction fx of its width (the stars sit at 0.28 and 0.72), then the Lanes tab

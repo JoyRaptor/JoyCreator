@@ -22,12 +22,28 @@ open_drawer() {
     drawer_up
 }
 
-# move_tab <label>: tap the drawer's Move tab and take the picture
+# move_tab <label>: tap the drawer's Move tab (past the other tabs: the strip is swiped along from the Effects pill to
+# the Transform pill until Move shows) and take the picture
 move_tab() {
-    tap_text "=Move" >/dev/null 2>&1 || tap_text "Move" >/dev/null 2>&1 || echo "no Move tab needle ($1)"
+    local i label="$1"
+    for i in 1 2 3; do
+        tap_text "=Move" >/dev/null 2>&1 && break
+        local xy=$(python3 - /tmp/ui.xml "$HERE_LIB" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[2])
+import uia
+ns = uia.nodes(sys.argv[1])
+a = uia.match(ns, "=Effects") or uia.match(ns, "=Chroma key")
+b = uia.match(ns, "=Transform") or uia.match(ns, "=Paint")
+if a and b: print(a[0]["cx"], a[0]["cy"], b[0]["b"][0] + 4, a[0]["cy"])
+PY
+)
+        [ -n "$xy" ] || { echo "no tab strip found ($label)"; break; }
+        set -- $xy; swipe "$1" "$2" "$3" "$4" 600; settle 2
+    done
     settle 3
-    shot "$1"
-    dump "$1"
+    shot "$label"
+    dump "$label"
     python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -iE "lane|start|end|full|line|centre|To |Nothing" | head -20
 }
 
@@ -36,33 +52,35 @@ settle 3
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 shot picture_project
 
-if open_drawer; then move_tab move_picture; else shot no_picture_drawer; echo "the picture's drawer did not open"; fi
+if open_drawer; then
+    move_tab move_picture
+    tap_text "Up, in front:" >/dev/null 2>&1 || echo "no Up, in front button"
+    settle 3; shot picture_after_up_in_front
+    tap_text "Start here: " >/dev/null 2>&1 || echo "no Start here button"
+    settle 3; shot picture_after_start_here
+    tap_text "=Close" >/dev/null 2>&1; settle 3
+else
+    shot no_picture_drawer; echo "the picture's drawer did not open"
+fi
 
-# a second object: a title from the Text tool (swipe the tool row along until it shows)
-key KEYCODE_BACK; settle 3
-row=$(idxy faditor_tools_scroll); ok=0
-for i in 1 2 3 4 5 6; do
-    has "Add Asset" && { key KEYCODE_BACK; settle 2; }
-    tap_text "=Text" >/dev/null 2>&1 && { ok=1; break; }
-    [ -n "$row" ] || row=$(idxy faditor_tools_scroll)
-    [ -n "$row" ] && { set -- $row; adb shell input swipe $(( $1 * 17 / 10 )) $2 $(( $1 * 3 / 10 )) $2 800; settle 3; }
-done
-if [ "$ok" = 1 ]; then
+# a second object: a title from Add > Add text; typing ends with one Back (hides the keyboard only)
+tap_text "=Add" >/dev/null 2>&1; settle 3
+if tap_text "Add text" >/dev/null 2>&1 || tap_text "=Text" >/dev/null 2>&1; then
     settle 5
     adb shell input text "Title"; settle 2
-    key KEYCODE_BACK; settle 2; key KEYCODE_BACK; settle 4
+    key KEYCODE_BACK; settle 3
     shot title_added
     if open_drawer; then
         move_tab move_title
-        tap_text "Up, in front" >/dev/null 2>&1 || echo "no Up, in front button"
-        settle 3; shot after_up_in_front; dump after_up
-        tap_text "Start here" >/dev/null 2>&1 || echo "no Start here button"
-        settle 3; shot after_start_here; dump after_start
+        tap_text "Up, in front:" >/dev/null 2>&1 || echo "no Up, in front button"
+        settle 3; shot title_after_up_in_front
+        tap_text "Start here: " >/dev/null 2>&1 || echo "no Start here button"
+        settle 3; shot title_after_start_here
     else
         shot no_title_drawer; echo "the title's drawer did not open"
     fi
 else
-    shot no_text_tool; echo "the Text tool was not found"
+    shot no_add_text; echo "Add text was not found"
 fi
 
 adb logcat -d -s AndroidRuntime:E > "$OUT/logcat.txt"

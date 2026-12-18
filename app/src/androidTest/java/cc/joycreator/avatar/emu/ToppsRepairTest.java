@@ -109,7 +109,8 @@ public class ToppsRepairTest {
             check(foursAngle(CharacterStore.read(app, changed)) == 95, "a changed copy opens exactly as he left it (95)");
             JoyFolder jf = JoyFolderHome.open(app);
             String onDisk = new String(jf.readAll(untouched), StandardCharsets.UTF_8);
-            check(onDisk.contains("\"angle\":101"), "the untouched copy's file is not rewritten on reading");
+            check(java.util.regex.Pattern.compile("\"angle\"\\s*:\\s*101(\\.0)?[,\\s}]").matcher(onDisk).find() && !onDisk.contains("\"map\""),
+                    "the untouched copy's file is not rewritten on reading (still the old all fours, no four-legged walk)");
             CharacterLoader.Loaded fromFolder = CharacterLoader.load(app, untouched);
             check(fromFolder != null && foursAngle(fromFolder.doc) == 107, "Studio dropping the folder copy gets the repaired Topps");
 

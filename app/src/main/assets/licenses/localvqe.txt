@@ -8,12 +8,12 @@ Richard Palethorpe and LocalAI, on the phone. Weights: localvqe-v1.2-1.3M from
 (source checked at commit cf5bac96b3b1b49d6b0ca2ca2d75534785fc038c), both under the Apache License 2.0.
 
 Changes made by Joy Creator (Apache License 2.0, section 4b): the PyTorch model was exported to ONNX
-(localvqe/localvqe-v1.2.onnx, 6608627 bytes, SHA-256
-8d8438542d49386acdb7959f84c4fbb1844462eb02978e090ad57e1a9f8dd571) with a wrapper that feeds the
+(localvqe/localvqe-v1.2.onnx, 5670395 bytes, SHA-256
+3ac73c741e498304b5541427aba20233176860e99573bfbfa8a04316ac8d1e0b) with a wrapper that feeds the
 echo-reference input silence; the decoder's overlap-add scale set to 1 (as in the project's own C++
 build); the AlignBlock's unfold rewritten as equivalent time slices; and the S4D bottleneck's recurrence
-written as its equivalent causal convolution so any length can run. Outputs match the original
-PyTorch model to within 6e-7. The weights themselves are unchanged.
+written as an equivalent doubling scan (exact up to 8192 frames) so any length can run. Outputs match
+the original PyTorch model to within 6e-7. The weights themselves are unchanged.
 
 Joy Creator uses the model's output as a gain mask on the 48 kHz voice (Java code of its own). The
 network runs through ONNX Runtime (Microsoft, MIT License). Your recordings never leave the phone.

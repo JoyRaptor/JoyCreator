@@ -18,6 +18,15 @@ out vec2 v_layerPx;
 layout(location = 1) in vec4 a_slot;      // slot origin (target texels, xy) and its tile (zw)
 layout(location = 2) in vec4 a_clip;      // x0, y0, x1, y1: the pass rect inside that tile (layer px, the pass's resolution)
 uniform highp int u_atlasShift;
+#ifdef JB_ATLAS_NBR_INST
+// The instance's 3x3 neighbour slots, row by row, two an ivec4 (jb_media_atlas.glsl JB_ATLAS_NBR_INST; MediaAtlasGl.drawInst).
+layout(location = 3) in highp ivec4 a_nbr0;
+layout(location = 4) in highp ivec4 a_nbr1;
+layout(location = 5) in highp ivec4 a_nbr2;
+layout(location = 6) in highp ivec4 a_nbr3;
+layout(location = 7) in highp ivec4 a_nbr4;
+flat out highp ivec4 v_nbr0, v_nbr1, v_nbr2, v_nbr3, v_nbr4;
+#endif
 #endif
 #ifdef JB_ATLAS
 flat out highp ivec4 v_slot;
@@ -27,6 +36,9 @@ void main() {
     vec2 p = mix(a_clip.xy, a_clip.zw, a_corner);
     highp ivec4 slot = ivec4(a_slot);
     v_slot = slot;
+#ifdef JB_ATLAS_NBR_INST
+    v_nbr0 = a_nbr0; v_nbr1 = a_nbr1; v_nbr2 = a_nbr2; v_nbr3 = a_nbr3; v_nbr4 = a_nbr4;
+#endif
     vec2 t = p + vec2(slot.xy - (slot.zw << u_atlasShift));   // layer cell → atlas texel, offset made in ints (identity: +0)
 #else
     vec2 p = mix(u_rect.xy, u_rect.zw, a_corner);

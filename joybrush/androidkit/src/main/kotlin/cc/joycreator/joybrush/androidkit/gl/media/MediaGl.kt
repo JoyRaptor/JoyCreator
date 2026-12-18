@@ -169,6 +169,11 @@ internal class UniformBank(private val slots: Map<String, UniformSlot>, private 
      */
     internal var own: MediaProgram? = null
     internal var ownReach = 0
+    /**
+     * MED-b/c (12-18): the program's atlas build takes its 3x3 neighbour slots per INSTANCE (JB_ATLAS_NBR_INST), so
+     * MediaAtlasGl draws all of a pass's pieces at once and hands each its neighbours as attributes, not a uniform a draw.
+     */
+    internal var nbrInst = false
     /** The program this bank belongs to (made current again after a draw with [own]). */
     internal var self: MediaProgram? = null
 
@@ -239,6 +244,7 @@ class MediaProgram(private val shaders: ShaderLibrary, private val vert: String,
         }
         bank = UniformBank(slots, GlUniformSink, label)
         bank.self = this
+        bank.nbrInst = "JB_ATLAS" in defines && "JB_ATLAS_NBR_INST" in defines
         if (ownReach >= 0) { bank.own = MediaProgram(shaders, vert, frag, "$label (own tile)", defines + ownDefine); bank.ownReach = ownReach }
     }
 

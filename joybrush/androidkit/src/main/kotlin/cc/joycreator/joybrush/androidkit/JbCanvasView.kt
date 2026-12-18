@@ -1477,6 +1477,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (penIsDown() || dabs.isEmpty()) { done(false); return }
         val target = activeLayer
         if (layerLocked(target)) { onRefused?.invoke(lockedSentence(target)); done(false); return }
+        // what is copied is the picture as it shows through the active layer: it and the visible layers under it, so a
+        // clone on an empty layer above a photo copies the photo onto that layer and leaves the photo itself untouched
+        val stack = stackUi
+        val seenIds = stack.layers.take(stack.indexOf(target) + 1).filter { it.visible || it.id == target }.map { it.id to it.opacity }
         onBeforeHistoryChange?.invoke()
         onGl {
             val top = engine.undo.peekUndo()
@@ -1484,19 +1488,24 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             val x0 = dabs.minOf { it.first } - reach; val x1 = dabs.maxOf { it.first } + reach
             val y0 = dabs.minOf { it.second } - reach; val y1 = dabs.maxOf { it.second } + reach
             val size = cc.joycreator.joybrush.core.paint.Tiles.SIZE
-            val copies = HashMap<Long, ByteArray>()
-            val keys = engine.tileKeys(target).toHashSet()
-            for (key in keys) {
-                val tx = cc.joycreator.joybrush.core.paint.Tiles.tx(key) * size.toDouble()
-                val ty = cc.joycreator.joybrush.core.paint.Tiles.ty(key) * size.toDouble()
-                if (tx + size < x0 || tx > x1 || ty + size < y0 || ty > y1) continue
-                engine.readTile(target, key)?.let { copies[key] = it }
+            fun copiesOf(id: String): HashMap<Long, ByteArray> {
+                val copies = HashMap<Long, ByteArray>()
+                for (key in engine.tileKeys(id)) {
+                    val tx = cc.joycreator.joybrush.core.paint.Tiles.tx(key) * size.toDouble()
+                    val ty = cc.joycreator.joybrush.core.paint.Tiles.ty(key) * size.toDouble()
+                    if (tx + size < x0 || tx > x1 || ty + size < y0 || ty > y1) continue
+                    engine.readTile(id, key)?.let { copies[key] = it }
+                }
+                return copies
             }
+            val own = copiesOf(target)
+            val layers = seenIds.map { (id, opacity) -> val c = if (id == target) own else copiesOf(id); opacity to c }
             Thread({
-                val read: (Long) -> ByteArray? = { copies[it] }
-                val src = if (spot) cc.joycreator.joybrush.core.heal.CloneHeal.autoSource(read, dabs, radiusPx) else dx to dy
+                val read: (Long) -> ByteArray? = { own[it] }
+                val seen = cc.joycreator.joybrush.core.heal.CloneHeal.over(layers.map { (o, c) -> o to { k: Long -> c[k] } })
+                val src = if (spot) cc.joycreator.joybrush.core.heal.CloneHeal.autoSource(seen, dabs, radiusPx) else dx to dy
                 val result = if (src == null) cc.joycreator.joybrush.core.heal.CloneHeal.Result.Refused("There is no paint around that spot to heal it from.")
-                    else cc.joycreator.joybrush.core.heal.CloneHeal.stroke(read, dabs, radiusPx, src.first, src.second, hardness, heal || spot)
+                    else cc.joycreator.joybrush.core.heal.CloneHeal.stroke(read, dabs, radiusPx, src.first, src.second, hardness, heal || spot, sample = seen)
                 onGl {
                     when (result) {
                         is cc.joycreator.joybrush.core.heal.CloneHeal.Result.Refused -> post { onRefused?.invoke(result.sentence); done(false) }

@@ -55,6 +55,10 @@ final class LibraryOptionsSheet {
                 false, SheetKit.Trail.CHEVRON, v -> { d.dismiss(); l.onPacks(); });
         SheetKit.label(packs.view, c.getString(R.string.hover_library_packs_row));
         root.addView(packs.view);
+        SheetKit.Row backup = SheetKit.row(c, "backup", c.getString(R.string.backup_library_row),   // BAK-1
+                false, SheetKit.Trail.CHEVRON, v -> { d.dismiss(); c.startActivity(com.fadcam.joyfolder.studio.BackupActivity.intent(c)); });
+        SheetKit.label(backup.view, c.getString(R.string.hover_backup_library_row));
+        root.addView(backup.view);
         root.addView(SheetKit.row(c, "delete_outline", c.getString(R.string.library_open_trash),
                 false, SheetKit.Trail.CHEVRON, v -> { d.dismiss(); l.onTrash(); }).view);
         root.addView(SheetKit.row(c, "history", c.getString(R.string.library_classic),

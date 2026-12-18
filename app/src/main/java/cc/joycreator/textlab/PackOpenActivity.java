@@ -66,6 +66,9 @@ public final class PackOpenActivity extends Activity {
             finish();
             return;
         }
+        // BAK-1: Open with on a drawing or a project sent from another device (Quick Share, Files) reaches this screen,
+        // the one that opens Joy Creator's own files; those are saved as new work by share-in, never installed as packs.
+        if (expectedId == null && forwardedToShareIn(uri)) return;
         JoyFolderHome.io().execute(() -> {
             PackInstaller.Read r = null;
             String problem = null;
@@ -105,6 +108,30 @@ public final class PackOpenActivity extends Activity {
                 else ask(got, change, haveVersion);
             });
         });
+    }
+
+    private boolean forwardedToShareIn(Uri uri) {
+        String name = null;
+        try (android.database.Cursor c = getContentResolver().query(uri,
+                new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) name = c.getString(0);
+        } catch (RuntimeException ignored) {
+        }
+        if (name == null) name = uri.getLastPathSegment();
+        com.fadcam.joyfolder.ShareInRoute.Home h = com.fadcam.joyfolder.ShareInRoute.of(name, getContentResolver().getType(uri));
+        if (h != com.fadcam.joyfolder.ShareInRoute.Home.PROJECT && h != com.fadcam.joyfolder.ShareInRoute.Home.DRAWING) return false;
+        Intent in = new Intent(Intent.ACTION_SEND, null, this, com.fadcam.joyfolder.studio.ShareInActivity.class)
+                .setType(getContentResolver().getType(uri))
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        in.setClipData(android.content.ClipData.newRawUri(name, uri));   // carries the read grant on
+        try {
+            startActivity(in);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        finish();
+        return true;
     }
 
     @Nullable

@@ -473,6 +473,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             w.setNavigationBarColor(Studio.GROUND);
         } catch (Exception ignored) { }
         registerExportWatch();
+        com.fadcam.joyfolder.studio.BackupActivity.maybeRemindFromLauncher(getActivity());   // BAK-1 weekly backup ask
         // First paint from what is already known (this visit's last read, or the last visit's),
         // then the disk is read off the main thread and the screen repaints once when it lands.
         paintMarquee();

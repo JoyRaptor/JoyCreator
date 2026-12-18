@@ -59,6 +59,7 @@ final class SettingsDestinations {
         switch (key) {
             // ── folder and storage ──
             case JOY_FOLDER:         a.startActivity(com.fadcam.joyfolder.studio.JoyFolderSetupActivity.intent(a)); break;
+            case BACKUP:             a.startActivity(com.fadcam.joyfolder.studio.BackupActivity.intent(a)); break;
             case RECORDING_LOCATION: over(a, new StorageSettingsFragment()); break;
             case SPACE:              a.startActivity(com.fadcam.joyfolder.studio.SpaceActivity.intent(a)); break;
             case RECENTLY_DELETED:   com.fadcam.ui.trash.RecentlyDeletedFragment.open(a); break;

@@ -91,6 +91,7 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if (backupDoor(room)) return;
         if ("studio-cleanup-test".equals(room)) {
             // --es project "TEST ...": every project of exactly that TEST name goes to Trash (StudioTestSeed).
             com.fadcam.ui.faditor.StudioTestSeed.cleanup(getApplicationContext(), getIntent().getStringExtra("project"));
@@ -141,6 +142,75 @@ public final class RoomDoorActivity extends Activity {
             }
         }
         finish();
+    }
+
+    /**
+     * BAK-1 test doors (debug builds only); every file lives in this app's own external files folder, so a phone script
+     * reaches it with adb and nothing goes through Android's save picker or a share target:
+     * <ul>
+     * <li>{@code backup-to --es name X.zip}: the real Back up screen writes the whole folder to files/backup-test/X.zip.</li>
+     * <li>{@code restore-from --es name X.zip}: the real Back up screen reads files/backup-test/X.zip and shows its plan.</li>
+     * <li>{@code pack-send --es project "TEST ..."}: that TEST project packed as files/send-test/TEST ....joy (its files
+     *     copied in first, as Send does after asking).</li>
+     * <li>{@code open-with --es name X}: files/inbox/X opened as another app's "Open with" would (a VIEW for this app).</li>
+     * </ul>
+     */
+    private boolean backupDoor(String room) {
+        if (!"backup-to".equals(room) && !"restore-from".equals(room) && !"pack-send".equals(room) && !"open-with".equals(room)) return false;
+        String name = getIntent().getStringExtra("name");
+        try {
+            if ("pack-send".equals(room)) {
+                String project = getIntent().getStringExtra("project");
+                if (project == null || !project.trim().toUpperCase(java.util.Locale.ROOT).startsWith("TEST")) {
+                    Log.w(TAG, "pack-send refused, not a TEST project: " + project);
+                } else {
+                    final android.content.Context app = getApplicationContext();
+                    final String want = project.trim();
+                    new Thread(() -> {
+                        try {
+                            com.fadcam.ui.faditor.project.ProjectStorage st = new com.fadcam.ui.faditor.project.ProjectStorage(app);
+                            for (com.fadcam.ui.faditor.project.ProjectStorage.ProjectSummary s : st.listProjects()) {
+                                if (s.name == null || !s.name.trim().equals(want)) continue;
+                                java.io.File f = com.fadcam.joyfolder.studio.ProjectSend.packTo(app, s.id, want, true,
+                                        app.getExternalFilesDir("send-test"));
+                                Log.i(TAG, "pack-send packed " + f.getName() + " bytes=" + f.length());
+                                return;
+                            }
+                            Log.w(TAG, "pack-send: no project named " + want);
+                        } catch (Exception e) {
+                            Log.w(TAG, "pack-send failed: " + e.getMessage());
+                        }
+                    }, "pack-send").start();
+                }
+                finish();
+                return true;
+            }
+            if (name == null || name.contains("/") || name.contains("..")) {
+                Log.w(TAG, room + " needs --es name <file name>");
+                finish();
+                return true;
+            }
+            java.io.File dir = getExternalFilesDir("open-with".equals(room) ? "inbox" : "backup-test");
+            java.io.File f = new java.io.File(dir, name);
+            if ("backup-to".equals(room)) { dir.mkdirs(); f.delete(); f.createNewFile(); }
+            android.net.Uri u = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".provider", f);
+            Intent i;
+            if ("open-with".equals(room)) {
+                i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/octet-stream").setPackage(getPackageName())
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            } else {
+                i = com.fadcam.joyfolder.studio.BackupActivity.intent(this)
+                        .putExtra("backup-to".equals(room) ? com.fadcam.joyfolder.studio.BackupActivity.EXTRA_WRITE_TO
+                                : com.fadcam.joyfolder.studio.BackupActivity.EXTRA_READ_FROM, u)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            }
+            startActivity(i);
+            Log.i(TAG, room + " " + f.getAbsolutePath());
+        } catch (Exception e) {
+            Log.w(TAG, room + " failed: " + e.getMessage());
+        }
+        finish();
+        return true;
     }
 
     private Intent intentFor(String room) {

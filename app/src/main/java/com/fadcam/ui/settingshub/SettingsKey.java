@@ -17,6 +17,7 @@ public enum SettingsKey {
     RECORDING_LOCATION("group_storage"),
     SPACE(null),
     RECENTLY_DELETED(null),
+    BACKUP(null),   // BAK-1 back up and restore the folder
 
     // ── Studio ──
     EDITOR(null),

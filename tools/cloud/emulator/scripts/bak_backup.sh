@@ -54,6 +54,7 @@ echo "beside: $B"
 [ "$(adb shell ls $F | tr -d '\r' | grep -c '(backup')" = "1" ] && pass "3 nothing else copied beside" || fail "3 extra copies beside"
 
 echo "######## 4: send a project as one .joy and open it again"
+key KEYCODE_BACK; settle 1; adb shell am force-stop "$PKG"; settle 2   # the Restored card closed first
 door -e room studio --es seed_test "TEST_bak_send"; settle 10; key KEYCODE_HOME; settle 2
 door -e room library --ez all true --es q "TEST_bak_send" --ez sheet true; settle 8
 shot project_sheet; list project_sheet 30

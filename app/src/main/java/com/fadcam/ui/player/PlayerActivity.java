@@ -68,6 +68,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private AudioManager audio;
     private RoomChat chat;
     private PlayerVideo video;
+    private PlayerEdits edits;
+    private PlayerEditStrip strip;
 
     Uri uri;
     LibraryItem item;
@@ -169,7 +171,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
         chat = new RoomChat(this, this);
         video = new PlayerVideo(this);
+        edits = new PlayerEdits(this);
         wireButtons();
+        strip = new PlayerEditStrip(this);
         findViewById(R.id.player_touch).setOnTouchListener(new PlayerTouch(this, this));
 
         holder = this;
@@ -247,14 +251,14 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         });
     }
 
-    private static void label(@NonNull View v, @NonNull CharSequence words) {
+    static void label(@NonNull View v, @NonNull CharSequence words) {
         v.setContentDescription(words);
         androidx.appcompat.widget.TooltipCompat.setTooltipText(v, words);                         // every button gets a hover label (stylus, mouse)
     }
 
     // ── Joybot ───────────────────────────────────────────────────────────────
 
-    private void openJoybot() {
+    void openJoybot() {
         Intent i = new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
                 .putExtra("chat_room", "PLAYER")
                 .putExtra("chat_subject_uri", uri.toString())
@@ -351,11 +355,49 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         ((TextView) findViewById(R.id.player_title)).setText(now.name);
     }
 
-    void say(@NonNull String words) {
+    void say(@NonNull String words) { say(words, 900L); }
+
+    /** Words over the picture for {@code ms} (a longer sentence stays longer). */
+    void say(@NonNull String words, long ms) {
+        working = false;
         readout.setText(words);
         main.removeCallbacks(hideReadout);
         fade(readout, true);
-        main.postDelayed(hideReadout, 900L);
+        main.postDelayed(hideReadout, ms);
+    }
+
+    // ── PTK-1: the toolkit's edits ───────────────────────────────────────────
+
+    private boolean working;
+
+    @NonNull PlayerEdits edits() { return edits; }
+
+    /** An edit is being made: what and how far, over the picture until it is done. */
+    void working(@NonNull String what, int percent) {
+        working = true;
+        main.removeCallbacks(hideReadout);
+        setIfChanged(readout, getString(R.string.ptk_making, what, percent));
+        if (readout.getVisibility() != View.VISIBLE || readout.getAlpha() < 1f) fade(readout, true);
+    }
+
+    void workingDone() {
+        if (!working) return;
+        working = false;
+        fade(readout, false);
+    }
+
+    /** The player moves on to a new copy (an edit made it, or Undo went back): it plays from the start. */
+    void follow(@NonNull LibraryItem now) {
+        if (now.uri == null) return;
+        savePosition(player != null ? player.getCurrentPosition() : 0L);
+        became(now);
+        FLog.i(TAG, "follows " + now.key);
+        PlayerHolder.getInstance().setMediaIfNeeded(uri);
+        PlayerHolder.getInstance().seekToPosition(0L);
+        if (player != null) player.play();
+        wave.analyzeAudioFromVideo(uri);
+        if (strip != null) strip.refresh();
+        showControls(true);
     }
 
     private static void fade(@NonNull View v, boolean in) {

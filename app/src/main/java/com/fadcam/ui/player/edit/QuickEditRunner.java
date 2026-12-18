@@ -1,0 +1,231 @@
+package com.fadcam.ui.player.edit;
+
+import android.content.Context;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.arthenica.ffmpegkit.FFmpegKitConfig;
+import com.arthenica.ffmpegkit.FFmpegSession;
+import com.arthenica.ffmpegkit.ReturnCode;
+import com.fadcam.FLog;
+import com.fadcam.ui.faditor.audio.VoiceCleanFile;
+import com.fadcam.ui.faditor.util.SilenceDetector;
+import com.fadcam.ui.library.LibraryEditCopies;
+import com.fadcam.ui.library.LibraryItem;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * Makes one player-toolkit edit (PTK-1): reads the file, runs the recipe (or Studio's Clean-up bake, or Studio's
+ * silence finder first), saves the result as a NEW copy beside the source in the Library, and records it in the
+ * trail. The source is only ever read. One edit at a time on the app; progress and the outcome come on the main
+ * thread.
+ */
+public final class QuickEditRunner {
+
+    private static final String TAG = "QuickEditRunner";
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static volatile boolean busy;
+
+    /** What an edit did. */
+    public static final class Outcome {
+        /** The new copy's card, null when nothing was made. */
+        @Nullable public final LibraryItem copy;
+        /** Words for the chat and the player. */
+        @NonNull public final String said;
+        /** Joybot's offer to tidy the trail, now that this copy was made, or null. */
+        @Nullable public final EditTrail.Offer offer;
+
+        Outcome(@Nullable LibraryItem copy, @NonNull String said, @Nullable EditTrail.Offer offer) {
+            this.copy = copy;
+            this.said = said;
+            this.offer = offer;
+        }
+    }
+
+    public interface Listener {
+        /** 0..100, main thread. */
+        void progress(int percent);
+
+        /** Main thread. */
+        void done(@NonNull Outcome o);
+    }
+
+    private QuickEditRunner() {}
+
+    /** True while an edit is being made. */
+    public static boolean busy() { return busy; }
+
+    public static void run(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull QuickEdit e,
+                           @NonNull Map<String, Double> values, double playheadS, @NonNull Listener l) {
+        final Context app = c.getApplicationContext();
+        if (busy) { l.done(new Outcome(null, "I'm still making the last one. A moment.", null)); return; }
+        busy = true;
+        WORKER.execute(() -> {
+            Outcome o;
+            try {
+                o = make(app, source, uri, e, values, playheadS, l);
+            } catch (EditRecipe.Refused r) {
+                o = new Outcome(null, r.getMessage(), null);
+            } catch (Throwable t) {
+                FLog.e(TAG, e.id + " failed", t);
+                o = new Outcome(null, "That didn't work: " + plain(t), null);
+            } finally {
+                busy = false;
+            }
+            final Outcome out = o;
+            MAIN.post(() -> l.done(out));
+        });
+    }
+
+    private static Outcome make(Context app, LibraryItem source, Uri uri, QuickEdit e, Map<String, Double> values,
+                                double playheadS, Listener l) throws Exception {
+        long t0 = System.currentTimeMillis();
+        String input = MediaProbe.input(app, uri);
+        String fileName = source.fileName != null ? source.fileName : source.name;
+        MediaFacts f = MediaProbe.read(input, fileName, source.size);
+        if (f == null || f.durationMs <= 0) throw new EditRecipe.Refused("I couldn't read this file to edit it.");
+        if (e.needsPicture && !f.hasVideo) throw new EditRecipe.Refused("That needs a video with a picture.");
+        String ext = EditRecipe.extFor(e, f);
+        File cache = new File(app.getCacheDir(), "player-edit");
+        if (!cache.isDirectory() && !cache.mkdirs()) throw new IllegalStateException("no room for the copy");
+        File made = new File(cache, "edit-" + t0 + "." + ext);
+        File sound = new File(cache, "voice-" + t0 + ".m4a");
+        try {
+            progress(l, 1);
+            String extra = null;
+            switch (e.id) {
+                case QuickEdits.CLEAN_VOICE: {
+                    if (!f.hasAudio) throw new EditRecipe.Refused("There's no sound in it to clean.");
+                    cleanVoice(app, uri, input, f, sound, l, f.hasVideo ? 0.9f : 1f);
+                    if (f.hasVideo) runPlan(EditRecipe.withSound(f, input, sound.getPath(), made.getPath()), f.durationMs, l, 90, 99);
+                    else if (!sound.renameTo(made)) throw new IllegalStateException("the cleaned sound could not be kept");
+                    break;
+                }
+                case QuickEdits.SILENCES: {
+                    if (!f.hasAudio) throw new EditRecipe.Refused("There's no sound in it to find silences in.");
+                    double strength = values.containsKey("strength") ? values.get("strength") : 50.0;
+                    List<double[]> keep = keepRanges(app, uri, f, (float) (strength / 100.0));
+                    double cut = f.seconds() - KeepCut.kept(KeepCut.tidy(keep, f.seconds()));
+                    if (cut < 0.3) throw new EditRecipe.Refused("I didn't find any silences worth cutting.");
+                    extra = String.format(Locale.ROOT, " (%.1f s of quiet gone)", cut);
+                    runPlan(EditRecipe.keep(f, input, made.getPath(), keep), Math.round(KeepCut.kept(keep) * 1000), l, 10, 99);
+                    break;
+                }
+                default:
+                    runPlan(EditRecipe.plan(e, values, playheadS, f, input, made.getPath()), f.durationMs, l, 2, 99);
+                    break;
+            }
+            if (!made.isFile() || made.length() == 0) throw new IllegalStateException("the copy came out empty");
+            String name = CopyNames.of(fileName, e.tag, ext);
+            LibraryItem copy = LibraryEditCopies.save(app, source, made, name);
+            if (copy == null) throw new EditRecipe.Refused("There's no Joy Creator folder to save the copy in. Pick one in Settings first.");
+            final String from = LibraryEditCopies.keyOf(source), to = LibraryEditCopies.keyOf(copy);
+            AtomicReference<EditTrail.Offer> offer = new AtomicReference<>();
+            TrailStore.change(app, t -> {
+                t.made(to, from, e.id, System.currentTimeMillis());
+                offer.set(t.offer(to));
+            });
+            FLog.i(TAG, e.id + " made " + to + " in " + (System.currentTimeMillis() - t0) + " ms");
+            progress(l, 100);
+            return new Outcome(copy, "Saved “" + copy.name + "” beside the original" + (extra != null ? extra : "")
+                    + ". The original is untouched.", offer.get());
+        } finally {
+            if (made.exists()) made.delete();
+            if (sound.exists()) sound.delete();
+        }
+    }
+
+    // ── the steps ───────────────────────────────────────────────────────────
+
+    private static void cleanVoice(Context app, Uri uri, String input, MediaFacts f, File out, Listener l, float share)
+            throws Exception {
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<String> error = new AtomicReference<>();
+        VoiceCleanFile.clean(app, uri, input, f.durationMs, out,
+                p -> { if (p >= 0) progress(l, Math.round(p * share * 100)); },
+                err -> { error.set(err); done.countDown(); });
+        if (!done.await(30, TimeUnit.MINUTES)) throw new IllegalStateException("the clean-up took too long");
+        if (error.get() != null) throw new IllegalStateException(error.get());
+    }
+
+    /** Studio's own silence finder (the timeline's Remove silences) says what to keep. */
+    private static List<double[]> keepRanges(Context app, Uri uri, MediaFacts f, float sensitivity) throws Exception {
+        SilenceDetector d = new SilenceDetector(app);
+        CountDownLatch done = new CountDownLatch(1);
+        List<double[]> keep = new ArrayList<>();
+        AtomicReference<Exception> err = new AtomicReference<>();
+        try {
+            d.detect(uri, 0, f.durationMs, sensitivity, new SilenceDetector.Callback() {
+                @Override public void onResult(@NonNull List<long[]> ranges, int gaps, long saved) {
+                    for (long[] r : ranges) keep.add(new double[]{r[0] / 1000.0, r[1] / 1000.0});
+                    done.countDown();
+                }
+
+                @Override public void onError(@NonNull Exception e) {
+                    err.set(e);
+                    done.countDown();
+                }
+            });
+            if (!done.await(10, TimeUnit.MINUTES)) throw new IllegalStateException("finding the silences took too long");
+        } finally {
+            d.shutdown();
+        }
+        if (err.get() != null) throw err.get();
+        return keep;
+    }
+
+    /** Each try in turn; the first that writes the copy wins. */
+    private static void runPlan(EditRecipe.Plan p, long outMs, Listener l, int from, int to) throws Exception {
+        String last = null;
+        for (List<String> args : p.tries) {
+            final long started = System.currentTimeMillis();
+            FFmpegSession s = FFmpegSession.create(args.toArray(new String[0]), null, null, stats -> {
+                if (stats != null && outMs > 0) {
+                    double frac = Math.min(1.0, stats.getTime() / (double) outMs);
+                    progress(l, from + (int) Math.round(frac * (to - from)));
+                }
+            });
+            FFmpegKitConfig.ffmpegExecute(s);
+            if (ReturnCode.isSuccess(s.getReturnCode())) {
+                FLog.i(TAG, "ffmpeg ok in " + (System.currentTimeMillis() - started) + " ms: " + brief(args));
+                return;
+            }
+            String all = s.getAllLogsAsString();
+            last = all == null ? "" : all.substring(Math.max(0, all.length() - 300));
+            FLog.w(TAG, "ffmpeg try failed (" + s.getReturnCode() + "): " + brief(args) + "\n" + last);
+        }
+        throw new IllegalStateException("FFmpeg could not make it" + (last != null ? ": " + last.trim() : ""));
+    }
+
+    private static String brief(List<String> args) {
+        String s = String.join(" ", args);
+        return s.length() > 400 ? s.substring(0, 400) + "…" : s;
+    }
+
+    private static void progress(@Nullable Listener l, int percent) {
+        if (l == null) return;
+        final int p = Math.max(0, Math.min(100, percent));
+        MAIN.post(() -> l.progress(p));
+    }
+
+    private static String plain(Throwable t) {
+        String m = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
+        int nl = m.indexOf('\n');
+        return nl > 0 ? m.substring(0, nl) : m;
+    }
+}

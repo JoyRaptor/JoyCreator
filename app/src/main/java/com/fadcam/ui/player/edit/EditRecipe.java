@@ -1,0 +1,327 @@
+package com.fadcam.ui.player.edit;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * The FFmpeg run for one player-toolkit edit (PTK-1): the arguments, tried in turn until one works (the phone's own
+ * H.264 encoder first, then MPEG-4, both in our LGPL {@code ffmpeg-kit-full} build), and the new copy's
+ * file ending. Pure: the runner reads {@link MediaFacts} first and gives the paths.
+ *
+ * <p>Clean my voice ({@link QuickEdits#CLEAN_VOICE}) is not here: Studio's Clean-up bake makes its sound
+ * ({@code VoiceCleanFile}) and {@link #withSound} puts it back with the picture. The silences ask Studio's
+ * {@code SilenceDetector} for what to keep, then {@link #keep} cuts.</p>
+ */
+public final class EditRecipe {
+
+    /**
+     * Picture encoders, best first: the phone's own H.264 encoder, then MPEG-4 (always built in). Our build has
+     * neither x264 nor OpenH264 (checked in its libavcodec, 12-17), so there is nothing between.
+     */
+    public static final List<String> ENCODERS = Collections.unmodifiableList(
+            Arrays.asList("h264_mediacodec", "mpeg4"));
+
+    /** A plain reason an edit cannot be made ("That's already the start."). */
+    public static final class Refused extends RuntimeException {
+        public Refused(String why) { super(why); }
+    }
+
+    /** The runs to try, first that works wins, and the ending of the copy they write. */
+    public static final class Plan {
+        public final List<List<String>> tries;
+        public final String ext;
+
+        Plan(List<List<String>> tries, String ext) {
+            this.tries = Collections.unmodifiableList(tries);
+            this.ext = ext;
+        }
+    }
+
+    private EditRecipe() {}
+
+    /** The ending the copy of an edit of this file gets, before it is made (for its name). */
+    public static String extFor(QuickEdit e, MediaFacts f) {
+        if (QuickEdits.GIF.equals(e.id)) return "gif";
+        if (f.soundOnly()) return QuickEdits.CUT_AFTER.equals(e.id) && !f.ext.isEmpty() ? f.ext : "m4a";
+        return "mp4";
+    }
+
+    /**
+     * @param values the sliders' values by {@link QuickEdit.Value#arg} (seconds for times); a missing one takes its
+     *               start (the playhead for times, so {@code playheadS} is needed)
+     */
+    public static Plan plan(QuickEdit e, Map<String, Double> values, double playheadS, MediaFacts f,
+                            String in, String out) {
+        if (e.needsPicture && !f.hasVideo) throw new Refused("That needs a video with a picture.");
+        double len = f.seconds();
+        switch (e.id) {
+            case QuickEdits.CUT_BEFORE: {
+                double at = v(e, values, "at", playheadS, len);
+                if (at <= 0.05) throw new Refused("That's already the start: move the playhead to where it should begin.");
+                if (at >= len - 0.05) throw new Refused("That would delete everything: move the playhead back a little.");
+                return encode(f, in, out, Arrays.asList("-ss", n(at)), null, null, f.width, f.height);
+            }
+            case QuickEdits.CUT_AFTER: {
+                double at = v(e, values, "at", playheadS, len);
+                if (at >= len - 0.05) throw new Refused("That's already the end: move the playhead to where it should stop.");
+                if (at <= 0.05) throw new Refused("That would delete everything: move the playhead on a little.");
+                List<String> a = start(in, Collections.emptyList());
+                a.addAll(Arrays.asList("-t", n(at)));
+                a.addAll(maps(f));
+                a.addAll(Arrays.asList("-c", "copy", "-map_metadata", "0"));
+                a.addAll(tail(out, extFor(e, f)));
+                return new Plan(Collections.singletonList(a), extFor(e, f));
+            }
+            case QuickEdits.CUT_BIT: {
+                double from = v(e, values, "from", playheadS, len), to = v(e, values, "to", playheadS, len);
+                double a0 = Math.min(from, to), b0 = Math.max(from, to);
+                if (b0 - a0 < 0.1) throw new Refused("Pick a bit at least a tenth of a second long.");
+                if (a0 <= 0.05 && b0 >= len - 0.05) throw new Refused("That's the whole thing: pick a smaller bit.");
+                return keep(f, in, out, KeepCut.without(a0, b0, len));
+            }
+            case QuickEdits.TURN_RIGHT:
+                return encode(f, in, out, null, "transpose=1", null, f.height, f.width);
+            case QuickEdits.TURN_LEFT:
+                return encode(f, in, out, null, "transpose=2", null, f.height, f.width);
+            case QuickEdits.TURN_OVER:
+                return encode(f, in, out, null, "hflip,vflip", null, f.width, f.height);
+            case QuickEdits.STRAIGHTEN: {
+                double deg = v(e, values, "angle", playheadS, len);
+                if (Math.abs(deg) < 0.25) throw new Refused("It's level already: drag the slider to tilt it.");
+                double z = FrameMath.straightenZoom(f.width, f.height, deg);
+                int w = FrameMath.even(f.width), h = FrameMath.even(f.height);
+                String vf = "rotate=" + n(Math.toRadians(deg)) + ":c=black,scale=" + FrameMath.even(w * z) + ":"
+                        + FrameMath.even(h * z) + ",crop=" + w + ":" + h;
+                return encode(f, in, out, null, vf, null, w, h);
+            }
+            case QuickEdits.CROP_TALL: return crop(f, in, out, 9, 16);
+            case QuickEdits.CROP_SQUARE: return crop(f, in, out, 1, 1);
+            case QuickEdits.CROP_WIDE: return crop(f, in, out, 16, 9);
+            case QuickEdits.LOOK_BW: case QuickEdits.LOOK_WARM: case QuickEdits.LOOK_COOL:
+            case QuickEdits.LOOK_FILM: case QuickEdits.LOOK_PUNCHY: case QuickEdits.LOOK_FADED: {
+                double amount = v(e, values, "amount", playheadS, len) / 100.0;
+                return encode(f, in, out, null, LookFilters.of(e.id, amount), null, f.width, f.height);
+            }
+            case QuickEdits.SHRINK:
+                return shrink(f, in, out, v(e, values, "mb", playheadS, len));
+            case QuickEdits.GIF:
+                return gif(f, in, out, v(e, values, "from", playheadS, len), v(e, values, "to", playheadS, len));
+            case QuickEdits.LOOP:
+                return loop(f, in, out, v(e, values, "from", playheadS, len), v(e, values, "to", playheadS, len));
+            case QuickEdits.FAST: return speed(f, in, out, 2.0, false);
+            case QuickEdits.SLOW: return speed(f, in, out, 0.5, false);
+            case QuickEdits.TIMELAPSE: return speed(f, in, out, v(e, values, "times", playheadS, len), true);
+            case QuickEdits.SPEED: {
+                double s = v(e, values, "times", playheadS, len);
+                if (Math.abs(s - 1.0) < 0.01) throw new Refused("That's its normal speed: drag the slider faster or slower.");
+                return speed(f, in, out, s, false);
+            }
+            default:
+                throw new Refused("I can't do that one from the player yet.");
+        }
+    }
+
+    /** Keeps these stretches (seconds) and closes up the rest. */
+    public static Plan keep(MediaFacts f, String in, String out, List<double[]> keep) {
+        List<double[]> k = KeepCut.tidy(keep, f.seconds());
+        if (k.isEmpty()) throw new Refused("That would leave nothing.");
+        if (k.size() == 1 && k.get(0)[0] <= 0.02 && k.get(0)[1] >= f.seconds() - 0.02)
+            throw new Refused("There was nothing to cut.");
+        return encode(f, in, out, null, f.hasVideo ? KeepCut.video(k) : null, f.hasAudio ? KeepCut.audio(k) : null,
+                f.width, f.height);
+    }
+
+    /** The picture of {@code in} with the sound of {@code sound} (Clean my voice): nothing is encoded again. */
+    public static Plan withSound(MediaFacts f, String in, String sound, String out) {
+        List<String> a = new ArrayList<>(Arrays.asList("-nostdin", "-y", "-i", in, "-i", sound,
+                "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-map_metadata", "0", "-shortest"));
+        a.addAll(tail(out, "mp4"));
+        return new Plan(Collections.singletonList(a), "mp4");
+    }
+
+    // ── the pieces ──────────────────────────────────────────────────────────
+
+    private static Plan crop(MediaFacts f, String in, String out, int aw, int ah) {
+        if (FrameMath.hasShape(f.width, f.height, aw, ah))
+            throw new Refused("It's already " + aw + ":" + ah + ".");
+        int[] c = FrameMath.crop(f.width, f.height, aw, ah);
+        return encode(f, in, out, null, "crop=" + c[0] + ":" + c[1] + ":" + c[2] + ":" + c[3], null, c[0], c[1]);
+    }
+
+    private static Plan shrink(MediaFacts f, String in, String out, double mb) {
+        if (f.sizeBytes > 0 && f.sizeBytes <= mb * 1_000_000.0)
+            throw new Refused(String.format(Locale.ROOT, "It's already %.1f MB, under %.0f MB.", f.sizeBytes / 1e6, mb));
+        FrameMath.Shrink s = FrameMath.shrink(f, mb);
+        if (s.refusal != null)
+            throw new Refused(String.format(Locale.ROOT, "It's too long to fit under %.0f MB and still look like anything."
+                    + " Try a bigger size, or trim it first.", mb));
+        if (!f.hasVideo) {
+            List<String> a = start(in, Collections.emptyList());
+            a.addAll(maps(f));
+            a.addAll(Arrays.asList("-c:a", "aac", "-b:a", String.valueOf(s.audioBitrate), "-map_metadata", "0"));
+            a.addAll(tail(out, "m4a"));
+            return new Plan(Collections.singletonList(a), "m4a");
+        }
+        String vf = s.longSide > 0 ? FrameMath.scaleLongSide(f, s.longSide) : null;
+        List<List<String>> tries = new ArrayList<>();
+        for (String enc : ENCODERS) {
+            List<String> a = start(in, Collections.emptyList());
+            a.addAll(maps(f));
+            if (vf != null) a.addAll(Arrays.asList("-vf", vf));
+            // mpeg4 cannot hold a bitrate as tightly; it is still told the target
+            a.addAll(Arrays.asList("-c:v", enc, "-b:v", String.valueOf(s.videoBitrate),
+                    "-maxrate", String.valueOf(s.videoBitrate), "-bufsize", String.valueOf(s.videoBitrate * 2),
+                    "-pix_fmt", "yuv420p"));
+            if (f.hasAudio) a.addAll(Arrays.asList("-c:a", "aac", "-b:a", String.valueOf(s.audioBitrate)));
+            a.addAll(Arrays.asList("-map_metadata", "0"));
+            a.addAll(tail(out, "mp4"));
+            tries.add(a);
+        }
+        return new Plan(tries, "mp4");
+    }
+
+    /** The longest GIF and loop, in seconds (a loop is held in memory to play it backwards). */
+    public static final double GIF_MAX_S = 15, LOOP_MAX_S = 6;
+
+    private static double[] section(MediaFacts f, double from, double to, double max, String what) {
+        double a = Math.max(0, Math.min(from, to)), b = Math.min(f.seconds(), Math.max(from, to));
+        if (b - a < 0.3) throw new Refused("Pick a bit at least a third of a second long for the " + what + ".");
+        if (b - a > max) b = a + max;
+        return new double[]{a, b - a};
+    }
+
+    private static Plan gif(MediaFacts f, String in, String out, double from, double to) {
+        double[] s = section(f, from, to, GIF_MAX_S, "GIF");
+        int w = Math.min(480, FrameMath.even(f.width));
+        List<String> a = start(in, Arrays.asList("-ss", n(s[0]), "-t", n(s[1])));
+        a.addAll(Arrays.asList("-filter_complex",
+                "[0:v]fps=12,scale=" + w + ":-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];"
+                        + "[b][p]paletteuse=dither=bayer:bayer_scale=4[v]",
+                "-map", "[v]", "-loop", "0"));
+        a.addAll(tail(out, "gif"));
+        return new Plan(Collections.singletonList(a), "gif");
+    }
+
+    private static Plan loop(MediaFacts f, String in, String out, double from, double to) {
+        double[] s = section(f, from, to, LOOP_MAX_S, "loop");
+        int longSide = Math.min(1280, Math.max(f.width, f.height));
+        String size = FrameMath.scaleLongSide(f, FrameMath.even(longSide));
+        int ow = f.width >= f.height ? FrameMath.even(longSide) : FrameMath.even(longSide * f.width / (double) f.height);
+        int oh = f.width >= f.height ? FrameMath.even(longSide * f.height / (double) f.width) : FrameMath.even(longSide);
+        List<List<String>> tries = new ArrayList<>();
+        for (String enc : ENCODERS) {
+            List<String> a = start(in, Arrays.asList("-ss", n(s[0]), "-t", n(s[1])));
+            a.addAll(Arrays.asList("-filter_complex",
+                    "[0:v]" + size + ",split[f][r0];[r0]reverse[r];[f][r]concat=n=2:v=1:a=0[v]",
+                    "-map", "[v]", "-an"));
+            a.addAll(venc(enc, FrameMath.bitrate(f, ow, oh)));
+            a.addAll(tail(out, "mp4"));
+            tries.add(a);
+        }
+        return new Plan(tries, "mp4");
+    }
+
+    private static Plan speed(MediaFacts f, String in, String out, double times, boolean silent) {
+        double s = Math.max(0.25, Math.min(20, times));
+        String vf = null, af = null;
+        if (f.hasVideo) {
+            vf = "setpts=PTS/" + n(s);
+            if (f.fps * s > 60) vf += ",fps=" + (silent ? 30 : 60);
+        }
+        if (f.hasAudio && !silent) af = atempo(s);
+        if (!f.hasVideo && af == null) throw new Refused("There's nothing to speed up.");
+        return encode(f, in, out, null, vf, af, f.width, f.height, silent);
+    }
+
+    /** {@code atempo} steps that make {@code s} (each step between 0.5 and 2, as every FFmpeg build takes). */
+    static String atempo(double s) {
+        StringBuilder b = new StringBuilder();
+        double left = s;
+        while (left < 0.5 - 1e-9) { b.append(b.length() > 0 ? "," : "").append("atempo=0.5"); left /= 0.5; }
+        while (left > 2.0 + 1e-9) { b.append(b.length() > 0 ? "," : "").append("atempo=2.0"); left /= 2.0; }
+        b.append(b.length() > 0 ? "," : "").append("atempo=").append(n(left));
+        return b.toString();
+    }
+
+    private static Plan encode(MediaFacts f, String in, String out, List<String> before, String vf, String af,
+                               int outW, int outH) {
+        return encode(f, in, out, before, vf, af, outW, outH, false);
+    }
+
+    /**
+     * Re-encodes: the picture through each encoder in turn (with {@code vf}), the sound with {@code af} (or copied
+     * when it is AAC and unfiltered), timestamps kept as they are (a phone's frame times are uneven).
+     */
+    private static Plan encode(MediaFacts f, String in, String out, List<String> before, String vf, String af,
+                               int outW, int outH, boolean dropSound) {
+        String ext = f.soundOnly() ? "m4a" : "mp4";
+        boolean sound = f.hasAudio && !dropSound;
+        List<List<String>> tries = new ArrayList<>();
+        List<String> encs = f.hasVideo ? ENCODERS : Collections.singletonList("");
+        for (String enc : encs) {
+            List<String> a = start(in, before == null ? Collections.emptyList() : before);
+            a.add("-map");
+            a.add(f.hasVideo ? "0:v:0" : "0:a:0");
+            if (f.hasVideo && sound) { a.add("-map"); a.add("0:a:0?"); }
+            if (f.hasVideo) {
+                if (vf != null) { a.add("-vf"); a.add(vf); }
+                a.addAll(venc(enc, FrameMath.bitrate(f, Math.max(2, outW), Math.max(2, outH))));
+                a.addAll(Arrays.asList("-fps_mode", "vfr"));
+            }
+            if (sound) {
+                if (af != null) a.addAll(Arrays.asList("-af", af));
+                boolean copy = af == null && "aac".equals(f.audioCodec) && (before == null || f.hasVideo);
+                a.addAll(copy ? Arrays.asList("-c:a", "copy") : Arrays.asList("-c:a", "aac", "-b:a", "192k"));
+            } else if (f.hasVideo) {
+                a.add("-an");
+            }
+            a.addAll(Arrays.asList("-map_metadata", "0"));
+            a.addAll(tail(out, ext));
+            tries.add(a);
+        }
+        return new Plan(tries, ext);
+    }
+
+    private static List<String> venc(String enc, long bitrate) {
+        if ("mpeg4".equals(enc)) return Arrays.asList("-c:v", "mpeg4", "-q:v", "3", "-pix_fmt", "yuv420p");
+        return Arrays.asList("-c:v", enc, "-b:v", String.valueOf(bitrate), "-pix_fmt", "yuv420p");
+    }
+
+    private static List<String> start(String in, List<String> beforeInput) {
+        List<String> a = new ArrayList<>(Arrays.asList("-nostdin", "-y", "-hide_banner"));
+        a.addAll(beforeInput);
+        a.add("-i");
+        a.add(in);
+        return a;
+    }
+
+    private static List<String> maps(MediaFacts f) {
+        if (!f.hasVideo) return Arrays.asList("-map", "0:a:0");
+        return Arrays.asList("-map", "0:v:0", "-map", "0:a:0?");
+    }
+
+    private static List<String> tail(String out, String ext) {
+        List<String> a = new ArrayList<>();
+        if ("mp4".equals(ext) || "m4a".equals(ext)) a.addAll(Arrays.asList("-movflags", "+faststart"));
+        a.add(out);
+        return a;
+    }
+
+    /** A slider's value, or its start when it was not given (the playhead for a time). */
+    private static double v(QuickEdit e, Map<String, Double> values, String arg, double playheadS, double len) {
+        QuickEdit.Value spec = e.value(arg);
+        Double got = values == null ? null : values.get(arg);
+        if (spec == null) {
+            if (got == null) throw new Refused("Missing " + arg + ".");
+            return got;
+        }
+        double x = got != null ? got : spec.start(playheadS, len);
+        return Math.max(spec.min, Math.min(spec.top(len), x));
+    }
+
+    static String n(double v) { return String.format(Locale.ROOT, "%.3f", v); }
+}

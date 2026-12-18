@@ -1,0 +1,97 @@
+package com.fadcam.ui.faditor.ai.joybot;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.fadcam.ui.player.PlayerHands;
+import com.fadcam.ui.player.edit.QuickEdit;
+import com.fadcam.ui.player.edit.QuickEditWords;
+import com.fadcam.ui.player.edit.QuickEdits;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Joybot's quick-edit buttons over the player (PTK-1, owner 12-17: "Joybot is serving you up the tools a la carte").
+ * Each is one app action ({@code PlayerEditActions}) that runs with no AI connected. A tool with a value asks first:
+ * its button brings a slider into the chat. Groups (looks, crops, turns, GIF, speed) open a row to pick from.
+ */
+public final class PlayerEditIdeas {
+
+    private PlayerEditIdeas() {}
+
+    /** The first row's quick edits, before the player's other buttons. */
+    static void add(@NonNull List<Idea> out) {
+        boolean picture = hasPicture();
+        int p = 80;
+        for (String entry : QuickEdits.chatRow(picture)) {
+            if (entry.startsWith("group:")) out.add(group(entry.substring(6), p--));
+            else out.add(tool(QuickEdits.byId(entry), p--));
+        }
+    }
+
+    /** The tools of one group, as buttons. */
+    @NonNull
+    public static List<Idea> groupRow(@NonNull String group) {
+        List<Idea> out = new ArrayList<>();
+        int p = 50;
+        for (QuickEdit e : QuickEdits.group(group, hasPicture())) out.add(tool(e, p--));
+        return out;
+    }
+
+    /** The three answers to the offer to tidy the trail of copies (owner's words, 12-17). */
+    @NonNull
+    public static List<Idea> tidyRow() {
+        List<Idea> out = new ArrayList<>();
+        out.add(tidy("keep_original_and_final", "Keep original + final", "Keep my original and this final",
+                "The copies in between go to Recently deleted", 30));
+        out.add(tidy("only_final", "Only the final", "Keep only the final",
+                "The original and the copies in between go to Recently deleted", 29));
+        out.add(tidy("dont_touch", "Don't touch anything", "Don't touch anything", "Every copy stays", 28));
+        return out;
+    }
+
+    /** The words "ask a quick edit" with no AI connected: its button, or null. */
+    @Nullable
+    public static Idea typed(@NonNull String text) {
+        String m = QuickEditWords.match(text);
+        if (m == null) return null;
+        if (m.startsWith("group:")) return group(m.substring(6), 50);
+        QuickEdit e = QuickEdits.byId(m);
+        if (e == null || (e.needsPicture && !hasPicture())) return null;
+        return tool(e, 50);
+    }
+
+    @NonNull
+    static Idea tool(@NonNull QuickEdit e, int priority) {
+        Idea.Step step = e.asks() ? Idea.Step.of(e.action(), "ask", Boolean.TRUE) : Idea.Step.of(e.action());
+        return Idea.of("ptk_" + e.id, Idea.Kind.DIRECT, e.label).say(e.say).hint(e.hint + " (a new copy)")
+                .step(step).priority(priority).build();
+    }
+
+    @NonNull
+    private static Idea group(@NonNull String g, int priority) {
+        String label, say, hint;
+        switch (g) {
+            case QuickEditWords.GROUP_TURN: label = "Turn or straighten…"; say = "Turn it the right way"; hint = "A quarter turn, upside down, or level"; break;
+            case QuickEditWords.GROUP_CROP: label = "Crop to a shape…"; say = "Crop it to a shape"; hint = "9:16, 1:1 or 16:9"; break;
+            case QuickEditWords.GROUP_LOOKS: label = "Black & white, looks…"; say = "Give it a look"; hint = "Black and white, Warm, Cool, Film, Punchy, Faded"; break;
+            case QuickEditWords.GROUP_GIF: label = "GIF or loop…"; say = "Make a GIF or a loop"; hint = "From a bit you pick"; break;
+            default: label = "Speed…"; say = "Change its speed"; hint = "2×, slow motion, time-lapse or any speed"; break;
+        }
+        return Idea.of("ptk_group_" + g, Idea.Kind.DIRECT, label).say(say).hint(hint + " (a new copy)")
+                .step(Idea.Step.of("player_edit_group", "group", g)).priority(priority).build();
+    }
+
+    @NonNull
+    private static Idea tidy(@NonNull String choice, @NonNull String label, @NonNull String say, @NonNull String hint,
+                             int priority) {
+        return Idea.of("ptk_tidy_" + choice, Idea.Kind.DIRECT, label).say(say).hint(hint)
+                .step(Idea.Step.of("player_edit_tidy", "choice", choice)).priority(priority).build();
+    }
+
+    private static boolean hasPicture() {
+        PlayerHands.Video v = PlayerHands.open();
+        return v == null || v.hasPicture();
+    }
+}

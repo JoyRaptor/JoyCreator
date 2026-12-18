@@ -12,11 +12,12 @@ import java.util.List;
 public final class PlayerIdeas {
 
     /** Every button shows (they scroll), plus "Something else?". */
-    public static final int MAX = 16;
+    public static final int MAX = 30;   // PTK-1: the quick edits come first (up to 11), then the old menu (16 with LIB-m's Save the sound)
 
     private PlayerIdeas() {}
 
     static void add(@NonNull List<Idea> out) {
+        PlayerEditIdeas.add(out);   // PTK-1 (owner 12-17): quick edits as new copies, served a la carte
         out.add(direct("player_share", "Share", "Share this", "Send it to an app or a person", 60));
         out.add(direct("player_edit_in_studio", "Edit in Studio", "Edit this in Studio", "A new Studio project with it", 58));
         // LIB-v3/v5 (owner 12-17): rename it, move it, see where it lives

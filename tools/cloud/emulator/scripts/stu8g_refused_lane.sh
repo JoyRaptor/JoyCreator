@@ -1,5 +1,4 @@
-# STU-8g + DLG-f: a refused lane move, seen. Two stars play over the whole film in the sprite project. Star A goes to a new
-# lane above ("Above"); then star B's Lanes tab must show "Up a lane" faint (that lane holds star A at the same time), and a
+# STU-8g + DLG-f: a refused lane move, seen. Two stars play over the whole film in the sprite project, one lane each; star B's Lanes tab must show "Up a lane" faint (that lane holds star A at the same time), and a
 # press must refuse with "That lane is occupied at this time" (JoyToast, Joybot beside it: DLG-f's look, his body must not
 # cover the first word). "Down a lane" is the control. Results: $OUT/result.txt; pictures show the chips and the toast.
 . "$HERE_LIB/lib_app.sh"
@@ -43,6 +42,8 @@ open_lanes_at() {
     local x=$(( $1 + ($3 - $1) * fx / 100 )) y=$(( ($2 + $4) / 2 ))
     adb shell input swipe $x $y $x $y 900; settle 5
     tap_text "Got it" >/dev/null 2>&1 && { settle 1; adb shell input swipe $x $y $x $y 900; settle 5; }
+    # the selected sprite's full drawer also comes from the toolbar's Motion Blur tool (it opens the Effects tab)
+    drawer_up || { tap_text "=Motion Blur" >/dev/null 2>&1; settle 5; }
     drawer_up || return 1
     tap_text "=Lanes" >/dev/null 2>&1 || tap_text "Lanes" >/dev/null 2>&1 || {
         # the Lanes tab is the last one: fling the tab strip to its end
@@ -55,12 +56,8 @@ open_lanes_at() {
 }
 close_drawer() { key KEYCODE_BACK; settle 2; drawer_up && { key KEYCODE_BACK; settle 2; }; true; }
 
-open_lanes_at 28 || { shot no_drawer_a; res "FAIL setup: star A's drawer did not open"; exit 0; }
-shot a_lanes
-tap_text "=Above" >/dev/null 2>&1 || tap_text "Above" >/dev/null 2>&1 || { dump a_lanes; res "FAIL setup: no Above chip"; }
-settle 3; shot a_moved_above
-close_drawer
-
+# The loader already gives each star its own lane (Star A on top, Star B under it, both the whole film), so star B's
+# "Up a lane" points at a lane that holds star A over the same time.
 open_lanes_at 72 || { shot no_drawer_b; res "FAIL setup: star B's drawer did not open"; exit 0; }
 settle 2
 shot b_lanes_chips

@@ -1217,6 +1217,9 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     @JvmField var pasteNbrNs = 0L
     /** Paste steps drawn band by band ([pasteBands]); the parity probe checks it is not zero. */
     @JvmField var pasteBandedSteps = 0L
+    /** MED-b PROBE ONLY: dab pixels (layer px) and atlas draws this frame. */
+    @JvmField var probeDabPx = 0L
+    @JvmField var probeDabDraws = 0L
 
     fun pasteStep(st: PasteStep, b: PasteBrush, paper: MediaPaperGl, pxPerMm: Double, seed: Int) {
         finishWaterJob()   // it reads or writes what a water job does
@@ -1303,7 +1306,13 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             du.tex("u_pasteNoise", pasteNoise)
             // Window: the square, trimmed by the scissor to the footprint box. Free placement: the box itself, slot by slot
             // (the same pixels: no varying is interpolated across the quad any more).
-            stepPart("JB.media.paste.dab") { if (bands != null) quads(bands) else quad(if (free) rect else square) }
+            run {   // MED-b PROBE ONLY
+                val rs = bands ?: listOf(if (free) rect else square)
+                for (r in rs) probeDabPx += ((r[2] - r[0]) * (r[3] - r[1])).toLong()
+                val d0 = MediaAtlasGl.probeDraws
+                if (pasteProbeStop > -1.5) stepPart("JB.media.paste.dab") { if (bands != null) quads(bands) else quad(if (free) rect else square) }
+                probeDabDraws += MediaAtlasGl.probeDraws - d0
+            }
             if (tight) GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
             when {
                 // Bands: each goes back to state[0] (nothing is held for a pair).

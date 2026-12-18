@@ -1413,6 +1413,8 @@ class MediaCanvas(
             MediaPhases.timer?.invoke("paste.steps (count)", steps.size.toDouble())
             MediaPhases.timer?.invoke("paste.nbr us (count)", e.pasteNbrNs / 1000.0)
             e.pasteNbrNs = 0L
+            MediaPhases.timer?.invoke("paste.dabKpx (count)", e.probeDabPx / 1000.0); e.probeDabPx = 0L   // MED-b PROBE ONLY
+            MediaPhases.timer?.invoke("paste.dabDraws (count)", e.probeDabDraws.toDouble()); e.probeDabDraws = 0L
         }
         if (failNextFrame) { failNextFrame = false; error("failed by the probe") }
         if (st.wet) e.wetFrame(wetIn, paper, DOC_PX_PER_MM, wq, maxWetSeconds = wetSeconds)

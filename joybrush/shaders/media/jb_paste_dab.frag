@@ -127,6 +127,7 @@ void jb_unclipped() {
 void main() {
 #endif
     jb_atlasBegin();
+    if (u_probeStop < -0.5) discard;
     // The cell and its centre, exact (not interpolated): layer px, and the doc px the quad's v_docPx interpolates.
     ivec2 cell = jb_cell();
     vec2 layerPx = jb_fragPx();

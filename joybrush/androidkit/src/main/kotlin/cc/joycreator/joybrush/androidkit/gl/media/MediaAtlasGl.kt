@@ -358,14 +358,14 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, instBuf)
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, n * 32, upload.upload(draw.rect, n * 8), GLES30.GL_STREAM_DRAW)
         GLES30.glBindVertexArray(quadVao)
-        if (u == null || !u.has("u_nbrSlot")) { GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, n); return }
+        if (u == null || !u.has("u_nbrSlot")) { probeDraws++; GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, n); return }
         // JB_ATLAS_NBR: one slot a draw, each handed its 3x3 neighbours (the instance's attributes moved to it).
         for (i in 0 until n) {
             val tx = draw.rect[i * 8 + 2].toInt(); val ty = draw.rect[i * 8 + 3].toInt()
             neighbours(tx, ty, nbrSlots, wallsOn)
             nbrTile[0] = tx; nbrTile[1] = ty; u.i2v("u_nbrTile", nbrTile); u.i2v("u_nbrSlot", nbrSlots)
             for (k in 0 until 2) GLES30.glVertexAttribPointer(1 + k, 4, GLES30.GL_FLOAT, false, 32, i * 32 + k * 16)
-            GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, 1)
+            probeDraws++; GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, 1)
         }
         for (k in 0 until 2) GLES30.glVertexAttribPointer(1 + k, 4, GLES30.GL_FLOAT, false, 32, k * 16)
     }
@@ -392,7 +392,7 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
                 neighbours(tx, ty, nbrSlots, wallsOn)
                 nbrTile[0] = tx; nbrTile[1] = ty; u.i2v("u_nbrTile", nbrTile); u.i2v("u_nbrSlot", nbrSlots)
                 for (k in 0 until 2) GLES30.glVertexAttribPointer(1 + k, 4, GLES30.GL_FLOAT, false, 32, i * 32 + k * 16)
-                GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, 1)
+                probeDraws++; GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, 1)
             }
             for (k in 0 until 2) GLES30.glVertexAttribPointer(1 + k, 4, GLES30.GL_FLOAT, false, 32, k * 16)
         }
@@ -401,7 +401,7 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
             u.copyInto(ou)
             val inner = draw.inner
             GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, ni * 32, upload.upload(inner, ni * 8), GLES30.GL_STREAM_DRAW)
-            if (!ou.has("u_nbrSlot")) GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, ni)
+            if (!ou.has("u_nbrSlot")) { probeDraws++; GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, ni) }
             else {
                 // The NEAR build: its far reads still need the tile's neighbours, slot by slot.
                 for (i in 0 until ni) {
@@ -409,7 +409,7 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
                     neighbours(tx, ty, nbrSlots, wallsOn)
                     nbrTile[0] = tx; nbrTile[1] = ty; ou.i2v("u_nbrTile", nbrTile); ou.i2v("u_nbrSlot", nbrSlots)
                     for (k in 0 until 2) GLES30.glVertexAttribPointer(1 + k, 4, GLES30.GL_FLOAT, false, 32, i * 32 + k * 16)
-                    GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, 1)
+                    probeDraws++; GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, 1)
                 }
                 for (k in 0 until 2) GLES30.glVertexAttribPointer(1 + k, 4, GLES30.GL_FLOAT, false, 32, k * 16)
             }
@@ -450,7 +450,7 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, dabBuf)
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, n * MediaAtlasDraw.DAB_FLOATS * 4, upload.upload(draw.dabs, n * MediaAtlasDraw.DAB_FLOATS), GLES30.GL_STREAM_DRAW)
         GLES30.glBindVertexArray(dabVao)
-        GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, n)
+        probeDraws++; GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, n)
     }
 
     fun release() {
@@ -464,6 +464,8 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
     companion object {
         /** 0 = one scissor round every slot a pass draws; 1 = a scissor per atlas row (no gain); 2 = and a flush after each. */
         @Volatile @JvmStatic var rowPasses = 2
+        /** MED-b PROBE ONLY: atlas draw calls so far. */
+        @JvmStatic var probeDraws = 0L
         /** Fewer instances than this: one pass (a flush costs more than a small pass loses). */
         private const val ROWS_MIN = 4
         /** Draw by rows when the box round the instances is over this many times what they cover. */

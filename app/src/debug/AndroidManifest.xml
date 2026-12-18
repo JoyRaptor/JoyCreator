@@ -47,6 +47,15 @@
         <receiver
             android:name="com.fadcam.ui.faditor.audio.CleanSoundProbe"
             android:exported="true" />
+        <!-- PTK-p: every player quick edit through the real runner on a real phone, each copy checked; results in
+             logcat PTKBENCH and files/ptk/bench.txt:
+             adb shell am start -n com.fadcam.beta/com.fadcam.ui.player.edit.QuickEditBenchActivity -->
+        <activity
+            android:name="com.fadcam.ui.player.edit.QuickEditBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
         <!-- VOX-1: the voice clean-up bench on a real phone (DeepFilterNet3 timing, the four bakes end to end,
              UVR DeNoise-Lite timing when pushed to files/vox/); results in logcat VOXBENCH and files/vox/bench.txt:
              adb shell am start -n com.fadcam.beta/com.fadcam.ui.faditor.audio.VoiceCleanBenchActivity -->

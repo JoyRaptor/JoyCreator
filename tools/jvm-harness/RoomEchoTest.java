@@ -11,7 +11,8 @@ import java.util.Random;
  * VOX-2 RoomEchoTest: the "Remove room echo" step off the phone.
  * <ul>
  *   <li>A model that changes nothing gives back the 48 kHz voice exactly, same length, in one chunk and in many.</li>
- *   <li>A model that halves its input halves the 48 kHz voice, top end included (the mask carries above 8 kHz).</li>
+ *   <li>A model that halves its input halves the 48 kHz voice, top end included (the mask carries above 8 kHz),
+ *       with the full mask; with the app's setting it is -4.8 dB at 300 Hz and -0.7 dB at 6 kHz.</li>
  *   <li>A model with a long memory: chunks with warm-up match one whole run.</li>
  *   <li>The real LocalVQE (assets/localvqe/): the app's 5 s chunks with 2 s warm-up match one whole run; 20 s runs
  *       faster than real time with finite output.</li>
@@ -61,13 +62,32 @@ public final class RoomEchoTest {
         }
     }
 
+    static final EchoModel HALF = fn(x -> { float[] o = new float[x.length]; for (int i = 0; i < x.length; i++) o[i] = 0.5f * x[i]; return o; });
+
     static void halves() throws Exception {
         float[] x48 = noise(48000 * 5, 0.2f, 3);
-        float[] y = runEcho(fn(x -> { float[] o = new float[x.length]; for (int i = 0; i < x.length; i++) o[i] = 0.5f * x[i]; return o; }),
-                x48, decimate(x48), 30, 10);
+        float s0 = RoomEcho.STRENGTH, h0 = RoomEcho.HIGH;
+        RoomEcho.STRENGTH = 1f; RoomEcho.HIGH = 1f;   // the full mask
+        float[] y = runEcho(HALF, x48, decimate(x48), 30, 10);
+        RoomEcho.STRENGTH = s0; RoomEcho.HIGH = h0;
         float[] half = new float[x48.length];
         for (int i = 0; i < half.length; i++) half[i] = 0.5f * x48[i];
-        check(snr(half, y) > 40, "a model that halves its input halves the full-band voice (" + fmt(snr(half, y)) + " dB)");
+        check(snr(half, y) > 40, "full mask: a model that halves its input halves the full-band voice (" + fmt(snr(half, y)) + " dB)");
+        // The app's gentler setting (owner 12-17, bake-off 24 the bar): -6 dB from the model is -4.8 dB at 300 Hz
+        // and -0.72 dB at 6 kHz and up.
+        double lo = toneGain(300), hi = toneGain(6000), want = 20 * Math.log10(0.5);
+        check(Math.abs(lo - 0.8 * want) < 0.3 && Math.abs(hi - 0.12 * want) < 0.3,
+                "app setting: the model's -6.0 dB becomes " + fmt(lo) + " dB at 300 Hz (want " + fmt(0.8 * want) + "), "
+                        + fmt(hi) + " dB at 6 kHz (want " + fmt(0.12 * want) + ")");
+    }
+
+    static double toneGain(double hz) throws Exception {
+        float[] x = new float[48000 * 3];
+        for (int i = 0; i < x.length; i++) x[i] = (float) (0.3 * Math.sin(2 * Math.PI * hz * i / 48000));
+        float[] y = runEcho(HALF, x, decimate(x), 30, 10);
+        double a = 0, b = 0;
+        for (int i = 48000; i < 2 * 48000; i++) { a += x[i] * x[i]; b += y[i] * y[i]; }
+        return 10 * Math.log10(b / a);
     }
 
     /** A causal gain that follows a slow average: chunks need their warm-up to agree with one run. */
@@ -118,7 +138,10 @@ public final class RoomEchoTest {
         File out = File.createTempFile("echo", ".f32");
         long t0 = System.nanoTime();
         RoomEcho.CHUNK_FRAMES = 5 * 125; RoomEcho.WARM16 = 2 * 16000;
+        float s0 = RoomEcho.STRENGTH, h0 = RoomEcho.HIGH;
+        RoomEcho.STRENGTH = 1f; RoomEcho.HIGH = 1f;   // the Python reference used the full mask
         RoomEcho.processFile(new File(in16), new File(c48), out, m, null, null);
+        RoomEcho.STRENGTH = s0; RoomEcho.HIGH = h0;
         double secs = (System.nanoTime() - t0) / 1e9;
         float[] y = readF32(out), r = readF32(new File(ref));
         int k = Math.min(y.length, r.length);

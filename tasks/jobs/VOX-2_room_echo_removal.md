@@ -24,6 +24,12 @@ Built 12-17 (STATE row `studio.voice-echo`). Left: VOX-2d, the owner listens on 
   1613-tap grouped conv) and the alignment attention runs on the first 80 frames only (exact with the silent reference).
   Export script: `vox2\scripts\export_localvqe_lean.py`. Test files and measuring tools: `C:\Temp\voice-bakeoff\` (outside the repo; owner media never committed).
 
+- 12-17 owner bar: chain 24 (PC dereverb) "excellent!", 23 "not bad". Scored against 24 by band-level profile
+  (`vox2/scripts/dist24.py`, files aligned first: the bake-off renders sit 5-10 ms apart); the full mask overshot
+  (drier, duller), so `RoomEcho.STRENGTH 0.8 / HIGH 0.15` (mask^alpha) now lands within 0.5 dB of 24. Listening:
+  `28-app-do-it-all-with-echo.wav`. If his ear still says 28 is far from 24, the fallbacks (downloadable big model,
+  PC through BOT-6) are scoped in the notes folder, not built.
+
 ## Files and traps
 - `RoomEcho` chunks must start on the model's 256-sample grid (a half-hop offset changed the answer); 5 s chunks + 2 s warm-up.
 - Keep ONNX Runtime's memory arena on: without it the model ran 2.5x slower.

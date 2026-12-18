@@ -20,7 +20,8 @@ import java.nio.ByteOrder;
  * <p>Mask frames share the 8 ms hop: 16 kHz STFT 512/128 (31.25 Hz bins), 48 kHz STFT 2048/384 (23.44 Hz
  * bins, the mask interpolated across); above 8 kHz each frame takes the mean mask of 5-8 kHz. Mask =
  * |model out| / |model in|, clipped to [{@link #FLOOR}, 1]. Weighted overlap-add (Hann in and out, divided by
- * the summed square window), so a mask of 1 gives back the input exactly.</p>
+ * the summed square window), so a mask of 1 gives back the input exactly. The mask is applied as
+ * mask^alpha(f) ({@link #STRENGTH}, {@link #HIGH}).</p>
  *
  * <p>Long clips stream in chunks of {@code vox.echo.chunk} seconds (default 5); the causal model gets
  * {@code vox.echo.warm} seconds before each chunk (default 2), started on its own 256-sample grid.
@@ -36,6 +37,14 @@ public final class RoomEcho {
      */
     static int CHUNK_FRAMES = Integer.getInteger("vox.echo.chunk", 5) * 125;
     static int WARM16 = Integer.getInteger("vox.echo.warm", 2) * 16000;
+    /**
+     * How hard the mask is applied, as a power of it (so its dB scale): {@link #STRENGTH} up to 800 Hz, falling
+     * (log frequency) to STRENGTH x {@link #HIGH} at 3.2 kHz and up. Owner 12-17: the PC chain with dereverb
+     * (bake-off 24) was "excellent!"; the full mask was drier than it but dimmed the voice's highs and soft words.
+     * 0.8 / 0.15 came closest to 24 on the stress clip: echo tail within 0.5 dB on average (23, no echo step,
+     * 3.0 dB wetter; the full mask 1.6 dB drier), words within 0.5 dB.
+     */
+    static float STRENGTH = 0.8f, HIGH = 0.15f;
 
     private static final float[] W16 = hann(WIN16), W48 = hann(WIN48);
 
@@ -73,7 +82,7 @@ public final class RoomEcho {
                 float[] acc = new float[oLen], norm = new float[oLen];
                 System.arraycopy(carryAcc, 0, acc, 0, WIN48);
                 System.arraycopy(carryNorm, 0, norm, 0, WIN48);
-                float[] m16 = new float[WIN16 / 2 + 1];
+                float[] m16 = new float[WIN16 / 2 + 1], alpha = alpha48();
                 float[] re = new float[WIN48], im = new float[WIN48];
                 for (long t = ta; t < tb; t++) {
                     mask(mic, enh, (int) (HOP16 * t - WIN16 / 2 - m0), m16);
@@ -81,7 +90,7 @@ public final class RoomEcho {
                     for (int i = 0; i < WIN48; i++) { re[i] = x[at + i] * W48[i]; im[i] = 0f; }
                     Fft.transform(re, im);
                     for (int k = 0; k <= WIN48 / 2; k++) {
-                        float g = gain48(m16, k);
+                        float g = (float) Math.pow(gain48(m16, k), alpha[k]);
                         re[k] *= g; im[k] *= g;
                         if (k > 0 && k < WIN48 / 2) { re[WIN48 - k] *= g; im[WIN48 - k] *= g; }
                     }
@@ -125,6 +134,17 @@ public final class RoomEcho {
             double a = Math.hypot(xr[k], xi[k]), e = Math.hypot(yr[k], yi[k]);
             m[k] = (float) Math.max(FLOOR, Math.min(1.0, e / (a + 1e-7)));
         }
+    }
+
+    /** The power each 48 kHz bin's mask is raised to (see {@link #STRENGTH}). */
+    static float[] alpha48() {
+        float[] a = new float[WIN48 / 2 + 1];
+        for (int k = 0; k < a.length; k++) {
+            double f = Math.max(1, k * 48000.0 / WIN48);
+            double t = Math.max(0, Math.min(1, Math.log(f / 800.0) / Math.log(4.0)));
+            a[k] = (float) (STRENGTH * ((1 - t) + t * HIGH));
+        }
+        return a;
     }
 
     /** 48 kHz bin k (23.44 Hz) from the 16 kHz mask (31.25 Hz): interpolated below 8 kHz, 5-8 kHz mean above. */

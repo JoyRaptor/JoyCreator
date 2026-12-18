@@ -24,7 +24,7 @@ public final class VoiceCleanChains {
     public static final String MIC = "voice_mic";
     public static final String ALL = "voice_all";
     /** Bump when any of the four changes, so an old bake is never served as the new sound. */
-    public static final String VERSION = "vox2-v1";
+    public static final String VERSION = "vox2-v2";
 
     public enum Step { NOISE, ECHO, ROOM, MIC, LOUDNESS }
 

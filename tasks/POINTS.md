@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 453 points**
+**Total open: 452 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 40 |
-| JoyBrush | 115 |
+| JoyBrush | 114 |
 | VisLab | 6 |
 | TextLab | 4 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **453** |
+| **Total** | **452** |
 
 **Owner (needs the owner): 112 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 348.
@@ -76,7 +76,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-2b | "Remove room echo" in Clean up (hover label, hold card, honest limits), in Do it all if it helps; phone-viable engine | 5 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
 | VOX-2c | Note 9 timing through the queue; emulator screenshots | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
 
-## JoyBrush (115)
+## JoyBrush (114)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -98,7 +98,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | PAP-c | Phone decode of grey JPEG heights; final ids; brush and save/export checks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | DRG-a | Owner try of brush-button drag with finger and S Pen | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | owner |
-| DRG-d | Note 9 check of Slice and Smudge-on-lines (landed ecc712be4; queue entry jblines-drgd1-note9 waits for the phone) | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | BUI-b | Hover outline and picture-tip stroke with a real pen (the "pattern has to be set" part closed 12-17 with BUI-d item 6) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | BUI-d | Rest of the card: items 1, 4, 7 seen; **item 6 closed 12-17**: the "pattern has to be set" refusal is in no source file or commit, every importer names its tip pictures, and the 47-brush Note 9 sweep (12-09) met no refusal. **Item 2 built 12-17:** the hover outline now shows the brush's largest mark (pressure, speed, tilt and jitter swept through its own curves; `HoverReach`, failing first), with a Look-sheet setting for the smallest. Left: the owner looks at it with the S Pen (adb cannot hover) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
@@ -859,3 +858,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 GOTO-1 JoyBrush go-to tools (owner 12-17 pick of five gaps; inventory: hue/sat, corner pin and 3x3 Bend already exist): GOTO-a..e new (+21)
 - 2026-12-17 jb-goto GOTO-a gradient fill landed: hold the paint bucket for Solid / Linear / Radial, colours and shape or whole layer; a drag lays the gradient into the shape, the layer or the paint selection, one Undo (GradientShadeTest, BucketSettingsTest, TapFillGradientDragTest; emulator jb_gradient run 50190234930 ramp / undo / radial / solid PASS, joy-creator before it fails, run 50190235051): 3 -> 1 owner try, -2
 - 2026-12-17 DRG-d Slice eraser and Smudge-takes-the-touched-piece landed ecc712be4, plus Select's paint move dropping pencil/oil state on tiles lines cross (jb-paint follow-up); fail-first (control failed the 2 target engine tests), jb-core 3306/0, jb-androidkit 1621/0, jb-android 892/0, emulator select_bench 32/0 (run 50193838824); Note 9 check owed: 8 -> 1. Totals re-added by script.
+- 2026-12-17 DRG-d Note 9 check passed (queue jblines-drgd3-note9 on joy-creator 911ffb44f: select 32/0 incl. sliceEraser + smudgeTakesLine with a real pen, selectPaint 20/0): -1. Totals re-added by script.

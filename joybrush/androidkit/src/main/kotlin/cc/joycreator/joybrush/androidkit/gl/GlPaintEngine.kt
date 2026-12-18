@@ -7588,7 +7588,8 @@ class GlPaintEngine(
                 if (strokeLayer == null) throw x
                 val freed = freeSpareTextures()
                 cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("a stroke's commit found no graphics memory; $freed spare textures given back, committing once more", x)
-                endStrokeInner()
+                // Still short: the first refusal is the one said; the retry's rides along.
+                try { endStrokeInner() } catch (again: GraphicsMemoryException) { x.addSuppressed(again); throw x }
             }
         }
         // Bench (jb_wc_finish_check): said at every lift too, for runs that have no step to ask (the matrix).

@@ -150,7 +150,10 @@ public final class QuickEditBenchActivity extends Activity {
                 String name = CopyNames.of(video.fileName != null ? video.fileName : video.name, e.tag,
                         EditRecipe.extFor(e, src));
                 boolean beside = r.copy.folderPath != null && parent(r.copy.folderPath).equals(parent(video.folderPath));
-                boolean named = r.copy.folderPath != null && r.copy.folderPath.endsWith("/" + name);
+                // the logical name, or that name numbered when a copy of it is already there ("... - trimmed 2.mp4")
+                String got = last(r.copy.folderPath), stem = name.substring(0, name.lastIndexOf('.')), ext = name.substring(name.lastIndexOf('.'));
+                boolean named = got.equals(name) || (got.startsWith(stem + " ") && got.endsWith(ext)
+                        && got.substring(stem.length() + 1, got.length() - ext.length()).matches("[0-9]+"));
                 check(why == null && beside && named, String.format(Locale.ROOT, "%s: %s in %.1f s by %s (%s)%s",
                         e.id, last(r.copy.folderPath), r.ms / 1000.0, QuickEditRunner.lastEncoder.isEmpty() ? "-" : QuickEditRunner.lastEncoder,
                         f, why != null ? " WRONG: " + why : !beside ? " WRONG: not beside the source" : !named ? " WRONG: name, wanted " + name : ""));

@@ -227,6 +227,18 @@ public final class QuickEditTest {
     }
 
     static void trail() {
+        // PTK-p (Note 9 bench 12-18): copies made from the original on their own (a GIF, a 9:16) are keepers, not the
+        // chain's in-between steps; the offer used to list all 27 of them and "keep original + final" binned them all
+        EditTrail side = new EditTrail();
+        side.made("o - GIF.gif", "o.mp4", "gif", 1);
+        side.made("o - 9x16.mp4", "o.mp4", "crop_tall", 2);
+        side.made("o - turned.mp4", "o.mp4", "turn_right", 3);
+        side.made("o - turned - B&W.mp4", "o - turned.mp4", "look_bw", 4);
+        side.made("o - turned - B&W - small.mp4", "o - turned - B&W.mp4", "shrink", 5);
+        EditTrail.Offer so = side.offer("o - turned - B&W - small.mp4");
+        check(so != null && so.between.toString().equals("[o - turned.mp4, o - turned - B&W.mp4]"),
+                "the tidy offer lists only the chain's own steps, never copies made on the side: " + (so == null ? "no offer" : so.between));
+        check(side.offer("o - 9x16.mp4") == null, "one edit on the side brings no offer");
         EditTrail t = new EditTrail();
         t.made("a - trimmed.mp4", "a.mp4", "cut_before", 1);
         check(t.offer("a - trimmed.mp4") == null, "one edit: no offer");

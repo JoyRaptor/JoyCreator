@@ -41,8 +41,6 @@
     <string name="keep_save_frame">Save this frame</string>
     <string name="keep_save_frame_png">Save this frame (PNG)</string>
     <string name="keep_save_frame_jpg">Save this frame (JPG)</string>
-    <string name="player_keep_frame_label">Save this frame beside the video (PNG); hold for JPG</string>
-    <string name="player_keep_sound_label">Save the sound beside the video (M4A); hold for MP3</string>
     <string name="player_opened_studio">Opened in Studio</string>
     <string name="player_not_for_studio">This one cannot open in Studio</string>
     <string name="player_sharing">Sharing</string>

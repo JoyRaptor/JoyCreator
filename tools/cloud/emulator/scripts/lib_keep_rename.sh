@@ -3,7 +3,7 @@
 # by its folder link, the way a big video or a brought-in file is linked.
 #   S. The Library's long-press sheet saves the sound beside the video: "Beach day - sound.m4a" (the AAC copied as it
 #      is, no second encode) and "Beach day - sound.mp3" (libmp3lame), both real sound files of the video's length.
-#   F. The player's camera button saves the exact frame, full size (640x360, not the screen's size), beside the video:
+#   F. Joybot in the player saves the exact frame, full size (640x360, not the screen's size), beside the video:
 #      "Beach day @ 00m0S.mmms.png".
 #   R. Rename in the Library: the project's saved link follows in the same step (before anything opens it), Undo puts
 #      the name and the link back, and after a second rename Studio opens the project with every file readable.
@@ -103,14 +103,14 @@ for f in "Beach day - sound.m4a" "Beach day - sound.mp3"; do
 done
 key 4; settle 2
 
-# ── F: the player's camera button ───────────────────────────────────────────────────────────────────────────────────
+# ── F: Joybot in the player saves the frame ───────────────────────────────────────────────────────────────────────────────────
 library
 tap_text "=Beach day" >/dev/null; settle 6
-# the controls hide after a few seconds; a tap on the picture brings them back (tapping when shown hides them)
-if ! tap_text "Save this frame beside the video" >/dev/null; then
-    tap 540 700; settle 1
-    tap_text "Save this frame beside the video" >/dev/null || { shot player_no_camera; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -30; }
-fi
+# Joybot in the player (the viewer's one-tap pill comes with the player toolkit's edit strip)
+if ! tap_text "Joybot: share, edit" >/dev/null; then tap 540 700; settle 1; tap_text "Joybot: share, edit" >/dev/null; fi
+settle 5
+shot player_joybot
+tap_text "=Save this frame" >/dev/null || { shot no_frame_chip; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; }
 wait_file "Beach day @ " 30
 FRAME=$(clips | grep -m1 -E '^Beach day @ [0-9]{2}m[0-9]{2}\.[0-9]{3}s\.png$')
 shot player_frame
@@ -122,8 +122,7 @@ if [ -n "$FRAME" ]; then
     WH=$(python3 -c "import struct;d=open('/tmp/frame.png','rb').read(24);print('%dx%d'%struct.unpack('>II',d[16:24]))")
     result "F: the frame is the video's own size, 640x360 (got $WH; the old way saved the screen's size)" "$([ "$WH" = 640x360 ] && echo 1 || echo 0)"
 fi
-adb shell input swipe 540 600 540 1500 300; settle 2   # swipe down closes the player
-key 4; settle 2
+key 4; settle 2; key 4; settle 2                       # the chat, then the player
 
 # ── R: rename in the Library; the project follows; Undo; open in Studio ───────────────────────────────────────────
 adb logcat -c

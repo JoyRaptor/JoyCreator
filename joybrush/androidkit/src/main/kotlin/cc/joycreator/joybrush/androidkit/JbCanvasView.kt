@@ -1466,6 +1466,55 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /**
+     * GOTO-e: a clone or heal stroke on the active layer as ONE undo step: [dabs] (document points), each copying a soft
+     * disc of [radiusPx] from ([dx], [dy]) away; [heal] takes the tone around; [spot] finds the source by itself (dx, dy
+     * are then ignored). The layer is read on the drawing's thread, worked out on a helper thread (a phone stays smooth),
+     * and written back only if nothing else changed the drawing meanwhile. [done] hears true when it changed something.
+     */
+    fun cloneStroke(dabs: List<Pair<Double, Double>>, radiusPx: Double, dx: Double, dy: Double, hardness: Double,
+                    heal: Boolean, spot: Boolean, done: (Boolean) -> Unit = {}) {
+        if (penIsDown() || dabs.isEmpty()) { done(false); return }
+        val target = activeLayer
+        if (layerLocked(target)) { onRefused?.invoke(lockedSentence(target)); done(false); return }
+        onBeforeHistoryChange?.invoke()
+        onGl {
+            val top = engine.undo.peekUndo()
+            val reach = radiusPx + kotlin.math.abs(dx) + kotlin.math.abs(dy) + radiusPx * 4
+            val x0 = dabs.minOf { it.first } - reach; val x1 = dabs.maxOf { it.first } + reach
+            val y0 = dabs.minOf { it.second } - reach; val y1 = dabs.maxOf { it.second } + reach
+            val size = cc.joycreator.joybrush.core.paint.Tiles.SIZE
+            val copies = HashMap<Long, ByteArray>()
+            val keys = engine.tileKeys(target).toHashSet()
+            for (key in keys) {
+                val tx = cc.joycreator.joybrush.core.paint.Tiles.tx(key) * size.toDouble()
+                val ty = cc.joycreator.joybrush.core.paint.Tiles.ty(key) * size.toDouble()
+                if (tx + size < x0 || tx > x1 || ty + size < y0 || ty > y1) continue
+                engine.readTile(target, key)?.let { copies[key] = it }
+            }
+            Thread({
+                val read: (Long) -> ByteArray? = { copies[it] }
+                val src = if (spot) cc.joycreator.joybrush.core.heal.CloneHeal.autoSource(read, dabs, radiusPx) else dx to dy
+                val result = if (src == null) cc.joycreator.joybrush.core.heal.CloneHeal.Result.Refused("There is no paint around that spot to heal it from.")
+                    else cc.joycreator.joybrush.core.heal.CloneHeal.stroke(read, dabs, radiusPx, src.first, src.second, hardness, heal || spot)
+                onGl {
+                    when (result) {
+                        is cc.joycreator.joybrush.core.heal.CloneHeal.Result.Refused -> post { onRefused?.invoke(result.sentence); done(false) }
+                        is cc.joycreator.joybrush.core.heal.CloneHeal.Result.Changed -> try {
+                            check(engine.undo.peekUndo() === top && activeLayer == target) { "The drawing changed while that was worked out. Brush it again." }
+                            if (result.tiles.isEmpty()) { post { done(false) }; return@onGl }
+                            engine.replaceTiles(target, result.tiles)
+                            reportHistory()
+                            post { done(true) }
+                        } catch (e: Exception) {
+                            post { onRefused?.invoke(e.message ?: "That could not be copied here."); done(false) }
+                        }
+                    }
+                }
+            }, "jb-clone").start()
+        }
+    }
+
     fun setLayerBlend(id: String, mode: BlendMode) {
         val before = stackUi
         val after = before.withBlend(id, mode)

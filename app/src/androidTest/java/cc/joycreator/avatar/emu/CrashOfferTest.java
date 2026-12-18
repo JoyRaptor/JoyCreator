@@ -77,7 +77,7 @@ public class CrashOfferTest {
             check(report.startsWith("Joy Creator crash report"), "the report says what it is");
             check(report.contains("What happened: The app crashed"), "...that the app crashed");
             check(report.contains("java.lang.IllegalStateException: planted crash"), "...the error");
-            check(report.contains("CrashOfferTest"), "...the stack, down to where it was thrown");
+            check(report.contains("at cc.joycreator.avatar.emu.CrashOfferTest"), "...the stack, down to where it was thrown, package names whole");
             check(report.contains("Thread: planted-crash"), "...the thread");
             check(report.contains("App: " + com.fadcam.BuildConfig.VERSION_NAME + " (" + com.fadcam.BuildConfig.VERSION_CODE + ")"), "...the app version");
             check(report.contains("Phone: " + Build.MANUFACTURER + " " + Build.MODEL), "...the phone model");

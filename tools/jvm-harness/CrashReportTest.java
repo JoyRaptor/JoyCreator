@@ -33,7 +33,8 @@ public final class CrashReportTest {
         check(!s.contains("holiday"), "a picture's file name is taken out");
         check(s.contains("\tat com.fadcam.ui.faditor.FaditorEditorActivity.onCreate(FaditorEditorActivity.java:123)"), "a stack line is kept whole");
         check(s.contains("Base64Utils.decode(Base64Utils.java:40)"), "a class name with digits is kept");
-        check(s.contains("lambda$layeredDoor$12(AvatarRoomActivity.java:5010)"), "a lambda's frame is kept");
+        check(s.contains("\tat cc.joycreator.avatar.AvatarRoomActivity.lambda$layeredDoor$12(AvatarRoomActivity.java:5010)"), "a lambda's frame in cc.joycreator is kept whole");
+        check(CrashReport.scrub("\tat com.fadcam.ui.md.DocView.json(DocView.java:9)").equals("\tat com.fadcam.ui.md.DocView.json(DocView.java:9)"), "a package or method named like a file type is kept");
         check(s.contains("Caused by: java.lang.IllegalStateException"), "the causes are kept");
 
         String nat = CrashReport.scrub("#01 pc 0004f2a8  /data/app/~~Xy9_a1B2==/com.fadcam.beta-Qw3_e4==/lib/arm64/libjoybrush.so (render+40)");

@@ -495,6 +495,49 @@ public class TransformOverlayView extends View {
         return pillsAccess.dispatchHoverEvent(e) || super.dispatchHoverEvent(e);
     }
 
+    // ── HOV-b (12-18): a pen or mouse over a painted part is told what it does ─────────
+    private final com.fadcam.ui.faditor.HoverSpots hoverSpots = new com.fadcam.ui.faditor.HoverSpots(this, this::hoverLabelAt);
+    private final float[] hoverScratch = new float[2];
+    @Nullable private CharSequence bodyHoverLabel;
+
+    /** What a pen or mouse over the inside of the box is told (null = nothing, as the Studio has it). */
+    public void setBodyHoverLabel(@Nullable CharSequence label) { bodyHoverLabel = label; }
+
+    @Override
+    public boolean onHoverEvent(@NonNull MotionEvent e) {
+        hoverSpots.onHover(e);
+        return super.onHoverEvent(e);
+    }
+
+    /** The label of the painted part under (x, y): a ring option, a pill, the ghost, a handle, the inside; or null. */
+    @Nullable
+    CharSequence hoverLabelAt(float x, float y) {
+        if (getVisibility() != VISIBLE || dragKind != null || pinching || bendDragIndex >= 0) return null;
+        if (ringOpen) {
+            float pick = Math.max(dp(22f), ringModeSizePx() / 2f);
+            for (int i = 0; i < 4; i++) {
+                ringCardXY(i, hoverScratch);
+                if (Math.hypot(x - hoverScratch[0], y - hoverScratch[1]) <= pick)
+                    return TransformHoverLabels.ringOption(RING_ROLES[i], ringBendEnabled);
+            }
+            return null;
+        }
+        if (onExit != null && hitsExitPill(x, y)) return TransformHoverLabels.DONE;
+        if (showBendPill() && hitsBendPill(x, y)) return TransformHoverLabels.BEND_PILL;
+        if (hitsReframeGhost(x, y)) return TransformHoverLabels.GHOST;
+        if (!haveQuad) return null;
+        rebuildHandles();
+        HandleModel.Handle hit = HandleModel.hitTest(handleBuf, handleCount, x, y, grabPx());
+        if (hit != null) {
+            HandleModel.Role role = hit.kind == HandleModel.Kind.CORNER ? handles.corner(hit.index)
+                    : hit.kind == HandleModel.Kind.EDGE ? handles.edge(hit.index) : null;
+            String label = TransformHoverLabels.handle(hit.kind, role, cleanStyle, distort);
+            if (label != null) return label;
+        }
+        if (bodyHoverLabel != null && TransformQuad.contains(quad, x, y)) return bodyHoverLabel;
+        return null;
+    }
+
     boolean a11yShown(int id) {
         return id == TransformPillsAccess.DONE ? onExit != null : showBendPill();
     }

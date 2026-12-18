@@ -430,6 +430,23 @@ public final class StageView extends View {
         return best;
     }
 
+    // HOV-b (12-18): a pen or mouse over a handle is told what it does (pins by name, the box's corners, turn and move).
+    private final com.fadcam.ui.faditor.HoverSpots hoverSpots = new com.fadcam.ui.faditor.HoverSpots(this, this::hoverLabelAt);
+
+    @Override
+    public boolean onHoverEvent(android.view.MotionEvent e) {
+        hoverSpots.onHover(e);
+        return super.onHoverEvent(e);
+    }
+
+    /** The label of the handle under (x, y) in this view's pixels, or null. */
+    @androidx.annotation.Nullable
+    CharSequence hoverLabelAt(float x, float y) {
+        if (marks == null || picking || dragging != null || moving) return null;
+        Dot d = hit((x - fitX) / fitS, (y - fitY) / fitS);
+        return d == null ? null : StageHoverLabels.forDot(d.kind, d.glyph, d.label);
+    }
+
     /** A finger on the body while performing: it takes the character with it (walking). Coordinates are the character's own. */
     public interface BodyDrag {
         /** Does a finger going down here take the body? (Only when the character can travel.) */

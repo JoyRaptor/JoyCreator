@@ -314,6 +314,26 @@ class GuideOverlayView(private val kit: ChromeKit, private val transform: ViewTr
         return distance * transform.zoom <= kit.dp(BODY_DP)
     }
 
+    // HOV-b (12-18): a pen or mouse over a handle is told what it does. Only the round handles: the symmetry line itself
+    // gets no label, or a pen pausing beside the axis while drawing would be shown one every time.
+    private val hoverSpots = com.fadcam.ui.faditor.HoverSpots(this) { x, y -> hoverLabelAt(x, y) }
+
+    override fun onHoverEvent(event: MotionEvent): Boolean {
+        hoverSpots.onHover(event)
+        return super.onHoverEvent(event)
+    }
+
+    /** The label of the handle under (x, y), or null. */
+    internal fun hoverLabelAt(x: Float, y: Float): CharSequence? {
+        val key = handleAt(settings, x, y) ?: return null
+        return when {
+            key == KEY_SYM_A || key == KEY_SYM_B -> HOVER_SYMMETRY_END
+            key.startsWith("vp") -> HOVER_VANISHING_POINT
+            key.startsWith("ra") || key.startsWith("rb") -> HOVER_RULER_END
+            else -> null
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val sym = settings.symmetry
@@ -533,6 +553,9 @@ class GuideOverlayView(private val kit: ChromeKit, private val transform: ViewTr
     private enum class Anchor { END_A, END_B, MIDDLE }
 
     internal companion object {
+        const val HOVER_SYMMETRY_END = "Symmetry line end: drag to move or turn the mirror line"
+        const val HOVER_VANISHING_POINT = "Vanishing point: drag to move where the perspective lines meet"
+        const val HOVER_RULER_END = "Ruler end: drag to move or turn the ruler"
         /**
          * Whether a touch by [toolType] may take hold of the symmetry line's BODY. A finger may (that is how the line is
          * moved); a pen, its eraser end or a mouse never does: painting on the axis is ordinary work, and a stroke that

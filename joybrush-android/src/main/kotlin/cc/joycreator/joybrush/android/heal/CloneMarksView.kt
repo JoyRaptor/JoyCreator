@@ -37,6 +37,25 @@ class CloneMarksView(private val kit: ChromeKit, private val view: () -> ViewTra
 
     fun hidePath() { path = emptyList(); invalidate() }
 
+    // HOV-b (12-18): a pen or mouse over the source mark is told what it is.
+    private val hoverSpots = com.fadcam.ui.faditor.HoverSpots(this) { x, y -> sourceLabelAt(x, y) }
+
+    override fun onHoverEvent(event: android.view.MotionEvent): Boolean {
+        hoverSpots.onHover(event)
+        return super.onHoverEvent(event)
+    }
+
+    internal fun sourceLabelAt(x: Float, y: Float): CharSequence? {
+        val (dx, dy) = source ?: return null
+        if (path.isNotEmpty()) return null
+        val (sx, sy) = view().docToScreen(dx, dy)
+        return if (kotlin.math.hypot(sx - x, sy - y) <= kit.dp(18f)) SOURCE_LABEL else null
+    }
+
+    companion object {
+        const val SOURCE_LABEL = "Clone source: the brush copies from here; long-press somewhere else to move it"
+    }
+
     override fun onDraw(c: Canvas) {
         val v = view()
         val r = (radius * v.zoom).toFloat()

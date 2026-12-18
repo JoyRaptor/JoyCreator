@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 479 points**
+**Total open: 474 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 87 |
+| JoyBrush | 82 |
 | VisLab | 6 |
 | TextLab | 4 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 25 |
 | Play build | 7 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **479** |
+| **Total** | **474** |
 
-**Owner (needs the owner): 121 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 358.
+**Owner (needs the owner): 122 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 352.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
 
-## JoyBrush (87)
+## JoyBrush (82)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -87,8 +87,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
-| MED-b | 512 px oil (500-900 ms a stroke). 12-18: measured, no identical-look lever (dab maths + float-plane cost; layout, draws, bands, Qualcomm hint all ~0-5 %); next needs a look change (16-bit planes, fewer steps) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
-| MED-c | Big knives speed: each paste step is now 0.8-1.5 ms on the Note 9 (12-11), but a blade steps every 0.13 mm, so a fast Scraper scribble is still ~3,600 steps (1-5 s). Next: paired steps with bands (2 passes a step, not 3), the brush pass's fixed cost | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
+| MED-b | 512 px oil (500-900 ms a stroke). 12-18 landed: the dab draws its edges in one go (big oil 5-8 % quicker, same pixels) and the trial ⋯ menu row "Paint detail: Fast" (16-bit planes, a step about a quarter quicker, look within run-to-run noise on the Note 9; off by default). Left: the owner tries Fast and says whether it becomes the default ([side by side](jobs/MEDIA-SPEED_large_brushes.md)) | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | owner |
+| MED-c | Big knives speed. 12-18 landed: a knife step is one draw (Palette knife 2 at 110 px 18 % quicker, Scraper 4-10 %, same pixels); with Paint detail Fast, knives 25-45 % quicker. Left: a fast Scraper scribble is still thousands of steps; paired steps with bands (2 passes a step, not 3) | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-e | Large brushes on the Note 20 | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | PAP-a | S21: owner paints with the 40 papers and flags each (Keep / Maybe a pack / Don't like) | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | owner |
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
@@ -889,6 +889,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 owner request (Library and video viewer, 12-17): LIB-m1 save the sound (4), LIB-m2 export this frame (3), LIB-m3 rename keeps projects linked (5): +12. Studio pattern review session.
 - 2026-12-17 STU-8d closed (-1): one owner of play: the player manager refuses every start after the user's pause (`FaditorPlayerManager.obey(PlayIntent)`: the loop wrap, the next clip, the armed start, a recovery, the engine switch, a transition's second player); recording a voiceover counts as the user's own play. A pause tapped inside play's starting wait staged on the emulator by two real clicks on the play button 0/10/30 ms apart (debug-only `studio_debug_tap_pair_*`): `stu8_pause_in_start` 4/4 (run 50216194449; the 10 ms pause landed inside the wait and held, no start ran after any pause); `stu8_pause_holds` 4/4 on the new build (run 50219538928); `run-playintent.sh` 26/26 with the old rule as control. The old rule is no control on the emulator (its sound lanes are ready in 1-23 ms; run 50218653359). Studio pattern review session.
 - 2026-12-18 MED-b measured on the Note 9 (5 probe queues): no identical-look speed-up above ~5 %; row stays (5), next step needs a look change: 0
+- 2026-12-18 MED-b landed (one-draw dab edges + trial Paint detail Fast, Note 9 queues 1000-1003); owner try left: -4
+- 2026-12-18 MED-c knife step in one draw landed (same pixels, Note 9); paired steps left: -1
 - 2026-12-18 jb-checks LIVE audit accepted: the captured-source gates are met by other work (Select picks up paint, Adjust colour, Bend, K26, streaming saves); row 13 -> 4 as a parked owner decision: -9
 - 2026-12-18 LIB-m1, LIB-m2, LIB-m3 closed (-12, owner request 12-17). Save the sound: the Library's long-press sheet (M4A / MP3), Joybot (`player_save_sound`); the file lands beside the video as `<name> - sound.m4a`; M4A copies the video's AAC as it is, MP3 by libmp3lame (in our FFmpeg build). Export this frame: Joybot in the viewer (`player_save_frame`, png|jpg), the exact frame at full size beside the video, `<name> @ 01m23.456s.png` (was a screen-size JPEG in Pictures). The viewer's one-tap pills come with PTK-1's edit strip (agreed with that session; its rows carry them). Rename: a Library rename or move points Studio projects (and an open editor and its undo history), TextLab and VisLab looks and JoyBrush's pinned picture at the new name in the same step; one Undo takes all of it back. Proof: emulator `lib_keep_rename` 11/11 (run 50229438016; the control without the work failed the rename with Studio reporting the video missing, run 50226770322); Note 9 queue `10-libkeep-sound`: M4A copied as is 6.00 s, MP3 6.06 s, PNG 640x360, no crash; PC `run-videokeep.sh` 17/17, `run-renamelinks.sh` 17/17. Limit: on an x86 emulator FFmpeg cannot load, so Save the sound says it could not there. Studio pattern review session.
 - 2026-12-18 PERF-a closed (-3): AUD-RAIN was not a stutter. The live Voice chain (Enhance voice) let rain open the gate and then boosted and compressed it with the voice, so speech in rain came out worse (+3.10 dB from +5.00). A noise suppressor now runs before the gate: +7.97 dB on the Note 9 (queue `12-perfa-rain-voice`, the old chain scored in the same run as the control), 20.8% of real time for the whole chain. Limits: a perfectly steady held note is turned down after about 10 s; 10.7 ms delay. Studio pattern review session.

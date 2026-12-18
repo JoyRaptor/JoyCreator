@@ -20,12 +20,48 @@ Owner, 2026-10-31: larger brushes felt far too slow, wants 10-20x. He was on Pal
   halves behind ~70 `state[0]` uses. Moved to POINTS Deferred. B (16-bit) is visible side by side (shorter runs).
 - **Pigment blow-up on steep drips (WC-f, fixed 12-16, 27617a5e2)**: see ATLAS-SOLID / the shader comment in
   `jb_wet_update.frag`; [before/after](../screens/wet-overflow-fix-20261216/before_after.jpg).
-- **MED-b (512 px oil): measured 12-18, no identical-look lever found** (section below). The cost is the dab pass: the
-  paint maths over the step's box and a fixed cost of the two 32-bit float planes; no layout change moved it.
-- **MED-c (knives):** the same 12-18 probes: collapsing a Scraper / Palette knife 2 step's draws to one (with wrong tile-edge
-  reads, as a bound) saved 10-15 %; pairing banded steps saves part of the copy only. Neither fixes a 1-5 s scribble; the
-  step count stays the cost.
+- **MED-b (512 px oil): landed 12-18** (section "12-18: MED-b/c landed" below): the dab's edge strips in one draw
+  (same pixels, big oil 5-8 % quicker) and the trial ⋯ menu row "Paint detail: Fast" (16-bit paint planes, a step about
+  a quarter quicker; off by default). Owner: try Fast, say whether it becomes the default.
+- **MED-c (knives): one draw a knife step, landed 12-18** (same pixels, Palette knife 2 at 110 px 18 % quicker); with Fast,
+  knives 25-45 % quicker. Left: paired steps with bands; a fast Scraper scribble is still thousands of steps.
 - **MED-e:** the Note 20 is the owner's own phone; agents do not run on it.
+
+## 12-18: MED-b/c landed (jb-paint; branch `claude/jb-paint-medbc-20261218`)
+
+**What changed.** (1) The paste dab takes its tile's 3x3 neighbour slots per instance (`JB_ATLAS_NBR_INST`,
+`jb_media_atlas.glsl` / `jb_media_quad.vert` attributes 3-7, `MediaAtlasGl.drawInst`), not from a uniform set before each
+draw. A pass whose insides cover under 64 K px (a knife step) draws every piece in one draw; a bigger one (512 px oil)
+draws all its edge strips in one draw and keeps the OWN build for the insides (`drawSplit`). The OWN twin is built without
+the instance inputs. Same texels, so same pixels. (2) "Paint detail: Fast (trial)", ⋯ menu beside Water detail
+(`PREF_FAST_PAINT`, `JbCanvasView.setMediaFastPaint`, `MediaLayerEngine.fastPaint`/`fastPaintDefault`, bench
+`jb_fast_paint`): the paint planes p0/p1 in RGBA16F; pp stays 32-bit. Off by default.
+
+**Proof, Note 9** (queues 1000-1003, results under `C:\Temp\phone-queue\results\100x-jbpaint-*`):
+- atlas probe 0 px (atlas, scrambled, pairs, banded) for Oil round, Palette knife 2, Impasto flat; knife undo and failure
+  probes; every media brush (48 strokes, 0 refused), with Fast off and on.
+- With Fast on, the probe's catch-up comparison differs in under 0.5 % of pixels (the half planes round at a different
+  point on that path), so its strict check reports false; atlas, pairs and banded stay 0 px. Expected for a trial look.
+- Per step, ms, final build vs control (joy-creator), interleaved twice (queue 1003, phone warm: absolute times higher
+  than queue 1002):
+
+| Brush | size | control | landed | Fast on (queue 1002; Full in the same run) |
+|---|---|---|---|---|
+| Oil round | 512 | 31.8 | 29.1 | 15.3 (Full 21.4) |
+| Impasto flat | 512 | 17.0 | 16.1 | 8.1 (Full 11.3) |
+| Palette knife 2 | 110 | 2.21 | 1.81 | 1.34 (Full 1.82) |
+| Scraper | 110 | 1.10 | 1.06 | 0.83 (Full 0.96) |
+| Palette knife 2 | 440 | 2.84 | 3.05 (noise: 2.7-3.4) | 2.12 (Full 3.18) |
+| Scraper | 440 | 3.01 | 2.94 | 1.81 (Full 3.04) |
+
+- First try (all pieces in one draw for big passes too, e20e11b1b) made 512 px oil 3-9 % slower: the quadrant address
+  costs in the insides. Hence the split.
+
+**The look, side by side** ([picture](../screens/med-b-fast-paint-20261218/side_by_side.jpg); full size in the
+orchestrator's notes folder, `medb-fast-paint-side-by-side-512.png`): the same scripted strokes, Full, Full again, Fast.
+The bench's strokes do not repeat exactly: Full vs Full again differ visibly in 10.7 % (oil + knife) and 20.7 % (impasto +
+Scraper) of the screen, Full vs Fast in 11.1 % and 18.4 %. So Fast's change is inside the run-to-run variation by this
+measure; the owner's eye decides.
 
 ## 12-18: MED-b, where a 512 px oil step goes (jb-paint; probe branch `claude/jb-paint-medb-probe-20261217`, never lands)
 

@@ -54,33 +54,33 @@ echo "beside: $B"
 [ "$(adb shell ls $F | tr -d '\r' | grep -c '(backup')" = "1" ] && pass "3 nothing else copied beside" || fail "3 extra copies beside"
 
 echo "######## 4: send a project as one .joy and open it again"
-door -e room studio --es seed_test "TEST bak send"; settle 10; key KEYCODE_HOME; settle 2
-door -e room library --ez all true --es q "TEST bak send" --ez sheet true; settle 8
+door -e room studio --es seed_test "TEST_bak_send"; settle 10; key KEYCODE_HOME; settle 2
+door -e room library --ez all true --es q "TEST_bak_send" --ez sheet true; settle 8
 shot project_sheet; list project_sheet 30
 find_ui "Share" | grep -q . && pass "4 the project's Library sheet offers Share" || fail "4 no Share on the project sheet"
 key KEYCODE_BACK; settle 1; key KEYCODE_HOME; settle 2
-door -e room pack-send --es project "TEST bak send"; settle 12
+door -e room pack-send --es project "TEST_bak_send"; settle 12
 adb shell ls -l "$D/send-test/" | tr -d '\r'
-adb pull "$D/send-test/TEST bak send.joy" /tmp/send.joy >/dev/null 2>&1
+adb pull "$D/send-test/TEST_bak_send.joy" /tmp/send.joy >/dev/null 2>&1
 python3 - <<'PY' && pass "4 one .joy file with the project and its picture inside" || fail "4 the .joy file"
 import zipfile, json, sys
 z = zipfile.ZipFile("/tmp/send.joy"); n = z.namelist(); print("joy:", n[:10])
 m = json.loads(z.read("manifest.json"))
-sys.exit(0 if "project.json" in n and m.get("projectName") == "TEST bak send" and any(x.startswith("media/") for x in n) else 1)
+sys.exit(0 if "project.json" in n and m.get("projectName") == "TEST_bak_send" and any(x.startswith("media/") for x in n) else 1)
 PY
-n_before=$(adb shell "run-as $PKG sh -c 'grep -l \"TEST bak send\" files/faditor/projects/*/project.json 2>/dev/null | wc -l'" | tr -d '\r ')
+n_before=$(adb shell "run-as $PKG sh -c 'grep -l \"TEST_bak_send\" files/faditor/projects/*/project.json 2>/dev/null | wc -l'" | tr -d '\r ')
 adb shell mkdir -p $D/inbox
-adb push /tmp/send.joy "$D/inbox/TEST bak send.joy" >/dev/null 2>&1
+adb push /tmp/send.joy "$D/inbox/TEST_bak_send.joy" >/dev/null 2>&1
 adb shell am force-stop "$PKG"; settle 2
-door -e room open-with --es name "TEST bak send.joy"
+door -e room open-with --es name "TEST_bak_send.joy"
 wait_for "is in your projects" 40 && pass "4 Open with on the .joy brought the project in" || fail "4 not brought in"
 shot received; list received
-n_after=$(adb shell "run-as $PKG sh -c 'grep -l \"TEST bak send\" files/faditor/projects/*/project.json 2>/dev/null | wc -l'" | tr -d '\r ')
-echo "projects named TEST bak send: $n_before -> $n_after"
+n_after=$(adb shell "run-as $PKG sh -c 'grep -l \"TEST_bak_send\" files/faditor/projects/*/project.json 2>/dev/null | wc -l'" | tr -d '\r ')
+echo "projects named TEST_bak_send: $n_before -> $n_after"
 [ "$n_after" = "$((n_before + 1))" ] && pass "4 a new project was added, the one there untouched" || fail "4 project count $n_before -> $n_after"
 tap_text "Open in Studio" >/dev/null 2>&1; settle 10; shot opened
 adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -q FaditorEditorActivity && pass "4 Open in Studio opened it" || fail "4 Studio not open"
-door -e room studio-cleanup-test --es project "TEST bak send"; settle 4
+door -e room studio-cleanup-test --es project "TEST_bak_send"; settle 4
 adb logcat -d -s AndroidRuntime:E | tail -20
 echo "RESULT bak_backup: $ok passed, $bad failed"
 echo "script done"

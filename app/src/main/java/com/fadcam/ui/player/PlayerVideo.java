@@ -233,6 +233,25 @@ final class PlayerVideo implements PlayerHands.Video {
         if (p != null) p.setPlaybackParameters(new PlaybackParameters(s));
     }
 
+    // ── PTK-1: quick edits as new copies ─────────────────────────────────────
+
+    @Override public boolean hasPicture() { return !a.item.isAudio(); }
+
+    @Override public void quickEdit(@NonNull com.fadcam.ui.player.edit.QuickEdit e,
+                                    @NonNull java.util.Map<String, Double> values, @NonNull PlayerHands.Then then) {
+        a.edits().make(e, values, then);
+    }
+
+    @Override public void preview(@NonNull com.fadcam.ui.player.edit.QuickEdit.Preview kind, double value) {
+        a.edits().preview(kind, value);
+    }
+
+    @Override public void previewEnd() { a.edits().previewEnd(); }
+
+    @Override public void tidy(@NonNull com.fadcam.ui.player.edit.EditTrail.Choice c, @NonNull PlayerHands.Then then) {
+        a.edits().tidy(c, then);
+    }
+
     // ── screen off (the classic player's hand-off to PlaybackService) ─────────
 
     /** On leaving the screen: true when the video carries on with the screen off (a notification shows it). */

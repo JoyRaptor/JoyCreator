@@ -112,15 +112,51 @@
             android:paddingBottom="18dp">
 
             <!-- Joybot, lower left: with no top bar he is the way to share, edit, speed and the rest. -->
-            <ImageView
-                android:id="@+id/player_joybot"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_marginBottom="6dp"
-                android:background="@drawable/joybot_orb"
-                android:padding="6dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/joybot_neutral" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/player_joybot"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/joybot_orb"
+                    android:padding="6dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/joybot_neutral" />
+
+                <!-- PTK-1 (owner 12-17): quick edits as new copies. Tap: the strip of tools shows (cyan while it does). -->
+                <TextView
+                    android:id="@+id/player_edit"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/player_round"
+                    android:fontFamily="@font/materialicons"
+                    android:gravity="center"
+                    android:text="content_cut"
+                    android:textColor="@color/s_ink"
+                    android:textSize="20sp" />
+            </LinearLayout>
+
+            <!-- PTK-1: the tools, one button each (a value tool opens Joybot with its slider). -->
+            <HorizontalScrollView
+                android:id="@+id/player_tools_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/player_tools"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
 
             <FrameLayout
                 android:id="@+id/player_wave"

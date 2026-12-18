@@ -57,6 +57,54 @@ public final class PlayerHands {
         /** 0 clears it. */
         @NonNull Result sleepTimer(int minutes);
         @NonNull Result setSpeed(float speed);
+
+        // ── PTK-1, the player toolkit: quick edits as new copies ──
+        /** True when the file has a picture (a sound file gets the sound tools only). */
+        boolean hasPicture();
+        /**
+         * Makes a new copy with this edit (the source is only read); the player then shows the copy. The result's
+         * undo moves the copy to Recently deleted and goes back to the source.
+         */
+        void quickEdit(@NonNull com.fadcam.ui.player.edit.QuickEdit e, @NonNull java.util.Map<String, Double> values,
+                       @NonNull Then then);
+        /** A slider in the chat is being dragged: show its value on the player (a time, a speed, a tilt). */
+        void preview(@NonNull com.fadcam.ui.player.edit.QuickEdit.Preview kind, double value);
+        /** The drag ended: the player goes back to how it was (the playhead stays where it was dragged). */
+        void previewEnd();
+        /** Answers Joybot's offer to tidy the trail of copies (removals go to Recently deleted). */
+        void tidy(@NonNull com.fadcam.ui.player.edit.EditTrail.Choice c, @NonNull Then then);
+    }
+
+    /** Something the chat shows next, left by the player or an action (PTK-1): a slider, a group of tools, an offer. */
+    public static final class FollowUp {
+        public enum Kind { SLIDER, GROUP, OFFER }
+        @NonNull public final Kind kind;
+        /** The tool (SLIDER) or the group (GROUP). */
+        @Nullable public final String id;
+        @Nullable public final com.fadcam.ui.player.edit.EditTrail.Offer offer;
+
+        private FollowUp(@NonNull Kind kind, @Nullable String id, @Nullable com.fadcam.ui.player.edit.EditTrail.Offer offer) {
+            this.kind = kind;
+            this.id = id;
+            this.offer = offer;
+        }
+
+        public static FollowUp slider(@NonNull String tool) { return new FollowUp(Kind.SLIDER, tool, null); }
+        public static FollowUp group(@NonNull String group) { return new FollowUp(Kind.GROUP, group, null); }
+        public static FollowUp offer(@NonNull com.fadcam.ui.player.edit.EditTrail.Offer o) { return new FollowUp(Kind.OFFER, null, o); }
+    }
+
+    @Nullable private static FollowUp followUp;
+
+    /** Leaves something for the chat to show next (a newer one replaces it). */
+    public static void followUp(@NonNull FollowUp f) { followUp = f; }
+
+    /** What the chat should show next, once; null when nothing waits. */
+    @Nullable
+    public static FollowUp takeFollowUp() {
+        FollowUp f = followUp;
+        followUp = null;
+        return f;
     }
 
     @Nullable private static Video open;

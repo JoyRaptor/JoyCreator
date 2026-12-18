@@ -1886,6 +1886,10 @@ public final class ChatPane extends android.content.ContextWrapper {
             if (room == IdeaEngine.Room.JOYBRUSH) f.drawing = readDrawing();
             currentOffer = IdeaEngine.offer(f, room, java.util.Collections.<String>emptySet(),
                     java.util.Collections.<String>emptySet());
+            // PTK-1: a quick edit left a slider, a group's buttons or the offer to tidy: that shows instead
+            if (room == IdeaEngine.Room.PLAYER && !busy && slideFlow == null
+                    && com.fadcam.ui.faditor.ai.joybot.PlayerChatTools.show(
+                            com.fadcam.ui.player.PlayerHands.takeFollowUp(), playerTools())) return;
             if (!busy && slideFlow == null) showChips(currentOffer.ideas);
             return;
         }
@@ -2089,6 +2093,38 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (busy || actor == null || actor.getVisibility() != View.VISIBLE || now - lastPointDown < 60_000L) return;
         lastPointDown = now;
         com.fadcam.ui.lobby.JoybotDirector.moment(actor, "point-down");
+    }
+
+    // ── PTK-1: the player toolkit's slider, group rows and tidy offer ─────────
+
+    @Nullable private com.fadcam.ui.faditor.ai.joybot.PlayerChatTools.Host playerTools;
+
+    @NonNull
+    private com.fadcam.ui.faditor.ai.joybot.PlayerChatTools.Host playerTools() {
+        if (playerTools != null) return playerTools;
+        playerTools = new com.fadcam.ui.faditor.ai.joybot.PlayerChatTools.Host() {
+            @NonNull @Override public android.content.Context context() { return act; }
+            @Override public void say(@NonNull String text) { addBotMessage(text); voice.speak(text); }
+            @Override public void chips(@NonNull List<Idea> ideas) { showChips(ideas); }
+            @Override public void hideChips() { ChatPane.this.hideChips(); }
+            @Override public void addCard(@NonNull View card) {
+                messagesContainer.addView(card);
+                messageViews.add(card);
+                scrollToBottom();
+            }
+            @NonNull @Override public View root() { return root; }
+            @Override public void dismissed() { refreshIdeas(false); }
+            @Override public void run(@NonNull String tool, @NonNull java.util.Map<String, Double> values) {
+                org.json.JSONObject args = new org.json.JSONObject();
+                try {
+                    for (java.util.Map.Entry<String, Double> e : values.entrySet()) args.put(e.getKey(), (double) e.getValue());
+                } catch (org.json.JSONException ignored) {
+                    // numbers always go in
+                }
+                runAppAction(tool, args);
+            }
+        };
+        return playerTools;
     }
 
     private void hideChips() {
@@ -4369,6 +4405,10 @@ public final class ChatPane extends android.content.ContextWrapper {
             if (t.equals(norm(i.label)) || t.equals(norm(i.say))) return i;
         }
         if (!loose) return null;
+        if (room == IdeaEngine.Room.PLAYER) {          // PTK-1: "make it black and white", "cut the silences"
+            Idea quick = com.fadcam.ui.faditor.ai.joybot.PlayerEditIdeas.typed(text);
+            if (quick != null) return quick;
+        }
         String[][] words = {
                 {"transcri", "transcribe", "captions_new"}, {"caption", "captions_on", "captions_new"},
                 {"um", "cut_ums", "find_ums"}, {"ums", "cut_ums", "find_ums"},

@@ -1,0 +1,278 @@
+import com.fadcam.ui.player.edit.CopyNames;
+import com.fadcam.ui.player.edit.EditRecipe;
+import com.fadcam.ui.player.edit.EditTrail;
+import com.fadcam.ui.player.edit.FrameMath;
+import com.fadcam.ui.player.edit.KeepCut;
+import com.fadcam.ui.player.edit.LookFilters;
+import com.fadcam.ui.player.edit.MediaFacts;
+import com.fadcam.ui.player.edit.QuickEdit;
+import com.fadcam.ui.player.edit.QuickEditWords;
+import com.fadcam.ui.player.edit.QuickEdits;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * PTK-1 (owner 12-17): the player toolkit's pure half. Every edit is a new copy with a logical name; the recipes
+ * refuse what makes no sense in plain words; the cleanup offer only ever names copies the toolkit made. Before
+ * 12-17 none of this existed (the test does not compile on older code).
+ */
+public final class QuickEditTest {
+    private static int passed, failed;
+
+    public static void main(String[] args) {
+        names();
+        catalogue();
+        crops();
+        straighten();
+        shrink();
+        keepCut();
+        looks();
+        recipes();
+        trail();
+        words();
+        System.out.println("QuickEditTest: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static void names() {
+        eq(CopyNames.of("holiday.mp4", "trimmed", "mp4"), "holiday - trimmed.mp4", "trimmed copy");
+        eq(CopyNames.of("holiday - trimmed.mp4", "B&W", "mp4"), "holiday - trimmed - B&W.mp4", "steps add up");
+        eq(CopyNames.of("holiday - trimmed.mp4", "trimmed", "mp4"), "holiday - trimmed.mp4", "the same step twice says it once (the folder adds 2)");
+        eq(CopyNames.of("voice note.m4a", "clean voice", "m4a"), "voice note - clean voice.m4a", "a sound keeps its kind");
+        eq(CopyNames.of("clip.mp4", "GIF", "gif"), "clip - GIF.gif", "a GIF is a .gif");
+        eq(CopyNames.of("v1.2 final", "small", "mp4"), "v1.2 final - small.mp4", "a dot inside a name is not an ending");
+        String longName = CopyNames.of(repeat("a", 200) + ".mp4", "B&W", "mp4");
+        check(longName.endsWith(" - B&W.mp4") && longName.length() <= 95, "a long name keeps its start and newest step: " + longName.length());
+        eq(CopyNames.of("", "cut", "mp4"), "Video - cut.mp4", "no name still names it");
+    }
+
+    static void catalogue() {
+        Set<String> ids = new HashSet<>();
+        for (QuickEdit e : QuickEdits.all()) {
+            check(ids.add(e.id), "one id each: " + e.id);
+            check(!e.label.isEmpty() && !e.icon.isEmpty() && !e.hint.isEmpty() && !e.tag.isEmpty(), "words for " + e.id);
+            check(e.tag.indexOf(':') < 0 && e.tag.indexOf('/') < 0, "a file name can hold the tag of " + e.id);
+        }
+        String[] batch1 = {"clean_voice", "cut_before", "cut_after", "cut_bit", "silences", "turn_right", "straighten",
+                "crop_tall", "crop_square", "crop_wide", "look_bw", "look_warm", "look_cool", "look_film", "look_punchy",
+                "look_faded", "shrink", "gif", "loop", "speed_fast", "slow_mo", "timelapse"};
+        for (String id : batch1) check(QuickEdits.byId(id) != null, "batch 1 has " + id);
+        int sound = QuickEdits.forFile(false).size();
+        check(sound >= 7 && sound < QuickEdits.all().size(), "a sound file gets the sound tools only (" + sound + ")");
+        for (QuickEdit e : QuickEdits.forFile(false)) check(!e.needsPicture, "no picture tool for a sound: " + e.id);
+        QuickEdit cut = QuickEdits.byId(QuickEdits.CUT_BIT);
+        check(cut.asks() && cut.values.size() == 2, "cut out a bit asks for two points");
+        eq(String.valueOf(cut.value("from").start(12.0, 60.0)), "12.0", "from starts at the playhead");
+        eq(String.valueOf(cut.value("to").start(12.0, 60.0)), "15.0", "to starts three seconds on");
+        eq(String.valueOf(cut.value("to").start(59.0, 60.0)), "60.0", "never past the end");
+        eq(String.valueOf(cut.value("to").top(60.0)), "60.0", "a time slider ends at the video's end");
+        eq(QuickEdits.byId("look_bw").action(), "player_edit_look_bw", "the action's name");
+    }
+
+    static void crops() {
+        eq(Arrays.toString(FrameMath.crop(1920, 1080, 9, 16)), "[606, 1080, 656, 0]", "9:16 out of a wide video, centred");
+        eq(Arrays.toString(FrameMath.crop(1080, 1920, 1, 1)), "[1080, 1080, 0, 420]", "square out of an upright video");
+        eq(Arrays.toString(FrameMath.crop(1080, 1920, 16, 9)), "[1080, 606, 0, 656]", "16:9 out of an upright video");
+        check(FrameMath.hasShape(1920, 1080, 16, 9), "1920x1080 is 16:9");
+        check(!FrameMath.hasShape(1440, 1080, 16, 9), "4:3 is not");
+        for (int[] s : new int[][]{{1918, 1078}, {720, 1280}, {641, 359}})
+            for (int[] r : new int[][]{{9, 16}, {1, 1}, {16, 9}}) {
+                int[] c = FrameMath.crop(s[0], s[1], r[0], r[1]);
+                check(c[0] % 2 == 0 && c[1] % 2 == 0 && c[0] + c[2] <= s[0] && c[1] + c[3] <= s[1],
+                        "even and inside: " + Arrays.toString(s) + " " + Arrays.toString(c));
+            }
+    }
+
+    static void straighten() {
+        near(FrameMath.straightenZoom(1920, 1080, 0), 1.0, 1e-9, "level needs no zoom");
+        near(FrameMath.straightenZoom(1920, 1080, 5), Math.cos(Math.toRadians(5)) + Math.sin(Math.toRadians(5)) * 16 / 9.0, 1e-9, "5 degrees");
+        near(FrameMath.straightenZoom(1920, 1080, -5), FrameMath.straightenZoom(1920, 1080, 5), 1e-12, "left as much as right");
+    }
+
+    static void shrink() {
+        MediaFacts long1080 = new MediaFacts(120_000, 1920, 1080, 30, true, true, 16_000_000, "aac", 245_000_000, "mp4");
+        FrameMath.Shrink s = FrameMath.shrink(long1080, 25);
+        check(s.refusal == null, "two minutes fit under 25 MB");
+        long total = (s.videoBitrate + s.audioBitrate) * 120 / 8;
+        check(total <= 25_000_000 * 0.95 && total >= 25_000_000 * 0.85, "aims just under 25 MB: " + total);
+        check(s.longSide > 0 && s.longSide < 1920, "a smaller picture at 1.4 Mbit/s: " + s.longSide);
+        FrameMath.Shrink hour = FrameMath.shrink(new MediaFacts(3_600_000, 1920, 1080, 30, true, true, 0, "aac", 0, "mp4"), 25);
+        check(hour.refusal != null, "an hour cannot fit under 25 MB");
+        FrameMath.Shrink small = FrameMath.shrink(new MediaFacts(10_000, 640, 360, 30, true, true, 800_000, "aac", 1_000_000, "mp4"), 50);
+        check(small.longSide == 0 && small.videoBitrate <= 800_000, "never bigger, never more bits than it had");
+        Map<String, Double> v = new HashMap<>();
+        v.put("mb", 25.0);
+        refused(() -> EditRecipe.plan(QuickEdits.byId("shrink"), v, 0, new MediaFacts(10_000, 1920, 1080, 30, true, true, 0, "aac", 5_000_000, "mp4"), "in", "out"),
+                "already", "already under the size says so");
+    }
+
+    static void keepCut() {
+        List<double[]> k = KeepCut.without(10, 20, 60);
+        eq(str(k), "[0.0-10.0, 20.0-60.0]", "cut 10..20 out of 60 s keeps the two ends");
+        near(KeepCut.kept(k), 50, 1e-9, "50 s kept");
+        eq(str(KeepCut.without(0, 5, 60)), "[5.0-60.0]", "cutting the start keeps the rest");
+        eq(str(KeepCut.tidy(Arrays.asList(new double[]{5, 8}, new double[]{1, 3}, new double[]{2.5, 4}, new double[]{9, 9.01}), 60)),
+                "[1.0-4.0, 5.0-8.0]", "sorted, merged, slivers dropped");
+        String vf = KeepCut.video(KeepCut.without(10, 20, 60));
+        eq(vf, "select='between(t,0.000,10.000)+between(t,20.000,60.000)',setpts='PTS-STARTPTS-(10.000*gte(T,20.000))/TB'",
+                "each kept frame moves back by the gaps before it");
+        check(KeepCut.audio(k).startsWith("aselect='") && KeepCut.audio(k).contains("asetpts='"), "the sound is cut the same way");
+    }
+
+    static void looks() {
+        for (String id : new String[]{"look_bw", "look_warm", "look_cool", "look_film", "look_punchy", "look_faded"}) {
+            String f = LookFilters.of(id, 1.0);
+            check(f != null && !f.isEmpty(), "a filter for " + id);
+            check(!f.equals(LookFilters.of(id, 0.4)), "strength changes " + id);
+        }
+        eq(LookFilters.of("look_bw", 1.0), "hue=s=0.000", "full black and white has no colour");
+        check(LookFilters.of("nope", 1) == null, "not a look");
+    }
+
+    static void recipes() {
+        MediaFacts v = new MediaFacts(60_000, 1920, 1080, 30, true, true, 12_000_000, "aac", 90_000_000, "mp4");
+        MediaFacts snd = new MediaFacts(60_000, 0, 0, 0, false, true, 0, "aac", 1_000_000, "m4a");
+        Map<String, Double> none = new HashMap<>();
+        refused(() -> EditRecipe.plan(QuickEdits.byId("cut_before"), none, 0.0, v, "in", "out"), "already the start", "trim at the start says so");
+        refused(() -> EditRecipe.plan(QuickEdits.byId("cut_after"), none, 60.0, v, "in", "out"), "already the end", "trim at the end says so");
+        refused(() -> EditRecipe.plan(QuickEdits.byId("crop_wide"), none, 0, v, "in", "out"), "already 16:9", "a 16:9 video is not cropped to 16:9");
+        refused(() -> EditRecipe.plan(QuickEdits.byId("look_bw"), none, 0, snd, "in", "out"), "picture", "no look on a sound");
+        refused(() -> EditRecipe.plan(QuickEdits.byId("straighten"), none, 0, v, "in", "out"), "level", "straighten at 0 says drag");
+        refused(() -> EditRecipe.plan(QuickEdits.byId("speed"), map("times", 1.0), 0, v, "in", "out"), "normal speed", "speed 1 says so");
+        refused(() -> EditRecipe.plan(QuickEdits.byId("cut_bit"), map2("from", 0.0, "to", 60.0), 0, v, "in", "out"), "whole thing", "cutting it all out refused");
+
+        EditRecipe.Plan before = EditRecipe.plan(QuickEdits.byId("cut_before"), none, 12.5, v, "in.mp4", "out.mp4");
+        check(before.tries.size() == 2 && before.tries.get(0).contains("h264_mediacodec")
+                && before.tries.get(1).contains("mpeg4"), "the phone's encoder, then MPEG-4");
+        List<String> a = before.tries.get(0);
+        check(a.indexOf("-ss") >= 0 && a.indexOf("-ss") < a.indexOf("-i") && "12.500".equals(a.get(a.indexOf("-ss") + 1)), "starts at the playhead, frame-exact");
+        check(a.get(a.size() - 1).equals("out.mp4") && a.contains("+faststart"), "writes the copy, ready to stream");
+        check(!a.contains("in.mp4") || a.indexOf("in.mp4") != a.size() - 1, "never writes over the source");
+        EditRecipe.Plan after = EditRecipe.plan(QuickEdits.byId("cut_after"), none, 30, v, "in.mp4", "out.mp4");
+        check(after.tries.size() == 1 && after.tries.get(0).contains("copy"), "delete after here copies, no re-encode");
+        EditRecipe.Plan sndCut = EditRecipe.plan(QuickEdits.byId("cut_bit"), map2("from", 5.0, "to", 10.0), 0, snd, "in.m4a", "out.m4a");
+        eq(sndCut.ext, "m4a", "a sound stays a sound");
+        check(sndCut.tries.size() == 1 && sndCut.tries.get(0).contains("-af") && !sndCut.tries.get(0).contains("-vf"), "sound only filters");
+        EditRecipe.Plan turn = EditRecipe.plan(QuickEdits.byId("turn_right"), none, 0, v, "in", "out");
+        check(turn.tries.get(0).contains("transpose=1"), "turn right is a clockwise transpose");
+        EditRecipe.Plan gif = EditRecipe.plan(QuickEdits.byId("gif"), map2("from", 2.0, "to", 40.0), 0, v, "in", "out.gif");
+        eq(gif.ext, "gif", "a GIF");
+        List<String> g = gif.tries.get(0);
+        eq(g.get(g.indexOf("-t") + 1), "15.000", "a GIF is at most 15 s");
+        EditRecipe.Plan slow = EditRecipe.plan(QuickEdits.byId("slow_mo"), none, 0, v, "in", "out");
+        check(slow.tries.get(0).contains("setpts=PTS/0.500") && slow.tries.get(0).contains("atempo=0.500"), "slow motion halves picture and sound");
+        EditRecipe.Plan lapse = EditRecipe.plan(QuickEdits.byId("timelapse"), map("times", 10.0), 0, v, "in", "out");
+        check(lapse.tries.get(0).contains("-an") && lapse.tries.get(0).toString().contains("fps=30"), "a time-lapse drops the sound and extra frames");
+        EditRecipe.Plan mix = EditRecipe.withSound(v, "in.mp4", "clean.m4a", "out.mp4");
+        check(mix.tries.get(0).contains("1:a:0") && mix.tries.get(0).contains("copy"), "clean voice keeps the picture as it was");
+        eq(EditRecipe.extFor(QuickEdits.byId("clean_voice"), snd), "m4a", "a cleaned sound file is a sound file");
+    }
+
+    static void trail() {
+        EditTrail t = new EditTrail();
+        t.made("a - trimmed.mp4", "a.mp4", "cut_before", 1);
+        check(t.offer("a - trimmed.mp4") == null, "one edit: no offer");
+        t.made("a - trimmed - B&W.mp4", "a - trimmed.mp4", "look_bw", 2);
+        check(t.offer("a - trimmed - B&W.mp4") == null, "two edits: no offer");
+        t.made("a - trimmed - B&W - small.mp4", "a - trimmed - B&W.mp4", "shrink", 3);
+        String last = "a - trimmed - B&W - small.mp4";
+        eq(String.valueOf(t.editsTo(last)), "3", "three edits from the original");
+        EditTrail.Offer o = t.offer(last);
+        check(o != null, "three edits: Joybot offers to tidy");
+        eq(o.original, "a.mp4", "the original is named");
+        eq(o.between.toString(), "[a - trimmed.mp4, a - trimmed - B&W.mp4]", "the two in between");
+        eq(EditTrail.toRemove(o, EditTrail.Choice.KEEP_ORIGINAL_AND_FINAL, true).toString(),
+                "[a - trimmed.mp4, a - trimmed - B&W.mp4]", "keep original + final removes only the in-between copies");
+        check(EditTrail.toRemove(o, EditTrail.Choice.ONLY_FINAL, true).contains("a.mp4"), "only the final also removes the original");
+        check(!EditTrail.toRemove(o, EditTrail.Choice.ONLY_FINAL, false).contains("a.mp4"), "an original outside the folder is never removed");
+        check(EditTrail.toRemove(o, EditTrail.Choice.DONT_TOUCH, true).isEmpty(), "don't touch removes nothing");
+        check(!t.madeHere("a.mp4") && !t.madeHere("somebody else.mp4"), "files the toolkit did not make are not its own");
+        t.askedNow(last);
+        t.made("a4.mp4", last, "look_warm", 4);
+        check(t.offer("a4.mp4") == null, "after an answer it waits for three more edits");
+        t.made("a5.mp4", "a4.mp4", "x", 5);
+        t.made("a6.mp4", "a5.mp4", "x", 6);
+        check(t.offer("a6.mp4") != null, "and asks again after three more");
+        t.gone("a - trimmed.mp4");
+        check(!t.copiesOf("a.mp4").contains("a - trimmed.mp4"), "a removed copy is not offered again");
+        t.renamed("a.mp4", "b.mp4");
+        eq(t.originalOf("a6.mp4"), "b.mp4", "a renamed original is followed");
+        EditTrail back = EditTrail.load(t.save());
+        eq(back.save(), t.save(), "the trail survives a save and load");
+        EditTrail odd = new EditTrail();
+        odd.made("tab\there.mp4", "new\nline.mp4", "x", 1);
+        eq(EditTrail.load(odd.save()).originalOf("tab\there.mp4"), "new\nline.mp4", "odd characters survive");
+        check(EditTrail.load("garbage\nL\tx").copiesOf("x").isEmpty(), "a damaged trail loads empty, no crash");
+    }
+
+    static void words() {
+        String[][] cases = {
+                {"make it black and white", "look_bw"}, {"B&W please", "look_bw"}, {"give it a warm look", "look_warm"},
+                {"clean up my voice", "clean_voice"}, {"get rid of the background noise", "clean_voice"},
+                {"cut the silences", "silences"}, {"remove the pauses", "silences"},
+                {"delete everything before here", "cut_before"}, {"trim the end", "cut_after"},
+                {"cut out this bit", "cut_bit"}, {"crop it 9:16", "crop_tall"}, {"make it square", "crop_square"},
+                {"crop it", "group:crop"}, {"it's upside down", "turn_over"}, {"straighten it", "straighten"},
+                {"rotate it", "group:turn"}, {"shrink it to send", "shrink"}, {"make a gif", "gif"},
+                {"boomerang", "loop"}, {"time lapse", "timelapse"}, {"slow motion", "slow_mo"},
+                {"give it a look", "group:looks"}};
+        for (String[] c : cases) eq(QuickEditWords.match(c[0]), c[1], "\"" + c[0] + "\"");
+        check(QuickEditWords.match("play it faster") == null, "\"play it faster\" is the player's speed, not a copy");
+        check(QuickEditWords.match("what's this video about?") == null, "a question is not an edit");
+        for (String g : new String[]{"turn", "crop", "looks", "gif", "speed"})
+            check(!QuickEdits.group(g, true).isEmpty(), "group " + g + " has tools");
+        check(QuickEdits.group("crop", false).isEmpty(), "no crops for a sound");
+        eq(QuickEdits.group("speed", false).size() + "", "3", "a sound gets 2x, slow motion, any speed (no time-lapse)");
+        List<String> row = QuickEdits.chatRow(true);
+        eq(row.get(0), "clean_voice", "Clean my voice leads the row");
+        check(row.size() <= 11 && row.contains("group:looks"), "a short first row with groups: " + row);
+        for (String id : QuickEdits.chatRow(false))
+            check(id.startsWith("group:") ? !QuickEdits.group(id.substring(6), false).isEmpty() : !QuickEdits.byId(id).needsPicture,
+                    "a sound's row offers only what works on a sound: " + id);
+        EditTrail t = new EditTrail();
+        t.made("b", "a", "x", 1); t.made("c", "b", "x", 2); t.made("d", "c", "x", 3);
+        String w = EditTrail.offerWords(t.offer("d"));
+        check(w.startsWith("We've worked on this a while. Keep only your original and this final, and remove the 2 in-between versions?"),
+                "the owner's words: " + w);
+    }
+
+    // ── helpers ──────────────────────────────────────────────────────────────
+
+    interface Run { void go(); }
+
+    static void refused(Run r, String words, String what) {
+        try {
+            r.go();
+            check(false, what + " (it was not refused)");
+        } catch (EditRecipe.Refused e) {
+            check(e.getMessage().contains(words), what + ": " + e.getMessage());
+        }
+    }
+
+    static Map<String, Double> map(String k, double v) { Map<String, Double> m = new HashMap<>(); m.put(k, v); return m; }
+
+    static Map<String, Double> map2(String k, double v, String k2, double v2) { Map<String, Double> m = map(k, v); m.put(k2, v2); return m; }
+
+    static String str(List<double[]> rs) {
+        List<String> s = new ArrayList<>();
+        for (double[] r : rs) s.add(r[0] + "-" + r[1]);
+        return s.toString();
+    }
+
+    static String repeat(String s, int n) { StringBuilder b = new StringBuilder(); for (int i = 0; i < n; i++) b.append(s); return b.toString(); }
+
+    static void near(double got, double want, double tol, String what) { check(Math.abs(got - want) <= tol, what + " (got " + got + ", want " + want + ")"); }
+
+    static void eq(String got, String want, String what) { check(want.equals(got), what + " (got \"" + got + "\", want \"" + want + "\")"); }
+
+    static void check(boolean ok, String what) {
+        if (ok) passed++;
+        else { failed++; System.out.println("FAIL " + what); }
+    }
+}

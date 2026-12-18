@@ -134,13 +134,13 @@ final class PlayerActions {
                 });
     }
 
-    // ── helpers ─────────────────────────────────────────────────────────────
+    // ── helpers (PlayerEditActions uses them too) ─────────────────────────────
 
-    private interface OnMain<T> { T go() throws ActionError; }
-    private interface Async { void go(@NonNull PlayerHands.Then then) throws ActionError; }
+    interface OnMain<T> { T go() throws ActionError; }
+    interface Async { void go(@NonNull PlayerHands.Then then) throws ActionError; }
 
     @NonNull
-    private static PlayerHands.Video video() throws ActionError {
+    static PlayerHands.Video video() throws ActionError {
         PlayerHands.Video v = PlayerHands.open();
         if (v == null) throw new ActionError("No video is playing. Open one from the Library first.");
         return v;
@@ -165,14 +165,14 @@ final class PlayerActions {
     private static String lower(String s) { return s == null ? "toggle" : s.trim().toLowerCase(Locale.ROOT); }
 
     @NonNull
-    private static ActionResult done(@NonNull PlayerHands.Result r) {
+    static ActionResult done(@NonNull PlayerHands.Result r) {
         if (r.undo == null) return ActionResult.unchanged(r.said);
         PlayerHands.remember(r.undo);
         return ActionResult.changed(r.said, new ArrayList<>());
     }
 
     /** Runs on the main thread (the player's views live there) and waits for the answer. */
-    private static <T> T onMain(@NonNull OnMain<T> f) throws ActionError {
+    static <T> T onMain(@NonNull OnMain<T> f) throws ActionError {
         if (Looper.myLooper() == Looper.getMainLooper()) return f.go();
         AtomicReference<T> out = new AtomicReference<>();
         AtomicReference<ActionError> err = new AtomicReference<>();
@@ -189,7 +189,7 @@ final class PlayerActions {
 
     /** An action that answers later (a frame being written): waits up to {@code seconds} for it. */
     @NonNull
-    private static PlayerHands.Result waitFor(@NonNull Async f, int seconds) throws ActionError {
+    static PlayerHands.Result waitFor(@NonNull Async f, int seconds) throws ActionError {
         AtomicReference<PlayerHands.Result> out = new AtomicReference<>();
         CountDownLatch latch = new CountDownLatch(1);
         onMain(() -> { f.go(r -> { out.set(r); latch.countDown(); }); return Boolean.TRUE; });

@@ -10,7 +10,7 @@ new copy beside the original. Owner 12-17: "Let's get all the lowest hanging fru
 - Every edit makes a NEW copy beside the source in the Library, named by what was done
   (`<name> - trimmed.mp4`, `<name> - B&W.mp4`). The original is never overwritten.
 - Reuse Studio's engines: FFmpeg (`ffmpeg-kit-full-6.0`, LGPL: no x264, no vid.stab; H.264 through
-  `h264_mediacodec`, then `libopenh264`, then `mpeg4`), Clean-up `Do it all` (VOX-1/2), face tracking, looks.
+  `h264_mediacodec`, then `mpeg4`; no OpenH264 in the build either, checked 12-17; `deshake` is there), Clean-up `Do it all` (VOX-1/2), face tracking, looks.
 - Each tool is a button in the player (the edit strip, plus the two 🏁 flags) and a Joybot action. Joybot holds ⋮.
 - A tool with a value shows a slider in the chat; while it is dragged the chat goes see-through except the slider,
   so the video shows; simple tools are a button, or asked in words.

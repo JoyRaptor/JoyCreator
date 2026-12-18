@@ -68,6 +68,7 @@ STUDIO_SUITES="$STUDIO_SUITES exportnotes" # STU-8i: an export that leaves somet
 STUDIO_SUITES="$STUDIO_SUITES lanerules" # STU-8g: a lane button may not put an object on an occupied stretch of a lane (own line)
 STUDIO_SUITES="$STUDIO_SUITES editbracket bracket-lint" # STU-8h: one edit bracket; replacing a file and re-rendering a slide move the layers; the check sees layers off their footage (own line)
 STUDIO_SUITES="$STUDIO_SUITES lanepick" # STU-8t: a new object goes into the lane he touched last when it fits, else the nearest free lane above, else a new one on top (own line)
+STUDIO_SUITES="$STUDIO_SUITES moveplan" # STU-8v: the merged Move tab's rules (hop, insert, flags, Full length, line up, nearest); the old lane step and trim-only flags are its controls (own line)
 STUDIO_SUITES="$STUDIO_SUITES editpulse" # STU-8a: every edit asks for one redraw of the picture; many edits in a frame give one, a redraw that edits does not loop (own line)
 STUDIO_SUITES="$STUDIO_SUITES pausedseek" # STU-8c: a paused picture-in-picture follows a one-frame move of the playhead; the old 40 ms band is the control (own line)
 STUDIO_SUITES="$STUDIO_SUITES drawerowner" # STU-8b: an open drawer belongs to what is selected, or it goes; the old rule (it stayed) is the control (own line)

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-8v the merged Move tab (owner 12-18: "make the things that are not the arrow multicolor").
+     The lane bars in its lane icons are green, the moving arrow keeps the drawer's ink, and the
+     playhead line in the time icons is the timeline playhead's own pink. The icons are drawn in
+     these three and never tinted as one colour by the button. -->
+<resources>
+    <!-- The lane / blocker green of the options page (tasks/design/UI-Studio-Move-drawer-options.html, its lane colour). -->
+    <color name="s_move_lane">#FF4ADE80</color>
+    <!-- The arrow and bars: the drawer's dim ink, the colour every drawer button glyph wears. -->
+    <color name="s_move_ink">@color/s_drawer_dim</color>
+    <!-- The playhead line: the timeline playhead's own colour (EditorTimelineView COLOR_PLAYHEAD = s_live). -->
+    <color name="s_move_playhead">@color/s_live</color>
+</resources>

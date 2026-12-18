@@ -1,0 +1,15 @@
+<!-- Full length: grow both ends until something stops it (STU-8v Move tab; generated from tasks/design/ SVGs; colours are palette resources, never tinted as one colour). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/s_move_ink"
+        android:pathData="M2.4,8.5l4.6,-3.7v7.4zM21.6,8.5L17,4.8v7.4z"/>
+    <path android:fillColor="@color/s_move_ink"
+        android:pathData="M8,7H16A1.5,1.5 0 0 1 17.5,8.5V8.5A1.5,1.5 0 0 1 16,10H8A1.5,1.5 0 0 1 6.5,8.5V8.5A1.5,1.5 0 0 1 8,7Z"/>
+    <path android:fillColor="@color/s_move_ink"
+        android:pathData="M1.7000000000000002,18A1.9,1.9 0 1 0 5.5,18A1.9,1.9 0 1 0 1.7000000000000002,18Z"/>
+    <path android:fillColor="@color/s_move_ink"
+        android:pathData="M9,16.5H15A1.5,1.5 0 0 1 16.5,18V18A1.5,1.5 0 0 1 15,19.5H9A1.5,1.5 0 0 1 7.5,18V18A1.5,1.5 0 0 1 9,16.5Z"/>
+    <path android:fillColor="@color/s_move_ink"
+        android:pathData="M18.5,18A1.9,1.9 0 1 0 22.299999999999997,18A1.9,1.9 0 1 0 18.5,18Z"/>
+</vector>

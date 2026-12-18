@@ -2084,7 +2084,8 @@ public final class JoybotAgent {
         try {
             JoybotStorage st = new JoybotStorage(app);
             com.fadcam.ui.faditor.model.FaditorProject p = st.load(projectId);
-            return p == null ? null : st.toJson(p);
+            // With its markers, so Review sees a marker-only change and "Undo from here" puts markers back (BOT1-d).
+            return p == null ? null : ChatMarks.with(st.projectDir(projectId), st.toJson(p));
         } catch (Exception e) {
             return null;
         }
@@ -2114,6 +2115,8 @@ public final class JoybotAgent {
             AIChatState.liveWriteLabel = label;
             AIChatState.liveWriteRequest = UUID.randomUUID().toString();
             if (!st.save(p)) return cant;
+            // An editor on screen takes markers from its own undo; with none, write them back beside the file.
+            if (!JoybotStorage.isLive(projectId)) ChatMarks.restore(st.projectDir(projectId), json);
             AIChatState.signalModified(projectId, label);
             if (r != null) {
                 int at = r.changes.indexOf(change);

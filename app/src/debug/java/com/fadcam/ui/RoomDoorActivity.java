@@ -70,6 +70,19 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if ("rain-voice".equals(room)) {
+            // PERF-a / AUD-RAIN on a phone: the Voice chain on speech in rain, with the chain before PERF-a as the control.
+            // Logs one "rain-voice: ..." line (tag RainVoiceEmu).
+            new Thread(() -> {
+                try {
+                    Log.i("RainVoiceEmu", com.fadcam.ui.faditor.audio.RainVoiceCheck.run().line);
+                } catch (Throwable t) {
+                    Log.w("RainVoiceEmu", "rain-voice: did not finish", t);
+                }
+            }, "rain-voice").start();
+            finish();
+            return;
+        }
         if ("folder-away".equals(room)) {
             // SAFE-a: --es state on|off makes the Joy Creator folder look out of reach in this process (JoyFolderHome.debugAway),
             // for "save with the folder away, then bring it back" checks; nothing on disk or in the permission changes.

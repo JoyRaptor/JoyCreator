@@ -32,7 +32,7 @@ The tests that carry the proof (all run 2026-11-10):
 - [x] A way for a person to bring back a kept copy without an agent: Library item sheet, "Bring back an earlier
       copy" (built 11-23, `KeptCopiesSheet`; checked again 11-28).
 - [x] Second pass: VisLab, SpriteLab, TextLab and export (11-23); third pass 11-28 (below).
-- [ ] J6, JoyBrush engine saves (wet paint owed at save time, lost-tile cause): the engine lane's.
+- [x] J6, JoyBrush engine saves (wet paint owed at save time): fixed 12-17 (below). The 10-31 lost-tile cause stays unreproduced (ATLAS-SOLID; `repairLostTiles` mends one to blank).
 
 ## 12-05 Note 9 sitting ("Phone sweep" session, cloud build of `c5048bb75`)
 Screens in `tasks/screens/phone-sweep-20261205/`. All on throwaway projects the session made.
@@ -86,3 +86,42 @@ phone check: the report's "Third pass" section. Left: the phone sitting, J6 (eng
 
 - ✅ emulator, owed item (0): Library, **Bring back an earlier copy**, pick, confirm: the project returns to the copy, opens in Studio, and the version it replaced is kept (run 48113801288, [shots](../screens/phone-sweep-20261208/safe1_bringback.jpg)). The kept copy was placed by the test.
 - ⬜ item (5), TextLab save with the folder away: not possible on the emulator (each look preview takes 60 to 100 s and touches stall). Items (1) to (4) and (6) not run. Note 9 owed.
+
+## 12-17 J6 wet paint at save time, the folder copy, the owed phone checks (jb-tools, Claude Opus 5.5)
+
+Branch `claude/jb-tools-safe`, landed on `joy-creator` (see POINTS log 12-17).
+
+**J6, found by reading the save path, both gaps in `JbCanvasView.snapshotOf` (every save, the pause picture too):**
+- **A wet wash left out of the save made on leaving.** A watercolour line's fade at the lift (1 s) counts as an open
+  stroke; `WetSheet.settle` refuses while one is open, and the not-kept-wet read (leaving, Open another drawing) then read
+  the layer without the wash. On Open another drawing the sheet was then thrown away for good.
+- **The old engine's last dabs missing from the paint state.** A stroke ending with brush input the water had not taken in
+  yet (`MediaAtlas.storesOwed`) was saved without it in its stores; undo paid it first (`settleOwed`), a save never did.
+  The file showed the dabs, then lost them when the water ran again after the reopen.
+- **Fix:** `settleWetForSave` before every save read: pay owed stores, finish the line fade, set the wash when not kept
+  wet, and read through `withSheetStamped` so a wash the sheet still holds is in the file either way. A water room too
+  tight to take the input in never fails the save (it goes ahead as before); `payOwedStores` clears its mark only once
+  the stores are written.
+- **Proof:** bench case `wetSaveProbe` (`joybrush-android/.../bench/WetSaveBench.kt`; `--es jb_bench wetSaveProbe --es
+  jb_bench_brushes joybrush.watercolour`). Note 9, code before (`1a869b012`, queue `jbtools-safe-wetsave-ff-n9`): the
+  leaving save held **0 px** of the wet wash in 2 of 2 runs, and 1 of 3 saves read owed paint. With the fix
+  (`8e05de5ea`, `jbtools-safe-wetsave-fix-n9`): **2 of 2 PASS**, the wash 183k px in the save, 0 owed reads, no canvas
+  errors. Tablet before: 1 and 2 of 3 owed reads (A held the wash there); after: the saves go through, but the tablet's
+  62-area old-engine water room refuses frames during three quick washes, so input stays owed (row MED-r, paint lane).
+
+**FILE-b, the JoyBrush half:** autosaves copy into the folder at most once a minute, and a copy can fail or the app close
+first; nothing caught the folder copy up but the drawing's next save (an uninstall then lost the difference). The list
+now notes which save each folder copy is of (`folderCopyOf`), and the sync caught up any copy behind its working copy.
+`DrawingListRepairTest.aFolderCopyLeftBehindItsWorkingCopyIsCaughtUpAtTheNextSync` failed on the old code (run of
+`faba0b26a`, 1 of 894), passes now; a copy in step is not written again.
+
+**SAFE-a (debug doors `folder-away on|off`, `joybrush_drawing_file`):**
+
+| Check | Note 9 | Tablet |
+|---|---|---|
+| Damaged drawing: Try again / New drawing / Close, the file not written over by a swipe and Close | PASS (`jbtools-safe-a-n9b`) | PASS (`jbtools-safe-a-tab6`) |
+| TextLab Save as with the folder away: waits in the app's own folder | PASS | PASS |
+| ... the folder back, the shelf opened: in `Supplies/Looks`, gone from the app's folder | PASS (home a little after the run's 20 s look; found there by `jbtools-safe-looks-n9`) | PASS |
+
+Not done: SpriteLab (1) and (4) go through the system file picker; (2) needs a project with two sheets; (3) a full phone;
+VisLab (6). Test files removed (the damaged drawing went to Trash through the Library sheet).

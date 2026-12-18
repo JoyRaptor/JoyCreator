@@ -18,26 +18,26 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 468 points**
+**Total open: 462 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 40 |
-| JoyBrush | 123 |
+| JoyBrush | 124 |
 | VisLab | 6 |
 | TextLab | 4 |
 | Avatar/puppets/SpriteLab | 16 |
 | Joybot | 32 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 52 |
-| Library/files/safety | 25 |
+| Library/files/safety | 18 |
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **468** |
+| **Total** | **462** |
 
 **Owner (needs the owner): 111 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 353.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 351.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -76,7 +76,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-2b | "Remove room echo" in Clean up (hover label, hold card, honest limits), in Do it all if it helps; phone-viable engine | 5 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
 | VOX-2c | Note 9 timing through the queue; emulator screenshots | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
 
-## JoyBrush (123)
+## JoyBrush (124)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -85,6 +85,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ATL-e | Water speed steps 1 and 3 (cheap tilt path; step only moving water). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-f | Measure the wet sheet's 218 MB graphics memory on a smaller phone | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-g | Wet-sheet small fixes, ledger section C (C2 done 12-09) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| MED-r | Old-engine watercolour (wet sheet off) on the tablet: three quick washes fill its 62-area water room and frames are refused ("a block of water and its ring do not fit", brush input waiting 57-60); the input then stays owed, so a save carries the paint state without the last dabs (saves no longer fail for it, SAFE-b). Found by `wetSaveProbe` 12-17; not seen on the Note 9 | 1 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | ATL-h | Owner look: a tile seam where set paint meets re-lit thick paint (never seen in the runs; the long session found no new lost-square cause, 12-11) | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | OIL-a | Owner looks: heaped paint, crossings, varied hairs | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
@@ -234,14 +235,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1g | Countdown, rehearse, Screen-mode hide or warn: countdown and Rehearse seen on the Note 9 (1043: badge, words roll, no take); left: the Screen-mode card on a phone | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (25)
+## Library/files/safety (18)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| SAFE-a | One Note 9 sitting through the work-loss report's owed lists (SpriteLab, TextLab, VisLab, damaged drawing) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
-| SAFE-b | J6: JoyBrush engine saves (wet paint owed at save time) | 5 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
+| SAFE-a | The work-loss report's owed phone checks still left: SpriteLab (1) sidecar import + Undo / Home and kill, (2) two removed sheets' Put back chips, (3) a full phone's "Couldn't save" choice, (4) a new sheet picture on Home; VisLab (6) a part saved with the folder away. Damaged drawing and TextLab done 12-17 | 2 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | FILE-a | JoyBrush half of the Joy Creator folder: **built 12-11** (animation frame in the picture was done 12-09; "Use this view as the Library picture" built, jb-android 831/0; doc name on rename decided). Left: the Note 9 look of the new File-menu row and its picture | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
-| FILE-b | Roots still outside the folder: old FadCam recordings bring-forward (owner call), JoyBrush working copies (engine team), Avatar scene drops, settings files; the two moved roots seen on a device | 3 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| FILE-b | Roots still outside the folder: old FadCam recordings bring-forward (owner call), Avatar scene drops, settings files; the two moved roots seen on a device (JoyBrush working copies done 12-17) | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | HYG3-a | Rule on the unlanded backup branches; remove landed branches and idle worktrees. 12-11: ruling table written in the HYG-3 card; 27 merged, clean, idle worktrees removed (109 to 82, no branch deleted); 3 idle unpushed branches pushed. Left: re-run when lanes are quiet (12 merged-clean worktrees touched in the last 24 h), the ~37 pushed-unmerged worktrees and 1,006 local branches need their lane's ruling | 3 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
@@ -855,4 +855,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 VOX-1 voice clean-up job (bake-off result into the app): VOX-1a..e new (+19)
 - 2026-12-17 VOX-1a..d closed (-18): DeepFilterNet3 noise removal, hum & room ring cut, good-mic polish and Do it all in the sound drawer's Clean up, buttons named by what they fix with icons, hover labels and hold explainers, older clean-ups kept. Note 9 queue vox1-bench: 60 s cleaned in 10.6 s, the four bakes OK and in time, no crash, 31 C; emulator vox1_buttons 5/5 (run 50155389492); run-deepfilternet 17/17, run-sounddrawer 49/49, run-ideas 2170/0. VOX-1e (owner listens) stays open.
 - 2026-12-17 VOX-2 room echo removal (owner priority 12-17): VOX-2a..c new (+8)
+- 2026-12-17 jb-tools SAFE-b closed (-5), SAFE-a 3 -> 2 (-1), FILE-b 3 -> 2 (-1), MED-r new (+1): every JoyBrush save first puts in wet paint owed to the drawing (the old engine's untaken brush input into its paint state; a watercolour line's fade finished, which had kept the wet sheet from printing, so the save made on leaving left a wet wash out entirely; a wash still on the sheet stamped into the read). Bench case `wetSaveProbe`: Note 9 on the code before, the leaving save held 0 px of the wash (2 of 2 runs) and 1 of 3 saves read owed paint; with the fix 2 of 2 PASS (wash 183k px in the save, 0 owed reads); tablet 1-2 of 3 owed reads before, the save never fails now. A drawing's Joy Creator folder copy left behind its working copy (once-a-minute autosave copies, a failed copy, the app closed first) is caught up at the next sync (`DrawingListRepairTest`, failed first). SAFE-a: damaged drawing choice (Note 9 + tablet) and TextLab Save as with the folder away (waits in the app, comes home to Supplies/Looks; Note 9 and tablet) passed. jb-android 894/0, jb-androidkit 1613/0. Card [SAFE-1](jobs/SAFE-1_work_loss.md)
 - 2026-12-17 GOTO-1 JoyBrush go-to tools (owner 12-17 pick of five gaps; inventory: hue/sat, corner pin and 3x3 Bend already exist): GOTO-a..e new (+21)

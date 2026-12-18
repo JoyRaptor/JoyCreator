@@ -7426,8 +7426,28 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 .show();
     }
 
+    /**
+     * Debug builds only: the STU-8d check {@code stu8_pause_in_start.sh}. Two real clicks on the play button, the
+     * second {@code studio_debug_tap_pair_gap_ms} after the first, so the pause lands while play is still starting
+     * (a shell cannot tap that fast). {@code studio_debug_old_play_rule} answers by the rule before STU-8: the control.
+     */
+    private void debugTapPair() {
+        if (getIntent().getBooleanExtra("studio_debug_old_play_rule", false)) playIntent.useOldRuleForTest();
+        final long at = getIntent().getLongExtra("studio_debug_tap_pair_at_ms", -1L);
+        if (at < 0L) return;
+        final long gap = Math.max(0L, getIntent().getLongExtra("studio_debug_tap_pair_gap_ms", 20L));
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            if (btnPlayPause == null || isFinishing()) return;
+            FLog.i(TAG, "Debug tap pair: play, then pause " + gap + " ms later");
+            btnPlayPause.performClick();
+            btnPlayPause.postDelayed(() -> { if (!isFinishing()) btnPlayPause.performClick(); }, gap);
+        }, at);
+    }
+
     private void initPlayer() {
         playerManager = new FaditorPlayerManager(this);
+        playerManager.obey(playIntent);   // STU-8d: every start asks what the user last said
+        if (com.fadcam.BuildConfig.DEBUG) debugTapPair();
         getLifecycle().addObserver(playerManager);
         playerManager.setPlayerView(playerView);
 
@@ -55794,7 +55814,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         // Punch-in: start timeline playback if not already playing
         if (playerManager != null && !playerManager.isPlaying() && !audioTailActive) {
-            // Reuse the existing play path: play() + audio sync
+            // Reuse the existing play path: play() + audio sync. Recording is the user's own play (STU-8d).
+            playIntent.playTapped(android.os.SystemClock.uptimeMillis());
             playerManager.play();
             syncAndPlayAudioPlayer();
             if (!voiceoverKeepAudible) {

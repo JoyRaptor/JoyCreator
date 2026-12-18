@@ -31,6 +31,16 @@ public final class PlayIntent {
     private boolean userPaused;
     /** When the play tap that is still starting was made; -1 when none is. */
     private long armedAtMs = -1L;
+    /** Debug builds only: answer by the rule before STU-8, the control in the emulator check. */
+    private boolean oldRule;
+
+    /**
+     * Debug builds only ({@code studio_debug_old_play_rule}): taps and automatic starts are answered as before STU-8,
+     * so one APK can show the fault in {@code stu8_pause_in_start.sh}.
+     */
+    public void useOldRuleForTest() {
+        oldRule = true;
+    }
 
     /** The user pressed play. */
     public void playTapped(long nowMs) {
@@ -69,6 +79,7 @@ public final class PlayIntent {
      * @param rollingNow what the players say (the old, only test)
      */
     public boolean tapMeansPause(boolean rollingNow, long nowMs) {
+        if (oldRule) return oldTapMeansPause(rollingNow);
         return rollingNow || isArming(nowMs);
     }
 
@@ -77,7 +88,7 @@ public final class PlayIntent {
      * Not when the last word was the user's pause.
      */
     public boolean mayStartByItself() {
-        return !userPaused;
+        return oldRule || !userPaused;
     }
 
     /** The rule before STU-8: only the players were asked. The control in the test. */

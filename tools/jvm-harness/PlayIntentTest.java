@@ -87,6 +87,17 @@ public class PlayIntentTest {
         check("six quick taps alternate play, pause, play, pause... (" + wrong + " wrong)", wrong == 0);
         check("CONTROL: with the old rule three of those six taps did the opposite (" + oldWrong + ")", oldWrong == 3);
 
+        // ── the emulator control's switch (debug builds only): the rule before STU-8 from the same APK ─────────
+        p = new PlayIntent();
+        p.useOldRuleForTest();
+        p.playTapped(0);
+        check("old-rule switch: a tap inside the starting wait is read as play again, as before STU-8", !p.tapMeansPause(false, 50));
+        p.pauseTapped();
+        check("old-rule switch: a loop or the next clip may start after the pause, as before STU-8", p.mayStartByItself());
+        p = new PlayIntent();
+        p.pauseTapped();
+        check("today's rule: nothing starts by itself after the pause (the player manager refuses it)", !p.mayStartByItself());
+
         System.out.println((fail == 0 ? "PASS " : "FAIL ") + pass + "/" + (pass + fail));
         if (fail != 0) System.exit(1);
     }

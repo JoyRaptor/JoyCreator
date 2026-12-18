@@ -520,7 +520,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         if (plan.homeClipId != null && gaplessEngine.windowForClipId(plan.homeClipId) >= 0) {
             gaplessEngine.seekInClip(plan.homeClipId, plan.homeMs);
         }
-        if (plan.play) gaplessEngine.play();
+        if (plan.play && mayStart("engine switch")) gaplessEngine.play();
         if (fromOldPlayer) {
             FLog.i(TAG, "Engine switch: the old player stops (it was " + (oldPlaying ? "playing" : "paused")
                     + "); the engine goes on at " + plan.homeClipId + " " + plan.homeMs + "ms, "
@@ -713,7 +713,28 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         return Math.min(trimEndMs, duration);
     }
 
+    /**
+     * STU-8d: the one owner of play and pause. Every start the editor makes goes through {@link #play} (and a
+     * helper player through {@link #playAlongside}), and none of them rolls once the user's last word was pause:
+     * a loop coming round, the next clip, an armed start, a recovery, an engine switch. A play the user asks for
+     * says so to the intent first ({@link PlayIntent#playTapped}).
+     */
+    @androidx.annotation.Nullable private PlayIntent intent;
+
+    /** The record of what the user last asked for; every start obeys it. */
+    public void obey(@androidx.annotation.Nullable PlayIntent intent) {
+        this.intent = intent;
+    }
+
+    /** May the film start now: not when the user's last word was pause. */
+    private boolean mayStart(String why) {
+        if (intent == null || intent.mayStartByItself()) return true;
+        FLog.i(TAG, "Play refused (" + why + "): the user paused");
+        return false;
+    }
+
     public void play() {
+        if (!mayStart("play")) return;
         if (gapless()) {
             // In gapless mode the engine holds the whole playlist; if it already ended, restart
             // from the beginning (mirrors the legacy seek-to-start-on-ENDED behavior below).
@@ -1181,7 +1202,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
      * the pause). The film's own play still goes through {@link #play}.
      */
     public void playAlongside(@androidx.annotation.NonNull Player helper) {
-        if (getPlayWhenReady()) helper.play();
+        if (getPlayWhenReady() && mayStart("alongside")) helper.play();
     }
 
     /**

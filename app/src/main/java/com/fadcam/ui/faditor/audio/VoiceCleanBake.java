@@ -24,7 +24,8 @@ import java.util.concurrent.Executors;
  * VOX-1: renders one of {@link VoiceCleanChains}' bakes for {@link BakedAudioCache}, which keys,
  * validates and commits the file like any other bake (same source clock, same Undo/Revert).
  *
- * <p>Steps: FFmpeg cuts the span to raw 48 kHz mono float; DeepFilterNet3 cleans it (Java + ONNX
+ * <p>Steps: FFmpeg cuts the span to raw 48 kHz mono float; DeepFilterNet3 cleans it, then (echo chains)
+ * LocalVQE turns the room echo down through a 16 kHz copy ({@link RoomEcho}) (Java + ONNX
  * Runtime); the hum/ring finder listens to the cleaned sound; FFmpeg runs the notches and the mic
  * polish, measures loudness and applies it (Do it all only), puts {@code startMs} of silence in front
  * and writes AAC. Voice is mono: a stereo source comes out as the same voice on both sides.</p>
@@ -59,11 +60,14 @@ final class VoiceCleanBake {
                                  @Nullable BakedAudioCache.ProgressListener progress) throws Exception {
         List<VoiceCleanChains.Step> steps = VoiceCleanChains.steps(request.chain);
         long spanMs = request.endMs - request.startMs;
-        long rawBytes = (spanMs + 1000) * 48L * 4 * (steps.contains(VoiceCleanChains.Step.NOISE) ? 2 : 1);
+        long rawBytes = (spanMs + 1000) * 48L * 4 * (steps.contains(VoiceCleanChains.Step.NOISE) ? 2 : 1)
+                + (steps.contains(VoiceCleanChains.Step.ECHO) ? (spanMs + 1000) * (48L + 16L) * 4 : 0);
         if (app.getCacheDir().getUsableSpace() < rawBytes + (64L << 20))
             throw new IOException("Not enough free space for voice clean-up");
         File raw = File.createTempFile("vox-in-", ".f32", app.getCacheDir());
         File clean = File.createTempFile("vox-clean-", ".f32", app.getCacheDir());
+        File voice16 = new File(app.getCacheDir(), clean.getName() + ".16k");
+        File dry = new File(app.getCacheDir(), clean.getName() + ".dry");
         try {
             run(new String[]{"-nostdin", "-v", "error", "-y",
                     "-ss", String.format(Locale.US, "%.3f", BakedAudioCache.coarseSeekS(request)),
@@ -75,12 +79,26 @@ final class VoiceCleanBake {
             if (steps.contains(VoiceCleanChains.Step.NOISE)) {
                 long t0 = System.nanoTime();
                 try (DfnModel model = loadModel(app)) {
+                    float share = steps.contains(VoiceCleanChains.Step.ECHO) ? 0.42f : 0.72f;
                     DeepFilterNet.processFile(raw, clean, model, true,
-                            (d, total) -> report(progress, 0.08f + 0.72f * d / Math.max(1, total)), null);
+                            (d, total) -> report(progress, 0.08f + share * d / Math.max(1, total)), null);
                 }
                 FLog.i(TAG, String.format(Locale.US, "DeepFilterNet3: %.1f s of audio in %.1f s",
                         raw.length() / 4 / 48000.0, (System.nanoTime() - t0) / 1e9));
                 sound = clean;
+            }
+            if (steps.contains(VoiceCleanChains.Step.ECHO)) {
+                // VOX-2: the echo model hears a 16 kHz copy; its mask goes on the 48 kHz voice (RoomEcho)
+                run(rawInput(sound, "-ar", "16000", "-c:a", "pcm_f32le", "-f", "f32le", voice16.getPath()),
+                        null, progress, 0, 0.5f, 0f);
+                long t0 = System.nanoTime();
+                try (EchoModel model = loadEchoModel(app)) {
+                    RoomEcho.processFile(voice16, sound, dry, model,
+                            (d, total) -> report(progress, 0.5f + 0.3f * d / Math.max(1, total)), null);
+                }
+                FLog.i(TAG, String.format(Locale.US, "LocalVQE room echo: %.1f s of audio in %.1f s",
+                        sound.length() / 4 / 48000.0, (System.nanoTime() - t0) / 1e9));
+                sound = dry;
             }
             String notches = null, found = null;
             if (steps.contains(VoiceCleanChains.Step.ROOM)) {
@@ -106,6 +124,8 @@ final class VoiceCleanBake {
         } finally {
             raw.delete();
             clean.delete();
+            voice16.delete();
+            dry.delete();
         }
     }
 
@@ -120,6 +140,11 @@ final class VoiceCleanBake {
         int threads = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()));
         return new OrtDfnModel(asset(app, "deepfilternet3/enc.onnx"), asset(app, "deepfilternet3/erb_dec.onnx"),
                 asset(app, "deepfilternet3/df_dec.onnx"), threads);
+    }
+
+    private static EchoModel loadEchoModel(Context app) throws Exception {
+        int threads = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()));
+        return new OrtEchoModel(asset(app, "localvqe/localvqe-v1.2.onnx"), threads);
     }
 
     private static byte[] asset(Context app, String name) throws IOException {

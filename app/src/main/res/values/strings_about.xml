@@ -54,6 +54,9 @@
     <string name="aboutjoy_deepfilternet">Remove background noise uses DeepFilterNet3 by Hendrik Schroeter, run by ONNX Runtime, both under the MIT License.</string>
     <string name="aboutjoy_deepfilternet_read">DeepFilterNet licence</string>
     <string name="aboutjoy_deepfilternet_hint">Show the voice clean-up model\'s licence and where it comes from</string>
+    <string name="aboutjoy_localvqe">Remove room echo uses LocalVQE by Richard Palethorpe and LocalAI, under the Apache License 2.0.</string>
+    <string name="aboutjoy_localvqe_read">LocalVQE licence</string>
+    <string name="aboutjoy_localvqe_hint">Show the room echo model\'s licence, where it comes from and what was changed</string>
 
     <!-- sign-off -->
     <string name="aboutjoy_made_by">Made by</string>

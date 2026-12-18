@@ -378,7 +378,7 @@ public class AIToolExecutor {
                 args: {}
             42b. add_visualizer — Add a waveform/spectrum visualizer that dances to a clip's sound, over that clip's whole length. Use for "add a visualizer", "make the music move on screen".
                 args: {"audioClipId":"..."} (or a video clip id; omit to use the first audio clip), optional "style":"spectrum_mirror"
-            42. fix_audio — One-tap voice clean-up ("Do it all": DeepFilterNet3 background-noise removal, hum and room-ring notches, good-mic polish, even loudness) via BakedAudioCache. Baked, one undo to revert. Use for "fix my audio" or "clean my voice".
+            42. fix_audio — One-tap voice clean-up ("Do it all": DeepFilterNet3 background-noise removal, LocalVQE room-echo removal, hum and room-ring notches, good-mic polish, even loudness) via BakedAudioCache. Baked, one undo to revert. Use for "fix my audio" or "clean my voice".
                 args: {"audioClipId":"..."}
 
             EditScript ops for the above (use with apply_edit_script):
@@ -3179,7 +3179,7 @@ public class AIToolExecutor {
         target.setBakedFrom(originalUri, bakedPath);
         storage.save(proj);
         AIChatState.signalModified(projectId);
-        return "Audio fixed with Do it all (background noise removed by DeepFilterNet3, hum and room ring cut, good-mic polish, even loudness) — baked to " + res.bakedFile.getName() + " (" + (res.bakedFile.length()/1024) + "KB). Revert in Clean tab.";
+        return "Audio fixed with Do it all (background noise removed by DeepFilterNet3, room echo turned down, hum and room ring cut, good-mic polish, even loudness) — baked to " + res.bakedFile.getName() + " (" + (res.bakedFile.length()/1024) + "KB). Revert in Clean tab.";
     }
 
     private String toolSplitClip(@NonNull JSONObject args) {

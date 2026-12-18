@@ -42,13 +42,13 @@ public class SoundDrawerTest {
                 "picker families: Clean up, Tone, Space, Character, Older clean-ups");
         // VOX-1: named by the problem they fix, Do it all first
         List<Entry> clean = SoundEffectCatalog.family(Family.CLEAN_UP);
-        String[] want = {"voice_all", "voice_noise", "voice_room", "voice_mic", "normalize", "voice_cleanup"};
+        String[] want = {"voice_all", "voice_noise", "voice_echo", "voice_room", "voice_mic", "normalize", "voice_cleanup"};
         boolean order = clean.size() == want.length;
         for (int i = 0; order && i < want.length; i++) order = clean.get(i).key.equals(want[i]);
-        check(order, "Clean up: Do it all, Remove background noise, Cut hum & room ring, Good mic, Even out loudness, Live voice polish");
+        check(order, "Clean up: Do it all, Remove background noise, Remove room echo, Cut hum & room ring, Good mic, Even out loudness, Live voice polish");
         boolean bakes = true;
-        for (int i = 0; i < 5; i++) bakes &= clean.get(i).kind == Kind.BAKE;
-        check(bakes && clean.get(5).kind == Kind.VOICE, "the five clean-ups are bake cards (B1), the live polish is the voice card");
+        for (int i = 0; i < 6; i++) bakes &= clean.get(i).kind == Kind.BAKE;
+        check(bakes && clean.get(6).kind == Kind.VOICE, "the six clean-ups are bake cards (B1), the live polish is the voice card");
         List<Entry> older = SoundEffectCatalog.family(Family.OLDER);
         check(older.size() == 3 && older.get(0).key.equals("studio_voice") && older.get(1).key.equals("reduce_noise")
                 && older.get(2).key.equals("fix_audio") && older.get(0).ref.equals(SoundEffectCatalog.STUDIO_VOICE)
@@ -83,7 +83,7 @@ public class SoundDrawerTest {
                 "clean-up chain ids match BakedAudioCache");
         String voice = read("app/src/main/java/com/fadcam/ui/faditor/audio/VoiceCleanChains.java");
         check(voice.contains("ALL = \"" + SoundEffectCatalog.VOICE_ALL + "\"") && voice.contains("NOISE = \"" + SoundEffectCatalog.VOICE_NOISE + "\"")
-                        && voice.contains("ROOM = \"" + SoundEffectCatalog.VOICE_ROOM + "\"") && voice.contains("MIC = \"" + SoundEffectCatalog.VOICE_MIC + "\""),
+                        && voice.contains("ROOM = \"" + SoundEffectCatalog.VOICE_ROOM + "\"") && voice.contains("ECHO = \"" + SoundEffectCatalog.VOICE_ECHO + "\"") && voice.contains("MIC = \"" + SoundEffectCatalog.VOICE_MIC + "\""),
                 "voice clean-up chain ids match VoiceCleanChains");
         // VOX-1 clarity: every available entry has words, a hover label and a hold-for-details explainer
         String tabSrc = read("app/src/main/java/com/fadcam/ui/faditor/tools/sound/SoundEffectsTab.java");

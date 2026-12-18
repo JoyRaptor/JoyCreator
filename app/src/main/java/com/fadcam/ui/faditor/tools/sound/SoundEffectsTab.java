@@ -638,6 +638,7 @@ public final class SoundEffectsTab {
         switch (key) {
             case "voice_all": return ctx.getString(R.string.vox1_all);
             case "voice_noise": return ctx.getString(R.string.vox1_noise);
+            case "voice_echo": return ctx.getString(R.string.vox2_echo);
             case "voice_room": return ctx.getString(R.string.vox1_room);
             case "voice_mic": return ctx.getString(R.string.vox1_mic);
             case "normalize": return ctx.getString(R.string.vox1_loud);
@@ -665,6 +666,7 @@ public final class SoundEffectsTab {
         switch (key) {
             case "voice_all": return ctx.getString(R.string.vox1_all_hover);
             case "voice_noise": return ctx.getString(R.string.vox1_noise_hover);
+            case "voice_echo": return ctx.getString(R.string.vox2_echo_hover);
             case "voice_room": return ctx.getString(R.string.vox1_room_hover);
             case "voice_mic": return ctx.getString(R.string.vox1_mic_hover);
             case "normalize": return ctx.getString(R.string.vox1_loud_hover);
@@ -686,6 +688,7 @@ public final class SoundEffectsTab {
         switch (key) {
             case "voice_all": return "auto_fix_high";
             case "voice_noise": return "blur_off";   // noise_control_off drew as a dot at chip size
+            case "voice_echo": return "spatial_audio_off";
             case "voice_room": return "graphic_eq";
             case "voice_mic": return "mic_external_on";
             case "normalize": return "volume_up";
@@ -703,6 +706,7 @@ public final class SoundEffectsTab {
         switch (key) {
             case "voice_all": return new int[]{R.string.vox1_all_what, R.string.vox1_all_when, R.string.vox1_all_cant, R.string.vox1_all_steps};
             case "voice_noise": return new int[]{R.string.vox1_noise_what, R.string.vox1_noise_when, R.string.vox1_noise_cant, R.string.vox1_noise_steps};
+            case "voice_echo": return new int[]{R.string.vox2_echo_what, R.string.vox2_echo_when, R.string.vox2_echo_cant, R.string.vox2_echo_steps};
             case "voice_room": return new int[]{R.string.vox1_room_what, R.string.vox1_room_when, R.string.vox1_room_cant, R.string.vox1_room_steps};
             case "voice_mic": return new int[]{R.string.vox1_mic_what, R.string.vox1_mic_when, R.string.vox1_mic_cant, R.string.vox1_mic_steps};
             case "normalize": return new int[]{R.string.vox1_loud_what, R.string.vox1_loud_when, R.string.vox1_loud_cant, R.string.vox1_loud_steps};

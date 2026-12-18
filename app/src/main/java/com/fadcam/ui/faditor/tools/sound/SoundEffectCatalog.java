@@ -41,6 +41,7 @@ public final class SoundEffectCatalog {
     public static final String VOICE_ALL = "voice_all";
     public static final String VOICE_NOISE = "voice_noise";
     public static final String VOICE_ROOM = "voice_room";
+    public static final String VOICE_ECHO = "voice_echo";
     public static final String VOICE_MIC = "voice_mic";
 
     public static final class Entry {
@@ -64,6 +65,7 @@ public final class SoundEffectCatalog {
     private static final List<Entry> ALL = Collections.unmodifiableList(Arrays.asList(
             new Entry("voice_all", Family.CLEAN_UP, Kind.BAKE, VOICE_ALL),
             new Entry("voice_noise", Family.CLEAN_UP, Kind.BAKE, VOICE_NOISE),
+            new Entry("voice_echo", Family.CLEAN_UP, Kind.BAKE, VOICE_ECHO),
             new Entry("voice_room", Family.CLEAN_UP, Kind.BAKE, VOICE_ROOM),
             new Entry("voice_mic", Family.CLEAN_UP, Kind.BAKE, VOICE_MIC),
             new Entry("normalize", Family.CLEAN_UP, Kind.BAKE, CHAIN_LOUDNORM),

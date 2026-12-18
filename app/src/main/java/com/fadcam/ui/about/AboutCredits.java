@@ -32,6 +32,7 @@ final class AboutCredits {
     static final String MEDIAPIPE_NOTICE = "licenses/mediapipe-models.txt";
     /** DeepFilterNet3 (voice clean-up) and ONNX Runtime: where they come from, hashes, MIT licences. */
     static final String DEEPFILTERNET_NOTICE = "licenses/deepfilternet3.txt";
+    static final String LOCALVQE_NOTICE = "licenses/localvqe.txt";
 
     private AboutCredits() {}
 
@@ -93,6 +94,17 @@ final class AboutCredits {
         card.addView(linkRow(c, "description", R.string.aboutjoy_deepfilternet_read, R.string.aboutjoy_deepfilternet_hint, null,
                 () -> showNotice(c, DEEPFILTERNET_NOTICE, R.string.aboutjoy_deepfilternet_read, R.string.aboutjoy_deepfilternet)),
                 voiceLp);
+
+        TextView echo = AboutKit.text(c, 12.5f, Studio.INK_DIM, AboutKit.BODY, Type.REGULAR);
+        echo.setText(R.string.aboutjoy_localvqe);
+        echo.setLineSpacing(0, 1.25f);
+        card.addView(echo, gap(c, 8));
+        LinearLayout.LayoutParams echoLp = gap(c, 4);
+        echoLp.setMarginStart(-AboutKit.dp(c, 8));
+        echoLp.setMarginEnd(-AboutKit.dp(c, 8));
+        card.addView(linkRow(c, "description", R.string.aboutjoy_localvqe_read, R.string.aboutjoy_localvqe_hint, null,
+                () -> showNotice(c, LOCALVQE_NOTICE, R.string.aboutjoy_localvqe_read, R.string.aboutjoy_localvqe)),
+                echoLp);
         return col;
     }
 

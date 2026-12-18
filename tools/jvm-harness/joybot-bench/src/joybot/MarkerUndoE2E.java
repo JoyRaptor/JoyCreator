@@ -45,6 +45,14 @@ public final class MarkerUndoE2E {
         return m;
     }
 
+    static String firstDiff(String x, String y) {
+        int i = 0, n = Math.min(x.length(), y.length());
+        while (i < n && x.charAt(i) == y.charAt(i)) i++;
+        int from = Math.max(0, i - 120);
+        return "at " + i + "\n   before: " + x.substring(from, Math.min(x.length(), i + 120))
+                + "\n   after:  " + y.substring(from, Math.min(y.length(), i + 120));
+    }
+
     public static void main(String[] a) throws Exception {
         File dir = new File("tools/jvm-harness/out-joybot-runs/markerundo");
         wipe(dir);
@@ -80,9 +88,15 @@ public final class MarkerUndoE2E {
         check("the chat's second Undo works", DirectRunner.undo(ctx, pid), "");
         check("bookmarks.json is empty again", BookmarkStore.load(pdir).isEmpty(),
                 String.valueOf(BookmarkStore.load(pdir)));
-        check("the project itself is as it was", st.toJson(st.load(pid)).equals(st.toJson(st.fromJson(json))), "");
+        String back = st.toJson(st.load(pid)), was = st.toJson(st.fromJson(json));
+        check("the project itself is as it was", back.equals(was), back.equals(was) ? "" : firstDiff(was, back));
 
+        String s1 = ChatMarks.with(pdir, st.toJson(st.load(pid)));
         DirectRunner.Result same = ask(ctx, pid, "list_markers", new HashMap<String, Object>());
+        String s2 = ChatMarks.with(pdir, st.toJson(st.load(pid)));
+        if (!s1.equals(s2)) System.out.println("DIFF " + firstDiff(s1, s2));
+        String r1 = st.toJson(st.load(pid)), r2 = st.toJson(st.load(pid));
+        if (!r1.equals(r2)) System.out.println("TWO LOADS DIFFER " + firstDiff(r1, r2));
         check("reading the markers changes nothing", !same.changed && AIChatState.stepCount(pid) == 0,
                 "changed=" + same.changed);
 

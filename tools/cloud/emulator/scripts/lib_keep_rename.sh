@@ -82,6 +82,18 @@ shot library
 hold_text "=Beach day" 1100 >/dev/null; settle 3
 shot sheet
 tap_text "Save the sound (M4A)" >/dev/null || { python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; }
+ABI=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')
+if [ "$ABI" != arm64-v8a ]; then
+    # Our FFmpeg is arm64 only and cannot load here (run 50226769871: NoClassDefFoundError, the app died). The sound
+    # itself is proven on a phone (tools/phone-queue entry lib-keep-sound); here: the row is there and the app says so.
+    settle 8
+    adb logcat -d | grep -E "VideoKeep" | tail -3
+    N_DEAD=$(adb logcat -d | grep -c "FATAL EXCEPTION")
+    adb logcat -d | grep -q "sound not saved: Beach day.mp4" && [ "$N_DEAD" = 0 ] \
+        && result "S: on this $ABI emulator FFmpeg cannot load: the sheet's Save the sound says it could not, and the app keeps running" 1 \
+        || result "S: on this $ABI emulator FFmpeg cannot load: the sheet's Save the sound says it could not, and the app keeps running" 0
+    echo "SKIP S: the saved sound files (FFmpeg needs arm64; proven on the phone)"
+else
 wait_file "Beach day - sound.m4a" 40 && result "S: 'Beach day - sound.m4a' is saved beside the video" 1 \
     || result "S: 'Beach day - sound.m4a' is saved beside the video" 0
 adb logcat -d | grep -E "VideoKeep" | tail -4
@@ -102,6 +114,7 @@ for f in "Beach day - sound.m4a" "Beach day - sound.mp3"; do
     OK=0; echo "$INFO" | grep -q "codec_name=$WANT" && [ -z "$VID" ] && python3 -c "import sys; sys.exit(0 if abs(float('${DUR:-0}')-6)<0.4 else 1)" && OK=1
     result "S: $f is $WANT sound only, the video's length (${DUR:-?} s)" "$OK"
 done
+fi
 key 4; settle 2
 
 # ── F: Joybot in the player saves the frame ───────────────────────────────────────────────────────────────────────────────────
@@ -112,7 +125,7 @@ if ! tap_text "Joybot: share, edit" >/dev/null; then tap 540 700; settle 1; tap_
 settle 5
 shot player_joybot
 tap_text "=Save this frame" >/dev/null || { shot no_frame_chip; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; }
-wait_file "Beach day @ " 30
+wait_file "Beach day @ " 90                        # the emulator decodes the exact frame in software: slow (run 50226769871 took over 30 s)
 FRAME=$(clips | grep -m1 -E '^Beach day @ [0-9]{2}m[0-9]{2}\.[0-9]{3}s\.png$')
 shot player_frame
 echo "frame file: ${FRAME:-none}"

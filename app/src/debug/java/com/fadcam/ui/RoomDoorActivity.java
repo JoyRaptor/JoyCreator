@@ -43,6 +43,33 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if ("keep-sound".equals(room) || "keep-frame".equals(room)) {
+            // LIB-m1 / LIB-m2 on a phone without screen reading: --es rel "<folder path of a video>" and --es as m4a|mp3
+            // (keep-sound) or png|jpg with --el ms <moment> (keep-frame). The same VideoKeepRun call the Library sheet,
+            // the player and Joybot make; logs "keep: <new path> | <what the user is told>" (tag RoomDoor).
+            final android.content.Context app = getApplicationContext();
+            final String rel = getIntent().getStringExtra("rel"), as = getIntent().getStringExtra("as");
+            final long ms = getIntent().getLongExtra("ms", 0L);
+            final boolean sound = "keep-sound".equals(room);
+            com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
+                try {
+                    com.fadcam.joyfolder.JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
+                    com.fadcam.joyfolder.android.SafJoyFs saf = com.fadcam.joyfolder.android.JoyFolderHome.fsOf(jf);
+                    android.net.Uri u = saf == null || rel == null ? null : saf.documentUri(rel);
+                    if (u == null) { Log.w(TAG, "keep: no such folder file " + rel); return; }
+                    String name = com.fadcam.joyfolder.Placement.nameOf(rel);
+                    com.fadcam.ui.library.VideoKeepRun.Done told = (made, said) -> Log.i(TAG, "keep: " + made + " | " + said);
+                    if (sound) com.fadcam.ui.library.VideoKeepRun.saveSound(app, u.toString(), name, rel,
+                            "mp3".equals(as) ? com.fadcam.ui.library.VideoKeep.Sound.MP3 : com.fadcam.ui.library.VideoKeep.Sound.M4A, told);
+                    else com.fadcam.ui.library.VideoKeepRun.saveFrame(app, u.toString(), name, rel, ms,
+                            "jpg".equals(as) ? com.fadcam.ui.library.VideoKeep.Picture.JPG : com.fadcam.ui.library.VideoKeep.Picture.PNG, told);
+                } catch (Exception e) {
+                    Log.w(TAG, "keep: failed for " + rel, e);
+                }
+            });
+            finish();
+            return;
+        }
         if ("folder-away".equals(room)) {
             // SAFE-a: --es state on|off makes the Joy Creator folder look out of reach in this process (JoyFolderHome.debugAway),
             // for "save with the folder away, then bring it back" checks; nothing on disk or in the permission changes.

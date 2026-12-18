@@ -75,7 +75,8 @@ public final class VideoKeepRun {
                 said = rel == null ? app.getString(R.string.keep_no_folder)
                         : app.getString(R.string.keep_sound_saved, Placement.nameOf(rel));
                 FLog.i(TAG, "sound saved: " + rel + " (" + tmp.length() / 1024 + " KB)");
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
+                // LinkageError: FFmpeg's native library did not load (an x86 emulator, run 50226769871): say so, never crash
                 FLog.w(TAG, "sound not saved: " + videoName, e);
                 said = app.getString(R.string.keep_sound_failed);
                 rel = null;

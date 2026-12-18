@@ -20,12 +20,35 @@ Owner, 2026-10-31: larger brushes felt far too slow, wants 10-20x. He was on Pal
   halves behind ~70 `state[0]` uses. Moved to POINTS Deferred. B (16-bit) is visible side by side (shorter runs).
 - **Pigment blow-up on steep drips (WC-f, fixed 12-16, 27617a5e2)**: see ATLAS-SOLID / the shader comment in
   `jb_wet_update.frag`; [before/after](../screens/wet-overflow-fix-20261216/before_after.jpg).
-- **MED-b (512 px oil): still open on today's code.** Note 9 queue 347 (12-11, baseline): Oil round 512 px 24-25 ms a
-  step, 35-54 steps in a frame, frames 900-1300 ms; Oil flat 15, Filbert 22, All-round and Impasto 12-14 ms a step. Per
-  step cost grows with area (Oil round 10 ms at 256 px). Not worked on today.
-- **MED-c (knives):** pairing banded steps would only save part of the copy pass (about a sixth of a step at 110 px), so it
-  cannot fix a 1-5 s Scraper scribble; not built. The step count stays the cost.
+- **MED-b (512 px oil): measured 12-18, no identical-look lever found** (section below). The cost is the dab pass: the
+  paint maths over the step's box and a fixed cost of the two 32-bit float planes; no layout change moved it.
+- **MED-c (knives):** the same 12-18 probes: collapsing a Scraper / Palette knife 2 step's draws to one (with wrong tile-edge
+  reads, as a bound) saved 10-15 %; pairing banded steps saves part of the copy only. Neither fixes a 1-5 s scribble; the
+  step count stays the cost.
 - **MED-e:** the Note 20 is the owner's own phone; agents do not run on it.
+
+## 12-18: MED-b, where a 512 px oil step goes (jb-paint; probe branch `claude/jb-paint-medb-probe-20261217`, never lands)
+
+Five Note 9 queues (1000-jbpaint-medb-probe .. probe5), Oil round scribble, 2 runs a variant, `jb_paste_detail` (passes timed
+with glFinish) unless "plain". Probe knobs: `jb_paste_stop` (dab shader returns after stage N; -1 discards, -2 skips the
+draw), `jb_atlas_rows` 3 (a render pass a slot), `jb_band_worth` (bands for round brushes), `jb_qcom_direct`
+(GL_QCOM_binning_control), `jb_own_reach` (the OWN/edge split).
+
+| What | 512 px Oil round, a step |
+|---|---|
+| Shipped (detail / plain) | 27-30 ms (dab 22-25, copy 1-1.7, strip 1.5-2.4, brush 0.5-0.7) / 21.5-22 ms |
+| Box shaded | ~700 kpx a step (256 px: ~210 kpx), 58 draws (256 px: 23) |
+| Dab draw skipped (-2) | 3.7-4.5 ms: the dab is ~85 % of a step |
+| Dab discards at once (-1) | dab 10-14 ms; returns after its two reads (0): 14-16; full: 22-25 (maths ~10 ms) |
+| Bands for round brushes | 28 % fewer pixels, dab unchanged, copy up (bands are never paired): no gain |
+| A render pass a slot (rows 3) / one pass (rows 0) | dab +5 ms / unchanged |
+| GL_QCOM_binning_control (direct to memory) | not on the Note 9 (`binning_control=false`; the hint is silently ignored) |
+| One draw a step (wrong edges, a bound) | plain 20.1-21.1 ms (-5 %); knives 110 px plain: Scraper 1.08 -> 0.97, Knife 2 2.2-2.35 -> 1.8-2.0 |
+
+Reading: half the dab is the paint maths, half is a cost that follows neither pixels, draws nor render passes (most
+likely the tiled GPU loading and storing the two RGBA32F planes over the step's box). The levers left change the look:
+16-bit paint planes (half the bytes; MED-a's option B), fewer steps at big sizes, or a size cap. Also seen: at 512 px
+the brush pass logs "a paste step wider than 5 tiles: its brush reads past what it is handed" (known, see the 11-13 note).
 
 ## 12-09: the first wash no longer waits for the wet sheet's programs (MED-d; branch `claude/jb-sheet-prewarm-20261209`, c8902d2c2)
 

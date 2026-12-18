@@ -3042,7 +3042,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     boolean aiStepRecorded = false;
                     if (!jbSteps.isEmpty()) {
                         for (com.fadcam.ui.faditor.ai.AIChatState.Step s : jbSteps) {
-                            aiStepRecorded |= undoManager.recordAiCheckpoint(s.label, s.before);
+                            aiStepRecorded |= undoManager.recordAiCheckpoint(s.label, withChatMarks(s.before));
                         }
                         // The chat closed mid-request: what that request writes from here on lands
                         // live (joybotLive.adopt) and must merge into this step — one press, one step.
@@ -6664,16 +6664,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // JoyBot still writes the legacy sidecar. Preserve names/colors for matching offsets.
         if (com.fadcam.ui.faditor.project.BookmarkStore.fileFor(markerDir).lastModified()
                 > com.fadcam.ui.faditor.markers.MarkerWorkspaceStore.fileFor(markerDir).lastModified()) {
-            java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Point> reconciled = new java.util.ArrayList<>();
-            for (long ms : marks) {
-                com.fadcam.ui.faditor.markers.MarkerWorkspace.Point found = null;
-                for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point point : markerState.points) {
-                    if (point.timeMs == ms) { found = point; break; }
-                }
-                reconciled.add(found == null ? new com.fadcam.ui.faditor.markers.MarkerWorkspace.Point(
-                        getString(R.string.markers_host_bookmark_number, reconciled.size() + 1), ms, 1) : found.copy());
-            }
-            markerState.points.clear(); markerState.points.addAll(reconciled);
+            reconcileMarkTimes(markerState, marks);
         }
         // STU-5h: the project moved onto the overlap clock as it loaded (OverlapMigration); the marks were left at
         // their old times, up to a blend late after each transition. They follow the footage once, both sidecars
@@ -18650,6 +18641,36 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * (then it is returned as is: what it holds was captured at the right moment).
      */
     @NonNull
+    /** Points at exactly {@code times}: a point already at a time keeps its name and colour, a new one is numbered. */
+    private void reconcileMarkTimes(@NonNull com.fadcam.ui.faditor.markers.MarkerWorkspace.State state,
+                                    @NonNull java.util.List<Long> times) {
+        java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Point> reconciled = new java.util.ArrayList<>();
+        for (long ms : times) {
+            com.fadcam.ui.faditor.markers.MarkerWorkspace.Point found = null;
+            for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point point : state.points) {
+                if (point.timeMs == ms) { found = point; break; }
+            }
+            reconciled.add(found == null ? new com.fadcam.ui.faditor.markers.MarkerWorkspace.Point(
+                    getString(R.string.markers_host_bookmark_number, reconciled.size() + 1), ms, 1) : found.copy());
+        }
+        state.points.clear(); state.points.addAll(reconciled);
+    }
+
+    /**
+     * A chat step taken over on return carries the marker times from just before ITS request
+     * (ChatMarks, BOT1-d). Turn them into this editor's undo marks, so undoing the second of two
+     * requests keeps a marker the first one added. A step without them is left for swapInProject.
+     */
+    @Nullable
+    private String withChatMarks(@Nullable String snapshot) {
+        java.util.List<Long> times = com.fadcam.ui.faditor.ai.joybot.ChatMarks.of(snapshot);
+        if (times == null || markerState == null || project == null
+                || !project.getId().equals(markerProjectId)) return snapshot;
+        com.fadcam.ui.faditor.markers.MarkerWorkspace.State marks = markerState.copy();
+        reconcileMarkTimes(marks, times);
+        return withUndoMarks(snapshot, marks);
+    }
+
     private String withUndoMarks(@NonNull String snapshot,
                                  @NonNull com.fadcam.ui.faditor.markers.MarkerWorkspace.State marks) {
         try {

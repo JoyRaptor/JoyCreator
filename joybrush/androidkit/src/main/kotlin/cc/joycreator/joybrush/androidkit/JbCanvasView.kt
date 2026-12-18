@@ -677,6 +677,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     /**
+     * The owner's paint-detail switch (the ⋯ menu, MED-b 2026-12-18, a trial): realistic paint's working planes in 16-bit
+     * floats, about a quarter faster for big oil and knives; the look may differ slightly. Off = the 32-bit planes. Takes
+     * effect at once: the engine in use writes back and is let go (the stores keep their format, so wet paint carries over).
+     */
+    fun setMediaFastPaint(on: Boolean) {
+        val e = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine
+        if (e.fastPaintDefault == on) return
+        e.fastPaintDefault = on
+        onGl { mediaCanvas.releaseEngine() }
+    }
+
+    /**
      * The owner's watercolour switch (the ⋯ menu, 2026-11-10): wet watercolour on the wet sheet (WetSheet,
      * tasks/joybrush/specs/WET_SHEET_20261110.md) or in the layer's tiles as before. Turning it off prints what the sheet
      * holds into its layer first.

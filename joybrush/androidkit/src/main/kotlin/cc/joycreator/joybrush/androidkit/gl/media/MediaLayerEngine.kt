@@ -142,7 +142,13 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
                         * The water's passes built to read the paper's fibres and pores ([PaperFibres]; the wet sheet only:
                         * never with the atlas or coarse water). False = the programs as they always were.
                         */
-                       val fibres: Boolean = false) {
+                       val fibres: Boolean = false,
+                       /**
+                        * MED-b (12-18), the owner's "Paint detail: Fast (trial)": the paint planes p0/p1 in 16-bit floats
+                        * (Note 9: a 512 px oil step about a quarter faster, knives a quarter to a half). Half floats round
+                        * small mixes, so the look may change: false = the 32-bit planes, as always.
+                        */
+                       val fastPaint: Boolean = fastPaintDefault) {
     /** Pixels per water cell along each side: 2 with [coarseWater], else 1. */
     private val wf = if (coarseWater) 2 else 1
     /** The water's resolution in the atlas's terms: its slots are 256 / [wf] cells (shift 7 when coarse). */
@@ -411,7 +417,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     private fun allocate() {
         allOrNothing { tex, fbos ->
             val made = Array(2) {
-                val p0 = MediaTex.full(w, h).also(tex::add); val p1 = MediaTex.full(w, h).also(tex::add); val pp = MediaTex.full(w, h).also(tex::add)
+                val plane = { if (fastPaint) MediaTex.make(w, h, GLES30.GL_RGBA16F, GLES30.GL_RGBA, GLES30.GL_FLOAT, GLES30.GL_NEAREST) else MediaTex.full(w, h) }
+                val p0 = plane().also(tex::add); val p1 = plane().also(tex::add); val pp = MediaTex.full(w, h).also(tex::add)
                 State(p0, p1, pp, MediaTex.fbo(p0, p1, pp).also(fbos::add))
             }
             val f0 = MediaTex.fbo(made[0].p0, made[0].p1).also(fbos::add)
@@ -2550,6 +2557,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
          * the owner preferred and, once the look was drawn once per tile, was not reliably faster. Kept for a later choice.
          */
         @Volatile @JvmStatic var coarseWaterDefault = false
+        /** What new engines take for [fastPaint] (the ⋯ menu's Paint detail; JbCanvasView.setMediaFastPaint). Off by default. */
+        @Volatile @JvmStatic var fastPaintDefault = false
         /**
          * P034: how readily oil hairs pick up the colour of the layer's own pixels they cross (ink, stamp paint, set paint),
          * times the brush's `mix`. 1 = on (the owner's wish: "picking up bits of colour from beneath"), 0 = as before 12-09.

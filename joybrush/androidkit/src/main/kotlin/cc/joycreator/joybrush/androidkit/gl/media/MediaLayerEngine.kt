@@ -2561,6 +2561,10 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var pasteProbeStop = 99f
         /** MED-b PROBE ONLY: 1 = GL_QCOM_binning_control direct-to-framebuffer around the paste steps, 2 = GPU optimized binning. Bench `jb_qcom_direct`. */
         @Volatile @JvmStatic var probeQcomDirect = 0
+        /** MED-b PROBE ONLY: MediaAtlasGl.probeOwnReach. */
+        @JvmStatic var probeOwnReach: Int
+            get() = MediaAtlasGl.probeOwnReach
+            set(v) { MediaAtlasGl.probeOwnReach = v }
         /**
          * Most bands a paste step's box is cut into in free atlas placement ([PasteFootprint.bands]; MEDIA-SPEED 12-09: a turned
          * knife edge shaded and copied a square around a thin line). The same pixels, bit for bit. The bench's `jb_paste_bands`;

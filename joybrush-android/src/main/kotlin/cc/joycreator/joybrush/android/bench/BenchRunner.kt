@@ -275,7 +275,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteProbeStop = spec.pasteProbeStop
         cc.joycreator.joybrush.core.media.PasteFootprint.bandWorth = spec.bandWorth
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.probeQcomDirect = spec.qcomDirect
-        cc.joycreator.joybrush.androidkit.gl.media.MediaAtlasGl.probeOwnReach = spec.ownReach
+        cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.probeOwnReach = spec.ownReach
         spec.atlasRows?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.atlasRowPasses = it; Log.i(TAG, "atlas rows: $it") }
         spec.waterJobs?.let { canvas.mediaWaterJobs = it; Log.i(TAG, "water jobs: $it") }
         spec.wetSheet?.let { cc.joycreator.joybrush.androidkit.gl.media.WetSheet.enabled = it; Log.i(TAG, "wet sheet: $it") }

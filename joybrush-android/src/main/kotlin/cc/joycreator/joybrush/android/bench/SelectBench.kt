@@ -753,9 +753,10 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                     waitFor(300, 8000, { all().size == before.size + 1 }) {
                         undoDepth { d1 ->
                             val pieces = activeLines().mapNotNull { record(it.address) }.filter { it.id == original.id || it.id.startsWith(original.id + "~") }
-                            // Two ends kept, the touched middle gone into paint: fewer samples than the line plus the two shared ones.
+                            // Two ends kept, the touched middle gone into paint: the ends hold at most the line's samples (each shares
+                            // one with the baked piece; on the emulator's sparse samples the baked piece may hold just those two).
                             val ends = pieces.size == 2 && pieces.any { it.id == original.id } &&
-                                pieces.sumOf { it.samples.size } < original.samples.size
+                                pieces.sumOf { it.samples.size } <= original.samples.size && all().size == before.size + 1
                             val baked = canvas.linesBakedBySmudge - baked0
                             val ok = ends && baked == 1 && d1 == d0 + 1
                             report("smudgeTakesLine", ok, JSONObject().put("pieces", pieces.size).put("endsBesideTheSmudge", ends)

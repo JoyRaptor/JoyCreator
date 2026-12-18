@@ -199,8 +199,8 @@ object PasteFootprint {
         val u0 = box.uMin - padMm; val u1 = box.uMax + padMm; val v0 = box.vMin - padMm; val v1 = box.vMax + padMm
         val boxArea = (u1 - u0) * (v1 - v0) * pxPerMm * pxPerMm
         val area = w * h
-        if (!(boxArea > 0.0) || area < BAND_MIN_AREA_PX || area < BAND_WORTH * boxArea) return listOf(rect)
-        val n = min(maxBands, kotlin.math.ceil(area / (BAND_WORTH * boxArea)).toInt()).coerceAtLeast(2)
+        if (!(boxArea > 0.0) || area < BAND_MIN_AREA_PX || area < bandWorth * boxArea) return listOf(rect)
+        val n = min(maxBands, kotlin.math.ceil(area / (bandWorth * boxArea)).toInt()).coerceAtLeast(2)
         // The padded oriented box's corners in doc px, in order round it.
         val xs = DoubleArray(4); val ys = DoubleArray(4)
         val us = doubleArrayOf(u0, u1, u1, u0); val vs = doubleArrayOf(v0, v0, v1, v1)
@@ -230,6 +230,8 @@ object PasteFootprint {
 
     /** Bands are cut only where the box is at least this many times the oriented footprint, and about one band per that much. */
     const val BAND_WORTH = 2.0
+    /** MED-b PROBE ONLY: [BAND_WORTH] as a knob (bench `jb_band_worth`). */
+    var bandWorth = BAND_WORTH
 
     /**
      * The [c] range (min, max) of the convex polygon ([c], [s]) where its [s] lies within [s0]..[s1]: its corners in the slice

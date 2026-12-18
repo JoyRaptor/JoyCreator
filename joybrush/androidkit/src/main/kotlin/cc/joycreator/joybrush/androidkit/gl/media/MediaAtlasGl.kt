@@ -288,6 +288,7 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
         // pass cost in proportion to the ATLAS, not to what it drew (2026-10-20: update, bead and look per pixel about half
         // as much with 4 x 6 slots as with 6 x 6). A scissor round the slots the pass draws bounds that.
         val scissor = !GLES30.glIsEnabled(GLES30.GL_SCISSOR_TEST)
+        if (rows && scissor && rowPasses == 3 && n >= 2) { drawByRows(n, shift, perSlot = true); return }   // MED-b PROBE ONLY
         if (rows && scissor && rowPasses > 0 && n >= ROWS_MIN && scattered(n)) { drawByRows(n, shift); return }
         if (scissor) { scissorRound(n, shift); GLES30.glEnable(GLES30.GL_SCISSOR_TEST) }
         try { drawRects(n, shift) } finally { if (scissor) GLES30.glDisable(GLES30.GL_SCISSOR_TEST) }
@@ -313,10 +314,10 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
      * slots. Measured on the Note 9 (10-21, six wet strokes on one drawing, flat): frames 293-482 ms -> 252-300 ms, update
      * and flux per pixel -25 to -40 %. A scissor per row without the flush (1) did nothing: the driver keeps one pass.
      */
-    private fun drawByRows(n: Int, shift: Int) {
+    private fun drawByRows(n: Int, shift: Int, perSlot: Boolean = false) {
         val all = draw.rect.copyOf(n * 8)
         if (rowIndex.size < n) rowIndex = IntArray(n * 2)
-        val rows = (0 until n).groupBy { all[it * 8 + 1].toInt() }
+        val rows = if (perSlot) (0 until n).groupBy { all[it * 8 + 1].toInt() * 65536 + all[it * 8].toInt() } else (0 until n).groupBy { all[it * 8 + 1].toInt() }
         GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
         try {
             for ((_, members) in rows.entries.sortedBy { it.key }) {
@@ -324,7 +325,7 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
                 draw.load(all, rowIndex, members.size)
                 scissorRound(members.size, shift)
                 drawRects(members.size, shift)
-                if (rowPasses == 2) GLES30.glFlush()
+                if (rowPasses >= 2) GLES30.glFlush()
             }
         } finally { GLES30.glDisable(GLES30.GL_SCISSOR_TEST) }
     }

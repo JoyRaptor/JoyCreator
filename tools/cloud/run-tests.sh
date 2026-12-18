@@ -8,7 +8,7 @@
 #   jb-androidkit  JoyBrush androidkit      gradlew -p joybrush :androidkit:test
 #   jb-android     JoyBrush Android unit    gradlew :joybrush-android:testDebugUnitTest
 #   studio         Studio JVM harness       tools/jvm-harness/run-studio-all.sh (one line per harness suite)
-#   joybot         Joybot harness + bench   run-joybot-flight/body/play/idles/cues/showoff.sh, run-ideas.sh, run-spriteframes.sh, run-picturerefs.sh, run-joybot-bench.sh (fake model only), --bridge, --talk, run-talk.sh, run-bridge.sh
+#   joybot         Joybot harness + bench   run-joybot-flight/body/play/idles/cues/showoff.sh, run-ideas.sh, run-spriteframes.sh, run-picturerefs.sh, run-joybot-bench.sh (fake model only), --bridge, --talk, --markerundo, run-talk.sh, run-bridge.sh
 #
 # The logs are public: nothing here prints a secret, and no live model is ever called (no key exists here).
 # Exit code: the number of suites that failed.
@@ -114,6 +114,7 @@ for s in $SUITES; do
             harness joybot-talk-unit "passed, .* failed" bash tools/jvm-harness/run-talk.sh
             harness joybot-bridge-unit "passed, .* failed" bash tools/jvm-harness/run-bridge.sh
             harness joybot-language "passed, .* failed" bash tools/jvm-harness/run-language.sh
+            harness joybot-markerundo "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --markerundo
             harness joybot-landings "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --landings ;;
         *) record "$s" 0 0 "unknown suite (known: jb-core jb-androidkit jb-android studio joybot)" ;;
     esac

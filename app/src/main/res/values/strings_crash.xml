@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CRASH-1 (private beta, owner 12-17): the opt-in crash report offered on the launch after a crash or freeze
+     (cc.joycreator.crash.CrashOffer). Nothing is sent unless the user taps Send and picks where it goes. -->
+<resources>
+    <string name="crash_offer_title">Send this crash report?</string>
+    <string name="crash_offer_crashed">Joy Creator closed unexpectedly last time. A crash report helps fix it. It holds only the error, the app version, the phone model and the Android version: no file names, pictures, words you wrote or account details. You choose where it goes.</string>
+    <string name="crash_offer_froze">Joy Creator stopped responding last time. A crash report helps fix it. It holds only where the app was stuck, the app version, the phone model and the Android version: no file names, pictures, words you wrote or account details. You choose where it goes.</string>
+    <string name="crash_offer_send">Send</string>
+    <string name="crash_offer_not_now">Not now</string>
+    <string name="crash_offer_see">See what\'s in it</string>
+    <string name="crash_offer_report_title">What the report holds</string>
+    <string name="crash_offer_chooser">Send the crash report with</string>
+    <string name="crash_offer_subject">Joy Creator crash report (%1$s)</string>
+</resources>

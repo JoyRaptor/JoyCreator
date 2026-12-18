@@ -104,8 +104,7 @@ final class OrganiseActions {
         // it in swapInProject, so neither a save nor the editor drops a marker.
         if (MARKERS_PERSIST && MARKER_ADD_UNDOABLE) r.add(ActionSpec.of("add_marker", "Drop a marker on the ruler")
                 .help("Put a marker on the time ruler at a moment, so the person can find it again. No marker is"
-                        + " added if one is already within a fraction of a second of that moment. Only while the"
-                        + " project is open in the Studio (so Undo can take it back).")
+                        + " added if one is already within a fraction of a second of that moment.")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
                 .where("Studio › long-press the time ruler")
                 .param("at", Type.TIME_MS, true, "Where on the timeline to drop it")
@@ -244,10 +243,8 @@ final class OrganiseActions {
 
     @NonNull
     private static ActionResult addMarker(@NonNull StudioCtx ctx, @NonNull Args a) throws ActionError {
-        if (!com.fadcam.ui.faditor.ai.joybot.JoybotStorage.isLive(ctx.projectId)) {
-            throw new ActionError("Open this project in the Studio first, then ask again: a marker can only be added"
-                    + " while it's on screen, so its Undo can take the marker back.");
-        }
+        // No "Studio on screen" gate (BOT1-d, 12-17): the chat's undo steps carry the markers (ChatMarks),
+        // so its Undo takes a marker back with no editor open, as on a phone held upright.
         Long at = a.whole("at");
         long total = ctx.project.getTimeline().getTotalDurationMs();
         if (at == null || at < 0 || (total > 0 && at > total)) {

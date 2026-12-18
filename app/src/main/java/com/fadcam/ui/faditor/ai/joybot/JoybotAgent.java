@@ -2157,7 +2157,8 @@ public final class JoybotAgent {
         try {
             com.fadcam.ui.faditor.project.ProjectStorage st = new com.fadcam.ui.faditor.project.ProjectStorage(app);
             com.fadcam.ui.faditor.model.FaditorProject p = st.load(projectId);
-            return p == null ? null : st.toJson(p);
+            // With its markers, so a marker-only request is a step and the chat's Undo takes it back (BOT1-d).
+            return p == null ? null : ChatMarks.with(st.projectDir(projectId), st.toJson(p));
         } catch (Exception e) {
             return null;
         }

@@ -86,7 +86,9 @@ public final class DirectRunner {
         boolean online = AiService.ready(app, AiKey.get(app));
         FaditorProject p0 = storage.load(projectId);
         if (p0 == null) { r.error = "I couldn't open this project."; return r; }
-        String before = storage.toJson(p0);
+        // With its markers (bookmarks.json): a marker-only request is a change, and Undo takes it back (BOT1-d).
+        java.io.File dir = storage.projectDir(projectId);
+        String before = ChatMarks.with(dir, storage.toJson(p0));
         ProjectFacts f0 = ProjectFactsReader.read(app, p0, online);
 
         // Progress says WHICH clip and how far through the list, so "Transcribe all 4" is followable.
@@ -113,7 +115,7 @@ public final class DirectRunner {
 
         FaditorProject p1 = storage.load(projectId);
         if (p1 != null) {
-            String after = storage.toJson(p1);
+            String after = ChatMarks.with(dir, storage.toJson(p1));
             // With the editor on screen the editor adopted each change as it was saved and recorded
             // the undo step itself; parking another here would make a second one.
             if (!after.equals(before) && !JoybotStorage.isLive(projectId)) {
@@ -146,6 +148,8 @@ public final class DirectRunner {
         boolean saved = restored != null && (storage instanceof JoybotStorage
                 ? ((JoybotStorage) storage).saveAs(restored, "Undo " + s.label, "")
                 : storage.save(restored));
+        // Markers live beside project.json: without the editor on screen, put them back too (BOT1-d).
+        if (saved && !(storage instanceof JoybotStorage)) ChatMarks.restore(storage.projectDir(projectId), s.before);
         if (!saved) {
             // Put it back: an undo that could not be written must not vanish from the list.
             AIChatState.pushStep(projectId, s.label, s.before);

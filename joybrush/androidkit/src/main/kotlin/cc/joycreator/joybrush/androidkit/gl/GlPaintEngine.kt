@@ -7581,7 +7581,16 @@ class GlPaintEngine(
     /** Commits the active stroke into its layer as one undoable step. Returns tiles changed. */
     fun endStroke(): Int {
         val checked = wcFinishCheck && wcSpec != null
-        val n = mediaTrace("JB.paint.commit") { endStrokeInner() }
+        val n = mediaTrace("JB.paint.commit") {
+            // L6: the commit is all-or-nothing (a throw puts its new tiles back and leaves the stroke as it was), so a driver
+            // short of memory gets the pools' spare textures back and the commit runs once more before the stroke is dropped.
+            try { endStrokeInner() } catch (x: GraphicsMemoryException) {
+                if (strokeLayer == null) throw x
+                val freed = freeSpareTextures()
+                cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("a stroke's commit found no graphics memory; $freed spare textures given back, committing once more", x)
+                endStrokeInner()
+            }
+        }
         // Bench (jb_wc_finish_check): said at every lift too, for runs that have no step to ask (the matrix).
         if (checked) android.util.Log.i("JoyBrushPerf", "wccheck at the lift: $wcFinishChecked tile finishes checked against a whole-tile finish, $wcFinishWrong differ; $wcLiftChecked lift pictures checked, $wcLiftWrong differ")
         return n

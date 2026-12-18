@@ -3,14 +3,12 @@ package cc.joycreator.joybrush.android.fill
 import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import cc.joycreator.joybrush.android.chrome.ChromeKit
-import cc.joycreator.joybrush.android.select.SelectAccent
+import cc.joycreator.joybrush.android.chrome.CutoutPill
 
 /**
  * GOTO-a: the paint bucket's settings, opened by holding the bucket (house rule: holding a tool opens its settings).
@@ -85,7 +83,7 @@ class BucketSettingsView(
 
     private fun choices(words: List<String>, chosen: Int, labels: List<String>, picked: (Int) -> Unit) {
         val group = LinearLayout(context).apply { orientation = HORIZONTAL }
-        val pills = words.mapIndexed { i, w -> Pill(w, i == chosen).also { kit.label(it, labels[i]) } }
+        val pills = words.mapIndexed { i, w -> CutoutPill(kit, w, i == chosen).also { kit.label(it, labels[i]) } }
         pills.forEachIndexed { i, p ->
             p.setOnClickListener {
                 if (p.chosen) return@setOnClickListener
@@ -95,42 +93,6 @@ class BucketSettingsView(
             group.addView(p, LayoutParams(0, kit.dpi(40f), 1f).apply { if (i > 0) marginStart = kit.dpi(4f) })
         }
         addView(group)
-    }
-
-    /** A choice pill: chosen = the cyan accent with the word punched out, as Select's settings. */
-    private inner class Pill(private val word: String, on: Boolean) : View(context) {
-        var chosen: Boolean = on
-            set(value) { field = value; isSelected = value; invalidate() }
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val cut = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
-
-        init { isSelected = on }
-
-        override fun onDraw(canvas: Canvas) {
-            val w = width.toFloat(); val h = height.toFloat(); val r = kit.dp(20f)
-            paint.shader = null
-            if (chosen) {
-                val layer = canvas.saveLayer(null, null)
-                paint.shader = SelectAccent.shader(kit, w, h)
-                canvas.drawRoundRect(0f, 0f, w, h, r, r, paint)
-                paint.shader = null
-                canvas.saveLayer(null, cut)
-                drawWord(canvas, android.graphics.Color.BLACK)
-                canvas.restoreToCount(layer)
-            } else {
-                paint.color = kit.ink(0.1f)
-                canvas.drawRoundRect(0f, 0f, w, h, r, r, paint)
-                drawWord(canvas, kit.p.drawerInk)
-            }
-        }
-
-        private fun drawWord(canvas: Canvas, colour: Int) {
-            paint.color = colour
-            paint.textSize = kit.dp(12f)
-            paint.textAlign = Paint.Align.CENTER
-            val fm = paint.fontMetrics
-            canvas.drawText(word, width / 2f, height / 2f - (fm.ascent + fm.descent) / 2f, paint)
-        }
     }
 
     /** A colour dot, or a "+" ring when [colour] is null. */

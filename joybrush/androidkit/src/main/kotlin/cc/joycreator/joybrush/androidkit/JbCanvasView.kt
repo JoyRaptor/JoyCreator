@@ -1307,7 +1307,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             when (plan) {
                 is cc.joycreator.joybrush.androidkit.layers.MergeDownPlan.Result.Refused -> post { onRefused?.invoke(plan.sentence) }
                 is cc.joycreator.joybrush.androidkit.layers.MergeDownPlan.Result.Merge -> try {
-                    val after = if (frameBoard != null) before else before.delete(id)!!.let { it.copy(activeId = lower!!.id) }
+                    // GOTO-d: the merged layer is plain paint; its words (if it kept any) are forgotten in the same step.
+                    val after = if (frameBoard != null) before else before.delete(id)!!.let { it.copy(activeId = lower!!.id) }.withText(lower!!.id, null)
                     val media = engine.mergeDownStep(id, lower!!.id, plan.way, plan.sheetOp, plan.flattenLower, before, after, frameBoard)
                     reportHistory(); publishLines()
                     post {
@@ -1353,9 +1354,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                     is cc.joycreator.joybrush.core.select.SelectionLayerActions.Lower.Refused -> post { onRefused?.invoke(plan.sentence) }
                     is cc.joycreator.joybrush.core.select.SelectionLayerActions.Lower.Plan -> {
                         mediaCanvas.releaseWindow()
-                        engine.flattenStep(plan.targetId, plan.merged, plan.discarded, before, plan.after)
+                        val after = plan.after.withText(plan.targetId, null)   // GOTO-d: flattened paint keeps no words
+                        engine.flattenStep(plan.targetId, plan.merged, plan.discarded, before, after)
                         reportHistory(); publishLines()
-                        post { adopt(plan.after); onNotice?.invoke("Flattened this layer and the layers below. Undo brings them back.") }
+                        post { adopt(after); onNotice?.invoke("Flattened this layer and the layers below. Undo brings them back.") }
                     }
                 }
             } catch (e: Exception) { post { onRefused?.invoke(e.message ?: "Those layers could not be flattened.") } }
@@ -1380,10 +1382,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             when (plan) {
                 is cc.joycreator.joybrush.androidkit.layers.FlattenPlan.Result.Refused -> post { onRefused?.invoke(plan.sentence) }
                 is cc.joycreator.joybrush.androidkit.layers.FlattenPlan.Result.Flatten -> try {
-                    val combined=engine.flattenStep(plan.targetId, plan.merged, plan.discarded, before, plan.after)
+                    val after = plan.after.withText(plan.targetId, null)   // GOTO-d: flattened paint keeps no words
+                    val combined=engine.flattenStep(plan.targetId, plan.merged, plan.discarded, before, after)
                     reportHistory(); publishLines()
                     val name = before[plan.targetId]?.name ?: "one layer"
-                    post { adopt(plan.after); combined?.let { onNotice?.invoke(it) }; onNotice?.invoke("Flattened into \"$name\". Undo brings the layers back.") }
+                    post { adopt(after); combined?.let { onNotice?.invoke(it) }; onNotice?.invoke("Flattened into \"$name\". Undo brings the layers back.") }
                 } catch (e: Exception) {
                     post { onRefused?.invoke(e.message ?: "The layers could not be flattened") }
                 }
@@ -1402,6 +1405,65 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val before = stackUi
         val after = before.rename(id, name)
         if (after != before) commitStack(before, after)
+    }
+
+    /** GOTO-d: keeps [text] as [id]'s words (a text layer), or forgets them (null: Flatten text). ONE undo step. */
+    fun setLayerText(id: String, text: cc.joycreator.joybrush.core.text.TextRecipe?) {
+        val before = stackUi
+        val after = before.withText(id, text)
+        if (after != before) commitStack(before, after)
+    }
+
+    /** GOTO-d: [id]'s words, or null for plain paint. */
+    fun layerText(id: String): cc.joycreator.joybrush.core.text.TextRecipe? = stackUi[id]?.text
+
+    /**
+     * GOTO-d: the exact box of [layerId]'s paint (every pixel with any alpha), or null when it has none. Read on the
+     * drawing's thread; [done] hears it on the main thread.
+     */
+    fun paintBox(layerId: String, done: (RectPx?) -> Unit) {
+        onGl {
+            val size = cc.joycreator.joybrush.core.paint.Tiles.SIZE
+            var x0 = Int.MAX_VALUE; var y0 = Int.MAX_VALUE; var x1 = Int.MIN_VALUE; var y1 = Int.MIN_VALUE
+            for (key in engine.tileKeys(layerId)) {
+                val rgba = engine.readTile(layerId, key) ?: continue
+                val ox = cc.joycreator.joybrush.core.paint.Tiles.tx(key) * size
+                val oy = cc.joycreator.joybrush.core.paint.Tiles.ty(key) * size
+                for (i in 0 until size * size) if (rgba[i * 4 + 3].toInt() != 0) {
+                    val x = ox + i % size; val y = oy + i / size
+                    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
+                }
+            }
+            val r = if (x1 < x0) null else RectPx(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+            post { done(r) }
+        }
+    }
+
+    /**
+     * GOTO-d: [layerId]'s paint becomes [tiles] (every tile it had is cleared) and its words [text], as ONE undo press.
+     * Refused in words when the layer is locked or holds editable lines (the words would wipe them).
+     */
+    fun replaceTextLayer(layerId: String, tiles: Map<Long, ByteArray>, text: cc.joycreator.joybrush.core.text.TextRecipe) {
+        if (penIsDown()) return
+        if (layerLocked(layerId)) { onRefused?.invoke(lockedSentence(layerId)); return }
+        onBeforeHistoryChange?.invoke()
+        beginUndoGroup()
+        onGl {
+            try {
+                val change = HashMap<Long, ByteArray?>()
+                for (key in engine.tileKeys(layerId)) change[key] = null
+                change.putAll(tiles)
+                engine.replaceTiles(layerId, change)
+                reportHistory()
+                // The words follow the paint into the same group, so one Undo takes both back.
+                post { setLayerText(layerId, text); endUndoGroup("text-edit-${System.nanoTime()}") }
+            } catch (e: Exception) {
+                post {
+                    endUndoGroup(null)
+                    onRefused?.invoke("The words couldn't be changed on this layer: it has editable lines on it. Draw lines on another layer, or use Flatten text.")
+                }
+            }
+        }
     }
 
     fun setLayerBlend(id: String, mode: BlendMode) {
@@ -3718,7 +3780,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val doc = withoutLineDeclarations(contents.doc)
         val retained = validatedLoadMetadata(contents).let { it.copy(doc = withoutLineDeclarations(it.doc)) }
 
-        val states = doc.layers.map { LayerState(it.id, it.name, it.opacity, it.visible, it.blend, it.mask != null, it.clip, it.locked) }
+        val states = doc.layers.map { LayerState(it.id, it.name, it.opacity, it.visible, it.blend, it.mask != null, it.clip, it.locked, it.text) }
         val active = doc.activeLayerId?.takeIf { id -> doc.layers.any { it.id == id } } ?: doc.layers.last().id
         val stack = LayerStack(states, active)
         // Each tile's address and how to get its bytes: a tile still in the file is read in the GL task, one at a time.

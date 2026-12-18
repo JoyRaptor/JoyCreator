@@ -108,6 +108,13 @@ object DocOps {
             if (doc.version < HOLD_PLAY_DOC_VERSION) out += "board \"${b.id}\" plays while held, which needs document version $HOLD_PLAY_DOC_VERSION"
         }
 
+        // 4d (GOTO-d): a text layer's words, saved from version 17.
+        for (l in doc.layers) l.text?.let { t ->
+            if (doc.version < TEXT_LAYER_DOC_VERSION) out += "layer \"${l.id}\" keeps its words, which needs document version $TEXT_LAYER_DOC_VERSION"
+            if (l.kind != LayerKind.PAINT) out += "layer \"${l.id}\" is a ${l.kind} layer: only a paint layer keeps words"
+            for (p in t.problems()) out += "layer \"${l.id}\"'s text: $p"
+        }
+
         // 5 — a sprite board with no grid is a plain rectangle by accident.
         for (b in doc.boards) if (b.kind == BoardKind.SPRITE) {
             val g = b.grid

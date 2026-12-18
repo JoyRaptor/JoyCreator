@@ -109,7 +109,8 @@ class EnumFreezeTest {
         // 11 is the persisted captured physical domain and integer appearance placement.
         // 12 adds saved clip end behaviour; 13 adds linked component drawings (Cel.parts); 14 is frame tweening.
         // 15 is the DOCUMENT board kind and Board.doc (DOC-1h).
-        assertEquals(16, DOC_VERSION)
+        // 16 is play-while-held; 17 is text layers (Layer.text, GOTO-d).
+        assertEquals(17, DOC_VERSION)
         // 6 is `paper` (JB-9.09): the three numbers each brush carries about how it feels the document
         // paper. Read as BRUSH_VERSION rather than typed, so the bump is one edit here and one there.
         // 8 is `engine: "media"` and its `media` section (MEDIA_ENGINE_PLAN §4).

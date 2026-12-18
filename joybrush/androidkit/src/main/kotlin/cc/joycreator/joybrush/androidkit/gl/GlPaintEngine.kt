@@ -543,6 +543,8 @@ class GlPaintEngine(
         var mask: Layer? = null
         var clip = false
         var locked = false
+        /** GOTO-d: the words this layer's paint was drawn from (null = plain paint). */
+        var text: cc.joycreator.joybrush.core.text.TextRecipe? = null
         var name = id
         var opacity = 1f
         var visible = true
@@ -1117,7 +1119,7 @@ class GlPaintEngine(
      * it away), the layer the last undo or redo named, else the top one.
      */
     fun stack(preferredActive: String?): LayerStack {
-        val list = layers.values.map { LayerState(it.id, it.name, it.opacity, it.visible, it.blend, it.mask != null, it.clip, it.locked) }
+        val list = layers.values.map { LayerState(it.id, it.name, it.opacity, it.visible, it.blend, it.mask != null, it.clip, it.locked, it.text) }
         val ids = list.map { it.id }
         val hint = activeHint
         val active = when {
@@ -1138,7 +1140,7 @@ class GlPaintEngine(
         val next = LinkedHashMap<String, Layer>()
         for (s in target.layers) {
             val l = layers[s.id] ?: Layer(s.id)
-            l.name = s.name; l.opacity = s.opacity; l.visible = s.visible; l.blend = s.blend; l.clip = s.clip; l.locked = s.locked
+            l.name = s.name; l.opacity = s.opacity; l.visible = s.visible; l.blend = s.blend; l.clip = s.clip; l.locked = s.locked; l.text = s.text
             // A mask appears empty (all white); it only goes when it is empty too, for the same reason a layer does.
             if (s.hasMask && l.mask == null) l.mask = Layer(maskStoreId(s.id), isMask = true)
             if (!s.hasMask && l.mask?.tiles?.isEmpty() == true) l.mask = null
@@ -1167,10 +1169,12 @@ class GlPaintEngine(
                     cels = cels, sharedCelId = shared, regions = regions)
             }
             base.copy(name = state.name, opacity = state.opacity, visible = state.visible,
-                blend = state.blend, clip = state.clip, locked = state.locked,
+                blend = state.blend, clip = state.clip, locked = state.locked, text = state.text,
                 mask = if (state.hasMask) base.mask ?: Cel(UUID.randomUUID().toString()) else null)
         }
-        return doc.copy(layers = next, activeLayerId = target.activeId).also {
+        // GOTO-d: a drawing that keeps words is a version 17 file (an older build says it is from a newer Joy Brush).
+        val version = if (next.any { it.text != null }) maxOf(doc.version, TEXT_LAYER_DOC_VERSION) else doc.version
+        return doc.copy(version = version, layers = next, activeLayerId = target.activeId).also {
             require(DocOps.validate(it).isEmpty()) { "Invalid board layer stack" }
         }
     }
@@ -5648,7 +5652,7 @@ class GlPaintEngine(
             "Cold recorded sources require the document's actual paper resources"
         }
         val stack = LayerStack(doc.layers.map { LayerState(it.id, it.name, it.opacity, it.visible,
-            it.blend, it.mask != null, it.clip, it.locked) }, doc.activeLayerId ?: doc.layers.last().id)
+            it.blend, it.mask != null, it.clip, it.locked, it.text) }, doc.activeLayerId ?: doc.layers.last().id)
         val frozen = plan.frozenBrushesCopy()
         val frozenAssets = plan.frozenBrushAssetsCopy()
         val records = plan.recordedPlanes.associate { it.address to plan.recordsCopy(it.address) }
@@ -8235,7 +8239,7 @@ class GlPaintEngine(
         validateRecordedPhysicalDisplay(expected.recorded)
         val metadata = document.copy(layers = document.layers.map { meta ->
             val owner = expected.nativeLayers.getValue(meta.id)
-            meta.copy(name = owner.name, visible = owner.visible, opacity = owner.opacity, blend = owner.blend, clip = owner.clip, locked = owner.locked)
+            meta.copy(name = owner.name, visible = owner.visible, opacity = owner.opacity, blend = owner.blend, clip = owner.clip, locked = owner.locked, text = owner.text)
         })
         fun current() {
             check(publishedPaint === expected && physicalContextEpoch == physical && !forgettingGraphicsContext && ready) {

@@ -7,6 +7,8 @@ import kotlinx.serialization.Serializable
 
 const val DOC_FORMAT = "joybrush.document"
 /**
+ * 17: a layer may keep the words its paint was drawn from ([Layer.text], GOTO-d); written only when used.
+ * 16: an animation board may play while held ([Board.holdToPlay]).
  * 15: a DOCUMENT board shows a Markdown or text page under its layers ([BoardKind.DOCUMENT], [Board.doc]; DOC-1h).
  * 14: an animation frame may tween toward the next frame.
  * 13: linked component drawings: a cel may name acyclic, disjoint pieces of other cels ([Cel.parts]); written only when used.
@@ -30,7 +32,8 @@ const val DOC_FORMAT = "joybrush.document"
 const val FRAME_TWEEN_DOC_VERSION = 14 // v12/v13 are the animation clips work (below).
 const val DOCUMENT_BOARD_DOC_VERSION = 15 // v15: the DOCUMENT board kind and Board.doc (DOC-1h).
 const val HOLD_PLAY_DOC_VERSION = 16 // v16: Board.holdToPlay (DOC-1i, owner E1).
-const val DOC_VERSION = 16 // v16: an animation board's play-while-held. v15: document boards. v14: frame tween setting. v13: component cel links. v12: Board.end (ANIMATION_CLIPS C3).
+const val TEXT_LAYER_DOC_VERSION = 17 // v17: Layer.text, a text layer's words (GOTO-d).
+const val DOC_VERSION = 17 // v17: text layers. v16: an animation board's play-while-held. v15: document boards. v14: frame tween setting. v13: component cel links. v12: Board.end (ANIMATION_CLIPS C3).
 
 /**
  * The engine's tile size, NOT a second copy of it. `Cel.tiles` holds keys the engine wrote with
@@ -339,6 +342,8 @@ object SlabOps {
     val clip: Boolean = false,
     val sharedCelId: String? = null,        // v6: base paint, independent of region frame cels
     val regions: List<RegionFrames> = emptyList(),
+    /** v17 (GOTO-d): a text layer's words, look and size, so they can be changed until Flatten text. PAINT layers only. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val text: cc.joycreator.joybrush.core.text.TextRecipe? = null,
 )
 
 @OptIn(ExperimentalSerializationApi::class)

@@ -37,7 +37,9 @@ object CloneHeal {
 
     /**
      * The stroke's tiles. [hardness] 0..1: 1 a hard-edged disc, 0 a disc that fades from its centre. [heal] adds the tone
-     * correction. [read] gives a tile's bytes (null = empty).
+     * correction. [read] gives the target layer's tile bytes (null = empty); [sample] what is copied and matched: by default
+     * the same layer, in the app the picture as it shows through the layer (it and the layers under it, [over]), so a clone
+     * on an empty layer above a photo copies the photo onto that layer.
      */
     fun stroke(
         read: (Long) -> ByteArray?,
@@ -47,6 +49,7 @@ object CloneHeal {
         dy: Double,
         hardness: Double = 0.6,
         heal: Boolean = false,
+        sample: (Long) -> ByteArray? = read,
     ): Result {
         if (dabs.isEmpty() || !(radius >= 1.0)) return Result.Refused("Nothing was brushed.")
         if (abs(dx) < 1.0 && abs(dy) < 1.0) return Result.Refused("Set a source first: long-press where to copy from.")
@@ -61,16 +64,19 @@ object CloneHeal {
         val cover = coverage(dabs, radius, hardness, x0, y0, w, h)
         val ix = dx.roundToInt()
         val iy = dy.roundToInt()
-        val pixels = Pixels(read)
-        // source and destination, premultiplied floats, 4 per pixel
+        val pixels = Pixels(sample)
+        val layer = if (sample === read) pixels else Pixels(read)
+        // source and destination as seen, and the layer's own paint under the brush; premultiplied floats, 4 per pixel
         val src = FloatArray(w * h * 4)
-        val dst = FloatArray(w * h * 4)
+        val seen = FloatArray(w * h * 4)
+        val dst = if (sample === read) seen else FloatArray(w * h * 4)
         for (y in 0 until h) for (x in 0 until w) {
             val o = (y * w + x) * 4
             pixels.get(x0 + x + ix, y0 + y + iy, src, o)
-            pixels.get(x0 + x, y0 + y, dst, o)
+            pixels.get(x0 + x, y0 + y, seen, o)
+            if (dst !== seen) layer.get(x0 + x, y0 + y, dst, o)
         }
-        val patch = if (heal) healed(src, dst, cover, w, h) else src
+        val patch = if (heal) healed(src, seen, cover, w, h) else src
         // blend into the layer: out = dst + (patch - dst) * cover
         val out = HashMap<Long, ByteArray>()
         for (y in 0 until h) for (x in 0 until w) {
@@ -90,6 +96,41 @@ object CloneHeal {
         }
         val changed = out.filter { (key, bytes) -> !(read(key)?.contentEquals(bytes) ?: Tiles.isBlank(bytes)) }
         return Result.Changed(changed, intArrayOf(x0, y0, w, h))
+    }
+
+    /**
+     * The picture as layers show it: [layers] bottom first, each a tile read and its opacity, laid over one another
+     * (premultiplied source-over; blend modes are not applied, so a Multiply layer samples as Normal). Tiles are composed
+     * once and kept. Null where every layer is empty.
+     */
+    fun over(layers: List<Pair<Float, (Long) -> ByteArray?>>): (Long) -> ByteArray? {
+        if (layers.size == 1 && layers[0].first >= 1f) return layers[0].second
+        val made = HashMap<Long, ByteArray?>()
+        return { key ->
+            made.getOrPut(key) {
+                var out: ByteArray? = null
+                for ((opacity, read) in layers) {
+                    val tile = read(key) ?: continue
+                    val o = opacity.coerceIn(0f, 1f)
+                    if (o <= 0f) continue
+                    val base = out ?: ByteArray(Tiles.SIZE * Tiles.SIZE * 4).also { out = it }
+                    var i = 0
+                    while (i < base.size) {
+                        val sa = (tile[i + 3].toInt() and 255) * o
+                        if (sa > 0f) {
+                            val keep = 1f - sa / 255f
+                            for (k in 0 until 4) {
+                                val sv = (tile[i + k].toInt() and 255) * o
+                                val dv = (base[i + k].toInt() and 255)
+                                base[i + k] = (sv + dv * keep).roundToInt().coerceIn(0, 255).toByte()
+                            }
+                        }
+                        i += 4
+                    }
+                }
+                out
+            }
+        }
     }
 
     /**

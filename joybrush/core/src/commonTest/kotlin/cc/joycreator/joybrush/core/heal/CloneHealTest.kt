@@ -39,6 +39,29 @@ class CloneHealTest {
         assertTrue(r.tiles.keys.contains(Tiles.key(0, 0)), "the change lands in the tile it touched")
     }
 
+    @Test fun onAnEmptyLayerAboveAPhotoItCopiesThePhotoOntoThatLayer() {
+        fill(0, 0, 300, 300, 200, 200, 200)
+        fill(20, 20, 40, 40, 200, 0, 0)      // the photo, on the layer below
+        val empty: (Long) -> ByteArray? = { null }
+        val seen = CloneHeal.over(listOf(1f to read, 1f to empty))
+        val r = CloneHeal.stroke(empty, listOf(240.0 to 40.0), 30.0, dx = -200.0, dy = 0.0, hardness = 1.0, sample = seen)
+        assertTrue(r is CloneHeal.Result.Changed)
+        val key = Tiles.key(0, 0)
+        val o = (40 * Tiles.SIZE + 240) * 4
+        assertEquals(listOf(200, 0, 0, 255), (0 until 4).map { r.tiles.getValue(key)[o + it].toInt() and 0xFF }, "the red lands on the empty layer")
+        val far = (100 * Tiles.SIZE + 240) * 4
+        assertEquals(0, r.tiles.getValue(key)[far + 3].toInt() and 0xFF, "outside the brush the layer stays empty, the photo untouched")
+        assertEquals(listOf(200, 200, 200, 255), at(emptyMap(), 240, 100), "the photo itself is not changed")
+    }
+
+    @Test fun layersShowThroughOneAnotherAtTheirOpacity() {
+        fill(0, 0, 4, 4, 0, 0, 200)
+        val top = HashMap<Long, ByteArray>()
+        top[Tiles.key(0, 0)] = ByteArray(Tiles.SIZE * Tiles.SIZE * 4).also { it[0] = 200.toByte(); it[3] = 255.toByte() }
+        val seen = CloneHeal.over(listOf(1f to read, 0.5f to { k: Long -> top[k] }))(Tiles.key(0, 0))!!
+        assertEquals(listOf(100, 0, 100, 255), (0 until 4).map { seen[it].toInt() and 0xFF }, "half red over blue")
+    }
+
     @Test fun aStrokeOverItsOwnCopyNeverSmears() {
         fill(0, 0, 300, 100, 100, 100, 100)
         fill(0, 0, 10, 100, 250, 250, 0)   // a yellow band at the left

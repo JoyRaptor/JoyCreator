@@ -91,6 +91,20 @@ object MediaAtlasPlacement {
     fun fits(capacity: Int, keys: Set<Long>, held: Set<Long>): Boolean = keys.size + held.count { it !in keys } <= capacity
 
     /**
+     * MED-r (12-17): brush input the water has not taken in yet pins its tiles (the park holds none), and a water block needs
+     * its own tiles and their ring beside them ((side + 2)^2 with [blockSide] tiles a side). Whether laying input on [adding]
+     * beside the input already waiting ([pending]; null = waiting everywhere) would leave no room for a block; then the water
+     * takes the waiting input in first. On the tablet's 62 slots three quick washes left input on 57-60 tiles and every block
+     * was refused ("a block of water and its ring do not fit", wetSaveProbe).
+     */
+    fun inputCrowdsBlocks(capacity: Int, pending: Set<Long>?, adding: Set<Long>, blockSide: Int = 1): Boolean {
+        if (pending == null) return true
+        if (pending.isEmpty()) return false
+        val block = (blockSide + 2) * (blockSide + 2)
+        return pending.size + adding.count { it !in pending } + block > capacity
+    }
+
+    /**
      * Running water may stay whole beside the frame (MediaAtlas.admitWater): the frame, what the water must keep ([must]) and
      * what is [held] fit the slots ([fits]) AND one page table ([tableFits]). Otherwise the water runs block by block from the
      * park, or settles. Until 12-10 (ATL-d) only the slots were counted: water held at one end of a very large drawing and a

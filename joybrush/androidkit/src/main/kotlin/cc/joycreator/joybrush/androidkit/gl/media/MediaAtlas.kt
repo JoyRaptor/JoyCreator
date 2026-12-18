@@ -1092,6 +1092,22 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         storesOwed = false
     }
 
+    /**
+     * MED-r: before a frame lays more brush input, the water takes in what already waits if the new input would leave no room
+     * for a block of water and its ring ([MediaAtlasPlacement.inputCrowdsBlocks]): waiting input never leaves the atlas, so
+     * input on almost every slot refused every block, and the frames with it (tablet, 62 slots, three quick washes). Slower
+     * for that frame, never refused. Outside admission, like [payOwedStores]; its writes go out with the frame's.
+     */
+    fun roomForInput(next: cc.joycreator.joybrush.core.media.DabBatch?, paper: MediaPaperGl, pxPerMm: Double,
+                     wc0: cc.joycreator.joybrush.core.media.WetConstants) {
+        if (next == null || next.count == 0 || !media.inputPending || layerId == null || staleDrawing()) return
+        if (!MediaAtlasPlacement.inputCrowdsBlocks(slots.capacity, media.inputTiles(), media.wetInputTiles(next), media.blockSide)) return
+        android.util.Log.i(TAG, "watercolour: brush input waits on ${media.inputTiles()?.size ?: "every"} of ${slots.capacity} areas; the water takes it in first")
+        media.settleInput(paper, pxPerMm, wc0)
+        pendingStores += media.takeDirtyStores()
+        media.takeDirty()?.let { r -> pendingRect = union(pendingRect, r); for (key in keysIn(r)) slots.resident(page(key))?.let { slots.markDirty(it.page) } }
+    }
+
     /** One part per tile: the part of each tile inside the [changed] rects grown by the look's halo (whole pixels). */
     private fun lookParts(changed: List<FloatArray>, h: Float = lookHalo.toFloat()): LinkedHashMap<Long, FloatArray> {
         val parts = LinkedHashMap<Long, FloatArray>()

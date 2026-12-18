@@ -155,4 +155,22 @@ class MediaAtlasPlacementTest {
         assertTrue(MediaAtlasPlacement.warmOrder(0.0, 0.0, 5 * side, 9 * side, 0).isEmpty())
         assertTrue(MediaAtlasPlacement.warmOrder(0.0, 0.0, 0.0, 0.0, 10).isEmpty())
     }
+
+    // MED-r: the tablet's 62 slots, input waiting on 57 of them after three quick washes; a block needs 9.
+    @Test fun inputWaitingOnAlmostEverySlotLeavesNoRoomForAWaterBlock() {
+        val waiting = (0 until 57).map { Tiles.key(it % 10, it / 10) }.toSet()
+        assertTrue(MediaAtlasPlacement.inputCrowdsBlocks(62, waiting, emptySet()))
+        val some = waiting.take(40).toSet()
+        assertFalse(MediaAtlasPlacement.inputCrowdsBlocks(62, some, waiting.drop(40).take(5).toSet()))
+        // Tiles already waiting count once.
+        assertFalse(MediaAtlasPlacement.inputCrowdsBlocks(62, waiting.take(53).toSet(), waiting.take(53).toSet()))
+        assertTrue(MediaAtlasPlacement.inputCrowdsBlocks(62, waiting.take(53).toSet(), setOf(Tiles.key(40, 40))))
+    }
+
+    @Test fun nothingWaitingNeverSettlesAndWaitingEverywhereAlwaysDoes() {
+        assertFalse(MediaAtlasPlacement.inputCrowdsBlocks(10, emptySet(), (0 until 30).map { Tiles.key(it, 0) }.toSet()))
+        assertTrue(MediaAtlasPlacement.inputCrowdsBlocks(1000, null, emptySet()))
+        // A 2 x 2 block takes 16 with its ring.
+        assertTrue(MediaAtlasPlacement.inputCrowdsBlocks(20, (0 until 5).map { Tiles.key(it, 0) }.toSet(), emptySet(), blockSide = 2))
+    }
 }

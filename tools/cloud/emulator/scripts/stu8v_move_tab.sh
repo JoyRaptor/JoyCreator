@@ -1,8 +1,7 @@
 # STU-8v: pictures of the merged Move tab (Lane / Time / Line up) for the owner's side-by-side look against the options
-# page (tasks/design/UI-Studio-Move-drawer-options.html). A picture project; the picture's drawer on its Move tab; then a
-# title added as a second object, its drawer's Move tab (the "To <name>" chip finds the picture), after pressing
-# Up, in front, and after Start here. Controls are found by text or description from dumps; the drawer and the
-# picture's middle are read from the app's view tree.
+# page (tasks/design/UI-Studio-Move-drawer-options.html). A picture project; the picture's drawer on its Move tab; then
+# after New lane below, Up in front, Start here, Full length and Line up end (each a picture with its toast). Controls
+# are found by text or description from dumps; the drawer and the picture's middle are read from the app's view tree.
 . "$HERE_LIB/lib_app.sh"
 
 has() { dump >/dev/null; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
@@ -52,35 +51,22 @@ settle 3
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 shot picture_project
 
+# press <needle> <label>: press a Move tab button by its description, then take the picture (a toast shows for ~2 s)
+press() { tap_text "$1" >/dev/null 2>&1 || echo "no '$1' button"; settle 1; shot "$2"; settle 2; }
+
+# The film's own black picture under the image is the second object (the "To picture" chip). The image starts alone in
+# its lane, so Up is not offered (top lane); New lane below puts it under an empty lane, which offers Up again.
 if open_drawer; then
     move_tab move_picture
-    tap_text "Up, in front:" >/dev/null 2>&1 || echo "no Up, in front button"
-    settle 3; shot picture_after_up_in_front
-    tap_text "Start here: " >/dev/null 2>&1 || echo "no Start here button"
-    settle 3; shot picture_after_start_here
-    tap_text "=Close" >/dev/null 2>&1; settle 3
+    press "New lane below:" after_new_lane_below
+    press "Up, in front:" after_up_in_front
+    press "Start here: " after_start_here
+    press "Full length:" after_full_length
+    press "Line its end up" after_line_up_end
+    dump after_all
+    python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -iE "lane|To |Nothing" | head -8
 else
     shot no_picture_drawer; echo "the picture's drawer did not open"
-fi
-
-# a second object: a title from Add > Add text; typing ends with one Back (hides the keyboard only)
-tap_text "=Add" >/dev/null 2>&1; settle 3
-if tap_text "Add text" >/dev/null 2>&1 || tap_text "=Text" >/dev/null 2>&1; then
-    settle 5
-    adb shell input text "Title"; settle 2
-    key KEYCODE_BACK; settle 3
-    shot title_added
-    if open_drawer; then
-        move_tab move_title
-        tap_text "Up, in front:" >/dev/null 2>&1 || echo "no Up, in front button"
-        settle 3; shot title_after_up_in_front
-        tap_text "Start here: " >/dev/null 2>&1 || echo "no Start here button"
-        settle 3; shot title_after_start_here
-    else
-        shot no_title_drawer; echo "the title's drawer did not open"
-    fi
-else
-    shot no_add_text; echo "Add text was not found"
 fi
 
 adb logcat -d -s AndroidRuntime:E > "$OUT/logcat.txt"

@@ -88,7 +88,8 @@ public class AvatarDrawParityTest {
         try {
             Log.i(Emu.TAG, "GL: " + GLES20.glGetString(GLES20.GL_RENDERER) + " / " + GLES20.glGetString(GLES20.GL_VERSION) + ", samples " + egl.samples);
             for (String asset : new String[] {CharacterAssets.TOPPS, CharacterAssets.PIP}) {
-                CharacterDoc doc = CharacterAssets.load(app, asset);
+                CharacterDoc doc = CharacterAssets.TOPPS.equals(asset) ? CharacterAssets.previousTopps(app)   // TOPPS-1: the goldens are the pilot's 11-19 Topps
+                        : CharacterAssets.load(app, asset);
                 BitmapPics pics = new BitmapPics(doc.json, null);
                 String who = doc.name.toLowerCase(Locale.ROOT);
                 for (String p : POSES) {

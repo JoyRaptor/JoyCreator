@@ -51,7 +51,7 @@ public class StancesTest {
     }
 
     public static void main(String[] a) throws Exception {
-        JSONObject topps = new JSONObject(new String(Files.readAllBytes(new File("app/src/main/assets/avatar/topps.character.json").toPath()), StandardCharsets.UTF_8));
+        JSONObject topps = OldTopps.json();   // TOPPS-1: the pilot's numbers below are its makeFours on the 11-19 Topps; the shipped Topps carries the owner's hand-tuned stance
         final JSONObject doc = CharacterFile.upgrade(topps).doc;
         final JSONObject pics = doc.getJSONObject("pictures");
         Stances.Bounds bounds = n -> {

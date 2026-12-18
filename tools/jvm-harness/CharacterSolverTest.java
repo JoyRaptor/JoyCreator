@@ -32,7 +32,8 @@ public class CharacterSolverTest {
     static int pass, fail;
 
     public static void main(String[] a) throws Exception {
-        String topps = read("tools/avatarlab/characters/topps.character.json"), squares = read("tasks/avatar/golden/squares.character.json");
+        String topps = OldTopps.text(),   // TOPPS-1: the goldens are the pilot's 11-19 Topps
+                squares = read("tasks/avatar/golden/squares.character.json");
         JSONObject gT = new JSONObject(read("tasks/avatar/golden/topps.golden.json")), gS = new JSONObject(read("tasks/avatar/golden/squares.golden.json"));
 
         /* the parity itself */

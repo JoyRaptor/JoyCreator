@@ -68,8 +68,9 @@ public class CharacterCardTest {
         check(by.keySet().equals(new LinkedHashSet<>(Arrays.asList("ground", "chest", "size", "hips"))), "the whole character's pins are Ground, Chest, Size, Hips: " + by.keySet());
         Object chest = by.get("chest"), size = by.get("size"), hips = by.get("hips"), ground = by.get("ground");
         if (chest == null || size == null || hips == null || ground == null) return;
-        check((double) get(chest, "x") == 257 && Math.abs((double) get(chest, "y") - 310.04) < 0.01 && (double) get(chest, "ring") == 90, "Chest sits on the breathe centre with its ring (r 90)");
-        check((double) get(size, "x") == 257 + 90, "Size sits on the ring's edge");
+        // TOPPS-1: the owner's repaired Topps (12-18) breathes about (244.75, 321.25)
+        check(Math.abs((double) get(chest, "x") - 244.745) < 0.01 && Math.abs((double) get(chest, "y") - 321.253) < 0.01 && (double) get(chest, "ring") == 90, "Chest sits on the breathe centre with its ring (r 90)");
+        check(Math.abs((double) get(size, "x") - (244.745 + 90)) < 0.01, "Size sits on the ring's edge");
         check((double) get(hips, "y") > 416 && (double) get(hips, "y") < 416.1, "Hips is the torso's pivot");
         check((double) get(ground, "x") == 257 && (double) get(ground, "y") == 483, "Ground is the walk's ground line on the middle line (257, 483)");
         check(!"Chest".equals(get(chest, "label")) ? false : "Size".equals(get(size, "label")) && "Hips".equals(get(hips, "label")) && "Ground".equals(get(ground, "label")), "the pins say the pilot's words");

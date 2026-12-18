@@ -45,7 +45,7 @@ h1{font-family:var(--display);font-size:clamp(24px,4vw,34px);line-height:1.05;ma
 .pic{height:150px;position:relative;background:radial-gradient(55% 90% at 72% 40%,#6a3b1c 0%,transparent 62%),radial-gradient(50% 80% at 18% 78%,#123448 0%,transparent 66%),linear-gradient(160deg,#1e2030,#0a0b10)}
 .pic .stk{position:absolute;width:62px;height:62px;border-radius:14px;background:conic-gradient(from 30deg,#ffd166,#ef476f,#7c3aed,#06d6a0,#ffd166);box-shadow:0 0 0 2px var(--cyan);transition:left .25s,top .25s}
 .pic .ttl{position:absolute;left:24px;top:18px;font:800 20px var(--display);color:#fff;text-shadow:0 2px 8px #000}
-.tl{background:#08080b;padding:6px 0 8px;position:relative;border-top:1px solid var(--line2)}
+.tl{background:#08080b;padding:6px 0 8px;position:relative;border-top:1px solid var(--line2);cursor:col-resize}
 .lane{height:22px;margin:3px 0;position:relative;margin-left:40px;margin-right:10px;background:rgba(255,255,255,.03);border-radius:4px}
 .lane .ln{position:absolute;left:-36px;top:3px;font:600 9px var(--mono);color:var(--faint);width:32px;text-align:right}
 .ob{position:absolute;top:2px;bottom:2px;border-radius:4px;font:600 10px/18px var(--body);color:#050507;padding:0 6px;white-space:nowrap;overflow:hidden;transition:left .25s,width .25s}
@@ -156,12 +156,21 @@ h2{font:700 18px var(--display);margin:40px 0 4px}
   <p class="notes">The same parts, each direction as a whole. They work too.</p>
   <div class="allfour" id="all"></div>
 
+  <h2>One rule for every button (your 12-18 question)</h2>
+  <ul class="notes">
+    <li><b>Each button keeps one thing fixed, so it only ever means one thing.</b> That answers "am I moving it or trimming it?": the button you press decides, not where the playhead happens to be.</li>
+    <li><b>Line up (moves, keeps its length):</b> Start, Centre or End, lined up with the <b>Playhead</b>, another object, or each other when several are selected. Scrub to the time you want, tap Start, and an object far off screen comes straight to you. The playhead is just one more thing to line up with.</li>
+    <li><b>Your flags (change length, keep the other end):</b> Start here moves the front edge to the playhead, shortening or stretching it, whichever it needs. End here does the same for the back edge. A video can only stretch as far as its footage, and a title or picture as far as you like. Either edge stops when it meets a neighbour on its lane.</li>
+    <li><b>Full length (grows both ends until something stops it):</b> it fills the gap between its neighbours, which is useful in its own right. Tap it again and it moves into a free lane in front and runs the whole film. For a video, "full" means all its footage again (the trims undone), still stopping at neighbours.</li>
+    <li><b>When a spot is taken, nothing is refused:</b> the object hops in front to the nearest free lane, or a new lane is made on top. That is the same rule as the C5 arrows. The line under the buttons says what happened, and one Undo puts it back.</li>
+    <li>Try it: tap <b>Full length</b> once (the Sticker fills the gap after the Logo), then again (it takes a new lane on top and runs the whole film). Reset, tap the timeline at 3 s, tap <b>Playhead</b> then <b>Start</b>: the Logo and the Title are in the way, so it takes a new lane on top.</li>
+  </ul>
+
   <h2>What stays the same in every direction</h2>
   <ul class="notes">
-    <li>A move that would land on another object is refused, as the Lanes tab does now (the Photo on lane 3 blocks <b>Down</b> here). Every move is one Undo step.</li>
+    <li>The one-lane arrows (B, C1–C4) refuse a taken lane, as the Lanes tab does now (the Photo on lane 3 blocks <b>Down</b> here); C5 and the rule above hop instead. Every move is one Undo step.</li>
     <li><b>Start here</b>, <b>Full length</b> and <b>End here</b> use the shared trim rule (STU-8f), so a picture-in-picture, a title and a sound behave alike. Holding a flag still lets you type a time.</li>
     <li><b>Several objects selected:</b> align lines them up with each other (starts, centres or ends together), with no target to pick. The first one selected stays put and the rest move to it. (Your note, 12-18.)</li>
-    <li>Align keeps the object's length and moves it in time; if that would land on a neighbour on its own lane it is refused with the reason.</li>
     <li>Every button gets a hover label (S Pen); point at them here to read them.</li>
     <li>The toolbar's up and down arrows and the object menu's lane rows get the same faint look when blocked.</li>
   </ul>
@@ -249,6 +258,7 @@ let frost = true;
 const DUR = 20;
 const fresh = () => ({ lanes: ['L1', 'L2', 'L3'], ph: 8, picking: false, msg: '', target: null, objs: [
   { id: 'title', name: 'Title', lane: 'L1', s: 2, e: 5, c: '#fbbf24' },
+  { id: 'logo', name: 'Logo', lane: 'L2', s: 0, e: 4, c: '#f472b6' },
   { id: 'stk', name: 'Sticker', lane: 'L2', s: 6, e: 11, c: '#35f6bf', sel: true },
   { id: 'photo', name: 'Photo', lane: 'L3', s: 9, e: 15, c: '#a78bfa' } ] });
 const scenes = {};
@@ -267,6 +277,14 @@ const neighbour = (sc, up) => { const o = selOf(sc), i = sc.lanes.indexOf(o.lane
 const nearest = sc => { const o = selOf(sc), mid = (o.s + o.e) / 2;
   return sc.objs.filter(b => b !== o).sort((a, b) => Math.abs((a.s + a.e) / 2 - mid) - Math.abs((b.s + b.e) / 2 - mid)); };
 const r1 = v => Math.round(v * 10) / 10;
+// one rule when a spot is taken: hop in front to the nearest free lane, or make one on top
+const hopFront = (sc, o, s, e) => { let j = sc.lanes.indexOf(o.lane) - 1;
+  while (j >= 0 && !free(sc, sc.lanes[j], s, e, o)) j--;
+  if (j >= 0) { o.lane = sc.lanes[j]; return 'it hopped in front to a free lane'; }
+  const nl = 'L' + (laneSeq++); sc.lanes.unshift(nl); o.lane = nl; return 'it went into a new lane made on top'; };
+// how far an edge can grow on its own lane before it meets a neighbour
+const room = (sc, o) => { let lo = 0, hi = DUR; sc.objs.forEach(b => { if (b === o || b.lane !== o.lane) return; if (b.e <= o.s) lo = Math.max(lo, b.e); if (b.s >= o.e) hi = Math.min(hi, b.s); }); return [lo, hi]; };
+const tgtOf = sc => sc.target === 'ph' ? { s: sc.ph, e: sc.ph, name: 'playhead' } : sc.objs.find(b => b.id === sc.target);
 
 function act(id, a) {
   const sc = S(id), o = selOf(sc);
@@ -287,21 +305,25 @@ function act(id, a) {
     sc.lanes.splice(a === 'newUp' ? i : i + 1, 0, nl); o.lane = nl;
     sc.msg = 'Into a new lane ' + (a === 'newUp' ? 'above.' : 'below.');
   } else if (a === 'start') {
-    if (sc.ph >= o.e - 0.5) sc.msg = 'The playhead is past its end.'; else { o.s = sc.ph; sc.msg = 'Now starts at the playhead.'; }
+    if (sc.ph >= o.e - 0.5) sc.msg = 'The playhead is past its end.'; else { const lo = room(sc, o)[0]; const was = o.s; o.s = Math.max(lo, sc.ph); sc.msg = o.s > sc.ph ? `Front stretched back to the neighbour at ${lo} s (it stops there).` : o.s < was ? 'Front stretched back to the playhead.' : 'Front trimmed to the playhead.'; }
   } else if (a === 'end') {
-    if (sc.ph <= o.s + 0.5) sc.msg = 'The playhead is before its start.'; else { o.e = sc.ph; sc.msg = 'Now ends at the playhead.'; }
+    if (sc.ph <= o.s + 0.5) sc.msg = 'The playhead is before its start.'; else { const hi = room(sc, o)[1]; const was = o.e; o.e = Math.min(hi, sc.ph); sc.msg = o.e < sc.ph ? `End stretched out to the neighbour at ${hi} s (it stops there).` : o.e > was ? 'End stretched out to the playhead.' : 'End trimmed to the playhead.'; }
   } else if (a === 'span') {
-    if (!free(sc, o.lane, 0, DUR, o)) sc.msg = '<b>Not full length:</b> another object shares its lane.'; else { o.s = 0; o.e = DUR; sc.msg = 'Now runs the whole film.'; }
+    const [lo, hi] = room(sc, o);
+    if (o.s > lo || o.e < hi) { o.s = lo; o.e = hi; sc.msg = lo === 0 && hi === DUR ? 'Now runs the whole film.' : `Filled the gap, ${lo}–${hi} s; it stopped at what is beside it. Tap again for the whole film in a free lane.`; }
+    else if (lo === 0 && hi === DUR) sc.msg = 'Already runs the whole film.';
+    else { const how = hopFront(sc, o, 0, DUR); o.s = 0; o.e = DUR; sc.msg = `Whole film: ${how}.`; }
   } else if (a === 'pick') { sc.picking = !sc.picking; sc.msg = sc.picking ? 'Tap the object to line up with.' : ''; }
+  else if (a === 'tPh') { sc.target = 'ph'; sc.picking = false; sc.msg = 'Lining up with the playhead.'; }
   else if (a === 'cycle') { const n = nearest(sc); const i = n.indexOf(n.find(b => b.id === sc.target)); sc.target = n[(i + 1) % n.length].id; }
   else if (a === 'tUp' || a === 'tDown') { const n = neighbour(sc, a === 'tUp'); sc.target = n ? n.id : null; if (!n) sc.msg = 'No object on the lane ' + (a === 'tUp' ? 'above.' : 'below.'); }
   else if (a.startsWith('al')) {
-    const t = sc.objs.find(b => b.id === sc.target);
+    const t = tgtOf(sc);
     if (!t) { sc.msg = 'Choose what to line up with first.'; }
     else { const len = o.e - o.s; let s = a === 'alS' ? t.s : a === 'alE' ? t.e - len : (t.s + t.e) / 2 - len / 2;
       s = Math.max(0, Math.min(DUR - len, r1(s)));
-      if (!free(sc, o.lane, s, s + len, o)) sc.msg = '<b>Not lined up:</b> that would land on a neighbour on its lane.';
-      else { o.s = s; o.e = r1(s + len); sc.msg = `Lined up: ${a === 'alS' ? 'starts with' : a === 'alE' ? 'ends with' : 'centred on'} the ${t.name}.`; } }
+      const how = free(sc, o.lane, s, s + len, o) ? '' : hopFront(sc, o, s, s + len);
+      o.s = s; o.e = r1(s + len); sc.msg = `Lined up: ${a === 'alS' ? 'starts at' : a === 'alE' ? 'ends at' : 'centred on'} the ${t.name}${how ? '; that spot was taken, so ' + how : ''}.`; }
   }
   draw();
 }
@@ -371,21 +393,22 @@ function drawer(id, p) {
   const tb = (a, ic, w, tip, first, last) => p.B === 3 && p.E !== 1
     ? btn(id, a, { ic: p.E === 2 ? ic : '', word: w, kind: 'slant', first, last, tip, flag: true })
     : btn(id, a, { ic: p.E === 3 ? '' : ic, word: p.E === 1 ? '' : w, kind: tKind, tip, flag: p.E === 2 });
-  const tList = p.F === 1 ? [['start', I.start, 'Start here', 'Trim the front so it starts at the playhead (hold to type a time)'], ['span', I.span, 'Full length', 'Stretch it to run the whole film'], ['end', I.end, 'End here', 'Trim the end so it stops at the playhead (hold to type a time)']]
-    : [['start', I.start, 'Start here', 'Trim the front so it starts at the playhead (hold to type a time)'], ['span', I.span, 'Full length', 'Stretch it to run the whole film']];
+  const tList = p.F === 1 ? [['start', I.start, 'Start here', 'Move the front edge to the playhead: trims or stretches, whichever it needs (hold to type a time)'], ['span', I.span, 'Full length', 'Grow both ends until a neighbour stops it; tap again for the whole film in a free lane'], ['end', I.end, 'End here', 'Move the back edge to the playhead: trims or stretches, whichever it needs (hold to type a time)']]
+    : [['start', I.start, 'Start here', 'Move the front edge to the playhead: trims or stretches, whichever it needs (hold to type a time)'], ['span', I.span, 'Full length', 'Grow both ends until a neighbour stops it; tap again for the whole film in a free lane']];
   const timeItems = set(tList.map((t, i) => tb(t[0], t[1], t[2], t[3], i === 0, i === tList.length - 1)));
   // align group
   const aIc = p.H === 1 ? [I.aS1, I.aC1, I.aE1] : p.H === 2 ? [I.aS2, I.aC2, I.aE2] : ['', '', ''];
   const aW = p.H === 3 ? ['Starts', 'Centres', 'Ends'] : (p.B === 2 || p.A === 3 ? ['', '', ''] : ['Start', 'Centre', 'End']);
   if (p.G === 3 && !sc.target) sc.target = nearest(sc)[0].id;
-  const tgt = sc.objs.find(b => b.id === sc.target);
+  const tgt = tgtOf(sc);
   const aKind = p.B === 3 ? 'slant' : (aW[0] ? 'chip' : 'sq');
   const alignBtns = set([['alS', 'Line its start up with the chosen object\'s start'], ['alC', 'Centre it on the chosen object'], ['alE', 'Line its end up with the chosen object\'s end']]
     .map((x, i) => btn(id, x[0], { ic: aIc[i], word: aW[i], kind: aKind, first: i === 0, last: i === 2, faint: !tgt, tip: x[1] })));
   let target;
   if (p.G === 1) target = btn(id, 'tUp', { word: 'Above', kind: 'chip', tip: 'Line up with the object on the lane above' }) + btn(id, 'tDown', { word: 'Below', kind: 'chip', tip: 'Line up with the object on the lane below' });
   else if (p.G === 2) target = btn(id, 'pick', { word: sc.picking ? 'Tap one…' : 'Pick…', kind: 'chip', offer: sc.picking, tip: 'Then tap the object on the timeline to line up with' });
-  else { target = btn(id, 'cycle', { word: 'To ' + (sc.objs.find(b => b.id === sc.target) || {}).name + ' ›', kind: 'chip', tip: 'Lining up with the nearest object; tap for the next nearest' }); }
+  else { target = btn(id, 'cycle', { word: 'To ' + (sc.target === 'ph' ? nearest(sc)[0] : sc.objs.find(b => b.id === sc.target) || {}).name + ' ›', kind: 'chip', tip: 'Lining up with the nearest object; tap for the next nearest' }); }
+  target = btn(id, 'tPh', { word: 'Playhead', kind: 'chip', offer: sc.target === 'ph', tip: 'Line it up with the playhead: scrub to the time you want, then tap Start, Centre or End' }) + target;
   const tg = `<span class="tgt">${tgt && p.G !== 3 ? 'with <i>' + tgt.name + '</i>' : ''}</span>`;
   // labels
   const L = (w, inner) => p.I === 1 ? `<div class="row"><span class="rl">${w}</span>${inner}</div>` : p.I === 2 ? `<div class="hd">${w}</div><div class="row">${inner}</div>` : `<div class="row">${inner}</div>`;
@@ -437,6 +460,10 @@ function fit() { document.querySelectorAll('.fit').forEach(f => { const sc = f.f
 const ro = new ResizeObserver(fit); ro.observe(document.body);
 
 document.addEventListener('click', e => {
+  const tl = e.target.closest('.tl');
+  if (tl && !(e.target.closest('.ob') && S(tl.closest('.stage').id.slice(3)).picking)) {
+    const id = tl.closest('.stage').id.slice(3), sc = S(id), r = tl.querySelector('.lane').getBoundingClientRect();
+    sc.ph = Math.max(0, Math.min(DUR, Math.round((e.clientX - r.left) / r.width * DUR * 2) / 2)); sc.msg = `Playhead at ${sc.ph} s.`; draw(); return; }
   const t = e.target.closest('button, .ob'); if (!t) return;
   if (t.dataset.d) { dirOn = +t.dataset.d; pick = Object.assign({}, DIRS[dirOn][1]); side(); draw(true); return; }
   if (t.dataset.k) { pick[t.dataset.k] = +t.dataset.i; dirOn = DIRS.findIndex(d => code(d[1]) === code(pick)); side(); draw(true); return; }

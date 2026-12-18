@@ -1,0 +1,170 @@
+package com.fadcam.ui.player.edit;
+
+import com.fadcam.ui.player.edit.QuickEdit.Preview;
+import com.fadcam.ui.player.edit.QuickEdit.Value;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Every tool of the player toolkit, in the order the player's edit strip and Joybot's chips show them (PTK-1, owner
+ * 12-17: "Let's get all the lowest hanging fruit first and then the rest!"). One list feeds the strip, the chips and
+ * the app actions, so the three never disagree.
+ */
+public final class QuickEdits {
+
+    public static final String CLEAN_VOICE = "clean_voice";
+    public static final String CUT_BEFORE = "cut_before";
+    public static final String CUT_AFTER = "cut_after";
+    public static final String CUT_BIT = "cut_bit";
+    public static final String SILENCES = "silences";
+    public static final String TURN_RIGHT = "turn_right";
+    public static final String TURN_LEFT = "turn_left";
+    public static final String TURN_OVER = "turn_over";
+    public static final String STRAIGHTEN = "straighten";
+    public static final String CROP_TALL = "crop_tall";
+    public static final String CROP_SQUARE = "crop_square";
+    public static final String CROP_WIDE = "crop_wide";
+    public static final String LOOK_BW = "look_bw";
+    public static final String LOOK_WARM = "look_warm";
+    public static final String LOOK_COOL = "look_cool";
+    public static final String LOOK_FILM = "look_film";
+    public static final String LOOK_PUNCHY = "look_punchy";
+    public static final String LOOK_FADED = "look_faded";
+    public static final String SHRINK = "shrink";
+    public static final String GIF = "gif";
+    public static final String LOOP = "loop";
+    public static final String FAST = "speed_fast";
+    public static final String SLOW = "slow_mo";
+    public static final String TIMELAPSE = "timelapse";
+    public static final String SPEED = "speed";
+
+    private static final List<QuickEdit> ALL;
+
+    static {
+        List<QuickEdit> a = new ArrayList<>();
+        a.add(sound(CLEAN_VOICE, "Clean my voice", "record_voice_over", "Clean up my voice",
+                "Noise, room echo, hum, a good-mic sound and even loudness, in one go", "clean voice"));
+        a.add(sound(CUT_BEFORE, "Delete before here", "sports_score", "Delete everything before here",
+                "Keeps from the playhead to the end", "trimmed", at("at", "Start at", -1)));
+        a.add(sound(CUT_AFTER, "Delete after here", "sports_score", "Delete everything after here",
+                "Keeps from the start to the playhead", "trimmed", at("at", "End at", -1)));
+        a.add(sound(CUT_BIT, "Cut out this bit", "content_cut", "Cut out a bit in the middle",
+                "Mark where it starts and ends; the rest closes up", "cut",
+                at("from", "From", -1), at("to", "To", -4)));
+        a.add(sound(SILENCES, "Remove the silences", "graphic_eq", "Remove the silences",
+                "The quiet gaps close up, a little air kept around words", "no silences",
+                new Value("strength", "How much", "%", 10, 100, 5, 50, false, Preview.NONE)));
+        a.add(picture(TURN_RIGHT, "Turn right", "rotate_right", "Turn it a quarter right",
+                "A quarter turn clockwise", "turned"));
+        a.add(picture(TURN_LEFT, "Turn left", "rotate_left", "Turn it a quarter left",
+                "A quarter turn anticlockwise", "turned"));
+        a.add(picture(TURN_OVER, "Upside down", "screen_rotation", "Turn it upside down",
+                "Half a turn", "turned"));
+        a.add(picture(STRAIGHTEN, "Straighten", "straighten", "Straighten it",
+                "Tilt it level; the edges are trimmed so no corners show", "straightened",
+                new Value("angle", "Tilt", "°", -15, 15, 0.5, 0, false, Preview.ROTATE)));
+        a.add(picture(CROP_TALL, "Crop 9:16", "crop_portrait", "Crop it tall (9:16)",
+                "For stories and shorts", "9x16"));
+        a.add(picture(CROP_SQUARE, "Crop 1:1", "crop_square", "Crop it square (1:1)",
+                "For a square post", "square"));
+        a.add(picture(CROP_WIDE, "Crop 16:9", "crop_landscape", "Crop it wide (16:9)",
+                "For a wide screen", "16x9"));
+        a.add(look(LOOK_BW, "Black & white", "filter_b_and_w", "Make it black and white", "B&W"));
+        a.add(look(LOOK_WARM, "Warm", "wb_sunny", "Give it a warm look", "warm"));
+        a.add(look(LOOK_COOL, "Cool", "ac_unit", "Give it a cool look", "cool"));
+        a.add(look(LOOK_FILM, "Film", "theaters", "Give it a film look", "film"));
+        a.add(look(LOOK_PUNCHY, "Punchy", "contrast", "Make the colours punchy", "punchy"));
+        a.add(look(LOOK_FADED, "Faded", "filter_vintage", "Give it a faded look", "faded"));
+        a.add(sound(SHRINK, "Shrink to send", "compress", "Shrink it to send",
+                "Fits it under a size, smaller picture only if it must", "small",
+                new Value("mb", "Under", "MB", 5, 100, 1, 25, false, Preview.NONE)));
+        a.add(picture(GIF, "Make a GIF", "gif", "Make a GIF of a bit",
+                "A short moving picture of the part you pick", "GIF",
+                at("from", "From", -1), at("to", "To", -4)));
+        a.add(picture(LOOP, "Make a loop", "all_inclusive", "Make a loop of a bit",
+                "The part you pick, forwards then backwards, twice", "loop",
+                at("from", "From", -1), at("to", "To", -4)));
+        a.add(sound(FAST, "2× speed", "fast_forward", "Make it twice as fast", "Half as long", "2x"));
+        a.add(sound(SLOW, "Slow motion", "slow_motion_video", "Make it slow motion", "Half speed", "slow motion"));
+        a.add(picture(TIMELAPSE, "Time-lapse", "timelapse", "Make it a time-lapse",
+                "Much faster, without the sound", "time-lapse",
+                new Value("times", "Faster by", "×", 4, 20, 1, 8, false, Preview.NONE)));
+        a.add(sound(SPEED, "Any speed", "speed", "Change its speed",
+                "Pick any speed; it plays that fast while you drag", "speed",
+                new Value("times", "Speed", "×", 0.25, 4, 0.05, 1.5, false, Preview.SPEED)));
+        ALL = Collections.unmodifiableList(a);
+    }
+
+    private QuickEdits() {}
+
+    /** Every tool, in the strip's order. */
+    public static List<QuickEdit> all() { return ALL; }
+
+    /** The tools that make sense for this file. */
+    public static List<QuickEdit> forFile(boolean hasPicture) {
+        List<QuickEdit> out = new ArrayList<>();
+        for (QuickEdit e : ALL) if (hasPicture || e.forSound) out.add(e);
+        return out;
+    }
+
+    /** The tools of a group Joybot offers to pick from (see {@link QuickEditWords}), for this file. */
+    public static List<QuickEdit> group(String g, boolean hasPicture) {
+        String[] ids;
+        switch (g == null ? "" : g) {
+            case QuickEditWords.GROUP_TURN: ids = new String[]{TURN_RIGHT, TURN_LEFT, TURN_OVER, STRAIGHTEN}; break;
+            case QuickEditWords.GROUP_CROP: ids = new String[]{CROP_TALL, CROP_SQUARE, CROP_WIDE}; break;
+            case QuickEditWords.GROUP_LOOKS: ids = new String[]{LOOK_BW, LOOK_WARM, LOOK_COOL, LOOK_FILM, LOOK_PUNCHY, LOOK_FADED}; break;
+            case QuickEditWords.GROUP_GIF: ids = new String[]{GIF, LOOP}; break;
+            case QuickEditWords.GROUP_SPEED: ids = new String[]{FAST, SLOW, TIMELAPSE, SPEED}; break;
+            default: ids = new String[0];
+        }
+        List<QuickEdit> out = new ArrayList<>();
+        for (String id : ids) {
+            QuickEdit e = byId(id);
+            if (e != null && (hasPicture || e.forSound)) out.add(e);
+        }
+        return out;
+    }
+
+    /** What Joybot's first row offers, in order: a tool id, or "group:&lt;name&gt;" for a group to pick from. */
+    public static List<String> chatRow(boolean hasPicture) {
+        List<String> out = new ArrayList<>(Arrays.asList(CLEAN_VOICE, CUT_BEFORE, CUT_AFTER, CUT_BIT, SILENCES));
+        if (hasPicture) {
+            out.add("group:" + QuickEditWords.GROUP_TURN);
+            out.add("group:" + QuickEditWords.GROUP_CROP);
+            out.add("group:" + QuickEditWords.GROUP_LOOKS);
+        }
+        out.add(SHRINK);
+        if (hasPicture) out.add("group:" + QuickEditWords.GROUP_GIF);
+        out.add("group:" + QuickEditWords.GROUP_SPEED);
+        return out;
+    }
+
+    /** The tool with this id, or null. */
+    public static QuickEdit byId(String id) {
+        for (QuickEdit e : ALL) if (e.id.equals(id)) return e;
+        return null;
+    }
+
+    private static Value at(String arg, String label, double def) {
+        return new Value(arg, label, "s", 0, -1, 0.1, def, true, Preview.SEEK);
+    }
+
+    private static QuickEdit sound(String id, String label, String icon, String say, String hint, String tag,
+                                   Value... values) {
+        return new QuickEdit(id, label, icon, say, hint, tag, Arrays.asList(values), true, false, 1);
+    }
+
+    private static QuickEdit picture(String id, String label, String icon, String say, String hint, String tag,
+                                     Value... values) {
+        return new QuickEdit(id, label, icon, say, hint, tag, Arrays.asList(values), false, true, 1);
+    }
+
+    private static QuickEdit look(String id, String label, String icon, String say, String tag) {
+        return picture(id, label, icon, say, "A new copy with this look; how strong is up to you", tag,
+                new Value("amount", "How strong", "%", 10, 100, 5, 100, false, Preview.NONE));
+    }
+}

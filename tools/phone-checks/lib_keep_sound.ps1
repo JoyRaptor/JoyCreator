@@ -9,7 +9,7 @@ param([string]$Out)
 # the end. No taps, no screen reading.
 $wt = "C:\+Projects\JoyCreator\.claude\worktrees\studio-patterns-9bd7ed"
 $ph = "$wt\tools\phone.ps1"; $pkg = "com.fadcam.beta"
-$apk = "C:\Temp\phone-queue\apk\lib-keep-sound-any\app-default-arm64-v8a-debug.apk"
+$apk = "C:\+Projects\JoyCreator\.claude\worktrees\studio-patterns-9bd7ed\build\cloud\joycreator-defaultDebug-c28c6a1cc\app-default-arm64-v8a-debug.apk"
 $clip = "C:\Temp\phone-queue\media\TESTKEEP.mp4"
 $ffprobe = (Get-Command ffprobe -ErrorAction SilentlyContinue).Source
 New-Item -ItemType Directory -Force $Out | Out-Null

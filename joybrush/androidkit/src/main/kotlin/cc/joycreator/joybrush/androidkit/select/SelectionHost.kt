@@ -108,6 +108,10 @@ interface SelectionHost {
     /** H10: hue (degrees), saturation and brightness (1 = unchanged) of the lifted selection, live; [done] = ONE step. */
     fun adjustColour(hueDeg: Float, saturation: Float, brightness: Float, done: Boolean)
 
+    /** GOTO-b: the whole Adjust colour (contrast, levels, temperature too), live; [done] = ONE step. */
+    fun adjust(adj: cc.joycreator.joybrush.core.select.ColourAdjust, done: Boolean) =
+        adjustColour(adj.hueDegrees, adj.saturation, adj.brightness, done)
+
     /** The More menu offers colour adjustment only after H10 has a real preview/undo backing. */
     val canAdjustColour: Boolean get() = false
 

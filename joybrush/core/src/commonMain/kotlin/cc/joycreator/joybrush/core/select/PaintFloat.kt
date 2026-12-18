@@ -95,8 +95,12 @@ class PaintFloat private constructor(
      * EVD-c: the float's colour shifted (hue in degrees, saturation and brightness as factors; alpha kept) where it is
      * now, as one change; [accept]ing it makes the recoloured paint the float, so later moves carry the new colour.
      */
-    fun planRecolour(hueDegrees: Float, saturation: Float, brightness: Float, read: (Long) -> ByteArray?): Plan {
-        val recoloured = SelectionColour.shiftTiles(floating, hueDegrees, saturation, brightness)
+    fun planRecolour(hueDegrees: Float, saturation: Float, brightness: Float, read: (Long) -> ByteArray?): Plan =
+        planAdjust(ColourAdjust(hueDegrees, saturation, brightness), read)
+
+    /** GOTO-b: [planRecolour] with the photo tools (contrast, levels, temperature / tint) as well. */
+    fun planAdjust(adj: ColourAdjust, read: (Long) -> ByteArray?): Plan {
+        val recoloured = adj.tiles(floating)
         val h = placed
         val warped = if (isIdentity(h)) recoloured else Resample.warp(recoloured, h, Resample.Filter.BILINEAR)
         if (warped.isEmpty() && recoloured.isNotEmpty()) return Plan.Refused(TOO_FAR)

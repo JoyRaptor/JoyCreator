@@ -4346,7 +4346,8 @@ class GlPaintEngine(
             }
         }
         val hsb = liftHsb
-        val prog = if (hsb != null) liftHsbProg ?: GlProgram(shaders.source("jb_lift.vert"), shaders.source("jb_tile.frag", listOf("JB_HSB")),
+        // GOTO-b: the colour preview carries the photo tools too (JB_TONE); a 3-float shift leaves them neutral.
+        val prog = if (hsb != null) liftHsbProg ?: GlProgram(shaders.source("jb_lift.vert"), shaders.source("jb_tile.frag", listOf("JB_HSB", "JB_TONE")),
             "lift colour preview").also { liftHsbProg = it }
             else liftProg ?: GlProgram(shaders.source("jb_lift.vert"), shaders.source("jb_tile.frag"), "lift preview").also { liftProg = it }
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, targetFbo)
@@ -4354,7 +4355,12 @@ class GlPaintEngine(
         GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         GLES30.glBindVertexArray(tileVao)
         prog.use()
-        if (hsb != null) GLES30.glUniform3f(prog.loc("u_hsb"), hsb[0], hsb[1], hsb[2])
+        if (hsb != null) {
+            GLES30.glUniform3f(prog.loc("u_hsb"), hsb[0], hsb[1], hsb[2])
+            val full = hsb.size >= 9
+            GLES30.glUniform3f(prog.loc("u_tone"), if (full) hsb[3] else 1f, if (full) hsb[4] else 0f, if (full) hsb[5] else 0f)
+            GLES30.glUniform3f(prog.loc("u_levels"), if (full) hsb[6] else 0f, if (full) hsb[7] else 1f, if (full) hsb[8] else 1f)
+        }
         GLES30.glUniform1f(prog.loc("u_tileSize"), size.toFloat())
         GLES30.glUniformMatrix3fv(prog.loc("u_docToClip"), 1, false, m, 0)
         GLES30.glUniform1f(prog.loc("u_layerOpacity"), 1f)

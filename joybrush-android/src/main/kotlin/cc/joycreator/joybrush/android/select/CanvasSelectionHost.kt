@@ -1,6 +1,6 @@
 package cc.joycreator.joybrush.android.select
 
-import cc.joycreator.joybrush.core.select.SelectionColour
+import cc.joycreator.joybrush.core.select.ColourAdjust as SelectionColourAdjust
 import cc.joycreator.joybrush.androidkit.JbCanvasView
 import cc.joycreator.joybrush.androidkit.lines.LineEdit
 import cc.joycreator.joybrush.androidkit.lines.LineEditResult
@@ -610,12 +610,15 @@ class CanvasSelectionHost(
 
     override val canAdjustColour: Boolean get() = activeLift != null || activePaint != null
 
-    override fun adjustColour(hueDeg: Float, saturation: Float, brightness: Float, done: Boolean) {
-        // EVD-c: paint (a picture, a whole layer's paint) shifts as lines do: live on the GPU, ONE step on release.
+    override fun adjustColour(hueDeg: Float, saturation: Float, brightness: Float, done: Boolean) =
+        adjust(SelectionColourAdjust(hueDeg, saturation, brightness), done)
+
+    override fun adjust(adj: SelectionColourAdjust, done: Boolean) {
+        // EVD-c / GOTO-b: paint (a picture, a whole layer's paint) shifts as lines do: live on the GPU, ONE step on release.
         activePaint?.let { paint ->
-            val neutral = hueDeg == 0f && saturation == 1f && brightness == 1f
-            if (!done) paint.previewColour(hueDeg, saturation, brightness, on = !neutral)
-            else { paint.previewColour(0f, 1f, 1f, on = false); if (!neutral) paint.recolour(hueDeg, saturation, brightness) }
+            val neutral = adj.isNeutral
+            if (!done) paint.previewAdjust(adj, on = !neutral)
+            else { paint.previewAdjust(SelectionColourAdjust.NEUTRAL, on = false); if (!neutral) paint.adjust(adj) }
             canvas.redraw()
             return
         }
@@ -625,7 +628,7 @@ class CanvasSelectionHost(
         }.also { colourBase = it }
         if (before.isEmpty()) { colourBase = null; return }
         val after = before.map { entry ->
-            entry.copy(record = entry.record.copy(colorArgb = SelectionColour.shift(entry.record.colorArgb, hueDeg, saturation, brightness)))
+            entry.copy(record = entry.record.copy(colorArgb = adj.argb(entry.record.colorArgb)))
         }
         lift.preview(after)
         canvas.redraw()

@@ -1235,6 +1235,25 @@ public final class HelpBook {
                             + "fills the shape you start in, or the whole layer if you choose that, or the paint selection when "
                             + "one is up. One Undo takes it back. Pick Solid to have the plain bucket again.",
                     "joybrush", null),
+            // ── GOTO-b (12-17): photo adjustments ──
+            new Topic("joybrush_adjust", "adjust colour|adjust color|photo adjustments|edit a photo|brightness|contrast"
+                    + "|levels|shadows|highlights|midtones|temperature|warmer|cooler|tint|hue|saturation"
+                    + "|make it brighter|make it darker|fix the colours|fix the colors|white balance",
+                    "In JoyBrush, select the paint or picture (Select, then a loop; or Select settings, Select all paint "
+                            + "for the whole layer), then More, Adjust colour. Colour has Hue, Saturation and Brightness; "
+                            + "Light has Contrast, Shadows, Midtones and Highlights; Warmth has Temperature and Tint. The "
+                            + "picture changes while you slide; lifting your finger keeps it as one step, and the slider "
+                            + "springs back so you can add more. One Undo takes back one slide.",
+                    "joybrush", null),
+            // ── GOTO-c (12-17): Distort corners ──
+            new Topic("joybrush_distort", "distort|perspective distort|corner pin|four corners|skew a picture"
+                    + "|fit a picture to a wall|fit a photo onto|warp a picture|mesh warp|bend a picture",
+                    "In JoyBrush, select the paint or picture, then More, Distort corners. Now every corner of the box "
+                            + "moves on its own: drag them to fit the picture onto a wall, a screen or a page in "
+                            + "perspective. Tap More, Distort corners again to have ordinary corners back. For a "
+                            + "softer warp, hold a corner and pick Bend on the ring: a 3 by 3 net of dots to drag. "
+                            + "Each drag is one Undo.",
+                    "joybrush", null),
             new Topic("joybrush_quick_sketch", "quick sketch|sketch from the lock screen|draw from the lock screen"
                     + "|lock screen sketch|sketch on the lock screen|without unlocking|notes button|notes app shortcut",
                     "In JoyBrush, open Joybot's menu, Pen, and tick Quick sketch from the lock screen. Then the phone's "

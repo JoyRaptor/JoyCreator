@@ -54,10 +54,30 @@ vec3 jb_hsbShift(vec3 c) {
 }
 #endif
 
+#ifdef JB_TONE
+// GOTO-b: the rest of Adjust colour, after the hue shift, in core ColourAdjust's order: levels (black, white points,
+// midtone gamma), contrast about middle grey, then temperature and tint (18% at full, Studio's colour grade).
+uniform vec3 u_tone;     // contrast, temperature, tint
+uniform vec3 u_levels;   // black, white, gamma
+vec3 jb_tone(vec3 c) {
+    float lo = clamp(u_levels.x, 0.0, 0.99);
+    float hi = clamp(u_levels.y, lo + 0.01, 1.0);
+    vec3 v = clamp((c - lo) / (hi - lo), 0.0, 1.0);
+    v = pow(v, vec3(1.0 / clamp(u_levels.z, 0.1, 10.0)));
+    v = (v - 0.5) * clamp(u_tone.x, 0.0, 4.0) + 0.5;
+    float t = clamp(u_tone.y, -1.0, 1.0) * 0.18;
+    float g = clamp(u_tone.z, -1.0, 1.0) * 0.18;
+    return clamp(v * vec3(1.0 + t, 1.0 + g, 1.0 - t), 0.0, 1.0);
+}
+#endif
+
 void main() {
     o_color = texture(u_layer, v_uv) * u_layerOpacity;
 #ifdef JB_HSB
     if (o_color.a > 0.0) o_color.rgb = jb_hsbShift(o_color.rgb / o_color.a) * o_color.a;
+#endif
+#ifdef JB_TONE
+    if (o_color.a > 0.0) o_color.rgb = jb_tone(o_color.rgb / o_color.a) * o_color.a;
 #endif
 #ifdef JB_CLIP
     o_color *= jb_overlaySel(v_doc);

@@ -9,22 +9,24 @@ import java.util.List;
  *
  * <ol>
  *   <li>{@link #NOISE} "Remove background noise": DeepFilterNet3 (fans, traffic, hiss, room tone).</li>
+ *   <li>{@link #ECHO} "Remove room echo" (VOX-2): DeepFilterNet3 first, then LocalVQE's echo mask ({@link RoomEcho}).</li>
  *   <li>{@link #ROOM} "Cut hum &amp; room ring": finds mains hum and a ringing room note in this clip and notches them.</li>
  *   <li>{@link #MIC} "Make it sound like a good mic": the bake-off's mic polish (low cut, soft
  *       expander, warmth, less box, presence, air, de-esser, gentle compressor).</li>
- *   <li>{@link #ALL} "Do it all": noise, then hum &amp; ring, then mic, then even loudness (-16 LUFS).</li>
+ *   <li>{@link #ALL} "Do it all": noise, then room echo, then hum &amp; ring, then mic, then even loudness (-16 LUFS).</li>
  * </ol>
  * No Android types (the harness checks the chains).
  */
 public final class VoiceCleanChains {
     public static final String NOISE = "voice_noise";
     public static final String ROOM = "voice_room";
+    public static final String ECHO = "voice_echo";
     public static final String MIC = "voice_mic";
     public static final String ALL = "voice_all";
     /** Bump when any of the four changes, so an old bake is never served as the new sound. */
-    public static final String VERSION = "vox1-v1";
+    public static final String VERSION = "vox2-v1";
 
-    public enum Step { NOISE, ROOM, MIC, LOUDNESS }
+    public enum Step { NOISE, ECHO, ROOM, MIC, LOUDNESS }
 
     /**
      * Chain 23's "mic polish" from the 12-17 bake-off (it did not lift the background: the expander
@@ -43,13 +45,15 @@ public final class VoiceCleanChains {
     private VoiceCleanChains() {}
 
     public static boolean handles(String chain) {
-        return NOISE.equals(chain) || ROOM.equals(chain) || MIC.equals(chain) || ALL.equals(chain);
+        return NOISE.equals(chain) || ECHO.equals(chain) || ROOM.equals(chain) || MIC.equals(chain) || ALL.equals(chain);
     }
 
     /** The steps a chain runs, in order. */
     public static List<Step> steps(String chain) {
         List<Step> s = new ArrayList<>();
-        if (NOISE.equals(chain) || ALL.equals(chain)) s.add(Step.NOISE);
+        // the echo model works on a voice with the noise already gone (bake-off 12-17), so it always follows NOISE
+        if (NOISE.equals(chain) || ECHO.equals(chain) || ALL.equals(chain)) s.add(Step.NOISE);
+        if (ECHO.equals(chain) || ALL.equals(chain)) s.add(Step.ECHO);
         if (ROOM.equals(chain) || ALL.equals(chain)) s.add(Step.ROOM);
         if (MIC.equals(chain) || ALL.equals(chain)) s.add(Step.MIC);
         if (ALL.equals(chain)) s.add(Step.LOUDNESS);

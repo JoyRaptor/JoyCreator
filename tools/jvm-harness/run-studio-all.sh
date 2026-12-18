@@ -59,6 +59,7 @@ STUDIO_SUITES="$STUDIO_SUITES lookstandin" # STU-8l TextLab stand-in picture (ow
 STUDIO_SUITES="$STUDIO_SUITES snapshotfail" # STU-8j: "could not read your project" names its case, is retryable, keeps the file (own line)
 STUDIO_SUITES="$STUDIO_SUITES finishsteps" # STU-8k: each step after the encoder has its own line; done is told before the prune (own line)
 STUDIO_SUITES="$STUDIO_SUITES deepfilternet" # VOX-1 voice clean-up: DeepFilterNet3 port, hum finder, chains (own line)
+STUDIO_SUITES="$STUDIO_SUITES roomecho" # VOX-2 Remove room echo: LocalVQE mask on the 48 kHz voice (own line)
 STUDIO_SUITES="$STUDIO_SUITES pushslide" # STU-1m: Push and Wipe slide in place beside the older squeeze; old projects keep it (own line)
 STUDIO_SUITES="$STUDIO_SUITES captionfade" # STU-5g: an outgoing clip's captions fade across an overlapping blend, or end at the cut (own line)
 STUDIO_SUITES="$STUDIO_SUITES exportnotes" # STU-8i: an export that leaves something out or draws it simply says so; the notes cross the process as one String (own line)

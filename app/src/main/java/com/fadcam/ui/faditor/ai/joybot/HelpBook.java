@@ -97,13 +97,12 @@ public final class HelpBook {
             new Topic("volume", "volume|louder|quieter|mute|sound level",
                     "Select the clip and tap Sound in the tool strip for volume and mute. Or tell me, e.g. "
                             + "“make the music quieter”.", "studio", null, "mute"),
-            new Topic("fixaudio", "fix audio|clean audio|noise|echo|bad audio|clean voice",
+            new Topic("fixaudio", "fix audio|clean audio|noise|bad audio|clean voice",
                     "Select the clip and tap Clean voice (the wand) in " + STRIP + ": it runs Do it all, which takes "
-                            + "the background noise away, cuts hum and room ring, polishes the voice like a good mic and "
+                            + "the background noise and room echo away, cuts hum and room ring, polishes the voice like a good mic and "
                             + "evens the loudness, as a new copy (Undo puts the original back). For one step at a time, "
                             + "open the clip's Effects tab and pick from Clean up; hold any button there to read what it "
-                            + "does, when to use it and what it can't fix. Heavy echo from a big bare room can't be "
-                            + "removed on the phone yet.", "studio", null, "fix_audio"),
+                            + "does, when to use it and what it can't fix.", "studio", null, "fix_audio"),
             // VOX-1 (12-17): the clean-up buttons are named by the problem they fix; these answer the same questions.
             new Topic("voice_cleanup", "remove background noise|background noise|noise from my voice|clean up voice"
                     + "|clean my voice|clean up speech|clean the voice|dialogue cleanup|dialogue clean|rain under speech"
@@ -112,6 +111,13 @@ public final class HelpBook {
                             + "on the phone keeps the voice and takes away fans, traffic, hiss and room tone, as a new copy; "
                             + "your original is kept (Undo or the card's x puts it back). It can't remove other people "
                             + "talking, music or echo. For everything in one go, tap Do it all.",
+                    "studio", null),
+            new Topic("voice_echo", "room echo|echo in my voice|echoey|echoy|echo in my recording|sounds far away"
+                    + "|hollow voice|sounds hollow|bathroom sound|reverb on my voice|remove reverb|remove echo|dereverb",
+                    "Open the clip's Effects tab and tap Remove room echo under Clean up. It takes the background noise away "
+                            + "first, then a second speech model turns down the sound bouncing off the walls after each word, "
+                            + "as a new copy (Undo or the card's x puts the original back). It shortens echo; a big hall "
+                            + "or church won't come out dry. Do it all includes it.",
                     "studio", null),
             new Topic("voice_room", "hum|buzz|mains hum|electrical hum|room ring|ringing room|ring in my voice"
                     + "|hollow sound|ground loop|hum in my recording|buzz in my recording|rid of the hum|rid of the buzz",
@@ -129,7 +135,7 @@ public final class HelpBook {
             new Topic("voice_which", "which clean up|which clean-up|which clean up button|do it all"
                     + "|older clean-ups|older clean ups|fix audio vs|what does each clean",
                     "Clean up, in the clip's Effects tab: Do it all runs every step in order. Remove background noise takes "
-                            + "noise from under the voice. Cut hum & room ring cuts a buzz or a ringing note. Make it sound "
+                            + "noise from under the voice. Remove room echo makes a voice in a bare room sound closer. Cut hum & room ring cuts a buzz or a ringing note. Make it sound "
                             + "like a good mic fixes a thin or boxy tone. Even out loudness only sets the level. Live voice "
                             + "polish is heard as you play and makes no copy. Hold any button to read what it does, when to "
                             + "use it, what it can't fix and which steps it runs. The earlier Studio Voice, Reduce noise "

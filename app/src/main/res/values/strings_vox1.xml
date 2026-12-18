@@ -13,11 +13,11 @@
     <string name="vox1_hold_hint">%1$s. Hold for details.</string>
 
     <string name="vox1_all">Do it all</string>
-    <string name="vox1_all_hover">Runs every voice fix in a row: background noise, hum and room ring, good-mic polish, even loudness</string>
-    <string name="vox1_all_what">Cleans speech in one go. It runs four steps, in this order: Remove background noise, Cut hum &amp; room ring, Make it sound like a good mic, then Even out loudness.</string>
+    <string name="vox1_all_hover">Runs every voice fix in a row: background noise, room echo, hum and room ring, good-mic polish, even loudness</string>
+    <string name="vox1_all_what">Cleans speech in one go. It runs five steps, in this order: Remove background noise, Remove room echo, Cut hum &amp; room ring, Make it sound like a good mic, then Even out loudness.</string>
     <string name="vox1_all_when">Most talking recordings: phone videos, voiceovers, lectures. Start here. If the result sounds too processed, try one step on its own instead.</string>
-    <string name="vox1_all_cant">It can\'t add back high notes a cheap mic never caught, and it can\'t take heavy echo out of a big bare room. It is made for speech: music comes out thinner.</string>
-    <string name="vox1_all_steps">Four steps: 1 Remove background noise, 2 Cut hum &amp; room ring, 3 Make it sound like a good mic, 4 Even out loudness. It makes a new copy; your original is kept.</string>
+    <string name="vox1_all_cant">It can\'t add back high notes a cheap mic never caught, and a big hall\'s echo only gets shorter, not gone. It is made for speech: music comes out thinner.</string>
+    <string name="vox1_all_steps">Five steps: 1 Remove background noise, 2 Remove room echo, 3 Cut hum &amp; room ring, 4 Make it sound like a good mic, 5 Even out loudness. It makes a new copy; your original is kept.</string>
 
     <string name="vox1_noise">Remove background noise</string>
     <string name="vox1_noise_hover">Takes fans, traffic, hiss and room noise out from under speech</string>
@@ -25,6 +25,14 @@
     <string name="vox1_noise_when">The voice is clear, but there is noise under it or in the pauses.</string>
     <string name="vox1_noise_cant">It can\'t remove other people talking, music or echo, and it can\'t make a muffled voice brighter. Under very loud noise the voice can sound a little watery.</string>
     <string name="vox1_noise_steps">One step, on the phone. It makes a new copy; your original is kept.</string>
+
+    <!-- VOX-2: room echo -->
+    <string name="vox2_echo">Remove room echo</string>
+    <string name="vox2_echo_hover">Makes a voice recorded in a bare room sound closer: turns down the walls\' echo after each word</string>
+    <string name="vox2_echo_what">A second speech model (LocalVQE) hears the sound bouncing back off the walls after each word and turns it down, so the voice sounds closer and less hollow. Background noise is taken away first, because the echo model works best on a clean voice.</string>
+    <string name="vox2_echo_when">The voice sounds far away, hollow or "in a bathroom": a small bare room, a kitchen, a hallway, a phone held at arm\'s length.</string>
+    <string name="vox2_echo_cant">It shortens echo; it can\'t make a big hall or a church sound dry. It works up to 8 kHz and passes its choice on to the higher notes, so cymbals or music under the voice can dip. Very quiet words right after loud ones can come out a little softer.</string>
+    <string name="vox2_echo_steps">Two steps, on the phone: 1 Remove background noise, 2 the echo model. It makes a new copy; your original is kept.</string>
 
     <string name="vox1_room">Cut hum &amp; room ring</string>
     <string name="vox1_room_hover">Finds mains hum and a ringing room note in this clip and cuts just those</string>

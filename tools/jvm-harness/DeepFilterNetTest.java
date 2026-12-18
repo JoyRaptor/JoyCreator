@@ -205,8 +205,11 @@ public final class DeepFilterNetTest {
 
     static void chains() {
         check(VoiceCleanChains.steps(VoiceCleanChains.ALL).equals(java.util.Arrays.asList(VoiceCleanChains.Step.NOISE,
-                VoiceCleanChains.Step.ROOM, VoiceCleanChains.Step.MIC, VoiceCleanChains.Step.LOUDNESS)),
-                "Do it all: noise, hum & ring, mic, loudness, in that order");
+                VoiceCleanChains.Step.ECHO, VoiceCleanChains.Step.ROOM, VoiceCleanChains.Step.MIC, VoiceCleanChains.Step.LOUDNESS)),
+                "Do it all: noise, room echo, hum & ring, mic, loudness, in that order");
+        check(VoiceCleanChains.steps(VoiceCleanChains.ECHO).equals(java.util.Arrays.asList(VoiceCleanChains.Step.NOISE,
+                        VoiceCleanChains.Step.ECHO)) && VoiceCleanChains.filters(VoiceCleanChains.ECHO, "x").equals("anull"),
+                "Remove room echo: noise first, then the echo model, nothing else (as its explainer says)");
         check(VoiceCleanChains.steps(VoiceCleanChains.NOISE).equals(java.util.Collections.singletonList(VoiceCleanChains.Step.NOISE))
                         && VoiceCleanChains.filters(VoiceCleanChains.NOISE, null).equals("anull"),
                 "Remove background noise: the model only");

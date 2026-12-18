@@ -27,6 +27,7 @@ import ai.onnxruntime.OrtSession;
  * DEBUG ONLY. VOX-1 phone bench (tools/phone-queue entry vox1-bench):
  * <ol>
  *   <li>DeepFilterNet3 alone on 60 s of made-up noisy speech: seconds taken, at 4 and 1 threads.</li>
+ *   <li>VOX-2: the room echo step (LocalVQE mask) alone on the same 60 s, at 4 and 1 threads, native heap growth.</li>
  *   <li>Each of the four new bakes end to end through {@link BakedAudioCache} (FFmpeg, the model, the hum
  *       finder, the mic polish, loudness): OK or the error, the time, and the file's length.</li>
  *   <li>UVR DeNoise-Lite (if its ONNX file and shape were pushed to files/vox/): network time for 60 s.</li>
@@ -82,13 +83,32 @@ public final class VoiceCleanBenchActivity extends Activity {
                             threads, (t2 - t1) / 1e9, (t1 - t0) / 1e9, out.length() / 4, raw.length() / 4));
                 }
             }
-            // 2. The four bakes end to end, on a 30 s WAV with hum.
+            // 1b. VOX-2: the room echo step alone on the same 60 s (16 kHz copy by decimation here; the bake uses FFmpeg).
+            {
+                float[] x48 = speechLike(60), x16 = new float[x48.length / 3];
+                for (int i = 0; i < x16.length; i++) x16[i] = (x48[3 * i] + x48[3 * i + 1] + x48[3 * i + 2]) / 3f;
+                File r16 = new File(work, "in60_16.f32"), out = new File(work, "echo60.f32");
+                writeRaw(r16, x16);
+                for (int threads : new int[]{4, 1}) {
+                    long native0 = android.os.Debug.getNativeHeapAllocatedSize();
+                    long t0 = System.nanoTime();
+                    try (EchoModel m = new OrtEchoModel(asset("localvqe/localvqe-v1.2.onnx"), threads)) {
+                        long t1 = System.nanoTime();
+                        RoomEcho.processFile(r16, raw, out, m, null, null);
+                        long t2 = System.nanoTime();
+                        line(String.format(Locale.US, "echo threads=%d: 60.0 s of audio in %.1f s (model load %.1f s), out %d of %d samples, native heap +%d MB",
+                                threads, (t2 - t1) / 1e9, (t1 - t0) / 1e9, out.length() / 4, raw.length() / 4,
+                                (android.os.Debug.getNativeHeapAllocatedSize() - native0) >> 20));
+                    }
+                }
+            }
+            // 2. The bakes end to end, on a 30 s WAV with hum.
             File wav = new File(work, "voice30.wav");
             writeWav(wav, speechLike(30));
             File project = new File(work, "project");
             project.mkdirs();
             BakedAudioCache cache = new BakedAudioCache(this);
-            for (String chain : new String[]{VoiceCleanChains.NOISE, VoiceCleanChains.ROOM, VoiceCleanChains.MIC, VoiceCleanChains.ALL}) {
+            for (String chain : new String[]{VoiceCleanChains.NOISE, VoiceCleanChains.ECHO, VoiceCleanChains.ROOM, VoiceCleanChains.MIC, VoiceCleanChains.ALL}) {
                 long t0 = System.nanoTime();
                 String[] err = new String[1];
                 BakedAudioCache.Result r = cache.bakeSync(project,

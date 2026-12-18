@@ -48,7 +48,7 @@ try {
     if (-not $done) { Add-Result "FAIL the bench did not finish in 20 min" }
     foreach ($line in ($l -split "`n")) {
         $m = $line -replace '^.*VOXBENCH:\s*', ''
-        if ($m -match '^(dfn3|denoise-lite)') { Add-Result "TIME $m" }
+        if ($m -match '^(dfn3|echo|denoise-lite)') { Add-Result "TIME $m" }
         elseif ($m -match '^bake \S+: OK') { Add-Result "PASS $m" }
         elseif ($m -match '^bake \S+: FAIL|^ERROR') { Add-Result "FAIL $m" }
         elseif ($m -match '^cores') { Add-Result "NOTE $m" }

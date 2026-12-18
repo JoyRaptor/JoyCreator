@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 452 points**
+**Total open: 445 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 40 |
+| Studio | 33 |
 | JoyBrush | 114 |
 | VisLab | 6 |
 | TextLab | 4 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **452** |
+| **Total** | **445** |
 
-**Owner (needs the owner): 112 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 348.
+**Owner (needs the owner): 113 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 332.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (40)
+## Studio (33)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -72,9 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-1e | Owner listens to the new clean-up on his own recordings | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
-| VOX-2a | Room echo removal: test small cleanly licensed dereverb models and classical WPE on both test files, level-matched, tail measured | 2 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
-| VOX-2b | "Remove room echo" in Clean up (hover label, hold card, honest limits), in Do it all if it helps; phone-viable engine | 5 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
-| VOX-2c | Note 9 timing through the queue; emulator screenshots | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
+| VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
 
 ## JoyBrush (114)
 
@@ -854,6 +852,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 VOX-1 voice clean-up job (bake-off result into the app): VOX-1a..e new (+19)
 - 2026-12-17 VOX-1a..d closed (-18): DeepFilterNet3 noise removal, hum & room ring cut, good-mic polish and Do it all in the sound drawer's Clean up, buttons named by what they fix with icons, hover labels and hold explainers, older clean-ups kept. Note 9 queue vox1-bench: 60 s cleaned in 10.6 s, the four bakes OK and in time, no crash, 31 C; emulator vox1_buttons 5/5 (run 50155389492); run-deepfilternet 17/17, run-sounddrawer 49/49, run-ideas 2170/0. VOX-1e (owner listens) stays open.
 - 2026-12-17 VOX-2 room echo removal (owner priority 12-17): VOX-2a..c new (+8)
+- 2026-12-17 VOX-2a..c closed (-8), VOX-2d owner listens new (+1): "Remove room echo" in Clean up and in Do it all (LocalVQE v1.2, Apache-2.0, 5.7 MB, as a mask on the 48 kHz voice after DeepFilterNet3). Bake-off: WPE 0.3-0.9 dB only; stress clip echo 40-100 ms after words -10.0 -> -13.0 dB (PC xlance chain -13.5). Note 9 queue vox2-bench4 (build dd1183225): 60 s in 13.2 s at 4 threads, native heap +339 MB (first build +2.7 GB, fixed), five bakes OK, no crash, 32.8 C; emulator vox1_buttons 6/6 (run 50198232794); RoomEchoTest 8/8. Net -7
 - 2026-12-17 jb-tools SAFE-b closed (-5), SAFE-a 3 -> 2 (-1), FILE-b 3 -> 2 (-1), MED-r new (+1): every JoyBrush save first puts in wet paint owed to the drawing (the old engine's untaken brush input into its paint state; a watercolour line's fade finished, which had kept the wet sheet from printing, so the save made on leaving left a wet wash out entirely; a wash still on the sheet stamped into the read). Bench case `wetSaveProbe`: Note 9 on the code before, the leaving save held 0 px of the wash (2 of 2 runs) and 1 of 3 saves read owed paint; with the fix 2 of 2 PASS (wash 183k px in the save, 0 owed reads); tablet 1-2 of 3 owed reads before, the save never fails now. A drawing's Joy Creator folder copy left behind its working copy (once-a-minute autosave copies, a failed copy, the app closed first) is caught up at the next sync (`DrawingListRepairTest`, failed first). SAFE-a: damaged drawing choice (Note 9 + tablet) and TextLab Save as with the folder away (waits in the app, comes home to Supplies/Looks; Note 9 and tablet) passed. jb-android 894/0, jb-androidkit 1613/0. Card [SAFE-1](jobs/SAFE-1_work_loss.md)
 - 2026-12-17 GOTO-1 JoyBrush go-to tools (owner 12-17 pick of five gaps; inventory: hue/sat, corner pin and 3x3 Bend already exist): GOTO-a..e new (+21)
 - 2026-12-17 jb-goto GOTO-a gradient fill landed: hold the paint bucket for Solid / Linear / Radial, colours and shape or whole layer; a drag lays the gradient into the shape, the layer or the paint selection, one Undo (GradientShadeTest, BucketSettingsTest, TapFillGradientDragTest; emulator jb_gradient run 50190234930 ramp / undo / radial / solid PASS, joy-creator before it fails, run 50190235051): 3 -> 1 owner try, -2

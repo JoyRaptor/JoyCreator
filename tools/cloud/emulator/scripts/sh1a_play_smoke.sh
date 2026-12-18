@@ -42,20 +42,25 @@ start() { adb shell am start -n "$PKG/$1" "${@:2}" > /dev/null 2>&1; }
 through_intro
 wing lobby
 
-# Studio, the user's way: Start one / New > Blank audio project
-start com.fadcam.MainActivity --ei navigate_to_tab 0; settle 6
-tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
+lobby() { adb shell am force-stop "$PKG"; settle 2; launch_app; settle 10; dismiss; }
+# Studio, the user's way: the lobby's Start one > Blank audio project
+lobby
+tap_text "=Start one" >/dev/null 2>&1 || tap_text "=New" >/dev/null 2>&1; settle 4
 tap_text "Blank audio project" >/dev/null 2>&1
 wing studio
+adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -q FaditorEditorActivity \
+    && say "PASS studio: the editor is the screen in front" || say "FAIL studio: the editor did not open"
 key 4; settle 3; key 3; settle 2
+# Capture and Sprite Lab, from the lobby's headers
+lobby; tap_text "=CAPTURE" >/dev/null 2>&1; wing capture_lobby; key 3; settle 2
+lobby; tap_text "=SPRITE LAB" >/dev/null 2>&1; wing spritelab_lobby; key 3; settle 2
 
 start cc.joycreator.joybrush.android.JoyBrushActivity;               wing joybrush;  key 3; settle 2
 start cc.joycreator.avatar.AvatarRoomActivity;                       wing avatar;    key 3; settle 2
-start com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity;        wing spritelab; key 3; settle 2
+start com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity;        wing spritelab_no_project; key 3; settle 2
 start com.fadcam.vislab.room.VisLabActivity --ez vislab_still true;  wing vislab;    key 3; settle 2
 start cc.joycreator.textlab.TextLabActivity;                         wing textlab;   key 3; settle 2
 start com.fadcam.MainActivity --es open_overlay library;             wing library;   key 3; settle 2
-start com.fadcam.MainActivity --ei navigate_to_tab 2;                wing capture;   key 3; settle 2
 start com.fadcam.ui.faditor.ai.ChatAssistantActivity;                wing joybot;    key 3; settle 2
 start cc.joycreator.joybrush.android.quicksketch.QuickSketchActivity; wing quicksketch; key 3; settle 2
 

@@ -2,6 +2,9 @@ import com.fadcam.ui.player.edit.EditRecipe;
 import com.fadcam.ui.player.edit.KeepCut;
 import com.fadcam.ui.player.edit.MediaFacts;
 import com.fadcam.ui.player.edit.QuickEdits;
+import com.fadcam.ui.player.edit.SteadyPath;
+import com.fadcam.ui.player.edit.FacePath;
+import com.fadcam.ui.player.edit.FrameMath;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -70,6 +73,47 @@ public final class QuickEditFfmpegTest {
             runPlan(EditRecipe.withSound(v, src.getPath(), snd.getPath(), mixed.getPath()), "clean voice mux");
             MediaFacts m = probe(mixed);
             check(m.hasVideo && m.hasAudio && m.width == 1280, "clean voice: the picture with the new sound");
+            // PTK-11 Steady it: a still picture shaken on purpose; steadied, the frames must move far less
+            File still = new File(dir, "still.png");
+            sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720", "-frames:v", "1", still.getPath());
+            File shaky = new File(dir, "shaky.mp4");
+            sh("ffmpeg", "-v", "error", "-y", "-loop", "1", "-i", still.getPath(), "-f", "lavfi", "-i", "sine=f=300:d=6",
+                    "-vf", "crop=1180:664:50+40*sin(2*PI*t*3)+15*sin(2*PI*t*7.3):28+25*sin(2*PI*t*4.1),scale=1280:720",
+                    "-t", "6", "-r", "30", "-c:v", "libx264", "-b:v", "8M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", shaky.getPath());
+            MediaFacts sk = probe(shaky);
+            File steadied = steady(sk, shaky, 0.6);
+            size(steadied, 1280, 720, "steadied keeps its size");
+            len(steadied, 6.0, "steadied keeps its length");
+            check(probe(steadied).hasAudio, "steadied keeps its sound");
+            double before = motion(shaky), after = motion(steadied);
+            check(after < before * 0.5, String.format(java.util.Locale.ROOT,
+                    "Steady it calms the shaking: frame-to-frame change %.2f -> %.2f", before, after));
+            // PTK-12 Lock on my eyes: two bright eyes wander and tilt along a known path; locked, they must stand still
+            File eyesClip = new File(dir, "eyes.mp4");
+            List<FacePath.Sample> seen = eyesClip(eyesClip, 4.0);
+            MediaFacts ef = probe(eyesClip);
+            double[] et = SteadyPath.times(sh2("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                    "packet=pts_time", "-of", "csv=p=0", eyesClip.getPath()));
+            double[][] eyesAt = FacePath.eyesAt(seen, et, FacePath.LOCK_SMOOTH_S);
+            double z = FacePath.lockZoom(0.5);
+            File ecmd = new File(dir, "lock.txt");
+            Files.write(ecmd.toPath(), SteadyPath.commands(et, FacePath.lock(eyesAt, 1280, 720, z), 1, (FrameMath.evenOf(1280 * z) - 1280) / 2,
+                    (FrameMath.evenOf(720 * z) - 720) / 2).getBytes(StandardCharsets.UTF_8));
+            File locked = out("lock", "mp4");
+            runPlan(EditRecipe.shifted(ef, eyesClip.getPath(), locked.getPath(), ecmd.getPath(), z), "lock");
+            size(locked, 1280, 720, "locked keeps its size");
+            double eb = wander(eyesClip), ea = wander(locked);
+            if (System.getenv("PTK_KEEP") != null) { Files.copy(locked.toPath(), new File(System.getenv("PTK_KEEP"), "locked.mp4").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); Files.copy(eyesClip.toPath(), new File(System.getenv("PTK_KEEP"), "eyes.mp4").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); Files.copy(ecmd.toPath(), new File(System.getenv("PTK_KEEP"), "lock.txt").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
+            check(ea < eb * 0.12, String.format(java.util.Locale.ROOT, "Lock on my eyes holds them still: they wander %.1f px -> %.1f px", eb, ea));
+            // PTK-13 Crop follows the face: a 9:16 window glides after the eyes
+            int cw = 404, chh = 720;
+            int[][] xy = FacePath.follow(eyesAt, 1280, 720, cw, chh, 0.4, 30);
+            File fcmd = new File(dir, "follow.txt");
+            Files.write(fcmd.toPath(), FacePath.followCommands(et, xy).getBytes(StandardCharsets.UTF_8));
+            File followed = out("follow", "mp4");
+            runPlan(EditRecipe.follow(ef, eyesClip.getPath(), followed.getPath(), fcmd.getPath(), cw, chh, xy[0][0], xy[0][1]), "follow");
+            size(followed, 404, 720, "the follow crop is 9:16");
+            check(eyesInside(followed), "the eyes stay inside the follow crop the whole way");
             check(src.exists() && Math.abs(probe(src).seconds() - 12) < 0.1, "the source is untouched");
         } finally {
             for (File f : dir.listFiles()) f.delete();
@@ -148,6 +192,96 @@ public final class QuickEditFfmpegTest {
         return new MediaFacts(Math.round(dur * 1000), w, h, 30, vid, aud, 0, ac, size, name.substring(name.lastIndexOf('.') + 1));
     }
 
+    /** The runner's Steady it, with the PC's FFmpeg: grey frames to the tracker, frame times from ffprobe, then the plan. */
+    static File steady(MediaFacts f, File src, double amount) throws Exception {
+        int aw = SteadyPath.ANALYSE_W, ah = SteadyPath.analyseH(f.width, f.height);
+        Process p = new ProcessBuilder("ffmpeg", "-v", "error", "-i", src.getPath(), "-map", "0:v:0", "-vf",
+                "scale=" + aw + ":" + ah + ",format=gray", "-fps_mode", "passthrough", "-f", "rawvideo", "-").start();
+        List<double[]> motion = SteadyPath.track(new java.io.BufferedInputStream(p.getInputStream()), aw, ah);
+        p.waitFor();
+        double[] times = SteadyPath.times(sh2("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                "packet=pts_time", "-of", "csv=p=0", src.getPath()));
+        check(times.length == motion.size(), "steady: a time for every tracked frame (" + times.length + " / " + motion.size() + ")");
+        File cmds = new File(dir, "steady.txt");
+        Files.write(cmds.toPath(), SteadyPath.plan(motion, times, f.width, f.height, amount, f.fps).getBytes(StandardCharsets.UTF_8));
+        File o = out("steady", "mp4");
+        runPlan(EditRecipe.steady(f, src.getPath(), o.getPath(), cmds.getPath(), amount), "steady");
+        return o;
+    }
+
+    /** Draws two bright eyes (dark ground) along a known wandering, tilting path; returns where they were. */
+    static List<FacePath.Sample> eyesClip(File out, double secs) throws Exception {
+        int w = 1280, h = 720, n = (int) (secs * 30);
+        Process p = new ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "gray", "-s", w + "x" + h,
+                "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", out.getPath()).start();
+        List<FacePath.Sample> s = new ArrayList<>();
+        try (java.io.OutputStream o = new java.io.BufferedOutputStream(p.getOutputStream())) {
+            for (int i = 0; i < n; i++) {
+                double t = i / 30.0;
+                double mx = 640 + 120 * Math.sin(2 * Math.PI * t * 0.7) + 25 * Math.sin(2 * Math.PI * t * 5),
+                        my = 330 + 60 * Math.sin(2 * Math.PI * t * 0.45) + 15 * Math.sin(2 * Math.PI * t * 4.3),
+                        a = 0.08 * Math.sin(2 * Math.PI * t * 0.6);
+                double lx = mx - 60 * Math.cos(a), ly = my - 60 * Math.sin(a), rx = mx + 60 * Math.cos(a), ry = my + 60 * Math.sin(a);
+                byte[] f = new byte[w * h];
+                dot(f, w, h, lx, ly); dot(f, w, h, rx, ry);
+                o.write(f);
+                // the tracker looks at every frame (up to 30 a second) and misses a face now and then
+                s.add(new FacePath.Sample(t, i % 14 == 6 ? null : new double[]{lx, ly, rx, ry}));
+            }
+        }
+        p.waitFor();
+        return s;
+    }
+
+    static void dot(byte[] f, int w, int h, double cx, double cy) {
+        for (int y = (int) cy - 14; y <= cy + 14; y++) for (int x = (int) cx - 14; x <= cx + 14; x++) {
+            if (x < 0 || y < 0 || x >= w || y >= h) continue;
+            double d = Math.hypot(x - cx, y - cy);
+            if (d < 12) f[y * w + x] = (byte) 235; else if (d < 13) f[y * w + x] = (byte) Math.max(f[y * w + x] & 255, 120);
+        }
+    }
+
+    /** How far the bright eyes wander across the clip: the spread (standard deviation) of their middle, in pixels. */
+    static double wander(File f) throws Exception {
+        int w = 1280, h = 720;
+        Process p = new ProcessBuilder("ffmpeg", "-v", "error", "-i", f.getPath(), "-f", "rawvideo", "-pix_fmt", "gray", "-").start();
+        java.io.DataInputStream in = new java.io.DataInputStream(new java.io.BufferedInputStream(p.getInputStream()));
+        List<double[]> mids = new ArrayList<>();
+        byte[] fr = new byte[w * h];
+        while (true) {
+            try { in.readFully(fr); } catch (java.io.EOFException e) { break; }
+            double sx = 0, sy = 0; int n = 0;
+            for (int i = 0; i < fr.length; i++) if ((fr[i] & 255) > 180) { sx += i % w; sy += i / w; n++; }
+            if (n > 0) mids.add(new double[]{sx / n, sy / n});
+        }
+        p.waitFor();
+        double mx = 0, my = 0;
+        for (double[] m : mids) { mx += m[0]; my += m[1]; }
+        mx /= mids.size(); my /= mids.size();
+        double v = 0;
+        for (double[] m : mids) v += (m[0] - mx) * (m[0] - mx) + (m[1] - my) * (m[1] - my);
+        return Math.sqrt(v / mids.size());
+    }
+
+    /** Every frame of a follow crop still shows two bright eyes (the brightest pixels are bright). */
+    static boolean eyesInside(File f) throws Exception {
+        String o = sh2("ffmpeg", "-v", "error", "-i", f.getPath(), "-vf", "signalstats,metadata=print:key=lavfi.signalstats.YMAX:file=-", "-f", "null", "-");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("YMAX=([0-9.]+)").matcher(o);
+        int n = 0;
+        while (m.find()) { n++; if (Double.parseDouble(m.group(1)) < 200) return false; }
+        return n > 0;
+    }
+
+    /** How much each frame differs from the one before (mean of the luma difference), averaged over the clip. */
+    static double motion(File f) throws Exception {
+        String o = sh2("ffmpeg", "-v", "error", "-i", f.getPath(), "-vf",
+                "tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-f", "null", "-");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("YAVG=([0-9.]+)").matcher(o);
+        double sum = 0; int n = 0;
+        while (m.find()) { sum += Double.parseDouble(m.group(1)); n++; }
+        return n == 0 ? -1 : sum / n;
+    }
+
     /** Runs it; null when it worked, else its output. */
     static String sh(String... cmd) throws Exception {
         Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
@@ -175,6 +309,7 @@ public final class QuickEditFfmpegTest {
     static Map<String, Double> map2(String k, double v, String k2, double v2) { Map<String, Double> m = map(k, v); m.put(k2, v2); return m; }
 
     static void check(boolean ok, String what) {
+        if (what.contains("wander") || what.contains("calms")) System.out.println((ok ? "pass " : "FAIL ") + what);
         if (ok) passed++;
         else { failed++; System.out.println("FAIL " + what); }
     }

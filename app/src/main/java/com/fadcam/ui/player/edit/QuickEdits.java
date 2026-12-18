@@ -24,6 +24,7 @@ public final class QuickEdits {
     public static final String TURN_LEFT = "turn_left";
     public static final String TURN_OVER = "turn_over";
     public static final String STRAIGHTEN = "straighten";
+    public static final String STEADY = "steady";
     public static final String CROP_TALL = "crop_tall";
     public static final String CROP_SQUARE = "crop_square";
     public static final String CROP_WIDE = "crop_wide";
@@ -66,6 +67,10 @@ public final class QuickEdits {
         a.add(picture(STRAIGHTEN, "Straighten", "straighten", "Straighten it",
                 "Tilt it level; the edges are trimmed so no corners show", "straightened",
                 new Value("angle", "Tilt", "°", -15, 15, 0.5, 0, false, Preview.ROTATE)));
+        // PTK-11: FFmpeg's deshake (the LGPL build has no vid.stab), then a slight zoom so the shaken edges never show
+        a.add(picture(STEADY, "Steady it", "video_stable", "Steady a shaky video",
+                "Smooths out the shaking; the edges are trimmed a little", "steady",
+                new Value("amount", "How much", "%", 20, 100, 10, 60, false, Preview.NONE)));
         a.add(picture(CROP_TALL, "Crop 9:16", "crop_portrait", "Crop it tall (9:16)",
                 "For stories and shorts", "9x16"));
         a.add(picture(CROP_SQUARE, "Crop 1:1", "crop_square", "Crop it square (1:1)",
@@ -133,6 +138,7 @@ public final class QuickEdits {
     public static List<String> chatRow(boolean hasPicture) {
         List<String> out = new ArrayList<>(Arrays.asList(CLEAN_VOICE, CUT_BEFORE, CUT_AFTER, CUT_BIT, SILENCES));
         if (hasPicture) {
+            out.add(STEADY);
             out.add("group:" + QuickEditWords.GROUP_TURN);
             out.add("group:" + QuickEditWords.GROUP_CROP);
             out.add("group:" + QuickEditWords.GROUP_LOOKS);

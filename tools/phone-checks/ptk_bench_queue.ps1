@@ -25,7 +25,7 @@ $bench = "/sdcard/Android/data/$pkg/files/ptk/bench.txt"
 & $ph adb logcat -c | Out-Null
 & $ph shell-write am start -n "$pkg/com.fadcam.ui.player.edit.QuickEditBenchActivity" | Out-Null
 $done = $false
-for ($i = 0; $i -lt 26 * 60; $i += 15) {
+for ($i = 0; $i -lt 50 * 60; $i += 15) {
     Start-Sleep 15
     $txt = (& $ph adb shell cat $bench 2>$null | Out-String)
     if ($txt -match 'PTKBENCH DONE') { $done = $true; break }
@@ -34,8 +34,8 @@ for ($i = 0; $i -lt 26 * 60; $i += 15) {
 $txt = (& $ph adb shell cat $bench 2>$null | Out-String)
 $txt | Out-File (Join-Path $Out "bench.txt") -Encoding utf8
 foreach ($l in ($txt -split "`r?`n")) { if ($l -match '^(PASS|FAIL|INFO)') { Add-Result $l } }
-if (-not $done) { Add-Result "FAIL the bench did not finish in 26 min" }
-(& $ph adb logcat -d -s PTKBENCH:* QuickEditRunner:* LibraryEditCopies:* MediaProbe:* | Out-String) | Out-File (Join-Path $Out "log.txt") -Encoding utf8
+if (-not $done) { Add-Result "FAIL the bench did not finish in 50 min" }
+(& $ph adb logcat -d -s PTKBENCH:* QuickEditRunner:* LibraryEditCopies:* MediaProbe:* VoiceCleanBake:* VoiceCleanFile:* DeepFilterNet:* RoomEcho:* ffmpeg-kit:* | Out-String) | Out-File (Join-Path $Out "log.txt") -Encoding utf8
 $crash = (& $ph adb logcat -d -b crash | Out-String)
 if ($crash -match 'FATAL EXCEPTION[\s\S]*com\.fadcam') { Add-Result "FAIL a crash was logged"; $crash | Out-File (Join-Path $Out "crash.txt") } else { Add-Result "PASS no crash" }
 Temp-Line "end"

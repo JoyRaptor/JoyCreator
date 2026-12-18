@@ -19,11 +19,14 @@ import java.util.Map;
 public final class EditRecipe {
 
     /**
-     * Picture encoders, best first: the phone's own H.264 encoder, then MPEG-4 (always built in). Our build has
-     * neither x264 nor OpenH264 (checked in its libavcodec, 12-17), so there is nothing between.
+     * Picture encoders, best first: the phone's own H.264 encoder fed NV12 (its native layout) with a key frame every
+     * second, the same fed yuv420p, then MPEG-4 (always built in). The Note 9 refuses the encoder when FFmpeg leaves
+     * those out (PTK-p bench 12-18: "MediaCodec configure failed"; Studio's reverse cache found the same, see
+     * ReversedSegmentCache). Our build has neither x264 nor OpenH264 (checked 12-17), so nothing sits between.
+     * Written "encoder/pixel layout".
      */
     public static final List<String> ENCODERS = Collections.unmodifiableList(
-            Arrays.asList("h264_mediacodec", "mpeg4"));
+            Arrays.asList("h264_mediacodec/nv12", "h264_mediacodec/yuv420p", "mpeg4"));
 
     /** A plain reason an edit cannot be made ("That's already the start."). */
     public static final class Refused extends RuntimeException {
@@ -98,6 +101,8 @@ public final class EditRecipe {
                         + FrameMath.even(h * z) + ",crop=" + w + ":" + h;
                 return encode(f, in, out, null, vf, null, w, h);
             }
+            case QuickEdits.STEADY:
+                throw new IllegalStateException("Steady it needs the tracked path first: see EditRecipe.steady");
             case QuickEdits.CROP_TALL: return crop(f, in, out, 9, 16);
             case QuickEdits.CROP_SQUARE: return crop(f, in, out, 1, 1);
             case QuickEdits.CROP_WIDE: return crop(f, in, out, 16, 9);
@@ -145,6 +150,31 @@ public final class EditRecipe {
 
     // ── the pieces ──────────────────────────────────────────────────────────
 
+    /** Steady it's 0..1 strength from the slider's percent. */
+    public static double steadyAmount(Map<String, Double> values) {
+        Double p = values == null ? null : values.get("amount");
+        return Math.max(0.2, Math.min(1.0, (p == null ? 60 : p) / 100.0));
+    }
+
+    /**
+     * Steady it, once the shake is tracked ({@link SteadyPath}): {@code cmdFile} holds each frame's shift and turn;
+     * the picture is zoomed a little so the moving window never shows an edge, same size and sound as before.
+     */
+    public static Plan steady(MediaFacts f, String in, String out, String cmdFile, double amount) {
+        return shifted(f, in, out, cmdFile, FrameMath.steadyZoom(amount));
+    }
+
+    /** Steady it and Lock on my eyes alike: zoom by {@code z}, then each frame turned and moved by {@code cmdFile}. */
+    public static Plan shifted(MediaFacts f, String in, String out, String cmdFile, double z) {
+        int w = FrameMath.even(f.width), h = FrameMath.even(f.height);
+        return encode(f, in, out, null, SteadyPath.filter(cmdFile, w, h, z), null, w, h);
+    }
+
+    /** Crop follows the face: a cw x ch window moved each frame by {@code cmdFile} ({@link FacePath#followCommands}). */
+    public static Plan follow(MediaFacts f, String in, String out, String cmdFile, int cw, int ch, int x0, int y0) {
+        return encode(f, in, out, null, FacePath.followFilter(cmdFile, cw, ch, x0, y0), null, cw, ch);
+    }
+
     private static Plan crop(MediaFacts f, String in, String out, int aw, int ah) {
         if (FrameMath.hasShape(f.width, f.height, aw, ah))
             throw new Refused("It's already " + aw + ":" + ah + ".");
@@ -173,9 +203,9 @@ public final class EditRecipe {
             a.addAll(maps(f));
             if (vf != null) a.addAll(Arrays.asList("-vf", vf));
             // mpeg4 cannot hold a bitrate as tightly; it is still told the target
-            a.addAll(Arrays.asList("-c:v", enc, "-b:v", String.valueOf(s.videoBitrate),
-                    "-maxrate", String.valueOf(s.videoBitrate), "-bufsize", String.valueOf(s.videoBitrate * 2),
-                    "-pix_fmt", "yuv420p"));
+            a.addAll(Arrays.asList("-c:v", codec(enc), "-b:v", String.valueOf(s.videoBitrate),
+                    "-maxrate", String.valueOf(s.videoBitrate), "-bufsize", String.valueOf(s.videoBitrate * 2)));
+            a.addAll(keyAndPixels(enc, f.fps));
             if (f.hasAudio) a.addAll(Arrays.asList("-c:a", "aac", "-b:a", String.valueOf(s.audioBitrate)));
             a.addAll(Arrays.asList("-map_metadata", "0"));
             a.addAll(tail(out, "mp4"));
@@ -218,7 +248,7 @@ public final class EditRecipe {
             a.addAll(Arrays.asList("-filter_complex",
                     "[0:v]" + size + ",split[f][r0];[r0]reverse[r];[f][r]concat=n=2:v=1:a=0[v]",
                     "-map", "[v]", "-an"));
-            a.addAll(venc(enc, FrameMath.bitrate(f, ow, oh)));
+            a.addAll(venc(enc, FrameMath.bitrate(f, ow, oh), f.fps));
             a.addAll(tail(out, "mp4"));
             tries.add(a);
         }
@@ -269,7 +299,7 @@ public final class EditRecipe {
             if (f.hasVideo && sound) { a.add("-map"); a.add("0:a:0?"); }
             if (f.hasVideo) {
                 if (vf != null) { a.add("-vf"); a.add(vf); }
-                a.addAll(venc(enc, FrameMath.bitrate(f, Math.max(2, outW), Math.max(2, outH))));
+                a.addAll(venc(enc, FrameMath.bitrate(f, Math.max(2, outW), Math.max(2, outH)), f.fps));
                 a.addAll(Arrays.asList("-fps_mode", "vfr"));
             }
             if (sound) {
@@ -286,9 +316,23 @@ public final class EditRecipe {
         return new Plan(tries, ext);
     }
 
-    private static List<String> venc(String enc, long bitrate) {
+    private static List<String> venc(String enc, long bitrate, double fps) {
         if ("mpeg4".equals(enc)) return Arrays.asList("-c:v", "mpeg4", "-q:v", "3", "-pix_fmt", "yuv420p");
-        return Arrays.asList("-c:v", enc, "-b:v", String.valueOf(bitrate), "-pix_fmt", "yuv420p");
+        List<String> a = new ArrayList<>(Arrays.asList("-c:v", codec(enc), "-b:v", String.valueOf(bitrate)));
+        a.addAll(keyAndPixels(enc, fps));
+        return a;
+    }
+
+    /** "h264_mediacodec/nv12" -> "h264_mediacodec". */
+    static String codec(String enc) { int i = enc.indexOf('/'); return i < 0 ? enc : enc.substring(0, i); }
+
+    /** The pixel layout (and, for the phone's encoder, a key frame every second). */
+    private static List<String> keyAndPixels(String enc, double fps) {
+        int i = enc.indexOf('/');
+        String pix = i < 0 ? "yuv420p" : enc.substring(i + 1);
+        if (codec(enc).endsWith("_mediacodec"))
+            return Arrays.asList("-g", String.valueOf((int) Math.max(1, Math.round(fps))), "-pix_fmt", pix);
+        return Arrays.asList("-pix_fmt", pix);
     }
 
     private static List<String> start(String in, List<String> beforeInput) {

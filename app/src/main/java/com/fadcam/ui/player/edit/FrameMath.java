@@ -9,6 +9,9 @@ public final class FrameMath {
     private FrameMath() {}
 
     /** Even, at least 2 (H.264 needs even sizes). */
+    /** {@link #even} for callers outside the package (tests). */
+    public static int evenOf(double v) { return even(v); }
+
     static int even(double v) {
         int n = (int) Math.floor(v / 2.0) * 2;
         return Math.max(2, n);
@@ -111,5 +114,10 @@ public final class FrameMath {
     /** "scale" for a long side: the long edge becomes {@code longSide}, the other follows, both even. */
     public static String scaleLongSide(MediaFacts f, int longSide) {
         return f.width >= f.height ? "scale=" + longSide + ":-2" : "scale=-2:" + longSide;
+    }
+
+    /** Steady it trims the edge the shake moves in: 4% at the least, 12% at the most. */
+    public static double steadyZoom(double amount) {
+        return 1.04 + 0.08 * Math.max(0, Math.min(1, amount));
     }
 }

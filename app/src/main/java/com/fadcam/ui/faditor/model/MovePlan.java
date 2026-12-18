@@ -235,7 +235,7 @@ public final class MovePlan {
         final boolean changed = grown.startMs != w.startMs || grown.inMs != w.inMs || grown.outMs != w.outMs;
         if (changed) return new Footage(grown, allFootage(grown) ? Outcome.FOOTAGE : Outcome.FOOTAGE_STOPPED);
         if (allFootage(w) || w.sourceMs <= 0) return new Footage(w, Outcome.ALREADY_ALL_FOOTAGE);
-        final long back = (long) Math.floor(w.inMs / (double) w.speed);
+        final long back = SplitPoint.timelineMs(0L, w.inMs, w.speed);   // the footage before its in-point, on the timeline
         return new Footage(w.at(Math.max(0L, w.startMs - back), 0L, w.sourceMs), Outcome.ALL_FOOTAGE_IN_FREE_LANE);
     }
 

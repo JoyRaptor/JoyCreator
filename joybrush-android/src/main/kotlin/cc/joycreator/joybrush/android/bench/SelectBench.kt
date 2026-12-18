@@ -723,7 +723,7 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                 }
             }
         }
-        // DRG-d (JB-5.20e K25): Smudge drops what it touches. A short smudge stroke across L1's middle, square to it where it
+        // DRG-d (JB-5.20e K25): Smudge drops what it touches. A short smudge stroke across L1 a quarter of the way along, square to it where it
         // is now (the steps before moved and turned it; emulator run 50185086389 smudged its end): L1 is cut at the smudge's
         // edges, the touched piece becomes paint and both ends stay lines (one line more than before), as ONE undo step; one
         // Undo gives back L1 whole, exactly the record it was.
@@ -738,7 +738,8 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
             val baked0 = canvas.linesBakedBySmudge
             val geo = line(l1)?.geometry
             if (geo == null || geo.xs.size < 3) { canvas.preset = ink; report("smudgeTakesLine", false, JSONObject().put("why", "no L1 geometry")); next(); return@step }
-            val k = geo.xs.size / 2
+            // A quarter of the way along, clear of L3, which crosses L1's middle (emulator run 50187849074 took both).
+            val k = geo.xs.size / 4
             val v = tool!!.viewTransform
             val (mx, my) = v.docToScreen(geo.xs[k].toFloat(), geo.ys[k].toFloat())
             val (ax, ay) = v.docToScreen(geo.xs[k - 1].toFloat(), geo.ys[k - 1].toFloat())

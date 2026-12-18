@@ -72,6 +72,10 @@ public final class QuickEditTest {
         eq(String.valueOf(cut.value("to").start(12.0, 60.0)), "15.0", "to starts three seconds on");
         eq(String.valueOf(cut.value("to").start(59.0, 60.0)), "60.0", "never past the end");
         eq(String.valueOf(cut.value("to").top(60.0)), "60.0", "a time slider ends at the video's end");
+        check(QuickEdits.byId(QuickEdits.CUT_BEFORE).atPlayhead() && QuickEdits.byId(QuickEdits.CUT_AFTER).atPlayhead(),
+                "the flags act at the playhead from a player button");
+        check(!cut.atPlayhead() && !QuickEdits.byId("look_bw").atPlayhead() && !QuickEdits.byId("turn_right").atPlayhead(),
+                "only the flags skip the slider");
         eq(QuickEdits.byId("look_bw").action(), "player_edit_look_bw", "the action's name");
     }
 

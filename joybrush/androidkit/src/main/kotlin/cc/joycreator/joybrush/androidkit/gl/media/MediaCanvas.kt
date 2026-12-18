@@ -921,6 +921,7 @@ class MediaCanvas(
 
     /** Bench only: the next frame throws after its passes and before its stores, as a failure inside it would (MediaFailureProbe). */
     internal var failNextFrame = false
+    private var qcomLogged = false   // MED-b PROBE ONLY
 
     /** The water's work per frame in the atlas (water jobs), steered by the frame time. */
     private val jobBudget = cc.joycreator.joybrush.core.media.WaterJobBudget()
@@ -1406,10 +1407,21 @@ class MediaCanvas(
         }
         if (st.thin) e.wetFrame(thin, paper, DOC_PX_PER_MM, wq, maxWetSeconds = wetSeconds)
         if (steps != null && steps.isNotEmpty()) {
+            val qd = MediaLayerEngine.probeQcomDirect   // MED-b PROBE ONLY: GL_QCOM_binning_control, render direct to memory
+            if (qd != 0) {
+                android.opengl.GLES30.glHint(0x8FB0, if (qd == 1) 0x8FB3 else 0x8FB2)
+                val err = android.opengl.GLES30.glGetError()
+                if (!qcomLogged) {
+                    qcomLogged = true
+                    val ext = android.opengl.GLES30.glGetString(android.opengl.GLES30.GL_EXTENSIONS) ?: ""
+                    android.util.Log.i("JoyBrushMedia", "probe qcom: binning_control=${"GL_QCOM_binning_control" in ext} tiled=${"GL_QCOM_tiled_rendering" in ext} hint=$qd err=$err")
+                }
+            }
             mediaTrace("JB.media.paste.frame") {
                 try { for (step in steps) e.pasteStep(step, st.brush!!, paper, DOC_PX_PER_MM, st.seed) }
                 finally { e.pasteSettle() }   // an unpaired last step's box back into the canvas everything else reads
             }
+            if (qd != 0) android.opengl.GLES30.glHint(0x8FB0, android.opengl.GLES30.GL_DONT_CARE)
             MediaPhases.timer?.invoke("paste.steps (count)", steps.size.toDouble())
             MediaPhases.timer?.invoke("paste.nbr us (count)", e.pasteNbrNs / 1000.0)
             e.pasteNbrNs = 0L

@@ -8,7 +8,7 @@ param([string]$Out)
 # Creator folder (test sandbox) and removes the pushed clip.
 $wt = "C:\+Projects\JoyCreator\.claude\worktrees\blissful-leavitt-fb144b"
 $ph = "$wt\tools\phone.ps1"; $pkg = "com.fadcam.beta"
-$apk = "C:\Temp\phone-queue\apk\ptk1-player-tools-any\app-default-arm64-v8a-debug.apk"
+$apk = "C:\+Projects\JoyCreator\.claude\worktrees\blissful-leavitt-fb144b\build\cloud\joycreator-defaultDebug-4fcd11983\app-default-arm64-v8a-debug.apk"
 $clip = "C:\Temp\phone-queue\media\TESTPTK.mp4"
 New-Item -ItemType Directory -Force $Out | Out-Null; $res = Join-Path $Out "result.txt"; Set-Content -Path $res -Value @() -Encoding utf8
 . "C:\Temp\phone-queue\lib\mine-lib.ps1"
@@ -61,18 +61,26 @@ Add-Result "PASS install, base.apk sha256 matches"
 Temp-Line "start"
 
 # -- the clip, opened the way another app opens it --
+# an earlier run's media entry for this test name would point at a file that is gone: clear it (this exact name only)
+& $ph shell-write content delete --uri content://media/external/video/media --where "_display_name='TESTPTK.mp4'" | Out-Null
 & $ph adb push $clip /sdcard/Movies/TESTPTK.mp4 | Out-Null
 & $ph shell-write am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/TESTPTK.mp4 | Out-Null
 Start-Sleep 5
-$q = (& $ph adb shell content query --uri content://media/external/video/media --projection _id --where "_display_name='TESTPTK.mp4'" | Out-String)
+$q = (& $ph adb shell content query --uri content://media/external/video/media --projection _id --where "_display_name='TESTPTK.mp4'" --sort "_id DESC" | Out-String)
 $mid = if ($q -match '_id=(\d+)') { $matches[1] } else { "" }
+Add-Result "INFO media entries for the clip: $(([regex]::Matches($q, '_id=(\d+)')).Count), opening $mid"
 if (-not $mid) { Add-Result "FAIL the test clip was not scanned ($q)"; exit 0 }
 & $ph key KEYCODE_HOME | Out-Null; & $ph adb shell am force-stop $pkg | Out-Null; Start-Sleep 2
 & $ph adb logcat -c | Out-Null
 & $ph shell-write am start -a android.intent.action.VIEW -t video/mp4 -d "content://media/external/video/media/$mid" -n "$pkg/com.fadcam.ui.player.OpenWithActivity" | Out-Null
 Start-Sleep 6
 for ($k = 0; $k -lt 2; $k++) { if (Tap-Re '^Got it') { Start-Sleep 2 } }
-if ((Front) -ne $pkg) { Add-Result "FAIL our player did not open the clip"; exit 0 }
+if ((Front) -ne $pkg) {
+    $top = (& $ph adb shell dumpsys activity activities | Select-String -Pattern 'ResumedActivity' | Select-Object -First 1)
+    & $ph shot (Join-Path $Out "noplayer.png") | Out-Null
+    (& $ph adb logcat -d -s PlayerActivity:* OpenWithActivity:* PlayerHolder:* AndroidRuntime:E | Out-String) | Out-File (Join-Path $Out "noplayer-log.txt")
+    Add-Result "FAIL our player did not open the clip (in front: $top)"; exit 0
+}
 Start-Sleep 3
 # the player carries on where a video was left (an earlier run may have left this one at its end): start over
 if (Tap-Re '(?i)Start over') { Start-Sleep 2; Add-Result "INFO the player offered Start over (an earlier run left its place); tapped" }

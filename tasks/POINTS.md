@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 484 points**
+**Total open: 479 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 4 |
 | Avatar/puppets/SpriteLab | 16 |
-| Joybot | 112 |
+| Joybot | 107 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 16 |
 | App-wide UI | 25 |
 | Play build | 7 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **484** |
+| **Total** | **479** |
 
 **Owner (needs the owner): 121 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 363.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 358.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -157,7 +157,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (112)
+## Joybot (107)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -181,7 +181,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT7-b | "Sprite (edit one)" landing, model-picked trick, connected-AI checks | 2 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | worker |
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
 | PTK-core | Player toolkit core: every edit saves a NEW copy beside the source (logical name, never overwrites), progress on the player, the player follows the new copy, one Undo moves the copy to Recently deleted | 5 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-chat | Joybot serves the tools a la carte: a slider in the chat for tools with a value; while dragging, the chat goes see-through except the slider (video shows); edit strip of buttons in the player | 5 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
 | PTK-trail | Iteration cleanup: after several edits on one file Joybot offers keep original + final / only final / don't touch; removals to Recently deleted, only this chain's copies | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
 | PTK-1 | Clean my voice: one tap of Clean-up Do it all on a video's sound or a sound file | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
 | PTK-2 | Delete before here / delete after here at the playhead (checkered-flag buttons) | 2 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
@@ -893,3 +892,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-18 jb-checks LIVE audit accepted: the captured-source gates are met by other work (Select picks up paint, Adjust colour, Bend, K26, streaming saves); row 13 -> 4 as a parked owner decision: -9
 - 2026-12-18 LIB-m1, LIB-m2, LIB-m3 closed (-12, owner request 12-17). Save the sound: the Library's long-press sheet (M4A / MP3), Joybot (`player_save_sound`); the file lands beside the video as `<name> - sound.m4a`; M4A copies the video's AAC as it is, MP3 by libmp3lame (in our FFmpeg build). Export this frame: Joybot in the viewer (`player_save_frame`, png|jpg), the exact frame at full size beside the video, `<name> @ 01m23.456s.png` (was a screen-size JPEG in Pictures). The viewer's one-tap pills come with PTK-1's edit strip (agreed with that session; its rows carry them). Rename: a Library rename or move points Studio projects (and an open editor and its undo history), TextLab and VisLab looks and JoyBrush's pinned picture at the new name in the same step; one Undo takes all of it back. Proof: emulator `lib_keep_rename` 11/11 (run 50229438016; the control without the work failed the rename with Studio reporting the video missing, run 50226770322); Note 9 queue `10-libkeep-sound`: M4A copied as is 6.00 s, MP3 6.06 s, PNG 640x360, no crash; PC `run-videokeep.sh` 17/17, `run-renamelinks.sh` 17/17. Limit: on an x86 emulator FFmpeg cannot load, so Save the sound says it could not there. Studio pattern review session.
 - 2026-12-18 PERF-a closed (-3): AUD-RAIN was not a stutter. The live Voice chain (Enhance voice) let rain open the gate and then boosted and compressed it with the voice, so speech in rain came out worse (+3.10 dB from +5.00). A noise suppressor now runs before the gate: +7.97 dB on the Note 9 (queue `12-perfa-rain-voice`, the old chain scored in the same run as the control), 20.8% of real time for the whole chain. Limits: a perfectly steady held note is turned down after about 10 s; 10.7 ms delay. Studio pattern review session.
+- 2026-12-18 PTK-chat closed (-5, owner 12-17 "Joybot serves the tools a la carte"). A tool with a value shows a slider card in Joybot's chat over the player; Do it runs it with the value; while the slider is dragged the rest of the chat steps aside so the video shows, then comes back; the player's scissors open a strip of the same tools (the flags cut at the playhead at once), with LIB-m's Save this frame / Save the sound pills. Proof: emulator `ptk_player_tools` 15/15 (run 50232188067), today's code fails 15 of 16 (run 50224508042); JVM QuickEditTest 246/0. The copy-making rows (PTK-core, PTK-trail, PTK-1..10) wait for the phone queue run, since the x86 emulator build has no FFmpeg. Player-toolkit session.

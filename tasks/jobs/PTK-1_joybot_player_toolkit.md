@@ -40,11 +40,19 @@ new copy beside the original. Owner 12-17: "Let's get all the lowest hanging fru
   emulator script `ptk_player_tools`; Note 9 queue entry.
 
 ## Where it stands
-- 12-17: started. Reads: `PlayerActivity`, `PlayerHands`, `PlayerActions`, `PlayerIdeas`, `VoiceCleanBake`,
-  `JoyFolder.addFile`, `LibraryActions` (LIB-v1..v5 landed by the Studio pattern session; built on, not edited).
+- 12-18: batch 1 built on `claude/ptk1-player-toolkit-r` (rebased over LIB-m 13ec7bfc7) and landed on `joy-creator`
+  (see STATE "Player quick edits"). 25 tools + LIB-m's Save frame / Save sound pills in the strip; Joybot's chat row,
+  groups, slider cards, the chat stepping aside while dragging (SoloView), the tidy offer after three edits.
+- Proof: JVM QuickEditTest 246/0 + QuickEditFfmpegTest 36/0 (every recipe on the PC's FFmpeg); cloud Studio 399/0,
+  joybot suites green; emulator `ptk_player_tools` 15/15 (run 50232188067), control on old code 15 of 16 fail.
+- Not yet: copies made on a phone (the x86 emulator build has no FFmpeg). Phone queue entry
+  `tools/phone-checks/ptk_player_tools_queue.ps1`: runs 1-3 stopped on script problems (rows not slid, clip ended,
+  a stale media entry); run 4 (`ptk1-player-tools-any-r4`, APK 4fcd11983) queued 12-18.
+- PTK-chat closed (-5). PTK-core, PTK-trail, PTK-1..10 close on the phone pass.
 
 ## What is left
-- [ ] PTK-core, PTK-chat, PTK-trail
+- [x] PTK-chat (12-18, emulator)
+- [ ] PTK-core, PTK-trail (phone pass)
 - [ ] Batch 1: PTK-1 clean voice, PTK-2 🏁 before/after, PTK-3 cut out a bit, PTK-4 silences, PTK-5 turn/straighten,
       PTK-6 crop to a shape, PTK-7 B&W + five grades, PTK-8 shrink to send, PTK-9 GIF/loop, PTK-10 speed
 - [ ] Batch 2: PTK-11 steady (deshake), PTK-12 lock on my eyes, PTK-13 crop follows the face, PTK-14 auto-fix,

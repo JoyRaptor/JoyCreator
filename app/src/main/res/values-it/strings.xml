@@ -3129,8 +3129,8 @@
     <string name="lobby_room_capture">Cattura</string>
     <string name="lobby_room_sprites">Sprite Lab</string>
     <string name="lobby_room_avatar">Avatar</string>
-    <string name="lobby_room_viz">Viz Lab</string>
-    <string name="lobby_room_textlab">TextLab</string>
+    <string name="lobby_room_viz">MusicScape</string>
+    <string name="lobby_room_textlab">TitleScreen</string>
     <string name="lobby_room_joybrush">Joy Brush</string>
     <string name="lobby_hero_new">Nuovo</string>
     <string name="lobby_new_recording">Registrazione</string>

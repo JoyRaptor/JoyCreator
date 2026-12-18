@@ -50,7 +50,7 @@
     <string name="lobbyv2_kind_picture">ΕΙΚΟΝΑ</string>
     <string name="lobbyv2_kind_sheet">ΦΥΛΛΟ SPRITE</string>
     <string name="lobbyv2_kind_character">ΧΑΡΑΚΤΗΡΑΣ</string>
-    <string name="lobbyv2_kind_look">LOOK VISLAB</string>
+    <string name="lobbyv2_kind_look">LOOK MUSICSCAPE</string>
     <string name="lobbyv2_card_meta">%1$s · %2$s</string>
     <string name="lobbyv2_bot_newest_recording">Η πιο πρόσφατη εγγραφή σου ήρθε μετά την τελευταία σου επεξεργασία.</string>
     <string name="lobbyv2_bot_open_library">Άνοιγμα Library</string>

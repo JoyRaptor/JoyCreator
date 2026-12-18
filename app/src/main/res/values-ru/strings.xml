@@ -3829,8 +3829,8 @@ Joy Creator использует фрагментированный формат
     <string name="lobby_room_capture">Съёмка</string>
     <string name="lobby_room_sprites">SpriteLab</string>
     <string name="lobby_room_avatar">Аватар</string>
-    <string name="lobby_room_viz">VisLab</string>
-    <string name="lobby_room_textlab">TextLab</string>
+    <string name="lobby_room_viz">MusicScape</string>
+    <string name="lobby_room_textlab">TitleScreen</string>
     <string name="lobby_room_joybrush">JoyBrush</string>
     <string name="lobby_hero_new">Новое</string>
     <string name="lobby_new_recording">Запись</string>

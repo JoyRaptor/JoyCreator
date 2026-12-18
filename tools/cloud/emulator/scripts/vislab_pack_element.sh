@@ -29,7 +29,7 @@ adb push /tmp/glow_elements.joypack /sdcard/Download/glow_elements.joypack >/dev
 adb shell am start -n "$PKG/cc.joycreator.textlab.PackOpenActivity" -a android.intent.action.VIEW \
     -d file:///sdcard/Download/glow_elements.joypack -t application/octet-stream >/dev/null
 settle 7; shot pack_ask
-dump pack_ask; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "VisLab element"   # the ask names what it holds
+dump pack_ask; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "MusicScape element"   # the ask names what it holds
 tap_text "=Install" || tap_text "Install"; settle 6; shot pack_installed
 echo "== pack folder"; adb shell "find /sdcard/Documents/JoyCreatorTest -path '*Packs*'" | head
 tap_text "=OK" >/dev/null 2>&1; tap_text "=Done" >/dev/null 2>&1; settle 2

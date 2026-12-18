@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">Άκου τον χώρο μέσα από το μικρόφωνο</string>
     <string name="vl_room_src_song">Ένα τραγούδι</string>
     <string name="vl_room_src_song_tip">Διάλεξε ένα τραγούδι, ένα αρχείο MIDI ή ένα αρχείο tracker (.mod) από αυτό το τηλέφωνο</string>
-    <string name="vl_room_mic_needed">Το VisLab χρειάζεται το μικρόφωνο για να ακούει τον χώρο.</string>
+    <string name="vl_room_mic_needed">Το MusicScape χρειάζεται το μικρόφωνο για να ακούει τον χώρο.</string>
     <string name="vl_room_mic_busy">Το μικρόφωνο είναι απασχολημένο ή δεν επιτρέπεται.</string>
     <string name="vl_room_song_failed">Αυτό το τραγούδι δεν μπόρεσε να ανοίξει.</string>
     <string name="vl_room_part_title">Αποθήκευση ως μέρος</string>
@@ -39,9 +39,9 @@
 
     <!-- Sheets (LookSheets) -->
     <string name="vl_sheet_look_name">Όνομα στιλ</string>
-    <string name="vl_sheet_textlab_title">Λέξεις σε στιλ του TextLab</string>
+    <string name="vl_sheet_textlab_title">Λέξεις σε στιλ του TitleScreen</string>
     <string name="vl_sheet_textlab_row_tip">Βάλε τις λέξεις στο %1$s (%2$s)</string>
-    <string name="vl_sheet_textlab_unreadable">Τα στιλ του TextLab δεν διαβάστηκαν αυτή τη στιγμή.</string>
+    <string name="vl_sheet_textlab_unreadable">Τα στιλ του TitleScreen δεν διαβάστηκαν αυτή τη στιγμή.</string>
     <string name="vl_sheet_as_it_came">Όπως ήρθε</string>
     <string name="vl_sheet_as_it_came_tip">Επανάφερε τα ρυθμιστικά και τα χρώματα αυτού του στιλ όπως ήρθε</string>
     <string name="vl_sheet_sprite_title">Φύλλο sprite</string>
@@ -116,9 +116,9 @@
     <string name="vl_knob_use_video">Χρήση βίντεο</string>
     <string name="vl_knob_use_video_tip">Παίξε ένα από τα βίντεό σου σε αυτό το επίπεδο, ξανά και ξανά μαζί με το στιλ</string>
     <string name="vl_knob_words_change">Αλλαγή των λέξεων</string>
-    <string name="vl_knob_words_change_tip">Άλλαξε αυτές τις λέξεις ή το στιλ του TextLab που φορούν</string>
+    <string name="vl_knob_words_change_tip">Άλλαξε αυτές τις λέξεις ή το στιλ του TitleScreen που φορούν</string>
     <string name="vl_knob_words_in_look">Λέξεις σε στιλ</string>
-    <string name="vl_knob_words_in_look_tip">Οι δικές σου λέξεις σε ένα από τα στιλ του TextLab: χρώμιο, χρυσό, φωτιά, νέον και άλλα, που κινούνται με το στιλ</string>
+    <string name="vl_knob_words_in_look_tip">Οι δικές σου λέξεις σε ένα από τα στιλ του TitleScreen: χρώμιο, χρυσό, φωτιά, νέον και άλλα, που κινούνται με το στιλ</string>
     <string name="vl_knob_look_sliders">Ρυθμιστικά του στιλ</string>
     <string name="vl_knob_look_sliders_tip">Άλλαξε τα δικά ρυθμιστικά και χρώματα αυτού του στιλ για αυτές τις λέξεις: γυαλάδα, λάμψη, χρώμα και άλλα</string>
     <string name="vl_knob_joy_emblem">Έμβλημα Joy</string>
@@ -147,9 +147,9 @@
     <!-- Studio Style tab -->
     <string name="vl_style_classic">Κλασικό</string>
     <string name="vl_style_classic_tip">Δείξε εδώ τα κλασικά στιλ οπτικοποίησης</string>
-    <string name="vl_style_look_tip">Δείξε εδώ το στιλ %1$s του VisLab</string>
+    <string name="vl_style_look_tip">Δείξε εδώ το στιλ %1$s του MusicScape</string>
     <string name="vl_style_undo_classic">Κλασική οπτικοποίηση</string>
-    <string name="vl_style_undo_look">Στιλ VisLab</string>
+    <string name="vl_style_undo_look">Στιλ MusicScape</string>
     <string name="vl_style_look_label">Στιλ</string>
     <string name="vl_style_words_note">Αυτό το στιλ δείχνει τις λέξεις του κλιπ. Φτιάξε μια απομαγνητοφώνηση (Απομαγνητοφώνηση, στη γραμμή εργαλείων) και θα εμφανιστούν εδώ.</string>
     <string name="vl_style_react">Αντίδραση</string>
@@ -158,8 +158,8 @@
     <string name="vl_style_colour">Χρώμα</string>
     <string name="vl_style_size">Μέγεθος</string>
     <string name="vl_style_speed">Ταχύτητα</string>
-    <string name="vl_style_edit">Επεξεργασία στο VisLab</string>
-    <string name="vl_style_edit_tip">Άνοιξε αυτό το στιλ στο VisLab για να αλλάξεις τα επίπεδά του</string>
+    <string name="vl_style_edit">Επεξεργασία στο MusicScape</string>
+    <string name="vl_style_edit_tip">Άνοιξε αυτό το στιλ στο MusicScape για να αλλάξεις τα επίπεδά του</string>
     <string name="vl_style_follow_head">Τα επίπεδα μπορούν να ακολουθούν ένα αντικείμενο</string>
     <string name="vl_style_layer_n">Επίπεδο %1$d</string>
     <string name="vl_style_follow_pick_tip">Διάλεξε ένα αντικείμενο που θα ακολουθεί το %1$s</string>

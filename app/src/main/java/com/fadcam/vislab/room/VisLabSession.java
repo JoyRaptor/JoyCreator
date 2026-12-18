@@ -1136,7 +1136,7 @@ public final class VisLabSession {
         try {
             return task.get(3, TimeUnit.SECONDS);
         } catch (Exception e) {
-            throw new IllegalStateException("VisLab did not answer in time", e);
+            throw new IllegalStateException("MusicScape did not answer in time", e);
         }
     }
 }

@@ -63,7 +63,7 @@
     <string name="textlab_pack_not_readable">tidak bisa dibaca</string>
     <string name="textlab_pack_choose_folder">pilih dulu folder Joy Creator-mu (Penyiapan)</string>
     <string name="textlab_looks_own_folder">folder milik aplikasi (folder Joy Creator tidak bisa diakses)</string>
-    <string name="textlab_could_not_open">TextLab tidak bisa dibuka.</string>
+    <string name="textlab_could_not_open">TitleScreen tidak bisa dibuka.</string>
     <string name="textlab_back">Kembali</string>
     <string name="textlab_undo">Urungkan</string>
     <string name="textlab_redo">Ulangi</string>
@@ -153,8 +153,8 @@
     <string name="textlab_plays">Main</string>
     <string name="textlab_plays_tip">Berjalan sendiri (terbakar, tertiup, tumbuh, atau pecah dari awal)</string>
     <string name="textlab_look_label">TAMPILAN</string>
-    <string name="textlab_edit_in_textlab">Ubah di TextLab</string>
-    <string name="textlab_hover_edit_in_textlab">Buka tampilan judul ini di TextLab: setiap slider, bagiannya, fontnya; Pakai di judul membawanya kembali</string>
+    <string name="textlab_edit_in_textlab">Ubah di TitleScreen</string>
+    <string name="textlab_hover_edit_in_textlab">Buka tampilan judul ini di TitleScreen: setiap slider, bagiannya, fontnya; Pakai di judul membawanya kembali</string>
     <string name="textlab_record_tilt">Rekam kemiringan</string>
     <string name="textlab_record_tilt_tip">Siapkan, lalu tahan jempolmu di gambar dan miringkan ponsel: cahaya mengikuti</string>
     <string name="textlab_armed">Siap: tahan gambarnya</string>
@@ -199,7 +199,7 @@
     <string name="textlab_only_delete">Hanya tampilan buatanmu sendiri yang bisa dihapus.</string>
     <string name="textlab_needs_name">Tampilan butuh nama.</string>
     <string name="textlab_no_original">Tampilan ini tidak punya versi asli untuk dikembalikan.</string>
-    <string name="textlab_trouble_unsupported">Grafis ponsel ini tidak bisa menggambar tampilan TextLab. Judulmu tetap tampil, sebagai kata polos.</string>
+    <string name="textlab_trouble_unsupported">Grafis ponsel ini tidak bisa menggambar tampilan TitleScreen. Judulmu tetap tampil, sebagai kata polos.</string>
     <string name="textlab_trouble_memory">Memori ponsel kurang untuk tampilan ini. Tutup aplikasi lain lalu coba lagi.</string>
     <string name="textlab_trouble_other">Tampilan ini tidak bisa digambar di ponsel ini. Coba tampilan lain; judulmu tetap tampil sebagai kata polos.</string>
     <string name="textlab_draft_title">Perubahanmu yang belum disimpan</string>

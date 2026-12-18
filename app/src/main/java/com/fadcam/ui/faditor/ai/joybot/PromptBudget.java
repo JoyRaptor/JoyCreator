@@ -313,7 +313,7 @@ public final class PromptBudget {
         if (line.isEmpty() || line.startsWith("CURRENT PROJECT") || line.startsWith("Joybot was opened")
                 || line.startsWith("Project \"") || line.startsWith("Playhead") || line.startsWith("SELECTED")
                 || line.startsWith("No project") || line.startsWith("The project could not")
-                || line.startsWith("VisLab is showing") || line.startsWith("(This is a summary")
+                || line.startsWith("MusicScape is showing") || line.startsWith("(This is a summary")
                 || line.startsWith("(Could not read")) return 0;
         if (line.startsWith("Clip ") || line.startsWith("AudioClip ")) return 1;
         return 2;

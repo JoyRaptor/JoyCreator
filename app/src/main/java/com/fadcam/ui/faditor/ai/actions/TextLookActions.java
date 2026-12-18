@@ -66,12 +66,12 @@ final class TextLookActions {
                 .number("opacity", false, "0 invisible … 1 solid", 0.0, 1.0)
                 .build(), TextLookActions::setStyle);
 
-        r.add(ActionSpec.of("set_title_look", "Give a text a TextLab look")
-                .help("Dresses a text layer in a TextLab look (film-poster words: Dark Steel, Chrome 84, Gold"
+        r.add(ActionSpec.of("set_title_look", "Give a text a TitleScreen look")
+                .help("Dresses a text layer in a TitleScreen look (film-poster words: Dark Steel, Chrome 84, Gold"
                         + " Crown, Neon Sign, Blaze, Ice, Rusted and more, and the person's own looks); plain takes"
                         + " the look off. The words stay typed and editable. light: still (where the person put it)"
                         + " or sway (drifts gently), default sway. To edit the look itself, the person taps Edit in"
-                        + " TextLab on the Look row.")
+                        + " TitleScreen on the Look row.")
                 .wing("STUDIO", FAMILY)
                 .where("Studio › tap a text › Look")
                 .id("text", "text", true, TEXT_HELP)
@@ -242,7 +242,7 @@ final class TextLookActions {
             if (light != null) tl.light = light;
             t.setTextLook(tl);
         }
-        return ActionResult.changed("The text now wears the TextLab look " + found.name + ".", ids(ts));
+        return ActionResult.changed("The text now wears the TitleScreen look " + found.name + ".", ids(ts));
     }
 
     /** A TextLab look on the shelf (built in, then the person's folder) by name: exact first, then the first containing it. */
@@ -256,7 +256,7 @@ final class TextLookActions {
         }
         List<String> names = new ArrayList<>();
         for (cc.joycreator.textlab.TextLookShelf.Item it : shelf) names.add(it.name);
-        throw new ActionError("No TextLab look called " + want + ". Looks: " + String.join(", ", names) + ".");
+        throw new ActionError("No TitleScreen look called " + want + ". Looks: " + String.join(", ", names) + ".");
     }
 
     private static List<String> ids(@NonNull List<TextOverlayItem> ts) {

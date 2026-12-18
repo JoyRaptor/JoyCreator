@@ -54,7 +54,7 @@ rather than drift into it.
 | Data safety | See [DATA_SAFETY_DRAFT.md](DATA_SAFETY_DRAFT.md) | |
 | Advertising ID | **Not used.** Declare "No" (the form asks because of the Android 13 permission) | `grep -rln "AdvertisingIdClient\|AD_ID" app/src/main` finds nothing (11-14) |
 | Photo and video permissions (READ_MEDIA_VIDEO and old READ/WRITE_EXTERNAL_STORAGE) | Core function: a video editor brings the person's videos in. Fill in Play's declaration | `AndroidManifest.xml:16,33,35`; `WRITE_MEDIA_VIDEO` (line 17) is not a real permission: drop it in the play flavour |
-| Foreground service types | Use the table in [../SHOW2_play_declarations.md](../SHOW2_play_declarations.md) section 4 (camera, microphone, mediaProjection, mediaPlayback, dataSync, specialUse). Types at `AndroidManifest.xml:386-524`. `specialUse` (annotation overlay and the VisLab overlay, lines 503, 506) needs a written explanation; recommended: a short screen recording in week 3 or fold into `mediaProjection` | |
+| Foreground service types | Use the table in [../SHOW2_play_declarations.md](../SHOW2_play_declarations.md) section 4 (camera, microphone, mediaProjection, mediaPlayback, dataSync, specialUse). Types at `AndroidManifest.xml:386-524`. `specialUse` (annotation overlay and the MusicScape (music visualiser) overlay, lines 503, 506) needs a written explanation; recommended: a short screen recording in week 3 or fold into `mediaProjection` | |
 | Government/US export, encryption | Standard encryption only (HTTPS; Android Keystore for the AI key: `ui/faditor/ai/AiKey.java:37`) | |
 | Target API level | `targetSdk = 36` (`app/build.gradle.kts:35`), which meets Play's rule; the Play build lane owns the rest | `app/build.gradle.kts:17,35` |
 

@@ -63,7 +63,7 @@
     <string name="textlab_pack_not_readable">sie ließ sich nicht lesen</string>
     <string name="textlab_pack_choose_folder">wähle zuerst deinen Joy-Creator-Ordner (Einrichtung)</string>
     <string name="textlab_looks_own_folder">der eigene Ordner der App (der Joy-Creator-Ordner war nicht erreichbar)</string>
-    <string name="textlab_could_not_open">TextLab ließ sich nicht öffnen.</string>
+    <string name="textlab_could_not_open">TitleScreen ließ sich nicht öffnen.</string>
     <string name="textlab_back">Zurück</string>
     <string name="textlab_undo">Rückgängig</string>
     <string name="textlab_redo">Wiederholen</string>
@@ -153,8 +153,8 @@
     <string name="textlab_plays">Spielt ab</string>
     <string name="textlab_plays_tip">Es spielt von allein (brennt, weht weg, wächst oder zerbricht von Anfang an)</string>
     <string name="textlab_look_label">LOOK</string>
-    <string name="textlab_edit_in_textlab">In TextLab bearbeiten</string>
-    <string name="textlab_hover_edit_in_textlab">Den Look dieses Titels in TextLab öffnen: jeder Regler, seine Teile, seine Schrift; Auf den Titel anwenden bringt ihn zurück</string>
+    <string name="textlab_edit_in_textlab">In TitleScreen bearbeiten</string>
+    <string name="textlab_hover_edit_in_textlab">Den Look dieses Titels in TitleScreen öffnen: jeder Regler, seine Teile, seine Schrift; Auf den Titel anwenden bringt ihn zurück</string>
     <string name="textlab_record_tilt">Neigung aufnehmen</string>
     <string name="textlab_record_tilt_tip">Scharf schalten, dann den Daumen aufs Bild legen und das Handy neigen: Das Licht folgt</string>
     <string name="textlab_armed">Scharf: Bild gedrückt halten</string>
@@ -199,7 +199,7 @@
     <string name="textlab_only_delete">Nur deine eigenen Looks lassen sich löschen.</string>
     <string name="textlab_needs_name">Ein Look braucht einen Namen.</string>
     <string name="textlab_no_original">Dieser Look hat kein Original, zu dem er zurückkehren kann.</string>
-    <string name="textlab_trouble_unsupported">Die Grafik dieses Handys kann die Looks von TextLab nicht zeichnen. Deine Titel erscheinen trotzdem, als schlichte Wörter.</string>
+    <string name="textlab_trouble_unsupported">Die Grafik dieses Handys kann die Looks von TitleScreen nicht zeichnen. Deine Titel erscheinen trotzdem, als schlichte Wörter.</string>
     <string name="textlab_trouble_memory">Dem Handy ging für diesen Look der Speicher aus. Schließe andere Apps und versuche es nochmal.</string>
     <string name="textlab_trouble_other">Dieser Look ließ sich auf diesem Handy nicht zeichnen. Versuche einen anderen Look; deine Titel erscheinen trotzdem als schlichte Wörter.</string>
     <string name="textlab_draft_title">Deine ungespeicherten Änderungen</string>

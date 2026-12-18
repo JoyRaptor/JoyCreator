@@ -80,9 +80,9 @@ public final class CreateTree {
                     "studio", "ic_make_video", Ask.VIDEO_SHAPE),
             new Kind("audio", "Audio project", "A new Studio project for sound only: a podcast, music, a voice-over",
                     "studio", "ic_make_audio"),
-            new Kind("music_visuals", "Music visuals", "VisLab: pictures that move with a song",
+            new Kind("music_visuals", "Music visuals", "MusicScape: pictures that move with a song",
                     "vislab", "ic_room_vislab"),
-            new Kind("titles", "Titles", "TextLab: film-poster words, chrome, gold, neon, fire",
+            new Kind("titles", "Titles", "TitleScreen: film-poster words, chrome, gold, neon, fire",
                     "textlab", "ic_room_textlab"),
             new Kind("character", "Character or avatar", "Avatar Studio: a puppet character that moves and talks",
                     "avatar", "ic_room_avatar"),
@@ -304,8 +304,8 @@ public final class CreateTree {
                     : "Opening it in Sprite Lab.";
             case "video": return "Making a new " + shapeWords(a) + " Studio project.";
             case "audio": return "Opening a new audio project in the Studio.";
-            case "music_visuals": return "Opening VisLab.";
-            case "titles": return "Opening TextLab.";
+            case "music_visuals": return "Opening MusicScape.";
+            case "titles": return "Opening TitleScreen.";
             case "character": return "Opening Avatar Studio.";
             case "find":
             default: {
@@ -510,8 +510,8 @@ public final class CreateTree {
             }
             if (has(t, "animation|animate|animating|flipbook|flip book|frame by frame|cartoon")) return kind("animation");
             if (has(t, "podcast|audio project|audio only|sound project|music project|voice ?over|song project")) return kind("audio");
-            if (has(t, "visuali[sz]er|vislab|vis lab|music visuals?")) return kind("music_visuals");
-            if (has(t, "titles?|textlab|text lab|poster words|title card")) return kind("titles");
+            if (has(t, "visuali[sz]er|music ?scape|vislab|vis lab|music visuals?")) return kind("music_visuals");
+            if (has(t, "titles?|title ?screen|textlab|text lab|poster words|title card")) return kind("titles");
             if (has(t, "avatar|character|puppet")) return kind("character");
             if (has(t, "video|studio project|studio|film|movie|clip|reel|vlog")
                     || has(t, "project") && !has(t, "drawing|painting|sketch")) return kind("video");

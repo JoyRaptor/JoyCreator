@@ -63,7 +63,7 @@
     <string name="textlab_pack_not_readable">δεν διαβάστηκε</string>
     <string name="textlab_pack_choose_folder">διάλεξε πρώτα τον φάκελο Joy Creator (Ρύθμιση)</string>
     <string name="textlab_looks_own_folder">ο δικός φάκελος της εφαρμογής (ο φάκελος Joy Creator δεν ήταν προσβάσιμος)</string>
-    <string name="textlab_could_not_open">Το TextLab δεν μπόρεσε να ανοίξει.</string>
+    <string name="textlab_could_not_open">Το TitleScreen δεν μπόρεσε να ανοίξει.</string>
     <string name="textlab_back">Πίσω</string>
     <string name="textlab_undo">Αναίρεση</string>
     <string name="textlab_redo">Επανάληψη</string>
@@ -153,8 +153,8 @@
     <string name="textlab_plays">Αναπαραγωγή</string>
     <string name="textlab_plays_tip">Παίζει μόνο του (καίγεται, παρασύρεται, μεγαλώνει ή σπάει από την αρχή)</string>
     <string name="textlab_look_label">ΣΤΙΛ</string>
-    <string name="textlab_edit_in_textlab">Επεξεργασία στο TextLab</string>
-    <string name="textlab_hover_edit_in_textlab">Άνοιξε το στιλ αυτού του τίτλου στο TextLab: κάθε ρυθμιστικό, τα κομμάτια του, η γραμματοσειρά του· η Χρήση στον τίτλο τα φέρνει πίσω</string>
+    <string name="textlab_edit_in_textlab">Επεξεργασία στο TitleScreen</string>
+    <string name="textlab_hover_edit_in_textlab">Άνοιξε το στιλ αυτού του τίτλου στο TitleScreen: κάθε ρυθμιστικό, τα κομμάτια του, η γραμματοσειρά του· η Χρήση στον τίτλο τα φέρνει πίσω</string>
     <string name="textlab_record_tilt">Εγγραφή κλίσης</string>
     <string name="textlab_record_tilt_tip">Οπλισέ το, μετά κράτα τον αντίχειρά σου στην εικόνα και γέρνε το τηλέφωνο: το φως ακολουθεί</string>
     <string name="textlab_armed">Οπλισμένο: κράτα την εικόνα</string>
@@ -199,7 +199,7 @@
     <string name="textlab_only_delete">Μόνο τα δικά σου στιλ μπορούν να διαγραφούν.</string>
     <string name="textlab_needs_name">Ένα στιλ χρειάζεται όνομα.</string>
     <string name="textlab_no_original">Αυτό το στιλ δεν έχει πρωτότυπο για να γυρίσεις.</string>
-    <string name="textlab_trouble_unsupported">Τα γραφικά αυτού του τηλεφώνου δεν μπορούν να σχεδιάσουν τα στιλ του TextLab. Οι τίτλοι σου εξακολουθούν να φαίνονται, ως απλές λέξεις.</string>
+    <string name="textlab_trouble_unsupported">Τα γραφικά αυτού του τηλεφώνου δεν μπορούν να σχεδιάσουν τα στιλ του TitleScreen. Οι τίτλοι σου εξακολουθούν να φαίνονται, ως απλές λέξεις.</string>
     <string name="textlab_trouble_memory">Το τηλέφωνο έμεινε από μνήμη για αυτό το στιλ. Κλείσε άλλες εφαρμογές και δοκίμασε ξανά.</string>
     <string name="textlab_trouble_other">Αυτό το στιλ δεν μπόρεσε να σχεδιαστεί σε αυτό το τηλέφωνο. Δοκίμασε άλλο στιλ· οι τίτλοι σου εξακολουθούν να φαίνονται ως απλές λέξεις.</string>
     <string name="textlab_draft_title">Οι αλλαγές σου που δεν αποθηκεύτηκαν</string>

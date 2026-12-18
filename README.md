@@ -14,8 +14,8 @@ make visualisers — one app, made by an artist, for people who make things one-
 | **JoyBrush** | Painting, illustration and animation: pressure and tilt brushes, real papers, layers, boards for frames and sprite sheets. |
 | **Studio** | Video and audio editing: a layered timeline, captions from on-device transcription, transitions, keyframes, slides, fast export. |
 | **SpriteLab** | Sprite sheets and animations, named cells, straight into Studio. |
-| **VisLab** | Music visualisers built from parts you can mix, used inside Studio videos. |
-| **TextLab** | Film-poster title looks (chrome, gold, neon, fire...) that any title can wear. |
+| **MusicScape** | Music visualisers built from parts you can mix, used inside Studio videos. |
+| **TitleScreen** | Film-poster title looks (chrome, gold, neon, fire...) that any title can wear. |
 | **Capture** | Camera, screen and dual-camera recording that lands straight in your projects. |
 | **Joybot** | An AI helper that can see your project and do the fiddly parts. Bring your own key; free models work. |
 

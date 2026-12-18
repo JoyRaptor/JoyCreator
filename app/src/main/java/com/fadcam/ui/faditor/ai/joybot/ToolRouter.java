@@ -50,8 +50,8 @@ public final class ToolRouter {
         f.put("avatar", "avatar puppet rigs");
         f.put("story", "the story: structure, best parts, B-roll and chapter proposals");
         f.put("project", "the whole project: export, canvas shape, health check");
-        f.put("vislab", "VisLab, the music visualiser room: its looks, their layers and knobs, music links, brand colours");
-        f.put("textlab", "TextLab, the film-poster words room: its looks, their sliders and pieces, words, font, background, saving a look");
+        f.put("vislab", "MusicScape, the music visualiser room: its looks, their layers and knobs, music links, brand colours");
+        f.put("textlab", "TitleScreen, the film-poster words room: its looks, their sliders and pieces, words, font, background, saving a look");
         f.put("capture", "Capture's camera recorder: start, pause, resume, stop, is it recording");
         f.put("joybot", "your own tricks: sleep, hop, backflip, beg, roll over, shake");
         f.put("joybrush", "JoyBrush, the drawing room: the open drawing's layers (add, rename, hide, reorder), animation frames, brush and colour, tuning brushes and making new ones (each tried with a trial stroke), drawing simple shapes, symmetry and guides, paper, undo / redo, selecting and changing lines, tracing paint into lines, Send to Studio");
@@ -78,8 +78,8 @@ public final class ToolRouter {
         w("sprites", "sprites?|sprite sheet|sheet|cells?|frames?|walk cycle|character|expressions?|mouths?|visemes?|lip.?sync");
         w("avatar", "avatar|puppet|rig");
         w("story", "story|narrative|structure|best (part|bits|moments)|highlights?|b-?roll|chapters?");
-        w("vislab", "vislab|vis lab|visuali[sz]er looks?|music visuali[sz]er");
-        w("textlab", "text ?lab|film (title|poster) (look|text|words)|poster (look|text|words)|chrome letters|neon letters|gold letters");
+        w("vislab", "music ?scape|vislab|vis lab|visuali[sz]er looks?|music visuali[sz]er");
+        w("textlab", "title ?screen|text ?lab|film (title|poster) (look|text|words)|poster (look|text|words)|chrome letters|neon letters|gold letters");
         w("capture", "record(ing)?|film(ing)?|camera|webcam");
         w("joybot", "tricks?|backflip|hop|beg|roll over|sleep|nap|dance|show off");
         w("joybrush", "joy ?brush|draw\\w*|paint\\w*|brush\\w*|sketch\\w*|strokes?|canvas|doodle|circle|rectangle|ellipse|"

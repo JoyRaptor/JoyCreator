@@ -65,10 +65,10 @@ for t in ["add_vislab_look", "add_textlab_title"]:
     line = ("PASS" if t in names else "FAIL") + f" listed {t}"
     print(line); results.append(line)
 
-t = call("add_vislab_look", {"look": "zz no such look"}, ["VisLab looks:"])
-m = re.search(r"VisLab looks: ([^,.]+)", t)
+t = call("add_vislab_look", {"look": "zz no such look"}, ["MusicScape looks:"])
+m = re.search(r"MusicScape looks: ([^,.]+)", t)
 vis = m.group(1).strip() if m else "Neon"
-call("add_vislab_look", {"look": vis, "at": 1000}, ["Brought the VisLab look", "new visualizer", "Test sound", "0:01"])
+call("add_vislab_look", {"look": vis, "at": 1000}, ["Brought the MusicScape look", "new visualizer", "Test sound", "0:01"])
 call("add_vislab_look", {"look": vis, "sound": "zz-none"}, ["No song or clip has the id"])
 
 t = call("add_textlab_title", {"look": "zz no such look", "words": "Hi"}, ["Looks:"])

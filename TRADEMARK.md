@@ -13,7 +13,7 @@ that licenses the code:
 | **Joy Creator** | The app as a whole, and its icon | Claimed; not searched, not registered |
 | **JoyBrush** | The painting and animation wing | Claimed (described as trademarked by the owner); not searched here, not registered by us as far as this repository shows |
 | **Joybot** | The AI helper | Claimed; not searched |
-| **VisLab**, **SpriteLab**, **TextLab** | Other wings | Working names; TextLab's name is still pending (roadmap TEXT-1) |
+| **MusicScape**, **SpriteLab**, **TitleScreen** | Other wings | Names in use (MusicScape and TitleScreen chosen 12-18; a quick web, Play Store and US trademark check found one live US mark MUSICSCAPE for music CDs only, owned by a Tokyo company, and nothing for TitleScreen, a common games term; not registered by us, not legal advice) |
 
 The Joy Creator icons and artwork in the repository are the owner's.
 

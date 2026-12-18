@@ -2017,7 +2017,7 @@ class JoyBrushActivity : Activity() {
             // W1-P037: the Text tool from Joybot's panel too (the same pop-up as the strip's Text button: one chooser,
             // looks picked by their moving pictures).
             if (cc.joycreator.joybrush.android.text.JbTextLooks.installed()) {
-                box.addView(menuRow("Words…", "Type words and pick a TextLab look by its picture; they land as paint you can move") {
+                box.addView(menuRow("Words…", "Type words and pick a TitleScreen look by its picture; they land as paint you can move") {
                     openText()
                 })
             }

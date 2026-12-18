@@ -50,7 +50,7 @@
     <string name="lobbyv2_kind_picture">IMMAGINE</string>
     <string name="lobbyv2_kind_sheet">SPRITE SHEET</string>
     <string name="lobbyv2_kind_character">PERSONAGGIO</string>
-    <string name="lobbyv2_kind_look">LOOK DI VISLAB</string>
+    <string name="lobbyv2_kind_look">LOOK DI MUSICSCAPE</string>
     <string name="lobbyv2_card_meta">%1$s · %2$s</string>
     <string name="lobbyv2_bot_newest_recording">La tua registrazione più recente è arrivata dopo la tua ultima modifica.</string>
     <string name="lobbyv2_bot_open_library">Apri la Library</string>

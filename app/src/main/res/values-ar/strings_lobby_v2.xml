@@ -62,7 +62,7 @@
     <string name="lobbyv2_kind_picture">صورة</string>
     <string name="lobbyv2_kind_sheet">لوحة شخصيات</string>
     <string name="lobbyv2_kind_character">شخصية</string>
-    <string name="lobbyv2_kind_look">مظهر VisLab</string>
+    <string name="lobbyv2_kind_look">مظهر MusicScape</string>
     <string name="lobbyv2_card_meta">%1$s · %2$s</string>
     <string name="lobbyv2_bot_newest_recording">وصل أحدث تسجيل لك بعد آخر تعديل.</string>
     <string name="lobbyv2_bot_open_library">افتح المكتبة</string>

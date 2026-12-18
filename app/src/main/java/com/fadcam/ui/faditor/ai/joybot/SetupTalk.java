@@ -77,7 +77,7 @@ public final class SetupTalk {
         String computer = bridgeReady
                 ? "Your " + plan + " plan can drive Joy Creator with no key: it works through " + tool
                         + " on your computer. I open a little door on this phone, your computer connects over your "
-                        + "Wi-Fi (or a USB cable), and " + tool + " gets all my tools: your video, VisLab, JoyBrush.\n\n"
+                        + "Wi-Fi (or a USB cable), and " + tool + " gets all my tools: your video, MusicScape, JoyBrush.\n\n"
                 : "";
         return computer + "To talk to me right here on the phone:\n"
                 + "• the free AI: no cost, a little slower at busy times; or\n"

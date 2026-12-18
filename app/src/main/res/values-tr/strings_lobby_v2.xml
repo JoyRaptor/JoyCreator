@@ -50,7 +50,7 @@
     <string name="lobbyv2_kind_picture">RESİM</string>
     <string name="lobbyv2_kind_sheet">SPRITE SAYFASI</string>
     <string name="lobbyv2_kind_character">KARAKTER</string>
-    <string name="lobbyv2_kind_look">VISLAB GÖRÜNÜMÜ</string>
+    <string name="lobbyv2_kind_look">MUSICSCAPE GÖRÜNÜMÜ</string>
     <string name="lobbyv2_card_meta">%1$s · %2$s</string>
     <string name="lobbyv2_bot_newest_recording">En yeni kaydın son düzenlemenden sonra geldi.</string>
     <string name="lobbyv2_bot_open_library">Library\'yi aç</string>

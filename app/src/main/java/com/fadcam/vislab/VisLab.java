@@ -66,7 +66,7 @@ public final class VisLab {
             }
             return new VisLab(types, shaders, looks);
         } catch (IOException e) {
-            throw new IllegalStateException("VisLab assets missing", e);
+            throw new IllegalStateException("MusicScape assets missing", e);
         }
     }
 

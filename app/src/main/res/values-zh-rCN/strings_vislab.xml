@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">用麦克风听房间里的声音</string>
     <string name="vl_room_src_song">一首歌</string>
     <string name="vl_room_src_song_tip">从这部手机里选一首歌、一个 MIDI 文件或一个 tracker 音乐模块（.mod）</string>
-    <string name="vl_room_mic_needed">VisLab 需要麦克风才能听房间里的声音。</string>
+    <string name="vl_room_mic_needed">MusicScape 需要麦克风才能听房间里的声音。</string>
     <string name="vl_room_mic_busy">麦克风正被占用，或没有获得允许。</string>
     <string name="vl_room_song_failed">那首歌打不开。</string>
     <string name="vl_room_part_title">保存为部件</string>
@@ -39,9 +39,9 @@
 
     <!-- Sheets (LookSheets) -->
     <string name="vl_sheet_look_name">样式名称</string>
-    <string name="vl_sheet_textlab_title">TextLab 样式里的文字</string>
+    <string name="vl_sheet_textlab_title">TitleScreen 样式里的文字</string>
     <string name="vl_sheet_textlab_row_tip">把文字放进%1$s（%2$s）</string>
-    <string name="vl_sheet_textlab_unreadable">暂时读不了 TextLab 的样式。</string>
+    <string name="vl_sheet_textlab_unreadable">暂时读不了 TitleScreen 的样式。</string>
     <string name="vl_sheet_as_it_came">原来的样子</string>
     <string name="vl_sheet_as_it_came_tip">把这个样式的滑块和颜色恢复成原来的样子</string>
     <string name="vl_sheet_sprite_title">精灵图</string>
@@ -116,9 +116,9 @@
     <string name="vl_knob_use_video">用一段视频</string>
     <string name="vl_knob_use_video_tip">在这个图层里播放你的一段视频，随样式一遍遍循环</string>
     <string name="vl_knob_words_change">更改文字</string>
-    <string name="vl_knob_words_change_tip">更改这些文字，或它们所用的 TextLab 样式</string>
+    <string name="vl_knob_words_change_tip">更改这些文字，或它们所用的 TitleScreen 样式</string>
     <string name="vl_knob_words_in_look">样式里的文字</string>
-    <string name="vl_knob_words_in_look_tip">把你自己的文字放进 TextLab 的样式里：铬、金、火、霓虹等等，随样式一起动</string>
+    <string name="vl_knob_words_in_look_tip">把你自己的文字放进 TitleScreen 的样式里：铬、金、火、霓虹等等，随样式一起动</string>
     <string name="vl_knob_look_sliders">样式的滑块</string>
     <string name="vl_knob_look_sliders_tip">为这些文字更改这个样式自己的滑块和颜色：光泽、光晕、颜色等等</string>
     <string name="vl_knob_joy_emblem">Joy 徽标</string>
@@ -147,9 +147,9 @@
     <!-- Studio Style tab -->
     <string name="vl_style_classic">经典</string>
     <string name="vl_style_classic_tip">在这里显示经典的可视化样式</string>
-    <string name="vl_style_look_tip">在这里显示 VisLab 样式%1$s</string>
+    <string name="vl_style_look_tip">在这里显示 MusicScape 样式%1$s</string>
     <string name="vl_style_undo_classic">经典可视化</string>
-    <string name="vl_style_undo_look">VisLab 样式</string>
+    <string name="vl_style_undo_look">MusicScape 样式</string>
     <string name="vl_style_look_label">样式</string>
     <string name="vl_style_words_note">这个样式会显示片段里的文字。先做一份文字稿（工具栏里的“文字稿”），文字就会出现在这里。</string>
     <string name="vl_style_react">反应</string>
@@ -158,8 +158,8 @@
     <string name="vl_style_colour">颜色</string>
     <string name="vl_style_size">大小</string>
     <string name="vl_style_speed">速度</string>
-    <string name="vl_style_edit">在 VisLab 中编辑</string>
-    <string name="vl_style_edit_tip">在 VisLab 中打开这个样式，修改它的图层</string>
+    <string name="vl_style_edit">在 MusicScape 中编辑</string>
+    <string name="vl_style_edit_tip">在 MusicScape 中打开这个样式，修改它的图层</string>
     <string name="vl_style_follow_head">图层可以跟随物体</string>
     <string name="vl_style_layer_n">图层 %1$d</string>
     <string name="vl_style_follow_pick_tip">选择一个让%1$s跟随的物体</string>

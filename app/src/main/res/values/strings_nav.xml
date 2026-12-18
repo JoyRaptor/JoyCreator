@@ -25,8 +25,8 @@
     <string name="nav_names_room_joybrush">paint draw drawing sketch brush art canvas animate</string>
     <string name="nav_names_room_sprites">sprite sheet sprites animation frames pixel</string>
     <string name="nav_names_room_avatar">character puppet face rig avatar</string>
-    <string name="nav_names_room_viz">music visual visualiser visualizer audio sound beat</string>
-    <string name="nav_names_room_textlab">text words title titles type poster lettering</string>
+    <string name="nav_names_room_viz">music visual visualiser visualizer audio sound beat musicscape music scape</string>
+    <string name="nav_names_room_textlab">text words title titles type poster lettering titlescreen title screen</string>
 
     <!-- Things you do -->
     <string name="nav_act_new_drawing">New drawing</string>
@@ -36,11 +36,11 @@
     <string name="nav_act_record">Record a video</string>
     <string name="nav_names_record">camera capture shoot film start</string>
     <string name="nav_act_new_look">New music visual</string>
-    <string name="nav_names_new_look">visualiser visualizer audio sound viz lab start create</string>
+    <string name="nav_names_new_look">visualiser visualizer audio sound viz lab start create musicscape music scape</string>
     <string name="nav_act_new_character">New character</string>
     <string name="nav_names_new_character">avatar puppet face start create</string>
     <string name="nav_act_new_words">New title words</string>
-    <string name="nav_names_new_words">text textlab type poster start create</string>
+    <string name="nav_names_new_words">text textlab type poster start create titlescreen title screen</string>
     <string name="nav_act_library">Library</string>
     <string name="nav_names_library">files everything browse all recordings projects folder</string>
     <string name="nav_act_supplies">Packs and supplies</string>

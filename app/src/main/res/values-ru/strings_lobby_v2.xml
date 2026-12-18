@@ -56,7 +56,7 @@
     <string name="lobbyv2_kind_picture">КАРТИНКА</string>
     <string name="lobbyv2_kind_sheet">СПРАЙТ-ЛИСТ</string>
     <string name="lobbyv2_kind_character">ПЕРСОНАЖ</string>
-    <string name="lobbyv2_kind_look">СТИЛЬ VISLAB</string>
+    <string name="lobbyv2_kind_look">СТИЛЬ MUSICSCAPE</string>
     <string name="lobbyv2_card_meta">%1$s · %2$s</string>
     <string name="lobbyv2_bot_newest_recording">Твоя новейшая запись появилась уже после последней правки.</string>
     <string name="lobbyv2_bot_open_library">Открыть Library</string>

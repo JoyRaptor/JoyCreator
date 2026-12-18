@@ -42483,7 +42483,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 final cc.joycreator.textlab.TitleLook before = cur.copy();
                 cc.joycreator.textlab.TlTitleEdit.start(FaditorEditorActivity.this, before, o.getText(), (json, key, name) -> {
                     // the look as edited in TextLab (or another look picked there): TlTitleBack decides what it wears
-                    apply(before, cc.joycreator.textlab.TlTitleBack.after(before, json, key, name), "Look edited in TextLab");
+                    apply(before, cc.joycreator.textlab.TlTitleBack.after(before, json, key, name), "Look edited in TitleScreen");
                     if (overlayLayer != null) overlayLayer.refreshLookSizes();
                     back.run();
                 });

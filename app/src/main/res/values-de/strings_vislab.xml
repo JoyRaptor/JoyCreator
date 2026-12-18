@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">Über das Mikrofon in den Raum hören</string>
     <string name="vl_room_src_song">Ein Song</string>
     <string name="vl_room_src_song_tip">Wähle einen Song, eine MIDI-Datei oder ein Tracker-Modul (.mod) von diesem Handy</string>
-    <string name="vl_room_mic_needed">VisLab braucht das Mikrofon, um in den Raum zu hören.</string>
+    <string name="vl_room_mic_needed">MusicScape braucht das Mikrofon, um in den Raum zu hören.</string>
     <string name="vl_room_mic_busy">Das Mikrofon ist belegt oder nicht erlaubt.</string>
     <string name="vl_room_song_failed">Dieser Song ließ sich nicht öffnen.</string>
     <string name="vl_room_part_title">Als Teil speichern</string>
@@ -39,9 +39,9 @@
 
     <!-- Sheets (LookSheets) -->
     <string name="vl_sheet_look_name">Name des Looks</string>
-    <string name="vl_sheet_textlab_title">Wörter in einem TextLab-Look</string>
+    <string name="vl_sheet_textlab_title">Wörter in einem TitleScreen-Look</string>
     <string name="vl_sheet_textlab_row_tip">Die Wörter in %1$s setzen (%2$s)</string>
-    <string name="vl_sheet_textlab_unreadable">Die Looks von TextLab ließen sich gerade nicht lesen.</string>
+    <string name="vl_sheet_textlab_unreadable">Die Looks von TitleScreen ließen sich gerade nicht lesen.</string>
     <string name="vl_sheet_as_it_came">Wie geliefert</string>
     <string name="vl_sheet_as_it_came_tip">Regler und Farben dieses Looks so zurücksetzen, wie der Look geliefert wurde</string>
     <string name="vl_sheet_sprite_title">Sprite-Sheet</string>
@@ -116,9 +116,9 @@
     <string name="vl_knob_use_video">Ein Video verwenden</string>
     <string name="vl_knob_use_video_tip">Eines deiner Videos in dieser Ebene abspielen, immer wieder im Kreis mit dem Look</string>
     <string name="vl_knob_words_change">Die Wörter ändern</string>
-    <string name="vl_knob_words_change_tip">Diese Wörter ändern oder den TextLab-Look, den sie tragen</string>
+    <string name="vl_knob_words_change_tip">Diese Wörter ändern oder den TitleScreen-Look, den sie tragen</string>
     <string name="vl_knob_words_in_look">Wörter in einem Look</string>
-    <string name="vl_knob_words_in_look_tip">Deine eigenen Wörter in einem der Looks von TextLab: Chrom, Gold, Feuer, Neon und mehr, in Bewegung mit dem Look</string>
+    <string name="vl_knob_words_in_look_tip">Deine eigenen Wörter in einem der Looks von TitleScreen: Chrom, Gold, Feuer, Neon und mehr, in Bewegung mit dem Look</string>
     <string name="vl_knob_look_sliders">Regler des Looks</string>
     <string name="vl_knob_look_sliders_tip">Die eigenen Regler und Farben dieses Looks für diese Wörter ändern: Glanz, Leuchten, Farbe und mehr</string>
     <string name="vl_knob_joy_emblem">Joy-Emblem</string>
@@ -147,9 +147,9 @@
     <!-- Studio Style tab -->
     <string name="vl_style_classic">Klassisch</string>
     <string name="vl_style_classic_tip">Hier die klassischen Visualizer-Stile zeigen</string>
-    <string name="vl_style_look_tip">Hier den VisLab-Look %1$s zeigen</string>
+    <string name="vl_style_look_tip">Hier den MusicScape-Look %1$s zeigen</string>
     <string name="vl_style_undo_classic">Klassischer Visualizer</string>
-    <string name="vl_style_undo_look">VisLab-Look</string>
+    <string name="vl_style_undo_look">MusicScape-Look</string>
     <string name="vl_style_look_label">Look</string>
     <string name="vl_style_words_note">Dieser Look zeigt die Wörter des Clips. Erstelle ein Transkript (Transkript, in der Werkzeugleiste), dann erscheinen sie hier.</string>
     <string name="vl_style_react">Reagieren</string>
@@ -158,8 +158,8 @@
     <string name="vl_style_colour">Farbe</string>
     <string name="vl_style_size">Größe</string>
     <string name="vl_style_speed">Tempo</string>
-    <string name="vl_style_edit">In VisLab bearbeiten</string>
-    <string name="vl_style_edit_tip">Diesen Look in VisLab öffnen, um seine Ebenen zu ändern</string>
+    <string name="vl_style_edit">In MusicScape bearbeiten</string>
+    <string name="vl_style_edit_tip">Diesen Look in MusicScape öffnen, um seine Ebenen zu ändern</string>
     <string name="vl_style_follow_head">Ebenen können einem Objekt folgen</string>
     <string name="vl_style_layer_n">Ebene %1$d</string>
     <string name="vl_style_follow_pick_tip">Wähle ein Objekt, dem %1$s folgen soll</string>

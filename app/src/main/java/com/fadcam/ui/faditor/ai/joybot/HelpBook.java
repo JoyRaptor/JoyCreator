@@ -316,7 +316,7 @@ public final class HelpBook {
             new Topic("bridge", "claude code|codex|opencode|hermes|mcp|my computer|from my computer|"
                     + "computer's ai|bridge|my pc|my mac|my laptop",
                     "Claude Code, Codex or any AI app that speaks MCP can use my tools from your computer: "
-                            + "your video, VisLab, JoyBrush. Open “Connect your computer”, then say the words it "
+                            + "your video, MusicScape, JoyBrush. Open “Connect your computer”, then say the words it "
                             + "shows to Claude Code or Codex. Your phone and computer talk over your own Wi-Fi "
                             + "(or a USB cable); nothing goes through us. Locked things stay locked, deletes wait for "
                             + "your tap here, and each burst of changes is one Undo. To talk to OpenCode or Hermes on your "
@@ -799,7 +799,7 @@ public final class HelpBook {
                             + "the top of your Joy Creator folder, and it shows in the Library at once.",
                     null, null),
             new Topic("library_look", "open a look|look file|vis.json|fonts and supplies|my looks in the library",
-                    "In the Library, tap a look file (.vis.json) under “Fonts and supplies” to open VisLab on that look.",
+                    "In the Library, tap a look file (.vis.json) under “Fonts and supplies” to open MusicScape on that look.",
                     "library", null),
             // ── Settings hub and Remote (BOT-2, 11-04; from STATE Settings hub v2, Remote rows) ──
             new Topic("settings_find", "find a setting|search the settings|search settings|settings search|settings hub"
@@ -816,8 +816,8 @@ public final class HelpBook {
                     "setup", null),
             new Topic("settings_tips", "camera tips|tips carousel|tips in settings|the tips row|tips row",
                     "In Settings, under About and help, the Tips row opens 11 tips about Joy Creator: your folder, "
-                            + "Recently deleted, Library search, sharing in, Joybot, TextLab, packs, Space, Settings "
-                            + "search and Viz Lab. Settings search finds it too.",
+                            + "Recently deleted, Library search, sharing in, Joybot, TitleScreen, packs, Space, Settings "
+                            + "search and MusicScape. Settings search finds it too.",
                     "setup", null),
             new Topic("remote_lan", "remote control|remote camera|watch my phone camera|control the phone camera|lan remote"
                     + "|remote streaming|stream to my computer|stream to a browser|server room|remote studio"
@@ -891,7 +891,7 @@ public final class HelpBook {
                     "library", null),
             new Topic("vislab_words_look", "words in a look|textlab look in vislab|my words in a look|title look in vislab"
                     + "|chrome words in vislab|poster words in vislab",
-                    "In VisLab tap Edit, open a Picture layer and tap Words in a look: pick a TextLab look and type "
+                    "In MusicScape tap Edit, open a Picture layer and tap Words in a look: pick a TitleScreen look and type "
                             + "your words; they move with the look. Change the words edits them, and Joy emblem goes "
                             + "back to the built-in picture. Each change is one Undo.",
                     "vislab", null),
@@ -927,8 +927,8 @@ public final class HelpBook {
             // ── TextLab (TEXT-1, 11-12): film-poster words ──
             new Topic("textlab", "textlab|text lab|film title|poster text|poster words|movie title|chrome text"
                     + "|gold text|neon text|fire text|3d text|fancy title|title look",
-                    "TextLab makes words look like a film poster: chrome, gold, steel, neon, fire, ice, rust and more, "
-                            + "drawn live on your phone. Open TextLab from the lobby, pick a look from the pictures, type "
+                    "TitleScreen makes words look like a film poster: chrome, gold, steel, neon, fire, ice, rust and more, "
+                            + "drawn live on your phone. Open TitleScreen from the lobby, pick a look from the pictures, type "
                             + "your words, and change any slider in the tabs below. + Pieces adds fire, rust, glass or "
                             + "lightning to any look. Tap me there and I can change a look for you.",
                     "textlab", null),
@@ -937,65 +937,65 @@ public final class HelpBook {
                     + "|my own font|look's font|looks font|keep my font",
                     "In Studio, tap your text, then pick a picture in the Look row (Plain takes it off). The words "
                             + "stay editable, and the export matches the preview. Letters: choose Look's font or My font (your "
-                            + "title's own font, bold and italic). To change the look itself, tap Edit in TextLab.",
+                            + "title's own font, bold and italic). To change the look itself, tap Edit in TitleScreen.",
                     "studio", null),
             new Topic("textlab_light", "tilt the light|move the light|light follows|record tilt|sway the light"
                     + "|still light|where the light",
-                    "A TextLab look has a light. Still keeps it where you drag the little pad; Sway lets it drift. In "
+                    "A TitleScreen look has a light. Still keeps it where you drag the little pad; Sway lets it drift. In "
                             + "Studio, Record tilt: arm it, hold your thumb on the picture and tilt the phone, and the "
-                            + "light follows as the video plays. In the TextLab room, Live follows your phone as you "
+                            + "light follows as the video plays. In the TitleScreen room, Live follows your phone as you "
                             + "tilt it.",
                     "textlab", null),
             new Topic("textlab_save", "save a look|my own look|save my look|rename a look|delete a look"
                     + "|back to the original|reset a look",
-                    "In TextLab, Save keeps your look in the Joy Creator folder, Supplies, Looks, with a moving "
+                    "In TitleScreen, Save keeps your look in the Joy Creator folder, Supplies, Looks, with a moving "
                             + "picture. Change a built-in look and save it, and your copy takes its place; the menu's "
                             + "Back to the original brings the original back. Rename and Delete are in the menu too "
                             + "(deleted looks wait 30 days in the Trash).",
                     "textlab", null),
             new Topic("textlab_export", "export a title|export the look|title as a video|title as a picture"
                     + "|sprite sheet of a title|transparent title|title png",
-                    "In TextLab, tap the export button: pick Picture, Video or Sheet (a moving sprite sheet), the "
+                    "In TitleScreen, tap the export button: pick Picture, Video or Sheet (a moving sprite sheet), the "
                             + "shape (wide, square or tall) and the size, up to 4K. A picture or sheet can be "
                             + "see-through. It lands in your Joy Creator folder, where Studio's exports go.",
                     "textlab", null),
             new Topic("textlab_pack", "joy pack|joypack|install a pack|look pack|more looks|pack of looks|from a pack|pack's looks|pack fonts",
                     "A Joy pack (.joypack) brings new looks. Open the file on your phone (or share it to Joy Creator) "
-                            + "and tap Install: its looks join TextLab and Studio's Look row. A pack can also bring "
-                            + "VisLab looks (in VisLab's strip; change one and you get your own copy, Revert puts the "
-                            + "pack's back) and parts, fonts (Studio's text and caption fonts, VisLab words), colour "
+                            + "and tap Install: its looks join TitleScreen and Studio's Look row. A pack can also bring "
+                            + "MusicScape looks (in MusicScape's strip; change one and you get your own copy, Revert puts the "
+                            + "pack's back) and parts, fonts (Studio's text and caption fonts, MusicScape words), colour "
                             + "grades (Studio's LUT list) and caption styles. Packs live in your Joy Creator folder "
                             + "under Supplies, Packs; the Library's Fonts and supplies shows them.",
                     "supplies", null),
             new Topic("vislab", "vislab|vis lab|viz lab|music visual|visuals that react|react to the music"
                     + "|music video look",
-                    "VisLab is the music visualiser lab: looks that move to a song. Open Viz Lab from the lobby. "
+                    "MusicScape is the music visualiser lab: looks that move to a song. Open MusicScape from the lobby. "
                             + "Play it to the demo song, your microphone, or A song (MIDI and .mod files too), swipe the "
                             + "strip at the bottom to change look, and tap Edit to change one. Tap me there and I can "
                             + "change a look for you.",
                     "vislab", null),
             new Topic("vislab_build", "build a look|make my own look|new look|from scratch|look from nothing"
                     + "|add a layer to the look|layers in vislab",
-                    "In VisLab tap Edit, then Layers › Add a layer: bars, particles, lasers, stars, words and more. "
+                    "In MusicScape tap Edit, then Layers › Add a layer: bars, particles, lasers, stars, words and more. "
                             + "Stack them, and any slider with a ♪ can follow the music. Looks save themselves as files "
                             + "in your Joy Creator folder, under Supplies/Looks. Save as a part keeps a layer to reuse "
                             + "in any look.",
                     "vislab", null),
             new Topic("vislab_music", "follow the music|move with the music|react to the kick|hit on the kick"
                     + "|kick drum|music link|bass hit|pulse to the beat",
-                    "In VisLab, tap the ♪ beside a slider and pick what it listens to (bass, kick, snare, hi-hats, "
+                    "In MusicScape, tap the ♪ beside a slider and pick what it listens to (bass, kick, snare, hi-hats, "
                             + "beat, loudness…) and how hard. Sliders marked ♪ only act on the music, so they dim "
                             + "while it's quiet. In Studio, every effect slider has a ♪ music row that does the same.",
                     "vislab", null),
             new Topic("vislab_words", "words layer|lyric visual|lyrics visual|words as art|spiral words"
                     + "|words that fly|words on a spiral|moving lyrics",
-                    "In VisLab add a Words layer: the song's words, or your own typed words, as art. Nine paths "
+                    "In MusicScape add a Words layer: the song's words, or your own typed words, as art. Nine paths "
                             + "(ribbon, spiral, ring, tunnel, flight…), six behaviours (karaoke, pop, neon flicker, "
                             + "smoke, burst, sparkle) and six letter styles; each Words layer can use its own font. "
                             + "In Studio, a lyrics look shows your clip's own transcript.",
                     "vislab", null),
             new Topic("vislab_midi", "midi|.mid file|karaoke file|.kar|tracker file|.mod file|module file",
-                    "In VisLab tap A song and pick a MIDI (.mid or .kar) or tracker (.mod) file. It plays with a "
+                    "In MusicScape tap A song and pick a MIDI (.mid or .kar) or tracker (.mod) file. It plays with a "
                             + "built-in synth (a .mod with its own samples), its exact drum hits and notes drive the "
                             + "look, and .kar lyrics become the song's words.",
                     "vislab", null),
@@ -1007,7 +1007,7 @@ public final class HelpBook {
                     "record", null),
             new Topic("vislab_in_studio", "vislab look in studio|look on my video|visualiser style"
                     + "|visualizer style|vislab in studio|look as a layer",
-                    "In Studio, add a Visualizer, then hold it and open its Style tab: pick any VisLab look, and "
+                    "In Studio, add a Visualizer, then hold it and open its Style tab: pick any MusicScape look, and "
                             + "keyframe which look shows when. Its Blend tab mixes it with the video (Screen, "
                             + "Difference…), and the preview matches the export.",
                     "studio", null, "visualizer"),
@@ -1027,13 +1027,13 @@ public final class HelpBook {
                     "studio", null, "visualizer"),
             new Topic("vislab_video", "video in a look|video inside the look|video in vislab|video clip layer"
                     + "|use a video|my video in the visual",
-                    "In VisLab tap Edit, then Layers › Add a layer › Video clip, and Use a video to pick one of your "
+                    "In MusicScape tap Edit, then Layers › Add a layer › Video clip, and Use a video to pick one of your "
                             + "videos: it plays round and round inside the look, at its own speed. Any picture layer "
                             + "can Use a video too.",
                     "vislab", null),
             new Topic("vislab_effects", "glitch tear|vhs|scanline|kaleidoscope|crt bend|zoom blur|wet floor"
                     + "|lens split|echo trail|vhs effect|vhs look|retro effect",
-                    "Studio has VisLab's finishes as effects for any clip or adjustment layer: Lens split, "
+                    "Studio has MusicScape's finishes as effects for any clip or adjustment layer: Lens split, "
                             + "Scanlines, Zoom blur, Glitch tear, VHS, CRT bend, Kaleidoscope, Mirror, Shake, Wet "
                             + "floor, Glow, Flash, Vignette and more. Open the clip's or adjustment layer's Effects "
                             + "drawer and tap Add effect; their sliders can follow the music too.",
@@ -1122,7 +1122,7 @@ public final class HelpBook {
                     "studio", null),
             new Topic("studio_title_sliders", "look sliders|title look sliders|change my title's look|as it came"
                     + "|adjust the look of my title",
-                    "When a title wears a TextLab look, its text drawer shows Look sliders. They open TextLab's own panel "
+                    "When a title wears a TitleScreen look, its text drawer shows Look sliders. They open TitleScreen's own panel "
                             + "over the editor and the title redraws as you drag; each grab is one undo step, and 'As it "
                             + "came' puts the look's own values back.", "studio", null),
             new Topic("joybot_tricks", "show me a trick|do a trick|do a backflip|roll over|play dead|joybot trick"
@@ -1182,7 +1182,7 @@ public final class HelpBook {
                     + "|dress my drawing|hand lettering look|edit text|change the words|change my text|font|text layer"
                     + "|flatten text|label my drawing",
                     "In JoyBrush, tap the Text button (T) in the tool strip, or Joybot, Layers, Words: type your "
-                            + "words, pick Plain (a font, in your brush colour) or a TextLab look, set the size and tap "
+                            + "words, pick Plain (a font, in your brush colour) or a TitleScreen look, set the size and tap "
                             + "Place. With Keep the words editable ticked they go on a text layer of their own, picked up "
                             + "in the Select box to move and size; tap Text again on that layer (or its layer menu, Change "
                             + "the words…) to change the words, font, size or colour, and one Undo takes a change back. "
@@ -1313,7 +1313,7 @@ public final class HelpBook {
             new Topic("joybot_beside", "chat beside|beside my work|joybot side panel|side panel|floating card|chat on a wide screen"
                     + "|chat covers|keep working while joybot|keep editing while|move the chat",
                     "On a tablet or sideways phone my chat can stand beside your work as a see-through panel, and in "
-                            + "the lobby, Studio, Library, SpriteLab, VisLab and TextLab you can keep working. In ⚙, “The chat "
+                            + "the lobby, Studio, Library, SpriteLab, MusicScape and TitleScreen you can keep working. In ⚙, “The chat "
                             + "on a wide screen” picks Side panel or Floating card. Back or my button closes it.",
                     null, null),
             new Topic("joybot_record", "ask joybot to record|joybot record|can you record my screen|can you start recording"
@@ -1361,7 +1361,7 @@ public final class HelpBook {
                     "studio", null),
             new Topic("studio_look_missing", "look not found|look can't draw|look cant draw|showing the classic style|classic style"
                     + "|visualizer looks different|visualiser looks different",
-                    "“Look not found” or “Look can't draw here” means the visualiser's VisLab look is missing or "
+                    "“Look not found” or “Look can't draw here” means the visualiser's MusicScape look is missing or "
                             + "can't draw, so the classic style shows, in the export too. Hold the visualiser, open its Style "
                             + "tab and pick another look.",
                     "studio", null, "visualizer"),
@@ -1671,7 +1671,9 @@ public final class HelpBook {
     /** The question as {@link #score} reads it: lower case, padded, punctuation as spaces. */
     @NonNull
     static String normalise(@NonNull String question) {
+        // NAME-1 (12-18): the rooms' names MusicScape and TitleScreen read as their ids, so every vislab / textlab key fits them
         return " " + question.toLowerCase(Locale.US).replaceAll("[“”\"?!.,]", " ")
+                .replaceAll("\\bmusic ?scapes?\\b", "vislab").replaceAll("\\btitle ?screens?\\b", "textlab")
                 .replaceAll("\\s+", " ") + " ";
     }
 

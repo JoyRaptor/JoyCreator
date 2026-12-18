@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">Écouter la pièce avec le micro</string>
     <string name="vl_room_src_song">Une chanson</string>
     <string name="vl_room_src_song_tip">Choisis une chanson, un fichier MIDI ou un module tracker (.mod) sur ce téléphone</string>
-    <string name="vl_room_mic_needed">VisLab a besoin du micro pour écouter la pièce.</string>
+    <string name="vl_room_mic_needed">MusicScape a besoin du micro pour écouter la pièce.</string>
     <string name="vl_room_mic_busy">Le micro est occupé ou n\'est pas autorisé.</string>
     <string name="vl_room_song_failed">Cette chanson n\'a pas pu s\'ouvrir.</string>
     <string name="vl_room_part_title">Enregistrer comme partie</string>
@@ -39,9 +39,9 @@
 
     <!-- Sheets (LookSheets) -->
     <string name="vl_sheet_look_name">Nom du look</string>
-    <string name="vl_sheet_textlab_title">Des mots dans un look TextLab</string>
+    <string name="vl_sheet_textlab_title">Des mots dans un look TitleScreen</string>
     <string name="vl_sheet_textlab_row_tip">Mettre les mots dans %1$s (%2$s)</string>
-    <string name="vl_sheet_textlab_unreadable">Les looks de TextLab n\'ont pas pu être lus pour l\'instant.</string>
+    <string name="vl_sheet_textlab_unreadable">Les looks de TitleScreen n\'ont pas pu être lus pour l\'instant.</string>
     <string name="vl_sheet_as_it_came">Comme à l\'origine</string>
     <string name="vl_sheet_as_it_came_tip">Remettre les curseurs et les couleurs de ce look comme ils étaient à l\'origine</string>
     <string name="vl_sheet_sprite_title">Planche de sprites</string>
@@ -116,9 +116,9 @@
     <string name="vl_knob_use_video">Utiliser une vidéo</string>
     <string name="vl_knob_use_video_tip">Lis une de tes vidéos dans ce calque, en boucle avec le look</string>
     <string name="vl_knob_words_change">Changer les mots</string>
-    <string name="vl_knob_words_change_tip">Change ces mots, ou le look TextLab qu\'ils portent</string>
+    <string name="vl_knob_words_change_tip">Change ces mots, ou le look TitleScreen qu\'ils portent</string>
     <string name="vl_knob_words_in_look">Des mots dans un look</string>
-    <string name="vl_knob_words_in_look_tip">Tes propres mots dans un des looks de TextLab : chrome, or, feu, néon et plus encore, qui bougent avec le look</string>
+    <string name="vl_knob_words_in_look_tip">Tes propres mots dans un des looks de TitleScreen : chrome, or, feu, néon et plus encore, qui bougent avec le look</string>
     <string name="vl_knob_look_sliders">Curseurs du look</string>
     <string name="vl_knob_look_sliders_tip">Change les curseurs et couleurs propres à ce look pour ces mots : éclat, lueur, couleur et plus encore</string>
     <string name="vl_knob_joy_emblem">Emblème Joy</string>
@@ -147,9 +147,9 @@
     <!-- Studio Style tab -->
     <string name="vl_style_classic">Classique</string>
     <string name="vl_style_classic_tip">Afficher ici les styles classiques du visualiseur</string>
-    <string name="vl_style_look_tip">Afficher ici le look VisLab %1$s</string>
+    <string name="vl_style_look_tip">Afficher ici le look MusicScape %1$s</string>
     <string name="vl_style_undo_classic">Visualiseur classique</string>
-    <string name="vl_style_undo_look">Look VisLab</string>
+    <string name="vl_style_undo_look">Look MusicScape</string>
     <string name="vl_style_look_label">Look</string>
     <string name="vl_style_words_note">Ce look affiche les mots du clip. Fais une transcription (Transcription, dans la barre d\'outils) et ils apparaîtront ici.</string>
     <string name="vl_style_react">Réaction</string>
@@ -158,8 +158,8 @@
     <string name="vl_style_colour">Couleur</string>
     <string name="vl_style_size">Taille</string>
     <string name="vl_style_speed">Vitesse</string>
-    <string name="vl_style_edit">Modifier dans VisLab</string>
-    <string name="vl_style_edit_tip">Ouvre ce look dans VisLab pour changer ses calques</string>
+    <string name="vl_style_edit">Modifier dans MusicScape</string>
+    <string name="vl_style_edit_tip">Ouvre ce look dans MusicScape pour changer ses calques</string>
     <string name="vl_style_follow_head">Les calques peuvent suivre un objet</string>
     <string name="vl_style_layer_n">Calque %1$d</string>
     <string name="vl_style_follow_pick_tip">Choisis un objet que %1$s va suivre</string>

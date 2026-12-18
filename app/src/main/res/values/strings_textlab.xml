@@ -69,12 +69,12 @@
         <item quantity="other">%d title looks</item>
     </plurals>
     <plurals name="textlab_pack_count_vis_look">
-        <item quantity="one">%d VisLab look</item>
-        <item quantity="other">%d VisLab looks</item>
+        <item quantity="one">%d MusicScape look</item>
+        <item quantity="other">%d MusicScape looks</item>
     </plurals>
     <plurals name="textlab_pack_count_vis_part">
-        <item quantity="one">%d VisLab part</item>
-        <item quantity="other">%d VisLab parts</item>
+        <item quantity="one">%d MusicScape part</item>
+        <item quantity="other">%d MusicScape parts</item>
     </plurals>
     <plurals name="textlab_pack_count_brush">
         <item quantity="one">%d brush</item>
@@ -102,7 +102,7 @@
     </plurals>
     <string name="textlab_looks_own_folder">the app\'s own folder (the Joy Creator folder could not be reached)</string>
 
-    <string name="textlab_could_not_open">TextLab could not open.</string>
+    <string name="textlab_could_not_open">TitleScreen could not open.</string>
 
     <string name="textlab_back">Back</string>
 
@@ -249,9 +249,9 @@
 
     <string name="textlab_look_label">LOOK</string>
 
-    <string name="textlab_edit_in_textlab">Edit in TextLab</string>
+    <string name="textlab_edit_in_textlab">Edit in TitleScreen</string>
 
-    <string name="textlab_hover_edit_in_textlab">Open this title\'s look in TextLab: every slider, its pieces, its font; Use on the title brings it back</string>
+    <string name="textlab_hover_edit_in_textlab">Open this title\'s look in TitleScreen: every slider, its pieces, its font; Use on the title brings it back</string>
 
     <string name="textlab_record_tilt">Record tilt</string>
     <string name="textlab_record_tilt_tip">Arm, then hold your thumb on the picture and tilt the phone: the light follows</string>
@@ -320,7 +320,7 @@
 
     <string name="textlab_no_original">This look has no original to go back to.</string>
 
-    <string name="textlab_trouble_unsupported">This phone\'s graphics can\'t draw TextLab\'s looks. Your titles still show, as plain words.</string>
+    <string name="textlab_trouble_unsupported">This phone\'s graphics can\'t draw TitleScreen\'s looks. Your titles still show, as plain words.</string>
     <string name="textlab_trouble_memory">The phone ran short of memory for this look. Close other apps and try again.</string>
     <string name="textlab_trouble_other">This look couldn\'t be drawn on this phone. Try another look; your titles still show as plain words.</string>
     <string name="textlab_draft_title">Your unsaved changes</string>

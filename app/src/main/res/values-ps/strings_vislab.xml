@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">د مایکروفون له لارې خونې ته غوږ ونیسئ</string>
     <string name="vl_room_src_song">یوه سندره</string>
     <string name="vl_room_src_song_tip">له دې موبایل څخه یوه سندره، د MIDI فایل یا د ټریکر ماډیول (.mod) غوره کړئ</string>
-    <string name="vl_room_mic_needed">VisLab مایکروفون ته اړتیا لري چې خونې ته غوږ ونیسي.</string>
+    <string name="vl_room_mic_needed">MusicScape مایکروفون ته اړتیا لري چې خونې ته غوږ ونیسي.</string>
     <string name="vl_room_mic_busy">مایکروفون بوخت دی یا اجازه نه لري.</string>
     <string name="vl_room_song_failed">دا سندره ونه پرانیستل شوه.</string>
     <string name="vl_room_part_title">د برخې په توګه وساتئ</string>
@@ -39,9 +39,9 @@
 
     <!-- پاڼې (LookSheets) -->
     <string name="vl_sheet_look_name">د ښکارېدنې نوم</string>
-    <string name="vl_sheet_textlab_title">د TextLab په ښکارېدنه کې کلمې</string>
+    <string name="vl_sheet_textlab_title">د TitleScreen په ښکارېدنه کې کلمې</string>
     <string name="vl_sheet_textlab_row_tip">کلمې په %1$s کې کېږدئ (%2$s)</string>
-    <string name="vl_sheet_textlab_unreadable">د TextLab ښکارېدنې اوس ونه لوستل شوې.</string>
+    <string name="vl_sheet_textlab_unreadable">د TitleScreen ښکارېدنې اوس ونه لوستل شوې.</string>
     <string name="vl_sheet_as_it_came">لکه چې راغلې وه</string>
     <string name="vl_sheet_as_it_came_tip">د دې ښکارېدنې سلایډرونه او رنګونه هماغسې بیرته کړئ لکه چې راغلې وه</string>
     <string name="vl_sheet_sprite_title">سپرایټ پاڼه</string>
@@ -116,9 +116,9 @@
     <string name="vl_knob_use_video">یوه ویډیو وکاروئ</string>
     <string name="vl_knob_use_video_tip">پدې پرت کې خپله یوه ویډیو وغږوئ، د ښکارېدنې سره پرله پسې</string>
     <string name="vl_knob_words_change">کلمې بدلې کړئ</string>
-    <string name="vl_knob_words_change_tip">دا کلمې بدلې کړئ، یا د TextLab هغه ښکارېدنه چې اغوستې یې ده</string>
+    <string name="vl_knob_words_change_tip">دا کلمې بدلې کړئ، یا د TitleScreen هغه ښکارېدنه چې اغوستې یې ده</string>
     <string name="vl_knob_words_in_look">کلمې په ښکارېدنه کې</string>
-    <string name="vl_knob_words_in_look_tip">ستاسو خپلې کلمې د TextLab په یوه ښکارېدنه کې: کروم، سره زر، اور، نیون او نور، د ښکارېدنې سره خوځېږي</string>
+    <string name="vl_knob_words_in_look_tip">ستاسو خپلې کلمې د TitleScreen په یوه ښکارېدنه کې: کروم، سره زر، اور، نیون او نور، د ښکارېدنې سره خوځېږي</string>
     <string name="vl_knob_look_sliders">د ښکارېدنې سلایډرونه</string>
     <string name="vl_knob_look_sliders_tip">د دې کلمو لپاره د دې ښکارېدنې خپل سلایډرونه او رنګونه بدل کړئ: ځلښت، ځلا، رنګ او نور</string>
     <string name="vl_knob_joy_emblem">د Joy نښان</string>
@@ -147,9 +147,9 @@
     <!-- د Studio د سټایل ټب -->
     <string name="vl_style_classic">کلاسیک</string>
     <string name="vl_style_classic_tip">د ویژوالایزر کلاسیک سټایلونه دلته وښیئ</string>
-    <string name="vl_style_look_tip">د VisLab ښکارېدنه %1$s دلته وښیئ</string>
+    <string name="vl_style_look_tip">د MusicScape ښکارېدنه %1$s دلته وښیئ</string>
     <string name="vl_style_undo_classic">کلاسیک ویژوالایزر</string>
-    <string name="vl_style_undo_look">د VisLab ښکارېدنه</string>
+    <string name="vl_style_undo_look">د MusicScape ښکارېدنه</string>
     <string name="vl_style_look_label">ښکارېدنه</string>
     <string name="vl_style_words_note">دا ښکارېدنه د کلیپ کلمې ښیي. یو ټرانسکریپټ جوړ کړئ (ټرانسکریپټ، د وسیلو په پټه کې) او هغه به دلته ښکاره شي.</string>
     <string name="vl_style_react">غبرګون</string>
@@ -158,8 +158,8 @@
     <string name="vl_style_colour">رنګ</string>
     <string name="vl_style_size">کچه</string>
     <string name="vl_style_speed">چټکتیا</string>
-    <string name="vl_style_edit">په VisLab کې سم کړئ</string>
-    <string name="vl_style_edit_tip">دا ښکارېدنه په VisLab کې پرانیزئ چې پرتونه یې بدل کړئ</string>
+    <string name="vl_style_edit">په MusicScape کې سم کړئ</string>
+    <string name="vl_style_edit_tip">دا ښکارېدنه په MusicScape کې پرانیزئ چې پرتونه یې بدل کړئ</string>
     <string name="vl_style_follow_head">پرتونه کولی شي یو شی تعقیب کړي</string>
     <string name="vl_style_layer_n">پرت %1$d</string>
     <string name="vl_style_follow_pick_tip">یو شی غوره کړئ چې %1$s یې تعقیب کړي</string>

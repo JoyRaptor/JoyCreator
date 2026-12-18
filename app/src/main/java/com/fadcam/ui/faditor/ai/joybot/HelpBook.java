@@ -291,7 +291,14 @@ public final class HelpBook {
             new Topic("share", "share to|share in|from chatgpt|from gemini|from another app|from gallery",
                     "In any app, tap Share → Joy Creator. It's saved in your Joy Creator folder and, if a "
                             + "project is open, dropped at the playhead.", null, null),
-            new Topic("folder", "folder|storage|where are my files|backup|sd card",
+            new Topic("backup", "back up|backup|restore|new phone|lost phone|broken phone|another phone|another device"
+                            + "|move my work|send a project|send to my tablet",
+                    "Settings → Back up and restore (or the Library's ⋮ menu): Back up now makes one file with "
+                            + "everything in your Joy Creator folder; save it to an SD card, a USB drive or Google Drive, "
+                            + "OneDrive or Dropbox. Restore brings back what is missing and never replaces your files. To send "
+                            + "one project or drawing to another device, open it in the Library and tap Share (Quick Share "
+                            + "or a chat app); Joy Creator there opens it as a new item.", null, null),
+            new Topic("folder", "folder|storage|where are my files|sd card",
                     "Everything lives in your Joy Creator folder, a folder you chose — so nothing is lost if "
                             + "the app is uninstalled. Change it in Settings → Joy Creator folder.", "setup", null),
             new Topic("space", "free up|free some|free space|how much space|space left|clear cache|clear the cache"

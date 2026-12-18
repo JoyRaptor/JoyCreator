@@ -1446,3 +1446,13 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
   commits pushed them all to joy-creator with `git push origin HEAD:joy-creator`, before their emulator runs ended.
   Rule: before `HEAD:joy-creator`, run `git log origin/joy-creator..HEAD` and land only when every listed commit is
   proven; a quick doc landing goes from a clean branch cut from origin/joy-creator (or cherry-picked onto one).
+- 2026-12-18 (player quick edits, PTK-p): FFmpegKit's `saf:` link (`FFmpegKitConfig.getSafParameterForRead`, the way
+  FFmpeg reads any file in the user's Joy Creator folder) opens ONE file descriptor that the first session closes. The
+  runner opened it once, probed the file with it, then gave the same link to every encode: every edit failed on the
+  Note 9 with "Bad file descriptor" / "detected only with low score", and Clean my voice hung. The emulator never
+  showed it because its test file was a plain path. Rule: call `getSafParameterForRead` again for EVERY FFmpeg or
+  FFprobe run (QuickEditRunner keeps a stand-in name in its plans and swaps in a fresh link per try), and prove file
+  tools on a phone with a file reached through the folder, not only a pushed path.
+- 2026-12-18 (Note 9 encoder): `h264_mediacodec` is refused at configure ("MediaCodec configure failed") unless it is
+  fed `-pix_fmt nv12` with a key-frame interval (`-g <fps>`); `yuv420p` is refused outright. Without them every copy
+  silently fell back to MPEG-4. Studio's reverse cache had found the same for HEVC.

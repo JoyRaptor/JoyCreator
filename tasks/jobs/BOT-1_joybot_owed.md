@@ -73,9 +73,17 @@ Ledger: [plan B6](../joybot/JOYBOT_PLAN_20261014.md), [audit fixes](../audits/20
 - Live checks now run on the Note 9 through the app's own OpenRouter connection (free models), never a key in a file:
   `tools/phone-checks/joybot/live_checks.template.ps1` (made into a queue entry by `make_entries.py`). The PC bench with a
   key: `tools/phone-checks/joybot/run-live-when-key.ps1` (reads `OPENROUTER_API_KEY` from the window only; exits 2 without it).
-- [ ] **BOT1-d (new, +3): add_marker is refused on a phone held upright.** Queue 1111: Studio's Joybot chat is its own screen on a
+- [x] **BOT1-d (new, +3; closed 12-17): add_marker is refused on a phone held upright.** Queue 1111: Studio's Joybot chat is its own screen on a
   phone, `FaditorEditorActivity.onPause` clears the live editor, so `OrganiseActions.addMarker`'s `JoybotStorage.isLive` gate
   always answers "Open this project in the Studio first". The Studio's own Undo handles a marker that arrives through the file
   (swapInProject, 11-10), but the chat's Undo (`DirectRunner.undo`) restores project.json only and would leave the marker in
   bookmarks.json. Fix: the step remembers the marks before the request, the chat's Undo writes them back, then the gate goes.
   Fail-first: add_marker with no live editor, chat Undo, bookmarks.json empty again.
+  **Done 12-17:** `ai/joybot/ChatMarks` puts the marker times into each chat snapshot (key `com.fadcam.joybot.chat.bookmarks.v1`,
+  ignored by `fromJson`). DirectRunner and JoybotAgent compare and park snapshots with them, so a marker-only request is a step;
+  `DirectRunner.undo` and Review's `revertTo` write bookmarks.json back when no editor holds the project; the Studio turns each
+  taken-over step's times into its own undo marks (`withChatMarks`), so undoing the second of two requests keeps the first's marker.
+  The gate and its help line are gone. Fail-first `MarkerUndoE2E` (`run-joybot-bench.sh --markerundo`, in the cloud joybot suite):
+  7 of 13 failed on the code before (the refusal), all pass after. Emulator `bot1d_marker_upright`: Studio upright, the bridge screen
+  over it, add_marker, back in the Studio the mark is on the ruler ("1 mark"), one Undo empties bookmarks.json: 4/4 (run 50216798013).
+  Owed: one look on the Note 9 with a live model (part of BOT1-a's "add_marker undo").

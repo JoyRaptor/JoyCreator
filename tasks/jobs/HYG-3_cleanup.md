@@ -261,3 +261,31 @@ Method: for each branch, `git cherry` against `origin/joy-creator`, then the bra
 | `worktree-agent-a114e4409a62231ef` | KEPT, serves open rows: BOT4-a and REM-overlay phone checks (queue scripts) and a debug-door `helper-overlay` room, none on the tip. Owner: owed-checks lane; no new row, REM-overlay and BOT4-a already list the check | kept |
 | `claude/p113-mouth-sheet` | PARKED by the owner's ruling (commit `40561d0d5`: P113 waits for the Joybot ideas wave 1): mouth-sheet sorter, 1,027 lines, not wired. No row until the owner lifts the ruling | kept |
 | `codex/stu7-avatar-base-sampling-probe-20261127` | KEPT as evidence: Codex's 11-26 production-shaped avatar staging proof (a trace class and a capture script, 456 lines, not on the tip); STU-7 closed past it. No row | kept |
+
+## Pass 2026-12-17 (Joybot closeout session, for the orchestrator): inventory first, nothing unique lost
+
+Inventory of 92 worktrees and 1,192 local branches against `origin/joy-creator` (b967a441b), the 114 open sessions (folder and branch),
+`tasks/BOARD.md`, and git locks. "Idle" = time since the worktree's last reflog entry or commit: file times were useless,
+because every worktree's `logs/HEAD` had been touched 2.4 h earlier by something else.
+
+| Bucket | Count | What happened |
+|---|---|---|
+| open session's folder or branch (incl. the main folder) | 29 | kept, not touched |
+| locked | 12 | kept (another session's claim) |
+| named on the BOARD | 6 | kept |
+| landed (ancestor or every commit patch-equal), clean, idle 45 h+ | 20 | **removed** with `git worktree remove` (no force), each re-checked just before; branches kept: `agent-a02900ba7c49f9d95`, `agent-a08da11b352325a35`, `agent-a36edb16c2cadff32`, `agent-a392081be063d0c30`, `agent-a628c28753effb6f1`, `agent-a8a2d1dfbd783dd14`, `agent-a90ffa86c7eaf6963`, `agent-aef8757466722b679`, `agent-af536644edf48dd9f`, `jc-adbshim`, `jc-capture`, `jc-handoff-1211`, `jc-land1210c`, `jc-points-sheet`, `jc-slbench2`, `jc-stu5a`, `jc-stu5e2`, `jc-stu6a3`, `jc-trash`, `jc-voiceplay` |
+| landed, clean, touched in the last 24 h | 2 | kept: `agent-aca9d111005968813`, `jc-jbtools-script` |
+| idle, commits only on this PC | 6 | **pushed** to `backup/<branch>` (no force, none existed), worktrees kept: STU-8i/8j+8k/8l/8q+8r/8s/8t takes of 12-15 (`worktree-agent-a126b8fc…`, `a1f4a3cd…`, `a3c11a2a…`, `a55b4050…`, `ab523afc…`, `ad3d531a…`). Those rows closed on `joy-creator` another way (lookstandin, slicetarget, thumbpick, finishsteps, snapshotfail suites are on the tip), so they are probably older takes; their lane rules before removal |
+| with a change | 7 | kept: `agent-a51eb805963f9a571`, `agent-a7378c06ee31bd9b0`, `agent-a8545be12a16ac355`, `agent-aac5031726ce070cd`, `agent-adefcd09979da21c1`, `avatar-parity-audit-1ae516`, `joybot-play-20261204`. Five show only `D tasks/archive/fadcam-docs/FadCam.wiki` (a gitlink never checked out); `avatar-parity-audit` has an untracked `.claude/`; `joybot-play-20261204` holds 10 untracked cloud logs |
+| pushed, not merged | 5 | kept (unique work; owning lane decides) |
+| on D:, git refuses ("dubious ownership") | 4 | kept: p080, p081, stu5l, stu7 probe (needs `safe.directory`, a global setting not changed) |
+| record whose folder was gone (`sh1a-land`, landed) | 1 | `git worktree prune` |
+
+**Worktrees 92 to 71.**
+
+**Local branches 1,192 to 641:** 712 were ancestors of `origin/joy-creator`; 612 of them were not checked out, not an open session's
+branch, not `backup/*` and not named on the BOARD. `git branch -d` deleted **551**; it refused **61** whose upstream has moved on (their
+remote copy holds more), so those stay. Every deleted branch's commits are inside `joy-creator`; names and SHAs are kept in the orchestrator
+notes folder (`hyg3a-deleted-branches-20261217.txt`), so `git branch <name> <sha>` brings any back. No remote branch was deleted, nothing was forced.
+
+Left (HYG3-a, 1 point): the 61 kept-by-git branches, the 6 backed-up STU-8 worktrees and the 7 with a change need their lane's word; D: folders need the owner's `safe.directory`.

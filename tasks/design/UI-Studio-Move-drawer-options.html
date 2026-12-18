@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio Move drawer options</title>
-<meta name="claude:search" content="A mix-and-match options page for one merged Move drawer in a phone video editor: lane up and down, a new lane, trim the front, extend to full length, and align to another object. Four complete directions at phone size, every part swappable from a side panel, a working sketch of the timeline that the buttons really move, and a line of picks to copy back.">
+<meta name="claude:search" content="A mix-and-match options page for one merged Move drawer in a phone video editor: lane up and down, a new lane, slide it to the playhead, fill to full length, and line it up with another object. Four complete directions at phone size, every part swappable from a side panel, a working sketch of the timeline that the buttons really move, and a line of picks to copy back.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
@@ -141,7 +141,7 @@ h2{font:700 18px var(--display);margin:40px 0 4px}
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#35f6bf"/><stop offset="1" stop-color="#97fe8b"/></linearGradient></defs></svg>
 <div class="wrap">
   <h1>One Move drawer: pick its layout</h1>
-  <p class="lede">The Lanes tab and the Move tab become <b>one drawer</b> with everything for placing an object: up or down a lane, into a new lane, trim the front to the playhead, stretch it to full length, and line it up with another object. Below is the drawer at <b>true Note 9 size</b> (1 dp to a pixel; it shrinks to fit a narrow screen). <b>The buttons work</b>: they move the selected sticker on the little timeline. Pick a direction, then swap any part in the panel. The line at the bottom gathers your picks to paste back. <span class="today">today</span> marks what the app does now, <span class="new">new</span> a new idea.</p>
+  <p class="lede">The Lanes tab and the Move tab become <b>one drawer</b> with everything for placing an object: up or down a lane, into a new lane, slide it so it starts or ends at the playhead, fill it to full length, and line it up with another object. Below is the drawer at <b>true Note 9 size</b> (1 dp to a pixel; it shrinks to fit a narrow screen). <b>The buttons work</b>: they move the selected sticker on the little timeline. Pick a direction, then swap any part in the panel. The line at the bottom gathers your picks to paste back. <span class="today">today</span> marks what the app does now, <span class="new">new</span> a new idea.</p>
 
   <div class="grid">
     <div class="live">
@@ -159,17 +159,17 @@ h2{font:700 18px var(--display);margin:40px 0 4px}
   <h2>One rule for every button (your 12-18 question)</h2>
   <ul class="notes">
     <li><b>Each button keeps one thing fixed, so it only ever means one thing.</b> That answers "am I moving it or trimming it?": the button you press decides, not where the playhead happens to be.</li>
-    <li><b>Line up (moves, keeps its length):</b> Start, Centre or End, lined up with the <b>Playhead</b>, another object, or each other when several are selected. Scrub to the time you want, tap Start, and an object far off screen comes straight to you. The playhead is just one more thing to line up with.</li>
-    <li><b>Your flags (change length, keep the other end):</b> Start here moves the front edge to the playhead, shortening or stretching it, whichever it needs. End here does the same for the back edge. A video can only stretch as far as its footage, and a title or picture as far as you like. Either edge stops when it meets a neighbour on its lane.</li>
+    <li><b>Your flags line it up with the playhead (they move it, same length):</b> scrub to the time you want, tap Start here, and an object far off screen slides over so it starts there. End here slides it so it ends there. Trimming stays where it is today, on the timeline's edge handles and the edit bracket.</li>
+    <li><b>Line up (moves, same length):</b> Start, Centre or End, lined up with another object, or with each other when several are selected.</li>
     <li><b>Full length (grows both ends until something stops it):</b> it fills the gap between its neighbours, which is useful in its own right. Tap it again and it moves into a free lane in front and runs the whole film. For a video, "full" means all its footage again (the trims undone), still stopping at neighbours.</li>
     <li><b>When a spot is taken, nothing is refused:</b> the object hops in front to the nearest free lane, or a new lane is made on top. That is the same rule as the C5 arrows. The line under the buttons says what happened, and one Undo puts it back.</li>
-    <li>Try it: tap <b>Full length</b> once (the Sticker fills the gap after the Logo), then again (it takes a new lane on top and runs the whole film). Reset, tap the timeline at 3 s, tap <b>Playhead</b> then <b>Start</b>: the Logo and the Title are in the way, so it takes a new lane on top.</li>
+    <li>Try it: tap <b>Full length</b> once (the Sticker fills the gap after the Logo), then again (it takes a new lane on top and runs the whole film). Reset, tap the timeline at 3 s, then tap the <b>Start here</b> flag: the Logo and the Title are in the way, so it takes a new lane on top.</li>
   </ul>
 
   <h2>What stays the same in every direction</h2>
   <ul class="notes">
     <li>The one-lane arrows (B, C1–C4) refuse a taken lane, as the Lanes tab does now (the Photo on lane 3 blocks <b>Down</b> here); C5 and the rule above hop instead. Every move is one Undo step.</li>
-    <li><b>Start here</b>, <b>Full length</b> and <b>End here</b> use the shared trim rule (STU-8f), so a picture-in-picture, a title and a sound behave alike. Holding a flag still lets you type a time.</li>
+    <li><b>Start here</b>, <b>Full length</b> and <b>End here</b> work the same for a picture-in-picture, a title and a sound (Full length uses the shared trim rule, STU-8f). Holding a flag still lets you type a time.</li>
     <li><b>Several objects selected:</b> align lines them up with each other (starts, centres or ends together), with no target to pick. The first one selected stays put and the rest move to it. (Your note, 12-18.)</li>
     <li>Every button gets a hover label (S Pen); point at them here to read them.</li>
     <li>The toolbar's up and down arrows and the object menu's lane rows get the same faint look when blocked.</li>
@@ -250,8 +250,8 @@ const DIRS = [
   ['One strip', { A: 3, B: 2, C: 4, D: 1, E: 1, F: 2, G: 3, H: 1, I: 2, J: 2 }],
   ['Slant sets', { A: 1, B: 3, C: 2, D: 2, E: 2, F: 1, G: 1, H: 3, I: 2, J: 1 }]
 ];
-let pick = Object.assign({}, DIRS[0][1]);
-let dirOn = 0;
+let pick = { A: 3, B: 2, C: 5, D: 2, E: 1, F: 1, G: 3, H: 1, I: 2, J: 1 }; // the owner's picks, 12-18
+let dirOn = -1;
 let frost = true;
 
 // ---- the little timeline (seconds 0..20) ----
@@ -304,17 +304,16 @@ function act(id, a) {
     const i = sc.lanes.indexOf(o.lane), nl = 'L' + (laneSeq++);
     sc.lanes.splice(a === 'newUp' ? i : i + 1, 0, nl); o.lane = nl;
     sc.msg = 'Into a new lane ' + (a === 'newUp' ? 'above.' : 'below.');
-  } else if (a === 'start') {
-    if (sc.ph >= o.e - 0.5) sc.msg = 'The playhead is past its end.'; else { const lo = room(sc, o)[0]; const was = o.s; o.s = Math.max(lo, sc.ph); sc.msg = o.s > sc.ph ? `Front stretched back to the neighbour at ${lo} s (it stops there).` : o.s < was ? 'Front stretched back to the playhead.' : 'Front trimmed to the playhead.'; }
-  } else if (a === 'end') {
-    if (sc.ph <= o.s + 0.5) sc.msg = 'The playhead is before its start.'; else { const hi = room(sc, o)[1]; const was = o.e; o.e = Math.min(hi, sc.ph); sc.msg = o.e < sc.ph ? `End stretched out to the neighbour at ${hi} s (it stops there).` : o.e > was ? 'End stretched out to the playhead.' : 'End trimmed to the playhead.'; }
+  } else if (a === 'start' || a === 'end') {
+    const len = o.e - o.s, s = Math.max(0, Math.min(DUR - len, r1(a === 'start' ? sc.ph : sc.ph - len)));
+    const how = free(sc, o.lane, s, s + len, o) ? '' : hopFront(sc, o, s, s + len);
+    o.s = s; o.e = r1(s + len); sc.msg = `Moved: it now ${a === 'start' ? 'starts' : 'ends'} at the playhead${how ? '; that spot was taken, so ' + how : ''}.`;
   } else if (a === 'span') {
     const [lo, hi] = room(sc, o);
     if (o.s > lo || o.e < hi) { o.s = lo; o.e = hi; sc.msg = lo === 0 && hi === DUR ? 'Now runs the whole film.' : `Filled the gap, ${lo}–${hi} s; it stopped at what is beside it. Tap again for the whole film in a free lane.`; }
     else if (lo === 0 && hi === DUR) sc.msg = 'Already runs the whole film.';
     else { const how = hopFront(sc, o, 0, DUR); o.s = 0; o.e = DUR; sc.msg = `Whole film: ${how}.`; }
   } else if (a === 'pick') { sc.picking = !sc.picking; sc.msg = sc.picking ? 'Tap the object to line up with.' : ''; }
-  else if (a === 'tPh') { sc.target = 'ph'; sc.picking = false; sc.msg = 'Lining up with the playhead.'; }
   else if (a === 'cycle') { const n = nearest(sc); const i = n.indexOf(n.find(b => b.id === sc.target)); sc.target = n[(i + 1) % n.length].id; }
   else if (a === 'tUp' || a === 'tDown') { const n = neighbour(sc, a === 'tUp'); sc.target = n ? n.id : null; if (!n) sc.msg = 'No object on the lane ' + (a === 'tUp' ? 'above.' : 'below.'); }
   else if (a.startsWith('al')) {
@@ -393,8 +392,8 @@ function drawer(id, p) {
   const tb = (a, ic, w, tip, first, last) => p.B === 3 && p.E !== 1
     ? btn(id, a, { ic: p.E === 2 ? ic : '', word: w, kind: 'slant', first, last, tip, flag: true })
     : btn(id, a, { ic: p.E === 3 ? '' : ic, word: p.E === 1 ? '' : w, kind: tKind, tip, flag: p.E === 2 });
-  const tList = p.F === 1 ? [['start', I.start, 'Start here', 'Move the front edge to the playhead: trims or stretches, whichever it needs (hold to type a time)'], ['span', I.span, 'Full length', 'Grow both ends until a neighbour stops it; tap again for the whole film in a free lane'], ['end', I.end, 'End here', 'Move the back edge to the playhead: trims or stretches, whichever it needs (hold to type a time)']]
-    : [['start', I.start, 'Start here', 'Move the front edge to the playhead: trims or stretches, whichever it needs (hold to type a time)'], ['span', I.span, 'Full length', 'Grow both ends until a neighbour stops it; tap again for the whole film in a free lane']];
+  const tList = p.F === 1 ? [['start', I.start, 'Start here', 'Start here: slide it so it starts at the playhead, same length (hold to type a time)'], ['span', I.span, 'Full length', 'Grow both ends until a neighbour stops it; tap again for the whole film in a free lane'], ['end', I.end, 'End here', 'End here: slide it so it ends at the playhead, same length (hold to type a time)']]
+    : [['start', I.start, 'Start here', 'Start here: slide it so it starts at the playhead, same length (hold to type a time)'], ['span', I.span, 'Full length', 'Grow both ends until a neighbour stops it; tap again for the whole film in a free lane']];
   const timeItems = set(tList.map((t, i) => tb(t[0], t[1], t[2], t[3], i === 0, i === tList.length - 1)));
   // align group
   const aIc = p.H === 1 ? [I.aS1, I.aC1, I.aE1] : p.H === 2 ? [I.aS2, I.aC2, I.aE2] : ['', '', ''];
@@ -408,7 +407,6 @@ function drawer(id, p) {
   if (p.G === 1) target = btn(id, 'tUp', { word: 'Above', kind: 'chip', tip: 'Line up with the object on the lane above' }) + btn(id, 'tDown', { word: 'Below', kind: 'chip', tip: 'Line up with the object on the lane below' });
   else if (p.G === 2) target = btn(id, 'pick', { word: sc.picking ? 'Tap one…' : 'Pick…', kind: 'chip', offer: sc.picking, tip: 'Then tap the object on the timeline to line up with' });
   else { target = btn(id, 'cycle', { word: 'To ' + (sc.target === 'ph' ? nearest(sc)[0] : sc.objs.find(b => b.id === sc.target) || {}).name + ' ›', kind: 'chip', tip: 'Lining up with the nearest object; tap for the next nearest' }); }
-  target = btn(id, 'tPh', { word: 'Playhead', kind: 'chip', offer: sc.target === 'ph', tip: 'Line it up with the playhead: scrub to the time you want, then tap Start, Centre or End' }) + target;
   const tg = `<span class="tgt">${tgt && p.G !== 3 ? 'with <i>' + tgt.name + '</i>' : ''}</span>`;
   // labels
   const L = (w, inner) => p.I === 1 ? `<div class="row"><span class="rl">${w}</span>${inner}</div>` : p.I === 2 ? `<div class="hd">${w}</div><div class="row">${inner}</div>` : `<div class="row">${inner}</div>`;

@@ -20,6 +20,10 @@ public final class QuickEditWords {
         String t = " " + said.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9:&×\\s]", " ").replaceAll("\\s+", " ").trim() + " ";
         if (t.trim().isEmpty()) return null;
         // the most particular first
+        if (has(t, "lock on my eyes", "lock my eyes", "lock on the eyes", "lock onto my eyes", "eye lock", "eyes locked",
+                "keep my eyes still", "keep my eyes in the same", "lock on my face", "lock onto my face")) return QuickEdits.LOCK_EYES;
+        if (has(t, "follow my face", "follow the face", "follows my face", "follows the face", "track my face", "face follow",
+                "follow me", "keep my face in")) return has(t, "square", "1:1") ? QuickEdits.FOLLOW_SQUARE : QuickEdits.FOLLOW_TALL;
         if (has(t, "black and white", "black & white", " b&w ", " bw ", "grayscale", "greyscale", "monochrome")) return QuickEdits.LOOK_BW;
         if (has(t, "warm")) return QuickEdits.LOOK_WARM;
         if (has(t, "cool look", "cooler", "cold look", "blue look", "make it cool")) return QuickEdits.LOOK_COOL;

@@ -25,6 +25,9 @@ public final class QuickEdits {
     public static final String TURN_OVER = "turn_over";
     public static final String STRAIGHTEN = "straighten";
     public static final String STEADY = "steady";
+    public static final String LOCK_EYES = "lock_eyes";
+    public static final String FOLLOW_TALL = "follow_tall";
+    public static final String FOLLOW_SQUARE = "follow_square";
     public static final String CROP_TALL = "crop_tall";
     public static final String CROP_SQUARE = "crop_square";
     public static final String CROP_WIDE = "crop_wide";
@@ -71,12 +74,22 @@ public final class QuickEdits {
         a.add(picture(STEADY, "Steady it", "video_stable", "Steady a shaky video",
                 "Smooths out the shaking; the edges are trimmed a little", "steady",
                 new Value("amount", "How much", "%", 20, 100, 10, 60, false, Preview.NONE)));
+        // PTK-12 (the owner's favourite): the Avatar room's face model finds the eyes in every frame; the picture moves
+        // and turns around them so they stay on one spot
+        a.add(picture(LOCK_EYES, "Lock on my eyes", "remove_red_eye", "Lock on my eyes",
+                "Your eyes stay on one spot the whole way; the picture moves around them", "eyes locked",
+                new Value("amount", "Room to move", "%", 0, 100, 10, 50, false, Preview.NONE)));
         a.add(picture(CROP_TALL, "Crop 9:16", "crop_portrait", "Crop it tall (9:16)",
                 "For stories and shorts", "9x16"));
         a.add(picture(CROP_SQUARE, "Crop 1:1", "crop_square", "Crop it square (1:1)",
                 "For a square post", "square"));
         a.add(picture(CROP_WIDE, "Crop 16:9", "crop_landscape", "Crop it wide (16:9)",
                 "For a wide screen", "16x9"));
+        // PTK-13: the same face model; the crop glides after the face like a calm camera operator
+        a.add(picture(FOLLOW_TALL, "Follow face 9:16", "person_pin", "Crop it tall, following my face",
+                "A 9:16 crop that keeps the face in frame as it moves", "9x16 follow"));
+        a.add(picture(FOLLOW_SQUARE, "Follow face 1:1", "face", "Crop it square, following my face",
+                "A square crop that keeps the face in frame as it moves", "square follow"));
         a.add(look(LOOK_BW, "Black & white", "filter_b_and_w", "Make it black and white", "B&W"));
         a.add(look(LOOK_WARM, "Warm", "wb_sunny", "Give it a warm look", "warm"));
         a.add(look(LOOK_COOL, "Cool", "ac_unit", "Give it a cool look", "cool"));
@@ -120,7 +133,7 @@ public final class QuickEdits {
         String[] ids;
         switch (g == null ? "" : g) {
             case QuickEditWords.GROUP_TURN: ids = new String[]{TURN_RIGHT, TURN_LEFT, TURN_OVER, STRAIGHTEN}; break;
-            case QuickEditWords.GROUP_CROP: ids = new String[]{CROP_TALL, CROP_SQUARE, CROP_WIDE}; break;
+            case QuickEditWords.GROUP_CROP: ids = new String[]{CROP_TALL, CROP_SQUARE, CROP_WIDE, FOLLOW_TALL, FOLLOW_SQUARE}; break;
             case QuickEditWords.GROUP_LOOKS: ids = new String[]{LOOK_BW, LOOK_WARM, LOOK_COOL, LOOK_FILM, LOOK_PUNCHY, LOOK_FADED}; break;
             case QuickEditWords.GROUP_GIF: ids = new String[]{GIF, LOOP}; break;
             case QuickEditWords.GROUP_SPEED: ids = new String[]{FAST, SLOW, TIMELAPSE, SPEED}; break;
@@ -139,6 +152,7 @@ public final class QuickEdits {
         List<String> out = new ArrayList<>(Arrays.asList(CLEAN_VOICE, CUT_BEFORE, CUT_AFTER, CUT_BIT, SILENCES));
         if (hasPicture) {
             out.add(STEADY);
+            out.add(LOCK_EYES);
             out.add("group:" + QuickEditWords.GROUP_TURN);
             out.add("group:" + QuickEditWords.GROUP_CROP);
             out.add("group:" + QuickEditWords.GROUP_LOOKS);

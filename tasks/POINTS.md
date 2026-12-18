@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 487 points**
+**Total open: 484 points**
 
 | Wing | Points |
 |---|---|
@@ -31,13 +31,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 16 |
-| App-wide UI | 28 |
+| App-wide UI | 25 |
 | Play build | 7 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **487** |
+| **Total** | **484** |
 
 **Owner (needs the owner): 121 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 366.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 363.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -268,7 +268,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (28)
+## App-wide UI (25)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -287,7 +287,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HOV-a | Note 9 long-press label sample in each room; real mouse / S Pen hover | 2 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
 | HOV-b | Hover labels: custom-drawn canvas controls (JoyBrush engine views) and Avatar canvas handles; S Pen hover seen on a phone (12-10: pop-ups, overlays and 49 icon-glyph buttons done) | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
 | PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) 12-11: Studio's VisLab Style tab chips now show look stills too (69bf80fa6, emulator 48834967641 10/10; one earlier run drew none, cause unknown, now checked); the Note 9 look covers them too. **12-11 seen on the Note 9 (queue 1036) and the Tab S8 (prv-a-previews-look2-any):** VisLab strip stills, text-lane letters in each title's font (serif yellow, mono dark on a light square), Style-tab chips with look stills (48 / 46 drawn, 0 failed). Left: the Unibrush tips (JoyBrush lane) and the owner's call on the strip's extra height | worker |
-| PERF-a | AUD-RAIN fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): DONE 12-11. Pixel gates (Note 9 79/80) and the real-view frame time (DocViewFrameProbe, frame metrics on a hardware view, queues 1022-1031): strips are painted and handed to the GPU on a worker, so a scroll never paints or uploads inside a frame (one 24-27 ms in-frame strip knocked every later frame to a full refresh). Note 9 1031: painted ahead 2.66-4.03 ms median, 3-8 slow frames of 452 in 4 of 6 runs (in-frame painting: 56-123 every run); the phone itself sometimes slips into that slow state (the no-drawer baseline did once) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): DONE 12-11 (five looks seen on the Note 9, check 79; a modern community-theme layout read: hsl(var()) + calc() bases, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
@@ -893,3 +892,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-18 MED-b measured on the Note 9 (5 probe queues): no identical-look speed-up above ~5 %; row stays (5), next step needs a look change: 0
 - 2026-12-18 jb-checks LIVE audit accepted: the captured-source gates are met by other work (Select picks up paint, Adjust colour, Bend, K26, streaming saves); row 13 -> 4 as a parked owner decision: -9
 - 2026-12-18 LIB-m1, LIB-m2, LIB-m3 closed (-12, owner request 12-17). Save the sound: the Library's long-press sheet (M4A / MP3), Joybot (`player_save_sound`); the file lands beside the video as `<name> - sound.m4a`; M4A copies the video's AAC as it is, MP3 by libmp3lame (in our FFmpeg build). Export this frame: Joybot in the viewer (`player_save_frame`, png|jpg), the exact frame at full size beside the video, `<name> @ 01m23.456s.png` (was a screen-size JPEG in Pictures). The viewer's one-tap pills come with PTK-1's edit strip (agreed with that session; its rows carry them). Rename: a Library rename or move points Studio projects (and an open editor and its undo history), TextLab and VisLab looks and JoyBrush's pinned picture at the new name in the same step; one Undo takes all of it back. Proof: emulator `lib_keep_rename` 11/11 (run 50229438016; the control without the work failed the rename with Studio reporting the video missing, run 50226770322); Note 9 queue `10-libkeep-sound`: M4A copied as is 6.00 s, MP3 6.06 s, PNG 640x360, no crash; PC `run-videokeep.sh` 17/17, `run-renamelinks.sh` 17/17. Limit: on an x86 emulator FFmpeg cannot load, so Save the sound says it could not there. Studio pattern review session.
+- 2026-12-18 PERF-a closed (-3): AUD-RAIN was not a stutter. The live Voice chain (Enhance voice) let rain open the gate and then boosted and compressed it with the voice, so speech in rain came out worse (+3.10 dB from +5.00). A noise suppressor now runs before the gate: +7.97 dB on the Note 9 (queue `12-perfa-rain-voice`, the old chain scored in the same run as the control), 20.8% of real time for the whole chain. Limits: a perfectly steady held note is turned down after about 10 s; 10.7 ms delay. Studio pattern review session.

@@ -270,6 +270,9 @@ class SelectController(
         // "Dim the rest while selecting" (D17 / G7): lines and paint alike (SEL-d, 12-11; paint was never dimmed before).
         host.dimRest(if (s is SelectionState.Lines || s is SelectionState.Pixels) picks.fadeRest else 0f)
         box.visibility = if (tool.canTransform && !tool.nudging) View.VISIBLE else View.GONE
+        // HOV-b: a pen or mouse over words on a text layer is told how to change them (paint gets no label inside the box,
+        // so a pen about to paint in a selection is not shown one every time it pauses)
+        box.setBodyHoverLabel(if (s is SelectionState.Pixels && canvas.layerText(canvas.activeLayerId) != null) TEXT_BOX_LABEL else null)
         // G12 / EVD-g: the ring's Bend slot bends lines and paint alike; grey only while nothing can move.
         box.setBendAvailable(tool.canBend, if (s is SelectionState.Pixels) "This paint can't bend" else null)
         box.refresh()
@@ -774,6 +777,8 @@ class SelectController(
     }
 
     private companion object {
+        /** HOV-b: what a pen or mouse over the words of a text layer is told. */
+        const val TEXT_BOX_LABEL = "Words on a text layer: drag to move them; the T button changes the words"
         /** The top bar's reserve (JoyBrushActivity.TOP_RESERVE_DP): the row never sits under it. */
         const val TOP_RESERVE_DP = 54f
     }

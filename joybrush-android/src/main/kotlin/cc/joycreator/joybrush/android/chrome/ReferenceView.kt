@@ -116,6 +116,14 @@ class ReferenceView(private val kit: ChromeKit) : View(kit.context) {
         return RectF(0f, 0f, b.width.toFloat(), b.height.toFloat()).contains(pt[0], pt[1])
     }
 
+    // HOV-b (12-18): a pen or mouse over the reference picture is told what it is and how it moves.
+    private val hoverSpots = com.fadcam.ui.faditor.HoverSpots(this) { x, y -> if (hits(x, y)) REFERENCE_HOVER_LABEL else null }
+
+    override fun onHoverEvent(event: MotionEvent): Boolean {
+        hoverSpots.onHover(event)
+        return super.onHoverEvent(event)
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
@@ -194,3 +202,6 @@ class ReferenceView(private val kit: ChromeKit) : View(kit.context) {
         return hypot(v[Matrix.MSCALE_X], v[Matrix.MSKEW_Y]).coerceAtLeast(1e-6f)
     }
 }
+
+/** HOV-b: what a pen or mouse over the reference picture is told. */
+internal const val REFERENCE_HOVER_LABEL = "Reference picture: drag to move it, two fingers to turn and size it; it is never painted on or saved"

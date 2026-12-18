@@ -228,6 +228,22 @@ class PuppetPinsOverlay private constructor(
         private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = kit.dp(11f) }
         private val dash = DashPathEffect(floatArrayOf(kit.dp(6f), kit.dp(5f)), 0f)
 
+        // HOV-b (12-18): a pen or mouse over a pin is told whose pin it is and that it drags.
+        private val hoverSpots = com.fadcam.ui.faditor.HoverSpots(this) { sx, sy -> pinLabelAt(sx, sy) }
+
+        override fun onHoverEvent(event: MotionEvent): Boolean {
+            hoverSpots.onHover(event)
+            return super.onHoverEvent(event)
+        }
+
+        private fun pinLabelAt(sx: Float, sy: Float): CharSequence? {
+            val r = AvatarExport.frame(canvas) ?: return null
+            val (x, y) = toFrame(sx, sy) ?: return null
+            val z = canvas.view.zoom
+            val hit = PuppetPinMath.pick(pins, x, y, kit.dp(24f), r.w * z, r.h * z) ?: return null
+            return "${roleName(hit.role)} pin: drag to move it"
+        }
+
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {

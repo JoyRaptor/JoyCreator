@@ -40,6 +40,13 @@ class BrushEditorHeader(
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = kit.dpi(38f)
+        // ICON-a (12-18): the brush-settings art (crossed brush and wrench) before the name, in the header's dim ink.
+        addView(ImageView(context).apply {
+            tag = SETTINGS_ART_TAG
+            setImageResource(com.fadcam.studiokit.R.drawable.ic_brush_settings)
+            setColorFilter(Studio.DRAWER_DIM)
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LayoutParams(kit.dpi(16f), kit.dpi(16f)).apply { leftMargin = kit.dpi(6f) })
         addView(TextView(context).apply {
             text = title
             textSize = 12f
@@ -141,3 +148,6 @@ class BrushEditorHeader(
         }
     }
 }
+
+/** ICON-a: the header's brush-settings picture (a tag so tests can find it). */
+internal const val SETTINGS_ART_TAG = "brush-settings-art"

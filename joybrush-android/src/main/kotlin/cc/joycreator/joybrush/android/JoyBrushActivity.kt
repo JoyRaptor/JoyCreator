@@ -1848,7 +1848,8 @@ class JoyBrushActivity : Activity() {
             // Every brush's advanced settings (also: hold the brush in the drawer).
             val inHand = tools.current?.brushId?.let { id -> brushes.firstOrNull { it.id == id } }
             if (inHand != null) {
-                box.addView(menuRow("${inHand.name} settings…", "Adjust how this brush behaves, with a live preview; you can keep drawing while it is open") {
+                box.addView(menuRow("${inHand.name} settings…", "Adjust how this brush behaves, with a live preview; you can keep drawing while it is open",
+                    icon = com.fadcam.studiokit.R.drawable.ic_brush_settings) {  // ICON-a: the crossed brush and wrench
                     openSettings(inHand)
                 })
             }

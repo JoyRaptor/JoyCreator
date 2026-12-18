@@ -1446,6 +1446,22 @@ public class TransformOverlayView extends View {
         invalidate();
     }
 
+    // -- GOTO-c Distort (Joy Brush, 12-17): every corner moves on its own, for fitting a picture into a collage ----------
+    // One tap in from the host, instead of pinning, dragging and letting go of each corner in turn (K6 pins two at most).
+    // Corners draw pinned; a tap on one does nothing; off puts every corner back to Scale. Opt-in: the Studio never sets it.
+
+    private boolean distort = false;
+
+    public boolean isDistort() { return distort; }
+
+    public void setDistort(boolean on) {
+        if (distort == on) return;
+        distort = on;
+        if (handles != null) for (int j = 0; j < 4; j++) handles.setCorner(j, on ? HandleModel.Role.FREE : HandleModel.Role.SCALE);
+        pinOrder[0] = -1; pinOrder[1] = -1;
+        invalidate();
+    }
+
     private int pinnedCount() {
         if (handles == null) return 0;
         int n = 0;
@@ -1519,7 +1535,7 @@ public class TransformOverlayView extends View {
         // The corners: small rings; pinned ones filled, with the state ring.
         for (int i = 0; i < 4; i++) {
             float x = quad[i * 2], y = quad[i * 2 + 1];
-            boolean pinned = handles.corner(i) == HandleModel.Role.FREE;
+            boolean pinned = distort || handles.corner(i) == HandleModel.Role.FREE;
             boolean grabbed = dragKind == HandleModel.Kind.CORNER && dragIndex == i && moved;
             float r = dp(5f) * (grabbed ? 1.28f : 1f);
             fill.setColor(pinned ? 0xFFF7F7F9 : (lightInk ? withAlpha(Studio.SURFACE, 0x99) : 0xD9F7F7F9));
@@ -2472,7 +2488,7 @@ public class TransformOverlayView extends View {
         } else {
             if (was) h.endUncommittedGesture(clean && !didMove && kind == HandleModel.Kind.BODY);
         }
-        if (cleanStyle && was && !didMove && clean && kind == HandleModel.Kind.CORNER && !affineOnly) {
+        if (cleanStyle && was && !didMove && clean && kind == HandleModel.Kind.CORNER && !affineOnly && !distort) {
             togglePin(tapIndex); // K6: a tap pins a corner (its FREE role); tapped again, it lets go
         } else if (was && !didMove && clean && kind == HandleModel.Kind.BODY) {
             // A tap on the picture that moved nothing. Pair it with the previous one and forward
@@ -2685,7 +2701,7 @@ public class TransformOverlayView extends View {
                 // was selected lives in that object's own HandleModel and the two maps are keyed
                 // separately — this is the belt to the ring's braces, and it costs one read.
                 HandleModel.Role r = affineOnly
-                        ? HandleModel.Role.SCALE : handles.corner(dragIndex);
+                        ? HandleModel.Role.SCALE : distort ? HandleModel.Role.FREE : handles.corner(dragIndex);
                 if (r == HandleModel.Role.SCALE) {
                     // Uniform snap: near-diagonal drags scale proportionally by default
                     // (the modern convention — Photoshop, Affinity, Figma — and the only
@@ -2722,7 +2738,7 @@ public class TransformOverlayView extends View {
                     hud = signed(tx - quadAtGrab[dragIndex * 2])
                             + ", " + signed(ty - quadAtGrab[dragIndex * 2 + 1]);
                 } else {
-                    if (cleanStyle && pinnedCount() == 2) {
+                    if (cleanStyle && pinnedCount() == 2 && !distort) {
                         // K6: two pinned corners move as a pair, by the dragged one's travel, from where they were at the grab.
                         float dx = tx - quadAtGrab[dragIndex * 2], dy = ty - quadAtGrab[dragIndex * 2 + 1];
                         for (int j = 0; j < 4; j++) {

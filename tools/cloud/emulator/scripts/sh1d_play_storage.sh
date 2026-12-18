@@ -26,11 +26,14 @@ inside > "$OUT/folder_0.txt"; cat "$OUT/folder_0.txt"
     || say "FAIL nothing was written into the picked folder"
 
 # 1. a Studio project, kept across a close and open
-key 4; settle 2
-adb shell am start -n "$PKG/com.fadcam.MainActivity" --ei navigate_to_tab 0 >/dev/null 2>&1; settle 6
-tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
+# the lobby's own Start one (navigate_to_tab 0 opens Remote, and a loose "New" match is not the button: 50220211384)
+adb shell am force-stop "$PKG"; settle 2; launch_app; settle 10
+for g in "Got it" "Not now" "Skip" "Close" "Maybe later"; do tap_text "=$g" >/dev/null 2>&1 && settle 2; done
+tap_text "=Start one" >/dev/null 2>&1 || tap_text "=New" >/dev/null 2>&1; settle 4
 tap_text "Blank audio project" >/dev/null 2>&1; settle 14
 shot project_made
+adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -q FaditorEditorActivity \
+    && say "PASS the Studio editor opened on a new project" || say "FAIL the Studio editor did not open (project_made)"
 key 4; settle 4
 adb shell am force-stop "$PKG"; settle 3
 inside > "$OUT/folder_1.txt"
@@ -41,8 +44,10 @@ launch_app; settle 9
 tap_text "Open the library" >/dev/null 2>&1 || adb shell am start -n "$PKG/com.fadcam.MainActivity" --es open_overlay library >/dev/null 2>&1
 settle 6; shot library_after_reopen
 words library_after_reopen 80 > "$OUT/library_words.txt"
-grep -qiE "Untitled|project|Blank" "$OUT/library_words.txt" && say "PASS after closing and opening the app, the Library lists the project" \
-    || say "LOOK the Library words did not name the project (see library_after_reopen)"
+# "0 projects" and "nothing in it yet" are the empty lobby (the old loose match passed on them)
+if grep -qE "(^|[^0-9])[1-9][0-9]* projects?" "$OUT/library_words.txt" && ! grep -q "nothing in it yet" "$OUT/library_words.txt"; then
+    say "PASS after closing and opening the app, the project is still there ($(grep -oE '[1-9][0-9]* projects?' "$OUT/library_words.txt" | head -1))"
+else say "FAIL after closing and opening the app, no project is listed (library_after_reopen)"; fi
 
 # 2. a JoyBrush drawing exported into the folder
 adb shell am force-stop "$PKG"; settle 2

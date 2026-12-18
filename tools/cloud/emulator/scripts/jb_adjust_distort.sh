@@ -221,7 +221,7 @@ python3 - "$before" "$after" <<'PY' | tee -a "$OUT/result.txt"
 import sys
 def parse(s): return [list(map(int, p.split())) for p in s.split("|")]
 b, a = parse(sys.argv[1]), parse(sys.argv[2])
-orange = lambda c: abs(c[0] - 255) + abs(c[1] - 140) + abs(c[2]) <= 90
+orange = lambda c: c[0] > 225 and 120 <= c[1] <= 230 and c[0] - c[2] > 50   # the page, also faded toward the paper while selected
 uncovered = not orange(b[0]) and orange(a[0])
 kept = all(not orange(c) for c in a[1:])
 print("C1 distort: the dragged corner's place shows the page (%s), the other corners stay (%s): %s" % (uncovered, kept, "PASS" if uncovered and kept else "FAIL"))

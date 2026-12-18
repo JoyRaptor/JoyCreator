@@ -28,6 +28,8 @@ public final class ShareInRoute {
         DOCUMENT,
         /** A {@code .joypack}: the pack screen installs it. */
         PACK,
+        /** A {@code .joy} package: one Studio project sent from another device (BAK-1); imported as a new project. */
+        PROJECT,
         /** A kind of file Joy Creator keeps nowhere here (a PDF, a zip that is no pack, a random binary). */
         UNSUPPORTED
     }

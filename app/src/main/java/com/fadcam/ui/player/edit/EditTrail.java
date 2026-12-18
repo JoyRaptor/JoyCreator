@@ -92,6 +92,23 @@ public final class EditTrail {
         return out;
     }
 
+    /**
+     * The copies on the way from the original to {@code last}, oldest first, without either end: only the steps this
+     * chain made. Copies made from the original on their own (a GIF, a 9:16 for a story) are not in it.
+     */
+    public List<String> chainTo(String last) {
+        List<String> out = new ArrayList<>();
+        Link l = links.get(last);
+        int guard = 0;
+        while (l != null && guard++ < 1000) {
+            Link up = links.get(l.from);
+            if (up == null) break;                  // l.from is the original
+            if (!up.gone) out.add(0, up.copy);
+            l = up;
+        }
+        return out;
+    }
+
     /** The offer to make now that {@code last} was made, or null (too few edits, or asked too recently). */
     public Offer offer(String last) {
         if (!madeHere(last)) return null;
@@ -99,8 +116,7 @@ public final class EditTrail {
         int edits = editsTo(last);
         Integer before = asked.get(root);
         if (edits < OFFER_EVERY || (before != null && edits - before < OFFER_EVERY)) return null;
-        List<String> between = new ArrayList<>(copiesOf(root));
-        between.remove(last);
+        List<String> between = chainTo(last);
         if (between.isEmpty()) return null;
         return new Offer(root, last, between);
     }

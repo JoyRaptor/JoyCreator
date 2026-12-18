@@ -26,8 +26,9 @@ finish() { echo "LIB_M: $PASSN passed, $FAILN failed"; adb shell am force-stop "
 clips() { adb shell "ls '$CLIPS'" | tr -d '\r'; }
 wait_file() { local i; for i in $(seq 1 "${2:-30}"); do clips | grep -q -- "$1" && return 0; sleep 1; done; return 1; }
 project() { adb exec-out run-as "$PKG" cat "$PJ" 2>/dev/null; }
-library() { adb shell am start -n "$PKG/com.fadcam.MainActivity" --ei navigate_to_tab 2 >/dev/null 2>&1; settle 8;
-            for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done; }
+# the Library through the debug door (all kinds, searched for the video; navigate_to_tab 2 opened Remote, run 50224261055)
+library() { adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room library --ez all true -e q "Beach" >/dev/null 2>&1;
+            settle 12; for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done; }
 
 for p in POST_NOTIFICATIONS WRITE_EXTERNAL_STORAGE READ_EXTERNAL_STORAGE READ_MEDIA_VIDEO READ_MEDIA_IMAGES; do
     adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1

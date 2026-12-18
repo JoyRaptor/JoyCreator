@@ -36,9 +36,17 @@ const highp int JB_NBR_R = 2;
 const highp int JB_NBR_R = 1;
 #endif
 const highp int JB_NBR_N = 2 * JB_NBR_R + 1;
+#ifdef JB_ATLAS_NBR_INST
+// JB_ATLAS_NBR_INST (MED-b/c 12-18, the paste dab): the 3x3 below come with each INSTANCE (jb_media_quad.vert a_nbr0..4,
+// flat), not with each draw, so every piece of a pass goes in one draw with one program: no draw a tile edge strip, no
+// switch to the OWN build. The host fills them from the very same MediaAtlasGl.neighbours, row by row, two slots an ivec4
+// (v_nbr4.zw unused), so a read lands on the same texel as the uniform build's: the same result, bit for bit.
+flat in highp ivec4 v_nbr0, v_nbr1, v_nbr2, v_nbr3, v_nbr4;
+#else
 uniform highp ivec2 u_nbrTile;           // the tile this draw covers (v_slot.zw in a per-slot pass)
 uniform highp ivec2 u_nbrSlot[JB_NBR_N * JB_NBR_N];   // full-resolution slot origins (atlas texels) of tiles u_nbrTile +
                                          // (-R..R, -R..R), row by row; -1 = not here, JB_NBR_WALL = a wall for this (water) pass
+#endif
 const highp int JB_NBR_WALL = -2;
 #ifndef JB_ATLAS_NBR5
 // Quadrant addressing (2026-10-20). Indexing the 3x3 array on every read cost the Note 9's water 3.5x the window's: the flux
@@ -66,11 +74,22 @@ void jb_nbrInit(highp ivec2 cellFull) {
     jbO = (v_slot.xy << (JB_SLOT_SHIFT_I - u_atlasShift)) - jbLo;
     jbWall = 0;
 #else
+#ifdef JB_ATLAS_NBR_INST
+    // Row by row from (-1, -1): v_nbr0 = (0, 1), v_nbr1 = (2, 3), v_nbr2 = (4 the own tile, 5), v_nbr3 = (6, 7), v_nbr4.xy = 8.
+    jbLo = v_slot.zw * 256;
+    jbDir = ivec2(cellFull.x - jbLo.x >= 128 ? 1 : -1, cellFull.y - jbLo.y >= 128 ? 1 : -1);
+    bool px = jbDir.x > 0, py = jbDir.y > 0;
+    highp ivec2 s0 = v_nbr2.xy;                                            // c
+    highp ivec2 sx = px ? v_nbr2.zw : v_nbr1.zw;                           // c + 1 / c - 1
+    highp ivec2 sy = py ? v_nbr3.zw : v_nbr0.zw;                           // c + 3 / c - 3
+    highp ivec2 sxy = py ? (px ? v_nbr4.xy : v_nbr3.xy) : (px ? v_nbr1.xy : v_nbr0.xy);   // c + 3 + 1, c + 3 - 1, c - 3 + 1, c - 3 - 1
+#else
     jbLo = u_nbrTile * 256;
     jbDir = ivec2(cellFull.x - jbLo.x >= 128 ? 1 : -1, cellFull.y - jbLo.y >= 128 ? 1 : -1);
     highp int c = JB_NBR_R * JB_NBR_N + JB_NBR_R;
     highp ivec2 s0 = u_nbrSlot[c], sx = u_nbrSlot[c + jbDir.x], sy = u_nbrSlot[c + JB_NBR_N * jbDir.y];
     highp ivec2 sxy = u_nbrSlot[c + JB_NBR_N * jbDir.y + jbDir.x];
+#endif
     // A tile that is not here reads the ZERO slot, so a read needs no "is it here" test (what a missing tile holds is
     // nothing: the residency rule). A wall reads as the zero slot too, until the WALLS build's branch redoes the read.
     highp ivec2 ox = sx.x >= 0 ? sx : u_atlasZero, oy = sy.x >= 0 ? sy : u_atlasZero, oxy = sxy.x >= 0 ? sxy : u_atlasZero;

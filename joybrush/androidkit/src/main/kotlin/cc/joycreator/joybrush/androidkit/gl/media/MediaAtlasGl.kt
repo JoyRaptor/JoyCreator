@@ -39,6 +39,7 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
     private val memo = NeighbourMemo()
     val table: Int
     private val instBuf: Int
+    private val nbrBuf: Int
     private val dabBuf: Int
     private val quadVao: Int
     private val dabVao: Int
@@ -57,7 +58,7 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
                 GLES30.GL_TEXTURE_WRAP_S to GLES30.GL_CLAMP_TO_EDGE, GLES30.GL_TEXTURE_WRAP_T to GLES30.GL_CLAMP_TO_EDGE))
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, k, v)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
-        val bufs = IntArray(2); GLES30.glGenBuffers(2, bufs, 0); instBuf = bufs[0]; dabBuf = bufs[1]
+        val bufs = IntArray(3); GLES30.glGenBuffers(3, bufs, 0); instBuf = bufs[0]; dabBuf = bufs[1]; nbrBuf = bufs[2]
         val vaos = IntArray(2); GLES30.glGenVertexArrays(2, vaos, 0); quadVao = vaos[0]; dabVao = vaos[1]
         // Rect passes: the unit quad at 0, per instance the slot (1) and the clip rect (2), 8 floats.
         GLES30.glBindVertexArray(quadVao)
@@ -67,6 +68,12 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
         for (i in 0 until 2) {
             GLES30.glEnableVertexAttribArray(1 + i); GLES30.glVertexAttribPointer(1 + i, 4, GLES30.GL_FLOAT, false, 32, i * 16)
             GLES30.glVertexAttribDivisor(1 + i, 1)
+        }
+        // JB_ATLAS_NBR_INST passes (MED-b/c): each instance's 3x3 neighbour slots at 3-7, NBR_INTS ints, enabled only while one draws.
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, nbrBuf)
+        for (k in 0 until 5) {
+            GLES30.glVertexAttribIPointer(3 + k, 4, GLES30.GL_INT, NBR_INTS * 4, k * 16)
+            GLES30.glVertexAttribDivisor(3 + k, 1)
         }
         // Dab passes: the unit quad at 0, the dab's five vec4s (1-5) and its slot (6): 24 floats, 96 bytes.
         GLES30.glBindVertexArray(dabVao)
@@ -358,6 +365,7 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, instBuf)
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, n * 32, upload.upload(draw.rect, n * 8), GLES30.GL_STREAM_DRAW)
         GLES30.glBindVertexArray(quadVao)
+        if (u != null && u.nbrInst) { drawInst(n); return }
         if (u == null || !u.has("u_nbrSlot")) { GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, n); return }
         // JB_ATLAS_NBR: one slot a draw, each handed its 3x3 neighbours (the instance's attributes moved to it).
         for (i in 0 until n) {
@@ -369,6 +377,33 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
         }
         for (k in 0 until 2) GLES30.glVertexAttribPointer(1 + k, 4, GLES30.GL_FLOAT, false, 32, k * 16)
     }
+    /**
+     * MED-b/c (12-18): a JB_ATLAS_NBR_INST pass's [n] instances (already in [instBuf], [quadVao] bound) in ONE draw, each with
+     * its tile's 3x3 neighbour slots as attributes 3-7: the very [neighbours] the uniform build was handed a draw at a time,
+     * so the same texels are read (the device atlas probe: 0 px against the window). A 512 px oil step was 58 draws (a tile
+     * edge strip each, plus the OWN build's) and a knife step 2-3 with a program switch; now one, with one program.
+     */
+    private fun drawInst(n: Int) {
+        if (nbrInts.size < n * NBR_INTS) nbrInts = IntArray(maxOf(n, 2 * nbrInts.size / NBR_INTS) * NBR_INTS)
+        val r = draw.rect
+        for (i in 0 until n) {
+            neighbours(r[i * 8 + 2].toInt(), r[i * 8 + 3].toInt(), nbrSlots, wallsOn)
+            nbrSlots.copyInto(nbrInts, i * NBR_INTS)
+            nbrInts[i * NBR_INTS + 18] = 0; nbrInts[i * NBR_INTS + 19] = 0
+        }
+        if (nbrStage.capacity() < n * NBR_INTS * 4) nbrStage = ByteBuffer.allocateDirect(nbrInts.size * 4).order(ByteOrder.nativeOrder())
+        nbrStage.clear()
+        nbrStage.asIntBuffer().put(nbrInts, 0, n * NBR_INTS)
+        nbrStage.limit(n * NBR_INTS * 4)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, nbrBuf)
+        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, n * NBR_INTS * 4, nbrStage, GLES30.GL_STREAM_DRAW)
+        for (k in 0 until 5) GLES30.glEnableVertexAttribArray(3 + k)
+        try { GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, n) }
+        finally { for (k in 0 until 5) GLES30.glDisableVertexAttribArray(3 + k) }
+    }
+    private var nbrInts = IntArray(NBR_INTS * 16)
+    private var nbrStage: ByteBuffer = ByteBuffer.allocateDirect(NBR_INTS * 16 * 4).order(ByteOrder.nativeOrder())
+
     /** Layer scale above 1 stretches every read (o = 8 · u_layerScale ...): the reach of an OWN part grows with it. */
     var readScale = 1f
 
@@ -456,7 +491,7 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
     fun release() {
         GLES30.glDeleteTextures(1, intArrayOf(table), 0)
         if (selectTex != 0) { GLES30.glDeleteTextures(1, intArrayOf(selectTex), 0); selectTex = 0; clipping = false }
-        GLES30.glDeleteBuffers(2, intArrayOf(instBuf, dabBuf), 0)
+        GLES30.glDeleteBuffers(3, intArrayOf(instBuf, dabBuf, nbrBuf), 0)
         GLES30.glDeleteVertexArrays(2, intArrayOf(quadVao, dabVao), 0)
         upload.reset()
     }
@@ -464,6 +499,8 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
     companion object {
         /** 0 = one scissor round every slot a pass draws; 1 = a scissor per atlas row (no gain); 2 = and a flush after each. */
         @Volatile @JvmStatic var rowPasses = 2
+        /** Ints an instance's neighbours take in [nbrBuf]: 9 slots x 2, padded to 5 ivec4. */
+        const val NBR_INTS = 20
         /** Fewer instances than this: one pass (a flush costs more than a small pass loses). */
         private const val ROWS_MIN = 4
         /** Draw by rows when the box round the instances is over this many times what they cover. */

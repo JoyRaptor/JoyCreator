@@ -22,16 +22,20 @@ import java.nio.ByteOrder;
  * |model out| / |model in|, clipped to [{@link #FLOOR}, 1]. Weighted overlap-add (Hann in and out, divided by
  * the summed square window), so a mask of 1 gives back the input exactly.</p>
  *
- * <p>Long clips stream in chunks of {@code vox.echo.chunk} seconds (default 30); the causal model gets
- * {@code vox.echo.warm} seconds before each chunk (default 10) so its memory is settled when the chunk starts.
+ * <p>Long clips stream in chunks of {@code vox.echo.chunk} seconds (default 5); the causal model gets
+ * {@code vox.echo.warm} seconds before each chunk (default 2), started on its own 256-sample grid.
  * Output has exactly the 48 kHz input's length. Raw mono f32le files in and out.</p>
  */
 public final class RoomEcho {
     public static final int HOP16 = 128, WIN16 = 512, HOP48 = 384, WIN48 = 2048;
     /** -26 dB: the most any bin is turned down. */
     public static final float FLOOR = 0.05f;
-    static int CHUNK_FRAMES = Integer.getInteger("vox.echo.chunk", 30) * 125;
-    static int WARM16 = Integer.getInteger("vox.echo.warm", 10) * 16000;
+    /**
+     * Small chunks: the whole-buffer graph's working memory grows with its length (Note 9, 12-17: 30 s chunks
+     * plus 10 s warm-up grew the native heap by 2.7 GB). 5 s + 2 s match one whole run to 40+ dB in the harness.
+     */
+    static int CHUNK_FRAMES = Integer.getInteger("vox.echo.chunk", 5) * 125;
+    static int WARM16 = Integer.getInteger("vox.echo.warm", 2) * 16000;
 
     private static final float[] W16 = hann(WIN16), W48 = hann(WIN48);
 
@@ -56,7 +60,9 @@ public final class RoomEcho {
                 boolean last = tb == frames;
                 // the model: warm-up before the chunk, half a window after it, a whole number of its 256-sample hops
                 long s0 = HOP16 * ta - WIN16 / 2, s1 = HOP16 * (tb - 1) + WIN16 / 2;
-                long m0 = Math.max(0, s0 - WARM16);
+                // on the model's own 256-sample grid from the file's start: it is not shift-invariant, and a start
+                // half a hop off gave a different answer (a 3 s warm-up matched one run at 11 dB, aligned 40+)
+                long m0 = Math.max(0, Math.floorDiv(s0 - WARM16, 256L) * 256L);
                 int mLen = (int) (((s1 - m0) + 255) / 256 * 256);
                 float[] mic = read(r16, n16, m0, mLen);
                 float[] enh = model.run(mic);

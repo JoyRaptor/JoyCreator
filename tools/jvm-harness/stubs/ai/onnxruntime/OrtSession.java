@@ -6,6 +6,8 @@ public class OrtSession implements AutoCloseable {
         public enum OptLevel { NO_OPT, BASIC_OPT, EXTENDED_OPT, ALL_OPT }
         public void setIntraOpNumThreads(int n) { }
         public void setOptimizationLevel(OptLevel l) { }
+        public void setCPUArenaAllocator(boolean b) { }
+        public void setMemoryPatternOptimization(boolean b) { }
     }
     public static class Result implements AutoCloseable {
         public java.util.Optional<OnnxValue> get(String name) { return java.util.Optional.empty(); }

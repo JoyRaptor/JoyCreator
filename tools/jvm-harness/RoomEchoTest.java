@@ -13,7 +13,7 @@ import java.util.Random;
  *   <li>A model that changes nothing gives back the 48 kHz voice exactly, same length, in one chunk and in many.</li>
  *   <li>A model that halves its input halves the 48 kHz voice, top end included (the mask carries above 8 kHz).</li>
  *   <li>A model with a long memory: chunks with warm-up match one whole run.</li>
- *   <li>The real LocalVQE (assets/localvqe/): 30 s chunks with 10 s warm-up match one whole run; 20 s runs
+ *   <li>The real LocalVQE (assets/localvqe/): the app's 5 s chunks with 2 s warm-up match one whole run; 20 s runs
  *       faster than real time with finite output.</li>
  *   <li>Optional (ECHO_IN16 / ECHO_CLEAN48 / ECHO_REF set): matches the bake-off's Python render;
  *       ECHO_SAVE writes the Java render.</li>
@@ -89,8 +89,12 @@ public final class RoomEchoTest {
         float[] x48 = reverbVoice(48000 * 70, 11);
         float[] x16 = decimate(x48);
         float[] whole = runEcho(m, x48, x16, 1000, 0);
-        float[] chunked = runEcho(m, x48, x16, 30, 10);
-        check(snr(whole, chunked) > 25, "LocalVQE: 30 s chunks with 10 s warm-up match one run (" + fmt(snr(whole, chunked)) + " dB)");
+        float[] chunked = runEcho(m, x48, x16, 5, 2);
+        check(snr(whole, chunked) > 30, "LocalVQE: the app's 5 s chunks with 2 s warm-up match one run (" + fmt(snr(whole, chunked)) + " dB)");
+        for (int[] cw : new int[][]{{8, 3}, {4, 2}, {3, 1}}) {
+            float[] c = runEcho(m, x48, x16, cw[0], cw[1]);
+            System.out.println("NOTE LocalVQE " + cw[0] + " s chunks, " + cw[1] + " s warm-up vs one run: " + fmt(snr(whole, c)) + " dB");
+        }
     }
 
     /**
@@ -101,7 +105,7 @@ public final class RoomEchoTest {
         int n = 48000 * 20;
         float[] x48 = reverbVoice(n, 5);
         long t0 = System.nanoTime();
-        float[] y = runEcho(m, x48, decimate(x48), 30, 10);
+        float[] y = runEcho(m, x48, decimate(x48), 5, 2);
         double secs = (System.nanoTime() - t0) / 1e9;
         boolean finite = true;
         for (float v : y) if (!Float.isFinite(v)) { finite = false; break; }
@@ -113,7 +117,7 @@ public final class RoomEchoTest {
         if (in16 == null || c48 == null || ref == null) { System.out.println("SKIP reference (ECHO_IN16/ECHO_CLEAN48/ECHO_REF not set)"); return; }
         File out = File.createTempFile("echo", ".f32");
         long t0 = System.nanoTime();
-        RoomEcho.CHUNK_FRAMES = 30 * 125; RoomEcho.WARM16 = 10 * 16000;
+        RoomEcho.CHUNK_FRAMES = 5 * 125; RoomEcho.WARM16 = 2 * 16000;
         RoomEcho.processFile(new File(in16), new File(c48), out, m, null, null);
         double secs = (System.nanoTime() - t0) / 1e9;
         float[] y = readF32(out), r = readF32(new File(ref));

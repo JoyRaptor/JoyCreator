@@ -40,11 +40,19 @@ on:
         description: Tag that tools/cloud-build.ps1 uses to find its run (any short text)
         required: false
         default: manual
+      variant:
+        description: "defaultDebug (the debug app, as always) or playRelease (SH1-a: the Play build, minified, Play manifest, signed with a throwaway key made on the runner)"
+        required: false
+        default: defaultDebug
+        type: choice
+        options:
+          - defaultDebug
+          - playRelease
 
-run-name: "emulator ${{ inputs.script }} ${{ inputs.profiles }} @ ${{ inputs.ref }} [${{ inputs.request_id }}]"
+run-name: "emulator ${{ inputs.script }} ${{ inputs.profiles }} @ ${{ inputs.ref }}${{ inputs.variant == 'playRelease' && ' play' || '' }} [${{ inputs.request_id }}]"
 
 concurrency:
-  group: cloud-emulator-${{ inputs.ref }}-${{ inputs.script }}-${{ inputs.profiles }}
+  group: cloud-emulator-${{ inputs.ref }}-${{ inputs.script }}-${{ inputs.profiles }}-${{ inputs.variant || 'defaultDebug' }}
   cancel-in-progress: false
 
 permissions:
@@ -124,6 +132,7 @@ jobs:
 
       - name: Build the debug APK (x86_64 only, for the emulator; nothing is committed)
         id: build
+        if: inputs.variant != 'playRelease'
         run: |
           # The app ships arm64 native code only. The emulator is x86_64 (API 29 has no ARM translation), so for THIS
           # run only the two ABI lines are switched to x86_64 in the runner's checkout.
@@ -141,11 +150,35 @@ jobs:
           cp "$F" apk-out/app-debug.apk
           ls -l apk-out
 
+      - name: Build the Play release APK (SH1-a; x86_64 only, signed with a throwaway key; nothing is committed)
+        id: buildplay
+        if: inputs.variant == 'playRelease'
+        run: |
+          # The Play build as Play gets it (play flavour: Play manifest, no all-files access; release: R8 minified), for the
+          # x86_64 emulator only. Its own upload key is on the owner's PC, not here: a throwaway key made now signs it.
+          sed -i 's/abiFilters += listOf("arm64-v8a")/abiFilters += listOf("x86_64")/; s/include("armeabi-v7a", "arm64-v8a")/include("x86_64")/' app/build.gradle.kts
+          START=$(date +%s)
+          bash tools/cloud/gradlew-retry.sh :app:assemblePlayRelease --stacktrace
+          echo "minutes=$(( ($(date +%s) - START + 59) / 60 ))" >> "$GITHUB_OUTPUT"
+          mkdir -p apk-out
+          find app/build/outputs/apk -name '*.apk' | sort
+          F=$(find app/build/outputs/apk -name '*universal*release*.apk' | head -1)
+          [ -n "$F" ] || F=$(find app/build/outputs/apk -name '*x86_64*release*.apk' | head -1)
+          [ -n "$F" ] || { echo "no Play release APK an x86_64 emulator can run"; exit 1; }
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass android -keypass android -alias t \
+            -keyalg RSA -keysize 2048 -validity 2 -dname "CN=emulator smoke" > /dev/null
+          "$BT/zipalign" -f -P 16 4 "$F" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/throwaway.jks" --ks-pass pass:android --key-pass pass:android \
+            --out apk-out/app-debug.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/aapt2" dump packagename apk-out/app-debug.apk | tee apk-out/pkg.txt
+          ls -l apk-out
+
       - name: Keep the APK for the emulator jobs (1 day)
         uses: actions/upload-artifact@v4
         with:
-          name: emu-apk-${{ steps.meta.outputs.sha }}
-          path: apk-out/app-debug.apk
+          name: emu-apk-${{ steps.meta.outputs.sha }}${{ inputs.variant == 'playRelease' && '-play' || '' }}
+          path: apk-out/
           retention-days: 3
           if-no-files-found: error
 

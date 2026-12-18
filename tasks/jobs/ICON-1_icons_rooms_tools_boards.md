@@ -185,3 +185,10 @@ Claude's in `icons`), and [icons-build/preview.html](../design/icons-build/previ
   Pictures under `C:\Temp\phone-queue\results\272-lobby-palette-library-chips\` (owner media: not in git).
 
 - 12-10 night (room-sweep, `claude/icon-a-rest`): floor fan (Record/Recording = Capture art, Studio, Sheets = SpriteLab, Characters = Avatar), Settings hub Studio and Recording section headers + chips, Editor / Camera video / Audio rows (`ic_room_capture_audio`), search-palette Settings rows, Library "Open in Studio" (item sheet + batch bar, `ic_send_to_studio`). One shared helper `ui/faditor/util/GlyphArt` (LibraryKindArt now uses it). Emulator `icon_rooms_rest` run 48687530974: fans, palette and hub seen with the art. Owed: Note 9 look; Library Open in Studio needs a video (not on the emulator); JoyBrush brush settings left to the JoyBrush lane.
+
+## 12-18 ICON-a JoyBrush brush settings (jb-goto) — landed 84a97e468
+- `ic_brush_settings` in the brush editor's title bar (before the brush name, dim ink) and on the ⋯ menu's "<brush> settings…"
+  row. `ic_tool_tools` is not swapped in: the table above keeps JoyBrush's own set square for Tools.
+- Proof: `BrushSettingsIconTest` (fails on joy-creator, passes at cfe4c5c5e). Note 9 look of the 12-10 rest (floor fan holds,
+  Settings hub Studio / Recording) queued with HOV-a as note9 1170. Library "Open in Studio" still needs a video on the phone.
+

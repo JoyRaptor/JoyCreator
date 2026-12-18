@@ -60,3 +60,17 @@ Plain Dialog and PopupWindow hover labels: HoverLabels.watch(Dialog/PopupWindow)
 - Proof: hover checks ok 0 / ok 0; cloud debug build 48647304936 green. Owed: S Pen / mouse hover on a phone over the drawing
   toolbar; custom-drawn canvas controls (JoyBrush engine views, held by the JoyBrush lane) and Avatar canvas handles.
 
+## 12-18 HOV-b canvas hover labels (jb-goto) — landed 84a97e468
+- One shared helper `studiokit/.../HoverSpots`: a view that paints its own parts asks "what is under the pen?" on each hover
+  move; while the answer is a label it is the view's tooltip, and the old tooltip comes back off the part. Touch untouched.
+- Labelled: the Select box (Studio and JoyBrush) corners by role (Scale / Tilt / Free / pinned / Distort), edges, turn knob,
+  the long-press ring's four options, Bend and Done pills, the bring-back ghost (`TransformHoverLabels`); JoyBrush text-layer
+  words inside the box; guide ends (symmetry ends, vanishing points, ruler ends; the line itself stays quiet so a pen pausing
+  by the axis is not shown one); the reference picture; puppet pins by part name; the clone source cross; the Avatar stage's
+  pins by name, flip arrow, box corners, move cross, turn knob and turns-about point (`StageHoverLabels`).
+- Gradient has no lasting handles (drag to lay), so nothing to label. Brush-setting editors (curves, tilt pad, tip points)
+  already carried labels.
+- Proof: `CanvasHoverLabelsTest` 5 checks + `BrushSettingsIconTest` (jb-android 917/0 at cfe4c5c5e); the same checks on
+  joy-creator without the fix all fail (control 71eaeb42c). `StageHoverLabelsTest` (studio harness `avatar-hoverlabels`, 402/0).
+- Owed: S Pen hover on a phone (owner try; scripts cannot send pen hover on the Note 9). HOV-a long-press samples: note9 1170.
+

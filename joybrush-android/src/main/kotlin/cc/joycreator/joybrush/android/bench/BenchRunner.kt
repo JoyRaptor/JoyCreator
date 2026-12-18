@@ -87,6 +87,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val coarseWater: Boolean? = null,
                /** A paste step's passes timed one by one (`jb_paste_detail`). */
                val pasteDetail: Boolean = false,
+               val pasteProbeStop: Float = 99f,
                /** The atlas's scattered passes by row (`jb_atlas_rows` 0 one pass, 1 scissor per row, 2 and a flush, shipped); none = as shipped. */
                val atlasRows: Int? = null,
                /** Water jobs in the atlas on or off for this run (`jb_water_jobs`); none = as shipped. */
@@ -268,6 +269,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         if (spec.pasteCover != null || spec.pasteCarry != null) Log.i(TAG, "paste cover: ${spec.pasteCover} carry: ${spec.pasteCarry}")
         spec.coarseWater?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault = it; Log.i(TAG, "coarse water: $it") }
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteDetail = spec.pasteDetail
+        cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteProbeStop = spec.pasteProbeStop
         spec.atlasRows?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.atlasRowPasses = it; Log.i(TAG, "atlas rows: $it") }
         spec.waterJobs?.let { canvas.mediaWaterJobs = it; Log.i(TAG, "water jobs: $it") }
         spec.wetSheet?.let { cc.joycreator.joybrush.androidkit.gl.media.WetSheet.enabled = it; Log.i(TAG, "wet sheet: $it") }
@@ -1438,6 +1440,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 glBinaries = if (intent.hasExtra("jb_gl_binaries")) intent.getBooleanExtra("jb_gl_binaries", true) else null,
                 coarseWater = if (intent.hasExtra("jb_coarse_water")) intent.getBooleanExtra("jb_coarse_water", true) else null,
                 pasteDetail = intent.getBooleanExtra("jb_paste_detail", false),
+                pasteProbeStop = intent.getFloatExtra("jb_paste_stop", 99f),
                 atlasRows = if (intent.hasExtra("jb_atlas_rows")) intent.getIntExtra("jb_atlas_rows", 0) else null,
                 waterJobs = if (intent.hasExtra("jb_water_jobs")) intent.getBooleanExtra("jb_water_jobs", true) else null,
                 waterBudgetK = intent.getIntExtra("jb_water_budget_k", -1).takeIf { it > 0 },

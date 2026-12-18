@@ -24,6 +24,7 @@ uniform float u_pxPerMm;
 uniform float u_toothMm;
 uniform vec2 u_layerOrigin;
 uniform float u_layerScale;
+uniform float u_probeStop;   // MED-b PROBE ONLY (never landed): return after stage N (99 = full)
 
 in vec2 v_docPx;
 in vec2 v_layerPx;
@@ -133,6 +134,7 @@ void main() {
     vec4 p0 = jb_fetch(u_p0, cell);
     vec4 p1 = jb_fetch(u_p1, cell);
     o_p0 = p0; o_p1 = p1;
+    if (u_probeStop < 0.5) return;
     vec2 rel = (docPx - u_center) / u_pxPerMm;
     if (u_blade > 0.5) {
         // Rigid blade: paint above its underside comes off onto it; below it, the blade's paint fills up to it.
@@ -211,12 +213,14 @@ void main() {
 #else
     if (cover <= 0.0) return;
 #endif
+    if (u_probeStop < 1.5) return;
 
     vec4 b0, b1;
     jb_pasteRead(a, b, b0, b1);
     float load = b0.a;
     jb_cap = u_cellCap * jb_pasteProf(jb_pasteDepth(a, b));   // how full a cell this deep holds
     float hair = jb_pasteHair(a, docPx);
+    if (u_probeStop < 2.5) { o_p0 = p0; o_p0.a += 1e-30 * (hair + load + jb_cap); return; }
 
     // Scumble: a nearly dry brush, lightly held, only catches the high points. A loaded brush's paint flows
     // into dips and pressure bends the hairs into them, so they fill (they used to stay empty: the owner's
@@ -235,6 +239,7 @@ void main() {
     float rise = 0.375 * ((sL - sR) * u_lDir.x + (sD - sU) * u_lDir.y);
     float reach = smoothstep(-edgeW, edgeW, here - around + give - jb_pasteGraze(hair)) * jb_pasteDry(jb_tip, here - around, rise, u_toothMm);
     float c = cover * reach;
+    if (u_probeStop < 3.5) { o_p0 = p0; o_p0.a += 1e-30 * c; return; }
 
     // Pull: the wet paint here takes on the COLOUR of what lay a little way back along the hairs' travel (they trail toward
     // u_lDir, so the travel is the other way), mixed by volume. Its thickness stays exactly as it lies: moved along with
@@ -252,6 +257,7 @@ void main() {
             p1.rgb = mix(p1.rgb, q1.rgb, m) * k;
         }
     }
+    if (u_probeStop < 4.5) { o_p0 = max(p0, vec4(0.0)); return; }
     float t = p0.a;
     vec3 Kc = t > 1e-6 ? p0.rgb / t : vec3(0.0);
     vec3 Sc = t > 1e-6 ? p1.rgb / t : vec3(0.0);

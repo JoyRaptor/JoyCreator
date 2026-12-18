@@ -1293,6 +1293,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             val du = (if (heap) progPasteDabHeap else progPasteDab).use()
             common(du)
             MediaUniforms.paste(du, st, b, cap, t, pxPerMm, seed, bakeTex, src.p0, src.p1)
+            du.f1("u_probeStop", pasteProbeStop)   // MED-b PROBE ONLY
             MediaUniforms.pasteDab(du, cur.b0, cur.b1, w, h, square)
             if (heap) {
                 val ofs = heapOffsets(st, pxPerMm)
@@ -2547,6 +2548,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var groundPick = 1f
         /** The bench's `jb_paste_detail`. */
         @Volatile @JvmStatic var pasteDetail = false
+        /** MED-b PROBE ONLY (never landed): jb_paste_dab.frag returns after this stage (99 = full). Bench `jb_paste_stop`. */
+        @Volatile @JvmStatic var pasteProbeStop = 99f
         /**
          * Most bands a paste step's box is cut into in free atlas placement ([PasteFootprint.bands]; MEDIA-SPEED 12-09: a turned
          * knife edge shaded and copied a square around a thin line). The same pixels, bit for bit. The bench's `jb_paste_bands`;

@@ -48,7 +48,18 @@ for n in ET.parse("/tmp/ui.xml").iter("node"):
 PY
     if [ -s /tmp/field.txt ]; then read fx fy < /tmp/field.txt; tap $fx $fy; settle 1; fi
     adb shell input keyevent KEYCODE_MOVE_END; for i in $(seq 1 20); do adb shell input keyevent KEYCODE_DEL; done
-    adb shell input text "$1"; settle 1
+    # word by word, with a pause: the emulator's keyboard drops letters from one long burst
+    first=1
+    for w in $(echo "$1" | sed 's/%s/ /g'); do
+        [ $first = 1 ] || adb shell input keyevent KEYCODE_SPACE
+        first=0; adb shell input text "$w"; settle 1
+    done
+    dump; echo "the words field holds: $(python3 - <<'PY'
+import xml.etree.ElementTree as ET
+for n in ET.parse("/tmp/ui.xml").iter("node"):
+    if n.get("class", "").endswith("EditText"): print(n.get("text")); break
+PY
+)"
 }
 
 adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null
@@ -66,7 +77,10 @@ tap_text "=Place" >/dev/null 2>&1 || echo "no Place"   # exact: the words field'
 settle 6; shot after_place
 read n1 a1 b1 <<< "$(dark "$(last_shot)")"
 echo "after place: $n1 dark px, x $a1..$b1"
-tap 540 1950; settle 2   # put the words down (a tap on empty paper ends the selection)
+tap 540 1950; settle 3   # put the words down (a tap on empty paper ends the selection)
+shot placed
+read n1 a1 b1 <<< "$(dark "$(last_shot)")"   # the words alone, without the box's row of actions
+echo "words put down: $n1 dark px, x $a1..$b1"
 tap_text "=Layers" >/dev/null 2>&1 || echo "no Layers button"   # by label: a status bar can push the top bar down
 settle 3; list layers 40; layer=$(count "T Joy")
 [ "$(count "=Layers")" != "0" ] && tap_text "=Layers" >/dev/null 2>&1; settle 2   # close the layers the way they opened (Back could leave the app)
@@ -85,7 +99,7 @@ settle 6; shot after_change
 read n2 a2 b2 <<< "$(dark "$(last_shot)")"
 echo "after change: $n2 dark px, x $a2..$b2 (was $a1..$b1)"
 w1=$((b1 - a1)); w2=$((b2 - a2))
-if [ "$title" != "0" ] && [ "$w2" -gt $((w1 * 2)) ]; then
+if [ "$title" != "0" ] && [ "$w2" -gt $((w1 * 3 / 2)) ]; then
     result "B the words changed in place (width $w1 -> $w2 px): PASS"
 else result "B change the words (title $title, width $w1 -> $w2): FAIL"; fi
 

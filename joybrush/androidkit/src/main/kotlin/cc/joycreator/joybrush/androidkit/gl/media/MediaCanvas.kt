@@ -1382,6 +1382,7 @@ class MediaCanvas(
         val paper = paint.mediaPaper()
         val batch = input.dry; val thin = input.thin; val steps = input.paste; val wetIn = input.wet; val eraseIn = input.erase
         if (w is MediaAtlas) {
+            if (st.wet) w.roomForInput(wetIn, paper, DOC_PX_PER_MM, wq)
             try { w.admit(frameNeeds(e, st, batch, thin, steps, wetIn, eraseIn, wq)) } catch (r: MediaRoomException) {
                 val (a, b) = input.halves() ?: throw r
                 android.util.Log.i("JoyBrushMediaAtlas", "a frame too big for the atlas, split in time (${input.units} dabs)")

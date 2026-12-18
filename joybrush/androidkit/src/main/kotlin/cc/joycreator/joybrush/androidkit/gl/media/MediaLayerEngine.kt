@@ -717,6 +717,14 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     // ---- L2, the water park (tasks/joybrush/specs/ATLAS_ROOM_20261023.md) ----
     /** True when brush input not yet in the water lies in tile [key] (the park holds no input: such a tile is never parked). */
     fun inputPendingIn(key: Long): Boolean = inAll[0] || inAll[1] || key in inTiles[0] || key in inTiles[1]
+    /** The tiles brush input not yet in the water lies in (null: the whole buffer, [inAll]); see [MediaAtlasPlacement.inputCrowdsBlocks]. */
+    internal fun inputTiles(): Set<Long>? = if (inAll[0] || inAll[1]) null else inTiles[0] + inTiles[1]
+    /** The tiles [wetFrame] marks as holding [batch]'s brush input (the same rect it lays the input in). */
+    internal fun wetInputTiles(batch: DabBatch): Set<Long> = wetInputRect(batch)?.let {
+        MediaAtlasPlacement.tiles(it[0].toDouble(), it[1].toDouble(), it[2].toDouble(), it[3].toDouble(), 0).toSet() }.orEmpty()
+    private fun wetInputRect(batch: DabBatch): FloatArray? =
+        // (With the paper's fibres the water bleeds further from the dabs than plain water spreads: room for it.)
+        layerRect(batch.dirty, if (fibres) max(48.0, PaperFibres.REACH_CELLS / scale) else 48.0)
     /** Bench: where brush input waits (a host that cannot make room says why). */
     internal fun inputReport(): String = "inAll=${inAll.toList()} inTiles=${inTiles.map { b -> b.map { "(${Tiles.tx(it)},${Tiles.ty(it)})" } }} inNext=$inNext"
 
@@ -1606,8 +1614,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             wetRect?.let { WetSpread.grow(it, paintRect, slope[0], slope[1], steps, 1 / (pxPerMm * scale),
                 if (free) Int.MAX_VALUE else w, if (free) Int.MAX_VALUE else h) }   // free: only the 4 cm cap, no window
         if (batch != null && batch.count > 0) {
-            // (With the paper's fibres the water bleeds further from the dabs than plain water spreads: room for it.)
-            val r = layerRect(batch.dirty, if (fibres) max(48.0, PaperFibres.REACH_CELLS / scale) else 48.0)
+            val r = wetInputRect(batch)
             if (r != null) { wetRect = union(wetRect, r); paintRect = union(paintRect, r); culler()?.wetted(r[0], r[1], r[2], r[3]) }
             // Only the simulated rectangle ever reads the brush input, so the dabs are drawn there and the input is cleared
             // there after the step that eats it (the full-window clear wrote 16 B/px of nothing). Where there is no rectangle

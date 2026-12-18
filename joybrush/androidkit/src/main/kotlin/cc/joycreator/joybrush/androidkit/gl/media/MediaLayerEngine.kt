@@ -410,7 +410,9 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     private fun allocate() {
         allOrNothing { tex, fbos ->
             val made = Array(2) {
-                val p0 = MediaTex.full(w, h).also(tex::add); val p1 = MediaTex.full(w, h).also(tex::add); val pp = MediaTex.full(w, h).also(tex::add)
+                // MED-b PROBE ONLY: 16-bit paint planes (bench jb_paint_half).
+                val pf = { if (paintHalfProbe) MediaTex.make(w, h, GLES30.GL_RGBA16F, GLES30.GL_RGBA, GLES30.GL_FLOAT, GLES30.GL_NEAREST) else MediaTex.full(w, h) }
+                val p0 = pf().also(tex::add); val p1 = pf().also(tex::add); val pp = MediaTex.full(w, h).also(tex::add)
                 State(p0, p1, pp, MediaTex.fbo(p0, p1, pp).also(fbos::add))
             }
             val f0 = MediaTex.fbo(made[0].p0, made[0].p1).also(fbos::add)
@@ -2543,6 +2545,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var groundPick = 1f
         /** The bench's `jb_paste_detail`. */
         @Volatile @JvmStatic var pasteDetail = false
+        /** MED-b PROBE ONLY: the state's paint planes p0/p1 in RGBA16F. */
+        @Volatile @JvmStatic var paintHalfProbe = false
         /**
          * Most bands a paste step's box is cut into in free atlas placement ([PasteFootprint.bands]; MEDIA-SPEED 12-09: a turned
          * knife edge shaded and copied a square around a thin line). The same pixels, bit for bit. The bench's `jb_paste_bands`;

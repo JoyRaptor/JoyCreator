@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-8v the merged Move tab (owner's picks 12-18). Words from the options page
+     tasks/design/UI-Studio-Move-drawer-options.html. English only; translations fall back. -->
+<resources>
+    <string name="move_tab">Move</string>
+    <string name="move_head_lane">Lane</string>
+    <string name="move_head_time">Time</string>
+    <string name="move_head_line_up">Line up</string>
+
+    <!-- hover labels -->
+    <string name="move_tip_hop_up">Up, in front: hops over anything in the way to the next free lane, or makes one</string>
+    <string name="move_tip_hop_down">Down, behind: hops under anything in the way to the next free lane, or makes one</string>
+    <string name="move_tip_new_above">New lane above: into a new lane right above this one</string>
+    <string name="move_tip_new_below">New lane below: into a new lane right below this one</string>
+    <string name="move_tip_start">Start here: stretch or pull its front to the playhead (hold to type a time)</string>
+    <string name="move_tip_full">Full length: grow both ends until a neighbour stops it; tap again for the whole film in a free lane</string>
+    <string name="move_tip_end">End here: stretch or pull its end to the playhead (hold to type a time)</string>
+    <string name="move_tip_slide_start">Start here: slide the clip so it starts at the playhead, same length (hold to type a time)</string>
+    <string name="move_tip_footage">All its footage: undo the trims, up to its neighbours; tap again for all of it in a free lane</string>
+    <string name="move_tip_slide_end">End here: slide the clip so it ends at the playhead, same length (hold to type a time)</string>
+    <string name="move_tip_target">Lining up with the nearest object; tap for the next nearest</string>
+    <string name="move_tip_align_start">Line its start up with the chosen object\'s start</string>
+    <string name="move_tip_align_centre">Centre it on the chosen object</string>
+    <string name="move_tip_align_end">Line its end up with the chosen object\'s end</string>
+    <string name="move_target">To %1$s ›</string>
+    <string name="move_no_target">Nothing to line up with</string>
+
+    <!-- undo steps -->
+    <string name="move_undo_up">Up, in front</string>
+    <string name="move_undo_down">Down, behind</string>
+    <string name="move_undo_new_above">New lane above</string>
+    <string name="move_undo_new_below">New lane below</string>
+    <string name="move_undo_start">Start here</string>
+    <string name="move_undo_end">End here</string>
+    <string name="move_undo_full">Full length</string>
+    <string name="move_undo_line_up">Line up</string>
+    <string name="move_undo_line_up_n">Line up %1$d objects</string>
+
+    <!-- what happened -->
+    <string name="move_toast_locked">It is locked: unlock it to move it</string>
+    <string name="move_toast_up">Moved up, in front</string>
+    <string name="move_toast_down">Moved down, behind</string>
+    <string name="move_toast_hopped_up">Hopped over the %1$s into lane %2$d</string>
+    <string name="move_toast_hopped_down">Hopped under the %1$s into lane %2$d</string>
+    <string name="move_toast_new_top">No free lane above, so a new lane was made on top</string>
+    <string name="move_toast_new_bottom">No free lane below, so a new lane was made at the bottom</string>
+    <string name="move_toast_into_new_above">Into a new lane above</string>
+    <string name="move_toast_into_new_below">Into a new lane below</string>
+    <string name="move_toast_past_end">The playhead is past its end (or too close to it)</string>
+    <string name="move_toast_before_start">The playhead is before its start (or too close to it)</string>
+    <string name="move_toast_front_grew">Front stretched back to the playhead</string>
+    <string name="move_toast_front_pulled">Front pulled in to the playhead</string>
+    <string name="move_toast_front_stopped">The front stopped at the neighbour at %1$s</string>
+    <string name="move_toast_end_grew">End stretched out to the playhead</string>
+    <string name="move_toast_end_pulled">End pulled in to the playhead</string>
+    <string name="move_toast_end_stopped">The end stopped at the neighbour at %1$s</string>
+    <string name="move_toast_already">Already there</string>
+    <string name="move_toast_slid_start">Slid, same length: it now starts at the playhead</string>
+    <string name="move_toast_slid_end">Slid, same length: it now ends at the playhead</string>
+    <string name="move_toast_and_hopped">%1$s. That spot was taken, so it hopped in front to a free lane</string>
+    <string name="move_toast_and_new_top">%1$s. That spot was taken, so it went into a new lane on top</string>
+    <string name="move_toast_filled">Filled the gap; tap again for the whole film in a free lane</string>
+    <string name="move_toast_whole">Now runs the whole film</string>
+    <string name="move_toast_already_whole">Already runs the whole film</string>
+    <string name="move_toast_whole_free">Whole film</string>
+    <string name="move_toast_footage">All its footage again: the trims are undone</string>
+    <string name="move_toast_footage_stopped">As much footage as fits: a neighbour or the film\'s edge stops it</string>
+    <string name="move_toast_already_footage">Already all its footage</string>
+    <string name="move_toast_footage_free">All its footage</string>
+    <string name="move_toast_lined_start">Lined up: starts with the %1$s</string>
+    <string name="move_toast_lined_centre">Lined up: centred on the %1$s</string>
+    <string name="move_toast_lined_end">Lined up: ends with the %1$s</string>
+    <string name="move_toast_lined_n">Lined up %1$d objects with the first</string>
+    <string name="move_toast_line_up_few">Select two or more objects that can move to line them up</string>
+
+    <!-- the marquee batch menu (several selected) -->
+    <string name="move_batch_starts">Line up starts</string>
+    <string name="move_batch_centres">Line up centres</string>
+    <string name="move_batch_ends">Line up ends</string>
+
+    <!-- a target with no name of its own -->
+    <string name="move_name_title">title</string>
+    <string name="move_name_picture">picture</string>
+    <string name="move_name_sprite">sprite</string>
+    <string name="move_name_clip">clip</string>
+    <string name="move_name_sound">sound</string>
+    <string name="move_name_visualizer">visualizer</string>
+    <string name="move_name_adjustment">adjustment layer</string>
+</resources>

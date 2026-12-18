@@ -88,6 +88,9 @@ import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
 import com.fadcam.ui.faditor.model.TextStyleResolver;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.model.Transition;
+import com.fadcam.ui.faditor.model.MovePlan;
+import com.fadcam.ui.faditor.move.MoveSubject;
+import com.fadcam.ui.faditor.tools.MoveTab;
 import com.fadcam.ui.faditor.undo.EditActions;
 import com.fadcam.ui.faditor.undo.UndoManager;
 import com.fadcam.ui.faditor.util.SilenceDetector;
@@ -19798,6 +19801,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
         handlers.add(() -> showBatchTrimDialog(items));
         labels.add(getString(R.string.studio_opt_link_objects));
         handlers.add(() -> showLinkCreationDialog(items));
+        // STU-8v (owner 12-18): several selected line up with EACH OTHER, the first staying put; one undo step.
+        if (items.size() >= 2) {
+            labels.add(getString(R.string.move_batch_starts));
+            handlers.add(() -> moveLineUpEachOther(items, MovePlan.Edge.START));
+            labels.add(getString(R.string.move_batch_centres));
+            handlers.add(() -> moveLineUpEachOther(items, MovePlan.Edge.CENTRE));
+            labels.add(getString(R.string.move_batch_ends));
+            handlers.add(() -> moveLineUpEachOther(items, MovePlan.Edge.END));
+        }
         // Dual-stream Phase 4 (manual entry point B): a master clip + an overlay video
         // clip can be linked as a synced pair; any selection touching a linked clip can
         // be unlinked. These are the master↔overlay `linkedClipId` mechanism, distinct
@@ -34481,23 +34493,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 sheet::setScrubTimeMs), wf.getStartMs(), false, scrubIncrementOn, false);
     }
 
-    /** The "Move" drawer tab for sound and picture-in-picture; null when the object is locked. */
-    @Nullable
-    private com.fadcam.ui.faditor.tools.ObjectDrawer.Tab moveInTimeTab(@NonNull String id,
-            @NonNull java.util.function.LongSupplier start, @NonNull java.util.function.LongSupplier dur,
-            @NonNull java.util.function.LongConsumer setStart, @NonNull String undoLabel,
-            @NonNull Runnable settle, boolean locked) {
-        if (project == null || locked) return null;
-        final TimeMovePanel[] panel = new TimeMovePanel[1];
-        ObjectMenuSheet.TimeScrubListener l = timeMoveListener(id, start, dur, setStart, undoLabel,
-                settle, ms -> { if (panel[0] != null) panel[0].setTimeMs(ms); });
-        return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
-                getString(R.string.drawer_tab_move_in_time), R.drawable.ic_lanes_24, ctx -> {
-                    panel[0] = new TimeMovePanel(ctx, l, start.getAsLong(), scrubIncrementOn);
-                    return panel[0];
-                });
-    }
-
     /** OTHER items' spans on the lane holding item {@code id} (for collision locking). */
     private java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span> laneSiblingSpans(
             @NonNull String id, long totalMs) {
@@ -34684,9 +34679,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 title, getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
                 ctx -> buildSpriteFxTab(ctx, s)));
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
-                title, getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
-                ctx -> buildLanesTab(com.fadcam.ui.faditor.layers.TimedItem.ofSprite(s))));
+        tabs.add(moveTab(title, com.fadcam.ui.faditor.layers.TimedItem.ofSprite(s)));   // STU-8v
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
         final Runnable afterToggle = () -> {
             refreshSpritePreviewData();
@@ -37466,15 +37459,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
                 ctx -> withSoundCards(ctx, pipSound, pipPictureFx(ctx, c))));
         if (pipSound != null) tabs.add(pipSound.tab());
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
-                getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
-                ctx -> buildLanesTab(com.fadcam.ui.faditor.layers.TimedItem.ofClip(
-                        c, c.getOverlayStartMs()))));
-        com.fadcam.ui.faditor.tools.ObjectDrawer.Tab pipMoveTab = moveInTimeTab(c.getId(),
-                c::getOverlayStartMs, c::getVisualDurationMs, c::setOverlayStartMs,
-                getString(R.string.studio_label_move_pip_in_time),
-                this::settleTimeline, c.isLockedObject());
-        if (pipMoveTab != null) tabs.add(pipMoveTab);
+        // STU-8v: one Move tab where Lanes and Move in time were.
+        tabs.add(moveTab(null, com.fadcam.ui.faditor.layers.TimedItem.ofClip(c, c.getOverlayStartMs())));
         // P010 stage 2: PINS ON A VIDEO PiP, the picture's own Puppet tab (one pin tool, one
         // solver, one stamp). Last, as on a picture. Null for an image clip on the overlay track.
         final com.fadcam.ui.faditor.puppet.PuppetSubject pipPins = pipPuppetTab(c, tabs);
@@ -37780,16 +37766,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound), getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24, ctx -> withGroupSection(ctx, com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, ac, host),
                 com.fadcam.ui.faditor.audio.bus.AudioGroups.laneSource(ac.getLayerId()))));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.build(ctx, ac, host)));
-        com.fadcam.ui.faditor.tools.ObjectDrawer.Tab audioMoveTab = moveInTimeTab(ac.getId(),
-                ac::getOffsetMs, ac::getTrimmedDurationMs, ac::setOffsetMs,
-                getString(R.string.studio_label_move_sound_in_time),
-                () -> { settleTimeline(); prepareAudioPlayer(); }, ac.isLocked());
-        if (audioMoveTab != null) {
-            tabs.add(audioMoveTab.withFooter(this::soundLateLink));
-        } else {
-            // A locked clip has no Move controls, but the phone's sound delay is still one tap away.
-            tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_move_in_time), 0, this::soundLateLink));
-        }
+        // STU-8v: the merged Move tab (lanes within the sound band, time, line up); a locked clip's buttons say it is
+        // locked. The phone's sound delay stays one tap away under it.
+        tabs.add(moveTab(null, com.fadcam.ui.faditor.layers.TimedItem.ofAudioClip(ac)).withFooter(this::soundLateLink));
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
         // JoyRaptor 2026-08-23: the ⇤/⇥ range CHIPS moved out of the bottom peek sheet and up here,
         // "on the left side of the mute button ... start here, end here, break, mute, shield".
@@ -39237,37 +39216,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void moveItemToNewLane(@NonNull com.fadcam.ui.faditor.layers.TimedItem it,
                                    boolean above) {
         if (project == null) return;
-        final Timeline timeline = project.getTimeline();
         final String from = laneIdOf(it);
         if (from == null) return;
-        final String newTrackId = timeline.createLayerTrack(
-                com.fadcam.ui.faditor.layers.TrackKind.LAYER,
-                newLaneName(it, timeline.getLayers().size() + 1));
-        final com.fadcam.ui.faditor.layers.LayerTrackDef createdDef =
-                timeline.getLayerTrackDef(newTrackId);
-        final int newZ = above ? topLayerZIndex(timeline) + 1 : bottomLayerZIndex(timeline) - 1;
-        timeline.getOrCreateTrackFlags(newTrackId).zIndex = newZ;
-        final PendingLayerTrackUndo move = stageMoveItemToLayerTrack(it, from, newTrackId);
-        if (move == null) {
-            timeline.removeLayerTrackDef(newTrackId);
-            timeline.setTrackFlags(newTrackId, null);
-            return;
-        }
+        // STU-8v: the lane creation + move is staged by stageEdgeLane (shared with the Move tab's hop and landing).
+        final PendingLayerTrackUndo move = stageEdgeLane(it, from, above);
+        if (move == null) return;
         refreshAfterOverlayLayerChange();
         undoManager.recordAction(new EditActions.LambdaAction(
                 above ? getString(R.string.studio_opt_new_lane_above) : getString(R.string.studio_opt_new_lane_below),
-                () -> {
-                    if (createdDef != null) timeline.restoreLayerTrackDef(createdDef);
-                    timeline.getOrCreateTrackFlags(newTrackId).zIndex = newZ;
-                    move.redo.run();
-                    refreshAfterOverlayLayerChange();
-                },
-                () -> {
-                    move.undo.run();
-                    timeline.removeLayerTrackDef(newTrackId);
-                    timeline.setTrackFlags(newTrackId, null);
-                    refreshAfterOverlayLayerChange();
-                }));
+                () -> { move.redo.run(); refreshAfterOverlayLayerChange(); },
+                () -> { move.undo.run(); refreshAfterOverlayLayerChange(); }));
         scheduleAutoSave();
         JoyToast.done(this, above ? getString(R.string.studio_opt_moved_to_new_lane_above) : getString(R.string.studio_opt_moved_to_new_lane_below),
                 Toast.LENGTH_SHORT).show();
@@ -41808,9 +41766,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 ctx, imageFx, textOverlayFxHost(o, imageFx),
                                 com.fadcam.ui.faditor.fx.FxPreviewTier.Subject.OBJECT)),
                         R.string.faditor_image_fx_export_note)));
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
-                getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
-                ctx -> buildImageMoveTab(o)));
+        tabs.add(moveTab(null, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(o)));   // STU-8v
 
         // SPEC_20260915_PUPPET_UI — PUPPETEERING. Last tab on purpose: it is the deepest tool
         // here, and the tabs are spatial (ObjectDrawer's own doc), so the order has to mean
@@ -42299,105 +42255,595 @@ public class FaditorEditorActivity extends AppCompatActivity {
         showImageOverlayDrawer(o);
     }
 
-    /**
-     * The Move tab: lane moves (new lane above/below, adjacent ▲/▼), mirroring the object
-     * sheet's actions as one drawer tab. "Clear all keyframes" lives on the transform tab's
-     * trim row (Row 2), not here (user 2026-08-11).
-     */
+    // ── STU-8v: the merged Move tab ──────────────────────────────────────────────────────────────
+    // One tab, Move, replaces Lanes (buildLanesTab) and Move in time (moveInTimeTab / TimeMovePanel) in every object
+    // drawer (owner's picks 12-18, tasks/design/STU-8v_move_tab_build_spec.md). The view is tools/MoveTab, every
+    // decision is model/MovePlan, the writes are move/MoveSubject; what is here only gathers the numbers, applies the
+    // answer and records ONE undo step per press (time change and lane change together).
+
+    /** The Move tab for {@code it}. {@code title} is the drawer's name when its tabs carry one, else null. */
     @NonNull
-    private View buildImageMoveTab(
-            @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o) {
-        return buildLanesTab(com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(o));
+    private com.fadcam.ui.faditor.tools.ObjectDrawer.Tab moveTab(@Nullable String title,
+            @NonNull final com.fadcam.ui.faditor.layers.TimedItem it) {
+        final com.fadcam.ui.faditor.tools.ObjectDrawer.ContentBuilder body = ctx -> buildMoveTab(it);
+        return title != null
+                ? new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(title, getString(R.string.move_tab),
+                        R.drawable.ic_lanes_24, body)
+                : new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.move_tab),
+                        R.drawable.ic_lanes_24, body);
     }
 
-    /**
-     * The Lanes tab of every object drawer (text, image, video overlay, sprite): a new lane
-     * above or below, or one lane up or down. Moves that cannot happen are not offered.
-     */
     @NonNull
-    private View buildLanesTab(@NonNull final com.fadcam.ui.faditor.layers.TimedItem it) {
-        final float d = getResources().getDisplayMetrics().density;
-        final android.widget.LinearLayout root = new android.widget.LinearLayout(this);
-        root.setOrientation(android.widget.LinearLayout.VERTICAL);
-        root.setPadding(Math.round(14 * d), 0, Math.round(14 * d), Math.round(10 * d));
-
-        final Timeline timeline = project != null ? project.getTimeline() : null;
-        java.util.List<com.fadcam.ui.faditor.layers.Track> layers =
-                timeline != null ? timeline.getLayers() : new java.util.ArrayList<>();
-
-        // Record 06's drawer chips, in two labelled rows, instead of four bare lines of text:
-        // "New lane  [Above] [Below]" and "Move  [Up a lane] [Down a lane]". A move that
-        // cannot happen (already the top or bottom lane) is not offered; one that would land on
-        // another object is shown faint (STU-8g) and still gives its toast when tapped.
-        android.widget.LinearLayout newLane = imageMoveRow(R.string.image_move_new_lane, d);
-        imageMoveChip(newLane, R.string.image_move_above, R.string.image_move_above_desc,
-                v -> moveItemToNewLane(it, true));
-        imageMoveChip(newLane, R.string.image_move_below, R.string.image_move_below_desc,
-                v -> moveItemToNewLane(it, false));
-        root.addView(newLane);
-        final android.widget.LinearLayout move = imageMoveRow(R.string.image_move_label, d);
-        root.addView(move);
-        // Re-read after every edit (a move, an undo, another object arriving in the next lane): syncTimelineOverlays
-        // runs this through laneChipsRefresh, and the drawer's own row refresh runs it through the tab root's tag.
-        final Runnable refresh = () -> refillLaneMoveRow(move, it);
-        refresh.run();
-        root.setTag(R.id.faditor_tag_row_refresh, refresh);
-        laneChipsRefresh = refresh;
-        return root;
+    private View buildMoveTab(@NonNull final com.fadcam.ui.faditor.layers.TimedItem it) {
+        final MoveSubject subj = MoveSubject.of(it);
+        if (subj == null || project == null) return new View(this);
+        final String[] target = {null};   // the line-up target; starts on the nearest each time the tab opens
+        final MoveTab.Host host = new MoveTab.Host() {
+            @Override public boolean onLane() { return project != null && moveRow(moveBand(it), it) >= 0; }
+            @Override public boolean offersStep(boolean up) {
+                if (project == null) return false;
+                final java.util.List<com.fadcam.ui.faditor.layers.Track> band = moveBand(it);
+                return MovePlan.offersStep(moveRow(band, it), band.size(), up);
+            }
+            @Override public boolean slides() { return subj.slides(); }
+            @Override public void hop(boolean up) { moveHop(it, subj, up); }
+            @Override public void newLane(boolean above) { moveNewLane(it, subj, above); }
+            @Override public void edgeHere(boolean start) { moveEdge(it, subj, start, movePlayheadMs()); }
+            @Override public void typeEdge(boolean start) {
+                if (project == null || moveRefusedLocked(it)) return;
+                promptForTimeMs(start ? R.string.faditor_trim_start_here : R.string.faditor_trim_end_here,
+                        start ? subj.startMs() : subj.endMs(moveTotalMs()), ms -> moveEdge(it, subj, start, ms));
+            }
+            @Override public void fullLength() { moveFull(it, subj); }
+            @Nullable @Override public String targetName() {
+                final com.fadcam.ui.faditor.layers.TimedItem t = moveTarget(it.getId(), subj, target, false);
+                return t == null ? null : moveName(t);
+            }
+            @Override public void nextTarget() { moveTarget(it.getId(), subj, target, true); }
+            @Override public void lineUp(@NonNull MovePlan.Edge edge) {
+                final com.fadcam.ui.faditor.layers.TimedItem t = moveTarget(it.getId(), subj, target, false);
+                if (t != null) moveLineUp(it, subj, t, edge);
+            }
+        };
+        final View v = MoveTab.build(this, host);
+        // syncTimelineOverlays re-reads the open tab after every edit (an undo, another object arriving in a lane).
+        final Object refresh = v.getTag(R.id.faditor_tag_row_refresh);
+        laneChipsRefresh = refresh instanceof Runnable ? (Runnable) refresh : null;
+        return v;
     }
 
-    /** The open Lanes tab's chip refresher (STU-8g); null until a Lanes tab has been built. */
+    /** The open Move tab's refresher; null until one has been built. */
     @Nullable private Runnable laneChipsRefresh;
 
-    /**
-     * (Re)build the "Up a lane" / "Down a lane" chips of the Move row: a chip is absent at the edge of the stack,
-     * and faint when the move would be refused. A faint chip stays tappable, so its toast still says why.
-     */
-    private void refillLaneMoveRow(@NonNull android.widget.LinearLayout move,
-                                   @NonNull com.fadcam.ui.faditor.layers.TimedItem it) {
-        final boolean up = stepLaneTarget(it, true) >= 0, down = stepLaneTarget(it, false) >= 0;
-        final boolean upFree = up && canStepLane(it, true), downFree = down && canStepLane(it, false);
-        // Asked on every playhead tick and every edit: rebuild only when the answer changed. Swapping the chips
-        // for new ones on each tick would take a chip out from under the finger between its down and its up.
-        final Integer answer = (up ? 1 : 0) | (down ? 2 : 0) | (upFree ? 4 : 0) | (downFree ? 8 : 0);
-        if (answer.equals(move.getTag())) return;
-        move.setTag(answer);
-        while (move.getChildCount() > 1) move.removeViewAt(1);   // child 0 is the row label
-        move.setVisibility(up || down ? View.VISIBLE : View.GONE);
-        if (up) {
-            imageMoveChip(move, R.string.image_move_up, R.string.image_move_up_desc,
-                    v -> moveItemToAdjacentLane(it, true)).setAlpha(upFree ? 1f : LANE_CHIP_BLOCKED_ALPHA);
-        }
-        if (down) {
-            imageMoveChip(move, R.string.image_move_down, R.string.image_move_down_desc,
-                    v -> moveItemToAdjacentLane(it, false)).setAlpha(downFree ? 1f : LANE_CHIP_BLOCKED_ALPHA);
-        }
+    private long moveTotalMs() { return project != null ? project.getTimeline().getTotalDurationMs() : 0L; }
+
+    /** The LIVE playhead: the drawer stays up while he scrubs, and the cached value can lag the scrub. */
+    private long movePlayheadMs() {
+        return editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : lastPlayheadAbsoluteMs;
     }
 
-    /** The same faint level the swatches use for a choice that is not available (FxSwatchViews). */
-    private static final float LANE_CHIP_BLOCKED_ALPHA = 0.4f;
+    private boolean moveRefusedLocked(@NonNull com.fadcam.ui.faditor.layers.TimedItem it) {
+        if (!it.isPayloadLocked()) return false;
+        JoyToast.warn(this, R.string.move_toast_locked, Toast.LENGTH_SHORT).show();
+        return true;
+    }
 
-    /** One labelled row of the Move tab (record 06 {@code .dr}): the label, then chips. */
+    /** The lanes an object moves among: the sound band for a sound clip, the picture lanes for the rest. Top first. */
     @NonNull
-    private android.widget.LinearLayout imageMoveRow(int label, float d) {
-        android.widget.LinearLayout row = new android.widget.LinearLayout(this);
-        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        row.setPadding(0, Math.round(4 * d), 0, Math.round(4 * d));
-        row.addView(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.rowLabel(
-                this, getString(label), 64));
-        return row;
+    private java.util.List<com.fadcam.ui.faditor.layers.Track> moveBand(
+            @NonNull com.fadcam.ui.faditor.layers.TimedItem it) {
+        final Timeline tl = project.getTimeline();
+        return it.getAudioClip() != null ? tl.getAudioTracks() : tl.getLayers();
     }
 
-    private android.widget.TextView imageMoveChip(@NonNull android.widget.LinearLayout row, int label, int desc,
-                               @NonNull android.view.View.OnClickListener onClick) {
-        android.widget.TextView chip =
-                com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chip(this, getString(label));
-        com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(chip, getString(desc));
-        com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.pressable(chip);
-        chip.setOnClickListener(onClick);
-        row.addView(chip, com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chipLp(this));
-        return chip;
+    /** Row of {@code it}'s lane in {@code band}, or -1. */
+    private static int moveRow(@NonNull java.util.List<com.fadcam.ui.faditor.layers.Track> band,
+                               @NonNull com.fadcam.ui.faditor.layers.TimedItem it) {
+        final String id;
+        if (it.getAudioClip() != null) {
+            final String own = it.getAudioClip().getLayerId();
+            id = own == null ? "audio" : own;
+        } else {
+            id = laneIdOf(it);
+        }
+        if (id == null) return -1;
+        for (int i = 0; i < band.size(); i++) if (band.get(i).getId().equals(id)) return i;
+        return -1;
+    }
+
+    /** The other objects' spans on {@code lane} ({@code selfId} left out): {starts, ends}. */
+    @NonNull
+    private static long[][] moveSpans(@NonNull com.fadcam.ui.faditor.layers.Track lane, @NonNull String selfId,
+                                      long total) {
+        final java.util.List<com.fadcam.ui.faditor.layers.TimedItem> there = lane.getItems();
+        final long[] s = new long[there.size()], e = new long[there.size()];
+        int n = 0;
+        for (com.fadcam.ui.faditor.layers.TimedItem other : there) {
+            if (other.getId().equals(selfId)) continue;
+            s[n] = other.getTimelineStartMs();
+            e[n] = s[n] + Math.max(0L, other.getDisplayDurationMs(total));
+            n++;
+        }
+        return new long[][] {java.util.Arrays.copyOf(s, n), java.util.Arrays.copyOf(e, n)};
+    }
+
+    /** Whether each lane of {@code band} is free over {@code s..e} for {@code selfId} (the one rule, LaneRules). */
+    @NonNull
+    private static boolean[] moveFree(@NonNull java.util.List<com.fadcam.ui.faditor.layers.Track> band,
+                                      @NonNull String selfId, long s, long e, long total) {
+        final boolean[] free = new boolean[band.size()];
+        for (int i = 0; i < free.length; i++) {
+            final long[][] o = moveSpans(band.get(i), selfId, total);
+            free[i] = com.fadcam.ui.faditor.model.LaneRules.canOccupy(s, e, o[0], o[1]);
+        }
+        return free;
+    }
+
+    /** {lo, hi}: how far the object's edges may grow on its own lane (MovePlan.room). */
+    @NonNull
+    private long[] moveRoom(@NonNull com.fadcam.ui.faditor.layers.TimedItem it, long s, long e, long total) {
+        final java.util.List<com.fadcam.ui.faditor.layers.Track> band = moveBand(it);
+        final int row = moveRow(band, it);
+        final long[][] o = row < 0 ? new long[][] {new long[0], new long[0]}
+                : moveSpans(band.get(row), it.getId(), total);
+        return MovePlan.room(s, e, o[0], o[1], total);
+    }
+
+    /** The first object on {@code lane} in the way of {@code s..e}, for the toast's name. */
+    @Nullable
+    private static com.fadcam.ui.faditor.layers.TimedItem moveBlocker(@NonNull com.fadcam.ui.faditor.layers.Track lane,
+            @NonNull String selfId, long s, long e, long total) {
+        for (com.fadcam.ui.faditor.layers.TimedItem other : lane.getItems()) {
+            if (other.getId().equals(selfId)) continue;
+            final long os = other.getTimelineStartMs();
+            if (com.fadcam.ui.faditor.model.LaneRules.overlaps(s, e, os,
+                    os + Math.max(0L, other.getDisplayDurationMs(total)))) return other;
+        }
+        return null;
+    }
+
+    /** An object's name for a chip or a toast: its own name, else (a title) its words, else its kind. */
+    @NonNull
+    private String moveName(@NonNull com.fadcam.ui.faditor.layers.TimedItem it) {
+        String own;
+        int kind;
+        if (it.getTextOverlay() != null) {
+            final TextOverlayItem o = it.getTextOverlay();
+            own = com.fadcam.ui.faditor.model.ItemLabel.clean(o.getName());
+            if (own == null && !o.isImage()) own = com.fadcam.ui.faditor.model.ItemLabel.clean(o.getText());
+            kind = o.isImage() ? R.string.move_name_picture : R.string.move_name_title;
+        } else if (it.getSprite() != null) {
+            own = com.fadcam.ui.faditor.model.ItemLabel.clean(it.getSprite().getName());
+            kind = R.string.move_name_sprite;
+        } else if (it.getAudioClip() != null) {
+            own = com.fadcam.ui.faditor.model.ItemLabel.clean(it.getAudioClip().getLabel());
+            kind = R.string.move_name_sound;
+        } else if (it.getWaveform() != null) {
+            own = com.fadcam.ui.faditor.model.ItemLabel.clean(it.getWaveform().getName());
+            kind = R.string.move_name_visualizer;
+        } else if (it.getAdjustment() != null) {
+            own = com.fadcam.ui.faditor.model.ItemLabel.clean(it.getAdjustment().getName());
+            kind = R.string.move_name_adjustment;
+        } else {
+            own = it.getClip() != null ? com.fadcam.ui.faditor.model.ItemLabel.clean(it.getClip().getName()) : null;
+            kind = it.getClip() != null && it.getClip().isImageClip() ? R.string.move_name_picture : R.string.move_name_clip;
+        }
+        return own != null ? com.fadcam.ui.faditor.model.ItemLabel.cut(own.replace('\n', ' '), 24) : getString(kind);
+    }
+
+    /**
+     * The line-up target (G3): the nearest other object in time, by the distance between centres; {@code next} moves
+     * to the next nearest. Every object on the timeline counts (film clips, lanes, visualizers, sounds) except captions.
+     */
+    @Nullable
+    private com.fadcam.ui.faditor.layers.TimedItem moveTarget(@NonNull String selfId, @NonNull MoveSubject subj,
+            @NonNull String[] targetId, boolean next) {
+        if (project == null) return null;
+        final long total = moveTotalMs();
+        final Timeline tl = project.getTimeline();
+        final java.util.List<com.fadcam.ui.faditor.layers.Track> tracks = new java.util.ArrayList<>();
+        tracks.add(tl.getMasterTrack());
+        tracks.addAll(tl.getVisualBand());
+        tracks.addAll(tl.getAudioTracks());
+        final java.util.List<com.fadcam.ui.faditor.layers.TimedItem> all = new java.util.ArrayList<>();
+        for (com.fadcam.ui.faditor.layers.Track t : tracks) {
+            for (com.fadcam.ui.faditor.layers.TimedItem o : t.getItems()) {
+                if (o.getCaptionSpan() != null || o.getId().equals(selfId) || o.getDisplayDurationMs(total) <= 0) continue;
+                all.add(o);
+            }
+        }
+        if (all.isEmpty()) { targetId[0] = null; return null; }
+        final long[] os = new long[all.size()], oe = new long[all.size()];
+        int current = -1;
+        for (int i = 0; i < os.length; i++) {
+            os[i] = all.get(i).getTimelineStartMs();
+            oe[i] = os[i] + all.get(i).getDisplayDurationMs(total);
+            if (all.get(i).getId().equals(targetId[0])) current = i;
+        }
+        final int[] order = MovePlan.nearestOrder(subj.startMs(), subj.endMs(total), os, oe);
+        final int pick = next ? MovePlan.nextInOrder(order, current) : (current >= 0 ? current : order[0]);
+        targetId[0] = all.get(pick).getId();
+        return all.get(pick);
+    }
+
+    /**
+     * A new lane at the very top ({@code top}) or bottom of {@code it}'s band, with {@code it} moved into it, staged
+     * (applied now, undo halves returned). The picture lanes and the sound band each get a lane of their own kind.
+     */
+    @Nullable
+    private PendingLayerTrackUndo stageEdgeLane(@NonNull com.fadcam.ui.faditor.layers.TimedItem it,
+                                                @NonNull String fromId, boolean top) {
+        final Timeline timeline = project.getTimeline();
+        final boolean audio = it.getAudioClip() != null;
+        final String newTrackId = audio
+                ? timeline.createLayerTrack(com.fadcam.ui.faditor.layers.TrackKind.AUDIO,
+                        getString(R.string.studio_opt_audio) + (timeline.getAudioTracks().size() + 1))
+                : timeline.createLayerTrack(com.fadcam.ui.faditor.layers.TrackKind.LAYER,
+                        newLaneName(it, timeline.getLayers().size() + 1));
+        final com.fadcam.ui.faditor.layers.LayerTrackDef createdDef = timeline.getLayerTrackDef(newTrackId);
+        final int newZ;
+        if (audio) {
+            int max = 0, min = 0;
+            boolean any = false;
+            for (com.fadcam.ui.faditor.layers.Track t : timeline.getAudioTracks()) {
+                if (t.getId().equals(newTrackId)) continue;
+                if (!any || t.getZIndex() > max) max = t.getZIndex();
+                if (!any || t.getZIndex() < min) min = t.getZIndex();
+                any = true;
+            }
+            newZ = top ? max + 1 : min - 1;
+        } else {
+            newZ = top ? topLayerZIndex(timeline) + 1 : bottomLayerZIndex(timeline) - 1;
+        }
+        timeline.getOrCreateTrackFlags(newTrackId).zIndex = newZ;
+        final PendingLayerTrackUndo move = stageMoveItemToLayerTrack(it, fromId, newTrackId);
+        if (move == null) {
+            timeline.removeLayerTrackDef(newTrackId);
+            timeline.setTrackFlags(newTrackId, null);
+            return null;
+        }
+        return new PendingLayerTrackUndo(move.description,
+                () -> {
+                    if (createdDef != null) timeline.restoreLayerTrackDef(createdDef);
+                    timeline.getOrCreateTrackFlags(newTrackId).zIndex = newZ;
+                    move.redo.run();
+                },
+                () -> {
+                    move.undo.run();
+                    timeline.removeLayerTrackDef(newTrackId);
+                    timeline.setTrackFlags(newTrackId, null);
+                });
+    }
+
+    /**
+     * New lane above / below in the SOUND band: a new sound lane directly beside the clip's own, the clip moved into
+     * it. ({@link #stageCreateLayerAndMoveItem} places a new sound lane at the end of the band; the picture lanes use
+     * it directly.) The band's order is renumbered top to bottom with the new lane spliced in; undo puts it back.
+     */
+    @Nullable
+    private PendingLayerTrackUndo stageInsertSoundLane(@NonNull com.fadcam.ui.faditor.layers.TimedItem it,
+            @NonNull java.util.List<com.fadcam.ui.faditor.layers.Track> band, int row, boolean above) {
+        final Timeline timeline = project.getTimeline();
+        final String fromId = band.get(row).getId();
+        final String newTrackId = timeline.createLayerTrack(com.fadcam.ui.faditor.layers.TrackKind.AUDIO,
+                getString(R.string.studio_opt_audio) + (band.size() + 1));
+        final com.fadcam.ui.faditor.layers.LayerTrackDef createdDef = timeline.getLayerTrackDef(newTrackId);
+        final java.util.List<String> order = new java.util.ArrayList<>();
+        for (com.fadcam.ui.faditor.layers.Track t : band) order.add(t.getId());
+        order.add(MovePlan.insertAt(row, above), newTrackId);
+        final java.util.LinkedHashMap<String, Integer> zBefore = new java.util.LinkedHashMap<>();
+        final java.util.LinkedHashMap<String, Integer> zAfter = new java.util.LinkedHashMap<>();
+        for (com.fadcam.ui.faditor.layers.Track t : band) zBefore.put(t.getId(), timeline.getOrCreateTrackFlags(t.getId()).zIndex);
+        int z = order.size();
+        for (String id : order) zAfter.put(id, z--);
+        final Runnable applyAfter = () -> {
+            for (java.util.Map.Entry<String, Integer> e : zAfter.entrySet()) timeline.getOrCreateTrackFlags(e.getKey()).zIndex = e.getValue();
+        };
+        final Runnable applyBefore = () -> {
+            for (java.util.Map.Entry<String, Integer> e : zBefore.entrySet()) timeline.getOrCreateTrackFlags(e.getKey()).zIndex = e.getValue();
+        };
+        applyAfter.run();
+        final PendingLayerTrackUndo move = stageMoveItemToLayerTrack(it, fromId, newTrackId);
+        if (move == null) {
+            applyBefore.run();
+            timeline.removeLayerTrackDef(newTrackId);
+            timeline.setTrackFlags(newTrackId, null);
+            return null;
+        }
+        return new PendingLayerTrackUndo(move.description,
+                () -> {
+                    if (createdDef != null) timeline.restoreLayerTrackDef(createdDef);
+                    applyAfter.run();
+                    move.redo.run();
+                },
+                () -> {
+                    move.undo.run();
+                    applyBefore.run();
+                    timeline.removeLayerTrackDef(newTrackId);
+                    timeline.setTrackFlags(newTrackId, null);
+                });
+    }
+
+    /**
+     * After a slide, a line-up or Full length's second tap put {@code it} over {@code s..e}: it stays on its lane when
+     * that is free there, else it hops in front to the nearest free lane above, or a new top lane (MovePlan.landingRow).
+     * {@code how[0]} = 0 stayed, 1 hopped, 2 new top lane. The lane change is staged; null when it stayed.
+     */
+    @Nullable
+    private PendingLayerTrackUndo moveLand(@NonNull com.fadcam.ui.faditor.layers.TimedItem it, long s, long e,
+                                           long total, @NonNull int[] how) {
+        how[0] = 0;
+        final java.util.List<com.fadcam.ui.faditor.layers.Track> band = moveBand(it);
+        final int row = moveRow(band, it);
+        if (row < 0) return null;
+        final int to = MovePlan.landingRow(row, moveFree(band, it.getId(), s, e, total));
+        if (to == row || to == MovePlan.NO_LANE) return null;
+        final String from = band.get(row).getId();
+        final PendingLayerTrackUndo lane = to == MovePlan.NEW_LANE
+                ? stageEdgeLane(it, from, true) : stageMoveItemToLayerTrack(it, from, band.get(to).getId());
+        if (lane != null) how[0] = to == MovePlan.NEW_LANE ? 2 : 1;
+        return lane;
+    }
+
+    @NonNull
+    private String moveHowToast(@NonNull String base, int how) {
+        return how == 1 ? getString(R.string.move_toast_and_hopped, base)
+                : how == 2 ? getString(R.string.move_toast_and_new_top, base) : base;
+    }
+
+    /** ONE undo step for one press: the time change (may be null), then the lane change (may be null). */
+    private void moveRecord(@NonNull String label, @NonNull MoveSubject subj, @Nullable MoveSubject.Step time,
+                            @Nullable PendingLayerTrackUndo lane, @NonNull String words) {
+        undoManager.recordAction(new EditActions.LambdaAction(label,
+                () -> {
+                    if (time != null) time.redo();
+                    if (lane != null) lane.redo.run();
+                    moveRefresh(subj.isText(), subj.isSprite(), subj.isSound());
+                },
+                () -> {
+                    if (lane != null) lane.undo.run();
+                    if (time != null) time.undo();
+                    moveRefresh(subj.isText(), subj.isSprite(), subj.isSound());
+                }));
+        moveRefresh(subj.isText(), subj.isSprite(), subj.isSound());
+        scheduleAutoSave();
+        JoyToast.done(this, words, Toast.LENGTH_SHORT).show();
+    }
+
+    private void moveRefresh(boolean text, boolean sprite, boolean sound) {
+        refreshAfterOverlayLayerChange();
+        if (sprite) refreshSpritePreviewData();
+        if (text) setTextOverlayPlayhead(lastPlayheadAbsoluteMs);
+        if (sound) resyncAudioPlayerAfterBatch();
+    }
+
+    /** Up, in front / Down, behind (C5): hop to the nearest free lane that way, or a new lane at the top / bottom. */
+    private void moveHop(@NonNull com.fadcam.ui.faditor.layers.TimedItem it, @NonNull MoveSubject subj, boolean up) {
+        if (project == null || moveRefusedLocked(it)) return;
+        final long total = moveTotalMs();
+        final java.util.List<com.fadcam.ui.faditor.layers.Track> band = moveBand(it);
+        final int row = moveRow(band, it);
+        if (row < 0) return;
+        final long s = subj.startMs(), e = subj.endMs(total);
+        final int to = MovePlan.hopRow(row, moveFree(band, it.getId(), s, e, total), up);
+        if (to == MovePlan.NO_LANE) return;
+        final String from = band.get(row).getId();
+        // The name of what it hops over, read before the move (the lane list is rebuilt by it).
+        final com.fadcam.ui.faditor.layers.TimedItem over = to != MovePlan.NEW_LANE && Math.abs(to - row) > 1
+                ? moveBlocker(band.get(row + (up ? -1 : 1)), it.getId(), s, e, total) : null;
+        final PendingLayerTrackUndo lane = to == MovePlan.NEW_LANE
+                ? stageEdgeLane(it, from, up) : stageMoveItemToLayerTrack(it, from, band.get(to).getId());
+        if (lane == null) return;
+        final String words;
+        if (to == MovePlan.NEW_LANE) {
+            words = getString(up ? R.string.move_toast_new_top : R.string.move_toast_new_bottom);
+        } else if (over == null) {
+            words = getString(up ? R.string.move_toast_up : R.string.move_toast_down);
+        } else {
+            words = getString(up ? R.string.move_toast_hopped_up : R.string.move_toast_hopped_down,
+                    moveName(over), moveRow(moveBand(it), it) + 1);
+        }
+        moveRecord(getString(up ? R.string.move_undo_up : R.string.move_undo_down), subj, null, lane, words);
+    }
+
+    /** New lane above / below: a new lane directly beside its own, between it and its neighbour; nothing else moves. */
+    private void moveNewLane(@NonNull com.fadcam.ui.faditor.layers.TimedItem it, @NonNull MoveSubject subj,
+                             boolean above) {
+        if (project == null || editorTimeline == null || moveRefusedLocked(it)) return;
+        final java.util.List<com.fadcam.ui.faditor.layers.Track> band = moveBand(it);
+        final int row = moveRow(band, it);
+        if (row < 0) return;
+        final PendingLayerTrackUndo lane;
+        if (it.getAudioClip() != null) {
+            lane = stageInsertSoundLane(it, band, row, above);
+        } else {
+            // The drop-into-gap path, at the visual-band index of its lane (visualizer rows sit in that band too).
+            final java.util.List<com.fadcam.ui.faditor.layers.Track> visual = project.getTimeline().getVisualBand();
+            int vrow = row;
+            for (int i = 0; i < visual.size(); i++) {
+                if (visual.get(i).getId().equals(band.get(row).getId())) { vrow = i; break; }
+            }
+            lane = stageCreateLayerAndMoveItem(it, band.get(row), MovePlan.insertAt(vrow, above));
+        }
+        if (lane == null) return;
+        moveRecord(getString(above ? R.string.move_undo_new_above : R.string.move_undo_new_below), subj, null, lane,
+                getString(above ? R.string.move_toast_into_new_above : R.string.move_toast_into_new_below));
+    }
+
+    /**
+     * Start here / End here at {@code ms} (the playhead, or a typed time). No fixed length: that edge goes to the
+     * time, stopping at a neighbour on its lane. A video or sound clip slides, same length, and hops in front when the
+     * spot is taken.
+     */
+    private void moveEdge(@NonNull com.fadcam.ui.faditor.layers.TimedItem it, @NonNull MoveSubject subj,
+                          boolean start, long ms) {
+        if (project == null || moveRefusedLocked(it)) return;
+        final long total = moveTotalMs();
+        final long s = subj.startMs(), e = subj.endMs(total);
+        final String label = getString(start ? R.string.move_undo_start : R.string.move_undo_end);
+        if (subj.slides()) {
+            final long ns = MovePlan.slideStart(e - s, ms, !start);
+            if (ns == s) {
+                JoyToast.done(this, getString(R.string.move_toast_already), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            final MoveSubject.Step time = subj.moveTo(ns, total);
+            final int[] how = {0};
+            final PendingLayerTrackUndo lane = moveLand(it, subj.startMs(), subj.endMs(total), total, how);
+            moveRecord(label, subj, time, lane, moveHowToast(getString(start
+                    ? R.string.move_toast_slid_start : R.string.move_toast_slid_end), how[0]));
+            return;
+        }
+        final long[] room = moveRoom(it, s, e, total);
+        final long min = com.fadcam.ui.faditor.model.ItemOpsBind.MIN_LEN_MS;
+        final MovePlan.Span sp = start ? MovePlan.stretchStart(s, e, ms, room[0], min)
+                : MovePlan.stretchEnd(s, e, ms, room[1], min);
+        if (sp.outcome == MovePlan.Outcome.REFUSED_PAST_END || sp.outcome == MovePlan.Outcome.REFUSED_BEFORE_START) {
+            JoyToast.warn(this, getString(sp.outcome == MovePlan.Outcome.REFUSED_PAST_END
+                    ? R.string.move_toast_past_end : R.string.move_toast_before_start), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final String stopped = getString(start ? R.string.move_toast_front_stopped : R.string.move_toast_end_stopped,
+                TimeFormatter.formatAuto(sp.stopMs));
+        if (!sp.changes()) {
+            JoyToast.done(this, sp.outcome == MovePlan.Outcome.STOPPED ? stopped
+                    : getString(R.string.move_toast_already), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final String words = sp.outcome == MovePlan.Outcome.STOPPED ? stopped
+                : sp.outcome == MovePlan.Outcome.GREW
+                        ? getString(start ? R.string.move_toast_front_grew : R.string.move_toast_end_grew)
+                        : getString(start ? R.string.move_toast_front_pulled : R.string.move_toast_end_pulled);
+        moveRecord(label, subj, subj.stretch(sp.start, sp.end, total), null, words);
+    }
+
+    /**
+     * Full length (F1): grow both ends until something stops it (a neighbour, the film's start or end, a clip's
+     * footage). Already filling its gap: the whole film (a clip: all its footage) in a free lane in front.
+     */
+    private void moveFull(@NonNull com.fadcam.ui.faditor.layers.TimedItem it, @NonNull MoveSubject subj) {
+        if (project == null || moveRefusedLocked(it)) return;
+        final long total = moveTotalMs();
+        final long s = subj.startMs(), e = subj.endMs(total);
+        final long[] room = moveRoom(it, s, e, total);
+        final int[] how = {0};
+        final MoveSubject.Step time;
+        final PendingLayerTrackUndo lane;
+        final String words;
+        final com.fadcam.ui.faditor.model.ItemOps.Window w = subj.slides() ? subj.window() : null;
+        if (w != null) {
+            final MovePlan.Footage f = MovePlan.fillFootage(w, room[0], room[1],
+                    com.fadcam.ui.faditor.model.ItemOpsBind.MIN_LEN_MS);
+            if (f.outcome == MovePlan.Outcome.ALREADY_ALL_FOOTAGE) {
+                JoyToast.done(this, getString(R.string.move_toast_already_footage), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            time = subj.window(f.window, total);
+            lane = f.needsFreeLane() ? moveLand(it, subj.startMs(), subj.endMs(total), total, how) : null;
+            words = f.outcome == MovePlan.Outcome.FOOTAGE ? getString(R.string.move_toast_footage)
+                    : f.outcome == MovePlan.Outcome.FOOTAGE_STOPPED ? getString(R.string.move_toast_footage_stopped)
+                    : moveHowToast(getString(R.string.move_toast_footage_free), how[0]);
+        } else {
+            final MovePlan.Span sp = MovePlan.fill(s, e, room[0], room[1], total);
+            if (!sp.changes()) {
+                JoyToast.done(this, getString(R.string.move_toast_already_whole), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            time = subj.stretch(sp.start, sp.end, total);
+            lane = sp.needsFreeLane() ? moveLand(it, subj.startMs(), subj.endMs(total), total, how) : null;
+            words = sp.outcome == MovePlan.Outcome.FILLED ? getString(R.string.move_toast_filled)
+                    : sp.outcome == MovePlan.Outcome.WHOLE_FILM ? getString(R.string.move_toast_whole)
+                    : moveHowToast(getString(R.string.move_toast_whole_free), how[0]);
+        }
+        moveRecord(getString(R.string.move_undo_full), subj, time, lane, words);
+    }
+
+    /** Line up (H1): move it, same length, so its start / centre / end meets the target's; a taken spot hops in front. */
+    private void moveLineUp(@NonNull com.fadcam.ui.faditor.layers.TimedItem it, @NonNull MoveSubject subj,
+                            @NonNull com.fadcam.ui.faditor.layers.TimedItem target, @NonNull MovePlan.Edge edge) {
+        if (project == null || moveRefusedLocked(it)) return;
+        final long total = moveTotalMs();
+        final long s = subj.startMs(), len = subj.endMs(total) - s;
+        final long ts = target.getTimelineStartMs();
+        final long ns = MovePlan.alignStart(len, ts, ts + target.getDisplayDurationMs(total), edge);
+        if (ns == s) {
+            JoyToast.done(this, getString(R.string.move_toast_already), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final MoveSubject.Step time = subj.moveTo(ns, total);
+        final int[] how = {0};
+        final PendingLayerTrackUndo lane = moveLand(it, subj.startMs(), subj.endMs(total), total, how);
+        final int said = edge == MovePlan.Edge.START ? R.string.move_toast_lined_start
+                : edge == MovePlan.Edge.END ? R.string.move_toast_lined_end : R.string.move_toast_lined_centre;
+        moveRecord(getString(R.string.move_undo_line_up), subj, time, lane,
+                moveHowToast(getString(said, moveName(target)), how[0]));
+    }
+
+    /**
+     * Several selected (owner 12-18): line them all up with EACH OTHER. The first in the selection stays put, the rest
+     * move to match it (same length each, a taken spot hops in front). ONE undo step for all of them. Lives on the
+     * marquee batch menu, where several objects can be selected; an object drawer is always about one object.
+     */
+    private void moveLineUpEachOther(@NonNull java.util.List<
+            com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items, @NonNull MovePlan.Edge edge) {
+        if (project == null || items.isEmpty()) return;
+        final long total = moveTotalMs();
+        final java.util.List<com.fadcam.ui.faditor.layers.TimedItem> its = new java.util.ArrayList<>();
+        final java.util.List<MoveSubject> subs = new java.util.ArrayList<>();
+        final java.util.Set<String> seen = new java.util.HashSet<>();
+        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : items) {
+            if (h.item.getCaptionSpan() != null || !seen.add(h.item.getId())) continue;
+            final MoveSubject m = MoveSubject.of(h.item);
+            // The first is only the anchor (it never moves), so any object can be it; the rest must be movable.
+            if (its.isEmpty() || (m != null && !h.item.isPayloadLocked())) {
+                its.add(h.item);
+                subs.add(m);
+            }
+        }
+        if (its.size() < 2) {
+            JoyToast.warn(this, R.string.move_toast_line_up_few, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final long[] starts = new long[its.size()], lens = new long[its.size()];
+        for (int i = 0; i < starts.length; i++) {
+            final MoveSubject m = subs.get(i);
+            starts[i] = m != null ? m.startMs() : its.get(i).getTimelineStartMs();
+            lens[i] = (m != null ? m.endMs(total) : starts[i] + its.get(i).getDisplayDurationMs(total)) - starts[i];
+        }
+        final long[] to = MovePlan.alignEachOther(starts, lens, edge);
+        final java.util.List<Runnable> redo = new java.util.ArrayList<>(), undo = new java.util.ArrayList<>();
+        boolean sound = false;
+        int moved = 0;
+        for (int i = 1; i < starts.length; i++) {
+            if (to[i] == starts[i]) continue;
+            final MoveSubject m = subs.get(i);
+            final MoveSubject.Step time = m.moveTo(to[i], total);
+            redo.add(time::redo);
+            undo.add(0, time::undo);
+            final PendingLayerTrackUndo lane = moveLand(its.get(i), m.startMs(), m.endMs(total), total, new int[1]);
+            if (lane != null) {
+                redo.add(lane.redo);
+                undo.add(0, lane.undo);
+            }
+            sound |= m.isSound();
+            moved++;
+        }
+        if (moved == 0) {
+            JoyToast.done(this, getString(R.string.move_toast_already), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final boolean anySound = sound;
+        final Runnable refresh = () -> {
+            refreshAfterMarqueeBatchDelete();
+            refreshPreviewOverlayVisibility();
+            if (anySound) resyncAudioPlayerAfterBatch();
+        };
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.move_undo_line_up_n, moved + 1),
+                () -> { for (Runnable r : redo) r.run(); refresh.run(); },
+                () -> { for (Runnable r : undo) r.run(); refresh.run(); }));
+        refresh.run();
+        scheduleAutoSave();
+        JoyToast.done(this, getString(R.string.move_toast_lined_n, moved + 1), Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -43855,9 +44301,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.drawer_tab_transform), R.drawable.ic_transform_24,
                 ctx -> buildTextTransformTab(item)));
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
-                name, getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
-                ctx -> buildImageMoveTab(item)));
+        tabs.add(moveTab(name, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(item)));   // STU-8v
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
         drawer.setOnTabChanged(null);
         textDrawerItemId = null;
@@ -43885,9 +44329,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.proxy_tab_follows), R.drawable.ic_link_tool_24,
                 ctx -> buildProxyFollowsTab(item)));
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
-                name, getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
-                ctx -> buildImageMoveTab(item)));
+        tabs.add(moveTab(name, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(item)));   // STU-8v
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
         drawer.setOnTabChanged(null);
         textDrawerItemId = null;
@@ -44022,9 +44464,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
                 ctx -> buildTextFxTab(ctx, item)));
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
-                name, getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
-                ctx -> buildImageMoveTab(item)));
+        tabs.add(moveTab(name, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(item)));   // STU-8v
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
         // The keyboard belongs to the Text tab. Anywhere else it only hides the drawer.
         // The move handles step aside on the Text tab (see syncTextTransformSurrender).

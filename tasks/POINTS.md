@@ -18,26 +18,26 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 479 points**
+**Total open: 480 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
 | JoyBrush | 87 |
 | VisLab | 6 |
-| TextLab | 4 |
+| TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
 | Joybot | 107 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 16 |
-| App-wide UI | 25 |
+| App-wide UI | 27 |
 | Play build | 7 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **479** |
+| **Total** | **480** |
 
-**Owner (needs the owner): 121 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 358.
+**Owner (needs the owner): 120 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 360.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -132,12 +132,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). **Owner's hands (12-17):** R1 needs Android's 'Start now' screen-capture consent, which agents never tap; R2 needs a real finger (adb input passes obscured-touch filtering). Ava close-out lane. | owner |
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## TextLab (4)
+## TextLab (3)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
-| TX-d | S24: the wing's real name | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 
 ## Avatar/puppets/SpriteLab (16)
@@ -267,13 +266,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (25)
+## App-wide UI (27)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
 | DUMP-1a | The Studio editor sometimes reads "null root node" for every `uiautomator dump` on the Note 9 until another window comes and goes (queue 1108: 22 of 22 dumps failed; opening and closing Joybot's chat cured it). Not reproduced on demand: 0 of 20 later opens stayed broken, with or without dumps running through the opening and a stock toast at it (1109-1111, 1112, 1116). The stock toast at the opening is gone (12-16, DUMP-1); the trigger is still unknown. Workaround for queue scripts: on two null-root answers in a row, open and close Joybot's chat or the notification shade, then dump again | 2 | [handoff C2](CLOUD_ORCHESTRATOR_HANDOFF_20261211.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
+| NAME-1 | Room names match the launch song (VisLab → MusicScape, TextLab → TitleScreen) in everything users see, 13 languages; built on `claude/laughing-swanson-07b1ad` (Joybot name checks fail-first, cloud tests and emulator shots on the card); left: land it on `joy-creator` | 2 | [NAME-1](jobs/NAME-1_musicscape_titlescreen.md) | worker |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-e | Lobby search palette on a wide window: the card ran edge to edge across the 2560 px tablet (DR2-e wide shots, tasks/screens/dr2e-wide-20261211); keep it to the centred reading column Settings uses, phone upright unchanged. **Done 12-11:** `ContentColumn` on the palette; emulator palette_column tablet33 4/4 (48762629537), old build fails (48761211844), phone 3/3 (48760853555) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -893,3 +893,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-18 LIB-m1, LIB-m2, LIB-m3 closed (-12, owner request 12-17). Save the sound: the Library's long-press sheet (M4A / MP3), Joybot (`player_save_sound`); the file lands beside the video as `<name> - sound.m4a`; M4A copies the video's AAC as it is, MP3 by libmp3lame (in our FFmpeg build). Export this frame: Joybot in the viewer (`player_save_frame`, png|jpg), the exact frame at full size beside the video, `<name> @ 01m23.456s.png` (was a screen-size JPEG in Pictures). The viewer's one-tap pills come with PTK-1's edit strip (agreed with that session; its rows carry them). Rename: a Library rename or move points Studio projects (and an open editor and its undo history), TextLab and VisLab looks and JoyBrush's pinned picture at the new name in the same step; one Undo takes all of it back. Proof: emulator `lib_keep_rename` 11/11 (run 50229438016; the control without the work failed the rename with Studio reporting the video missing, run 50226770322); Note 9 queue `10-libkeep-sound`: M4A copied as is 6.00 s, MP3 6.06 s, PNG 640x360, no crash; PC `run-videokeep.sh` 17/17, `run-renamelinks.sh` 17/17. Limit: on an x86 emulator FFmpeg cannot load, so Save the sound says it could not there. Studio pattern review session.
 - 2026-12-18 PERF-a closed (-3): AUD-RAIN was not a stutter. The live Voice chain (Enhance voice) let rain open the gate and then boosted and compressed it with the voice, so speech in rain came out worse (+3.10 dB from +5.00). A noise suppressor now runs before the gate: +7.97 dB on the Note 9 (queue `12-perfa-rain-voice`, the old chain scored in the same run as the control), 20.8% of real time for the whole chain. Limits: a perfectly steady held note is turned down after about 10 s; 10.7 ms delay. Studio pattern review session.
 - 2026-12-18 PTK-chat closed (-5, owner 12-17 "Joybot serves the tools a la carte"). A tool with a value shows a slider card in Joybot's chat over the player; Do it runs it with the value; while the slider is dragged the rest of the chat steps aside so the video shows, then comes back; the player's scissors open a strip of the same tools (the flags cut at the playhead at once), with LIB-m's Save this frame / Save the sound pills. Proof: emulator `ptk_player_tools` 15/15 (run 50232188067), today's code fails 15 of 16 (run 50224508042); JVM QuickEditTest 246/0. The copy-making rows (PTK-core, PTK-trail, PTK-1..10) wait for the phone queue run, since the x86 emulator build has no FFmpeg. Player-toolkit session.
+- 2026-12-18 TX-d S24 answered: the owner's launch song names the wing **TitleScreen** (and VisLab **MusicScape**): -1
+- 2026-12-18 NAME-1 new ask: rename both rooms in everything users see (built on its branch the same day; the row stays until it lands): +2

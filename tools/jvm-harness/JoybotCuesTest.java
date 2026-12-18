@@ -40,6 +40,11 @@ public class JoybotCuesTest {
         Set<String> missing = new TreeSet<>();
         for (String t : tools) if (JoybotCues.forTool(t) == null && !own.contains(t)) missing.add(t);
         check(missing.isEmpty(), "every tool has an animation; missing: " + missing);
+        // the player's quick edits are named from their catalogue (player_edit_<id>), so the scan cannot see them
+        check("color-grading".equals(JoybotCues.forTool("player_edit_look_bw")), "a look shows colour grading");
+        check("listening".equals(JoybotCues.forTool("player_edit_clean_voice")), "clean my voice shows listening");
+        check("cutting-film".equals(JoybotCues.forTool("player_edit_cut_after")), "a trim shows cutting film");
+        check(JoybotCues.forTool("player_editx") == null, "only player_edit_ names are quick edits");
         // nothing on the table that is not a tool (a typo would never match)
         Set<String> stale = new TreeSet<>();
         for (String t : onTable) if (!tools.contains(t)) stale.add(t);

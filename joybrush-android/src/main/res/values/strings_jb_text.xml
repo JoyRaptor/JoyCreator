@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- JB-TEXT (W1-P037): the words of JoyBrush's Text tool. -->
 <resources>
-    <string name="jb_text_button">Text: type words and place them on this layer in a TextLab look</string>
+    <string name="jb_text_button">Text: type words in a font or a TextLab look; on a text layer, change its words</string>
     <string name="jb_text_title">Text</string>
     <string name="jb_text_words_hint">Your words</string>
     <string name="jb_text_words_label">The words to place on the drawing</string>
@@ -21,4 +21,33 @@
     <string name="jb_ink_sample">Aa</string>
     <string name="jb_ink_no_marks">There are no marks in that selection to dress.</string>
     <string name="jb_ink_not_drawn">That look could not dress this drawing. Try another look, or a smaller part.</string>
+    <!-- GOTO-d (12-17): editable text, plain letters, size -->
+    <string name="jb_text_edit_title">Change the words</string>
+    <string name="jb_text_change">Change</string>
+    <string name="jb_text_letters_label">Letters</string>
+    <string name="jb_text_plain">Plain</string>
+    <string name="jb_text_plain_label">Plain letters: pick a font; they come in your colour</string>
+    <string name="jb_text_looks">TextLab look</string>
+    <string name="jb_text_looks_label">TextLab looks: dressed letters with their own colours and effects</string>
+    <string name="jb_text_font_label">Font</string>
+    <string name="jb_text_colour_brush">In your brush colour</string>
+    <string name="jb_text_colour_own">In the colour they were written in</string>
+    <string name="jb_text_colour_label">The letters' colour: the brush colour (change it with the colour button on the strip before you open Text)</string>
+    <string name="jb_text_use_brush">Brush colour</string>
+    <string name="jb_text_use_brush_label">Write the words in the brush colour instead</string>
+    <string name="jb_text_size_label">Size</string>
+    <string name="jb_text_size_value">Size: %1$d%%</string>
+    <string name="jb_text_size_slider_label">Size of the letters: bigger to the right; the Select box's corners size them too after they are placed</string>
+    <string name="jb_text_keep_editable">Keep the words editable</string>
+    <string name="jb_text_keep_editable_label">On: the words go on a text layer of their own, and the Text button changes them later. Off: they are painted onto this layer, as plain paint</string>
+    <string name="jb_text_editing_hint">This redraws the words on their text layer, where they are now and as big as they are shown. Paint added on this layer is redrawn away; one Undo brings it back.</string>
+    <string name="jb_text_too_big">Those words are too big to draw at this size. Try a smaller size.</string>
+    <string name="jb_text_placed_editable">Words on a text layer of their own. Drag the box to move them; Text changes the words.</string>
+    <string name="jb_text_changed">Words changed. One Undo brings the old words back.</string>
+    <string name="jb_text_flatten_menu">Flatten text</string>
+    <string name="jb_text_flatten_label">Make these words plain paint: the Text button no longer changes them. Undo brings the editable words back</string>
+    <string name="jb_text_edit_menu">Change the words…</string>
+    <string name="jb_text_edit_menu_label">Open this text layer's words, font, size and colour to change them</string>
+    <string name="jb_text_flattened">The words are plain paint now. Undo makes them editable again.</string>
+    <string name="jb_text_empty_layer">This text layer has no paint left to redraw. Undo, or type the words again on a new layer.</string>
 </resources>

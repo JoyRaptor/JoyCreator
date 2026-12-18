@@ -15,6 +15,8 @@ data class LayerState(
     val clip: Boolean = false,
     /** Locked (LAYER_OPS L1): its pixels, lines and mask can't change; its settings (opacity, blend, show) still can. */
     val locked: Boolean = false,
+    /** GOTO-d: a text layer's words (null = plain paint). The pixels are the engine's; this is how to draw them again. */
+    val text: cc.joycreator.joybrush.core.text.TextRecipe? = null,
 )
 
 /**
@@ -95,6 +97,8 @@ data class LayerStack(val layers: List<LayerState>, val activeId: String) {
 
     /** Clipped or not. The bottom layer has nothing to clip to, so asking to clip it changes nothing. */
     fun withLocked(id: String, on: Boolean): LayerStack = update(id) { it.copy(locked = on) }
+    /** GOTO-d: keeps [text] as the layer's words, or forgets them (null: Flatten text, a merge, a flatten). */
+    fun withText(id: String, text: cc.joycreator.joybrush.core.text.TextRecipe?): LayerStack = update(id) { it.copy(text = text) }
     fun withClip(id: String, on: Boolean): LayerStack = if (on && indexOf(id) == 0) this else update(id) { it.copy(clip = on) }
 
     /**

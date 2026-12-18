@@ -1163,12 +1163,16 @@ public final class HelpBook {
                             + "the pack's name.", "joybrush", null),
             new Topic("joybrush_words", "text in joybrush|words in joybrush|type words|add text to my drawing|lettering"
                     + "|text tool|write words on my drawing|textlab look in joybrush|my drawing as letters"
-                    + "|dress my drawing|hand lettering look",
+                    + "|dress my drawing|hand lettering look|edit text|change the words|change my text|font|text layer"
+                    + "|flatten text|label my drawing",
                     "In JoyBrush, tap the Text button (T) in the tool strip, or Joybot, Layers, Words: type your "
-                            + "words, pick a look by its moving picture and tap Place. They land as paint on the layer you "
-                            + "are painting on, picked up in the Select box so you can move, size, turn or flip them, and "
-                            + "one Undo takes them back. To make your own lettering the letters, select it, then More, "
-                            + "Text look…, pick a look and tap Dress: one Undo brings your drawing back.", "joybrush", null),
+                            + "words, pick Plain (a font, in your brush colour) or a TextLab look, set the size and tap "
+                            + "Place. With Keep the words editable ticked they go on a text layer of their own, picked up "
+                            + "in the Select box to move and size; tap Text again on that layer (or its layer menu, Change "
+                            + "the words…) to change the words, font, size or colour, and one Undo takes a change back. "
+                            + "Flatten text in the layer menu makes them plain paint. Untick it to paint them straight onto "
+                            + "the layer you are on. To make your own lettering the letters, select it, then More, Text "
+                            + "look…, pick a look and tap Dress.", "joybrush", null),
             // DOC-1n: the document object in each room it lives in (DOC-1c, 1d-g/q, 1j-k/s, 1h/i/r).
             new Topic("library_document", "new document|document file|markdown file|md file|txt file|text file"
                     + "|notes file|script file|write a script|edit a document",

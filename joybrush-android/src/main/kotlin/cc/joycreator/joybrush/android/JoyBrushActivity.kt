@@ -2920,6 +2920,15 @@ class JoyBrushActivity : Activity() {
                 popovers.close(); canvas.mergeDown(id, boardController?.selectedBoardId)
             })
         }
+        if (canvas.layerText(id) != null) {
+            // GOTO-d: a text layer's words change from here or from the Text button; Flatten text makes them plain paint.
+            box.addView(menuRow(getString(cc.joycreator.joybrush.android.R.string.jb_text_edit_menu), getString(cc.joycreator.joybrush.android.R.string.jb_text_edit_menu_label)) {
+                popovers.close(); canvas.selectLayer(id); textTool().open()
+            })
+            box.addView(menuRow(getString(cc.joycreator.joybrush.android.R.string.jb_text_flatten_menu), getString(cc.joycreator.joybrush.android.R.string.jb_text_flatten_label)) {
+                popovers.close(); textTool().flatten(id)
+            })
+        }
         box.addView(menuRow("Freeze layer", "Turn this layer's editable lines and realistic paint into plain pixels; frees memory. Undo brings them back") {
             popovers.close(); canvas.freezeLayer(id)
         })
@@ -4868,7 +4877,7 @@ class JoyBrushActivity : Activity() {
         )
         strip.showSelect(shown = true, chosen = false)
         strip.showFill(shown = true, chosen = fillInHand)
-        strip.showText(cc.joycreator.joybrush.android.text.JbTextLooks.installed())
+        strip.showText(true)   // GOTO-d: plain letters need no TextLab; its looks join them when the app gives them
     }
 
     /**
@@ -4877,17 +4886,33 @@ class JoyBrushActivity : Activity() {
      */
     private fun openText() {
         popovers.close()
-        val tool = cc.joycreator.joybrush.android.text.TextTool(this, canvas, place@{ clip ->
+        textTool().open()
+    }
+
+    /** GOTO-d: the Text tool, with the ways it puts words down (old: onto this layer; editable: a text layer of its own). */
+    private fun textTool() = cc.joycreator.joybrush.android.text.TextTool(this, kit, canvas, place@{ clip ->
             val sel = selection ?: return@place false
             takeSelectInHand()
             sel.placePaint(clip)
-        }, { words ->
+        }, editable@{ clip, name, recipe ->
+            val sel = selection ?: return@editable false
+            endSelection()
+            takeSelectInHand()
+            canvas.beginUndoGroup()
+            var placed = false
+            try {
+                if (canvas.addLayer()) {
+                    canvas.renameLayer(canvas.activeLayerId, name)
+                    placed = sel.placePaint(clip)
+                    if (placed) canvas.setLayerText(canvas.activeLayerId, recipe)
+                } else toast("No room for another layer, so the words weren't placed.")
+            } finally { canvas.endUndoGroup("text-place-${System.nanoTime()}") }
+            placed
+        }, { endSelection() }, { words ->
             // The app's banner: Select's own note only shows with a selection on screen, and a look that could not be
             // drawn left no word at all (P037, owed-checks run 48602538765).
             cc.joycreator.joybrush.android.chrome.JbPopups.note(this, words)
         })
-        if (tool.available) tool.open()
-    }
 
     /** The "Whole lines" eraser is the tool in the hand: a stroke takes away whole editable lines, as one step. */
     private fun lineEraserInHand(): Boolean =

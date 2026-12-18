@@ -144,4 +144,23 @@ class SuppliesBrushesTest {
         SuppliesBrushes.add(jf, listOf(imported("Good")))
         assertEquals(0, SuppliesBrushes.loadReport(JoyFolder.open(FileJoyFs(tmp.root))).skipped)
     }
+
+    // BIM-e: one tap takes back exactly what an import just wrote; brushes from before, and one changed since, stay.
+    @Test fun takingBackAnImportRemovesOnlyTheFilesItWroteAndKeepsOnesChangedSince() {
+        val jf = JoyFolder.open(FileJoyFs(tmp.root))
+        SuppliesBrushes.add(jf, listOf(imported("Mine")))
+        val added = SuppliesBrushes.addCounted(jf, listOf(imported("Mine"), imported("Rake"), imported("Wash"), imported("Dot")))
+        assertEquals(1, added.alreadyHad)
+        assertEquals(3, added.written.size)
+        val changed = java.io.File(tmp.root, added.written[2])
+        changed.appendText(" ")
+        val back = SuppliesBrushes.takeBack(jf, added)
+        assertEquals(2, back.removed)
+        assertEquals(1, back.keptChanged)
+        val left = SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).map { it.preset.name }.toSet()
+        assertEquals(setOf("Mine", "Dot"), left)
+        assertEquals("Remove these 3", SuppliesBrushes.takeBackLabel(3))
+        assertEquals("Remove it", SuppliesBrushes.takeBackLabel(1))
+        assertEquals("Took back the 2 brushes that just came in. 1 you changed since is still there.", SuppliesBrushes.takenBackSentence(back))
+    }
 }

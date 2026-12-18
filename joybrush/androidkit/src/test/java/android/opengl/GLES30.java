@@ -210,6 +210,7 @@ public class GLES30 {
     public static void glUniformMatrix3fv(int a, int b, boolean c, float[] d, int e) {}
     public static void glVertexAttribDivisor(int a, int b) {}
     public static void glVertexAttribPointer(int a, int b, int c, boolean d, int e, int f) {}
+    public static void glVertexAttribIPointer(int a, int b, int c, int d, int e) {}
     public static void glViewport(int a, int b, int c, int d) {}
     // Programs and uniforms: a test may stub a GlProgram (LineEditTextureOwnershipTest); nothing is drawn.
     public static void glUseProgram(int a) {}

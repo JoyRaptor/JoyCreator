@@ -62,7 +62,7 @@ type_words "Joy"
 tap_text "Plain letters" >/dev/null 2>&1   # Plain is the first choice; a tap keeps it
 adb shell input keyevent KEYCODE_BACK; settle 1   # the keyboard down
 shot dialog_filled; list dialog_filled 50
-tap_text "Place" >/dev/null 2>&1 || echo "no Place"
+tap_text "=Place" >/dev/null 2>&1 || echo "no Place"   # exact: the words field's description says "to place"
 settle 6; shot after_place
 read n1 a1 b1 <<< "$(dark "$(last_shot)")"
 echo "after place: $n1 dark px, x $a1..$b1"
@@ -78,7 +78,7 @@ settle 4; list change_dialog 50
 title=$(count "Change the words")
 type_words "Hello%sthere"
 adb shell input keyevent KEYCODE_BACK; settle 1
-dump; tap_text "Change" $(( $(count "Change") - 1 )) >/dev/null 2>&1 || echo "no Change button"   # the button is the last "Change" (the title comes first)
+tap_text "=Change" >/dev/null 2>&1 || echo "no Change button"   # exact: the title is "Change the words"
 settle 6; shot after_change
 read n2 a2 b2 <<< "$(dark "$(last_shot)")"
 echo "after change: $n2 dark px, x $a2..$b2 (was $a1..$b1)"

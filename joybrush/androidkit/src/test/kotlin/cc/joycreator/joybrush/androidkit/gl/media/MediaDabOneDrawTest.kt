@@ -64,16 +64,22 @@ class MediaDabOneDrawTest {
         }
     }
 
-    @Test fun thePasteDabIsBuiltPerInstanceAndDrawnOnce() {
+    @Test fun thePasteDabIsBuiltPerInstanceAndItsEdgesDrawnOnce() {
         val engine = src(gl + "MediaLayerEngine.kt")
         val dab = engine.lines().filter { "\"jb_paste_dab.frag\"" in it }
         assertEquals(2, dab.size, "the plain and the heap build")
         for (l in dab) assertTrue("atlasDefs = ATLAS_NBR_INST" in l, "per-instance neighbours: $l")
         assertTrue("private val ATLAS_NBR_INST = listOf(\"JB_ATLAS_NBR\", \"JB_ATLAS_NBR_INST\")" in engine)
         val atlas = src(gl + "MediaAtlasGl.kt")
-        assertTrue("if (u != null && u.nbrInst) { drawInst(n); return }" in atlas, "an instance build skips the edge/inside split")
-        val body = atlas.substringAfter("private fun drawInst(n: Int) {").substringBefore("\n    }\n")
+        val body = atlas.substringAfter("private fun drawInst(r: FloatArray, n: Int) {").substringBefore("\n    }\n")
         assertEquals(1, Regex("glDrawArraysInstanced").findAll(body).count(), "one draw for every piece")
+        assertTrue(body.trimEnd().endsWith("GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, instBuf)\n        }"), "the pieces' buffer is bound again for the inner upload")
+        // A small pass (a knife step) draws all its pieces at once; a big one (512 px oil) draws its edge strips in one draw
+        // and keeps the OWN build for the insides: Note 9 12-18, all in one draw was 3-9 % slower a big step.
+        val split = atlas.substringAfter("private fun drawSplit(").substringBefore("\n    }\n")
+        val inst = split.substringAfter("if (u.nbrInst) {").substringBefore("} else if (nb > 0) {")
+        assertTrue("if (innerPx(ni) < INST_SPLIT_MIN_PX) {" in inst && "drawInst(draw.rect, n)" in inst && "drawInst(border, nb)" in inst)
+        assertEquals(0, Regex("u_nbrSlot").findAll(inst).count(), "no per-strip uniform draws")
         assertTrue("neighbours(r[i * 8 + 2].toInt(), r[i * 8 + 3].toInt(), nbrSlots, wallsOn)" in body, "the same neighbours the uniform build got")
         val gls = src(gl + "MediaGl.kt")
         assertTrue("bank.nbrInst = \"JB_ATLAS\" in defines && \"JB_ATLAS_NBR_INST\" in defines" in gls)

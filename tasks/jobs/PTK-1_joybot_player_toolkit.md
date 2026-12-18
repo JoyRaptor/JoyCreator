@@ -40,24 +40,32 @@ new copy beside the original. Owner 12-17: "Let's get all the lowest hanging fru
   emulator script `ptk_player_tools`; Note 9 queue entry.
 
 ## Where it stands
-- 12-18: batch 1 built on `claude/ptk1-player-toolkit-r` (rebased over LIB-m 13ec7bfc7) and landed on `joy-creator`
-  (see STATE "Player quick edits"). 25 tools + LIB-m's Save frame / Save sound pills in the strip; Joybot's chat row,
-  groups, slider cards, the chat stepping aside while dragging (SoloView), the tidy offer after three edits.
-- Proof: JVM QuickEditTest 246/0 + QuickEditFfmpegTest 36/0 (every recipe on the PC's FFmpeg); cloud Studio 399/0,
-  joybot suites green; emulator `ptk_player_tools` 15/15 (run 50232188067), control on old code 15 of 16 fail.
-- Not yet: copies made on a phone (the x86 emulator build has no FFmpeg). Phone queue entry
-  `tools/phone-checks/ptk_player_tools_queue.ps1`: runs 1-3 stopped on script problems (rows not slid, clip ended,
-  a stale media entry); run 4 (`ptk1-player-tools-any-r4`, APK 4fcd11983) queued 12-18.
-- PTK-chat closed (-5). PTK-core, PTK-trail, PTK-1..10 close on the phone pass.
+- 12-18 (2): **PTK-p batch 1 + PTK-11 proven on the Note 9**: phone queue `ptk-p-bench-edf14c063` 45/45 through the
+  debug bench `QuickEditBenchActivity` (`tools/phone-checks/ptk_bench_queue.ps1`; no taps, it runs every tool through
+  the real `QuickEditRunner` on a video and a sound it makes and files in the Joy Creator folder, checks each copy, the
+  tidy offer and the source). Bugs it found and fixed: a `saf:` link reused across FFmpeg runs (every edit on a folder
+  file failed; Clean my voice hung), the Note 9's `h264_mediacodec` refused without `-pix_fmt nv12 -g <fps>` (copies
+  were MPEG-4), the tidy offer listed every copy of the original (now only the chain's own steps). The swipe-driven
+  queue entry `ptk_player_tools_queue.ps1` stays for the buttons, but horizontal swipes do not slide the rows on the
+  Note 9 (run 4); the emulator script covers the buttons.
+- PTK-11 Steady it: our own tracker (`ShakeTracker` block matcher + `SteadyPath` calm Gaussian path, per-frame
+  shift and turn through FFmpeg sendcmd); FFmpeg's deshake barely helped (9.18 -> 8.90), ours 9.18 -> 3.60 (a still
+  clip scores 2.40). PTK-12 Lock on my eyes and PTK-13 Follow face 9:16 / 1:1: `FaceTracker` (the Avatar room's
+  MediaPipe model in VIDEO mode, every frame up to 30 a second, through an FFmpeg pipe) + `FacePath` (lock: move and
+  turn so the eyes keep their usual spot and tilt, exact corner fit inside the zoom; follow: a calm glide inside the
+  picture). PC: eyes wander 97.6 -> 7.0 px; follow keeps them in frame. Phone: run on a faceless clip, they read it
+  all and say no face. **Owed: a phone pass on a clip with a face** (the owner's recording or a clip he OKs).
+- 12-18 (1): batch 1 built and landed (see STATE "Player quick edits"); emulator `ptk_player_tools` 15/15 (runs
+  50232188067, 50402219866), control on old code 15 of 16 fail. PTK-chat closed (-5).
 
 ## What is left
 - [x] PTK-chat (12-18, emulator)
-- [ ] PTK-core, PTK-trail (phone pass)
-- [ ] Batch 1: PTK-1 clean voice, PTK-2 🏁 before/after, PTK-3 cut out a bit, PTK-4 silences, PTK-5 turn/straighten,
-      PTK-6 crop to a shape, PTK-7 B&W + five grades, PTK-8 shrink to send, PTK-9 GIF/loop, PTK-10 speed
-- [ ] Batch 2: PTK-11 steady (deshake), PTK-12 lock on my eyes, PTK-13 crop follows the face, PTK-14 auto-fix,
-      PTK-15 VisLab/TextLab looks, PTK-16 loudness/mute/music that ducks, PTK-17 captions, PTK-18 blur faces,
-      PTK-19 logo/title card
+- [x] PTK-core, PTK-trail, PTK-1..10 (12-18, Note 9 bench 45/45)
+- [x] PTK-11 steady (12-18, own tracker; Note 9 copy + PC calm)
+- [ ] PTK-12 lock on my eyes, PTK-13 crop follows the face: built; phone pass on a real face clip
+- [ ] PTK-14 auto-fix, PTK-15 VisLab/TextLab looks, PTK-16 loudness/mute/music that ducks, PTK-17 captions,
+      PTK-18 blur faces (FaceTracker reusable), PTK-19 logo/title card
+- [ ] PTK-p for the rest of batch 2; PTK-o owner tries it
 
 ## Files and traps
 - Owned: `app/src/main/java/com/fadcam/ui/player/edit/**`, new `ui/faditor/ai/actions/PlayerEditActions.java`,

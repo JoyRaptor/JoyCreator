@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 499 points**
+**Total open: 462 points**
 
 | Wing | Points |
 |---|---|
@@ -27,7 +27,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
-| Joybot | 107 |
+| Joybot | 70 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 18 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **499** |
+| **Total** | **462** |
 
 **Owner (needs the owner): 126 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 365.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 336.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -157,7 +157,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (107)
+## Joybot (70)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -180,21 +180,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT7-a | Owner's OK on Joybot's lobby colours | 1 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | owner |
 | BOT7-b | "Sprite (edit one)" landing, model-picked trick, connected-AI checks | 2 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | worker |
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
-| PTK-core | Player toolkit core: every edit saves a NEW copy beside the source (logical name, never overwrites), progress on the player, the player follows the new copy, one Undo moves the copy to Recently deleted | 5 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-trail | Iteration cleanup: after several edits on one file Joybot offers keep original + final / only final / don't touch; removals to Recently deleted, only this chain's copies | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-1 | Clean my voice: one tap of Clean-up Do it all on a video's sound or a sound file | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-2 | Delete before here / delete after here at the playhead (checkered-flag buttons) | 2 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-3 | Cut out this bit: mark start and end, remove the middle | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-4 | Remove the silences | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-5 | Turn it the right way / straighten | 2 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-6 | Crop to a shape: 9:16, 1:1, 16:9 | 2 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-7 | Black and white plus five colour grades (Warm, Cool, Film, Punchy, Faded) | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-8 | Shrink to send: fit under a size (e.g. 25 MB) | 2 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-9 | Make a GIF or a loop from a section | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-10 | Speed: 2x, slow motion, time-lapse | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-11 | Steady it (FFmpeg deshake; the LGPL build has no vid.stab) | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-12 | Lock on my eyes: face tracking keeps the eyes steady and centred (track, smooth, crop-follow) | 8 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
-| PTK-13 | Crop to a shape follows the face | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-12 | Lock on my eyes: face tracking keeps the eyes steady and centred (track, smooth, crop-follow). **12-18 built** (MediaPipe face model every frame, picture moved and turned around the eyes; PC 97.6 -> 7.0 px wander; Note 9 runs it on a faceless clip and says no face): a phone pass on a real face clip is left | 8 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-13 | Crop to a shape follows the face. **12-18 built** (Follow face 9:16 / 1:1, a calm glide, never past the edge; PC keeps the eyes in frame): a phone pass on a real face clip is left | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
 | PTK-14 | Auto-fix brightness and colour cast | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
 | PTK-15 | VisLab / TextLab looks as filters on a video | 5 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
 | PTK-16 | Even out loudness, mute, add music that ducks under the voice | 5 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
@@ -923,3 +910,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-18 HOV-b landed (canvas hover labels in JoyBrush and the Avatar stage, 84a97e468); what is left is his pen try, worker -> owner (points unchanged). ICON-a brush-settings icon landed; Note 9 look queued (points unchanged until it comes back)
 - 2026-12-18 ICON-a closed: brush-settings icon landed (84a97e468) and the Note 9 look of the 12-10 rest seen (floor fan room art, Library "Open in Studio", Settings hub Studio / Recording rows; note9 1170/1171): -1. HOV-a: 7 of 9 rooms' long-press labels seen on the Note 9 (1170), Library and Settings left: -1
 - 2026-12-18 TOPPS-1 added (+3, Avatar, owner bug: "why can I not open Topps on my Note 20? It only has that broken avatar version") and closed (-3). Why: every door (the room, the first-run door's Play with Topps, Studio's Add > Character, scenes) loads the one built-in Topps, and that file was the pilot's 11-19 Topps from before the owner repaired him in the pilot on 11-20/21 (all fours: shoulders turned 107 not 101, arms and shoulders no longer behind the head, the joints' turning points, the four-legged walk). The repaired file sat in his art folder and never reached the repository, so the app and the published pilot page both kept the old one. Fix: the repaired rig ships (same pictures), in the app and the pilot; an untouched folder copy of the old Topps opens repaired, a changed copy opens as he left it (his file is not rewritten). Proof: ToppsUpgradeTest 17/0 (4 failed first); the 19 Topps-reading PC tests green (the pilot-parity ones now compare on the 11-19 Topps, topps.previous.json); Note 9 queues 1240/1241: ToppsRepairTest every check PASS (built-in, Studio and the untouched copy at 107, the changed copy at 95, the file not rewritten), Studio round trip draws and exports Topps; all-fours picture beside his own pilot picture of the repaired Topps in tasks/screens/TOPPS-1_20261218.
+- 2026-12-18 PTK-core, PTK-trail, PTK-1..10, PTK-11 closed (-37, owner 12-17 player toolkit). Every batch-1 quick edit and Steady it make a correct new copy on the Note 9 through the phone queue: `ptk-p-bench-edf14c063` 45/45 (debug QuickEditBenchActivity runs each tool through the real runner on a video and a sound it files in the Joy Creator folder; each copy beside the source under its logical name with the right length, size, picture, sound and colour; encoder h264_mediacodec/nv12; the tidy offer names the chain's 2 steps and moves exactly those; source bytes unchanged). The bench found and the session fixed three real bugs first: a saf: link reused across FFmpeg runs (every edit on a folder file failed), the Note 9 H.264 encoder refused without NV12 and key frames (copies were MPEG-4), the tidy offer listing every copy of the original (27). Steady it is our own shake tracker (PC: a shaken still 9.18 -> 3.60). PTK-12 Lock on my eyes and PTK-13 follow crops are built and PC-proven (wander 97.6 -> 7.0 px) and stay open for a real-face phone pass. Emulator ptk_player_tools 15/15 (run 50402219866). Player-toolkit session.

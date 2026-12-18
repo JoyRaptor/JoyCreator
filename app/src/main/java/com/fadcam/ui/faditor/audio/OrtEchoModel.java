@@ -20,6 +20,8 @@ public final class OrtEchoModel implements EchoModel {
         OrtSession.SessionOptions o = new OrtSession.SessionOptions();
         o.setIntraOpNumThreads(Math.max(1, threads));
         o.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
+        // The arena stays on: without it the model ran 2.5x slower (harness, 12-17). Memory is held down by
+        // RoomEcho's small chunks instead (the arena keeps one chunk's peak, and every chunk is the same size).
         session = env.createSession(onnx, o);
     }
 

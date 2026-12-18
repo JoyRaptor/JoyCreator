@@ -7,7 +7,7 @@ param([string]$Out)
 # Results: result.txt (PASS/FAIL/TIME lines), bench.txt, temps.txt, logcat.txt.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\nostalgic-bhabha-b226ee\tools\phone.ps1"
-$Apk = "C:\+Projects\JoyCreator\.claude\worktrees\nostalgic-bhabha-b226ee\build\cloud\joycreator-defaultDebug-135d9a95c\app-default-arm64-v8a-debug.apk"
+$Apk = "C:\+Projects\JoyCreator\.claude\worktrees\nostalgic-bhabha-b226ee\build\cloud\joycreator-defaultDebug-663074b24\app-default-arm64-v8a-debug.apk"
 $Lite = "C:\Temp\voice-bakeoff\downloads\denoise-lite-onnx\denoise_lite.onnx"
 $LiteShape = "C:\Temp\voice-bakeoff\downloads\denoise-lite-onnx\denoise_lite_shape.txt"
 $Pkg = "com.fadcam.beta"

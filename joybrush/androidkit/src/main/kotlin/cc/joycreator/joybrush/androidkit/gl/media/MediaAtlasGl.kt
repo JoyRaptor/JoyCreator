@@ -361,11 +361,11 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
     private fun drawRects(n: Int, shift: Int) {
         val u = bank
         val own = u?.own
-        if (u != null && own != null && u.has("u_nbrSlot")) { drawSplit(u, own, shift); return }
+        if (u != null && own != null && (u.has("u_nbrSlot") || u.nbrInst)) { drawSplit(u, own, shift, n); return }
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, instBuf)
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, n * 32, upload.upload(draw.rect, n * 8), GLES30.GL_STREAM_DRAW)
         GLES30.glBindVertexArray(quadVao)
-        if (u != null && u.nbrInst) { drawInst(n); return }
+        if (u != null && u.nbrInst) { drawInst(draw.rect, n); return }
         if (u == null || !u.has("u_nbrSlot")) { GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, n); return }
         // JB_ATLAS_NBR: one slot a draw, each handed its 3x3 neighbours (the instance's attributes moved to it).
         for (i in 0 until n) {
@@ -383,9 +383,8 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
      * so the same texels are read (the device atlas probe: 0 px against the window). A 512 px oil step was 58 draws (a tile
      * edge strip each, plus the OWN build's) and a knife step 2-3 with a program switch; now one, with one program.
      */
-    private fun drawInst(n: Int) {
+    private fun drawInst(r: FloatArray, n: Int) {
         if (nbrInts.size < n * NBR_INTS) nbrInts = IntArray(maxOf(n, 2 * nbrInts.size / NBR_INTS) * NBR_INTS)
-        val r = draw.rect
         for (i in 0 until n) {
             neighbours(r[i * 8 + 2].toInt(), r[i * 8 + 3].toInt(), nbrSlots, wallsOn)
             nbrSlots.copyInto(nbrInts, i * NBR_INTS)
@@ -399,7 +398,18 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, n * NBR_INTS * 4, nbrStage, GLES30.GL_STREAM_DRAW)
         for (k in 0 until 5) GLES30.glEnableVertexAttribArray(3 + k)
         try { GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, n) }
-        finally { for (k in 0 until 5) GLES30.glDisableVertexAttribArray(3 + k) }
+        finally {
+            for (k in 0 until 5) GLES30.glDisableVertexAttribArray(3 + k)
+            // The pieces' own buffer again: drawSplit's inner parts upload into it next.
+            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, instBuf)
+        }
+    }
+    /** Pass px the [ni] inner parts of the last [MediaAtlasDraw.split] cover. */
+    private fun innerPx(ni: Int): Float {
+        val r = draw.inner
+        var a = 0f
+        for (i in 0 until ni) a += (r[i * 8 + 6] - r[i * 8 + 4]) * (r[i * 8 + 7] - r[i * 8 + 5])
+        return a
     }
     private var nbrInts = IntArray(NBR_INTS * 16)
     private var nbrStage: ByteBuffer = ByteBuffer.allocateDirect(NBR_INTS * 16 * 4).order(ByteOrder.nativeOrder())
@@ -414,13 +424,26 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
      * them), and only the strips along the edges with the quadrant build, slot by slot. Every pixel is drawn once, by a
      * build reading the same texels: the same result, bit for bit (MediaAtlasProbe on the device).
      */
-    private fun drawSplit(u: UniformBank, own: MediaProgram, shift: Int) {
+    private fun drawSplit(u: UniformBank, own: MediaProgram, shift: Int, n: Int) {
         draw.split(ceil(u.ownReach * readScale / (1 shl (MediaAtlasDraw.SHIFT - shift))).toInt(), shift)
         val nb = draw.borderCount; val ni = draw.innerCount
         val border = draw.border
         GLES30.glBindVertexArray(quadVao)
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, instBuf)
-        if (nb > 0) {
+        if (u.nbrInst) {
+            // MED-b/c: a pass whose insides are small (a knife step) draws every piece with the instance build, one draw, no
+            // switch; a big one (512 px oil) keeps the OWN build for the insides (the quadrant address costs there: Note 9,
+            // all in one draw was 3-9 % slower a step) and draws all its edge strips in one draw.
+            if (innerPx(ni) < INST_SPLIT_MIN_PX) {
+                GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, n * 32, upload.upload(draw.rect, n * 8), GLES30.GL_STREAM_DRAW)
+                drawInst(draw.rect, n)
+                return
+            }
+            if (nb > 0) {
+                GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, nb * 32, upload.upload(border, nb * 8), GLES30.GL_STREAM_DRAW)
+                drawInst(border, nb)
+            }
+        } else if (nb > 0) {
             GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, nb * 32, upload.upload(border, nb * 8), GLES30.GL_STREAM_DRAW)
             for (i in 0 until nb) {
                 val tx = border[i * 8 + 2].toInt(); val ty = border[i * 8 + 3].toInt()
@@ -501,6 +524,8 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
         @Volatile @JvmStatic var rowPasses = 2
         /** Ints an instance's neighbours take in [nbrBuf]: 9 slots x 2, padded to 5 ivec4. */
         const val NBR_INTS = 20
+        /** Inside px below which an instance-build pass draws everything in one draw (knives) rather than split (big oil). */
+        const val INST_SPLIT_MIN_PX = 65536f
         /** Fewer instances than this: one pass (a flush costs more than a small pass loses). */
         private const val ROWS_MIN = 4
         /** Draw by rows when the box round the instances is over this many times what they cover. */

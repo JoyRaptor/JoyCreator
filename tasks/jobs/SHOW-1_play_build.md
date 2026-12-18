@@ -4,6 +4,16 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
+## 12-17 (ava-vislab-textlab close-out side session)
+
+- The cloud emulator can now run the Play build: `tools/cloud-build.ps1 emulator <ref> <script> phone "" playRelease` (play flavour,
+  release, R8, x86_64, signed with a throwaway key made on the runner).
+- **SH1-a proven:** `sh1a_play_smoke` run 50220181331 passed 16/0. Every wing opened from a fresh install and kept running. The first
+  run found a real SpriteLab crash (opened with no project; fixed 8775ebfc0).
+- **SH1-d proven:** `sh1d_play_storage` run 50223458662 passed. A folder was picked in Android's picker; a Studio project was saved into
+  it and was still there after a close and reopen; a JoyBrush JPEG was exported into it.
+- Open: SH1-b (live tracking, needs a person), SH1-c (ship-time trim), S6 (owner).
+
 ## 12-11 (Sonnet 5.5, build/CI side session)
 
 - **SH1-a, first half proven on a device:** the Play build of joy-creator @ 801599ec7 (`playReleaseApk`, cloud run 48693407767, signed with a

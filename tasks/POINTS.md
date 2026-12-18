@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 508 points**
+**Total open: 501 points**
 
 | Wing | Points |
 |---|---|
@@ -29,12 +29,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 16 |
 | Joybot | 114 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 52 |
+| FadCam freedom | 48 |
 | Library/files/safety | 18 |
 | App-wide UI | 28 |
-| Play build | 10 |
+| Play build | 7 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **508** |
+| **Total** | **501** |
 
 **Owner (needs the owner): 117 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 395.
@@ -223,7 +223,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (52)
+## FadCam freedom (48)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -249,11 +249,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| DOC-1d | Teleprompter overlay near the lens: reading line, size, margins, mirror, remembered place; never in the recording | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1e | Prompter scrolling: thumb, auto, speed scrubber, buttons, Bluetooth remote keys | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1g | Countdown, rehearse, Screen-mode hide or warn: countdown and Rehearse seen on the Note 9 (1043: badge, words roll, no take); left: the Screen-mode card on a phone | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Library/files/safety (18)
 
@@ -299,14 +295,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 | DLG-f | Joybot sits slightly over the first word of the toast (banner) message, seen in emulator shot 03_gone_note (AvatarBackToDrawingTest): the words started 4 dp inside his body. Fixed 12-11 on branch worktree-agent-a02900ba7c49f9d95: the banner's margins now come from DialogGeometry (words start a 4 dp breath past his body); DialogKitJoybotClearTest fails first (121 banner checks) and passes (603/603; cloud tests run 48749715055 studio 354/0, build run 48750201267 ok); the other dialog types (corner, under, menu seats) had no overlap. Left: the owner's look at a toast with Joybot on the Note 9 (visual) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 
-## Play build (10)
+## Play build (7)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| SH1-a | Play smoke test of today's build, every wing | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | SH1-b | Live person, speech and face tracking in the Play build | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | SH1-c | Ship-time step: trim papers (S21) + move the extras into a downloadable pack; base under 200 MB (12-09: bundle measured 293.6 MB, papers 210.9 MB; owner ruling: all papers stay in until ship) | 3 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
-| SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
 ## Wave 1 (114)
@@ -889,3 +883,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 
 - 2026-12-17 PTK-1 Joybot player toolkit (owner 12-17: quick edits from the player as new copies, sliders in the chat, cleanup offer): PTK-core, PTK-chat, PTK-trail, PTK-1..19, PTK-p, PTK-o new (+82)
 - 2026-12-17 jb-lines: BIM-e "Remove these N" after an import takes back exactly what it wrote (SuppliesBrushesTest, fails first): 3 -> 1; L6 a commit short of graphics memory retries once after giving spares back (CommitRetryTest + TileAllocationErrorTest, failed first 2/2), a graphics start that throws no longer ends the app (GraphicsStart): 5 -> 3; MED-r fix landed (MediaAtlasPlacement.inputCrowdsBlocks), tablet check owed: stays 1. All landed 9bd2eda1b; jb-core 3323/0, jb-androidkit 1627/0, jb-android 905/0. Totals re-added by script.
+- 2026-12-17 CRASH-1 added (+3, App-wide UI, orchestrator order) and closed (-3): opt-in crash report for the private beta. A crash (the app's own uncaught-exception catcher, handed on to Android's) or a freeze / native crash (Android's exit record) is kept as a scrubbed plain-text report; the next launch asks "Send this crash report?" (Send = Android's share sheet, Not now = deleted, See what's in it = the exact text). Error, app version, phone model, Android version; no paths, addresses, emails, quoted words, file names or serials; no server, no SDK. Proof: CrashReportTest 33/0 (stub failed 26, the package-name check failed first); emulator CrashOfferTest with a planted crash OK on 26392c60c, pictures of the offer, the report text and the quiet launch looked at. Play builds are R8-minified: keep each release's mapping file to read their traces.
+- 2026-12-17 SH1-a closed (-2): Play smoke on the cloud emulator (play flavour, release, R8, signed, cc.joycreator.app, not debuggable, no all-files access), run 50220181331: 16/0, every wing opened from a fresh install the user's way and kept running (lobby, Studio editor on a new project, Capture, Sprite Lab, JoyBrush, Avatar, VisLab, TextLab, Library, Joybot, Quick Sketch), every picture looked at. The first run (50217012041) found a real crash, added and fixed here (+1 -1): SpriteLab opened with no project closed itself, then crashed in onDestroy on a preview it never made (fixed 8775ebfc0, gone in the second run).
+- 2026-12-17 SH1-d closed (-1): the one Play-build storage run, emulator 50223458662 (no all-files access): a real folder picked in Android's picker, a Studio project saved into it (Untitled audio.joyproject) and still listed after a close and reopen, a JoyBrush JPEG exported straight into it, no crash; pictures looked at. (Run 50220211384's library PASS was false, its script matched "0 projects"; script fixed 481ef93e7.)
+- 2026-12-17 DOC-1d, DOC-1e, DOC-1g, DOC-1q closed (-4): Note 9 queue 1231-doc1-prompter-note9 (installed debug build of 12-17), camera picture hidden throughout, nothing filmed: the script opens over the lens; size 110%, column 80%, mirror apply and show (pictures); auto-scroll, volume-up faster with the phone's volume unchanged, page down ahead, play/pause stops, slow thumb drag scrolls, fling sets 8.0 lines/s and runs on, the strip's knob sets fast and its middle stops, long-press-drag moves the strip and its place is remembered, the place in the script is remembered; Screen mode shows the prompter and record first shows the warning card (Hide the words / Record them), closed with Back, no take; settings put back. "Never in the recording" stays the emulator's frame probe (capture_prompter, 44 PASS). DOC-1h stays: a stylus stroke and the exported board picture need a real pen.

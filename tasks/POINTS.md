@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 501 points**
+**Total open: 499 points**
 
 | Wing | Points |
 |---|---|
@@ -31,14 +31,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 18 |
-| App-wide UI | 25 |
+| App-wide UI | 23 |
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **501** |
+| **Total** | **499** |
 
 **Owner (needs the owner): 126 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 367.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 365.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -269,7 +269,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (25)
+## App-wide UI (23)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -279,13 +279,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-e | Lobby search palette on a wide window: the card ran edge to edge across the 2560 px tablet (DR2-e wide shots, tasks/screens/dr2e-wide-20261211); keep it to the centred reading column Settings uses, phone upright unchanged. **Done 12-11:** `ContentColumn` on the palette; emulator palette_column tablet33 4/4 (48762629537), old build fails (48761211844), phone 3/3 (48760853555) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
-| ICON-a | Wire icons into the remaining screens: JoyBrush brush settings (12-18 landed 84a97e468: the brush editor title and the ⋯ menu's "<brush> settings…" row wear `ic_brush_settings`; Tools keeps JoyBrush's own set square, as picked) and a Note 9 look (queued 12-18 as note9 1170) of the 12-10 rest (floor fan, Settings Studio/Recording rows, Library Open in Studio; emulator run 48687530974 passed) | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-b | Draw the missing icons (Setup, Remote, Detect, Space, Recently deleted) | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
 | STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
-| HOV-a | Note 9 long-press label sample in each room (12-18: nine rooms queued as note9 1170, Tooltip window + picture per room); real mouse / S Pen hover | 2 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
+| HOV-a | Long-press labels in Library and Settings on the Note 9 (12-18 note9 1170: lobby, Capture, JoyBrush, Studio, Avatar, TextLab and VisLab each showed the label window while held, pictures in [screens/hov-a-note9-20261218](screens/hov-a-note9-20261218/); the script could not reach a Library or Settings button, 1171); real mouse hover | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
 | HOV-b | Owner try: hold the S Pen just above a Select box corner, a guide end or the clone cross in JoyBrush (or a pin on the Avatar stage) and its label shows. 12-18 landed 84a97e468: painted canvas parts are labelled (Select box handles, ring, Bend/Done pills, text-layer words, guide ends, reference picture, puppet pins, clone source, Avatar stage pins and box handles; one shared `HoverSpots`); tests fail on the old code. Pen hover cannot be sent by a script, so a real pen is the proof | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | owner |
 | PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) 12-11: Studio's VisLab Style tab chips now show look stills too (69bf80fa6, emulator 48834967641 10/10; one earlier run drew none, cause unknown, now checked); the Note 9 look covers them too. **12-11 seen on the Note 9 (queue 1036) and the Tab S8 (prv-a-previews-look2-any):** VisLab strip stills, text-lane letters in each title's font (serif yellow, mono dark on a light square), Style-tab chips with look stills (48 / 46 drawn, 0 failed). Left: the Unibrush tips (JoyBrush lane) and the owner's call on the strip's extra height | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
@@ -922,3 +921,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-18 NAME-1 landed on joy-creator after the owner's "Yes land it" (cloud suites green on the rebased tip; emulator: no old name on the lobby or either room, fail-first on the old build). His own look at the new names rides on TX-e: -2
 - 2026-12-18 Who fixed (orchestrator): STU-4b, STU-5a, STU-8g, STU-8c, STU-8w, WC-f, DLG-f are agent phone checks or fixes, owner -> worker (points unchanged). TX-d was already closed above (-1). Totals re-added by script.
 - 2026-12-18 HOV-b landed (canvas hover labels in JoyBrush and the Avatar stage, 84a97e468); what is left is his pen try, worker -> owner (points unchanged). ICON-a brush-settings icon landed; Note 9 look queued (points unchanged until it comes back)
+- 2026-12-18 ICON-a closed: brush-settings icon landed (84a97e468) and the Note 9 look of the 12-10 rest seen (floor fan room art, Library "Open in Studio", Settings hub Studio / Recording rows; note9 1170/1171): -1. HOV-a: 7 of 9 rooms' long-press labels seen on the Note 9 (1170), Library and Settings left: -1

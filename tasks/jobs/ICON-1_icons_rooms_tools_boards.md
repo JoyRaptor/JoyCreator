@@ -191,4 +191,6 @@ Claude's in `icons`), and [icons-build/preview.html](../design/icons-build/previ
   row. `ic_tool_tools` is not swapped in: the table above keeps JoyBrush's own set square for Tools.
 - Proof: `BrushSettingsIconTest` (fails on joy-creator, passes at cfe4c5c5e). Note 9 look of the 12-10 rest (floor fan holds,
   Settings hub Studio / Recording) queued with HOV-a as note9 1170. Library "Open in Studio" still needs a video on the phone.
-
+- **Note 9 look (12-18, note9 1170/1171): seen.** Floor fan holds show the room art (Setup: Recording, Studio; Packs);
+  Library item sheet "Open in Studio" wears `ic_send_to_studio`; Settings hub Studio and Recording headers and rows (Editor,
+  Camera video, Audio) wear theirs. Pictures `icon-*.jpg` in [screens/hov-a-note9-20261218](../screens/hov-a-note9-20261218/). ICON-a closed.

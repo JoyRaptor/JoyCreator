@@ -73,4 +73,7 @@ Plain Dialog and PopupWindow hover labels: HoverLabels.watch(Dialog/PopupWindow)
 - Proof: `CanvasHoverLabelsTest` 5 checks + `BrushSettingsIconTest` (jb-android 917/0 at cfe4c5c5e); the same checks on
   joy-creator without the fix all fail (control 71eaeb42c). `StageHoverLabelsTest` (studio harness `avatar-hoverlabels`, 402/0).
 - Owed: S Pen hover on a phone (owner try; scripts cannot send pen hover on the Note 9). HOV-a long-press samples: note9 1170.
-
+- **HOV-a Note 9 (12-18, note9 1170, APK cfe4c5c5e):** a labelled button held 2.5 s in each room showed Android's label
+  window (checked in the window list, picture taken while held) in the lobby, Capture, JoyBrush, Studio, Avatar, TextLab and
+  VisLab. Library and Settings open over the lobby and the script picked a lobby button behind them (1170 and 1171), so those
+  two are not proven yet. Pictures: [screens/hov-a-note9-20261218](../screens/hov-a-note9-20261218/). No crash.

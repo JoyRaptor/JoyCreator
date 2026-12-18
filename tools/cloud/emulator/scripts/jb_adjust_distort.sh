@@ -51,7 +51,8 @@ for y in range(h):
             line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
     rows.append(line); prev = line
 n = 0; mx = my = 10**9; Mx = My = -1
-for y in range(120, h - 200, 2):
+fixed = list(map(int, sys.argv[4:8])) if len(sys.argv) >= 8 else None
+for y in ([] if fixed else range(120, h - 200, 2)):
     for x in range(120, w, 2):
         o = x * bpp; r, g, b = rows[y][o], rows[y][o + 1], rows[y][o + 2]
         if lo <= r <= hi and lo <= g <= hi and lo <= b <= hi and max(r, g, b) - min(r, g, b) <= 40:
@@ -63,6 +64,7 @@ def mean(x0, x1):
         for x in range(x0, x1, 2):
             o = x * bpp; s[0] += rows[y][o]; s[1] += rows[y][o + 1]; s[2] += rows[y][o + 2]; k += 1
     return [v // max(k, 1) for v in s]
+if fixed: mx, my, Mx, My = fixed; n = 1
 if n == 0: print("0 0 0 0 0 0 0 0 0 0 0 0"); sys.exit()
 q = (Mx - mx) // 4
 L = mean(mx + q // 2, mx + q); R = mean(Mx - q, Mx - q // 2)
@@ -70,7 +72,23 @@ print(n * 4, mx, my, Mx, My, *L, *R)
 PY
 grey() { python3 /tmp/grey.py "$@"; }
 
-adb shell mkdir -p "$FILES"; adb push /tmp/twotone.png "$FILES/twotone.png" >/dev/null
+python3 - /tmp/page.png <<'PY'
+import struct, sys, zlib
+w, h = 1600, 1200
+row = b"\x00" + bytes([255, 140, 0]) * w
+def chunk(t, d):
+    c = struct.pack(">I", len(d)) + t + d
+    return c + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+open(sys.argv[1], "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    + chunk(b"IDAT", zlib.compress(row * h)) + chunk(b"IEND", b""))
+PY
+NEW="$PKG/cc.joycreator.joybrush.android.picture.NewDrawingActivity"
+adb shell mkdir -p "$FILES"; adb push /tmp/twotone.png "$FILES/twotone.png" >/dev/null; adb push /tmp/page.png "$FILES/page.png" >/dev/null
+adb shell am force-stop "$PKG"; settle 2; adb logcat -c
+# an orange photo page, fitted to the screen (so the picture brought in next lands where it can be seen)
+adb shell am start -n "$NEW" --es jb_test_picture page.png >/dev/null
+for i in $(seq 1 30); do settle 1; adb logcat -d | grep -q "JoyBrushPage" && break; done
+settle 4
 adb shell am force-stop "$PKG"; settle 2; adb logcat -c
 adb shell am start -n "$JB" --es jb_test_import twotone.png >/dev/null
 settle 14
@@ -105,17 +123,17 @@ got=0; for w in "Contrast:" "Shadows (levels" "Midtones (levels" "Highlights (le
 echo "== B2. Contrast up"
 slide "Contrast:" 0.95; settle 4
 shot after_contrast
-read n1 x1 y1 X1 Y1 lr1 lg1 lb1 rr1 rg1 rb1 <<< "$(grey "$(last_shot)" 0 255)"
+read n1 x1 y1 X1 Y1 lr1 lg1 lb1 rr1 rg1 rb1 <<< "$(grey "$(last_shot)" 0 255 $x0 $y0 $X0 $Y0)"
 echo "after contrast: left $lr1 right $rr1 (were $lr0 / $rr0)"
 python3 - "$lr0" "$rr0" "$lr1" "$rr1" <<'PY' | tee -a "$OUT/result.txt"
 import sys
 l0, r0, l1, r1 = map(int, sys.argv[1:])
 print("B2 contrast: dark %d -> %d, light %d -> %d: %s" % (l0, l1, r0, r1, "PASS" if l1 <= l0 - 15 and r1 >= r0 + 15 else "FAIL"))
 PY
-tap 950 2000; settle 2      # close the pop-up (a tap outside)
+adb shell input keyevent KEYCODE_BACK; settle 2   # close the pop-up (Back closes a menu first; a tap on the paper would end the selection)
 tap_text "Undo" >/dev/null || echo "no Undo"; settle 4
 shot after_contrast_undo
-read n2 x2 y2 X2 Y2 lr2 lg2 lb2 rr2 rg2 rb2 <<< "$(grey "$(last_shot)" 0 255)"
+read n2 x2 y2 X2 Y2 lr2 lg2 lb2 rr2 rg2 rb2 <<< "$(grey "$(last_shot)" 0 255 $x0 $y0 $X0 $Y0)"
 python3 - "$lr0" "$rr0" "$lr2" "$rr2" <<'PY' | tee -a "$OUT/result.txt"
 import sys
 l0, r0, l2, r2 = map(int, sys.argv[1:])
@@ -126,13 +144,13 @@ echo "== B3. Temperature warm"
 open_more; tap_text "Adjust colour" >/dev/null; settle 2
 slide "Temperature:" 0.98; settle 4
 shot after_warm
-read n3 x3 y3 X3 Y3 lr3 lg3 lb3 rr3 rg3 rb3 <<< "$(grey "$(last_shot)" 0 255)"
+read n3 x3 y3 X3 Y3 lr3 lg3 lb3 rr3 rg3 rb3 <<< "$(grey "$(last_shot)" 0 255 $x0 $y0 $X0 $Y0)"
 python3 - "$rr3" "$rg3" "$rb3" <<'PY' | tee -a "$OUT/result.txt"
 import sys
 r, g, b = map(int, sys.argv[1:])
 print("B3 warmer: light half r %d g %d b %d: %s" % (r, g, b, "PASS" if r >= b + 25 else "FAIL"))
 PY
-tap 950 2000; settle 2
+adb shell input keyevent KEYCODE_BACK; settle 2
 tap_text "Undo" >/dev/null; settle 4
 shot after_warm_undo
 

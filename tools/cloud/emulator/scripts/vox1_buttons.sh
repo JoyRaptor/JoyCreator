@@ -79,9 +79,10 @@ fi
 shot drawer_open
 drawer_tab Effects || echo "NOTE no Effects tab to tap"
 shot clean_up_section; listing clean_up_section 90
-n=0; for t in "Do it all" "Remove background noise" "Cut hum" "sound like a good mic" "Even out loudness"; do has "$t" && n=$((n+1)); done
-[ "$n" = 5 ] && echo "VERDICT PASS clean-up-names: all five Clean up buttons named by what they fix" || echo "VERDICT FAIL clean-up-names: $n of 5 found"
+n=0; for t in "Do it all" "Remove background noise" "Remove room echo" "Cut hum" "sound like a good mic" "Even out loudness"; do has "$t" && n=$((n+1)); done
+[ "$n" = 6 ] && echo "VERDICT PASS clean-up-names: all six Clean up buttons named by what they fix" || echo "VERDICT FAIL clean-up-names: $n of 6 found"
 explain "Remove background noise" noise
+explain "Remove room echo" echo
 explain "Do it all" all
 # scroll the picker down to the older clean-ups
 for i in 1 2 3 4 5; do has "OLDER CLEAN-UPS" && has "Fix audio (older)" && break; swipe 540 1900 540 1300 400; settle 2; done

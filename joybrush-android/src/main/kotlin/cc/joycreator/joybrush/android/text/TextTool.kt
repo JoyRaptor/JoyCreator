@@ -34,13 +34,13 @@ class TextTool(
         val layer = canvas.activeLayerId
         val recipe = canvas.layerText(layer)
         if (recipe == null) {
-            TextToolDialog(context, kit, JbTextLooks.host(), letterPx(), canvas.colorArgb, null, ::placeNew, say).show()
+            TextToolDialog(context, kit, JbTextLooks.host(), letterPx(), canvas.strokeColor, null, ::placeNew, say).show()
             return
         }
         settle()
         canvas.paintBox(layer) { box ->
             if (box == null) { say(context.getString(R.string.jb_text_empty_layer)); return@paintBox }
-            TextToolDialog(context, kit, JbTextLooks.host(), recipe.letterPxShown(box.h), canvas.colorArgb, recipe, edit@{ picture, next, _ ->
+            TextToolDialog(context, kit, JbTextLooks.host(), recipe.letterPxShown(box.h), canvas.strokeColor, recipe, edit@{ picture, next, _ ->
                 val stamp = stampOf(picture, box.x + box.w / 2.0, box.y + box.h / 2.0) ?: return@edit
                 if (canvas.activeLayerId != layer || canvas.layerText(layer) == null) return@edit
                 canvas.replaceTextLayer(layer, stamp.tiles, next)

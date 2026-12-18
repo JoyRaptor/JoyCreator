@@ -70,9 +70,18 @@ public class JoybotWordsTest {
             if (!hf.isFile()) continue;
             JoybotWords h = JoybotWords.parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8),
                     new String(Files.readAllBytes(hf.toPath()), StandardCharsets.UTF_8));
-            check(h.helpCount() == HelpBook.TOPICS.size(), tag + ": every help answer (" + h.helpCount() + "/" + HelpBook.TOPICS.size() + ")");
-            check(h.helpKeyCount() == HelpBook.TOPICS.size(), tag + ": every topic has words (" + h.helpKeyCount() + ")");
-            for (HelpBook.Topic t : HelpBook.TOPICS) check(!h.help(t).equals(t.answer), tag + ": help " + t.id + " translated");
+            // Translations trail the rooms (owner 12-17): a topic with no translation is answered in English (ChatPane shows
+            // words.help(t)), listed here as untranslated, never a failure. A translated answer must differ and have words.
+            java.util.List<String> english = new java.util.ArrayList<>();
+            boolean helpOk = true;
+            for (HelpBook.Topic t : HelpBook.TOPICS) {
+                if (h.hasHelp(t.id)) helpOk &= !h.help(t).equals(t.answer);
+                else { english.add(t.id); helpOk &= h.help(t).equals(t.answer); }
+            }
+            check(helpOk, tag + ": translated help answers differ from English; untranslated ones fall back to the English answer");
+            check(h.helpCount() + english.size() == HelpBook.TOPICS.size() && h.helpKeyCount() >= h.helpCount(),
+                    tag + ": every translated topic has words (" + h.helpKeyCount() + " words, " + h.helpCount() + " answers)");
+            if (!english.isEmpty()) System.out.println("NOTE " + tag + ": untranslated, answered in English: " + english);
             // English questions still find their topic with a language loaded.
             // Each topic's own words, asked as a question, should mostly find that topic (some words are shared).
             int found = 0, asked = 0;

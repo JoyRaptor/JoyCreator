@@ -1,6 +1,6 @@
 # VOX-1: Better voice clean-up, with buttons a non-sound-engineer understands
 
-**Milestone:** M1  ·  **State:** 🟡 built, Note 9 timed; owner listen (VOX-1e) left  ·  **Owner:** voice studio (side session of the orchestrator, Claude Opus 5.5)  ·  **Checked:** 2026-12-17 against `d6ba9fb54`
+**Milestone:** M1  ·  **State:** ✅ built, Note 9 timed, owner listened 12-17 ("not bad"; with PC dereverb "excellent!": the bar for VOX-2)  ·  **Owner:** voice studio (side session of the orchestrator, Claude Opus 5.5)  ·  **Checked:** 2026-12-17 against `d6ba9fb54`
 
 ## Why it matters (for the user)
 The owner records in a ringy room and on cheap mics. The old Studio Voice only knocked the background down a little and dulled

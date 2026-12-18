@@ -137,6 +137,9 @@ public final class JoybotWords {
         return v == null ? t.answer : v;
     }
 
+    /** Whether this language has its own answer for a topic (else {@link #help} gives the English one). */
+    public boolean hasHelp(@NonNull String topicId) { return help.containsKey(topicId); }
+
     /** How many help answers this language has. */
     public int helpCount() { return help.size(); }
 

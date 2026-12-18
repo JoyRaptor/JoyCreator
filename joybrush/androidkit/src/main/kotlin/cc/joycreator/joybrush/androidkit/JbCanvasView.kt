@@ -4524,7 +4524,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      *    the caller reads through [MediaCanvas.withSheetStamped], so the wash is in the file either way.
      */
     private fun settleWetForSave(keepWet: Boolean) {
-        mediaCanvas.settleOwed()
+        // A water room too tight to take the input in just now refuses (MediaRoomException): the save still goes ahead as it
+        // did before this step, with the paint state as it stands; the input stays owed for a later frame. A save never
+        // fails for it (seen on the tablet's 62-area room, wetSaveProbe 12-17).
+        try { mediaCanvas.settleOwed() }
+        catch (e: RuntimeException) { android.util.Log.w("JoyBrushSave", "the last stroke's paint could not be taken in before this save: ${e.message}") }
         if (engine.settleWatercolourFade()) reportHistory()
         if (!keepWet && mediaCanvas.settleSheet()) reportHistory()
     }

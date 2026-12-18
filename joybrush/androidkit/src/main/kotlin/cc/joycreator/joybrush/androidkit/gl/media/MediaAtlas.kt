@@ -1081,13 +1081,15 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
      */
     fun payOwedStores(paper: MediaPaperGl, pxPerMm: Double, wc0: cc.joycreator.joybrush.core.media.WetConstants) {
         if (!storesOwed) return
-        storesOwed = false
-        val id = layerId ?: return
-        if (staleDrawing() || id !in paint.layerIds()) return
+        val id = layerId ?: run { storesOwed = false; return }
+        if (staleDrawing() || id !in paint.layerIds()) { storesOwed = false; return }
+        // Owed until really written: a water room too tight to take the input in (MediaRoomException) leaves them owed, so a
+        // later frame or payment still writes them (SAFE-b: a save that tried to pay them first must not lose them).
         media.settleInput(paper, pxPerMm, wc0)
         pendingStores += media.takeDirtyStores()
         media.takeDirty()?.let { r -> pendingRect = union(pendingRect, r); for (key in keysIn(r)) slots.resident(page(key))?.let { slots.markDirty(it.page) } }
         writeStores(id)
+        storesOwed = false
     }
 
     /** One part per tile: the part of each tile inside the [changed] rects grown by the look's halo (whole pixels). */

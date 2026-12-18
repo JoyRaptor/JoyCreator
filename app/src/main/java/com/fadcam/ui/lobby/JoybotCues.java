@@ -31,7 +31,7 @@ public final class JoybotCues {
             {"cutting-film", "split_clip", "remove_span", "cut_all_fillers", "remove_silence", "detect_silence",
                     "set_item_time", "edit_sequence", "apply_edit_script"},
             {"discarding-clip", "delete_clip", "remove_text_overlay", "remove_transitions", "clear_motion",
-                    "clear_volume_points", "vislab_delete_look", "vislab_revert", "player_trash", "storyboard_delete"},
+                    "clear_volume_points", "vislab_delete_look", "vislab_revert", "player_trash", "storyboard_delete", "player_edit_tidy"},
             {"joining-film", "add_transition", "set_transition", "add_broll_overlay", "apply_broll_proposal"},
             {"arranging-clips", "move_clip_to", "reorder_clips_by_name", "set_layer_order", "duplicate_layer",
                     "set_layer_transform", "resize_overlay", "set_clip_zoom", "auto_zoom", "set_canvas_preset",
@@ -43,7 +43,7 @@ public final class JoybotCues {
                     "textlab_change", "storyboard_look"},
             {"choosing-video", "vislab_pick_look", "textlab_pick_look", "list_transitions", "list_fonts",
                     "list_caption_styles", "vislab_looks", "textlab_looks", "vislab_layer_types",
-                    "suggest_broll_placements", "avatar_part_choose", "list_broll", "storyboard_switch"},
+                    "suggest_broll_placements", "avatar_part_choose", "list_broll", "storyboard_switch", "player_edit_group"},
             {"checking-errors", "check_project", "health_check", "relink_missing"},
             {"checklists", "propose_plan", "auto_chapters", "add_marker", "list_markers", "ai_enhance",
                     "tag_broll_assets", "tag_library_media", "tag_sprite_cells", "label_sprite_cells", "storyboard_note"},
@@ -81,7 +81,23 @@ public final class JoybotCues {
     /** The animation that shows {@code tool} running, or null for a tool with its own show (or one not on the table). */
     @Nullable
     public static String forTool(@Nullable String tool) {
-        return tool == null ? null : BY_TOOL.get(tool.trim().toLowerCase(Locale.ROOT));
+        if (tool == null) return null;
+        String t = tool.trim().toLowerCase(Locale.ROOT);
+        String a = BY_TOOL.get(t);
+        return a != null ? a : quickEdit(t);
+    }
+
+    /** The player's quick edits (PTK-1) are named player_edit_<id>, one per tool, made from their catalogue. */
+    @Nullable
+    static String quickEdit(@NonNull String t) {
+        if (!t.startsWith("player_edit_")) return null;
+        String id = t.substring("player_edit_".length());
+        if (id.startsWith("look_")) return "color-grading";
+        if (id.equals("clean_voice")) return "listening";
+        if (id.startsWith("turn_") || id.startsWith("crop_") || id.equals("straighten")) return "arranging-clips";
+        if (id.equals("shrink") || id.equals("gif") || id.equals("loop")) return "showcasing-video";
+        if (id.startsWith("speed") || id.equals("slow_mo") || id.equals("timelapse")) return "inspecting-video";
+        return "cutting-film";
     }
 
     /**

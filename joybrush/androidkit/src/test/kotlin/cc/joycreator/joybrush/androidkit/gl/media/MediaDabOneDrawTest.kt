@@ -4,7 +4,6 @@ import cc.joycreator.joybrush.androidkit.gl.ShaderLibrary
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -37,7 +36,8 @@ class MediaDabOneDrawTest {
         // The uniform build is untouched for every other pass.
         val plainNbr = lib.source("media/jb_wet_flux.frag", listOf("JB_ATLAS", "JB_ATLAS_NBR"))
         assertTrue(plainNbr.lines().any { it.trimStart().startsWith("uniform highp ivec2 u_nbrSlot[") })
-        assertTrue(lib.source("media/jb_media_quad.vert", listOf("JB_ATLAS", "JB_ATLAS_NBR")).contains("#ifdef JB_ATLAS_NBR_INST\nlayout(location = 3)"), "the attributes exist only in the instance build")
+        val v = lib.source("media/jb_media_quad.vert", listOf("JB_ATLAS", "JB_ATLAS_NBR"))
+        assertTrue("layout(location = 3) in highp ivec4 a_nbr0;" in v.substringAfter("#ifdef JB_ATLAS_NBR_INST\n").substringBefore("#endif"), "the attributes exist only in the instance build")
     }
 
     /**

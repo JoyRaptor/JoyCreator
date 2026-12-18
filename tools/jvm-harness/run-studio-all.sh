@@ -21,6 +21,7 @@ STUDIO_SUITES="$STUDIO_SUITES timemove playheadclock splitpoint" # P011 move-in-
 STUDIO_SUITES="$STUDIO_SUITES presetblob" # P017 saved looks (own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES lookpictures samepicture" # W1-P086, DR4-b (own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES brollplaces" # SH1-d B-roll bucket without all-files access (own line)
+STUDIO_SUITES="$STUDIO_SUITES folderbackup" # BAK-1 whole-folder backup and restore (own line)
 STUDIO_SUITES="$STUDIO_SUITES framegrid" # STU-8c frames by deep zoom (own line)
 STUDIO_SUITES="$STUDIO_SUITES speedmaths-lint" # STU-8e speed maths through PreviewClock, play through the manager (own line)
 STUDIO_SUITES="$STUDIO_SUITES soundspeed" # STU-8p a sound clip's own speed (own line)

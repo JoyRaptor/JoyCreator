@@ -94,6 +94,7 @@ public final class JoybotCues {
         String id = t.substring("player_edit_".length());
         if (id.startsWith("look_")) return "color-grading";
         if (id.equals("clean_voice")) return "listening";
+        if (id.equals("steady")) return "inspecting-video";
         if (id.startsWith("turn_") || id.startsWith("crop_") || id.equals("straighten")) return "arranging-clips";
         if (id.equals("shrink") || id.equals("gif") || id.equals("loop")) return "showcasing-video";
         if (id.startsWith("speed") || id.equals("slow_mo") || id.equals("timelapse")) return "inspecting-video";

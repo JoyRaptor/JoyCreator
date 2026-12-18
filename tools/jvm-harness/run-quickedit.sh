@@ -17,6 +17,9 @@ javac -nowarn -encoding UTF-8 --release 11 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/player/edit/CopyNames.java \
   app/src/main/java/com/fadcam/ui/player/edit/EditTrail.java \
   app/src/main/java/com/fadcam/ui/player/edit/QuickEditWords.java \
+  app/src/main/java/com/fadcam/ui/player/edit/ShakeTracker.java \
+  app/src/main/java/com/fadcam/ui/player/edit/SteadyPath.java \
+  app/src/main/java/com/fadcam/ui/player/edit/FacePath.java \
   tools/jvm-harness/QuickEditTest.java tools/jvm-harness/QuickEditFfmpegTest.java || exit 1
 java -cp "$OUT" QuickEditTest || exit 1
 if [ "${1:-}" = "ffmpeg" ]; then java -cp "$OUT" QuickEditFfmpegTest || exit 1; fi

@@ -8,7 +8,9 @@ import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.arthenica.ffmpegkit.FFmpegKit;
 import com.arthenica.ffmpegkit.FFmpegKitConfig;
+import com.arthenica.ffmpegkit.FFprobeKit;
 import com.arthenica.ffmpegkit.FFmpegSession;
 import com.arthenica.ffmpegkit.ReturnCode;
 import com.fadcam.FLog;
@@ -17,7 +19,14 @@ import com.fadcam.ui.faditor.util.SilenceDetector;
 import com.fadcam.ui.library.LibraryEditCopies;
 import com.fadcam.ui.library.LibraryItem;
 
+import java.io.BufferedInputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -130,6 +139,18 @@ public final class QuickEditRunner {
                     runPlan(EditRecipe.keep(f, input, made.getPath(), keep), Math.round(KeepCut.kept(keep) * 1000), l, 10, 99);
                     break;
                 }
+                case QuickEdits.STEADY: {
+                    double amount = EditRecipe.steadyAmount(values);
+                    File cmds = new File(cache, "steady-" + t0 + ".txt");
+                    try {
+                        String text = steadyPath(app, input, f, amount, l);
+                        try (Writer w = new OutputStreamWriter(new FileOutputStream(cmds), StandardCharsets.UTF_8)) { w.write(text); }
+                        runPlan(EditRecipe.steady(f, input, made.getPath(), cmds.getPath(), amount), f.durationMs, l, 50, 99);
+                    } finally {
+                        if (cmds.exists()) cmds.delete();
+                    }
+                    break;
+                }
                 default:
                     runPlan(EditRecipe.plan(e, values, playheadS, f, input, made.getPath()), f.durationMs, l, 2, 99);
                     break;
@@ -163,8 +184,50 @@ public final class QuickEditRunner {
         VoiceCleanFile.clean(app, uri, input, f.durationMs, out,
                 p -> { if (p >= 0) progress(l, Math.round(p * share * 100)); },
                 err -> { error.set(err); done.countDown(); });
-        if (!done.await(30, TimeUnit.MINUTES)) throw new IllegalStateException("the clean-up took too long");
+        // a 20 s clip takes seconds; never let one stuck clean-up hold every later edit for half an hour
+        long limitS = Math.max(180, f.durationMs / 1000 * 20);
+        if (!done.await(limitS, TimeUnit.SECONDS)) throw new IllegalStateException("the clean-up took too long");
         if (error.get() != null) throw new IllegalStateException(error.get());
+    }
+
+    /**
+     * Steady it, first half: every frame's time (ffprobe, no decoding), then small grey frames through a pipe into
+     * {@link SteadyPath#track} as FFmpeg decodes them, then the calm path as sendcmd text.
+     */
+    private static String steadyPath(Context app, String input, MediaFacts f, double amount, Listener l) throws Exception {
+        com.arthenica.ffmpegkit.FFprobeSession ps = FFprobeKit.executeWithArguments(new String[]{"-v", "error",
+                "-select_streams", "v:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0", input});
+        double[] times = SteadyPath.times(ps.getOutput());
+        if (times.length < 10) throw new EditRecipe.Refused("That's too short to steady.");
+        int aw = SteadyPath.ANALYSE_W, ah = SteadyPath.analyseH(f.width, f.height);
+        String pipe = FFmpegKitConfig.registerNewFFmpegPipe(app);
+        AtomicReference<FFmpegSession> dec = new AtomicReference<>();
+        CountDownLatch decoded = new CountDownLatch(1);
+        try {
+            dec.set(FFmpegKit.executeWithArgumentsAsync(new String[]{"-nostdin", "-y", "-hide_banner", "-v", "error",
+                    "-i", input, "-map", "0:v:0", "-vf", "scale=" + aw + ":" + ah + ",format=gray", "-fps_mode", "passthrough",
+                    "-f", "rawvideo", pipe}, s -> {
+                        // a failure before FFmpeg opened the pipe would leave the reader waiting: open and close it
+                        if (!ReturnCode.isSuccess(s.getReturnCode())) {
+                            try { new FileOutputStream(pipe).close(); } catch (Exception ignored) { }
+                        }
+                        decoded.countDown();
+                    }));
+            final int total = times.length;
+            List<double[]> motion;
+            try (InputStream in = new BufferedInputStream(new FileInputStream(pipe), aw * ah * 4)) {
+                motion = SteadyPath.track(in, aw, ah, n -> { if (n % 30 == 0) progress(l, 2 + Math.min(46, n * 46 / total)); });
+            }
+            decoded.await(2, TimeUnit.MINUTES);
+            FFmpegSession s = dec.get();
+            if (s != null && s.getReturnCode() != null && !ReturnCode.isSuccess(s.getReturnCode()))
+                throw new IllegalStateException("couldn't read the picture to steady it");
+            if (motion.size() < 10) throw new IllegalStateException("couldn't read the picture to steady it");
+            FLog.i(TAG, "steady: tracked " + motion.size() + " frames, " + times.length + " times");
+            return SteadyPath.plan(motion, times, FrameMath.even(f.width), FrameMath.even(f.height), amount, f.fps);
+        } finally {
+            FFmpegKitConfig.closeFFmpegPipe(pipe);
+        }
     }
 
     /** Studio's own silence finder (the timeline's Remove silences) says what to keep. */
@@ -207,7 +270,10 @@ public final class QuickEditRunner {
             FFmpegKitConfig.ffmpegExecute(s);
             if (ReturnCode.isSuccess(s.getReturnCode())) {
                 int cv = args.indexOf("-c:v");
-                lastEncoder = cv >= 0 && cv + 1 < args.size() ? args.get(cv + 1) : (args.contains("-c") ? "copy" : "");
+                int pf = args.indexOf("-pix_fmt");
+                lastEncoder = cv >= 0 && cv + 1 < args.size()
+                        ? args.get(cv + 1) + (pf >= 0 && pf + 1 < args.size() ? "/" + args.get(pf + 1) : "")
+                        : (args.contains("-c") ? "copy" : "");
                 FLog.i(TAG, "ffmpeg ok in " + (System.currentTimeMillis() - started) + " ms: " + brief(args));
                 return;
             }

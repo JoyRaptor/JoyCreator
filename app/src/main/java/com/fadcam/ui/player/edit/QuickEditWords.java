@@ -36,6 +36,7 @@ public final class QuickEditWords {
         if (has(t, "1:1", "square")) return QuickEdits.CROP_SQUARE;
         if (has(t, "16:9", "16 9", "16x9", "widescreen", "wide crop", "crop wide", "landscape crop")) return QuickEdits.CROP_WIDE;
         if (has(t, "crop")) return "group:" + GROUP_CROP;
+        if (has(t, "steady", "stabili", "shaky", "shaking", "shake", "wobbly", "jitter", "jumpy")) return QuickEdits.STEADY;
         if (has(t, "straighten", "level it", "crooked", "tilted", "not level")) return QuickEdits.STRAIGHTEN;
         if (has(t, "upside down", "180")) return QuickEdits.TURN_OVER;
         if (has(t, "turn right", "rotate right", "clockwise", "turn it right")) return QuickEdits.TURN_RIGHT;

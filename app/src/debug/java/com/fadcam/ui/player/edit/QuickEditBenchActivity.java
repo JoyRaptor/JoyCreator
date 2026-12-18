@@ -93,10 +93,20 @@ public final class QuickEditBenchActivity extends Activity {
             // 1. the test files, made here, filed in the folder like any export
             File clip = new File(work, "clip.mp4"), snd = new File(work, "sound.m4a");
             String tone = "sine=f=300:d=%d,volume='if(between(t,6,9)+between(t,14,16),0,1)':eval=frame";
+            // which forms of the phone's own encoder this phone accepts (the recipes try them in this order)
+            File probe = new File(work, "probe.mp4");
+            for (String enc : EditRecipe.ENCODERS) {
+                String[] vf = enc.contains("/") ? enc.split("/") : new String[]{enc, "yuv420p"};
+                boolean ok = ff("-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=1", "-c:v", vf[0], "-b:v", "8M",
+                        "-g", "30", "-pix_fmt", vf[1], probe.getPath());
+                line("INFO encoder " + enc + ": " + (ok ? "works" : "refused"));
+                if (enc.startsWith("h264_mediacodec/nv12")) check(ok, "the phone's own H.264 encoder works fed NV12 with a key frame a second");
+            }
             boolean madeClip = false;
-            for (String enc : new String[]{"h264_mediacodec", "mpeg4"}) {
+            for (String enc : EditRecipe.ENCODERS) {
+                String[] vf = enc.contains("/") ? enc.split("/") : new String[]{enc, "yuv420p"};
                 madeClip = ff("-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=20", "-f", "lavfi", "-i",
-                        String.format(Locale.ROOT, tone, 20), "-c:v", enc, "-b:v", "12M", "-pix_fmt", "yuv420p",
+                        String.format(Locale.ROOT, tone, 20), "-c:v", vf[0], "-b:v", "12M", "-g", "30", "-pix_fmt", vf[1],
                         "-c:a", "aac", "-b:a", "128k", "-shortest", clip.getPath());
                 if (madeClip) { line("INFO test video encoded by " + enc + ", " + clip.length() + " bytes"); break; }
             }
@@ -214,7 +224,21 @@ public final class QuickEditBenchActivity extends Activity {
                 l.countDown();
             }
         }));
-        if (!l.await(15, TimeUnit.MINUTES)) r.said = "timed out";
+        if (!l.await(5, TimeUnit.MINUTES)) {
+            r.said = "timed out after 5 min";
+            // where everything is stuck, for the log
+            for (Map.Entry<Thread, StackTraceElement[]> t : Thread.getAllStackTraces().entrySet()) {
+                StringBuilder b = new StringBuilder("STUCK " + e.id + " thread " + t.getKey().getName() + " " + t.getKey().getState());
+                StackTraceElement[] st = t.getValue();
+                for (int i = 0; i < Math.min(12, st.length); i++) b.append("\n    at ").append(st[i]);
+                if (st.length > 0) Log.w(TAG, b.toString());
+            }
+            // the runner stays busy until the stuck edit ends; wait for it so later tools are not refused
+            long until = System.currentTimeMillis() + 20 * 60_000L;
+            while (QuickEditRunner.busy() && System.currentTimeMillis() < until) Thread.sleep(2000);
+            line("INFO the stuck edit " + (QuickEditRunner.busy() ? "is still running" : "let go") + " after "
+                    + (System.currentTimeMillis() - t0) / 1000 + " s");
+        }
         r.ms = System.currentTimeMillis() - t0;
         if (r.copy != null) made.add(r.copy);
         return r;

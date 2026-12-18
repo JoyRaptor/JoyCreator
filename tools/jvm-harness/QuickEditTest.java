@@ -8,6 +8,7 @@ import com.fadcam.ui.player.edit.MediaFacts;
 import com.fadcam.ui.player.edit.QuickEdit;
 import com.fadcam.ui.player.edit.QuickEditWords;
 import com.fadcam.ui.player.edit.QuickEdits;
+import com.fadcam.ui.player.edit.SteadyPath;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -76,6 +77,24 @@ public final class QuickEditTest {
                 "the flags act at the playhead from a player button");
         check(!cut.atPlayhead() && !QuickEdits.byId("look_bw").atPlayhead() && !QuickEdits.byId("turn_right").atPlayhead(),
                 "only the flags skip the slider");
+        QuickEdit steady = QuickEdits.byId(QuickEdits.STEADY);
+        check(steady != null && steady.needsPicture && steady.asks() && !steady.atPlayhead(), "Steady it: a picture tool with a strength");
+        check(QuickEdits.chatRow(true).contains(QuickEdits.STEADY) && !QuickEdits.chatRow(false).contains(QuickEdits.STEADY),
+                "Steady it sits in Joybot's first row for a video, not for a sound");
+        String sv = SteadyPath.filter("/c/steady.txt", 1280, 720, 1.08);
+        check(sv.equals("scale=1382:776,sendcmd=f='/c/steady.txt',rotate@st=a=0:c=black,crop@st=w=1280:h=720:x=51:y=28"), "steady filter: " + sv);
+        check(Math.abs(EditRecipe.steadyAmount(map("amount", 60.0)) - 0.6) < 1e-9 && EditRecipe.steadyAmount(new HashMap<>()) == 0.6, "steady strength from the slider");
+        // a still camera needs no correction; a steady pan is kept (only the shake goes)
+        java.util.List<double[]> still = new java.util.ArrayList<>(), pan = new java.util.ArrayList<>(), shake = new java.util.ArrayList<>();
+        for (int i = 0; i < 300; i++) { still.add(new double[3]); pan.add(new double[]{i == 0 ? 0 : 2, 0, 0}); shake.add(new double[]{i == 0 ? 0 : (i % 2 == 0 ? 6 : -6), 0, 0}); }
+        double[][] cs = SteadyPath.corrections(still, 0.6, 30, 20, 0.01), cp = SteadyPath.corrections(pan, 0.6, 30, 20, 0.01), ck = SteadyPath.corrections(shake, 0.6, 30, 20, 0.01);
+        check(Math.abs(cs[150][0]) < 1e-9 && Math.abs(cp[150][0]) < 0.01, "a still camera and a steady pan are left as they are");
+        check(Math.abs(ck[150][0]) > 2 && Math.abs(ck[151][0]) > 2 && Math.signum(ck[150][0]) != Math.signum(ck[151][0]), "a shake is moved back each frame");
+        double[] tt = SteadyPath.times("0.0667\n0.0000\n0.0333,\n");
+        check(tt.length == 3 && tt[0] == 0 && tt[2] == 0.0667, "frame times sorted into display order");
+        String cmd = SteadyPath.commands(new double[]{0, 0.0333}, new double[][]{{0, 0, 0}, {5, -2, 0.001}}, 4, 51, 29);
+        check(cmd.startsWith("0.0000 rotate@st a 0.00000, crop@st x 51, crop@st y 29;") && cmd.contains("0.0167 rotate@st a 0.00100, crop@st x 31, crop@st y 37;"), "per-frame commands: " + cmd);
+        check(Math.abs(FrameMath.steadyZoom(0) - 1.04) < 1e-9 && Math.abs(FrameMath.steadyZoom(1) - 1.12) < 1e-9, "steady trims 4% to 12%");
         eq(QuickEdits.byId("look_bw").action(), "player_edit_look_bw", "the action's name");
     }
 
@@ -152,8 +171,10 @@ public final class QuickEditTest {
         refused(() -> EditRecipe.plan(QuickEdits.byId("cut_bit"), map2("from", 0.0, "to", 60.0), 0, v, "in", "out"), "whole thing", "cutting it all out refused");
 
         EditRecipe.Plan before = EditRecipe.plan(QuickEdits.byId("cut_before"), none, 12.5, v, "in.mp4", "out.mp4");
-        check(before.tries.size() == 2 && before.tries.get(0).contains("h264_mediacodec")
-                && before.tries.get(1).contains("mpeg4"), "the phone's encoder, then MPEG-4");
+        check(before.tries.size() == 3 && before.tries.get(0).contains("h264_mediacodec") && before.tries.get(0).contains("nv12")
+                && before.tries.get(1).contains("yuv420p") && before.tries.get(2).contains("mpeg4"), "the phone's encoder (NV12, then yuv420p), then MPEG-4");
+        List<String> t0 = before.tries.get(0);
+        check(t0.contains("-g") && "30".equals(t0.get(t0.indexOf("-g") + 1)), "the phone's encoder gets a key frame every second (the Note 9 refuses it without)");
         List<String> a = before.tries.get(0);
         check(a.indexOf("-ss") >= 0 && a.indexOf("-ss") < a.indexOf("-i") && "12.500".equals(a.get(a.indexOf("-ss") + 1)), "starts at the playhead, frame-exact");
         check(a.get(a.size() - 1).equals("out.mp4") && a.contains("+faststart"), "writes the copy, ready to stream");
@@ -217,6 +238,7 @@ public final class QuickEditTest {
 
     static void words() {
         String[][] cases = {
+                {"steady this shaky video", "steady"}, {"stabilise it", "steady"},
                 {"make it black and white", "look_bw"}, {"B&W please", "look_bw"}, {"give it a warm look", "look_warm"},
                 {"clean up my voice", "clean_voice"}, {"get rid of the background noise", "clean_voice"},
                 {"cut the silences", "silences"}, {"remove the pauses", "silences"},
@@ -235,7 +257,7 @@ public final class QuickEditTest {
         eq(QuickEdits.group("speed", false).size() + "", "3", "a sound gets 2x, slow motion, any speed (no time-lapse)");
         List<String> row = QuickEdits.chatRow(true);
         eq(row.get(0), "clean_voice", "Clean my voice leads the row");
-        check(row.size() <= 11 && row.contains("group:looks"), "a short first row with groups: " + row);
+        check(row.size() <= 13 && row.contains("group:looks"), "a short first row with groups (batch 2 adds Steady and Lock on my eyes): " + row);
         for (String id : QuickEdits.chatRow(false))
             check(id.startsWith("group:") ? !QuickEdits.group(id.substring(6), false).isEmpty() : !QuickEdits.byId(id).needsPicture,
                     "a sound's row offers only what works on a sound: " + id);

@@ -9,6 +9,7 @@ import com.fadcam.ui.player.edit.QuickEdit;
 import com.fadcam.ui.player.edit.QuickEditWords;
 import com.fadcam.ui.player.edit.QuickEdits;
 import com.fadcam.ui.player.edit.SteadyPath;
+import com.fadcam.ui.player.edit.FacePath;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -77,6 +78,32 @@ public final class QuickEditTest {
                 "the flags act at the playhead from a player button");
         check(!cut.atPlayhead() && !QuickEdits.byId("look_bw").atPlayhead() && !QuickEdits.byId("turn_right").atPlayhead(),
                 "only the flags skip the slider");
+        QuickEdit lockE = QuickEdits.byId(QuickEdits.LOCK_EYES);
+        check(lockE != null && lockE.needsPicture && lockE.asks() && QuickEdits.chatRow(true).contains(QuickEdits.LOCK_EYES),
+                "Lock on my eyes: a picture tool in Joybot's first row, with room to move");
+        check(QuickEdits.group("crop", true).size() == 5 && QuickEdits.group("crop", true).get(3).id.equals(QuickEdits.FOLLOW_TALL),
+                "the crop group offers the two face-following crops after the plain ones");
+        // eyes that never move need no correction; eyes that wander are put back
+        double[][] stillE = new double[40][], wand = new double[40][];
+        for (int i = 0; i < 40; i++) { stillE[i] = new double[]{600, 300, 0}; wand[i] = new double[]{600 + (i % 2 == 0 ? 30 : -30), 300, 0}; }
+        double[][] ls = FacePath.lock(stillE, 1280, 720, 1.375), lw = FacePath.lock(wand, 1280, 720, 1.375);
+        check(Math.abs(ls[10][0]) < 1e-9 && Math.abs(ls[10][1]) < 1e-9 && Math.abs(ls[10][2]) < 1e-9, "still eyes: no move");
+        check(Math.abs(lw[10][0] - lw[11][0]) > 60, "wandering eyes are moved back each frame: " + lw[10][0] + " / " + lw[11][0]);
+        check(Math.abs(FacePath.lock(new double[][]{{0, 0, 0}, {1280, 720, 0}, {640, 360, 0}}, 1280, 720, 1.2)[1][0]) <= 0.2 * 1280 / 2 + 1e-6,
+                "the lock never moves past the zoom's edge");
+        double[][] fe = new double[60][];
+        for (int i = 0; i < 60; i++) fe[i] = new double[]{i < 30 ? 50 : 1250, 360, 0};
+        int[][] fxy = FacePath.follow(fe, 1280, 720, 404, 720, 0.4, 30);
+        boolean inside = true;
+        for (int[] q : fxy) inside &= q[0] >= 0 && q[0] <= 1280 - 404 && q[1] == 0;
+        check(inside && fxy[0][0] == 0 && fxy[59][0] == 876, "the follow crop stays inside the picture and reaches each side");
+        check(Math.abs(fxy[30][0] - fxy[29][0]) < 200, "the follow crop glides, it doesn't jump: " + fxy[29][0] + " -> " + fxy[30][0]);
+        java.util.List<FacePath.Sample> fs = new java.util.ArrayList<>();
+        fs.add(new FacePath.Sample(0, null)); fs.add(new FacePath.Sample(1, new double[]{100, 100, 200, 100})); fs.add(new FacePath.Sample(2, null));
+        fs.add(new FacePath.Sample(3, new double[]{300, 100, 400, 100}));
+        double[][] ea = FacePath.eyesAt(fs, new double[]{0, 1, 2, 3, 4}, 0);
+        check(ea[0][0] == 150 && ea[2][0] == 250 && ea[4][0] == 350, "missed faces are filled in between and held at the ends");
+        check(FacePath.eyesAt(java.util.Collections.singletonList(new FacePath.Sample(0, null)), new double[]{0}, 0) == null, "no face at all says so");
         QuickEdit steady = QuickEdits.byId(QuickEdits.STEADY);
         check(steady != null && steady.needsPicture && steady.asks() && !steady.atPlayhead(), "Steady it: a picture tool with a strength");
         check(QuickEdits.chatRow(true).contains(QuickEdits.STEADY) && !QuickEdits.chatRow(false).contains(QuickEdits.STEADY),
@@ -239,6 +266,8 @@ public final class QuickEditTest {
     static void words() {
         String[][] cases = {
                 {"steady this shaky video", "steady"}, {"stabilise it", "steady"},
+                {"lock on my eyes", "lock_eyes"}, {"can you lock onto my face", "lock_eyes"},
+                {"crop it so it follows my face", "follow_tall"}, {"square crop that follows my face", "follow_square"},
                 {"make it black and white", "look_bw"}, {"B&W please", "look_bw"}, {"give it a warm look", "look_warm"},
                 {"clean up my voice", "clean_voice"}, {"get rid of the background noise", "clean_voice"},
                 {"cut the silences", "silences"}, {"remove the pauses", "silences"},

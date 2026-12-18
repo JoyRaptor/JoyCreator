@@ -139,6 +139,12 @@ public final class QuickEditRunner {
                     runPlan(EditRecipe.keep(f, input, made.getPath(), keep), Math.round(KeepCut.kept(keep) * 1000), l, 10, 99);
                     break;
                 }
+                case QuickEdits.LOCK_EYES:
+                case QuickEdits.FOLLOW_TALL:
+                case QuickEdits.FOLLOW_SQUARE: {
+                    extra = faceEdit(app, input, f, e, values, cache, t0, made, l);
+                    break;
+                }
                 case QuickEdits.STEADY: {
                     double amount = EditRecipe.steadyAmount(values);
                     File cmds = new File(cache, "steady-" + t0 + ".txt");
@@ -190,14 +196,68 @@ public final class QuickEditRunner {
         if (error.get() != null) throw new IllegalStateException(error.get());
     }
 
+    /** Every frame's time in display order, from the packets (no decoding). */
+    private static double[] frameTimes(String input) {
+        com.arthenica.ffmpegkit.FFprobeSession ps = FFprobeKit.executeWithArguments(new String[]{"-v", "error",
+                "-select_streams", "v:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0", input});
+        return SteadyPath.times(ps.getOutput());
+    }
+
+    /**
+     * Lock on my eyes and Crop follows the face: the face model finds the eyes in every frame (the first 60%), then
+     * the picture is moved around them, or a 9:16 / 1:1 window glides after them.
+     *
+     * @return a few words for Joybot's answer when the face was often out of sight, else null
+     */
+    private static String faceEdit(Context app, String input, MediaFacts f, QuickEdit e, Map<String, Double> values,
+                                   File cache, long t0, File made, Listener l) throws Exception {
+        int w = FrameMath.even(f.width), h = FrameMath.even(f.height);
+        boolean follow = !QuickEdits.LOCK_EYES.equals(e.id);
+        int cw = w, ch = h;
+        if (follow) {
+            int aw = QuickEdits.FOLLOW_SQUARE.equals(e.id) ? 1 : 9, ah = QuickEdits.FOLLOW_SQUARE.equals(e.id) ? 1 : 16;
+            if (FrameMath.hasShape(w, h, aw, ah)) throw new EditRecipe.Refused("It's already " + aw + ":" + ah + ", so there's nothing to follow in.");
+            int[] c = FrameMath.crop(w, h, aw, ah);
+            cw = c[0]; ch = c[1];
+        }
+        double[] times = frameTimes(input);
+        if (times.length < 5) throw new EditRecipe.Refused("That's too short to follow a face in.");
+        List<FacePath.Sample> samples = FaceTracker.track(app, input, f, times, p -> progress(l, 2 + p * 58 / 100));
+        int seen = 0;
+        for (FacePath.Sample s : samples) if (s.eyes != null) seen++;
+        if (seen == 0) throw new EditRecipe.Refused("I couldn't find a face in it to " + (follow ? "follow." : "lock on to."));
+        File cmds = new File(cache, "face-" + t0 + ".txt");
+        try {
+            String text;
+            EditRecipe.Plan plan;
+            if (follow) {
+                double[][] eyes = FacePath.eyesAt(samples, times, FacePath.LOCK_SMOOTH_S);
+                int[][] xy = FacePath.follow(eyes, w, h, cw, ch, FacePath.FOLLOW_CALM_S, f.fps);
+                text = FacePath.followCommands(times, xy);
+                plan = EditRecipe.follow(f, input, made.getPath(), cmds.getPath(), cw, ch, xy[0][0], xy[0][1]);
+            } else {
+                double amount = values.containsKey("amount") ? values.get("amount") / 100.0 : 0.5;
+                double z = FacePath.lockZoom(amount);
+                double[][] eyes = FacePath.eyesAt(samples, times, FacePath.LOCK_SMOOTH_S);
+                int zw = FrameMath.even(w * z), zh = FrameMath.even(h * z);
+                text = SteadyPath.commands(times, FacePath.lock(eyes, w, h, z), 1, (zw - w) / 2, (zh - h) / 2);
+                plan = EditRecipe.shifted(f, input, made.getPath(), cmds.getPath(), z);
+            }
+            try (Writer wr = new OutputStreamWriter(new FileOutputStream(cmds), StandardCharsets.UTF_8)) { wr.write(text); }
+            runPlan(plan, f.durationMs, l, 60, 99);
+        } finally {
+            if (cmds.exists()) cmds.delete();
+        }
+        int pct = samples.isEmpty() ? 0 : seen * 100 / samples.size();
+        return pct < 70 ? " (I could see a face in " + pct + "% of it; the rest follows the nearest look)" : null;
+    }
+
     /**
      * Steady it, first half: every frame's time (ffprobe, no decoding), then small grey frames through a pipe into
      * {@link SteadyPath#track} as FFmpeg decodes them, then the calm path as sendcmd text.
      */
     private static String steadyPath(Context app, String input, MediaFacts f, double amount, Listener l) throws Exception {
-        com.arthenica.ffmpegkit.FFprobeSession ps = FFprobeKit.executeWithArguments(new String[]{"-v", "error",
-                "-select_streams", "v:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0", input});
-        double[] times = SteadyPath.times(ps.getOutput());
+        double[] times = frameTimes(input);
         if (times.length < 10) throw new EditRecipe.Refused("That's too short to steady.");
         int aw = SteadyPath.ANALYSE_W, ah = SteadyPath.analyseH(f.width, f.height);
         String pipe = FFmpegKitConfig.registerNewFFmpegPipe(app);

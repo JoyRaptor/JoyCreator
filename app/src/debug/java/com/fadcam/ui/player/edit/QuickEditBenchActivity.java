@@ -132,6 +132,12 @@ public final class QuickEditBenchActivity extends Activity {
             for (QuickEdit e : QuickEdits.forFile(true)) {
                 Map<String, Double> v = values(e);
                 Result r = edit(video, e, v);
+                if (QuickEdits.LOCK_EYES.equals(e.id) || QuickEdits.FOLLOW_TALL.equals(e.id) || QuickEdits.FOLLOW_SQUARE.equals(e.id)) {
+                    // the test picture has no face: the face model must load, read every frame and say so plainly
+                    check(r.copy == null && r.said.contains("couldn't find a face"), String.format(Locale.ROOT,
+                            "%s on a picture with no face reads it all and says so in %.1f s: \"%s\"", e.id, r.ms / 1000.0, r.said));
+                    continue;
+                }
                 if (QuickEdits.CROP_WIDE.equals(e.id)) {
                     // the test video is already 16:9: it says so instead of making a copy that changes nothing
                     check(r.copy == null && r.said.toLowerCase(Locale.ROOT).contains("already"),

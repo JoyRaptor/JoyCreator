@@ -67,7 +67,9 @@ settle 6; shot after_place
 read n1 a1 b1 <<< "$(dark "$(last_shot)")"
 echo "after place: $n1 dark px, x $a1..$b1"
 tap 540 1950; settle 2   # put the words down (a tap on empty paper ends the selection)
-tap 950 51; settle 3; list layers 40; layer=$(count "T Joy"); adb shell input keyevent KEYCODE_BACK; settle 2
+tap_text "=Layers" >/dev/null 2>&1 || echo "no Layers button"   # by label: a status bar can push the top bar down
+settle 3; list layers 40; layer=$(count "T Joy")
+[ "$(count "=Layers")" != "0" ] && tap_text "=Layers" >/dev/null 2>&1; settle 2   # close the layers the way they opened (Back could leave the app)
 if [ "$plain" != "0" ] && [ "$keep" != "0" ] && [ "$n1" -gt 200 ] && [ "$layer" != "0" ]; then
     result "A words on a text layer of their own (\"T Joy\", $n1 dark px): PASS"
 else result "A words on a text layer (plain chip $plain, keep tick $keep, dark $n1, layer row $layer): FAIL"; fi

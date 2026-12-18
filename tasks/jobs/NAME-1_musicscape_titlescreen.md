@@ -1,6 +1,6 @@
 # NAME-1: VisLab becomes MusicScape, TextLab becomes TitleScreen
 
-**Milestone:** M4  ·  **State:** 🟡 built and emulator-proven on its branch; not on `joy-creator` yet  ·  **Owner:** name-rename (Claude Opus 5.5, side session of the sizzle-song session)  ·  **Checked:** 2026-12-18 against `58686a150` (branch `claude/laughing-swanson-07b1ad`)
+**Milestone:** M4  ·  **State:** 🟡 landed on `joy-creator` 12-18, emulator-proven; the owner's phone look is owed (TX-e)  ·  **Owner:** done (was name-rename, Claude Opus 5.5)  ·  **Checked:** 2026-12-18 against `58686a150` (branch `claude/laughing-swanson-07b1ad`)
 
 ## Why it matters (for the user)
 The owner's launch song (`tasks/sizzle/LYRICS_DRAFTS.md`, written in the sizzle-song session; not on `joy-creator` yet) already sings the new room names: **MusicScape** for the
@@ -77,8 +77,8 @@ Proof:
 - [x] Update tests and emulator scripts that look for the old words on screen.
 - [x] Build, unit tests, cloud emulator shots (lobby, MusicScape, TitleScreen).
 - [x] STATE, roadmap row, S24 answered, POINTS (TX-d -1; NAME-1 +2 until it lands).
-- [ ] Land on `joy-creator` (the coordinator decides; this session was told not to merge).
-- [ ] The owner sees the names on his phone in his next hands-on pass.
+- [x] Land on `joy-creator`: owner's "Yes land it" relayed by the orchestrator 12-18; rebased over 16 commits (one POINTS conflict, totals recounted), cloud suites re-run green on the rebased tip `993bcbd19`, then `git pull --rebase` + plain push.
+- [ ] The owner sees the names on his phone in his next hands-on pass (POINTS TX-e).
 - [ ] Later, if wanted: a store-listing changelog for the next version (fastlane `changelogs/37.txt` is history and
       still says VisLab/TextLab); the Play Store listing text in the console once it exists.
 

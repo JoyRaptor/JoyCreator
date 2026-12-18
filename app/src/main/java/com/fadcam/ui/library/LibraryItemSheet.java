@@ -35,6 +35,8 @@ final class LibraryItemSheet {
         default void onTrashed(@NonNull String message, boolean changed, @NonNull java.util.List<com.fadcam.model.TrashItem> added) {
             onDone(message, changed);
         }
+        /** LIB-m3: a rename done, with one Undo that takes it (and everything that followed it) back. */
+        default void onUndoable(@NonNull String message, @NonNull LibraryActions.Undo undo) { onDone(message, true); }
         /** Tags were saved (once per press); the list reads them again when the sheet closes. */
         default void onTagsChanged(@NonNull ProjectTags tags) { }
     }
@@ -126,7 +128,10 @@ final class LibraryItemSheet {
         if (LibraryActions.canRename(it)) {
             actions.addView(SheetKit.row(c, "edit", c.getString(R.string.library_action_rename), false,
                     SheetKit.Trail.NONE, v -> showRename(c, d, actions, it,
-                            name -> LibraryActions.rename(c, it, name, l::onDone))).view);
+                            name -> LibraryActions.rename(c, it, name, new LibraryActions.Done() {
+                                @Override public void onDone(@NonNull String message, boolean changed) { l.onDone(message, changed); }
+                                @Override public void onUndoable(@NonNull String message, @NonNull LibraryActions.Undo undo) { l.onUndoable(message, undo); }
+                            }))).view);
         }
         if (LibraryActions.canMove(it)) {   // LIB-v5: another folder of the Joy Creator folder, one tap
             actions.addView(SheetKit.row(c, "drive_file_move", c.getString(R.string.library_action_move), false,
@@ -134,6 +139,18 @@ final class LibraryItemSheet {
                         d.dismiss();
                         LibraryMoveSheet.show(c, it, (message, now) -> l.onDone(message, now != null));
                     }).view);
+        }
+        if (it.isVideo() && it.uri != null) {   // LIB-m1 (owner 12-17): the sound as its own file, beside the video
+            for (VideoKeep.Sound kind : VideoKeep.Sound.values()) {
+                actions.addView(SheetKit.row(c, "music_note", c.getString(kind == VideoKeep.Sound.M4A
+                                ? R.string.keep_save_sound_m4a : R.string.keep_save_sound_mp3), false,
+                        SheetKit.Trail.NONE, v -> {
+                            d.dismiss();
+                            com.fadcam.ui.dialogkit.JoyToast.makeText(c, R.string.keep_sound_working, android.widget.Toast.LENGTH_SHORT).show();
+                            VideoKeepRun.saveSound(c, it.uri, it.fileName != null ? it.fileName : it.name, it.folderPath, kind,
+                                    (rel, said) -> l.onDone(said, rel != null));
+                        }).view);
+            }
         }
         if (LibraryActions.canShare(it)) {
             actions.addView(SheetKit.row(c, "share", c.getString(R.string.library_action_share), false,

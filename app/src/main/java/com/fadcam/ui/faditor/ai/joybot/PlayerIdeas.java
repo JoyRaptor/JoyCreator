@@ -12,7 +12,7 @@ import java.util.List;
 public final class PlayerIdeas {
 
     /** Every button shows (they scroll), plus "Something else?". */
-    public static final int MAX = 15;
+    public static final int MAX = 16;
 
     private PlayerIdeas() {}
 
@@ -23,7 +23,9 @@ public final class PlayerIdeas {
         out.add(direct("player_rename", "Rename", "Rename this", "A new name; it stays where it is", 57));
         out.add(direct("player_move", "Move", "Move this to another folder", "Pick a folder of your Joy Creator folder", 57));
         out.add(direct("player_show_in_library", "Show in Library", "Show this in the Library", "Where it lives, lit up", 57));
-        out.add(direct("player_save_frame", "Save this frame", "Save this frame as a picture", "The frame on screen, into Pictures", 56));
+        // LIB-m1 / LIB-m2 (owner 12-17): keep the exact frame or the sound, as a file beside the video
+        out.add(direct("player_save_frame", "Save this frame", "Save this frame as a picture", "The exact frame, full size, beside the video", 56));
+        out.add(direct("player_save_sound", "Save the sound", "Save this video's sound as its own file", "An M4A beside the video; or ask for MP3", 55));
         out.add(direct("player_info", "Details", "Show this video's details", "Size, length, codec, where it is", 54));
         out.add(Idea.of("player_screen_off", Idea.Kind.DIRECT, "Play with screen off")
                 .say("Keep playing with the screen off").hint("Sound carries on with the screen off or in another app")

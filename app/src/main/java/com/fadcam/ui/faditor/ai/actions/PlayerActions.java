@@ -68,9 +68,27 @@ final class PlayerActions {
                 .build(), (c, a) -> done(onMain(() -> video().showInLibrary())));
 
         r.add(ActionSpec.of("player_save_frame", "Save the frame on screen")
-                .help("Saves the frame showing now as a picture in Pictures/Joy Creator. Undo removes the picture.")
-                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Save this frame")
-                .build(), (c, a) -> done(waitFor(t -> video().saveFrame(t), 10)));
+                .help("Saves the exact frame at the playhead, full size, as a PNG (or JPG) beside the video in the Library,"
+                        + " named with the video and the moment (\"Trip @ 01m23.456s.png\"). Undo puts it in Recently deleted.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Save this frame (camera button), or Joybot")
+                .choice("as", false, "png (default, lossless) or jpg (smaller)", java.util.Arrays.asList("png", "jpg"))
+                .build(), (c, a) -> {
+                    com.fadcam.ui.library.VideoKeep.Picture kind = "jpg".equalsIgnoreCase(a.str("as"))
+                            ? com.fadcam.ui.library.VideoKeep.Picture.JPG : com.fadcam.ui.library.VideoKeep.Picture.PNG;
+                    return done(waitFor(t -> video().saveFrame(kind, t), 20));
+                });
+
+        r.add(ActionSpec.of("player_save_sound", "Save the video's sound as its own file")
+                .help("Saves the sound of the video that is playing as M4A (default: the video's own sound copied as it is"
+                        + " when it can be, no quality lost) or MP3, beside the video in the Library (\"Trip - sound.m4a\")."
+                        + " Undo puts it in Recently deleted.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Save the sound (note button), the Library's long-press sheet, or Joybot")
+                .choice("as", false, "m4a (default) or mp3", java.util.Arrays.asList("m4a", "mp3"))
+                .build(), (c, a) -> {
+                    com.fadcam.ui.library.VideoKeep.Sound kind = "mp3".equalsIgnoreCase(a.str("as"))
+                            ? com.fadcam.ui.library.VideoKeep.Sound.MP3 : com.fadcam.ui.library.VideoKeep.Sound.M4A;
+                    return done(waitFor(t -> video().saveSound(kind, t), 300));
+                });
 
         r.add(ActionSpec.of("player_info", "Show the video's details")
                 .help("Shows the details sheet of the video that is playing (size, length, codec, frame rate, where it is).")

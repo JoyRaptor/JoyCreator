@@ -2948,6 +2948,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         checkRunningExportState();
         takeSharedFiles(0);
         takeBringInFromJoybot();
+        // LIB-m3: a file this project uses was renamed in the Library while the editor waited behind it
+        healMovedInEditor();
         refreshOutsideWarning();
         // DOC-1j: back from editing a document's words: the preview reads the file again.
         if (pendingDocEditRel != null) {

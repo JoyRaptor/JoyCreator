@@ -45,8 +45,10 @@ public final class PlayerHands {
         @NonNull Result askToMove();
         /** LIB-v3: the Library, scrolled to it; the player closes. */
         @NonNull Result showInLibrary();
-        /** Saves the frame showing now as a picture. */
-        void saveFrame(@NonNull Then then);
+        /** LIB-m2: saves the exact frame showing now, full size, beside the video (the undo puts it in Trash). */
+        void saveFrame(@NonNull com.fadcam.ui.library.VideoKeep.Picture kind, @NonNull Then then);
+        /** LIB-m1: saves the video's sound as its own file beside it (the undo puts it in Trash). */
+        void saveSound(@NonNull com.fadcam.ui.library.VideoKeep.Sound kind, @NonNull Then then);
         @NonNull Result info();
         /**
          * Asks the person on the player (Delete is always confirmed); on yes it moves the video to Recently deleted,

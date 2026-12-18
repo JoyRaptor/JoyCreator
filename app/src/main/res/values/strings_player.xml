@@ -25,6 +25,24 @@
     <string name="player_frame_saved">Frame saved to Pictures</string>
     <string name="player_frame_failed">Could not save the frame</string>
     <string name="player_frame_removed">Frame removed</string>
+    <!-- LIB-m1 / LIB-m2 (owner 12-17): keep a video's sound or one frame beside it in the Library -->
+    <!-- %1$s: the new file's name -->
+    <string name="keep_sound_saved">Sound saved: %1$s</string>
+    <string name="keep_sound_failed">Could not save the sound</string>
+    <string name="keep_sound_none">This video has no sound</string>
+    <string name="keep_sound_working">Saving the sound</string>
+    <!-- %1$s: the new file's name -->
+    <string name="keep_frame_saved">Frame saved: %1$s</string>
+    <string name="keep_no_folder">Choose your Joy Creator folder first</string>
+    <string name="keep_taken_back">Removed again (it is in Recently deleted)</string>
+    <string name="keep_save_sound">Save the sound</string>
+    <string name="keep_save_sound_m4a">Save the sound (M4A)</string>
+    <string name="keep_save_sound_mp3">Save the sound (MP3)</string>
+    <string name="keep_save_frame">Save this frame</string>
+    <string name="keep_save_frame_png">Save this frame (PNG)</string>
+    <string name="keep_save_frame_jpg">Save this frame (JPG)</string>
+    <string name="player_keep_frame_label">Save this frame beside the video (PNG); hold for JPG</string>
+    <string name="player_keep_sound_label">Save the sound beside the video (M4A); hold for MP3</string>
     <string name="player_opened_studio">Opened in Studio</string>
     <string name="player_not_for_studio">This one cannot open in Studio</string>
     <string name="player_sharing">Sharing</string>

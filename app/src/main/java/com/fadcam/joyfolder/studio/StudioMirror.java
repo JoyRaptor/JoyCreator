@@ -1202,6 +1202,49 @@ public final class StudioMirror {
         ed.apply();
     }
 
+    /**
+     * LIB-m3 (owner, 12-17): a folder file was renamed or moved in the Library. Every saved project that names it (a
+     * link, a {@code joy:} path, a bare folder path) is pointed at its new place and its folder copy written again; the
+     * remembered moves follow too, so an open editor and its undo history find it ({@link RenameLinks#follow}). Folder
+     * thread. Undo is the same call the other way round.
+     *
+     * @param oldRef the file's link before the rename ({@link FileRenamed#linkOf}), null when it had none
+     * @return how many projects changed
+     */
+    public static int followRename(Context context, String fromRel, String toRel, String oldRef, String newRef) {
+        Context app = context.getApplicationContext();
+        int n = 0;
+        File[] dirs = projectsRoot(app).listFiles();
+        if (dirs != null) {
+            for (File d : dirs) {
+                File json = new File(d, "project.json");
+                if (!json.isFile()) continue;
+                try {
+                    String out = RenameLinks.rewrite(readText(json), fromRel, toRel, oldRef, newRef, StudioMirror::usageKey);
+                    if (out == null) continue;
+                    writeProjectJson(json, JsonParser.parseString(out));
+                    mirror(app, d.getName());
+                    n++;
+                } catch (Exception e) {
+                    Log.w(TAG, "Could not point " + d.getName() + " at the renamed file", e);
+                }
+            }
+        }
+        if (oldRef != null && newRef != null) {
+            android.content.SharedPreferences p = app.getSharedPreferences(MOVED_PREFS, Context.MODE_PRIVATE);
+            Map<String, String> moved = new HashMap<>();
+            for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
+                if (e.getValue() instanceof String) moved.put(e.getKey(), (String) e.getValue());
+            }
+            RenameLinks.follow(moved, oldRef, newRef, StudioMirror::usageKey);
+            android.content.SharedPreferences.Editor ed = p.edit().clear();
+            for (Map.Entry<String, String> e : moved.entrySet()) ed.putString(e.getKey(), e.getValue());
+            ed.commit();
+        }
+        Log.i(TAG, "Renamed " + fromRel + " -> " + toRel + ": " + n + " project(s) follow");
+        return n;
+    }
+
     /** Where a moved original's copy is now, or null when this link was never moved. */
     public static String movedTo(Context context, String ref) {
         return context.getSharedPreferences(MOVED_PREFS, Context.MODE_PRIVATE).getString(usageKey(ref), null);

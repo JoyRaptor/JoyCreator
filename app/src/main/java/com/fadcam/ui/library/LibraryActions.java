@@ -50,6 +50,13 @@ final class LibraryActions {
     interface Done {
         /** On the main thread: a sentence for the user, and whether the list should be read again. */
         void onDone(@NonNull String message, boolean changed);
+        /** LIB-m3: it changed and one press takes it back (a rename, with everything that uses the file). */
+        default void onUndoable(@NonNull String message, @NonNull Undo undo) { onDone(message, true); }
+    }
+
+    /** One press, one step: takes a change back, then says so through {@code after}. */
+    interface Undo {
+        void run(@NonNull Context c, @NonNull Done after);
     }
 
     /** {@link Done} for a Move to Trash: also the Trash entries this move made, so Undo can put them back. */
@@ -120,7 +127,7 @@ final class LibraryActions {
             LibraryItem now = null;
             try {
                 com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(app);
-                String to = jf == null ? null : jf.moveFile(it.folderPath, toDir);
+                String to = jf == null ? null : renameFollowing(app, jf, it.folderPath, null, toDir);
                 if (to != null) now = followed(jf, it, to);
             } catch (Exception e) {
                 FLog.w("LibraryActions", "move failed: " + it.folderPath, e);
@@ -140,7 +147,7 @@ final class LibraryActions {
             LibraryItem now = null;
             try {
                 com.fadcam.joyfolder.JoyFolder jf = name == null ? null : JoyFolderHome.open(app);
-                String to = jf == null ? null : jf.renameFile(it.folderPath, name);
+                String to = jf == null ? null : renameFollowing(app, jf, it.folderPath, name, null);
                 if (to != null) now = followed(jf, it, to);
             } catch (Exception e) {
                 FLog.w("LibraryActions", "rename failed: " + it.folderPath, e);
@@ -149,6 +156,51 @@ final class LibraryActions {
             MAIN.post(() -> done.onMoved(app.getString(renamed != null ? R.string.library_renamed : R.string.library_rename_failed),
                     renamed));
         });
+    }
+
+    /**
+     * LIB-m3: renames ({@code newBase}) or moves ({@code toDir}) a folder file, and everything saved that uses it
+     * (Studio projects, TextLab and VisLab looks, JoyBrush's pinned picture) follows in the same step. Folder thread.
+     */
+    @Nullable
+    static String renameFollowing(@NonNull Context app, @NonNull com.fadcam.joyfolder.JoyFolder jf, @NonNull String from,
+                                  @Nullable String newBase, @Nullable String toDir) throws java.io.IOException {
+        String oldRef = com.fadcam.joyfolder.studio.FileRenamed.linkOf(jf, from);
+        String to = newBase != null ? jf.renameFile(from, newBase) : jf.moveFile(from, toDir);
+        if (to != null) com.fadcam.joyfolder.studio.FileRenamed.follow(app, jf, from, to, oldRef);
+        return to;
+    }
+
+    /** The Undo of a rename or move from {@code was} to {@code now}: back to its old name and folder, links and all. */
+    @NonNull
+    static Undo backTo(@NonNull String was, @NonNull String now) {
+        return (c, after) -> {
+            final Context app = c.getApplicationContext();
+            JoyFolderHome.io().execute(() -> {
+                String back = null;
+                try {
+                    com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(app);
+                    if (jf != null) {
+                        String dir = com.fadcam.joyfolder.Placement.parentOf(was);
+                        String name = com.fadcam.joyfolder.Placement.nameOf(was);
+                        int dot = name.lastIndexOf('.');
+                        if (!dir.equals(com.fadcam.joyfolder.Placement.parentOf(now))) {
+                            back = renameFollowing(app, jf, now, null, dir);
+                        }
+                        String at = back != null ? back : now;
+                        if (!com.fadcam.joyfolder.Placement.nameOf(at).equals(name)) {
+                            String r = renameFollowing(app, jf, at, dot > 0 ? name.substring(0, dot) : name, null);
+                            back = r != null ? r : back;
+                        }
+                        FLog.i("LibraryActions", "undo: " + now + " back to " + back);
+                    }
+                } catch (Exception e) {
+                    FLog.w("LibraryActions", "undo failed: " + now, e);
+                }
+                final boolean ok = back != null;
+                MAIN.post(() -> after.onDone(app.getString(ok ? R.string.library_rename_undone : R.string.library_rename_failed), ok));
+            });
+        };
     }
 
     /** The card a renamed or moved file has now; the shelf swaps it in so the list shows it at once. Folder thread. */
@@ -347,6 +399,7 @@ final class LibraryActions {
         final Context app = c.getApplicationContext();
         JoyFolderHome.io().execute(() -> {
             boolean ok = false;
+            Undo undo = null;
             try {
                 if (it.kind == LibraryKind.PROJECTS) {
                     // The same three steps as the editor's title rename; save() mirrors the folder copy.
@@ -359,8 +412,8 @@ final class LibraryActions {
                 } else if (LibraryMoves.isPlainFile(it)) {
                     String name = LibraryMoves.cleanName(newName);
                     com.fadcam.joyfolder.JoyFolder jf = name == null ? null : JoyFolderHome.open(app);
-                    String to = jf == null ? null : jf.renameFile(it.folderPath, name);
-                    if (to != null) followed(jf, it, to);
+                    String to = jf == null ? null : renameFollowing(app, jf, it.folderPath, name, null);
+                    if (to != null) { followed(jf, it, to); undo = backTo(it.folderPath, to); }
                     ok = to != null;
                 } else {
                     ok = cc.joycreator.joybrush.android.library.DrawingLibrary.rename(app, it.drawingFile, newName);
@@ -369,7 +422,11 @@ final class LibraryActions {
                 FLog.w("LibraryActions", "rename failed", e);
             }
             final boolean renamed = ok;
-            MAIN.post(() -> done.onDone(app.getString(renamed ? R.string.library_renamed : R.string.library_rename_failed), renamed));
+            final Undo back = undo;
+            MAIN.post(() -> {
+                String said = app.getString(renamed ? R.string.library_renamed : R.string.library_rename_failed);
+                if (back != null) done.onUndoable(said, back); else done.onDone(said, renamed);
+            });
         });
     }
 

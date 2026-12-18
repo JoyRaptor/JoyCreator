@@ -111,16 +111,50 @@
             android:paddingEnd="16dp"
             android:paddingBottom="18dp">
 
-            <!-- Joybot, lower left: with no top bar he is the way to share, edit, speed and the rest. -->
-            <ImageView
-                android:id="@+id/player_joybot"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+            <LinearLayout
+                android:id="@+id/player_joybot_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_marginBottom="6dp"
-                android:background="@drawable/joybot_orb"
-                android:padding="6dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/joybot_neutral" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- Joybot, lower left: with no top bar he is the way to share, edit, speed and the rest. -->
+                <ImageView
+                    android:id="@+id/player_joybot"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/joybot_orb"
+                    android:padding="6dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/joybot_neutral" />
+
+                <!-- LIB-m2 / LIB-m1 (owner 12-17): one tap keeps the exact frame or the sound beside the video;
+                     hold for the other format (JPG, MP3). -->
+                <TextView
+                    android:id="@+id/player_keep_frame"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="12dp"
+                    android:background="@drawable/player_round"
+                    android:fontFamily="@font/materialicons"
+                    android:gravity="center"
+                    android:text="photo_camera"
+                    android:textColor="@color/s_ink"
+                    android:textSize="20sp" />
+
+                <TextView
+                    android:id="@+id/player_keep_sound"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/player_round"
+                    android:fontFamily="@font/materialicons"
+                    android:gravity="center"
+                    android:text="music_note"
+                    android:textColor="@color/s_ink"
+                    android:textSize="20sp" />
+            </LinearLayout>
 
             <FrameLayout
                 android:id="@+id/player_wave"

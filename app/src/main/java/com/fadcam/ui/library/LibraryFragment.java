@@ -690,6 +690,15 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onTrashed(@NonNull String message, boolean changed, @NonNull List<TrashItem> added) {
                 trashedDone(app, message, changed, added);
             }
+            @Override public void onUndoable(@NonNull String message, @NonNull LibraryActions.Undo undo) {
+                if (!isAdded()) return;
+                reload();
+                View root = getView();
+                if (root == null) { JoyToast.makeText(requireContext(), message, Toast.LENGTH_LONG).show(); return; }
+                // LIB-m3: one press takes the rename back, and everything that followed it
+                Snackbar.make(root, message, 8000).setAction(R.string.library_undo_trash,
+                        v -> undo.run(requireContext(), (m, ch) -> batchDone(m, ch))).show();
+            }
         });
     }
 

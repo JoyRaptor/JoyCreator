@@ -220,6 +220,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         });
         com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joybot);
         joybot.setOnClickListener(v -> openJoybot());
+        wireKeep();
         findViewById(R.id.player_wave).setContentDescription(getString(R.string.player_seek_bar));
         findViewById(R.id.player_wave).setOnTouchListener((v, ev) -> {
             if (player == null) return false;
@@ -244,6 +245,37 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
                 default:
                     return true;
             }
+        });
+    }
+
+    // ── LIB-m1 / LIB-m2: keep the frame or the sound, one tap (hold for the other format) ─────────────────
+
+    private void wireKeep() {
+        View frame = findViewById(R.id.player_keep_frame), sound = findViewById(R.id.player_keep_sound);
+        label(frame, getString(R.string.player_keep_frame_label));
+        label(sound, getString(R.string.player_keep_sound_label));
+        frame.setOnClickListener(v -> keep(t -> video.saveFrame(com.fadcam.ui.library.VideoKeep.Picture.PNG, t), false));
+        frame.setOnLongClickListener(v -> { keep(t -> video.saveFrame(com.fadcam.ui.library.VideoKeep.Picture.JPG, t), false); return true; });
+        sound.setOnClickListener(v -> keep(t -> video.saveSound(com.fadcam.ui.library.VideoKeep.Sound.M4A, t), true));
+        sound.setOnLongClickListener(v -> { keep(t -> video.saveSound(com.fadcam.ui.library.VideoKeep.Sound.MP3, t), true); return true; });
+    }
+
+    private interface Keep { void go(@NonNull PlayerHands.Then then); }
+
+    /** Runs one keep and says what happened, with Undo when a file was made (one press, one step). */
+    private void keep(@NonNull Keep k, boolean slow) {
+        scheduleHide();
+        if (slow) com.fadcam.ui.dialogkit.JoyToast.makeText(this, R.string.keep_sound_working, android.widget.Toast.LENGTH_SHORT).show();
+        k.go(r -> {
+            if (isFinishing() || isDestroyed()) return;
+            FLog.i(TAG, "keep: " + r.said);
+            com.google.android.material.snackbar.Snackbar s = com.google.android.material.snackbar.Snackbar
+                    .make(findViewById(R.id.player_root), r.said, 6000);
+            if (r.undo != null) s.setAction(R.string.library_undo_trash, v -> {
+                r.undo.run();
+                com.fadcam.ui.dialogkit.JoyToast.makeText(this, R.string.keep_taken_back, android.widget.Toast.LENGTH_SHORT).show();
+            });
+            s.show();
         });
     }
 

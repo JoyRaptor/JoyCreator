@@ -15,6 +15,7 @@ import android.view.TextureView;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -126,42 +127,26 @@ final class PlayerVideo implements PlayerHands.Video {
         if (r != null) { FLog.i(TAG, "player in front again: showing the waiting pop-up"); main.postDelayed(r, 250L); }
     }
 
-    /** The frame on screen, as a picture in Pictures/Joy Creator; the undo removes that picture again. */
-    @Override public void saveFrame(@NonNull PlayerHands.Then then) {
-        View surface = a.picture().getVideoSurfaceView();
-        Bitmap frame = surface instanceof TextureView ? ((TextureView) surface).getBitmap() : null;
-        if (frame == null) { then.done(new PlayerHands.Result(a.getString(R.string.player_frame_failed), null)); return; }
+    /** LIB-m2: the exact frame at the playhead, full size, beside the video; the undo puts that file in Trash. */
+    @Override public void saveFrame(@NonNull com.fadcam.ui.library.VideoKeep.Picture kind, @NonNull PlayerHands.Then then) {
+        com.fadcam.ui.library.VideoKeepRun.saveFrame(a, a.item.uri, nameWithEnding(), a.item.folderPath, positionMs(), kind,
+                (rel, said) -> then.done(kept(rel, said)));
+    }
+
+    /** LIB-m1: the video's sound as M4A or MP3, beside the video; the undo puts that file in Trash. */
+    @Override public void saveSound(@NonNull com.fadcam.ui.library.VideoKeep.Sound kind, @NonNull PlayerHands.Then then) {
+        com.fadcam.ui.library.VideoKeepRun.saveSound(a, a.item.uri, nameWithEnding(), a.item.folderPath, kind,
+                (rel, said) -> then.done(kept(rel, said)));
+    }
+
+    @NonNull private String nameWithEnding() {
+        return a.item.fileName != null ? a.item.fileName : a.item.name;
+    }
+
+    @NonNull private PlayerHands.Result kept(@Nullable String rel, @NonNull String said) {
+        if (rel == null) return new PlayerHands.Result(said, null);
         final android.content.Context app = a.getApplicationContext();
-        final String name = PlayerRule.frameName(a.item.name, positionMs());
-        new Thread(() -> {
-            Uri saved = null;
-            try {
-                ContentValues v = new ContentValues();
-                v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
-                v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Joy Creator");
-                }
-                saved = app.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
-                if (saved != null) {
-                    try (OutputStream out = app.getContentResolver().openOutputStream(saved)) {
-                        if (out == null || !frame.compress(Bitmap.CompressFormat.JPEG, 92, out)) throw new java.io.IOException("not written");
-                    }
-                }
-            } catch (Exception e) {
-                FLog.w(TAG, "frame not saved", e);
-                if (saved != null) try { app.getContentResolver().delete(saved, null, null); } catch (Exception ignored) {}
-                saved = null;
-            } finally {
-                frame.recycle();
-            }
-            final Uri done = saved;
-            main.post(() -> then.done(done == null
-                    ? new PlayerHands.Result(app.getString(R.string.player_frame_failed), null)
-                    : new PlayerHands.Result(app.getString(R.string.player_frame_saved), () -> new Thread(() -> {
-                        try { app.getContentResolver().delete(done, null, null); } catch (Exception e) { FLog.w(TAG, "frame not removed", e); }
-                    }).start())));
-        }, "player-frame").start();
+        return new PlayerHands.Result(said, () -> com.fadcam.ui.library.VideoKeepRun.takeBack(app, rel));
     }
 
     @NonNull @Override public PlayerHands.Result askToTrash() {

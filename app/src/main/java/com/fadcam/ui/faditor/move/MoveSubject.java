@@ -137,17 +137,20 @@ public abstract class MoveSubject {
 
         @NonNull @Override public Step stretch(long start, long end, long totalMs) {
             final long s0 = s.getStartMs(), e0 = s.getEndMs();
-            final boolean continues0 = s.isContinuesUntilBlocked();
+            final boolean continues0 = s.isContinuesUntilBlocked(), clipped0 = s.isClippedByNeighbour();
             final long e1 = open() && end == endMs(totalMs) ? e0 : end;
-            // Stating a length clears "continues until blocked", as a handle drag does (one undo step holds both).
-            final boolean continues1 = continues0 && e1 == e0;
+            // Stating a length clears "continues until blocked" and "clipped by a neighbour", as a handle drag does
+            // (LayerGestureController.applySequenceTrim); one undo step holds them with the range.
+            final boolean continues1 = continues0 && e1 == e0, clipped1 = clipped0 && e1 == e0;
             final Step step = new Step() {
                 @Override public void redo() {
                     s.setContinuesUntilBlocked(continues1);
+                    s.setClippedByNeighbour(clipped1);
                     s.setTrimmedTimeRange(start, e1);
                 }
                 @Override public void undo() {
                     s.setTrimmedTimeRange(s0, e0);
+                    s.setClippedByNeighbour(clipped0);
                     s.setContinuesUntilBlocked(continues0);
                 }
             };

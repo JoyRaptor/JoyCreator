@@ -72,7 +72,12 @@ internal class TextToolDialog(
         plainPart.addView(fontChips())
         plainPart.addView(colourRow())
         val lookPart = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        if (looks != null) {
+        // TextLab's picker draws a preview of every look, which is slow GPU work: built only once the person chooses
+        // "TextLab look", so plain words never wait for it (on a slow phone the drawing waited behind the previews)
+        var pickerMade = false
+        fun makePicker() {
+            if (pickerMade || looks == null) return
+            pickerMade = true
             lookPart.addView(heading(R.string.jb_text_look_label))
             val sample = (editing?.words ?: lastWords).ifBlank { context.getString(R.string.jb_text_sample) }
             // The picker names its first look when the list arrives; on a text layer drawn in a look, that first answer
@@ -81,7 +86,10 @@ internal class TextToolDialog(
             val picker = looks.picker(context, sample) { key -> if (first) first = false else lookKey = key }
             lookPart.addView(picker, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        fun showPart() { plainPart.visibility = if (plain) View.VISIBLE else View.GONE; lookPart.visibility = if (plain) View.GONE else View.VISIBLE }
+        fun showPart() {
+            if (!plain) makePicker()
+            plainPart.visibility = if (plain) View.VISIBLE else View.GONE; lookPart.visibility = if (plain) View.GONE else View.VISIBLE
+        }
         if (looks != null) {
             column.addView(heading(R.string.jb_text_letters_label))
             column.addView(choices(listOf(context.getString(R.string.jb_text_plain), context.getString(R.string.jb_text_looks)),

@@ -883,7 +883,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * too large says so in words ([onRefused]); nothing partial is painted. A second tap while one is working is ignored.
      * Main thread.
      */
-    fun tapFill(docX: Float, docY: Float) {
+    fun tapFill(docX: Float, docY: Float, shade: ((RectPx) -> cc.joycreator.joybrush.core.fill.PixelColour)? = null) {
         if (drawing || tapFilling) return
         val target = activeLayer
         if (layerLocked(target)) { onRefused?.invoke(lockedSentence(target)); return }
@@ -904,8 +904,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                     val tileBoard = engine.tileBoardId?.let { id -> engine.boardDocument?.boards?.firstOrNull { it.id == id } }
                     val shape = if (tileBoard == null) mask else mask.foldInto(tileBoard.rect)
                     val mode = MaskPaintMode.FILL
-                    val changes = FillPenRaster.plan(shape, argb, 1f, mode, ownership) { engine.readTile(target, it) }
-                    engine.replaceTiles(target, changes, wrappedBoardId = tileBoard?.id, fill = FillRequest(shape, argb, 1f, mode))
+                    // GOTO-a: a gradient is laid over the shape found (its bounds before any tile fold), never the window.
+                    val colours = shade?.let { s -> mask.bounds()?.let(s) }
+                    val changes = FillPenRaster.plan(shape, argb, 1f, mode, ownership, colours) { engine.readTile(target, it) }
+                    engine.replaceTiles(target, changes, wrappedBoardId = tileBoard?.id, fill = FillRequest(shape, argb, 1f, mode, colours))
                     if (changes.isNotEmpty()) reportHistory() else post { onRefused?.invoke(TapFillRaster.NOTHING) }
                 }
             } catch (e: Exception) {
@@ -916,6 +918,39 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
     private var tapFilling = false
+
+    /**
+     * GOTO-a: fill the whole page of the active layer with [shade] (a gradient laid over the page's bounds), ONE undo step,
+     * as a tap fill is. A page past [FillPenRaster.PAGE_TILES] tiles, a locked layer or a phone without the memory says so
+     * in words; nothing partial is painted. Main thread.
+     */
+    fun fillPage(shade: (RectPx) -> cc.joycreator.joybrush.core.fill.PixelColour) {
+        if (drawing || tapFilling) return
+        val target = activeLayer
+        if (layerLocked(target)) { onRefused?.invoke(lockedSentence(target)); return }
+        val argb = colorArgb ?: 0xFF000000.toInt()
+        val page = RectPx(0, 0, if (pageW > 0) pageW else width, if (pageH > 0) pageH else height)
+        tapFilling = true
+        onGl {
+            try {
+                val tileBoard = engine.tileBoardId?.let { id -> engine.boardDocument?.boards?.firstOrNull { it.id == id } }
+                val area = tileBoard?.rect ?: page
+                val mask = cc.joycreator.joybrush.core.select.SelectionMask.rect(area)
+                val colours = shade(area)
+                val ownership = engine.boardDocument?.let { RegionDocumentOps.paintPlans(it, emptyMap())[target] }
+                val mode = MaskPaintMode.FILL
+                val changes = FillPenRaster.plan(mask, argb, 1f, mode, ownership, colours, FillPenRaster.PAGE_TILES) { engine.readTile(target, it) }
+                engine.replaceTiles(target, changes, wrappedBoardId = tileBoard?.id, fill = FillRequest(mask, argb, 1f, mode, colours))
+                if (changes.isNotEmpty()) reportHistory() else post { onRefused?.invoke(TapFillRaster.NOTHING) }
+            } catch (e: OutOfMemoryError) {
+                post { onRefused?.invoke("There isn't room on this phone to fill the whole page at once. Select part of it and fill that.") }
+            } catch (e: Exception) {
+                post { onRefused?.invoke(e.message ?: "That fill could not be painted") }
+            } finally {
+                post { tapFilling = false }
+            }
+        }
+    }
 
     /** Stop the interrupted pen gesture without ever committing it to the replacement context. */
     fun cancelInterruptedStroke() { if (drawing) cancelStroke() }
@@ -5407,6 +5442,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             val changes = FillPenRaster.plan(mask, argb, 1f, mode, ownership) { engine.readTile(layerId, it) }
             if (changes.isEmpty()) return false
             engine.replaceTiles(layerId, changes, fill = FillRequest(mask, argb, 1f, mode))
+            return true
+        }
+        override fun writeShadedFill(layerId: String, mask: cc.joycreator.joybrush.core.select.SelectionMask, argb: Int,
+                                     mode: MaskPaintMode, shade: cc.joycreator.joybrush.core.fill.PixelColour): Boolean {
+            val ownership = engine.boardDocument?.let { RegionDocumentOps.paintPlans(it, emptyMap())[layerId] }
+            val changes = FillPenRaster.plan(mask, argb, 1f, mode, ownership, shade, FillPenRaster.PAGE_TILES) { engine.readTile(layerId, it) }
+            if (changes.isEmpty()) return false
+            engine.replaceTiles(layerId, changes, fill = FillRequest(mask, argb, 1f, mode, shade))
             return true
         }
         override fun historyTop(): Any? = engine.undo.peekUndo()

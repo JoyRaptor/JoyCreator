@@ -18,6 +18,8 @@ object FillPenRaster {
     const val MAX_TILES = 64
     const val MAX_PIXELS = 4_194_304L
     const val MAX_DESTINATION_TILES = 128
+    /** GOTO-a: a whole-layer fill on a page up to 4096 x 4096 (a tile past each edge), as Select's paint lift (EVD-o). */
+    const val PAGE_TILES = 324
     private const val MAX_SAMPLES = 32_768
     private const val MAX_SCREEN_PATH = 32_768.0
     private const val MAX_COORD = 1_073_741_824.0
@@ -75,13 +77,17 @@ object FillPenRaster {
         opacity: Float,
         mode: MaskPaintMode,
         ownership: RegionPaintPlan? = null,
+        /** GOTO-a: a gradient in place of [argb]; null = flat. */
+        shade: cc.joycreator.joybrush.core.fill.PixelColour? = null,
+        /** GOTO-a: a whole-layer gradient may cover a photo page ([PAGE_TILES]); every other fill keeps [MAX_TILES]. */
+        maxTiles: Int = MAX_TILES,
         readTile: (Long) -> ByteArray?,
     ): Map<Long, ByteArray?> {
         if (mask.isEmpty || (!opacity.isNaN() && opacity <= 0f)) return emptyMap()
         val keys = mask.tileKeys
-        require(keys.size <= MAX_TILES) { "Fill is too large; draw a smaller shape" }
+        require(keys.size <= maxTiles) { "Fill is too large; draw a smaller shape" }
         val bounds = mask.bounds() ?: return emptyMap()
-        require(bounds.w.toLong() * bounds.h <= MAX_PIXELS) { "Fill is too large; draw a smaller shape" }
+        require(bounds.w.toLong() * bounds.h <= maxTiles.toLong() * Tiles.SIZE * Tiles.SIZE) { "Fill is too large; draw a smaller shape" }
         // A single visible tile can span many physical animation cels. Count their actual
         // destinations before any read-back or candidate paint tile is allocated, rather than
         // assuming the visible tile count also bounds the atomic ownership commit's memory.
@@ -96,7 +102,7 @@ object FillPenRaster {
         }
         val layer = LinkedHashMap<Long, ByteArray>()
         for (key in keys) readTile(key)?.let { layer[key] = it }
-        return MaskPaint.apply(layer, mask, argb, opacity, mode)
+        return MaskPaint.apply(layer, mask, argb, opacity, mode, shade)
     }
 
     private fun checkBounds(points: List<Pt>) {

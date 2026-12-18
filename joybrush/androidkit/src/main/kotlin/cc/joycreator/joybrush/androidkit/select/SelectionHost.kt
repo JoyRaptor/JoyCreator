@@ -155,6 +155,9 @@ interface LiftedPixels {
     /** Fill: the selection's area, weighted by its coverage, becomes [argb] over what is there, ONE step. */
     fun fill(argb: Int): Boolean
 
+    /** GOTO-a: the selection's area filled with a gradient ([shade], straight colour per document pixel), ONE step. */
+    fun fillShaded(argb: Int, shade: cc.joycreator.joybrush.core.fill.PixelColour): Boolean = fill(argb)
+
     /** EVD-g: the live preview of a Bend through [map] (document -> document from where the paint is now); null = none. */
     fun previewBend(map: ((Double, Double) -> cc.joycreator.joybrush.core.shape.Pt?)?) {}
 

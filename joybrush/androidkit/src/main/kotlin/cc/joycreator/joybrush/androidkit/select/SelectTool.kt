@@ -492,10 +492,10 @@ class SelectTool(
     }
 
     /** Fill the lifted paint through its coverage mask, ONE step, keeping the selection and paint clip. */
-    fun fill(argb: Int): Boolean {
+    fun fill(argb: Int, shade: cc.joycreator.joybrush.core.fill.PixelColour? = null): Boolean {
         if (state.current !is SelectionState.Pixels) return false
         val pixels = liftedPixels ?: return false
-        val changed = pixels.fill(argb)
+        val changed = if (shade == null) pixels.fill(argb) else pixels.fillShaded(argb, shade)
         if (changed) {
             host.invalidate()
             listener?.overlayChanged()

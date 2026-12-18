@@ -77,6 +77,7 @@ class TileAllocationErrorTest {
         assertEquals(1, e.tileCount(layer))
         e.begin(); e.addDabs(dabIn(1))
         GLES30.outOfMemoryAt = 1   // the new layer tile the commit makes for tile 1
+        e.benchFailLayerTileIn = 1 // L6: and the commit's one retry finds none either
         assertRefusedForTheGlError(assertFailsWith<GraphicsMemoryException> { e.endStroke() })
         e.cancelStroke()
         assertEquals(1, e.tileCount(layer), "the refused commit changed the layer")
@@ -87,6 +88,19 @@ class TileAllocationErrorTest {
         // And the next stroke there commits with memory behind it.
         e.begin(); e.addDabs(dabIn(1)); assertEquals(1, e.endStroke())
         assertEquals(2, e.tileCount(layer))
+        assertNothingFailedKept(e)
+    }
+
+    // L6: one refused layer tile at the commit: the spares go back to the driver and the commit runs once more.
+    @Test fun aLayerTileRefusedOnceAtTheCommitIsRetriedAndTheStrokeLands() {
+        val e = engine()
+        e.begin(); e.addDabs(dabIn(0)); assertEquals(1, e.endStroke())
+        e.begin(); e.addDabs(dabIn(1))
+        GLES30.outOfMemoryAt = 1
+        assertEquals(1, e.endStroke(), "the retried commit lands the stroke")
+        assertEquals(2, e.tileCount(layer))
+        assertTrue(e.undoStep()); assertEquals(1, e.tileCount(layer), "one step, as any stroke")
+        assertTrue(e.redoStep())
         assertNothingFailedKept(e)
     }
 

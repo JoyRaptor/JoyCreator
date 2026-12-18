@@ -70,6 +70,9 @@
     <string name="settingshub_joy_folder">Joy Creator folder</string>
     <string name="settingshub_joy_folder_desc">Where your work lives, so removing the app never loses it</string>
     <string name="settingshub_joy_folder_names">folder, files, backup, sd card, save, uninstall, reinstall, reconnect, sync, location</string>
+    <string name="settingshub_backup">Back up and restore</string>
+    <string name="settingshub_backup_desc">One file with all your work, kept off this phone; weekly reminder</string>
+    <string name="settingshub_backup_names">backup, back up, restore, zip, sd card, usb, google drive, onedrive, dropbox, new phone, lost phone, copy, export everything</string>
     <string name="settingshub_recording_location">Where recordings are saved</string>
     <string name="settingshub_recording_location_desc">Inside the app, or a folder you pick</string>
     <string name="settingshub_recording_location_names">storage, storage location, save location, path, sd card, custom folder, directory, recordings</string>

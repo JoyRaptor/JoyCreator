@@ -82,7 +82,9 @@ final class SettingsCatalog {
                     row(SettingsKey.SPACE, "pie_chart", R.string.settingshub_space,
                             R.string.settingshub_space_desc, R.string.settingshub_space_names),
                     row(SettingsKey.RECENTLY_DELETED, "restore_from_trash", R.string.settingshub_recently_deleted,
-                            R.string.settingshub_recently_deleted_desc, R.string.settingshub_recently_deleted_names)),
+                            R.string.settingshub_recently_deleted_desc, R.string.settingshub_recently_deleted_names),
+                    row(SettingsKey.BACKUP, "backup", R.string.settingshub_backup,
+                            R.string.settingshub_backup_desc, R.string.settingshub_backup_names)),
             new Section(R.string.settingshub_section_studio, R.string.settingshub_chip_studio, "movie_edit",
                     com.fadcam.studiokit.R.drawable.ic_room_studio,
                     // ICON-a: rows that are a room's own settings wear its art.

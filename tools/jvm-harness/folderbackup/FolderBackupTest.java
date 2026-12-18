@@ -127,13 +127,15 @@ public final class FolderBackupTest {
         FolderBackup.Plan plan = c3 == null ? null : FolderBackup.plan(new FileJoyFs(live), c3);
         check(plan != null && plan.count(FolderBackup.Action.KEEP_HERE) == 1 && plan.count(FolderBackup.Action.BESIDE) == 1
                 && plan.count(FolderBackup.Action.SAME) == 1, "the plan: one newer here kept, one newer in the backup beside, one the same");
-        FolderBackup.Result r3 = plan == null ? null : FolderBackup.restore(JoyFolder.open(new FileJoyFs(live)), plan, new ByteArrayInputStream(zip), null);
+        JoyFolder liveJf = JoyFolder.open(new FileJoyFs(live));   // opening may write the roles file itself
+        String rolesBefore = text(live, ".joycreator/folders.json");
+        FolderBackup.Result r3 = plan == null ? null : FolderBackup.restore(liveJf, plan, new ByteArrayInputStream(zip), null);
         check(r3 != null, "the restore ran");
         check("dino painted on after the backup".equals(text(live, "Dino.joybrush")), "a file newer here is not touched");
         check("{\"name\":\"Promo\",\"old\":1}".equals(text(live, "Promo.joyproject")), "a file older here is not replaced either");
         String beside = "Promo (backup " + ReadableNames.stamp(made, TimeZone.getDefault()) + ").joyproject";
         check("{\"name\":\"Promo\"}".equals(text(live, beside)), "the backup's newer copy comes back beside it as " + beside);
-        check("{other roles}".equals(text(live, ".joycreator/folders.json")), "the folder's own files are only ever added when missing");
+        check(rolesBefore != null && !rolesBefore.equals("{roles}") && rolesBefore.equals(text(live, ".joycreator/folders.json")), "the folder's own files are only ever added when missing");
         check("made since".equals(text(live, "Mine.joybrush")), "work made since the backup stays");
         check("clip bytes".equals(text(live, "Assets/clip.mp4")), "a missing file comes back");
 
@@ -173,6 +175,16 @@ public final class FolderBackupTest {
         check(ShareInRoute.of("Promo.joy", "application/octet-stream") == ShareInRoute.Home.PROJECT, "a .joy package goes to the project import");
         check(ShareInRoute.of("Dino.joybrush", null) == ShareInRoute.Home.DRAWING, "a drawing still lands as a drawing");
         check(ShareInRoute.of("Joy Creator backup 2026-12-18 14.03.zip", "application/zip") == ShareInRoute.Home.UNSUPPORTED, "a backup shared in is not filed as media");
+
+        // 7. the weekly reminder
+        long W = BackupSchedule.WEEK_MS, D = BackupSchedule.DAY_MS;
+        check(!BackupSchedule.due(true, made, made - 6 * D, 0, 0), "no reminder before a week since the last backup");
+        check(BackupSchedule.due(true, made, made - W, 0, 0), "a reminder a week after the last backup");
+        check(!BackupSchedule.due(false, made, made - 3 * W, 0, 0), "never with the reminder off");
+        check(!BackupSchedule.due(true, made, made - 3 * W, 0, made - D / 2), "at most once a day");
+        check(BackupSchedule.due(true, made, 0, made - W, 0) && !BackupSchedule.due(true, made, 0, made - D, 0),
+                "with no backup yet, a week after Joy Creator first saw the folder");
+        check(!BackupSchedule.due(true, made, 0, 0, 0), "not before it knows when the folder was first seen");
 
         System.out.println("FolderBackupTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);

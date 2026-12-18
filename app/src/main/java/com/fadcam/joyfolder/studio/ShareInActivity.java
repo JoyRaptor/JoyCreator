@@ -125,6 +125,11 @@ public class ShareInActivity extends AppCompatActivity {
             addButton("Not now", false, v -> finish());
             return;
         }
+        // BAK-1: a .joy package is a whole Studio project from another device: added as a new project, never over one.
+        if (shared.size() == 1 && homeOf(shared.get(0)) == ShareInRoute.Home.PROJECT) {
+            importProject(shared.get(0));
+            return;
+        }
         if (sharedText != null) {
             show("Saving…", "", null);
             JoyFolderHome.io().execute(() -> saveText(sharedText));
@@ -151,6 +156,42 @@ public class ShareInActivity extends AppCompatActivity {
                 runOnUiThread(() -> askAboutLarge(shared, source, n, bytes));
             }
         });
+    }
+
+    // ── A project sent from another device (BAK-1) ───────────────────────
+
+    private void importProject(Uri u) {
+        show(getString(R.string.receive_project_reading), "", null);
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            com.fadcam.ui.faditor.project.ProjectBundle.ImportResult r;
+            try {
+                r = com.fadcam.ui.faditor.project.ProjectBundle.importFromZip(app, u);
+            } catch (RuntimeException | OutOfMemoryError e) {
+                r = new com.fadcam.ui.faditor.project.ProjectBundle.ImportResult();
+                r.error = e.getMessage();
+            }
+            if (r.ok) StudioMirror.onProjectSaved(app, r.newProjectId);   // its copy in the Joy Creator folder
+            final com.fadcam.ui.faditor.project.ProjectBundle.ImportResult got = r;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (!got.ok) {
+                    show(getString(R.string.receive_project_failed_title), getString(R.string.receive_project_failed,
+                            cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(got.error == null ? "" : got.error)), CAREFUL);
+                    addButton("Close", true, v -> finish());
+                    return;
+                }
+                String name = got.project == null ? "" : got.project.getName();
+                show(getString(R.string.receive_project_done_title, name), getString(R.string.receive_project_done), null);
+                addButton(getString(R.string.receive_project_open), true, v -> {
+                    startActivity(new Intent(this, FaditorEditorActivity.class)
+                            .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, got.newProjectId)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    finish();
+                });
+                addButton("Done", false, v -> finish());
+            });
+        }, "project-receive").start();
     }
 
     // ── Large files: the same Copy / Move / Leave rule as Add ────────────
@@ -277,7 +318,8 @@ public class ShareInActivity extends AppCompatActivity {
             for (Uri u : shared) homes.put(u, homeOf(u));
             long need = 0;
             for (Uri u : shared) {
-                if (homes.get(u) == ShareInRoute.Home.UNSUPPORTED || homes.get(u) == ShareInRoute.Home.PACK) continue;
+                if (homes.get(u) == ShareInRoute.Home.UNSUPPORTED || homes.get(u) == ShareInRoute.Home.PACK
+                        || homes.get(u) == ShareInRoute.Home.PROJECT) continue;
                 long s = sizeOf(u);
                 if (homes.get(u) == ShareInRoute.Home.MEDIA && large == BringInDialog.Choice.LEAVE && s > LARGE_BYTES) continue;   // linked, not copied
                 need += Math.max(0, s);
@@ -293,7 +335,8 @@ public class ShareInActivity extends AppCompatActivity {
                 Saved s = new Saved();
                 s.mime = getContentResolver().getType(u);
                 s.home = homes.get(u);
-                if (s.home == ShareInRoute.Home.UNSUPPORTED || s.home == ShareInRoute.Home.PACK) {
+                if (s.home == ShareInRoute.Home.UNSUPPORTED || s.home == ShareInRoute.Home.PACK
+                        || s.home == ShareInRoute.Home.PROJECT) {   // a .joy among other files: share it on its own
                     skipped.add(displayName(u));   // not a kind of file Joy Creator keeps; said in plain words below
                     continue;
                 }

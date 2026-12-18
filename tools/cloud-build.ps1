@@ -10,7 +10,7 @@
 #   .\tools\cloud-build.ps1 run   <ref> [variant]   start + wait + fetch in one go
 #   .\tools\cloud-build.ps1 test  <ref> [suites]    runs tests on GitHub and prints a short summary (run it in the background);
 #                                                   suites: all (default) or any of jb-core,jb-androidkit,jb-android,studio,joybot
-#   .\tools\cloud-build.ps1 emulator <ref> <script> [phone|tablet|both|phone33|tablet33] [apkRunId]
+#   .\tools\cloud-build.ps1 emulator <ref> <script> [phone|tablet|both|phone33|tablet33] [apkRunId] [defaultDebug|playRelease]
 #                                                   (apkRunId: reuse the APK of an earlier emulator run, skipping the 6 minute build)
 #                                                   builds the debug APK, boots cloud Android emulators (.github/workflows/emulator.yml),
 #                                                   runs tools/cloud/emulator/scripts/<script>.sh on them, waits (run it in the background)
@@ -507,16 +507,19 @@ function Sign-Bundle([string] $aab) {
     Write-Host ("signed: {0} ({1:N1} MB); upload this one to Play" -f $signed, ((Get-Item $signed).Length / 1MB))
 }
 
-function Start-Emulator([string] $ref, [string] $script, [string] $profiles, [string] $apkRun = "") {
+function Start-Emulator([string] $ref, [string] $script, [string] $profiles, [string] $apkRun = "", [string] $variant = "") {
     if (-not $ref -or -not $script) { throw "usage: emulator <ref> <script> [phone|tablet|both|phone33]" }
     if (-not $profiles) { $profiles = "phone" }
     if ($profiles -notin @("phone", "tablet", "both", "phone33", "tablet33")) { throw "profiles: phone, tablet, both or phone33 (Android 13)" }
     $rid = "em-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
     $wf = "emulator.yml"
+    if (-not $variant) { $variant = "defaultDebug" }
+    if ($variant -notin @("defaultDebug", "playRelease")) { throw "variant: defaultDebug or playRelease" }
+    $tag = if ($variant -eq "playRelease") { "-play" } else { "" }
     if (-not $apkRun -and -not $env:CLOUD_BUILD_FRESH) {
         $sha = Resolve-Pushed $ref
         if ($sha) {
-            $a = Find-Artifact "emu-apk-$($sha.Substring(0, 9))"
+            $a = Find-Artifact "emu-apk-$($sha.Substring(0, 9))$tag"
             if ($a) {
                 $apkRun = "$($a.workflow_run.id)"
                 Write-Host "this commit's emulator APK exists (run $apkRun): no build needed"
@@ -524,7 +527,7 @@ function Start-Emulator([string] $ref, [string] $script, [string] $profiles, [st
             }
         }
     }
-    Api POST "/actions/workflows/$wf/dispatches" @{ ref = $WorkflowRef; inputs = @{ ref = $ref; script = $script; profiles = $profiles; apk_run = $apkRun; request_id = $rid } } | Out-Null
+    Api POST "/actions/workflows/$wf/dispatches" @{ ref = $WorkflowRef; inputs = @{ ref = $ref; script = $script; profiles = $profiles; apk_run = $apkRun; request_id = $rid; variant = $variant } } | Out-Null
     for ($i = 0; $i -lt 24; $i++) {
         Start-Sleep -Seconds 5
         $runs = Api GET "/actions/workflows/$wf/runs?event=workflow_dispatch&per_page=30"
@@ -584,7 +587,7 @@ switch ($Cmd) {
         if (-not $ok) { exit 1 }
     }
     "emulator" {
-        $id = Start-Emulator $Rest[0] $Rest[1] $(if ($Rest.Count -ge 3) { $Rest[2] } else { "" }) $(if ($Rest.Count -ge 4) { $Rest[3] } else { "" })
+        $id = Start-Emulator $Rest[0] $Rest[1] $(if ($Rest.Count -ge 3) { $Rest[2] } else { "" }) $(if ($Rest.Count -ge 4) { $Rest[3] } else { "" }) $(if ($Rest.Count -ge 5) { $Rest[4] } else { "" })
         $ok = Wait-Build $id
         try { Get-EmulatorResults $id } catch { Write-Host "no results to fetch: $($_.Exception.Message)" }
         if (-not $ok) { exit 1 }

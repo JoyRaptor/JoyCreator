@@ -9,6 +9,8 @@ mkdir -p "$OUT"
 exec > >(tee "$OUT/run.log") 2>&1
 
 PKG=com.fadcam.beta
+# SH1-a: a Play build names its own package (cc.joycreator.app), written by the workflow beside the APK
+[ -s apk/pkg.txt ] && PKG=$(tr -d '\r\n ' < apk/pkg.txt)
 export PKG
 adb() { command timeout "${ADB_TIMEOUT:-60}" adb "$@"; }
 echo "profile=${EMU_PROFILE} script=${EMU_SCRIPT}"

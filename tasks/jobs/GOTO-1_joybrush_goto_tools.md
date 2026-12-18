@@ -7,7 +7,7 @@ The owner ruled on 12-16 that JoyBrush must replace Infinite Painter and Concept
 make a collage from several pictures, label lecture scribbles. On 12-17 he picked these five gaps as next.
 
 ## Done when
-- [ ] GOTO-a Gradient fill: linear and radial, two or more colours; into a selection, the whole layer, or the shape under a bucket tap. Holding the bucket opens its settings.
+- [x] GOTO-a (landed 12-17, emulator jb_gradient run 50190234930; owner try owed) Gradient fill: linear and radial, two or more colours; into a selection, the whole layer, or the shape under a bucket tap. Holding the bucket opens its settings.
 - [ ] GOTO-b Photo adjustments: brightness/contrast, levels, temperature/tint beside the existing hue/saturation; live preview, one undo step each, selection or whole layer.
 - [ ] GOTO-c Distort: four-corner perspective and grid warp on a picture, proven on the emulator; one-tap way in.
 - [ ] GOTO-d Editable text object: words, font, size, colour; re-editable until Flatten; exports correctly.
@@ -24,7 +24,7 @@ make a collage from several pictures, label lecture scribbles. On 12-17 he picke
 | Gradient | tap fill (`JbCanvasView.tapFill`, `FloodFill`), fill pen, selection Fill; all go through `MaskPaint` and `FillPenRaster.plan`, one step via `replaceTiles(FillRequest)` | any gradient in paint. Studio's `GradientRamp` / `FxRegistry.gradient_fill` are GLSL for video, not reusable for tiles directly |
 
 ## What is left
-- [ ] GOTO-a: core `GradientShade` (stops, linear/radial, dithered), `MaskPaint` per-pixel colour, `FillRequest` shade for line planes; bucket settings pop-up on hold (Solid / Linear / Radial, colours); drag = gradient axis; selection Fill honours it; Fill whole layer.
+- [x] GOTO-a: core `GradientShade` (stops, linear/radial, dithered), `MaskPaint` per-pixel colour, `FillRequest` shade for line planes; bucket settings pop-up on hold (Solid / Linear / Radial, colours); drag = gradient axis; a bucket drag or tap with a paint selection up fills the selection (the row's Fill button stays flat colour); whole layer.
 - [ ] GOTO-b
 - [ ] GOTO-c
 - [ ] GOTO-d

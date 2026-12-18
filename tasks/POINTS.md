@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 462 points**
+**Total open: 460 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 40 |
-| JoyBrush | 124 |
+| JoyBrush | 122 |
 | VisLab | 6 |
 | TextLab | 4 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **462** |
+| **Total** | **460** |
 
-**Owner (needs the owner): 111 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 351.
+**Owner (needs the owner): 112 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 348.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -76,7 +76,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-2b | "Remove room echo" in Clean up (hover label, hold card, honest limits), in Do it all if it helps; phone-viable engine | 5 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
 | VOX-2c | Note 9 timing through the queue; emulator screenshots | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
 
-## JoyBrush (124)
+## JoyBrush (122)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -123,7 +123,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). **12-11 Note 9 run 111 (c942ad96f):** a 120-line page scrolled under a finger with the board fixed (05_scrolled.png). Left: a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
-| GOTO-a | Gradient fill: linear and radial, two or more colours, into a selection, the layer or the shape under a bucket tap (bucket hold = its settings) | 3 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
+| GOTO-a | Owner try: gradient fill (hold the paint bucket, Linear or Radial, drag across a photo or a shape). Built and emulator-proven 12-17 (jb_gradient run 50190234930) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-b | Photo adjustments: brightness/contrast, levels, temperature/tint beside the existing hue/saturation, live preview, one undo each, selection or whole layer | 3 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
 | GOTO-c | Corner/perspective distort and grid warp for pictures in a collage: corner pin and the 3x3 Bend exist; a one-tap Distort (all four corners) and an emulator proof on a picture | 2 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
 | GOTO-d | Text you can edit until flattened: a text object (words, font, size, colour) on the drawing, re-editable, exports correctly, Flatten makes it paint | 5 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
@@ -857,3 +857,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 VOX-2 room echo removal (owner priority 12-17): VOX-2a..c new (+8)
 - 2026-12-17 jb-tools SAFE-b closed (-5), SAFE-a 3 -> 2 (-1), FILE-b 3 -> 2 (-1), MED-r new (+1): every JoyBrush save first puts in wet paint owed to the drawing (the old engine's untaken brush input into its paint state; a watercolour line's fade finished, which had kept the wet sheet from printing, so the save made on leaving left a wet wash out entirely; a wash still on the sheet stamped into the read). Bench case `wetSaveProbe`: Note 9 on the code before, the leaving save held 0 px of the wash (2 of 2 runs) and 1 of 3 saves read owed paint; with the fix 2 of 2 PASS (wash 183k px in the save, 0 owed reads); tablet 1-2 of 3 owed reads before, the save never fails now. A drawing's Joy Creator folder copy left behind its working copy (once-a-minute autosave copies, a failed copy, the app closed first) is caught up at the next sync (`DrawingListRepairTest`, failed first). SAFE-a: damaged drawing choice (Note 9 + tablet) and TextLab Save as with the folder away (waits in the app, comes home to Supplies/Looks; Note 9 and tablet) passed. jb-android 894/0, jb-androidkit 1613/0. Card [SAFE-1](jobs/SAFE-1_work_loss.md)
 - 2026-12-17 GOTO-1 JoyBrush go-to tools (owner 12-17 pick of five gaps; inventory: hue/sat, corner pin and 3x3 Bend already exist): GOTO-a..e new (+21)
+- 2026-12-17 jb-goto GOTO-a gradient fill landed: hold the paint bucket for Solid / Linear / Radial, colours and shape or whole layer; a drag lays the gradient into the shape, the layer or the paint selection, one Undo (GradientShadeTest, BucketSettingsTest, TapFillGradientDragTest; emulator jb_gradient run 50190234930 ramp / undo / radial / solid PASS, joy-creator before it fails, run 50190235051): 3 -> 1 owner try, -2

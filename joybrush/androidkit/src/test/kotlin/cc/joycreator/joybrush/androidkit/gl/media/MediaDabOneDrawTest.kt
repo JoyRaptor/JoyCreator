@@ -28,8 +28,9 @@ class MediaDabOneDrawTest {
         val lib = ShaderLibrary()
         val frag = lib.source("media/jb_paste_dab.frag", inst)
         assertTrue("flat in highp ivec4 v_nbr0, v_nbr1, v_nbr2, v_nbr3, v_nbr4;" in frag, "the dab reads the instance's neighbours")
-        val active = frag.lines().filter { it.trimStart().startsWith("uniform") }
-        assertFalse(active.any { "u_nbrSlot" in it || "u_nbrTile" in it }, "no per-draw neighbour uniform is left to force a draw a piece")
+        // The per-draw uniforms are declared only in the #else of JB_ATLAS_NBR_INST: this build never sees them.
+        val instBlock = frag.substringAfter("#ifdef JB_ATLAS_NBR_INST\n").substringBefore("uniform highp ivec2 u_nbrSlot[")
+        assertTrue("flat in highp ivec4 v_nbr0" in instBlock && "\n#else\n" in instBlock, "no per-draw neighbour uniform is left to force a draw a piece")
         val vert = lib.source("media/jb_media_quad.vert", inst)
         for (k in 0 until 5) assertTrue("layout(location = ${3 + k}) in highp ivec4 a_nbr$k;" in vert, "a_nbr$k at ${3 + k}")
         assertTrue("v_nbr0 = a_nbr0; v_nbr1 = a_nbr1; v_nbr2 = a_nbr2; v_nbr3 = a_nbr3; v_nbr4 = a_nbr4;" in vert)

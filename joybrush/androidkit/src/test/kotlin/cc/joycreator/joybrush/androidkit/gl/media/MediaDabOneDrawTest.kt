@@ -83,5 +83,6 @@ class MediaDabOneDrawTest {
         assertTrue("neighbours(r[i * 8 + 2].toInt(), r[i * 8 + 3].toInt(), nbrSlots, wallsOn)" in body, "the same neighbours the uniform build got")
         val gls = src(gl + "MediaGl.kt")
         assertTrue("bank.nbrInst = \"JB_ATLAS\" in defines && \"JB_ATLAS_NBR_INST\" in defines" in gls)
+        assertTrue("\"\$label (own tile)\", defines - \"JB_ATLAS_NBR_INST\" + ownDefine)" in gls, "the OWN twin carries no instance neighbours")
     }
 }

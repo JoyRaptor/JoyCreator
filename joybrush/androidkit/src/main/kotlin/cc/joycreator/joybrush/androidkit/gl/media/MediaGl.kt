@@ -244,8 +244,10 @@ class MediaProgram(private val shaders: ShaderLibrary, private val vert: String,
         }
         bank = UniformBank(slots, GlUniformSink, label)
         bank.self = this
+        // The OWN twin is built without it (below): its insides read no neighbours, and five flat ivec4 inputs cost every
+        // pixel of a big pass (Note 9 12-18: a 512 px oil step 3-5 % slower with them).
         bank.nbrInst = "JB_ATLAS" in defines && "JB_ATLAS_NBR_INST" in defines
-        if (ownReach >= 0) { bank.own = MediaProgram(shaders, vert, frag, "$label (own tile)", defines + ownDefine); bank.ownReach = ownReach }
+        if (ownReach >= 0) { bank.own = MediaProgram(shaders, vert, frag, "$label (own tile)", defines - "JB_ATLAS_NBR_INST" + ownDefine); bank.ownReach = ownReach }
     }
 
     /** SEL-i: set by the engine while a stroke (or its running water) is kept inside a paint selection. */

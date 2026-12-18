@@ -160,6 +160,7 @@ h2{font:700 18px var(--display);margin:40px 0 4px}
   <ul class="notes">
     <li>A move that would land on another object is refused, as the Lanes tab does now (the Photo on lane 3 blocks <b>Down</b> here). Every move is one Undo step.</li>
     <li><b>Start here</b>, <b>Full length</b> and <b>End here</b> use the shared trim rule (STU-8f), so a picture-in-picture, a title and a sound behave alike. Holding a flag still lets you type a time.</li>
+    <li><b>Several objects selected:</b> align lines them up with each other (starts, centres or ends together), with no target to pick. The first one selected stays put and the rest move to it. (Your note, 12-18.)</li>
     <li>Align keeps the object's length and moves it in time; if that would land on a neighbour on its own lane it is refused with the reason.</li>
     <li>Every button gets a hover label (S Pen); point at them here to read them.</li>
     <li>The toolbar's up and down arrows and the object menu's lane rows get the same faint look when blocked.</li>
@@ -216,7 +217,7 @@ const PARTS = [
   { k: 'F', name: 'End here too?', os: [
     ['All three', 'Start here, Full length, End here', 'today', 'end'],
     ['Front and full only', 'End here stays in the object menu', 'new', 'span'] ] },
-  { k: 'G', name: 'Align to which object', os: [
+  { k: 'G', name: 'Align to which object (one selected)', os: [
     ['The one above or below', 'two chips pick the neighbour lane\'s object under it', 'new', 'aS1'],
     ['Tap to pick', '"Pick…" then tap any object on the timeline', 'new', 'aS1'],
     ['Nearest, by name', 'the closest object in time is the target; tap its name to cycle', 'new', 'aS1'] ] },

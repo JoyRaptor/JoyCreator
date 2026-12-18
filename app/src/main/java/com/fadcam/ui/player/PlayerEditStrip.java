@@ -129,7 +129,7 @@ final class PlayerEditStrip {
 
     private void tap(@NonNull QuickEdit e) {
         if (QuickEditRunner.busy()) { a.say(a.getString(R.string.ptk_still_working), 1600L); return; }
-        if (e.asks()) {
+        if (e.asks() && !e.atPlayhead()) {
             // its slider shows in Joybot's chat; the chat goes see-through while you drag it
             PlayerHands.followUp(PlayerHands.FollowUp.slider(e.id));
             a.openJoybot();

@@ -34,6 +34,7 @@ public final class PlayerChatTools {
     /** True when it showed something (the chat then skips its usual buttons this time). */
     public static boolean show(@Nullable PlayerHands.FollowUp f, @NonNull Host h) {
         if (f == null) return false;
+        com.fadcam.FLog.i("PlayerChatTools", "shows " + f.kind + (f.id != null ? " " + f.id : ""));
         switch (f.kind) {
             case GROUP: {
                 List<Idea> row = PlayerEditIdeas.groupRow(f.id == null ? "" : f.id);

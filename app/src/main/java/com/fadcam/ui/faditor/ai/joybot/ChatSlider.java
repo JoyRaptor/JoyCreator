@@ -60,6 +60,7 @@ public final class ChatSlider {
                     done[0] = true;
                     if (video != null) video.previewEnd();
                     card.buttons.setAlpha(0.4f);
+                    com.fadcam.FLog.i("ChatSlider", "do it: " + e.action() + " " + values);
                     host.run(e.action(), new LinkedHashMap<>(values));
                 }));
         card.buttons.addView(JoybotChatViews.cardButton(c, c.getString(R.string.ptk_slider_never_mind),

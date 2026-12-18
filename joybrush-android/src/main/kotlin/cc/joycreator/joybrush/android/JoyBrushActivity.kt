@@ -219,6 +219,7 @@ private const val PREF_GUIDES = "guides"
 private const val PREF_FLATTEN_HIDDEN = "joybrush.flattenHidden"
 private const val PREF_WATER_TEST = "joybrush.waterTest"
 private const val PREF_FAST_WATER = "joybrush.fastWater"
+private const val PREF_FAST_PAINT = "joybrush.fastPaint"
 /** Wet watercolour on the wet sheet (WET_SHEET_20261110.md) or in the layer's tiles (the old way, one tap away). */
 private const val PREF_WET_SHEET = "joybrush.wetSheet"
 private const val DEFAULT_WET_SHEET = true
@@ -733,6 +734,7 @@ class JoyBrushActivity : Activity() {
         canvas.mediaWaterAB = WaterTest.of(prefs.getString(PREF_WATER_TEST, null)).ab
         canvas.setMediaAtlas(prefs.getString(PREF_PAINT_ENGINE, DEFAULT_PAINT_ENGINE) == "atlas")
         canvas.setMediaFastWater(prefs.getBoolean(PREF_FAST_WATER, false))
+        canvas.setMediaFastPaint(prefs.getBoolean(PREF_FAST_PAINT, false))
         canvas.setWetSheet(prefs.getBoolean(PREF_WET_SHEET, DEFAULT_WET_SHEET))
         applyWashTaste()
         // Each tool as the person left it; the first shipped brush of each kind on a first visit (JB-1.05b, JB-2.01).
@@ -1967,6 +1969,15 @@ class JoyBrushActivity : Activity() {
                 else "Water beads in the paper's finest grain, and runs slowly on big washes. Tap for fast water") {
                 prefs.edit().putBoolean(PREF_FAST_WATER, !fastWater).apply()
                 canvas.setMediaFastWater(!fastWater)
+                popovers.close(); moreMenu(anchor)
+            })
+            // Paint detail (MED-b 2026-12-18, a trial): realistic paint's working planes in 16-bit floats, faster for big oil and knives.
+            val fastPaint = prefs.getBoolean(PREF_FAST_PAINT, false)
+            box.addView(menuRow(if (fastPaint) "Paint detail: Fast (trial)" else "Paint detail: Full",
+                if (fastPaint) "Big oil brushes and knives paint about a quarter faster; very thin glazes may mix a touch differently. Tap for full detail"
+                else "Oil and knives mix in full detail. Tap to try fast paint: big brushes about a quarter faster") {
+                prefs.edit().putBoolean(PREF_FAST_PAINT, !fastPaint).apply()
+                canvas.setMediaFastPaint(!fastPaint)
                 popovers.close(); moreMenu(anchor)
             })
         }

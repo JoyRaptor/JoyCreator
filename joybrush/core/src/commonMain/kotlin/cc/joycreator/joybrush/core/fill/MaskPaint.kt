@@ -192,6 +192,8 @@ object MaskPaint {
         argb: Int,
         opacity: Float,
         mode: MaskPaintMode,
+        /** GOTO-a: a colour per document pixel instead of [argb] (its alpha scales the opacity); null = flat [argb]. */
+        shade: PixelColour? = null,
     ): Map<Long, ByteArray?> {
         if (mask.isEmpty) return emptyMap()
         // An opacity of zero is a no-op in ALL THREE modes, and provably so rather than
@@ -223,6 +225,8 @@ object MaskPaint {
             // iterations. It is never written to, exactly as `SelectionMask.FULL_TILE` is not.
             val old = layer[key] ?: TRANSPARENT_TILE
             val tile = old.copyOf()
+            val ox = Tiles.tx(key) * Tiles.SIZE
+            val oy = Tiles.ty(key) * Tiles.SIZE
             for (i in coverage.indices) {
                 val c = coverage[i].toInt() and 0xFF
                 if (c == 0) continue
@@ -231,7 +235,11 @@ object MaskPaint {
                 dest[1] = old[at + 1].toInt() and 0xFF
                 dest[2] = old[at + 2].toInt() and 0xFF
                 dest[3] = old[at + 3].toInt() and 0xFF
-                pixel(mode, argb, opacity, c, dest, painted)
+                if (shade == null) pixel(mode, argb, opacity, c, dest, painted)
+                else {
+                    val here = shade.argbAt(ox + i % Tiles.SIZE, oy + i / Tiles.SIZE)
+                    pixel(mode, here, shadedOpacity(opacity, here), c, dest, painted)
+                }
                 tile[at] = painted[0].toByte()
                 tile[at + 1] = painted[1].toByte()
                 tile[at + 2] = painted[2].toByte()
@@ -256,7 +264,7 @@ object MaskPaint {
      * in time order with the lines instead of being baked into them. Only tiles with some covered pixel are returned.
      * The same rounding as [pixel]; an opacity of zero (or an empty mask) gives nothing.
      */
-    fun units(mask: SelectionMask, argb: Int, opacity: Float): Map<Long, ByteArray> {
+    fun units(mask: SelectionMask, argb: Int, opacity: Float, shade: PixelColour? = null): Map<Long, ByteArray> {
         if (mask.isEmpty || opacityOf(opacity) <= 0.0) return emptyMap()
         val out = LinkedHashMap<Long, ByteArray>()
         val none = IntArray(4)
@@ -265,10 +273,16 @@ object MaskPaint {
             val coverage = entry.value
             val tile = ByteArray(TILE_BYTES)
             var any = false
+            val ox = Tiles.tx(entry.key) * Tiles.SIZE
+            val oy = Tiles.ty(entry.key) * Tiles.SIZE
             for (i in coverage.indices) {
                 val c = coverage[i].toInt() and 0xFF
                 if (c == 0) continue
-                pixel(MaskPaintMode.FILL, argb, opacity, c, none, painted)
+                if (shade == null) pixel(MaskPaintMode.FILL, argb, opacity, c, none, painted)
+                else {
+                    val here = shade.argbAt(ox + i % Tiles.SIZE, oy + i / Tiles.SIZE)
+                    pixel(MaskPaintMode.FILL, here, shadedOpacity(opacity, here), c, none, painted)
+                }
                 val at = i * 4
                 tile[at] = painted[0].toByte(); tile[at + 1] = painted[1].toByte()
                 tile[at + 2] = painted[2].toByte(); tile[at + 3] = painted[3].toByte()
@@ -291,6 +305,10 @@ object MaskPaint {
      * downstream is false, and the fill returns an empty change set — a fill that looks exactly
      * like a tap that missed. One `isNaN` is cheaper than that failure mode.
      */
+    /** GOTO-a: a shaded pixel's own alpha scales the fill's opacity (a stop at alpha 0 is a fade to clear). */
+    private fun shadedOpacity(opacity: Float, argb: Int): Float =
+        (opacityOf(opacity) * (((argb ushr 24) and 0xFF) / 255.0)).toFloat()
+
     private fun opacityOf(opacity: Float): Double =
         if (opacity.isNaN()) 1.0 else opacity.toDouble().coerceIn(0.0, 1.0)
 

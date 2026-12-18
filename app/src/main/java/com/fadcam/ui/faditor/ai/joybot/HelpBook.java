@@ -1240,6 +1240,17 @@ public final class HelpBook {
                             + "picture changes while you slide; lifting your finger keeps it as one step, and the slider "
                             + "springs back so you can add more. One Undo takes back one slide.",
                     "joybrush", null),
+            // ── GOTO-e (12-17): clone and heal ──
+            new Topic("joybrush_clone", "clone|clone stamp|clone brush|copy part of a photo|heal|healing brush|spot heal"
+                    + "|remove a spot|remove a blemish|remove a scratch|remove dust|retouch|fix a photo|cover up"
+                    + "|source point",
+                    "In JoyBrush, tap the stamp button on the tool strip (hold it for its settings: Clone, Heal or "
+                            + "Spot heal, the size and the softness). Clone: long-press where to copy from, then brush "
+                            + "where the copy should go; the source follows your brush. Heal works the same but keeps the "
+                            + "colour and light where you brush, for skin, paper or sky. Spot heal needs no source: tap a "
+                            + "spot or brush over a scratch and it finds clean paint nearby. The paint changes when you "
+                            + "lift; one Undo takes back one stroke.",
+                    "joybrush", null),
             // ── GOTO-c (12-17): Distort corners ──
             new Topic("joybrush_distort", "distort|perspective distort|corner pin|four corners|skew a picture"
                     + "|fit a picture to a wall|fit a photo onto|warp a picture|mesh warp|bend a picture",

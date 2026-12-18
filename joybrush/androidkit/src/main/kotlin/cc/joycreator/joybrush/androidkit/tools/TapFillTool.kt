@@ -33,6 +33,7 @@ class TapFillTool(
         fun selectBehind(t: CanvasTool?): CanvasTool? = when (t) {
             is cc.joycreator.joybrush.androidkit.select.StrokeEraserTool -> selectBehind(t.behind)
             is TapFillTool -> selectBehind(t.behind)
+            is CloneTool -> selectBehind(t.behind)
             else -> t
         }
     }

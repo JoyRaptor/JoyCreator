@@ -62,6 +62,10 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         fun fillHeld(anchor: View) {}
         /** JB-TEXT (W1-P037): the Text button was tapped (type words, pick a TextLab look). Shown only via [showText]. */
         fun textTapped(anchor: View) {}
+        /** GOTO-e: the clone / heal button was tapped (it comes into the hand, or goes back down). Shown via [showClone]. */
+        fun cloneTapped(anchor: View) {}
+        /** GOTO-e: the clone / heal button was held: its settings (Clone, Heal, Spot heal; size, softness). */
+        fun cloneHeld(anchor: View) {}
         /**
          * The brush button's drag (owner, 12-04) is offered now. False while lines are selected: the button then
          * re-brushes them, and the size button beside it already changes their weight.
@@ -94,6 +98,8 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
     private val bucket = Item(Kind.TOOL, JbIcon.BUCKET).apply { visibility = GONE }
     /** JB-TEXT (W1-P037): words in a TextLab look. An action, not a held tool: it opens its pop-up. */
     private val text = Item(Kind.TOOL, JbIcon.TEXT).apply { visibility = GONE }
+    /** GOTO-e: the clone and heal brushes. A held tool like the bucket: it reads the layer, it holds no brush. */
+    private val clone = Item(Kind.TOOL, JbIcon.CLONE).apply { visibility = GONE }
     private val size = Item(Kind.SIZE)
     private val swatchItem = Item(Kind.SWATCH)
     val swatch: View get() = swatchItem
@@ -112,11 +118,11 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
      */
     fun inkTargets(): List<View> =
         if (!kit.stripInvisible) emptyList()
-        else (listOf(grip) + tools.values + listOf(select, bucket, text, size, swatchItem, opacity)).filter { it.isShown && it.width > 0 }
+        else (listOf(grip) + tools.values + listOf(select, bucket, text, clone, size, swatchItem, opacity)).filter { it.isShown && it.width > 0 }
 
     /** Redraws every mark (the backing changed: Invisible marks take their ink, the others go back to the drawer ink). */
     fun invalidateMarks() {
-        for (v in listOf(grip) + tools.values + listOf(select, bucket, text, size, swatchItem, opacity)) v.invalidate()
+        for (v in listOf(grip) + tools.values + listOf(select, bucket, text, clone, size, swatchItem, opacity)) v.invalidate()
     }
 
     /** A mark's current ink (so the reading keeps its hysteresis), or null for a view that is not one. */
@@ -154,6 +160,10 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         column.addView(text, LayoutParams(touch, touch))
         kit.label(text, context.getString(cc.joycreator.joybrush.android.R.string.jb_text_button))
         text.setOnClickListener { host.textTapped(text) }
+        column.addView(clone, LayoutParams(touch, touch))
+        kit.label(clone, "Clone and heal — long-press where to copy from, then brush; hold for Heal, Spot heal and the size")
+        clone.setOnClickListener { host.cloneTapped(clone) }
+        clone.setOnLongClickListener { host.cloneHeld(clone); true }
         column.addView(size, LayoutParams(touch, touch))
         column.addView(swatchItem, LayoutParams(touch, touch))
         column.addView(opacity, LayoutParams(touch, touch))
@@ -311,6 +321,13 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         bucket.visibility = if (shown) VISIBLE else GONE
         bucket.chosen = chosen
         bucket.invalidate()
+    }
+
+    /** GOTO-e: whether the clone / heal button is offered, and whether it is the tool in the hand. */
+    fun showClone(shown: Boolean, chosen: Boolean) {
+        clone.visibility = if (shown) VISIBLE else GONE
+        clone.chosen = chosen
+        clone.invalidate()
     }
 
     /** JB-TEXT: whether the Text button is offered (only when TextLab's looks are to hand). */

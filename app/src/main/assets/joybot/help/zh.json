@@ -249,7 +249,8 @@
   "joybrush_screen_on": "你画画时 JoyBrush 会保持屏幕常亮，笔画之间不会变暗。离开 JoyBrush 后，手机自己的息屏时间重新生效。从锁屏快速速写是例外：屏幕可以熄灭，速写会自动保存。",
   "joybrush_gradient": "在 JoyBrush 中，按住工具条上的油漆桶打开它的设置，选择 Linear 或 Radial。颜色 1 是你的画笔颜色；点一个色点可以改其他颜色，+ 添加一个（最多四个），按住一个色点可以去掉它。然后在画面上拖动：开始的地方是颜色 1，抬起的地方是最后一个颜色（Radial 从中心向外）。轻点一下则从上到下填充。填充的是你开始拖动处的形状；如果选了整个图层就填满整层；有绘画选区时填充选区。按一次 Undo 撤销。选 Solid 就回到普通油漆桶。",
   "joybrush_adjust": "在 JoyBrush 里，先选中颜料或图片（点 Select，再画一个圈；或在 Select settings 里点 Select all paint 选中整个图层），然后点 More，再点 Adjust colour。Colour 有 Hue、Saturation 和 Brightness；Light 有 Contrast、Shadows、Midtones 和 Highlights；Warmth 有 Temperature 和 Tint。滑动时画面会实时变化；抬起手指后算作一步，滑块会弹回原位，方便你继续叠加。一次 Undo 撤销一次滑动。",
-  "joybrush_distort": "在 JoyBrush 里，先选中颜料或图片，然后点 More，再点 Distort corners。现在方框的每个角都可以单独移动：拖动它们，把图片按透视贴合到墙面、屏幕或纸页上。再点一次 More，Distort corners，就会恢复普通的角。想要更柔和的扭曲，按住一个角，在圆环上选 Bend：会出现 3 乘 3 的点阵可以拖动。每次拖动算一次 Undo。"
+  "joybrush_distort": "在 JoyBrush 里，先选中颜料或图片，然后点 More，再点 Distort corners。现在方框的每个角都可以单独移动：拖动它们，把图片按透视贴合到墙面、屏幕或纸页上。再点一次 More，Distort corners，就会恢复普通的角。想要更柔和的扭曲，按住一个角，在圆环上选 Bend：会出现 3 乘 3 的点阵可以拖动。每次拖动算一次 Undo。",
+  "joybrush_clone": "在 JoyBrush 里，点工具栏上的图章按钮（长按可打开它的设置：Clone、Heal 或 Spot heal，以及大小和柔和度）。Clone：长按你想复制的位置，然后在复制内容要去的地方涂抹；取样点会跟着你的画笔移动。Heal 用法相同，但会保留你涂抹处的颜色和光线，适合皮肤、纸张或天空。Spot heal 不需要取样点：点一下污点，或在划痕上涂抹，它会在附近找到干净的颜料。抬起手指后颜料才会改变；一次 Undo 撤销一笔。"
  },
  "keys": {
   "studio_motion_blur": "运动模糊|快门角度|快门时间|检查帧|显示精确帧|拖影|长拖尾|残影",
@@ -500,6 +501,7 @@
   "joybrush_screen_on": "屏幕保持常亮|屏幕熄灭|屏幕变暗|画画时屏幕|保持屏幕常亮|息屏时间|screen stay on",
   "joybrush_gradient": "渐变|渐变填充|用渐变填充|从一种颜色过渡到另一种|混合两种颜色|径向渐变|线性渐变|填充天空|油漆桶|油漆桶设置|填充整个图层|gradient",
   "joybrush_adjust": "调整颜色|照片调整|编辑照片|亮度|对比度|contrast|色阶|阴影|高光|中间调|色温|更暖|更冷|色调|tint|色相|hue|饱和度|调亮|调暗|修正颜色|白平衡",
-  "joybrush_distort": "变形|distort|透视变形|四角定位|四个角|倾斜图片|把图片贴到墙上|把照片放进|扭曲图片|网格变形|弯曲图片|透视|把图片放到屏幕上"
+  "joybrush_distort": "变形|distort|透视变形|四角定位|四个角|倾斜图片|把图片贴到墙上|把照片放进|扭曲图片|网格变形|弯曲图片|透视|把图片放到屏幕上",
+  "joybrush_clone": "clone|克隆|仿制图章|克隆图章|克隆画笔|复制照片的一部分|heal|修复画笔|愈合画笔|spot heal|污点修复|去除污点|去除瑕疵|去除划痕|去除灰尘|修饰|修图|修复照片|遮盖|盖住|取样点|源点"
  }
 }

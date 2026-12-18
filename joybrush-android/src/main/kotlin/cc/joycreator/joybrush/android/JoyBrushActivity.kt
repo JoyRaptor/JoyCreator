@@ -189,6 +189,7 @@ private const val PREF_STRIP = "strip"
 private const val PREF_TOOLS = "tools"
 /** GOTO-a: the paint bucket's settings ([cc.joycreator.joybrush.android.fill.BucketSettings.encode]). */
 private const val PREF_BUCKET = "bucket_settings"
+private const val PREF_CLONE = "clone_settings"
 /** Every brush's slider positions (BrushTuning), laid over the brush file whenever it is picked. */
 private const val PREF_TUNING = "brush_tuning"
 /** How long the live preview waits after a slider move before it redraws, ms (a drag sends a move per frame). */
@@ -1232,7 +1233,7 @@ class JoyBrushActivity : Activity() {
             // K8/K22: while lines are selected, the strip's Brush button re-brushes them.
             if (slot == ToolSlot.BRUSH && linesSelected()) { restyleSelectionBrush(); return }
             // With Select in the hand, the first tap on a brush takes the brush back.
-            if (selectInHand || fillInHand) { leaveSelect(); leaveFill(); tools = tools.activate(slot); applyTool(); return }
+            if (selectInHand || fillInHand || cloneInHand) { leaveSelect(); leaveFill(); tools = tools.activate(slot); applyTool(); return }
             // First tap takes the tool up; a tap on the tool already in the hand opens its brushes (Infinite Painter's way).
             if (tools.active == slot) openBrushes(slot) else { tools = tools.activate(slot); applyTool() }
         }
@@ -1265,6 +1266,7 @@ class JoyBrushActivity : Activity() {
             popovers.close()
             if (fillInHand) { leaveFill(); applyTool(); return }
             if (selectInHand) leaveSelect()
+            leaveClone()
             fillInHand = true
             strip.showFill(shown = true, chosen = true)
             applyTool()
@@ -1276,6 +1278,7 @@ class JoyBrushActivity : Activity() {
             // GOTO-a: holding a tool opens its settings; the bucket comes into the hand too.
             if (!fillInHand) {
                 if (selectInHand) leaveSelect()
+                leaveClone()
                 fillInHand = true
                 strip.showFill(shown = true, chosen = true)
                 applyTool()
@@ -1284,6 +1287,24 @@ class JoyBrushActivity : Activity() {
         }
 
         override fun textTapped(anchor: View) = openText()
+
+        override fun cloneTapped(anchor: View) {
+            // GOTO-e: clone and heal. Tapping it again puts it down; the brush that was in the hand is still there.
+            popovers.close()
+            if (cloneInHand) { leaveClone(); applyTool(); return }
+            takeClone()
+            loadCloneSettings()
+            toast(when {
+                !cloneSettings.needsSource -> "Spot heal: tap a spot or brush over a scratch. Hold the button for Clone and Heal."
+                cloneSource == null -> "${if (cloneSettings.mode == cc.joycreator.joybrush.android.heal.CloneSettings.Mode.HEAL) "Heal" else "Clone"}: long-press where to copy from, then brush. Hold the button for its settings."
+                else -> "Brush to copy from the marked source. Long-press to set a new one."
+            })
+        }
+
+        override fun cloneHeld(anchor: View) {
+            if (!cloneInHand) takeClone()
+            openCloneSettings(anchor)
+        }
 
         override fun brushKind() = canvas.preset?.let { cc.joycreator.joybrush.core.chrome.BrushShelf.kindOf(it) }
         override fun sizeNow(): Float = tools.current?.sizePx ?: 12f
@@ -1468,7 +1489,7 @@ class JoyBrushActivity : Activity() {
         applyMediaChoices()
         showWaterGauge()
         canvas.editableLines = BrushLinePreferences(prefs).enabled(canvas.preset)
-        strip.showTools(tools.slots.keys, if (selectInHand || fillInHand) null else tools.active)
+        strip.showTools(tools.slots.keys, if (selectInHand || fillInHand || cloneInHand) null else tools.active)
         showStripModeMarks(tuned)
         showStripValues()
         // Do not erase a saved user ID while its catalog/PNG owner is still loading (or refused).
@@ -4770,9 +4791,90 @@ class JoyBrushActivity : Activity() {
     private var fillInHand = false
     private val restingFingers = cc.joycreator.joybrush.android.select.RestingFingers()
     private fun leaveFill() {
+        leaveClone()   // GOTO-e: whatever puts the bucket down puts clone / heal down too (a brush, Select, a held tool)
         if (!fillInHand) return
         fillInHand = false
         if (::strip.isInitialized) strip.showFill(shown = true, chosen = false)
+    }
+
+    // ── GOTO-e clone and heal: the button in the hand, its settings, the source point and what a stroke does ──
+
+    private var cloneInHand = false
+    private var cloneSource: Pair<Float, Float>? = null
+    /** The source's distance from the first point of the stroke being brushed (fixed while it lasts, as in every clone stamp). */
+    private var cloneOffset: Pair<Double, Double>? = null
+    private var cloneMarks: cc.joycreator.joybrush.android.heal.CloneMarksView? = null
+    private var cloneSettings = cc.joycreator.joybrush.android.heal.CloneSettings()
+        set(value) { field = value; prefs.edit().putString(PREF_CLONE, value.encode()).apply() }
+    private var cloneLoaded = false
+    /** The clone / heal tool in the canvas's chain (behind the bucket, in front of Select's tool). */
+    private var cloneTool: cc.joycreator.joybrush.androidkit.tools.CloneTool? = null
+
+    private fun loadCloneSettings() {
+        if (cloneLoaded) return
+        cloneLoaded = true
+        cloneSettings = cc.joycreator.joybrush.android.heal.CloneSettings.decode(prefs.getString(PREF_CLONE, null))
+    }
+
+    private fun takeClone() {
+        if (selectInHand) leaveSelect()
+        if (fillInHand) { fillInHand = false; strip.showFill(shown = true, chosen = false) }
+        endSelection()
+        cloneInHand = true
+        strip.showClone(shown = true, chosen = true)
+        cloneSource?.let { (x, y) -> cloneMarks?.showSource(x, y) }
+        applyTool()
+    }
+
+    private fun leaveClone() {
+        if (!cloneInHand) return
+        cloneInHand = false
+        cloneMarks?.hidePath(); cloneMarks?.hideSource()
+        if (::strip.isInitialized) strip.showClone(shown = true, chosen = false)
+    }
+
+    private fun openCloneSettings(anchor: View) {
+        loadCloneSettings()
+        val view = cc.joycreator.joybrush.android.heal.CloneSettingsView(kit, cloneSettings) { cloneSettings = it }
+        popovers.show(view, anchor, Popovers.Side.BESIDE, widthDp = 260f)
+    }
+
+    private fun cloneSourceSet(x: Float, y: Float) {
+        loadCloneSettings()
+        cloneSource = x to y
+        cloneMarks?.showSource(x, y)
+        if (cloneSettings.mode == cc.joycreator.joybrush.android.heal.CloneSettings.Mode.SPOT) {
+            cloneSettings = cloneSettings.copy(mode = cc.joycreator.joybrush.android.heal.CloneSettings.Mode.CLONE)
+            toast("Source set, and the brush is Clone now (Spot heal needs no source). Brush where the copy should go.")
+        } else toast("Source set. Brush where the copy should go.")
+    }
+
+    private fun clonePath(points: List<Pair<Double, Double>>, done: Boolean) {
+        loadCloneSettings()
+        val s = cloneSettings
+        val marks = cloneMarks
+        val src = cloneSource
+        if (s.needsSource && src == null) {
+            marks?.hidePath()
+            if (done) toast("Long-press where to copy from first; then brush.")
+            return
+        }
+        if (cloneOffset == null && src != null && points.isNotEmpty()) cloneOffset = (src.first - points[0].first) to (src.second - points[0].second)
+        val offset = if (s.needsSource) cloneOffset else null
+        if (!done) { marks?.showPath(points, offset, s.radius); return }
+        marks?.hidePath()
+        cloneOffset = null
+        val o = offset ?: (0.0 to 0.0)
+        canvas.cloneStroke(points, s.radius, o.first, o.second, s.hardness,
+            heal = s.mode == cc.joycreator.joybrush.android.heal.CloneSettings.Mode.HEAL,
+            spot = s.mode == cc.joycreator.joybrush.android.heal.CloneSettings.Mode.SPOT)
+        // the source moves with the stroke, as it does in every clone stamp: the next stroke goes on from where this one ended
+        if (s.needsSource && src != null && points.isNotEmpty()) {
+            val last = points.last()
+            val next = (last.first + o.first).toFloat() to (last.second + o.second).toFloat()
+            cloneSource = next
+            marks?.showSource(next.first, next.second)
+        }
     }
     // ── GOTO-a gradient fill: the bucket's settings, its drag line, and where a gradient goes ──
 
@@ -4858,7 +4960,7 @@ class JoyBrushActivity : Activity() {
         val bucket = cc.joycreator.joybrush.androidkit.tools.TapFillTool(
             inHand = { fillInHand },
             onTap = { x, y -> if (bucketSettings.gradient) gradientTap(x, y) else canvas.tapFill(x, y) },
-            next = { selection?.tool },
+            next = { cloneTool },
             drags = { bucketSettings.gradient },
             onDrag = { x0, y0, x1, y1, done ->
                 if (done) { axis.hide(); gradientDrag(x0, y0, x1, y1) }
@@ -4866,6 +4968,18 @@ class JoyBrushActivity : Activity() {
             },
             onDragCancel = { axis.hide() },
         )
+        val marks = cc.joycreator.joybrush.android.heal.CloneMarksView(kit) { canvas.view }
+        cloneMarks = marks
+        root.addView(marks, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        val cloner = cc.joycreator.joybrush.androidkit.tools.CloneTool(
+            inHand = { cloneInHand },
+            onSource = ::cloneSourceSet,
+            onPath = ::clonePath,
+            onCancel = { cloneOffset = null; marks.hidePath() },
+            next = { selection?.tool },
+            spacingDoc = { (cloneSettings.radius / 4).coerceAtLeast(1.0) },
+        )
+        cloneTool = cloner
         canvas.tool = cc.joycreator.joybrush.androidkit.select.StrokeEraserTool(
             host = { selectionHost },
             inHand = ::lineEraserInHand,
@@ -4877,6 +4991,7 @@ class JoyBrushActivity : Activity() {
         )
         strip.showSelect(shown = true, chosen = false)
         strip.showFill(shown = true, chosen = fillInHand)
+        strip.showClone(shown = true, chosen = cloneInHand)
         strip.showText(true)   // GOTO-d: plain letters need no TextLab; its looks join them when the app gives them
     }
 
@@ -4916,7 +5031,7 @@ class JoyBrushActivity : Activity() {
 
     /** The "Whole lines" eraser is the tool in the hand: a stroke takes away whole editable lines, as one step. */
     private fun lineEraserInHand(): Boolean =
-        !selectInHand && !fillInHand && tools.active == ToolSlot.ERASER && tools.current?.brushId in LINE_ERASERS
+        !selectInHand && !fillInHand && !cloneInHand && tools.active == ToolSlot.ERASER && tools.current?.brushId in LINE_ERASERS
 
     /** What the host needs of this screen. */
     private val selectUi = object : HostUi {

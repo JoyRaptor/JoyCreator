@@ -220,6 +220,7 @@ private const val PREF_FLATTEN_HIDDEN = "joybrush.flattenHidden"
 private const val PREF_WATER_TEST = "joybrush.waterTest"
 private const val PREF_FAST_WATER = "joybrush.fastWater"
 private const val PREF_FAST_PAINT = "joybrush.fastPaint"
+private const val PREF_WATER_SPEED = "joybrush.waterSpeed"
 /** Wet watercolour on the wet sheet (WET_SHEET_20261110.md) or in the layer's tiles (the old way, one tap away). */
 private const val PREF_WET_SHEET = "joybrush.wetSheet"
 private const val DEFAULT_WET_SHEET = true
@@ -735,6 +736,7 @@ class JoyBrushActivity : Activity() {
         canvas.setMediaAtlas(prefs.getString(PREF_PAINT_ENGINE, DEFAULT_PAINT_ENGINE) == "atlas")
         canvas.setMediaFastWater(prefs.getBoolean(PREF_FAST_WATER, false))
         canvas.setMediaFastPaint(prefs.getBoolean(PREF_FAST_PAINT, false))
+        cc.joycreator.joybrush.androidkit.gl.media.WetSheet.flowSpeed = prefs.getFloat(PREF_WATER_SPEED, 1f).toDouble()
         canvas.setWetSheet(prefs.getBoolean(PREF_WET_SHEET, DEFAULT_WET_SHEET))
         applyWashTaste()
         // Each tool as the person left it; the first shipped brush of each kind on a first visit (JB-1.05b, JB-2.01).
@@ -1970,6 +1972,15 @@ class JoyBrushActivity : Activity() {
                 else "Water beads in the paper's finest grain, and runs slowly on big washes. Tap for fast water") {
                 prefs.edit().putBoolean(PREF_FAST_WATER, !fastWater).apply()
                 canvas.setMediaFastWater(!fastWater)
+                popovers.close(); moreMenu(anchor)
+            })
+            // Water speed (ledger C7): how fast running water may travel; above Normal the sheet takes more steps a frame.
+            val waterSpeed = prefs.getFloat(PREF_WATER_SPEED, 1f).toDouble()
+            box.addView(menuRow("Water speed: " + cc.joycreator.joybrush.core.media.WetSheetMath.speedWords(waterSpeed),
+                "How fast running water travels on wet paper: slow, normal, quick or fast. Quick and fast need more from the phone. Tap for the next speed") {
+                val next = cc.joycreator.joybrush.core.media.WetSheetMath.nextSpeed(waterSpeed)
+                prefs.edit().putFloat(PREF_WATER_SPEED, next.toFloat()).apply()
+                cc.joycreator.joybrush.androidkit.gl.media.WetSheet.flowSpeed = next
                 popovers.close(); moreMenu(anchor)
             })
             // Paint detail (MED-b 2026-12-18, a trial): realistic paint's working planes in 16-bit floats, faster for big oil and knives.

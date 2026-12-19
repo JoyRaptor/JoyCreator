@@ -1,5 +1,6 @@
 package cc.joycreator.joybrush.core.media
 
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -132,6 +133,20 @@ object WetSheetMath {
      * [stepsWanted] asks for that many. A phone that cannot run them keeps the clock's pace for everything else (the
      * soaking, the spreading, the drying) with longer steps, and its drips run that much under the limit.
      */
+    /** The ⋯ menu's Water speed steps (ledger C7): half, as approved, one and a half, twice. */
+    val SPEEDS = doubleArrayOf(0.5, 1.0, 1.5, 2.0)
+
+    /** The step after [now] in [SPEEDS], round to the first; a value saved by hand or by an older build snaps to the nearest step first. */
+    fun nextSpeed(now: Double): Double {
+        val at = SPEEDS.indices.minByOrNull { abs(SPEEDS[it] - now) } ?: 1
+        return SPEEDS[(at + 1) % SPEEDS.size]
+    }
+
+    /** The menu row's word for a speed. */
+    fun speedWords(now: Double): String = when (SPEEDS[SPEEDS.indices.minByOrNull { abs(SPEEDS[it] - now) } ?: 1]) {
+        0.5 -> "Slow"; 1.5 -> "Quick"; 2.0 -> "Fast"; else -> "Normal"
+    }
+
     fun runCapMmPerS(speed: Double = 1.0): Double = 0.45 * 120 / DOC_PX_PER_MM * speed
 
     /**

@@ -6,7 +6,7 @@ param([string]$Out)
 # The difference between the runs is the sheet's cost (spec says 218 MB Detailed, 118 MB Fast). No saved setting is changed.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\jbchecks-atl-d665f9ba5.apk"
+$Apk = "C:\Temp\phone-queue\apk\jbchecks-atl-4c0586512.apk"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $res = Join-Path $Out "result.txt"

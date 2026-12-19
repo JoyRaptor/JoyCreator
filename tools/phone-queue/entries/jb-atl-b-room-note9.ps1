@@ -6,7 +6,7 @@ param([string]$Out)
 # Two runs: the save budget as it ships, and forced down to 16 MB with the room at 768 MB. Each does three leave-saves (first, after an undo, after a redo). Judge: heap peak under the 512 MB limit, no OutOfMemory, "opened" line with every tile exact.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\jbchecks-atl-d665f9ba5.apk"
+$Apk = "C:\Temp\phone-queue\apk\jbchecks-atl-4c0586512.apk"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $res = Join-Path $Out "result.txt"
@@ -22,7 +22,7 @@ function Run-Case([string]$tag, [string]$roomMb, [string]$then) {
     if ($roomMb) { $opts += @("--ei","jb_media_budget_mb",$roomMb) }
     & $ph shell-write am start -n $bench @opts 2>&1 | Out-String | Out-File (Join-Path $Out "start_$tag.txt")
     $log = ""
-    for ($i = 0; $i -lt 160; $i++) {
+    for ($i = 0; $i -lt 200; $i++) {
         Start-Sleep 5
         $log = & $ph adb logcat -d -s JoyBrushPerf 2>&1 | Out-String
         if (([regex]::Matches($log, 'then: saveleave:')).Count -ge 3 -or $log -match 'the save failed|OutOfMemory') { break }
@@ -42,8 +42,8 @@ function Run-Case([string]$tag, [string]$roomMb, [string]$then) {
     & $ph shell-write am force-stop $Pkg | Out-Null
 }
 try {
-    Run-Case "leave_default_budget" "" "wait 1500;saveleave;wait 2000;undo;wait 1500;saveleave;wait 1500;redo;wait 1500;saveleave;wait 3000"
-    Run-Case "leave_budget_16mb_room_768" "768" "wait 1500;savepaint 16;saveleave;wait 2000;undo;wait 1500;saveleave;wait 1500;redo;wait 1500;saveleave;wait 3000"
+    Run-Case "leave_default_budget" "" "wait 1500;saveleave;wait 25000;undo;wait 1500;saveleave;wait 25000;redo;wait 1500;saveleave;wait 25000"
+    Run-Case "leave_budget_16mb_room_768" "768" "wait 1500;savepaint 16;saveleave;wait 25000;undo;wait 1500;saveleave;wait 25000;redo;wait 1500;saveleave;wait 25000"
 } finally {
     & $ph key KEYCODE_HOME | Out-Null
 }

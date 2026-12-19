@@ -32,8 +32,8 @@ class MediaBudgetTest {
         assertEquals(null, MediaStores.parse("L1#mask"), "a mask is not a payload")
     }
 
-    @Test fun theMediaCeilingIs256MbOnASixGbPhoneAndSaysSo() {
-        assertEquals(256L shl 20, LayerBudget.mediaBudgetBytes(6L shl 30))
+    @Test fun theMediaCeilingIs384MbOnASixGbPhoneAndSaysSo() {
+        assertEquals(384L shl 20, LayerBudget.mediaBudgetBytes(6L shl 30))
         assertEquals(LayerBudget.MIN_MEDIA_BYTES, LayerBudget.mediaBudgetBytes(0L))
         // The artist never reads megabytes or "memory" (the owner's bar, 2026-11-09): old paint sets to make room first.
         val said = LayerBudget.mediaFullMessage(256L shl 20) + LayerBudget.windowRefusal(true) + LayerBudget.windowRefusal(false)

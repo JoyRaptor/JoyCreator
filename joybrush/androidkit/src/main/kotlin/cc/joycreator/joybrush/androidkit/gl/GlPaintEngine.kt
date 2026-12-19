@@ -9572,10 +9572,14 @@ class GlPaintEngine(
         // that reads that store this frame (the layer itself, a layer clipped to it, its own mask) sees the preview.
         val live = strokeLayer
         val previews = if (live != null && strokeTiles.isNotEmpty()) renderStrokePreviews(live) else emptyMap()
-        fun texOf(store: Layer?, key: Long): Int? =
-            if (store == null) null else if (store === live) previews[key] ?: visibleTiles(store)[key] else visibleTiles(store)[key]
-
+        // ATL-g C4: the wet sheet's wash stamped into stand-in copies of its layer's tiles (over the stroke preview), so it
+        // goes through the layer's blend mode, mask and clip as the print will, not plain over the stack until it dries.
         val list = layers.values.toList()
+        val stamps = stampOverlays(list, previews, docToClip)
+        fun texOf(store: Layer?, key: Long): Int? =
+            if (store == null) null else stamps[store]?.get(key)
+                ?: if (store === live) previews[key] ?: visibleTiles(store)[key] else visibleTiles(store)[key]
+
         for ((index, layer) in list.withIndex()) {
             if (!drawsBoardLayer(layer)) continue
             // Clipping by core's LayerMask rules, the same function RegionRenderer asks. A hidden base hides the clip.
@@ -9583,6 +9587,7 @@ class GlPaintEngine(
             if (base != null && !base.visible) continue
             val keys = LinkedHashSet<Long>(visibleTiles(layer).keys)
             if (layer === live) keys.addAll(previews.keys)
+            stamps[layer]?.keys?.let(keys::addAll)
             keys.retainAll { tileOnScreen(it, docToClip) }
             val rect = if (keys.isEmpty()) null else screenRect(keys, docToClip, w, h)
             if (rect != null) {
@@ -9621,24 +9626,60 @@ class GlPaintEngine(
                     GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
                 }
             }
-            if (layerOverlays.any { it.layerId == layer.id }) {
-                // The wet sheet over its layer, plain source-over into the stack: its layer's own blend mode, mask and clip
-                // take hold when the paint dries and is printed into the tiles (WET_SHEET_20261110.md, limits).
-                GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, compositor.targetFbo)
-                GLES30.glViewport(0, 0, w, h)
-                GLES30.glEnable(GLES30.GL_BLEND)
-                GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
-                GLES30.glBindVertexArray(tileVao)
-                drawLayerOverlays(layer, docToClip)
-                GLES30.glDisable(GLES30.GL_BLEND)
-            }
         }
+        stamps.values.forEach { it.values.forEach(::recycleLayerTex) }
         previews.values.forEach(::recycleLayerTex)
         compositor.blitToScreen(targetFbo)
         GLES30.glBindVertexArray(0)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         drawDim(w, h, docToClip, paperArgb, targetFbo)
         drawLiftOverlay(docToClip, targetFbo)
+    }
+
+    /**
+     * ATL-g C4: every on-screen tile a layer's wet-sheet overlay covers, as a temporary copy of the tile the composite would
+     * draw ([previews] for the live stroke's layer, else its own; clear where it has none) with the overlay drawn into it
+     * exactly as [withOverlayStamped] and a print draw it (opacity 1: the composite applies the layer's). Recycled by the
+     * caller. Masks are never stamped (a wash never sits on a mask: [withOverlayStamped] refuses them too).
+     */
+    private fun stampOverlays(list: List<Layer>, previews: Map<Long, Int>, docToClip: FloatArray): Map<Layer, Map<Long, Int>> {
+        if (layerOverlays.isEmpty()) return emptyMap()
+        val out = HashMap<Layer, HashMap<Long, Int>>()
+        try {
+            for (layer in list) {
+                if (!drawsBoardLayer(layer) || layer.isMask) continue
+                for (o in layerOverlays) {
+                    if (o.layerId != layer.id || o.texture == 0 || !planeShown(layer, o.plane) || o.w <= 0f || o.h <= 0f) continue
+                    val mine = out.getOrPut(layer) { HashMap() }
+                    val tx0 = kotlin.math.floor(o.x / size).toInt(); val tx1 = kotlin.math.floor((o.x + o.w - 0.001f) / size).toInt()
+                    val ty0 = kotlin.math.floor(o.y / size).toInt(); val ty1 = kotlin.math.floor((o.y + o.h - 0.001f) / size).toInt()
+                    for (ty in ty0..ty1) for (tx in tx0..tx1) {
+                        val key = Tiles.key(tx, ty)
+                        if (!tileOnScreen(key, docToClip)) continue
+                        val ox = (tx * size).toFloat(); val oy = (ty * size).toFloat()
+                        val fresh = mine[key] == null
+                        val after = mine[key] ?: newLayerTile().also { mine[key] = it }
+                        if (fresh) {
+                            val base = (if (layer === strokeLayer) previews[key] else null) ?: visibleTiles(layer)[key]
+                            initializeTile(after, base, false)
+                        }
+                        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, copyFbo); attach(after)
+                        GLES30.glViewport(0, 0, size, size)
+                        GLES30.glEnable(GLES30.GL_BLEND)
+                        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+                        GLES30.glBindVertexArray(tileVao)
+                        drawOverlay(o, tileToClip(ox, oy), 1f)
+                    }
+                }
+            }
+        } catch (e: Throwable) {
+            out.values.forEach { it.values.forEach(::recycleLayerTex) }
+            throw e
+        } finally {
+            GLES30.glDisable(GLES30.GL_BLEND)
+            GLES30.glBindVertexArray(0)
+        }
+        return out
     }
 
     /**

@@ -8332,7 +8332,7 @@ class GlPaintEngine(
      */
     fun reopenRoomRefusal(): String? {
         val pictures = layers.values.sumOf { l -> l.tiles.size + l.cels.values.sumOf { c -> if (c === l.tiles) 0 else c.size } }
-        if (pictures < 600) return null
+        if (pictures < 600 || !LayerBudget.reopenLineOn) return null
         val heap = Runtime.getRuntime().maxMemory()
         val cost = LayerBudget.reopenCostBytes(pictures, mediaResidentBytes(), LayerBudget.savePaintBudgetBytes(heap))
         return if (cost > LayerBudget.reopenBudgetBytes(heap)) LayerBudget.reopenFullMessage() else null

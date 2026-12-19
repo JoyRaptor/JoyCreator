@@ -454,6 +454,13 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             // saveleave (ATL-b): the save the screen makes when it is LEFT: the tiles that changed since the last one are read now
             // (never streamed: the graphics stop with the screen), the rest carried from the file. Logs the heap's peak while it runs.
             "saveleave" -> benchSaveLeave()
+            "reopen" -> benchReopen()
+            // openwhole 1/0: the check after a leave-save reads the whole file into the heap (the old way) instead of as the app opens it.
+            "openwhole" -> benchWholeCheck = arg == "1"
+            // reopenline off/on: whether a drawing may grow past what the phone can open (ATL-j's line); off to measure past it.
+            "reopenline" -> cc.joycreator.joybrush.core.layers.LayerBudget.reopenLineOn = arg != "off"
+            // pan <px>: moves the view sideways by that many screen px, so the tiles that come into view are asked for.
+            "pan" -> arg.toFloatOrNull()?.let { canvas.view.panX += it; canvas.requestRender() }
             // savesparse: the save that reads back only the tiles that changed (JbCanvasView.snapshotSparse), then a whole
             // readback of the same drawing: every tile not read must be the tile the whole readback holds, and the file
             // written from the sparse one must open as the whole one. printcheck: the chip's fingerprints against the CPU's.
@@ -605,7 +612,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                     // The save itself is done here: say so before the check that opens the whole file again (ATL-j: at bench zoom 0.12 the WRITE
                     // holds 150-176 MB of 512 all the way, and it is this open that runs out of memory).
                     ui.post { Log.i(TAG, "then: saveleave: WRITTEN ${file.length() shr 10} KB, ${memo.carried} carried, ${memo.fresh} compressed in ${t2 - t1} ms; heap peak while writing ${peak.get()} MB; now opening the whole file again to check it") }
-                    val back = try { cc.joycreator.joybrush.androidkit.io.JbArchive.open(file) } catch (x: OutOfMemoryError) {
+                    // Opened the way the app opens a drawing: tiles stay in the file (ATL-k). `openwhole` is the old whole read.
+                    val back = try { if (benchWholeCheck) cc.joycreator.joybrush.androidkit.io.JbArchive.open(file) else cc.joycreator.joybrush.androidkit.io.JbArchive.openDeferringMedia(file) } catch (x: OutOfMemoryError) {
                         ui.post { Log.w(TAG, "then: saveleave: OPEN FAILED, out of memory opening the file just written (${file.length() shr 10} KB): the saved file is whole, but this phone's heap cannot hold the drawing to open it") }
                         return@Thread
                     }
@@ -623,6 +631,36 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         }, { why -> sampling.set(false); Log.w(TAG, "then: saveleave: snapshot failed: $why") }, false, benchLeaveMemo == null, false)
     }
     private var benchLeaveMemo: cc.joycreator.joybrush.androidkit.io.JbArchive.SaveMemo? = null
+    private var benchWholeCheck = false
+
+    /** `reopen` (ATL-k): the file `saveleave` wrote is opened as the app opens a drawing (tiles left in the file) and put on the canvas. */
+    private fun benchReopen() {
+        val file = java.io.File(canvas.context.cacheDir, "bench-saveleave.joybrush")
+        System.gc()
+        val h0 = benchHeapMb()
+        val peak = java.util.concurrent.atomic.AtomicLong(h0.toLong())
+        val sampling = java.util.concurrent.atomic.AtomicBoolean(true)
+        Thread({ while (sampling.get()) { peak.updateAndGet { maxOf(it, benchHeapMb().toLong()) }; try { Thread.sleep(15) } catch (_: InterruptedException) { } } }, "bench-heap-peak").also { it.isDaemon = true }.start()
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        Thread({
+            try {
+                val back = cc.joycreator.joybrush.androidkit.io.JbArchive.openDeferringMedia(file)
+                val t1 = android.os.SystemClock.elapsedRealtime()
+                ui.post {
+                    try {
+                        canvas.load(back, { why -> sampling.set(false); Log.w(TAG, "then: reopen: a tile could not be read again: $why") }) {
+                            sampling.set(false)
+                            benchLeaveMemo = null
+                            Log.i(TAG, "then: reopen: opened again, ${back.tiles.size} picture tiles, ${back.mediaTiles.size} paint store tiles; index in ${t1 - t0} ms, on the canvas in ${android.os.SystemClock.elapsedRealtime() - t1} ms; heap $h0 MB -> peak ${peak.get()} MB of ${Runtime.getRuntime().maxMemory() shr 20}")
+                        }
+                    } catch (x: Throwable) { sampling.set(false); Log.w(TAG, "then: reopen: refused: ${x.javaClass.simpleName}: ${x.message}") }
+                }
+            } catch (x: Throwable) {
+                sampling.set(false)
+                ui.post { Log.w(TAG, "then: reopen: reading the file failed: ${x.javaClass.simpleName}: ${x.message}; heap ${benchHeapMb()} MB of ${Runtime.getRuntime().maxMemory() shr 20}") }
+            }
+        }, "bench-reopen").start()
+    }
 
     /** The memo of this run's last `savecarry` step: the next one carries from the file it wrote. */
     private var benchCarryMemo: cc.joycreator.joybrush.androidkit.io.JbArchive.SaveMemo? = null

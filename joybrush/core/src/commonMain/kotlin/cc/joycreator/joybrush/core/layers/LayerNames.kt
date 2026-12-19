@@ -149,6 +149,9 @@ object LayerBudget {
      * refused, in words ([reopenFullMessage]), once the picture tiles and the paint a save keeps come to 25/32 of the app's heap
      * (400 MB of 512): a drawing that saves but cannot be reopened is worse than a stroke that is declined.
      */
+    /** Bench only (ATL-k): false lets a drawing grow past the line, to measure what really happens there. */
+    @Volatile var reopenLineOn: Boolean = true
+
     fun reopenBudgetBytes(heapMaxBytes: Long): Long = (if (heapMaxBytes <= 0L) 512L shl 20 else heapMaxBytes) / 32 * 25
 
     /** What opening the drawing again holds at once: every picture tile, and as much paint as a save keeps ([savePaintBytes]). */

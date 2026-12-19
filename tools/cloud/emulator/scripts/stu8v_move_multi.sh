@@ -64,12 +64,20 @@ snap picture_project
 # 1. close the picture's drawer if open, deselect, add a title
 if has "=Close"; then tap_text "=Close" >/dev/null 2>&1; settle 2; fi
 snap before_add
-if ! has "=Add"; then
-    # deselect: a tap on an empty spot of the lane area, left of the clip (before time zero)
-    tap 200 1895; settle 2
-    snap after_empty_tap
-fi
-if ! has "=Add"; then key 4; settle 2; snap after_back; fi
+# deselect: tapping the film clip (second lane, under the grab bar) selects it (run 50416303059), tapping it again lets go
+gbb=$(python3 - /tmp/ui.xml "$HERE_LIB" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[2])
+import uia
+g = uia.match(uia.nodes(sys.argv[1]), "timeline_grab_bar")
+if g: print(g[0]["b"][3])
+PY
+)
+for k in 1 2 3; do
+    has "=Add" && break
+    tap 800 $(( ${gbb:-1621} + 395 )); settle 2
+    snap after_film_tap_$k
+done
 tap_text "=Add" >/dev/null 2>&1; settle 3
 snap add_menu
 tap_text "Add text" >/dev/null 2>&1 || tap_text "=Text" >/dev/null 2>&1 || tap_text "Title" >/dev/null 2>&1 || echo "NO TEXT ENTRY"

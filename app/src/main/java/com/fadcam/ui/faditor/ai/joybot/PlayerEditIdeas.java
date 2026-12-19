@@ -23,6 +23,15 @@ public final class PlayerEditIdeas {
     /** The first row's quick edits, before the player's other buttons. */
     static void add(@NonNull List<Idea> out) {
         boolean picture = hasPicture();
+        PlayerHands.Video v = PlayerHands.open();
+        if (v != null && v.edited()) {                        // PTK-r: keep it as its own video, or go back
+            out.add(Idea.of("ptk_save_new", Idea.Kind.DIRECT, "Save as new video").say("Save it as a new video")
+                    .hint("Writes the edited version beside the original").step(Idea.Step.of("player_save_new"))
+                    .priority(82).build());
+            out.add(Idea.of("ptk_revert", Idea.Kind.DIRECT, "Back to original").say("Back to the original")
+                    .hint("Every edit off; Undo brings them back").step(Idea.Step.of("player_revert"))
+                    .priority(81).build());
+        }
         int p = 80;
         for (String entry : QuickEdits.chatRow(picture)) {
             if (entry.startsWith("group:")) out.add(group(entry.substring(6), p--));
@@ -39,15 +48,15 @@ public final class PlayerEditIdeas {
         return out;
     }
 
-    /** The three answers to the offer to tidy the trail of copies (owner's words, 12-17). */
+    /** The three answers to the offer to tidy older saved versions (owner's words, 12-17; PTK-r 12-18). */
     @NonNull
     public static List<Idea> tidyRow() {
         List<Idea> out = new ArrayList<>();
-        out.add(tidy("keep_original_and_final", "Keep original + final", "Keep my original and this final",
-                "The copies in between go to Recently deleted", 30));
-        out.add(tidy("only_final", "Only the final", "Keep only the final",
-                "The original and the copies in between go to Recently deleted", 29));
-        out.add(tidy("dont_touch", "Don't touch anything", "Don't touch anything", "Every copy stays", 28));
+        out.add(tidy("keep_original_and_final", "Keep original + newest", "Keep my original and the newest",
+                "The older saved versions go to Recently deleted", 30));
+        out.add(tidy("only_final", "Only the newest", "Keep only the newest",
+                "The original and the older saved versions go to Recently deleted", 29));
+        out.add(tidy("dont_touch", "Don't touch anything", "Don't touch anything", "Every version stays", 28));
         return out;
     }
 
@@ -65,7 +74,8 @@ public final class PlayerEditIdeas {
     @NonNull
     static Idea tool(@NonNull QuickEdit e, int priority) {
         Idea.Step step = e.asks() ? Idea.Step.of(e.action(), "ask", Boolean.TRUE) : Idea.Step.of(e.action());
-        return Idea.of("ptk_" + e.id, Idea.Kind.DIRECT, e.label).say(e.say).hint(e.hint + " (a new copy)")
+        return Idea.of("ptk_" + e.id, Idea.Kind.DIRECT, e.label).say(e.say)
+                .hint(e.hint + (QuickEdits.writesFile(e) ? " (a new file)" : " (the original stays as it is)"))
                 .step(step).priority(priority).build();
     }
 
@@ -79,7 +89,7 @@ public final class PlayerEditIdeas {
             case QuickEditWords.GROUP_GIF: label = "GIF or loop…"; say = "Make a GIF or a loop"; hint = "From a bit you pick"; break;
             default: label = "Speed…"; say = "Change its speed"; hint = "2×, slow motion, time-lapse or any speed"; break;
         }
-        return Idea.of("ptk_group_" + g, Idea.Kind.DIRECT, label).say(say).hint(hint + " (a new copy)")
+        return Idea.of("ptk_group_" + g, Idea.Kind.DIRECT, label).say(say).hint(hint)
                 .step(Idea.Step.of("player_edit_group", "group", g)).priority(priority).build();
     }
 

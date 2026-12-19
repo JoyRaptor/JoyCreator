@@ -45,6 +45,9 @@ public final class QuickEdits {
     public static final String TIMELAPSE = "timelapse";
     public static final String SPEED = "speed";
 
+    /** PTK-r: Shrink to send and GIF write a real file (on top of the edits); every other tool is a recipe step. */
+    public static boolean writesFile(QuickEdit e) { return e != null && (SHRINK.equals(e.id) || GIF.equals(e.id)); }
+
     private static final List<QuickEdit> ALL;
 
     static {
@@ -184,7 +187,7 @@ public final class QuickEdits {
     }
 
     private static QuickEdit look(String id, String label, String icon, String say, String tag) {
-        return picture(id, label, icon, say, "A new copy with this look; how strong is up to you", tag,
+        return picture(id, label, icon, say, "This look on it; how strong is up to you", tag,
                 new Value("amount", "How strong", "%", 10, 100, 5, 100, false, Preview.NONE));
     }
 }

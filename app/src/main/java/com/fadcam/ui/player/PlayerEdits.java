@@ -12,6 +12,7 @@ import androidx.media3.common.PlaybackParameters;
 import androidx.media3.exoplayer.ExoPlayer;
 
 import com.fadcam.FLog;
+import com.fadcam.R;
 import com.fadcam.playback.PlayerHolder;
 import com.fadcam.ui.library.LibraryEditCopies;
 import com.fadcam.ui.library.LibraryItem;
@@ -27,9 +28,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The player's side of the toolkit (PTK-1, owner 12-17): an edit's progress on the player, the player moving on to
- * the new copy, one Undo that takes the copy back, a slider's live preview (where a trim falls, a speed, a tilt), and
- * the answer to Joybot's offer to tidy the copies. Main thread.
+ * The player's side of the toolkit (PTK-1; PTK-r recipes, owner 12-18): an edit's progress on the player, the player
+ * showing the file's new version (the original is never changed and nothing is written beside it), Undo walking the
+ * recipe one step, Back to original, Save as new video, a slider's live preview (where a trim falls, a speed, a tilt),
+ * and the answer to Joybot's offer to tidy older saved versions. Main thread.
  */
 final class PlayerEdits {
 
@@ -37,11 +39,29 @@ final class PlayerEdits {
 
     private final PlayerActivity a;
     private final Handler main = new Handler(Looper.getMainLooper());
-    /** The last offer to tidy (what "keep original + final" would remove). */
+    /** The last offer to tidy (what "keep original + newest" would remove). */
     @Nullable private EditTrail.Offer offer;
     private boolean previewing, wasPlaying;
 
     PlayerEdits(@NonNull PlayerActivity a) { this.a = a; }
+
+    /** The player opened a file: one with edits plays them (made again if the cache let its render go). */
+    void opened() {
+        final LibraryItem source = a.item;
+        QuickEditRunner.show(a, source, a.uri, new QuickEditRunner.Listener() {
+            @Override public void progress(int percent) {
+                if (percent > 0 && percent < 100) a.working(a.getString(R.string.ptk_your_edits), percent);
+            }
+
+            @Override public void done(@NonNull QuickEditRunner.Outcome o) {
+                a.workingDone();
+                if (alive() && a.item == source && o.version != null) {
+                    FLog.i(TAG, "plays with its edits: " + LibraryEditCopies.keyOf(source));
+                    a.playVersion(o.version);
+                }
+            }
+        });
+    }
 
     void make(@NonNull QuickEdit e, @NonNull Map<String, Double> values, @NonNull PlayerHands.Then then) {
         final LibraryItem source = a.item;
@@ -50,31 +70,131 @@ final class PlayerEdits {
         double playhead = p != null ? p.getCurrentPosition() / 1000.0 : 0;
         FLog.i(TAG, "quick edit " + e.id + " " + values + " at " + playhead + " s on " + source.key);
         a.working(e.label, 0);
-        QuickEditRunner.run(a, source, uri, e, values, playhead, new QuickEditRunner.Listener() {
-            @Override public void progress(int percent) { a.working(e.label, percent); }
+        QuickEditRunner.run(a, source, uri, e, values, playhead, after(e.label, source, then, true));
+    }
+
+    /** Save as new video: the edited version becomes a real file beside the original (Undo bins that file). */
+    void saveAsNew(@NonNull PlayerHands.Then then) {
+        a.working(a.getString(R.string.ptk_save_new), 0);
+        QuickEditRunner.saveAsNew(a, a.item, a.uri, after(a.getString(R.string.ptk_save_new), a.item, then, false));
+    }
+
+    /** Back to the original: every edit off (Undo turns them all back on in one press). */
+    void revert(@NonNull PlayerHands.Then then) {
+        final LibraryItem source = a.item;
+        final Uri uri = a.uri;
+        final int[] on = {0};
+        new Thread(() -> {
+            on[0] = com.fadcam.ui.player.edit.EditStackStore.read(a).onCount(LibraryEditCopies.keyOf(source));
+            main.post(() -> QuickEditRunner.revert(a, source, new QuickEditRunner.Listener() {
+                @Override public void progress(int percent) { }
+
+                @Override public void done(@NonNull QuickEditRunner.Outcome o) {
+                    if (o.changed && alive() && a.item == source) a.playVersion(null);
+                    then.done(new PlayerHands.Result(o.said, !o.changed ? null : () ->
+                            QuickEditRunner.turnOn(a, source, uri, on[0], shown(source))));
+                }
+            }));
+        }, "player-revert").start();
+    }
+
+    /**
+     * Share with the edits: the version showing, under a name that says what was done, through Android's share
+     * sheet. One file in the share folder at a time (the last share's goes), and never past the free-space check.
+     */
+    void shareEdited() {
+        final java.io.File v = a.versionFile();
+        final LibraryItem source = a.item;
+        if (v == null) return;
+        new Thread(() -> {
+            String no = null;
+            android.net.Uri link = null;
+            String name = null;
+            try {
+                java.util.List<com.fadcam.ui.player.edit.EditStack.Step> steps =
+                        com.fadcam.ui.player.edit.EditStackStore.read(a).steps(LibraryEditCopies.keyOf(source));
+                name = QuickEditRunner.nameFor(source, steps, null, v.getName().endsWith(".m4a") ? "m4a" : "mp4");
+                no = com.fadcam.ui.player.edit.SpaceCheck.refusal(com.fadcam.ui.player.edit.EditStackStore.freeBytes(a), v.length());
+                if (no == null) {
+                    java.io.File dir = new java.io.File(a.getCacheDir(), "ptk-share");
+                    java.io.File[] old = dir.listFiles();
+                    if (old != null) for (java.io.File f : old) f.delete();
+                    if (!dir.isDirectory()) dir.mkdirs();
+                    java.io.File out = new java.io.File(dir, name.replace('/', '-'));
+                    try (java.io.InputStream in = new java.io.FileInputStream(v);
+                         java.io.OutputStream o = new java.io.FileOutputStream(out)) {
+                        byte[] buf = new byte[1 << 16];
+                        int n;
+                        while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+                    }
+                    link = androidx.core.content.FileProvider.getUriForFile(a, a.getPackageName() + ".provider", out);
+                }
+            } catch (Exception e) {
+                FLog.w(TAG, "share with edits failed", e);
+                no = "I couldn't get it ready to share: " + e.getMessage();
+            }
+            final String why = no, title = name;
+            final android.net.Uri u = link;
+            main.post(() -> {
+                if (!alive()) return;
+                if (why != null || u == null) { a.say(why != null ? why : "I couldn't share it.", 4000L); return; }
+                android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND)
+                        .setType(source.isAudio() ? "audio/*" : "video/mp4").putExtra(android.content.Intent.EXTRA_STREAM, u)
+                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                a.startActivity(android.content.Intent.createChooser(send, title));
+            });
+        }, "player-share").start();
+    }
+
+    /** What a job does to the player when it ends: the new version plays, a written file is announced. */
+    private QuickEditRunner.Listener after(@NonNull String label, @NonNull LibraryItem source,
+                                           @NonNull PlayerHands.Then then, boolean step) {
+        final Uri uri = a.uri;
+        return new QuickEditRunner.Listener() {
+            @Override public void progress(int percent) { a.working(label, percent); }
 
             @Override public void done(@NonNull QuickEditRunner.Outcome o) {
                 a.workingDone();
+                if (o.changed) {
+                    if (alive() && a.item == source) a.playVersion(o.version);
+                    then.done(new PlayerHands.Result(o.said, () -> QuickEditRunner.undo(a, source, uri, shown(source))));
+                    return;
+                }
                 if (o.copy == null) { then.done(new PlayerHands.Result(o.said, null)); return; }
                 final LibraryItem copy = o.copy;
                 if (o.offer != null) {
                     offer = o.offer;
                     PlayerHands.followUp(PlayerHands.FollowUp.offer(o.offer));
                 }
-                if (!a.isFinishing() && !a.isDestroyed()) a.follow(copy);
-                then.done(new PlayerHands.Result(o.said, () -> takeBack(copy, source)));
+                then.done(new PlayerHands.Result(o.said, () -> takeBack(copy)));
             }
-        });
+        };
     }
 
-    /** Undo of an edit: its copy goes to Recently deleted and the player shows what it was made from. */
-    private void takeBack(@NonNull LibraryItem copy, @NonNull LibraryItem source) {
+    /** After an Undo or a redo in the background: the player shows the version it left. */
+    private QuickEditRunner.Listener shown(@NonNull LibraryItem source) {
+        return new QuickEditRunner.Listener() {
+            @Override public void progress(int percent) {
+                if (percent > 0 && percent < 100) a.working(a.getString(R.string.ptk_your_edits), percent);
+            }
+
+            @Override public void done(@NonNull QuickEditRunner.Outcome o) {
+                a.workingDone();
+                if (!o.said.isEmpty()) a.say(o.said, 1600L);
+                if (o.changed && alive() && a.item == source) a.playVersion(o.version);
+            }
+        };
+    }
+
+    private boolean alive() { return !a.isFinishing() && !a.isDestroyed(); }
+
+    /** Undo of a written file (Save as new, a shrunk copy, a GIF): it goes to Recently deleted. */
+    private void takeBack(@NonNull LibraryItem copy) {
         final Context app = a.getApplicationContext();
         final String key = LibraryEditCopies.keyOf(copy);
         LibraryEditCopies.remove(app, Collections.singletonList(copy), (message, undo) -> {
             if (undo == null) { FLog.w(TAG, "undo could not remove " + key + ": " + message); return; }
             TrailStore.change(app, t -> t.gone(key));
-            if (!a.isFinishing() && !a.isDestroyed() && LibraryEditCopies.keyOf(a.item).equals(key)) a.follow(source);
         });
     }
 
@@ -135,7 +255,7 @@ final class PlayerEdits {
         TrailStore.change(app, t -> t.askedNow(o.last));
         offer = null;
         if (c == EditTrail.Choice.DONT_TOUCH) {
-            then.done(new PlayerHands.Result("OK, I left every copy where it is.", null));
+            then.done(new PlayerHands.Result("OK, I left every version where it is.", null));
             return;
         }
         new Thread(() -> {

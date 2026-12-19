@@ -100,6 +100,8 @@ public class SpaceActivity extends AppCompatActivity {
         final List<FolderIndex.Item> biggest = new ArrayList<>();
         final List<Boolean> biggestUsed = new ArrayList<>();
         long working, caches, otherInside;
+        /** PTK-r: the player toolkit's edited versions (a part of {@link #caches}). */
+        long edits;
     }
 
     private void load() {
@@ -152,6 +154,7 @@ public class SpaceActivity extends AppCompatActivity {
         for (String d : CACHE_DIRS_IN_FILES) r.caches += sizeOf(new File(c.getFilesDir(), d));
         r.caches += sizeOf(c.getCacheDir());
         if (c.getExternalCacheDir() != null) r.caches += sizeOf(c.getExternalCacheDir());
+        r.edits = sizeOf(new File(c.getCacheDir(), "ptk-render"));
         r.working = sizeOf(new File(c.getFilesDir(), "faditor/projects"));
         File jb = c.getExternalFilesDir("joybrush");
         if (jb != null) r.working += sizeOf(jb);
@@ -231,6 +234,14 @@ public class SpaceActivity extends AppCompatActivity {
             b.addView(pill("Clear " + size(r.caches), true, v -> clearCaches()));
             inside.addView(b);
         }
+        // PTK-r (12-18): the player's quick edits keep one playback version per edited video, under a size limit
+        inside.addView(row("Of that, edited videos' playback versions", size(r.edits)));
+        inside.addView(line("Your edits themselves are kept in your folder; a cleared version is made again the next time you play it."));
+        if (r.edits > 0) {
+            LinearLayout b = buttons();
+            b.addView(pill("Clear edit cache", false, v -> clearEditCache()));
+            inside.addView(b);
+        }
         col.addView(inside);
 
         // 3. Biggest files
@@ -292,6 +303,31 @@ public class SpaceActivity extends AppCompatActivity {
                 load();
             });
         });
+    }
+
+    /** PTK-r: "Clear edit cache": the player toolkit's playback versions go; the edits (recipes) stay. */
+    private void clearEditCache() {
+        if (busy) return;
+        if (com.fadcam.ui.player.edit.QuickEditRunner.busy()) {
+            JoyToast.warn(this, com.fadcam.R.string.ptk_still_working, Toast.LENGTH_LONG).show();
+            return;
+        }
+        busy = true;
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            com.fadcam.ui.player.edit.RenderCache cache = com.fadcam.ui.player.edit.EditStackStore.cache(app);
+            long freed;
+            synchronized (com.fadcam.ui.player.edit.EditStackStore.class) {
+                freed = sizeOf(new File(app.getCacheDir(), "ptk-render"));
+                cache.clear();
+            }
+            final long f = freed;
+            runOnUiThread(() -> {
+                busy = false;
+                JoyToast.done(this, getString(com.fadcam.R.string.ptk_clear_cache_done, size(f)), Toast.LENGTH_LONG).show();
+                load();
+            });
+        }, "clear-edit-cache").start();
     }
 
     /** Delete what's inside a folder (not the folder itself). Returns the bytes removed. */

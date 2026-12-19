@@ -27,6 +27,7 @@ import java.util.Locale;
  * <ul>
  *   <li>Studio projects, their folder copies, an open editor and its undo history ({@link StudioMirror#followRename});</li>
  *   <li>TextLab looks ({@code "photo"}: the folder path) and VisLab looks ({@code "image"}: a link), in the folder;</li>
+ *   <li>the player toolkit's edits on the file and its saved-versions trail (PTK-r);</li>
  *   <li>JoyBrush's pinned reference picture. JoyBrush drawings and Avatar characters keep their own copy of an
  *       imported picture, and SpriteLab sheets copy into the project, so a rename never reaches them.</li>
  * </ul>
@@ -68,6 +69,9 @@ public final class FileRenamed {
         Context app = c.getApplicationContext();
         String newRef = linkOf(jf, toRel);
         int n = StudioMirror.followRename(app, fromRel, toRel, oldRef, newRef);
+        // PTK-r: the player toolkit's edits (a recipe on the file) and its saved-versions trail follow it too
+        com.fadcam.ui.player.edit.EditStackStore.renamedOnFolder(app, jf, fromRel, toRel);
+        com.fadcam.ui.player.edit.TrailStore.change(app, t -> t.renamed(fromRel, toRel));
         for (FolderIndex.Item it : new ArrayList<>(jf.index.items())) {
             String p = it.path.toLowerCase(Locale.ROOT);
             if (!p.endsWith(".text.json") && !p.endsWith(".vis.json") && !p.endsWith(".vispart.json")) continue;

@@ -6,15 +6,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Which copies the player toolkit made, and from what (PTK-trail, owner 12-17): edits make a trail of files, and
- * after a few Joybot offers to tidy it. Only copies recorded here are ever offered for removal, so a file this chain
- * did not make is never touched; the original is removed only when you pick "only the final". Keys are the files'
- * places in the Joy Creator folder (or their links when outside it). Pure; {@code TrailStore} keeps it on the phone.
+ * Which files the player toolkit wrote, and from what (PTK-trail, owner 12-17; PTK-r 12-18): edits are a recipe on
+ * the original ({@link EditStack}), so files exist only when asked for: "Save as new video", a shrunk copy to send, a
+ * GIF. After several saved versions of one original Joybot offers to tidy the older ones. Only versions recorded here
+ * are ever offered for removal (never a GIF or a copy to send, never a file the toolkit did not make); the original
+ * goes only when you pick "only the newest". Keys are the files' places in the Joy Creator folder (or their links
+ * when outside it). Pure; {@code TrailStore} keeps it on the phone.
  */
 public final class EditTrail {
 
-    /** Edits on one file before the first offer, and again after each "don't touch". */
+    /** Saved versions of one original before the first offer, and again after each answer. */
     public static final int OFFER_EVERY = 3;
+    /** The tool of a "Save as new video" file: the only kind the offer counts. */
+    public static final String SAVE_NEW = "save_new";
 
     public enum Choice { KEEP_ORIGINAL_AND_FINAL, ONLY_FINAL, DONT_TOUCH }
 
@@ -74,17 +78,6 @@ public final class EditTrail {
         return l != null ? l.from : null;
     }
 
-    /** Edits from the original to this copy. */
-    public int editsTo(String key) {
-        int n = 0;
-        Link l = links.get(key);
-        while (l != null && n < 1000) {
-            n++;
-            l = links.get(l.from);
-        }
-        return n;
-    }
-
     /** Every copy of this original still there, oldest first. */
     public List<String> copiesOf(String original) {
         List<String> out = new ArrayList<>();
@@ -92,45 +85,44 @@ public final class EditTrail {
         return out;
     }
 
-    /**
-     * The copies on the way from the original to {@code last}, oldest first, without either end: only the steps this
-     * chain made. Copies made from the original on their own (a GIF, a 9:16 for a story) are not in it.
-     */
-    public List<String> chainTo(String last) {
+    /** Saved versions of this original still there, oldest first. */
+    public List<String> versionsOf(String original) {
         List<String> out = new ArrayList<>();
-        Link l = links.get(last);
-        int guard = 0;
-        while (l != null && guard++ < 1000) {
-            Link up = links.get(l.from);
-            if (up == null) break;                  // l.from is the original
-            if (!up.gone) out.add(0, up.copy);
-            l = up;
-        }
+        for (Link l : links.values()) if (!l.gone && SAVE_NEW.equals(l.tool) && l.root.equals(original)) out.add(l.copy);
         return out;
     }
 
-    /** The offer to make now that {@code last} was made, or null (too few edits, or asked too recently). */
+    /** Every saved version of this original ever made (gone ones too): what the offer counts from. */
+    private int versionsMade(String original) {
+        int n = 0;
+        for (Link l : links.values()) if (SAVE_NEW.equals(l.tool) && l.root.equals(original)) n++;
+        return n;
+    }
+
+    /** The offer to make now that version {@code last} was saved, or null (too few, or asked too recently). */
     public Offer offer(String last) {
-        if (!madeHere(last)) return null;
-        String root = originalOf(last);
-        int edits = editsTo(last);
+        Link l = links.get(last);
+        if (l == null || l.gone || !SAVE_NEW.equals(l.tool)) return null;
+        String root = l.root;
+        int made = versionsMade(root);
         Integer before = asked.get(root);
-        if (edits < OFFER_EVERY || (before != null && edits - before < OFFER_EVERY)) return null;
-        List<String> between = chainTo(last);
+        if (made < OFFER_EVERY || (before != null && made - before < OFFER_EVERY)) return null;
+        List<String> between = versionsOf(root);
+        between.remove(last);
         if (between.isEmpty()) return null;
         return new Offer(root, last, between);
     }
 
-    /** Joybot's question, in the owner's words (12-17). */
+    /** Joybot's question, in plain words. */
     public static String offerWords(Offer o) {
         int x = o.between.size();
-        return "We've worked on this a while. Keep only your original and this final, and remove the "
-                + (x == 1 ? "1 in-between version" : x + " in-between versions") + "? Or only the final?"
-                + " Or I don't touch anything. (Removed copies go to Recently deleted.)";
+        return "You've saved a few versions of this. Keep only your original and the newest, and remove the "
+                + (x == 1 ? "1 older saved version" : x + " older saved versions") + "? Or only the newest?"
+                + " Or I don't touch anything. (Removed ones go to Recently deleted.)";
     }
 
-    /** Joybot asked (whatever the answer): the next offer waits for {@link #OFFER_EVERY} more edits. */
-    public void askedNow(String last) { asked.put(originalOf(last), editsTo(last)); }
+    /** Joybot asked (whatever the answer): the next offer waits for {@link #OFFER_EVERY} more saved versions. */
+    public void askedNow(String last) { String r = originalOf(last); asked.put(r, versionsMade(r)); }
 
     /**
      * What a choice removes: the copies in between, plus the original for "only the final" (when

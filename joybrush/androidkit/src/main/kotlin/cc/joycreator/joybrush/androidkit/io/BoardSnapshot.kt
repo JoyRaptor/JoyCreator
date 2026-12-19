@@ -31,7 +31,10 @@ object BoardSnapshot {
                 seen: (String,String,Long)->Seen? = { _, _, _ -> null },
                 mediaSeen: (String,String,String,Long)->Seen? = { _, _, _, _ -> null },
                 print: (String,String,Long)->cc.joycreator.joybrush.core.paint.TileFingerprint.Print? = { _, _, _ -> null },
-                mediaPrint: (String,String,String,Long)->cc.joycreator.joybrush.core.paint.TileFingerprint.Print? = { _, _, _, _ -> null }): SparseContents {
+                mediaPrint: (String,String,String,Long)->cc.joycreator.joybrush.core.paint.TileFingerprint.Print? = { _, _, _, _ -> null },
+                // ATL-j: past [spillAboveBytes] of tile bytes the rest go to a file in [spillDir] and are read back one at a time
+                // when the archive is written, so a very big drawing is never held whole. Null: everything stays in memory.
+                spillDir: java.io.File? = null, spillAboveBytes: Long = 64L shl 20): SparseContents {
         val errors=DocOps.validate(doc)
         require(errors.isEmpty()){errors.joinToString("; ")}
         require(doc.layers.all{it.kind.hasPixels && it.animatedIn==null}) { "Raster snapshot cannot drop vector strokes" }
@@ -39,8 +42,9 @@ object BoardSnapshot {
             throw IllegalArgumentException(reason)
         }
         require(doc.brushes.isEmpty()) { "Raster snapshot cannot drop frozen brush copies" }
-        val payload=LinkedHashMap<Triple<String,String,String>,ByteArray>()
-        val media=LinkedHashMap<MediaTileKey,ByteArray>()
+        // One budget for pictures and paint together: the paint spills first only when it is the one that crosses the line.
+        val payload=SpillingTiles<Triple<String,String,String>>(spillDir,spillAboveBytes)
+        val media=SpillingTiles<MediaTileKey>(spillDir,spillAboveBytes)
         val unreadTiles=LinkedHashMap<Triple<String,String,String>,Unread>()
         val unreadMedia=LinkedHashMap<MediaTileKey,Unread>()
         val tilePrints=HashMap<Triple<String,String,String>,cc.joycreator.joybrush.core.paint.TileFingerprint.Print>()
@@ -91,6 +95,7 @@ object BoardSnapshot {
         }
         val current=doc.copy(paper=paper,layers=doc.layers.map{layer->layer.copy(
             cels=layer.cels.map{mediaState(layer,cel(layer.id,it))}, mask=layer.mask?.let{cel(layer.id,it,true)})})
-        return SparseContents(JbContents(current,payload,emptyMap(),null,media),unreadTiles,unreadMedia,tilePrints,mediaPrints)
+        return SparseContents(JbContents(current,payload,emptyMap(),null,media),unreadTiles,unreadMedia,tilePrints,mediaPrints,
+            streamed=payload.spilled>0||media.spilled>0)
     }
 }

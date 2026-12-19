@@ -4224,6 +4224,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private val blankStorePrints = HashMap<Int, cc.joycreator.joybrush.core.paint.TileFingerprint.Print>()
     private fun blankStorePrint(n: Int) = blankStorePrints.getOrPut(n) { cc.joycreator.joybrush.core.paint.TileFingerprint.ofHalves(ByteArray(n)) }
 
+    /** ATL-j: how many bytes of tiles a whole read keeps in memory before spilling the rest to a file (bench: set by `savespill`; negative = never spill). */
+    @Volatile var benchSpillAboveBytes: Long = 64L shl 20
+
     /** Bench: the batch size of a streamed save (about this many bytes of tiles read back per GL task). */
     @Volatile var streamBatchBytes: Long = 16L shl 20
 
@@ -4325,7 +4328,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 seen={layer,cel,key->known(Triple(layer,cel,key))},
                 mediaSeen={layer,cel,store,key->known(MediaTileKey(layer,cel,key.toString(),store))},
                 print={layer,cel,key->prints[Triple(layer,cel,key)]},
-                mediaPrint={layer,cel,store,key->prints[MediaTileKey(layer,cel,key.toString(),store)]})
+                mediaPrint={layer,cel,store,key->prints[MediaTileKey(layer,cel,key.toString(),store)]},
+                // ATL-j: only the working save's whole or changed-tiles read spills (its one consumer, the archive writer, takes each tile once).
+                spillDir=if(!stream && (sparse == 1 || sparse == 2) && benchSpillAboveBytes >= 0) context.cacheDir else null, spillAboveBytes=benchSpillAboveBytes)
             if(stream && freezeAsks.isNotEmpty()) {
                 val freezeBegan=android.os.SystemClock.elapsedRealtime()
                 // No graphics memory for the copies: read the old way, in this same task.

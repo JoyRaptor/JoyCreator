@@ -1,14 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PTK-1 (owner 12-17): the player toolkit, quick edits as new copies. Translations trail the rooms: English falls back. -->
+<!-- PTK-1 (owner 12-17): the player toolkit. PTK-r (12-18): edits are a recipe on the original, files only on Save as new.
+     Translations trail the rooms: English falls back. -->
 <resources>
-    <string name="ptk_tools_button">Quick edits: each one makes a new copy</string>
+    <string name="ptk_tools_button">Quick edits: the original is never changed</string>
     <string name="ptk_tools_hide">Hide the quick edits</string>
     <string name="ptk_still_working">Still making the last one. A moment.</string>
     <string name="ptk_making">Making it: %1$s, %2$d%%</string>
     <string name="ptk_nothing_removed">Nothing to remove.</string>
     <string name="ptk_slider_do_it">Do it</string>
-    <string name="ptk_slider_do_it_hint">Make a new copy with this</string>
+    <string name="ptk_slider_do_it_hint">Add this edit (the original is never changed)</string>
     <string name="ptk_slider_never_mind">Never mind</string>
-    <string name="ptk_slider_never_mind_hint">Close the slider, nothing is made</string>
+    <string name="ptk_slider_never_mind_hint">Close the slider, nothing changes</string>
     <string name="ptk_slider_hint">Drag: the chat steps aside so you can see the video</string>
+    <string name="ptk_version_edited">Edited · see original</string>
+    <string name="ptk_version_original">Original · see edited</string>
+    <string name="ptk_version_edited_hint">Plays with your edits. Tap to see the original</string>
+    <string name="ptk_version_original_hint">Plays the original. Tap to see your edits</string>
+    <string name="ptk_your_edits">your edits</string>
+    <string name="ptk_clear_cache_done">Edit cache cleared (%1$s). Your edits are kept and come back when you play them.</string>
+    <string name="ptk_save_new">Save as new video</string>
+    <string name="ptk_sharing_edited">Sharing it with your edits.</string>
 </resources>

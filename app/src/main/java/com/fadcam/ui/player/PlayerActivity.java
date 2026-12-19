@@ -202,6 +202,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
         wave.analyzeAudioFromVideo(uri);
         showControls(true);
+        edits.opened();                                       // PTK-r: an edited file plays with its edits
     }
 
     private void wireButtons() {
@@ -222,6 +223,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
             main.removeCallbacks(hideStartOver);
             fade(startOver, false);
         });
+        TextView versionPill = findViewById(R.id.player_version);
+        versionPill.setOnClickListener(v -> { showOriginal(!showOriginal); scheduleHide(); });
         com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joybot);
         joybot.setOnClickListener(v -> openJoybot());
         findViewById(R.id.player_wave).setContentDescription(getString(R.string.player_seek_bar));
@@ -386,11 +389,69 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         fade(readout, false);
     }
 
-    /** The player moves on to a new copy (an edit made it, or Undo went back): it plays from the start. */
+    /** PTK-r: what plays now: the render of this file's recipe, or null for the original. */
+    @Nullable private java.io.File version;
+    /** PTK-r: the one-tap way back: the original plays though the file has edits. */
+    private boolean showOriginal;
+
+    /** True when this file has edits on (whichever version is showing). */
+    boolean edited() { return version != null; }
+
+    /** The edited version's render, or null. */
+    @Nullable java.io.File versionFile() { return version; }
+
+    /** The link the player plays now (the edited version, or the original). */
+    @NonNull Uri playing() { return version != null && !showOriginal ? Uri.fromFile(version) : uri; }
+
+    /**
+     * PTK-r: the file's recipe changed (an edit went on or off, Undo, Revert) or was found on opening: play its
+     * render, or the original for none, near the same moment. The file itself is the same card.
+     */
+    void playVersion(@Nullable java.io.File v) {
+        boolean same = v == null ? version == null : v.equals(version);
+        version = v;
+        if (same && !showOriginal) { versionPill(); return; }
+        showOriginal = false;
+        swapTo(playing());
+        versionPill();
+    }
+
+    /** The one-tap way back: the original, or the edits again. */
+    void showOriginal(boolean on) {
+        if (version == null || on == showOriginal) return;
+        showOriginal = on;
+        FLog.i(TAG, on ? "shows the original" : "shows the edits");
+        swapTo(playing());
+        versionPill();
+    }
+
+    private void swapTo(@NonNull Uri link) {
+        long at = player != null ? player.getCurrentPosition() : 0L;
+        boolean was = player != null && player.isPlaying();
+        PlayerHolder.getInstance().setMediaIfNeeded(link);
+        PlayerHolder.getInstance().seekToPosition(Math.max(0L, at));
+        if (player != null && was) player.play();
+        wave.analyzeAudioFromVideo(link);
+        if (strip != null) strip.refresh();
+        showControls(true);
+    }
+
+    private void versionPill() {
+        TextView pill = findViewById(R.id.player_version);
+        if (version == null) { pill.setVisibility(View.GONE); return; }
+        pill.setVisibility(View.VISIBLE);
+        pill.setText(showOriginal ? R.string.ptk_version_original : R.string.ptk_version_edited);
+        label(pill, getString(showOriginal ? R.string.ptk_version_original_hint : R.string.ptk_version_edited_hint));
+    }
+
+    /** The player moves on to another file (Save as new made one, or Undo went back): it plays from the start. */
     void follow(@NonNull LibraryItem now) {
         if (now.uri == null) return;
         savePosition(player != null ? player.getCurrentPosition() : 0L);
         became(now);
+        version = null;
+        showOriginal = false;
+        versionPill();
         FLog.i(TAG, "follows " + now.key);
         PlayerHolder.getInstance().setMediaIfNeeded(uri);
         PlayerHolder.getInstance().seekToPosition(0L);

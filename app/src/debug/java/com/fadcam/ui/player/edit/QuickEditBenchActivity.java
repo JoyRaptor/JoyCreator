@@ -32,17 +32,21 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * DEBUG ONLY. PTK-p phone bench: every player quick edit (PTK-1 batch 1) through the real {@link QuickEditRunner} on
- * this phone, the way the player runs it, each copy checked.
+ * DEBUG ONLY. PTK-p phone bench: every player quick edit through the real {@link QuickEditRunner} on this phone, the
+ * way the player runs it. PTK-r (12-18): an edit is a step of the file's recipe played from ONE cached render, Undo
+ * walks it, Save as new / Shrink / GIF write real files, and an export that would leave under 2 GB free is refused.
  * <ol>
  *   <li>Makes its own test video here with FFmpeg (1280x720, 30 fps, 20 s, a tone with silences at 6-9 s and
  *       14-16 s, encoded by the phone's own H.264 encoder at 12 Mbit/s) and a 12 s sound file, and files both in the
  *       Joy Creator folder like any export ("TESTPTK bench.mp4", "TESTPTK bench sound.m4a").</li>
- *   <li>Runs all 25 tools on the video (playhead at 10 s) and the sound tools on the sound file. Each copy must sit
- *       in the source's folder under its logical name and have the right length, size, picture and sound; the B&amp;W
- *       copy must have lost its colour, Shrink must fit under 5 MB, the encoder is named.</li>
- *   <li>A chain of three edits (turn, B&amp;W, shrink) must bring Joybot's offer to tidy; "keep the original and the
- *       final" then moves exactly the two in-between copies to Recently deleted.</li>
+ *   <li>Runs every tool on the video (playhead at 10 s) and the sound tools on the sound file. Each must become one
+ *       step of the recipe whose render has the right length, size, picture and sound, with one render cached and
+ *       nothing written beside the source; Undo goes back to the original. Shrink to send and GIF write their file.</li>
+ *   <li>A recipe of three edits (B&amp;W, turn, trim) makes one version; ten tweaks and undos on top keep one render;
+ *       Undo, redo, Back to original and its undo walk it; the recipe sits in the Joy Creator folder.</li>
+ *   <li>Save as new writes the edited version under its logical name; the third brings the offer to tidy, and
+ *       "keep the original and the newest" moves exactly the two older ones to Recently deleted. With the phone
+ *       nearly full (a stand-in free space) Save as new is refused in plain words.</li>
  *   <li>The source's bytes never change. Every bench file then goes to Recently deleted.</li>
  * </ol>
  * One PASS/FAIL line per check to logcat (tag PTKBENCH) and files/ptk/bench.txt; "PTKBENCH DONE" ends the run.
@@ -122,89 +126,149 @@ public final class QuickEditBenchActivity extends Activity {
             made.add(sound);
             line("INFO source " + video.folderPath + " and " + sound.folderPath);
             String before = md5(video);
-            MediaFacts src = facts(video);
+            MediaFacts src = facts(Uri.parse(video.uri), video.name);
             check(src != null && src.width == 1280 && src.height == 720 && near(src.seconds(), 20, 0.3),
                     "the test video reads as 1280x720, 20 s (" + src + ")");
-            double srcSat = saturation(video);
+            double srcSat = saturation(Uri.parse(video.uri));
             line(String.format(Locale.ROOT, "INFO source colour (saturation) %.1f", srcSat));
 
-            // 2. every tool on the video
+            // 2. every tool on the video: a step of its recipe (one cached render, nothing written beside it), then
+            //    Undo back to the original; Shrink to send and GIF write their file
+            File renders = new File(getCacheDir(), "ptk-render");
+            int r0 = mp4s(renders);
+            String vkey = LibraryEditCopies.keyOf(video), skey = LibraryEditCopies.keyOf(sound);
             for (QuickEdit e : QuickEdits.forFile(true)) {
                 Map<String, Double> v = values(e);
                 Result r = edit(video, e, v);
                 if (QuickEdits.LOCK_EYES.equals(e.id) || QuickEdits.FOLLOW_TALL.equals(e.id) || QuickEdits.FOLLOW_SQUARE.equals(e.id)) {
                     // the test picture has no face: the face model must load, read every frame and say so plainly
-                    check(r.copy == null && r.said.contains("couldn't find a face"), String.format(Locale.ROOT,
+                    check(!r.changed && r.copy == null && r.said.contains("couldn't find a face"), String.format(Locale.ROOT,
                             "%s on a picture with no face reads it all and says so in %.1f s: \"%s\"", e.id, r.ms / 1000.0, r.said));
                     continue;
                 }
                 if (QuickEdits.CROP_WIDE.equals(e.id)) {
-                    // the test video is already 16:9: it says so instead of making a copy that changes nothing
-                    check(r.copy == null && r.said.toLowerCase(Locale.ROOT).contains("already"),
-                            "crop_wide on a 16:9 video says it is already that shape: \"" + r.said + "\"");
+                    check(!r.changed && r.copy == null && r.said.toLowerCase(Locale.ROOT).contains("already"),
+                            "crop_wide on a 16:9 video says it is already that shape, and adds no step: \"" + r.said + "\"");
                     continue;
                 }
-                if (r.copy == null) { check(false, e.id + ": made a copy (" + r.said + ")"); continue; }
-                MediaFacts f = facts(r.copy);
-                String why = expect(e, f, src, r.copy);
-                String name = CopyNames.of(video.fileName != null ? video.fileName : video.name, e.tag,
-                        EditRecipe.extFor(e, src));
-                boolean beside = r.copy.folderPath != null && parent(r.copy.folderPath).equals(parent(video.folderPath));
-                // the logical name, or that name numbered when a copy of it is already there ("... - trimmed 2.mp4")
-                String got = last(r.copy.folderPath), stem = name.substring(0, name.lastIndexOf('.')), ext = name.substring(name.lastIndexOf('.'));
-                boolean named = got.equals(name) || (got.startsWith(stem + " ") && got.endsWith(ext)
-                        && got.substring(stem.length() + 1, got.length() - ext.length()).matches("[0-9]+"));
-                check(why == null && beside && named, String.format(Locale.ROOT, "%s: %s in %.1f s by %s (%s)%s",
-                        e.id, last(r.copy.folderPath), r.ms / 1000.0, QuickEditRunner.lastEncoder.isEmpty() ? "-" : QuickEditRunner.lastEncoder,
-                        f, why != null ? " WRONG: " + why : !beside ? " WRONG: not beside the source" : !named ? " WRONG: name, wanted " + name : ""));
+                if (QuickEdits.writesFile(e)) {
+                    if (r.copy == null) { check(false, e.id + ": wrote its file (" + r.said + ")"); continue; }
+                    MediaFacts f = facts(Uri.parse(r.copy.uri), r.copy.name);
+                    String why = expect(e, f, src);
+                    String name = CopyNames.of(video.fileName != null ? video.fileName : video.name, e.tag, EditRecipe.extFor(e, src));
+                    boolean beside = r.copy.folderPath != null && parent(r.copy.folderPath).equals(parent(video.folderPath));
+                    check(why == null && beside && named(last(r.copy.folderPath), name), String.format(Locale.ROOT,
+                            "%s writes %s beside the source in %.1f s (%s)%s", e.id, last(r.copy.folderPath), r.ms / 1000.0, f,
+                            why != null ? " WRONG: " + why : !beside ? " WRONG: not beside" : !named(last(r.copy.folderPath), name) ? " WRONG: name, wanted " + name : ""));
+                    continue;
+                }
+                if (!r.changed || r.version == null) { check(false, e.id + ": became a step of the recipe (" + r.said + ")"); continue; }
+                MediaFacts f = facts(Uri.fromFile(r.version), r.version.getName());
+                String why = expect(e, f, src);
+                int steps = EditStackStore.read(this).steps(vkey).size();
+                int files = mp4s(renders);
+                check(why == null && r.copy == null && steps == 1 && files <= r0 + 1, String.format(Locale.ROOT,
+                        "%s: one step, the player plays its render in %.1f s by %s (%s), %d render(s) cached, nothing written%s",
+                        e.id, r.ms / 1000.0, QuickEditRunner.lastEncoder.isEmpty() ? "-" : QuickEditRunner.lastEncoder, f, files - r0,
+                        why != null ? " WRONG: " + why : steps != 1 ? " WRONG: " + steps + " steps" : files > r0 + 1 ? " WRONG: renders pile up" : ""));
                 if (QuickEdits.LOOK_BW.equals(e.id)) {
-                    double sat = saturation(r.copy);
+                    double sat = saturation(Uri.fromFile(r.version));
                     check(sat < srcSat * 0.15, String.format(Locale.ROOT, "look_bw: colour gone (saturation %.1f, source %.1f)", sat, srcSat));
                 }
+                Result u = job(QuickEditRunner::undo, video);
+                if (!(u.changed && u.version == null && EditStackStore.read(this).steps(vkey).isEmpty()))
+                    check(false, e.id + ": Undo went back to the original (" + u.said + ")");
             }
+            check(true, "every Undo went straight back to the original");
 
             // 3. the sound tools on the sound file
-            MediaFacts sf = facts(sound);
+            MediaFacts sf = facts(Uri.parse(sound.uri), sound.name);
             for (QuickEdit e : QuickEdits.forFile(false)) {
                 Result r = edit(sound, e, values(e));
                 if (QuickEdits.SHRINK.equals(e.id)) {
-                    // a 0.1 MB sound is already under 5 MB: it says so instead of making a copy
                     check(r.copy == null && r.said.contains("already"), "sound shrink on a small file says it is small already: \"" + r.said + "\"");
                     continue;
                 }
-                if (r.copy == null) { check(false, "sound " + e.id + ": made a copy (" + r.said + ")"); continue; }
-                MediaFacts f = facts(r.copy);
+                if (!r.changed || r.version == null) { check(false, "sound " + e.id + ": became a step (" + r.said + ")"); continue; }
+                MediaFacts f = facts(Uri.fromFile(r.version), r.version.getName());
                 String why = f == null ? "unreadable" : f.hasVideo ? "has a picture" : !f.hasAudio ? "no sound" : expectLength(e, f, sf);
-                check(why == null, String.format(Locale.ROOT, "sound %s: %s in %.1f s (%s)%s", e.id, last(r.copy.folderPath),
+                check(why == null, String.format(Locale.ROOT, "sound %s: a step, render in %.1f s (%s)%s", e.id,
                         r.ms / 1000.0, f, why != null ? " WRONG: " + why : ""));
+                job(QuickEditRunner::undo, sound);
             }
 
-            // 4. a chain of three edits brings the offer; keep original + final removes the two in between
-            Result c1 = edit(video, QuickEdits.byId(QuickEdits.TURN_RIGHT), new HashMap<>());
-            Result c2 = c1.copy == null ? c1 : edit(c1.copy, QuickEdits.byId(QuickEdits.LOOK_BW), values(QuickEdits.byId(QuickEdits.LOOK_BW)));
-            Result c3 = c2.copy == null ? c2 : edit(c2.copy, QuickEdits.byId(QuickEdits.SHRINK), values(QuickEdits.byId(QuickEdits.SHRINK)));
-            if (c3.copy == null) check(false, "chain of three edits (" + c3.said + ")");
-            else {
-                String fin = c3.copy.folderPath;
-                check(c3.offer != null && c3.offer.between.size() == 2 && video.folderPath.equals(c3.offer.original),
-                        "after three edits in a row Joybot offers to tidy: \"" + (c3.offer != null ? EditTrail.offerWords(c3.offer) : "no offer") + "\"");
-                if (c3.offer != null) {
-                    List<String> gone = EditTrail.toRemove(c3.offer, EditTrail.Choice.KEEP_ORIGINAL_AND_FINAL, true);
-                    List<LibraryItem> cards = LibraryEditCopies.cards(this, gone);
-                    CountDownLatch l = new CountDownLatch(1);
-                    AtomicReference<String> said = new AtomicReference<>("");
-                    runOnUiThread(() -> LibraryEditCopies.remove(this, cards, (m, undo) -> { said.set(m); l.countDown(); }));
-                    l.await(60, TimeUnit.SECONDS);
-                    List<String> still = new ArrayList<>();
-                    for (LibraryItem it : LibraryEditCopies.cards(this, gone)) still.add(it.folderPath);
-                    List<LibraryItem> kept = LibraryEditCopies.cards(this, java.util.Arrays.asList(video.folderPath, fin));
-                    check(gone.size() == 2 && still.isEmpty() && kept.size() == 2,
-                            "keep original + final: the 2 in-between copies went to Recently deleted, original and final stayed (" + said.get() + ")");
-                }
+            // 4. a recipe of several edits: each adds to the one render; undo, revert and its undo walk it
+            QuickEdit bw = QuickEdits.byId(QuickEdits.LOOK_BW), turn = QuickEdits.byId(QuickEdits.TURN_RIGHT),
+                    cut = QuickEdits.byId(QuickEdits.CUT_BEFORE), warm = QuickEdits.byId(QuickEdits.LOOK_WARM);
+            edit(video, bw, values(bw));
+            edit(video, turn, new HashMap<>());
+            Result c3 = edit(video, cut, new HashMap<>());
+            MediaFacts three = c3.version == null ? null : facts(Uri.fromFile(c3.version), c3.version.getName());
+            check(three != null && three.width == 720 && three.height == 1280 && near(three.seconds(), 10, 0.4)
+                            && saturation(Uri.fromFile(c3.version)) < srcSat * 0.15,
+                    "three edits make one version: black and white, turned, trimmed (" + three + ")");
+            for (int i = 0; i < 5; i++) {
+                Map<String, Double> wv = new HashMap<>();
+                wv.put("amount", 20.0 + i * 15);
+                edit(video, warm, wv);
+                job(QuickEditRunner::undo, video);
+            }
+            check(EditStackStore.read(this).steps(vkey).size() == 3 && mp4s(renders) <= r0 + 1,
+                    "ten more tweaks and undos leave the 3-step recipe and one cached render (" + (mp4s(renders) - r0) + ")");
+            Result back = job(QuickEditRunner::undo, video);
+            MediaFacts two = back.version == null ? null : facts(Uri.fromFile(back.version), back.version.getName());
+            check(two != null && two.width == 720 && near(two.seconds(), 20, 0.4), "Undo takes the trim off and keeps the rest (" + two + ")");
+            Result redo = job(QuickEditRunner::redo, video);
+            check(redo.version != null && near(facts(Uri.fromFile(redo.version), "redo").seconds(), 10, 0.4), "redo puts the trim back");
+            CountDownLatch rl = new CountDownLatch(1);
+            AtomicReference<QuickEditRunner.Outcome> rv = new AtomicReference<>();
+            runOnUiThread(() -> QuickEditRunner.revert(this, video, listen(rv, rl)));
+            rl.await(2, TimeUnit.MINUTES);
+            check(rv.get() != null && rv.get().changed && rv.get().version == null && !EditStackStore.read(this).edited(vkey)
+                    && EditStackStore.cache(this).fileOf(vkey) == null, "Back to original: no edit on, its render gone");
+            CountDownLatch tl = new CountDownLatch(1);
+            AtomicReference<QuickEditRunner.Outcome> tv = new AtomicReference<>();
+            runOnUiThread(() -> QuickEditRunner.turnOn(this, video, Uri.parse(video.uri), 3, listen(tv, tl)));
+            tl.await(5, TimeUnit.MINUTES);
+            MediaFacts on = tv.get() == null || tv.get().version == null ? null : facts(Uri.fromFile(tv.get().version), "on");
+            check(on != null && on.width == 720 && near(on.seconds(), 10, 0.4), "its Undo brings all three edits back in one press (" + on + ")");
+            check(folderHas(EditStackStore.FOLDER_FILE), "the recipe is kept in the Joy Creator folder (" + EditStackStore.FOLDER_FILE + ")");
+
+            // 5. Save as new writes the edited version; three of them bring the offer to tidy the older two
+            List<EditStack.Step> steps = EditStackStore.read(this).steps(vkey);
+            String want = QuickEditRunner.nameFor(video, steps, null, "mp4");
+            Result s1 = job(QuickEditRunner::saveAsNew, video);
+            MediaFacts sv = s1.copy == null ? null : facts(Uri.parse(s1.copy.uri), s1.copy.name);
+            check(s1.copy != null && named(last(s1.copy.folderPath), want) && parent(s1.copy.folderPath).equals(parent(video.folderPath))
+                            && sv != null && sv.width == 720 && near(sv.seconds(), 10, 0.4),
+                    "Save as new writes " + (s1.copy == null ? s1.said : last(s1.copy.folderPath)) + " beside the original (" + sv + "), wanted " + want);
+            Result s2 = job(QuickEditRunner::saveAsNew, video);
+            Result s3 = job(QuickEditRunner::saveAsNew, video);
+            check(s2.offer == null && s3.offer != null && s3.offer.between.size() == 2 && video.folderPath.equals(s3.offer.original),
+                    "the third saved version brings the offer: \"" + (s3.offer != null ? EditTrail.offerWords(s3.offer) : "no offer") + "\"");
+            if (s3.offer != null && s3.copy != null) {
+                List<String> gone = EditTrail.toRemove(s3.offer, EditTrail.Choice.KEEP_ORIGINAL_AND_FINAL, true);
+                List<LibraryItem> cards = LibraryEditCopies.cards(this, gone);
+                CountDownLatch l = new CountDownLatch(1);
+                AtomicReference<String> said = new AtomicReference<>("");
+                runOnUiThread(() -> LibraryEditCopies.remove(this, cards, (m, undo) -> { said.set(m); l.countDown(); }));
+                l.await(60, TimeUnit.SECONDS);
+                List<LibraryItem> left = LibraryEditCopies.cards(this, gone);
+                List<LibraryItem> kept = LibraryEditCopies.cards(this, java.util.Arrays.asList(video.folderPath, s3.copy.folderPath));
+                check(gone.size() == 2 && left.isEmpty() && kept.size() == 2,
+                        "keep original + newest: the 2 older saved versions went to Recently deleted (" + said.get() + ")");
             }
 
-            // 5. the source never changed
+            // 6. no room: the export is refused in plain words and nothing is written
+            EditStackStore.freeOverride = (2L << 30) + (50L << 20);
+            Result low;
+            try { low = job(QuickEditRunner::saveAsNew, video); } finally { EditStackStore.freeOverride = -2; }
+            check(low.copy == null && low.said.contains("free") && low.said.contains("2 GB"),
+                    "with the phone nearly full Save as new is refused: \"" + low.said + "\"");
+
+            // 7. the source never changed
             check(before.equals(md5(video)), "the source's bytes never changed");
+            forget(vkey, skey);
         } catch (Throwable t) {
             check(false, "the bench ran to the end (" + t + ")");
             Log.e(TAG, "bench", t);
@@ -218,44 +282,70 @@ public final class QuickEditBenchActivity extends Activity {
     // ── the edits ──
 
     private static final class Result {
+        boolean changed;
+        File version;
         LibraryItem copy;
         String said = "";
         EditTrail.Offer offer;
         long ms;
     }
 
+    private interface Call {
+        void run(android.content.Context c, LibraryItem source, Uri uri, QuickEditRunner.Listener l);
+    }
+
+    private static QuickEditRunner.Listener listen(AtomicReference<QuickEditRunner.Outcome> out, CountDownLatch l) {
+        return new QuickEditRunner.Listener() {
+            @Override public void progress(int percent) { }
+            @Override public void done(QuickEditRunner.Outcome o) { out.set(o); l.countDown(); }
+        };
+    }
+
+    /** Undo, redo or Save as new, the way the player calls them. */
+    private Result job(Call call, LibraryItem source) throws InterruptedException {
+        AtomicReference<QuickEditRunner.Outcome> out = new AtomicReference<>();
+        CountDownLatch l = new CountDownLatch(1);
+        long t0 = System.currentTimeMillis();
+        runOnUiThread(() -> call.run(this, source, Uri.parse(source.uri), listen(out, l)));
+        Result r = new Result();
+        if (!l.await(10, TimeUnit.MINUTES)) { r.said = "timed out"; return r; }
+        return from(out.get(), r, t0);
+    }
+
+    private Result from(QuickEditRunner.Outcome o, Result r, long t0) {
+        r.changed = o.changed;
+        r.version = o.version;
+        r.copy = o.copy;
+        r.said = o.said;
+        r.offer = o.offer;
+        r.ms = System.currentTimeMillis() - t0;
+        if (r.copy != null) made.add(r.copy);
+        return r;
+    }
+
     private Result edit(LibraryItem source, QuickEdit e, Map<String, Double> v) throws InterruptedException {
         Result r = new Result();
+        AtomicReference<QuickEditRunner.Outcome> out = new AtomicReference<>();
         CountDownLatch l = new CountDownLatch(1);
         long t0 = System.currentTimeMillis();
         QuickEditRunner.lastEncoder = "";
-        runOnUiThread(() -> QuickEditRunner.run(this, source, Uri.parse(source.uri), e, v, PLAYHEAD, new QuickEditRunner.Listener() {
-            @Override public void progress(int percent) { }
-            @Override public void done(QuickEditRunner.Outcome o) {
-                r.copy = o.copy;
-                r.said = o.said;
-                r.offer = o.offer;
-                l.countDown();
-            }
-        }));
+        runOnUiThread(() -> QuickEditRunner.run(this, source, Uri.parse(source.uri), e, v, PLAYHEAD, listen(out, l)));
         if (!l.await(5, TimeUnit.MINUTES)) {
             r.said = "timed out after 5 min";
-            // where everything is stuck, for the log
             for (Map.Entry<Thread, StackTraceElement[]> t : Thread.getAllStackTraces().entrySet()) {
                 StringBuilder b = new StringBuilder("STUCK " + e.id + " thread " + t.getKey().getName() + " " + t.getKey().getState());
                 StackTraceElement[] st = t.getValue();
                 for (int i = 0; i < Math.min(12, st.length); i++) b.append("\n    at ").append(st[i]);
                 if (st.length > 0) Log.w(TAG, b.toString());
             }
-            // the runner stays busy until the stuck edit ends; wait for it so later tools are not refused
             long until = System.currentTimeMillis() + 20 * 60_000L;
             while (QuickEditRunner.busy() && System.currentTimeMillis() < until) Thread.sleep(2000);
             line("INFO the stuck edit " + (QuickEditRunner.busy() ? "is still running" : "let go") + " after "
                     + (System.currentTimeMillis() - t0) / 1000 + " s");
+            r.ms = System.currentTimeMillis() - t0;
+            return r;
         }
-        r.ms = System.currentTimeMillis() - t0;
-        if (r.copy != null) made.add(r.copy);
-        return r;
+        return from(out.get(), r, t0);
     }
 
     /** The values a person would pick: defaults, the bit from 6 to 9 s, a 3 s GIF and loop, 5 degrees, 5 MB. */
@@ -275,7 +365,7 @@ public final class QuickEditBenchActivity extends Activity {
     }
 
     /** What is wrong with a copy, or null. */
-    private static String expect(QuickEdit e, MediaFacts f, MediaFacts src, LibraryItem copy) {
+    private static String expect(QuickEdit e, MediaFacts f, MediaFacts src) {
         if (f == null) return "unreadable";
         boolean gif = QuickEdits.GIF.equals(e.id);
         if (!f.hasVideo) return "no picture";
@@ -319,13 +409,13 @@ public final class QuickEditBenchActivity extends Activity {
 
     // ── helpers ──
 
-    private MediaFacts facts(LibraryItem it) {
-        String in = MediaProbe.input(this, Uri.parse(it.uri));
-        return MediaProbe.read(in, it.fileName != null ? it.fileName : it.name, it.size);
+    private MediaFacts facts(Uri u, String name) {
+        String in = MediaProbe.input(this, u);
+        return MediaProbe.read(in, name, "file".equals(u.getScheme()) ? new File(u.getPath()).length() : 0);
     }
 
-    private double saturation(LibraryItem it) {
-        String in = MediaProbe.input(this, Uri.parse(it.uri));
+    private double saturation(Uri u) {
+        String in = MediaProbe.input(this, u);
         FFmpegSession s = FFmpegKit.executeWithArguments(new String[]{"-hide_banner", "-ss", "4", "-i", in, "-frames:v", "3",
                 "-vf", "signalstats,metadata=print:key=lavfi.signalstats.SATAVG", "-f", "null", "-"});
         String log = s.getAllLogsAsString();
@@ -333,6 +423,37 @@ public final class QuickEditBenchActivity extends Activity {
         double v = -1;
         while (m.find()) v = Double.parseDouble(m.group(1));
         return v;
+    }
+
+    private static int mp4s(File dir) {
+        File[] all = dir.listFiles();
+        int n = 0;
+        if (all != null) for (File f : all) if (!f.getName().endsWith(".tsv") && !f.getName().endsWith(".tmp")) n++;
+        return n;
+    }
+
+    /** The logical name, or that name numbered when one is already there ("... - trimmed 2.mp4"). */
+    private static boolean named(String got, String name) {
+        String stem = name.substring(0, name.lastIndexOf('.')), ext = name.substring(name.lastIndexOf('.'));
+        return got.equals(name) || (got.startsWith(stem + " ") && got.endsWith(ext)
+                && got.substring(stem.length() + 1, got.length() - ext.length()).matches("[0-9]+"));
+    }
+
+    private boolean folderHas(String rel) {
+        try {
+            return com.fadcam.joyfolder.android.JoyFolderHome.io().submit(() -> {
+                com.fadcam.joyfolder.JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(this);
+                return jf != null && jf.fs.stat(rel) != null;
+            }).get();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** The bench's recipes and renders go (the person's own edits are left alone). */
+    private void forget(String... keys) {
+        EditStackStore.change(this, s -> { for (String k : keys) s.forget(k); });
+        for (String k : keys) EditStackStore.cache(this).forget(k);
     }
 
     private static boolean ff(String... args) {

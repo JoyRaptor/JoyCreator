@@ -16,9 +16,10 @@ import java.util.Map;
 
 /**
  * The player toolkit as actions (PTK-1, owner 12-17): one per quick edit ({@code player_edit_<tool>}), the same calls
- * as the player's edit strip, so they work from Joybot's buttons with no AI and when asked in words. Each makes a NEW
- * copy beside the original (never overwriting it), the player moves on to the copy, and {@code player_undo} moves the
- * copy to Recently deleted. Plus the group rows and the answer to the offer to tidy the copies.
+ * as the player's edit strip, so they work from Joybot's buttons with no AI and when asked in words. PTK-r (12-18):
+ * each edit is a step on the file's recipe (the original is never changed, nothing is written per tweak) and
+ * {@code player_undo} takes it off; Save as new video, Shrink to send and GIF write real files. Plus Back to original,
+ * the group rows and the answer to the offer to tidy older saved versions.
  */
 final class PlayerEditActions {
     private PlayerEditActions() { }
@@ -44,11 +45,25 @@ final class PlayerEditActions {
                     return ActionResult.unchanged("Which one?");
                 });
 
-        r.add(ActionSpec.of("player_edit_tidy", "Tidy the copies the quick edits made")
-                .help("Answers the offer to tidy after several quick edits on one file. keep_original_and_final: the"
-                        + " copies in between go to Recently deleted; only_final: the original too; dont_touch: nothing."
-                        + " Only copies the quick edits made are ever touched, and nothing is deleted for good. Use it only"
-                        + " with the person's own choice.")
+        r.add(ActionSpec.of("player_save_new", "Save the edited video as a new video")
+                .help("Writes what the player shows (the original with its quick edits) as its own video beside the"
+                        + " original, named after what was done (\"<name> - B&W - trimmed\"). Only when the person asks to"
+                        + " keep, export or save it: edits otherwise stay a recipe on the original and take no room."
+                        + " Refused when it would leave the phone under 2 GB free. Undo moves the new file to Recently deleted.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Save as new video")
+                .build(), (c, a) -> PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().saveAsNew(t), MAX_SECONDS)));
+
+        r.add(ActionSpec.of("player_revert", "Back to the original, with every quick edit off")
+                .help("Turns every quick edit on the open file off so the original plays (it was never changed). The edits"
+                        + " are kept: Undo turns them all back on in one press.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Back to original")
+                .build(), (c, a) -> PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().revert(t), 600)));
+
+        r.add(ActionSpec.of("player_edit_tidy", "Tidy older saved versions of this video")
+                .help("Answers the offer to tidy after several Save as new videos from one original. keep_original_and_final:"
+                        + " the older saved versions go to Recently deleted; only_final: the original too; dont_touch:"
+                        + " nothing. Only versions saved with Save as new are ever touched (never a GIF or a copy to send),"
+                        + " and nothing is deleted for good. Use it only with the person's own choice.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › tidy the copies")
                 .choice("choice", true, "What to keep", Arrays.asList("keep_original_and_final", "only_final", "dont_touch"))
                 .build(), (c, a) -> {
@@ -59,9 +74,12 @@ final class PlayerEditActions {
 
     private static void add(@NonNull ActionRegistry<AppCtx> r, @NonNull QuickEdit e) {
         ActionSpec.Builder b = ActionSpec.of(e.action(), e.say)
-                .help(e.hint + ". Makes a NEW copy named \"<name> - " + e.tag + "\" beside the original in the Library"
-                        + " (the original is never changed); the player then plays the copy. Undo moves the copy to"
-                        + " Recently deleted." + (e.forSound ? "" : " Videos only.")
+                .help(e.hint + (QuickEdits.writesFile(e)
+                        ? ". Writes a NEW file named \"<name> - " + e.tag + "\" beside the original, made from what the"
+                        + " player shows (edits included). Undo moves it to Recently deleted."
+                        : ". Adds the edit to the open file's recipe: the player plays the edited version, the original"
+                        + " is never changed and no file is written (Save as new video does that when asked). Undo takes"
+                        + " the edit off.") + (e.forSound ? "" : " Videos only.")
                         + (e.asks() ? " Leave the values out to use where the playhead is or the usual amount; ask=true"
                         + " shows a slider in the chat for the person to pick instead." : ""))
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › quick edits › " + e.label);
@@ -69,7 +87,7 @@ final class PlayerEditActions {
             String unit = v.time ? "seconds from the start" : v.unit;
             b.number(v.arg, false, v.label + " (" + unit + ")", v.min, v.time ? null : v.max);
         }
-        if (e.asks()) b.flag("ask", false, "true: show the slider in the chat instead of making the copy now");
+        if (e.asks()) b.flag("ask", false, "true: show the slider in the chat instead of doing it now");
         r.add(b.build(), (c, a) -> {
             PlayerActions.onMain(() -> { PlayerActions.video(); return Boolean.TRUE; });   // "No video is playing" first
             if (e.asks() && Boolean.TRUE.equals(a.bool("ask"))) {

@@ -37,7 +37,9 @@ final class LibraryCardView extends LinearLayout {
     /** Set by the adapter before each bind: the Library is sorted biggest first (P083). */
     boolean sizeFirst;
     private final ImageView picture;
-    private final TextView glyph, name, meta, size, shared, mark, pin;
+    private final TextView glyph, name, meta, size, shared, mark, pin, edited;
+    /** The card's file, for the edited mark once the recipes are read (PTK-r). */
+    private String editKey;
     /** DOC-1c: a document's words, in the grid card's picture area (null in the list: its tile is too small). */
     private TextView page;
     private final CornerCut cut;
@@ -57,6 +59,9 @@ final class LibraryCardView extends LinearLayout {
         shared.setText("move_to_inbox");
         pin = LibraryViews.glyph(c, list ? 13f : 11f, list ? Studio.INK_DIM : Studio.INK);   // FLD-d: on a Story Board
         pin.setText("push_pin");
+        edited = LibraryViews.glyph(c, list ? 13f : 11f, list ? Studio.INK_DIM : Studio.INK);   // PTK-r: plays with edits
+        edited.setText("auto_fix_high");
+        edited.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         thumbPx = LibraryViews.dp(c, list ? 96 : 240);
         mark = LibraryViews.glyph(c, list ? 12f : 15f, Studio.GROUND);
         SheetKit.press(this);
@@ -91,6 +96,11 @@ final class LibraryCardView extends LinearLayout {
         pLp.gravity = Gravity.BOTTOM | Gravity.START;
         pLp.setMargins(LibraryViews.dp(c, 6), 0, 0, LibraryViews.dp(c, 6));
         wrap.addView(pin, pLp);
+        edited.setBackground(LibraryViews.fill(Studio.alpha(Studio.GROUND, 0x99), LibraryViews.dp(c, 99)));
+        FrameLayout.LayoutParams eLp = new FrameLayout.LayoutParams(LibraryViews.dp(c, 20), LibraryViews.dp(c, 20));
+        eLp.gravity = Gravity.TOP | Gravity.END;
+        eLp.setMargins(0, LibraryViews.dp(c, 6), LibraryViews.dp(c, 6), 0);
+        wrap.addView(edited, eLp);
         addView(wrap, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         name.setPadding(LibraryViews.dp(c, 9), LibraryViews.dp(c, 7), LibraryViews.dp(c, 9), 0);
         addView(name);
@@ -122,7 +132,24 @@ final class LibraryCardView extends LinearLayout {
         LayoutParams pinLp = new LayoutParams(LibraryViews.dp(c, 20), LibraryViews.dp(c, 20));
         pinLp.setMarginEnd(LibraryViews.dp(c, 6));
         addView(pin, pinLp);
+        LayoutParams edLp = new LayoutParams(LibraryViews.dp(c, 20), LibraryViews.dp(c, 20));
+        edLp.setMarginEnd(LibraryViews.dp(c, 6));
+        addView(edited, edLp);
         addView(size);
+    }
+
+    /** PTK-r: a video with quick edits on shows a small mark (it plays with them; the player has the way back). */
+    private void markEdited(@NonNull LibraryItem it) {
+        final String key = com.fadcam.ui.library.LibraryEditCopies.keyOf(it);
+        editKey = key;
+        boolean media = it.uri != null && (it.isAudio() || it.isVideo());
+        if (!media) { edited.setVisibility(GONE); return; }
+        if (com.fadcam.ui.player.edit.EditStackStore.loaded()) {
+            edited.setVisibility(com.fadcam.ui.player.edit.EditStackStore.peekEdited(key) ? VISIBLE : GONE);
+            return;
+        }
+        edited.setVisibility(GONE);
+        com.fadcam.ui.player.edit.EditStackStore.warm(getContext(), () -> { if (key.equals(editKey)) markEdited(it); });
     }
 
     private void fillThumb(@NonNull Context c, @NonNull FrameLayout wrap, int cutDp) {
@@ -190,6 +217,7 @@ final class LibraryCardView extends LinearLayout {
         meta.setText(m);
         shared.setVisibility(it.sharedIn ? VISIBLE : GONE);
         pin.setVisibility(it.pinned ? VISIBLE : GONE);
+        markEdited(it);
         if (list) {
             String s = LibraryFormat.size(c, it.size);
             size.setText(s);

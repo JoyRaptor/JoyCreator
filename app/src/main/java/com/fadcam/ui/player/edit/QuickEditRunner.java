@@ -38,10 +38,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Makes one player-toolkit edit (PTK-1): reads the file, runs the recipe (or Studio's Clean-up bake, or Studio's
- * silence finder first), saves the result as a NEW copy beside the source in the Library, and records it in the
- * trail. The source is only ever read. One edit at a time on the app; progress and the outcome come on the main
- * thread.
+ * Runs the player toolkit (PTK-1; PTK-r recipes, owner 12-18): an edit is a step on the file's recipe
+ * ({@link EditStack}), rendered into the file's ONE cached version ({@link RenderCache}) that the player plays; the
+ * source is only ever read and nothing is written beside it per tweak. A real file is written only on Save as new,
+ * Shrink to send or GIF, after a free-space check ({@link SpaceCheck}). Steps run Studio's Clean-up bake, Studio's
+ * silence finder, the shake and face trackers or a plain FFmpeg recipe. One job at a time on the app; progress and
+ * the outcome come on the main thread.
  */
 public final class QuickEditRunner {
 
@@ -58,20 +60,29 @@ public final class QuickEditRunner {
     /** The video encoder that made the last copy ("copy" for a stream copy, "" for none): the phone bench reads it. */
     static volatile String lastEncoder = "";
 
-    /** What an edit did. */
+    /** What a job did. */
     public static final class Outcome {
-        /** The new copy's card, null when nothing was made. */
+        /** True when this file's recipe changed (an edit went on or off): the player shows {@link #version}. */
+        public final boolean changed;
+        /** What the player plays now: the cached render of the recipe, or null for the original. */
+        @Nullable public final File version;
+        /** A real file written on request (Save as new, a shrunk copy, a GIF), or null. */
         @Nullable public final LibraryItem copy;
         /** Words for the chat and the player. */
         @NonNull public final String said;
-        /** Joybot's offer to tidy the trail, now that this copy was made, or null. */
+        /** Joybot's offer to tidy older saved versions, now that one more was saved, or null. */
         @Nullable public final EditTrail.Offer offer;
 
-        Outcome(@Nullable LibraryItem copy, @NonNull String said, @Nullable EditTrail.Offer offer) {
+        Outcome(boolean changed, @Nullable File version, @Nullable LibraryItem copy, @NonNull String said,
+                @Nullable EditTrail.Offer offer) {
+            this.changed = changed;
+            this.version = version;
             this.copy = copy;
             this.said = said;
             this.offer = offer;
         }
+
+        static Outcome said(String words) { return new Outcome(false, null, null, words, null); }
     }
 
     public interface Listener {
@@ -82,27 +93,115 @@ public final class QuickEditRunner {
         void done(@NonNull Outcome o);
     }
 
+    private interface Job {
+        Outcome run() throws Exception;
+    }
+
     private QuickEditRunner() {}
 
     /** True while an edit is being made. */
     public static boolean busy() { return busy; }
 
+    /**
+     * A quick edit (PTK-r): a step goes on this file's recipe and the player shows the new version (nothing is
+     * written beside the original); Shrink to send and GIF write their file. A refused step leaves the recipe as it was.
+     */
     public static void run(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull QuickEdit e,
                            @NonNull Map<String, Double> values, double playheadS, @NonNull Listener l) {
         final Context app = c.getApplicationContext();
-        if (busy) { l.done(new Outcome(null, "I'm still making the last one. A moment.", null)); return; }
+        job(e.id, l, () -> QuickEdits.writesFile(e) ? sendFile(app, source, uri, e, values, playheadS, l)
+                : addStep(app, source, uri, new EditStack.Step(e.id, values, playheadS), e, l));
+    }
+
+    /** What the player should play for this file now (made again when the cache let it go). */
+    public static void show(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull Listener l) {
+        final Context app = c.getApplicationContext();
+        job("show", l, () -> new Outcome(true, version(app, source, uri, l, 0, 100), null, "", null));
+    }
+
+    /** Undo of the newest edit (one press, one step); the player shows the version before it. */
+    public static void undo(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull Listener l) {
+        final Context app = c.getApplicationContext();
+        final String key = LibraryEditCopies.keyOf(source);
+        job("undo", l, () -> {
+            boolean[] did = {false};
+            EditStackStore.change(app, s -> did[0] = s.undo(key));
+            if (!did[0]) return Outcome.said("There's no edit to take back.");
+            FLog.i(TAG, "undo on " + key + ": " + EditStackStore.read(app).steps(key).size() + " steps on");
+            File v = version(app, source, uri, l, 0, 100);
+            return new Outcome(true, v, null, v == null ? "Back to the original." : "Took the last edit off.", null);
+        });
+    }
+
+    /** Redo of the edit undo took off. */
+    public static void redo(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull Listener l) {
+        final Context app = c.getApplicationContext();
+        final String key = LibraryEditCopies.keyOf(source);
+        job("redo", l, () -> {
+            boolean[] did = {false};
+            EditStackStore.change(app, s -> did[0] = s.redo(key));
+            if (!did[0]) return Outcome.said("There's no edit to put back.");
+            return new Outcome(true, version(app, source, uri, l, 0, 100), null, "Put the edit back.", null);
+        });
+    }
+
+    /**
+     * Back to the original: every edit off and its render dropped (the original was never changed). {@code steps}
+     * is how many were on, for the undo: {@link #turnOn} puts them all back in one press.
+     */
+    public static void revert(@NonNull Context c, @NonNull LibraryItem source, @NonNull Listener l) {
+        final Context app = c.getApplicationContext();
+        final String key = LibraryEditCopies.keyOf(source);
+        job("revert", l, () -> {
+            if (!EditStackStore.read(app).edited(key)) return Outcome.said("It's the original already.");
+            EditStackStore.change(app, s -> s.revert(key));
+            synchronized (EditStackStore.class) { EditStackStore.cache(app).forget(key); }
+            return new Outcome(true, null, null, "Back to the original. Your edits are kept: Undo puts them back.", null);
+        });
+    }
+
+    /** The first {@code n} steps on again (the undo of a revert). */
+    public static void turnOn(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, int n, @NonNull Listener l) {
+        final Context app = c.getApplicationContext();
+        final String key = LibraryEditCopies.keyOf(source);
+        job("turn-on", l, () -> {
+            EditStackStore.change(app, s -> s.setOn(key, n));
+            return new Outcome(true, version(app, source, uri, l, 0, 100), null, "Your edits are back.", null);
+        });
+    }
+
+    /**
+     * Save as new video (and Export): the edited version written as a real file beside the original, under a name
+     * that says what was done, after a check that the phone keeps 2 GB free. After a few of these from one original
+     * Joybot offers to tidy the older ones.
+     */
+    public static void saveAsNew(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull Listener l) {
+        final Context app = c.getApplicationContext();
+        final String key = LibraryEditCopies.keyOf(source);
+        job(EditTrail.SAVE_NEW, l, () -> {
+            List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
+            if (steps.isEmpty()) return Outcome.said("There are no edits on it to save yet: it's the original.");
+            File v = version(app, source, uri, l, 0, 90);
+            if (v == null) throw new IllegalStateException("the edited version could not be made");
+            String name = nameFor(source, steps, null, v.getName().endsWith(".m4a") ? "m4a" : "mp4");
+            return write(app, source, v, name, EditTrail.SAVE_NEW, false, null);
+        });
+    }
+
+    private static void job(String what, Listener l, Job j) {
+        if (busy) { l.done(Outcome.said("I'm still making the last one. A moment.")); return; }
         busy = true;
         WORKER.execute(() -> {
             Outcome o;
             try {
-                o = make(app, source, uri, e, values, playheadS, l);
+                o = j.run();
             } catch (EditRecipe.Refused r) {
-                o = new Outcome(null, r.getMessage(), null);
+                o = Outcome.said(r.getMessage());
             } catch (Throwable t) {
-                FLog.e(TAG, e.id + " failed", t);
-                o = new Outcome(null, t instanceof LinkageError || String.valueOf(t.getMessage()).contains("FFmpegKit failed")
+                FLog.e(TAG, what + " failed", t);
+                o = Outcome.said(t instanceof LinkageError || String.valueOf(t.getMessage()).contains("FFmpegKit failed")
                         ? "This device can't run the video tools (its video library didn't load). The original is untouched."
-                        : "That didn't work: " + plain(t), null);
+                        : "That didn't work: " + plain(t));
             } finally {
                 busy = false;
             }
@@ -111,23 +210,166 @@ public final class QuickEditRunner {
         });
     }
 
-    private static Outcome make(Context app, LibraryItem source, Uri uri, QuickEdit e, Map<String, Double> values,
-                                double playheadS, Listener l) throws Exception {
+    // ── the recipe ──────────────────────────────────────────────────────────
+
+    private static Outcome addStep(Context app, LibraryItem source, Uri uri, EditStack.Step step, QuickEdit e,
+                                   Listener l) throws Exception {
         long t0 = System.currentTimeMillis();
+        String key = LibraryEditCopies.keyOf(source);
+        List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
+        File base = steps.isEmpty() ? null : version(app, source, uri, l, 0, 40);
+        int from = steps.isEmpty() ? 0 : 40;
+        File made = null;
+        String[] extra = {null};
+        try {
+            made = renderStep(app, base != null ? Uri.fromFile(base) : uri, base != null ? base.getName() : fileName(source),
+                    base != null ? base.length() : source.size, e, step, extra, sub(l, from, 99));
+            steps.add(step);
+            String fp = EditStack.fingerprintOf(steps);
+            File v;
+            synchronized (EditStackStore.class) {
+                v = EditStackStore.cache(app).put(key, fp, made, System.currentTimeMillis(), EditStackStore.budget(app));
+            }
+            made = null;
+            EditStackStore.change(app, s -> s.add(key, step, System.currentTimeMillis()));
+            FLog.i(TAG, e.id + " on " + key + " (" + steps.size() + " steps) in " + (System.currentTimeMillis() - t0) + " ms");
+            progress(l, 100);
+            return new Outcome(true, v, null, e.label + ": done" + (extra[0] != null ? extra[0] : "")
+                    + ". The original is untouched; Save as new keeps this as its own video.", null);
+        } finally {
+            if (made != null && made.exists()) made.delete();
+        }
+    }
+
+    /**
+     * The render of this file's recipe as it is now (null when no edit is on: play the original). From the cache when
+     * it holds it; else made from the longest part of the recipe the cache holds, else from the original, step by
+     * step, and kept as the file's one render.
+     */
+    @Nullable
+    private static File version(Context app, LibraryItem source, Uri uri, @Nullable Listener l, int from, int to)
+            throws Exception {
+        String key = LibraryEditCopies.keyOf(source);
+        List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
+        if (steps.isEmpty()) return null;
+        String fp = EditStack.fingerprintOf(steps);
+        RenderCache cache = EditStackStore.cache(app);
+        synchronized (EditStackStore.class) {
+            File hit = cache.get(key, fp, System.currentTimeMillis());
+            if (hit != null) return hit;
+        }
+        int start = 0;
+        File in = null;
+        synchronized (EditStackStore.class) {
+            String held = cache.fingerprintOf(key);
+            for (int n = steps.size() - 1; n >= 1 && held != null; n--)
+                if (held.equals(EditStack.fingerprintOf(steps.subList(0, n)))) { start = n; in = cache.fileOf(key); break; }
+        }
+        FLog.i(TAG, "making " + key + " again from step " + start + " of " + steps.size());
+        File prev = null;
+        try {
+            for (int i = start; i < steps.size(); i++) {
+                EditStack.Step s = steps.get(i);
+                QuickEdit e = QuickEdits.byId(s.id);
+                if (e == null) throw new EditRecipe.Refused("One of its edits (" + s.id + ") isn't in this version of the app.");
+                int a = from + (to - from) * (i - start) / (steps.size() - start);
+                int b = from + (to - from) * (i - start + 1) / (steps.size() - start);
+                File made = renderStep(app, in != null ? Uri.fromFile(in) : uri, in != null ? in.getName() : fileName(source),
+                        in != null ? in.length() : source.size, e, s, new String[1], sub(l, a, b));
+                if (prev != null) prev.delete();
+                prev = made;
+                in = made;
+            }
+            synchronized (EditStackStore.class) {
+                File v = cache.put(key, fp, prev, System.currentTimeMillis(), EditStackStore.budget(app));
+                prev = null;
+                return v;
+            }
+        } finally {
+            if (prev != null && prev.exists()) prev.delete();
+        }
+    }
+
+    /** Shrink to send / GIF: made from what the player shows (the edits included), written as a real file. */
+    private static Outcome sendFile(Context app, LibraryItem source, Uri uri, QuickEdit e, Map<String, Double> values,
+                                    double playheadS, Listener l) throws Exception {
+        String key = LibraryEditCopies.keyOf(source);
+        List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
+        File base = steps.isEmpty() ? null : version(app, source, uri, l, 0, 40);
+        String[] extra = {null};
+        File made = renderStep(app, base != null ? Uri.fromFile(base) : uri, base != null ? base.getName() : fileName(source),
+                base != null ? base.length() : source.size, e, new EditStack.Step(e.id, values, playheadS), extra,
+                sub(l, base != null ? 40 : 0, 95));
+        try {
+            String ext = made.getName().substring(made.getName().lastIndexOf('.') + 1);
+            return write(app, source, made, nameFor(source, steps, e.tag, ext), e.id, true, extra[0]);
+        } finally {
+            if (made.exists()) made.delete();
+        }
+    }
+
+    /** Writes {@code file} beside the source as a real file named {@code name}, after the free-space check. */
+    private static Outcome write(Context app, LibraryItem source, File file, String name, String tool, boolean send,
+                                 @Nullable String extra) throws Exception {
+        String no = SpaceCheck.refusal(EditStackStore.freeBytes(app), file.length());
+        if (no != null) throw new EditRecipe.Refused(no);
+        LibraryItem copy = LibraryEditCopies.save(app, source, file, name);
+        if (copy == null) throw new EditRecipe.Refused("There's no Joy Creator folder to save it in. Pick one in Settings first.");
+        final String from = LibraryEditCopies.keyOf(source), to = LibraryEditCopies.keyOf(copy);
+        AtomicReference<EditTrail.Offer> offer = new AtomicReference<>();
+        TrailStore.change(app, t -> {
+            t.made(to, from, tool, System.currentTimeMillis());
+            offer.set(t.offer(to));
+        });
+        FLog.i(TAG, tool + " wrote " + to + " (" + file.length() + " bytes)");
+        return new Outcome(false, null, copy, "Saved “" + copy.name + "” beside the original" + (extra != null ? extra : "")
+                + (send ? "." : ". It's its own video now; the original is untouched."), offer.get());
+    }
+
+    /** "holiday - B&W - trimmed.mp4": the source's name and what was done, newest last. */
+    public static String nameFor(LibraryItem source, List<EditStack.Step> steps, @Nullable String lastTag, String ext) {
+        String name = fileName(source);
+        for (EditStack.Step s : steps) {
+            QuickEdit e = QuickEdits.byId(s.id);
+            if (e != null) name = CopyNames.of(name, e.tag, ext);
+        }
+        if (lastTag != null) name = CopyNames.of(name, lastTag, ext);
+        return steps.isEmpty() && lastTag == null ? CopyNames.of(name, "edited", ext) : name;
+    }
+
+    private static String fileName(LibraryItem source) { return source.fileName != null ? source.fileName : source.name; }
+
+    /** Progress of a part of a job, shown on the whole job's 0..100. */
+    private static Listener sub(@Nullable Listener l, int from, int to) {
+        if (l == null) return null;
+        return new Listener() {
+            @Override public void progress(int p) { l.progress(from + (to - from) * Math.max(0, Math.min(100, p)) / 100); }
+            @Override public void done(@NonNull Outcome o) { }
+        };
+    }
+
+    /**
+     * One step on {@code uri} into a new file in the app's cache (the caller keeps or deletes it). {@code extra}
+     * gets a few words for Joybot's answer, or stays null.
+     */
+    private static File renderStep(Context app, Uri uri, String fileName, long size, QuickEdit e, EditStack.Step step,
+                                   String[] extra, @Nullable Listener l) throws Exception {
+        long t0 = System.currentTimeMillis();
+        Map<String, Double> values = step.values;
+        double playheadS = step.playheadS;
         java.util.function.Supplier<String> src = () -> MediaProbe.input(app, uri);
         final String input = SOURCE;
-        String fileName = source.fileName != null ? source.fileName : source.name;
-        MediaFacts f = MediaProbe.read(src.get(), fileName, source.size);
+        MediaFacts f = MediaProbe.read(src.get(), fileName, size);
         if (f == null || f.durationMs <= 0) throw new EditRecipe.Refused("I couldn't read this file to edit it.");
         if (e.needsPicture && !f.hasVideo) throw new EditRecipe.Refused("That needs a video with a picture.");
         String ext = EditRecipe.extFor(e, f);
         File cache = new File(app.getCacheDir(), "player-edit");
-        if (!cache.isDirectory() && !cache.mkdirs()) throw new IllegalStateException("no room for the copy");
+        if (!cache.isDirectory() && !cache.mkdirs()) throw new IllegalStateException("no room for the edit");
         File made = new File(cache, "edit-" + t0 + "." + ext);
         File sound = new File(cache, "voice-" + t0 + ".m4a");
+        boolean ok = false;
         try {
             progress(l, 1);
-            String extra = null;
             switch (e.id) {
                 case QuickEdits.CLEAN_VOICE: {
                     if (!f.hasAudio) throw new EditRecipe.Refused("There's no sound in it to clean.");
@@ -142,14 +384,14 @@ public final class QuickEditRunner {
                     List<double[]> keep = keepRanges(app, uri, f, (float) (strength / 100.0));
                     double cut = f.seconds() - KeepCut.kept(KeepCut.tidy(keep, f.seconds()));
                     if (cut < 0.3) throw new EditRecipe.Refused("I didn't find any silences worth cutting.");
-                    extra = String.format(Locale.ROOT, " (%.1f s of quiet gone)", cut);
+                    extra[0] = String.format(Locale.ROOT, " (%.1f s of quiet gone)", cut);
                     runPlan(EditRecipe.keep(f, input, made.getPath(), keep), src, Math.round(KeepCut.kept(keep) * 1000), l, 10, 99);
                     break;
                 }
                 case QuickEdits.LOCK_EYES:
                 case QuickEdits.FOLLOW_TALL:
                 case QuickEdits.FOLLOW_SQUARE: {
-                    extra = faceEdit(app, src, f, e, values, cache, t0, made, l);
+                    extra[0] = faceEdit(app, src, f, e, values, cache, t0, made, l);
                     break;
                 }
                 case QuickEdits.STEADY: {
@@ -168,23 +410,13 @@ public final class QuickEditRunner {
                     runPlan(EditRecipe.plan(e, values, playheadS, f, input, made.getPath()), src, f.durationMs, l, 2, 99);
                     break;
             }
-            if (!made.isFile() || made.length() == 0) throw new IllegalStateException("the copy came out empty");
-            String name = CopyNames.of(fileName, e.tag, ext);
-            LibraryItem copy = LibraryEditCopies.save(app, source, made, name);
-            if (copy == null) throw new EditRecipe.Refused("There's no Joy Creator folder to save the copy in. Pick one in Settings first.");
-            final String from = LibraryEditCopies.keyOf(source), to = LibraryEditCopies.keyOf(copy);
-            AtomicReference<EditTrail.Offer> offer = new AtomicReference<>();
-            TrailStore.change(app, t -> {
-                t.made(to, from, e.id, System.currentTimeMillis());
-                offer.set(t.offer(to));
-            });
-            FLog.i(TAG, e.id + " made " + to + " in " + (System.currentTimeMillis() - t0) + " ms");
-            progress(l, 100);
-            return new Outcome(copy, "Saved “" + copy.name + "” beside the original" + (extra != null ? extra : "")
-                    + ". The original is untouched.", offer.get());
+            if (!made.isFile() || made.length() == 0) throw new IllegalStateException("the edit came out empty");
+            FLog.i(TAG, e.id + " step made in " + (System.currentTimeMillis() - t0) + " ms");
+            ok = true;
+            return made;
         } finally {
-            if (made.exists()) made.delete();
             if (sound.exists()) sound.delete();
+            if (!ok && made.exists()) made.delete();
         }
     }
 

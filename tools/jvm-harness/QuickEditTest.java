@@ -227,44 +227,40 @@ public final class QuickEditTest {
     }
 
     static void trail() {
-        // PTK-p (Note 9 bench 12-18): copies made from the original on their own (a GIF, a 9:16) are keepers, not the
-        // chain's in-between steps; the offer used to list all 27 of them and "keep original + final" binned them all
-        EditTrail side = new EditTrail();
-        side.made("o - GIF.gif", "o.mp4", "gif", 1);
-        side.made("o - 9x16.mp4", "o.mp4", "crop_tall", 2);
-        side.made("o - turned.mp4", "o.mp4", "turn_right", 3);
-        side.made("o - turned - B&W.mp4", "o - turned.mp4", "look_bw", 4);
-        side.made("o - turned - B&W - small.mp4", "o - turned - B&W.mp4", "shrink", 5);
-        EditTrail.Offer so = side.offer("o - turned - B&W - small.mp4");
-        check(so != null && so.between.toString().equals("[o - turned.mp4, o - turned - B&W.mp4]"),
-                "the tidy offer lists only the chain's own steps, never copies made on the side: " + (so == null ? "no offer" : so.between));
-        check(side.offer("o - 9x16.mp4") == null, "one edit on the side brings no offer");
+        // PTK-r (owner 12-18): edits are a recipe, so the trail only holds files written on purpose. The offer counts
+        // "Save as new video" versions of one original; a GIF or a shrunk copy to send is a different thing, never
+        // offered for removal (the 12-18 Note 9 bench binned 27 side copies under the old chain rule)
         EditTrail t = new EditTrail();
-        t.made("a - trimmed.mp4", "a.mp4", "cut_before", 1);
-        check(t.offer("a - trimmed.mp4") == null, "one edit: no offer");
-        t.made("a - trimmed - B&W.mp4", "a - trimmed.mp4", "look_bw", 2);
-        check(t.offer("a - trimmed - B&W.mp4") == null, "two edits: no offer");
-        t.made("a - trimmed - B&W - small.mp4", "a - trimmed - B&W.mp4", "shrink", 3);
-        String last = "a - trimmed - B&W - small.mp4";
-        eq(String.valueOf(t.editsTo(last)), "3", "three edits from the original");
+        t.made("a - GIF.gif", "a.mp4", "gif", 1);
+        t.made("a - small.mp4", "a.mp4", "shrink", 2);
+        t.made("a - B&W.mp4", "a.mp4", EditTrail.SAVE_NEW, 3);
+        check(t.offer("a - B&W.mp4") == null, "one saved version: no offer");
+        t.made("a - B&W - trimmed.mp4", "a.mp4", EditTrail.SAVE_NEW, 4);
+        check(t.offer("a - B&W - trimmed.mp4") == null, "two saved versions: no offer");
+        String last = "a - B&W - trimmed - warm.mp4";
+        t.made(last, "a.mp4", EditTrail.SAVE_NEW, 5);
         EditTrail.Offer o = t.offer(last);
-        check(o != null, "three edits: Joybot offers to tidy");
+        check(o != null, "three saved versions of one original: Joybot offers to tidy");
         eq(o.original, "a.mp4", "the original is named");
-        eq(o.between.toString(), "[a - trimmed.mp4, a - trimmed - B&W.mp4]", "the two in between");
+        eq(o.between.toString(), "[a - B&W.mp4, a - B&W - trimmed.mp4]", "the older saved versions, never the GIF or the small copy");
+        check(EditTrail.offerWords(o).contains("2 older saved versions"), "the words count them: " + EditTrail.offerWords(o));
         eq(EditTrail.toRemove(o, EditTrail.Choice.KEEP_ORIGINAL_AND_FINAL, true).toString(),
-                "[a - trimmed.mp4, a - trimmed - B&W.mp4]", "keep original + final removes only the in-between copies");
-        check(EditTrail.toRemove(o, EditTrail.Choice.ONLY_FINAL, true).contains("a.mp4"), "only the final also removes the original");
+                "[a - B&W.mp4, a - B&W - trimmed.mp4]", "keep original + newest removes only the older versions");
+        check(EditTrail.toRemove(o, EditTrail.Choice.ONLY_FINAL, true).contains("a.mp4"), "only the newest also removes the original");
         check(!EditTrail.toRemove(o, EditTrail.Choice.ONLY_FINAL, false).contains("a.mp4"), "an original outside the folder is never removed");
         check(EditTrail.toRemove(o, EditTrail.Choice.DONT_TOUCH, true).isEmpty(), "don't touch removes nothing");
         check(!t.madeHere("a.mp4") && !t.madeHere("somebody else.mp4"), "files the toolkit did not make are not its own");
         t.askedNow(last);
-        t.made("a4.mp4", last, "look_warm", 4);
-        check(t.offer("a4.mp4") == null, "after an answer it waits for three more edits");
-        t.made("a5.mp4", "a4.mp4", "x", 5);
-        t.made("a6.mp4", "a5.mp4", "x", 6);
-        check(t.offer("a6.mp4") != null, "and asks again after three more");
-        t.gone("a - trimmed.mp4");
-        check(!t.copiesOf("a.mp4").contains("a - trimmed.mp4"), "a removed copy is not offered again");
+        t.made("a4.mp4", "a.mp4", EditTrail.SAVE_NEW, 6);
+        check(t.offer("a4.mp4") == null, "after an answer it waits for three more");
+        t.gone("a - B&W.mp4");
+        t.made("a5.mp4", "a.mp4", EditTrail.SAVE_NEW, 7);
+        t.made("a6.mp4", "a.mp4", EditTrail.SAVE_NEW, 8);
+        EditTrail.Offer o2 = t.offer("a6.mp4");
+        check(o2 != null && !o2.between.contains("a - B&W.mp4") && !o2.between.contains("a6.mp4"),
+                "asks again after three more; a removed one is not offered again: " + (o2 == null ? "no offer" : o2.between));
+        t.made("a5 - re.mp4", "a5.mp4", EditTrail.SAVE_NEW, 9);
+        eq(t.originalOf("a5 - re.mp4"), "a.mp4", "a version saved from a saved version belongs to the same original");
         t.renamed("a.mp4", "b.mp4");
         eq(t.originalOf("a6.mp4"), "b.mp4", "a renamed original is followed");
         EditTrail back = EditTrail.load(t.save());
@@ -303,10 +299,10 @@ public final class QuickEditTest {
             check(id.startsWith("group:") ? !QuickEdits.group(id.substring(6), false).isEmpty() : !QuickEdits.byId(id).needsPicture,
                     "a sound's row offers only what works on a sound: " + id);
         EditTrail t = new EditTrail();
-        t.made("b", "a", "x", 1); t.made("c", "b", "x", 2); t.made("d", "c", "x", 3);
+        t.made("b", "a", EditTrail.SAVE_NEW, 1); t.made("c", "a", EditTrail.SAVE_NEW, 2); t.made("d", "a", EditTrail.SAVE_NEW, 3);
         String w = EditTrail.offerWords(t.offer("d"));
-        check(w.startsWith("We've worked on this a while. Keep only your original and this final, and remove the 2 in-between versions?"),
-                "the owner's words: " + w);
+        check(w.startsWith("You've saved a few versions of this. Keep only your original and the newest, and remove the 2 older saved versions?"),
+                "plain words: " + w);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

@@ -57,6 +57,23 @@
             android:textColor="@color/s_ink"
             android:textSize="15sp" />
 
+        <!-- PTK-r: this file plays with its edits; one tap shows the original (and back). -->
+        <TextView
+            android:id="@+id/player_version"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="54dp"
+            android:background="@drawable/player_pill"
+            android:fontFamily="@font/joy_body"
+            android:gravity="center"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:textColor="@color/s_ink"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/player_centre"
             android:layout_width="wrap_content"

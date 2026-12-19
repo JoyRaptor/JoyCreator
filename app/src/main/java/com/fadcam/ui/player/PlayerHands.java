@@ -60,12 +60,15 @@ public final class PlayerHands {
         @NonNull Result sleepTimer(int minutes);
         @NonNull Result setSpeed(float speed);
 
-        // ── PTK-1, the player toolkit: quick edits as new copies ──
+        // ── PTK-1, the player toolkit; PTK-r (12-18): edits are a recipe on the original ──
         /** True when the file has a picture (a sound file gets the sound tools only). */
         boolean hasPicture();
+        /** True when the file plays with edits on. */
+        boolean edited();
         /**
-         * Makes a new copy with this edit (the source is only read); the player then shows the copy. The result's
-         * undo moves the copy to Recently deleted and goes back to the source.
+         * Adds this edit to the file's recipe (the original is never changed, nothing is written beside it); the
+         * player then shows the new version. The result's undo takes the edit off again. Shrink to send and GIF
+         * write their file instead (the undo bins it).
          */
         void quickEdit(@NonNull com.fadcam.ui.player.edit.QuickEdit e, @NonNull java.util.Map<String, Double> values,
                        @NonNull Then then);
@@ -73,8 +76,12 @@ public final class PlayerHands {
         void preview(@NonNull com.fadcam.ui.player.edit.QuickEdit.Preview kind, double value);
         /** The drag ended: the player goes back to how it was (the playhead stays where it was dragged). */
         void previewEnd();
-        /** Answers Joybot's offer to tidy the trail of copies (removals go to Recently deleted). */
+        /** Answers Joybot's offer to tidy older saved versions (removals go to Recently deleted). */
         void tidy(@NonNull com.fadcam.ui.player.edit.EditTrail.Choice c, @NonNull Then then);
+        /** Writes the edited version as its own video beside the original (after a free-space check). */
+        void saveAsNew(@NonNull Then then);
+        /** Back to the original: every edit off; the undo puts them all back. */
+        void revert(@NonNull Then then);
     }
 
     /** Something the chat shows next, left by the player or an action (PTK-1): a slider, a group of tools, an offer. */

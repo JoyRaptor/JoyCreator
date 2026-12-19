@@ -71,6 +71,10 @@ final class PlayerVideo implements PlayerHands.Video {
     }
 
     @NonNull @Override public PlayerHands.Result share() {
+        if (a.edited()) {                                     // PTK-r: what you see is what you send
+            a.edits().shareEdited();
+            return new PlayerHands.Result(a.getString(R.string.ptk_sharing_edited), null);
+        }
         LibraryVideoActions.share(a, a.item);
         return new PlayerHands.Result(a.getString(R.string.player_sharing), null);
     }
@@ -218,9 +222,15 @@ final class PlayerVideo implements PlayerHands.Video {
         if (p != null) p.setPlaybackParameters(new PlaybackParameters(s));
     }
 
-    // ── PTK-1: quick edits as new copies ─────────────────────────────────────
+    // ── PTK-1: quick edits; PTK-r: a recipe on the original ──────────────────
 
     @Override public boolean hasPicture() { return !a.item.isAudio(); }
+
+    @Override public boolean edited() { return a.edited(); }
+
+    @Override public void saveAsNew(@NonNull PlayerHands.Then then) { a.edits().saveAsNew(then); }
+
+    @Override public void revert(@NonNull PlayerHands.Then then) { a.edits().revert(then); }
 
     @Override public void quickEdit(@NonNull com.fadcam.ui.player.edit.QuickEdit e,
                                     @NonNull java.util.Map<String, Double> values, @NonNull PlayerHands.Then then) {

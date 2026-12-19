@@ -4699,6 +4699,16 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /** Debug bench only (L6): the next stroke commit's first new layer tile fails once; [was] hears whether one was still armed. */
+    fun benchFailCommitTile(on: Boolean, was: ((Boolean) -> Unit)? = null) {
+        val debug = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        onGl(allowLost = true) {
+            val old = engine.benchFailCommitTile
+            engine.benchFailCommitTile = on && debug
+            if (was != null) post { was(old) }
+        }
+    }
+
     /** Debug bench only: whether the tile under the document point holds realistic-paint state, on the plane that owns that point (the layer's, or the frame's shown there). */
     fun benchPayloadAt(docX: Int, docY: Int, ready: (Boolean) -> Unit) {
         onGl(allowLost = true) {

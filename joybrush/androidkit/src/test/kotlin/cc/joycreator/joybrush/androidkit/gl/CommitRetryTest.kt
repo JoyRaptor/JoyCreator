@@ -63,4 +63,14 @@ class CommitRetryTest {
         assertTrue(e.endStroke() > 0)
         assertEquals(2, e.undo.undoDepth)
     }
+
+    // The phone bench's switch (DuplicateFailureBench): only the commit's tile fails, once, and the retry lands the stroke.
+    @Test fun theBenchsCommitFaultIsTakenByTheRetry() {
+        val e = engine()
+        stroke(e)
+        e.benchFailCommitTile = true
+        assertTrue(e.endStroke() > 0)
+        assertEquals(false, e.benchFailCommitTile, "the fault fired")
+        assertEquals(1, e.undo.undoDepth)
+    }
 }

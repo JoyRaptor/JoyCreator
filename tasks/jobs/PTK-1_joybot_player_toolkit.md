@@ -47,7 +47,7 @@ new copy beside the original. Owner 12-17: "Let's get all the lowest hanging fru
   crops, B&W; `affine()` = FFmpeg's geometry), `EditStackStore`; player: `LiveEffects` draws it on the TextureView,
   `PlayerHolder.setMediaClipped` plays a trim, the Edited/Original pill; Save as new / Back to original in Joybot.
   The first phone run showed media3's `setVideoEffects` draws nothing here (as Studio found in August): the view
-  draws it now. Emulator `ptk_player_tools` follows once the script is on joy-creator (the workflow runs its copy).
+  draws it now. Emulator `ptk_player_tools` 15/15 on the landed code (run 50425990960).
 - 12-18 (2): **PTK-p batch 1 + PTK-11 proven on the Note 9**: phone queue `ptk-p-bench-edf14c063` 45/45 through the
   debug bench `QuickEditBenchActivity` (`tools/phone-checks/ptk_bench_queue.ps1`; no taps, it runs every tool through
   the real `QuickEditRunner` on a video and a sound it makes and files in the Joy Creator folder, checks each copy, the

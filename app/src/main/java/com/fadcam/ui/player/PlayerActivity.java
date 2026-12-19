@@ -432,13 +432,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         } else {
             PlayerHolder.getInstance().setMediaIfNeeded(link);
         }
-        if (player != null) {
-            try {
-                player.setVideoEffects(LiveEffects.of(l));
-            } catch (RuntimeException e) {
-                FLog.w(TAG, "live look not shown", e);
-            }
-        }
+        if (liveFx == null) liveFx = new LiveEffects(picture);
+        liveFx.show(l);
         PlayerHolder.getInstance().seekToPosition(Math.max(0L, at));
         if (player != null && was) player.play();
         wave.analyzeAudioFromVideo(link);
@@ -446,11 +441,13 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         showControls(true);
     }
 
-    /** Leaves the shared player plain for whoever uses it next (no clip, no effects of ours). */
+    /** PTK-r: the live look's drawer on this screen's picture (made on first use). */
+    @Nullable private LiveEffects liveFx;
+
+    /** Takes the live look off the picture and lets go of the shared player (no listener of ours left on it). */
     @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
     private void plainPlayer() {
-        if (player == null || (look == null)) return;
-        try { player.setVideoEffects(java.util.Collections.emptyList()); } catch (RuntimeException ignored) { }
+        if (liveFx != null) liveFx.show(null);
     }
 
     private void versionPill() {
@@ -668,11 +665,11 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         boolean mine = holder == this;
         if (mine) holder = null;
         if (player != null) player.removeListener(listen);
+        plainPlayer();                                        // PTK-r: no listener of the live look left on the shared player
         // A video reopened quickly gets a new player screen before this one is gone; both share one player, so only
         // the screen holding it may pause it or stop the screen-off service (it paused the new one, run 48632140822).
         if (mine) {
             if (video != null) video.closing();
-            plainPlayer();                                    // PTK-r: no live look left on the shared player
             if (player != null) {
                 savePosition(player.getCurrentPosition());
                 if (!video.playsWithScreenOff() || isFinishing()) player.pause();

@@ -206,13 +206,21 @@ public final class QuickEditBenchActivity extends Activity {
                     check(r.copy == null && r.said.contains("already"), "sound shrink on a small file says it is small already: \"" + r.said + "\"");
                     continue;
                 }
-                if (!r.changed || r.version == null) { check(false, "sound " + e.id + ": became a step (" + r.said + ")"); continue; }
-                MediaFacts f = facts(Uri.fromFile(r.version), r.version.getName());
-                String why = f == null ? "unreadable" : f.hasVideo ? "has a picture" : !f.hasAudio ? "no sound" : expectLength(e, f, sf);
-                check(why == null, String.format(Locale.ROOT, "sound %s: a step, render in %.1f s (%s)%s", e.id,
-                        r.ms / 1000.0, f, why != null ? " WRONG: " + why : ""));
-                job(QuickEditRunner::undo, sound);
+                boolean live = LiveLook.live(e.id);
+                if (!r.changed || (live ? r.look == null : r.version == null)) {
+                    check(false, "sound " + e.id + ": became a step (" + r.said + ")");
+                } else {
+                    // a live trim plays part of the sound file; anything else plays its render
+                    MediaFacts f = live ? r.look.out : facts(Uri.fromFile(r.version), r.version.getName());
+                    String why = f == null ? "unreadable" : f.hasVideo ? "has a picture" : !f.hasAudio ? "no sound" : expectLength(e, f, sf);
+                    check(why == null, String.format(Locale.ROOT, "sound %s: a step, %s in %.1f s (%s)%s", e.id,
+                            live ? "played live" : "render", r.ms / 1000.0, f, why != null ? " WRONG: " + why : ""));
+                }
+                if (r.changed) job(QuickEditRunner::undo, sound);
+                if (!EditStackStore.read(this).steps(skey).isEmpty()) check(false, "sound " + e.id + ": Undo left steps on");
             }
+
+            forget(skey);   // the sound file's render goes: the counts below are the video's one render
 
             // 4. a recipe of several edits: each adds to the one render; undo, revert and its undo walk it
             QuickEdit bw = QuickEdits.byId(QuickEdits.LOOK_BW), turn = QuickEdits.byId(QuickEdits.TURN_RIGHT),
@@ -289,7 +297,7 @@ public final class QuickEditBenchActivity extends Activity {
             }
 
             // 6. no room: the export is refused in plain words and nothing is written
-            EditStackStore.freeOverride = (2L << 30) + (50L << 20);
+            EditStackStore.freeOverride = (2L << 30) + (1L << 20);   // 1 MB over the reserve: under any saved version
             Result low;
             try { low = job(QuickEditRunner::saveAsNew, video); } finally { EditStackStore.freeOverride = -2; }
             check(low.copy == null && low.said.contains("free") && low.said.contains("2 GB"),

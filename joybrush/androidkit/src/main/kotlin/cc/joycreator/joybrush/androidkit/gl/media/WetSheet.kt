@@ -145,8 +145,9 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
             before = Was.Empty
         }
         if (!holding) {
-            // (A sheet is made for the plain water or for the paper's fibres, PaperFibres: the switch takes hold here.)
-            if (engine == null || grid != wantGrid || engine?.fibres != PaperFibres.on) {
+            // (A sheet is made for the plain water or for the paper's fibres, PaperFibres, and with or without the quick tilt
+            // trial, MediaLayerEngine.quickTiltDefault: the switches take hold here.)
+            if (engine == null || grid != wantGrid || engine?.fibres != PaperFibres.on || engine?.quickTilt != MediaLayerEngine.quickTiltDefault) {
                 if (!LayerBudget.windowFits(availBytes, thresholdBytes, wet = true)) return LayerBudget.windowRefusal(true)
                 releaseEngine()
                 val madeAt = System.nanoTime()
@@ -888,7 +889,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     /** GL thread, an idle moment (MediaCanvas.prewarmStep, after the atlas's programs): one more program. True while more. */
     fun prewarmStep(): Boolean {
         if (engine != null) return false
-        warm?.let { if (it.fibres != PaperFibres.on) { it.releasePrograms(); warm = null } }
+        warm?.let { if (it.fibres != PaperFibres.on || it.quickTilt != MediaLayerEngine.quickTiltDefault) { it.releasePrograms(); warm = null } }
         val e = warm ?: MediaLayerEngine(shaders, atlasMode = false, coarseWater = false, fibres = PaperFibres.on).also { warm = it }
         return e.compileNext()
     }
@@ -896,7 +897,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     /** A sheet engine of [g] cells, or null when the phone has no graphics memory for it (said in the log). */
     private fun newEngine(g: WetSheetMath.Grid): MediaLayerEngine? {
         val ahead = warm; warm = null
-        val made = ahead?.takeIf { it.fibres == PaperFibres.on }
+        val made = ahead?.takeIf { it.fibres == PaperFibres.on && it.quickTilt == MediaLayerEngine.quickTiltDefault }
             ?: MediaLayerEngine(shaders, atlasMode = false, coarseWater = false, fibres = PaperFibres.on).also { ahead?.releasePrograms() }
         try {
             if (failEngines > 0) { failEngines--; throw GraphicsMemoryException("failed by the probe") }

@@ -25,6 +25,17 @@ class QuickTiltTrialTest {
             "the define reaches the bead and flux builds only")
     }
 
+    @Test fun theOwnersSwitchTakesHoldOnlyOnAnEmptySheet() {
+        val w = src("joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/gl/media/WetSheet.kt")
+        assertTrue("engine?.quickTilt != MediaLayerEngine.quickTiltDefault) {" in w, "a sheet remade when the switch moved")
+        assertTrue("it.quickTilt == MediaLayerEngine.quickTiltDefault" in w, "a prewarmed engine of the other kind is not taken")
+        val v = src("joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/JbCanvasView.kt")
+        assertTrue("fun setMediaQuickTilt(on: Boolean)" in v)
+        val a = src("joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt")
+        assertTrue("\"Running water: Quick (trial)\" else \"Running water: Full\"" in a, "the ⋯ menu row")
+        assertTrue("canvas.setMediaQuickTilt(prefs.getBoolean(PREF_QUICK_TILT, false))" in a, "off unless the owner turned it on")
+    }
+
     @Test fun theBeadPassKeepsItsSlopeAndTheFluxReadsItInOneTap() {
         val bead = src("joybrush/shaders/media/jb_wet_bead.frag")
         val on = bead.substringAfter("#ifdef JB_BEAD_SLOPE").substringBefore("#else")

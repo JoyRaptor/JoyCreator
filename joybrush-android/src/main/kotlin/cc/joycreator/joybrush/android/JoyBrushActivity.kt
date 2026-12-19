@@ -220,6 +220,7 @@ private const val PREF_FLATTEN_HIDDEN = "joybrush.flattenHidden"
 private const val PREF_WATER_TEST = "joybrush.waterTest"
 private const val PREF_FAST_WATER = "joybrush.fastWater"
 private const val PREF_FAST_PAINT = "joybrush.fastPaint"
+private const val PREF_QUICK_TILT = "joybrush.quickTilt"
 private const val PREF_WATER_SPEED = "joybrush.waterSpeed"
 /** Wet watercolour on the wet sheet (WET_SHEET_20261110.md) or in the layer's tiles (the old way, one tap away). */
 private const val PREF_WET_SHEET = "joybrush.wetSheet"
@@ -736,6 +737,7 @@ class JoyBrushActivity : Activity() {
         canvas.setMediaAtlas(prefs.getString(PREF_PAINT_ENGINE, DEFAULT_PAINT_ENGINE) == "atlas")
         canvas.setMediaFastWater(prefs.getBoolean(PREF_FAST_WATER, false))
         canvas.setMediaFastPaint(prefs.getBoolean(PREF_FAST_PAINT, false))
+        canvas.setMediaQuickTilt(prefs.getBoolean(PREF_QUICK_TILT, false))
         cc.joycreator.joybrush.androidkit.gl.media.WetSheet.flowSpeed = prefs.getFloat(PREF_WATER_SPEED, 1f).toDouble()
         canvas.setWetSheet(prefs.getBoolean(PREF_WET_SHEET, DEFAULT_WET_SHEET))
         applyWashTaste()
@@ -1990,6 +1992,15 @@ class JoyBrushActivity : Activity() {
                 else "Oil and knives mix in full detail. Tap to try fast paint: big brushes about a quarter faster") {
                 prefs.edit().putBoolean(PREF_FAST_PAINT, !fastPaint).apply()
                 canvas.setMediaFastPaint(!fastPaint)
+                popovers.close(); moreMenu(anchor)
+            })
+            // Running water (ATL-e step 1 2026-12-19, a trial): a tilted wash's bead slope read in one tap, about a tenth faster.
+            val quickTilt = prefs.getBoolean(PREF_QUICK_TILT, false)
+            box.addView(menuRow(if (quickTilt) "Running water: Quick (trial)" else "Running water: Full",
+                if (quickTilt) "Washes on a tilted page run about a tenth faster; drips may fall a little differently. From the next wash. Tap for full"
+                else "Drips on a tilted page in full. Tap to try quick running water: about a tenth faster, from the next wash") {
+                prefs.edit().putBoolean(PREF_QUICK_TILT, !quickTilt).apply()
+                canvas.setMediaQuickTilt(!quickTilt)
                 popovers.close(); moreMenu(anchor)
             })
         }

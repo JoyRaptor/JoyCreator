@@ -689,6 +689,19 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     /**
+     * The owner's running-water switch (the ⋯ menu, ATL-e step 1 2026-12-19, a trial): on a tilted paper the bead's slope is
+     * taken with its blur and read in one tap (MediaLayerEngine.quickTilt), about a tenth faster a frame on the Note 9; the
+     * drips may fall a little differently. Takes hold at the next stroke on an empty wet sheet (WetSheet remakes its engine
+     * then, as for the paper-fibres switch), so a wash still wet is never dried early. Watercolour in the tiles (the sheet off)
+     * takes it when its engine is next made.
+     */
+    fun setMediaQuickTilt(on: Boolean) {
+        val e = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine
+        if (e.quickTiltDefault == on) return
+        e.quickTiltDefault = on   // nothing let go here: releasing would dry a wash still wet
+    }
+
+    /**
      * The owner's watercolour switch (the ⋯ menu, 2026-11-10): wet watercolour on the wet sheet (WetSheet,
      * tasks/joybrush/specs/WET_SHEET_20261110.md) or in the layer's tiles as before. Turning it off prints what the sheet
      * holds into its layer first.

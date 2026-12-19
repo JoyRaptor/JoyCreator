@@ -41,6 +41,24 @@ void main() {
     ivec2 size = textureSize(u_src, 0);
     float r = min(12.0, ceil(2.5 * u_sigma));
     float sum = 0.0, wsum = 0.0;
+#ifdef JB_BEAD_SLOPE
+    // ATL-e step 1 (trial "quick running water"): the field's slope taken with the blur, as a derivative of the same
+    // Gaussian (exact for the blurred field, per half-resolution cell): pass 1 (along x) keeps d/dx in g; pass 2 (along y)
+    // blurs that in g and takes d/dy in b. The flux pass then reads the bead and its slope in one tap, not five.
+    // d/dx of sum_j f(j) G(j - x) is sum_k f(x + k) (k / sigma^2) G(k).
+    float dx = 0.0, dy = 0.0;
+    for (int k = -12; k <= 12; k++) {
+        float fk = float(k);
+        if (abs(fk) > r) continue;
+        float wk = exp(-fk * fk / (2.0 * u_sigma * u_sigma));
+        vec4 v = jb_fetchS(u_src, jb_clampCell(c + k * ivec2(u_axis), size), 7);
+        sum += wk * v.r;
+        dx += wk * (u_pass == 1 ? v.r * fk / (u_sigma * u_sigma) : v.g);
+        dy += wk * v.r * fk / (u_sigma * u_sigma);
+        wsum += wk;
+    }
+    o_bead = vec4(sum / wsum, dx / wsum, u_pass == 2 ? dy / wsum : 0.0, 1.0);
+#else
     for (int k = -12; k <= 12; k++) {
         float fk = float(k);
         if (abs(fk) > r) continue;
@@ -49,4 +67,5 @@ void main() {
         wsum += wk;
     }
     o_bead = vec4(sum / wsum, 0.0, 0.0, 1.0);
+#endif
 }

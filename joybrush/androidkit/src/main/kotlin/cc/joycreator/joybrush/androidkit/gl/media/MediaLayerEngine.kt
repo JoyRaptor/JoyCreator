@@ -148,7 +148,14 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
                         * (Note 9: a 512 px oil step about a quarter faster, knives a quarter to a half). Half floats round
                         * small mixes, so the look may change: false = the 32-bit planes, as always.
                         */
-                       val fastPaint: Boolean = fastPaintDefault) {
+                       val fastPaint: Boolean = fastPaintDefault,
+                       /**
+                        * ATL-e step 1, a trial: running water's bead slope taken with the bead's blur (jb_wet_bead.frag
+                        * JB_BEAD_SLOPE) and read in one tap by the flux pass, not four bilinear reads a cell while tilted.
+                        * The slope is the blurred field's exact one, not a difference across four cells: a slightly different
+                        * picture. False = as always.
+                        */
+                       val quickTilt: Boolean = quickTiltDefault) {
     /** Pixels per water cell along each side: 2 with [coarseWater], else 1. */
     private val wf = if (coarseWater) 2 else 1
     /** The water's resolution in the atlas's terms: its slots are 256 / [wf] cells (shift 7 when coarse). */
@@ -267,7 +274,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     fun compileNext(): Boolean {
         val spec = programTable.getOrNull(programs.size) ?: return false
         val defs = (if (atlasMode) listOf("JB_ATLAS") + spec.atlasDefs else emptyList()) + (if (coarseWater && spec.wet) listOf("JB_WET_COARSE") else emptyList()) +
-            (if (fibres && (spec.wet || spec.fibre) && !atlasMode && !coarseWater) listOf("JB_WET_FIBRES") else emptyList()) + spec.defs
+            (if (fibres && (spec.wet || spec.fibre) && !atlasMode && !coarseWater) listOf("JB_WET_FIBRES") else emptyList()) + spec.defs +
+            (if (quickTilt && (spec.frag == "jb_wet_bead.frag" || spec.frag == "jb_wet_flux.frag")) listOf("JB_BEAD_SLOPE") else emptyList())
         val made = MediaProgram(shaders, "media/${spec.vert}", "media/${spec.frag}", spec.label, if (spec.plain && atlasMode) defs + "JB_PLAIN_TARGET" else defs,
             if (atlasMode && !atlasBroken) spec.ownReach else -1, spec.ownDefine, clipAware = spec.clip && atlasMode)
         made.clipOn = clipping
@@ -2559,6 +2567,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var coarseWaterDefault = false
         /** What new engines take for [fastPaint] (the ⋯ menu's Paint detail; JbCanvasView.setMediaFastPaint). Off by default. */
         @Volatile @JvmStatic var fastPaintDefault = false
+        /** What new engines take for [quickTilt] (ATL-e step 1 trial; bench `jb_quick_tilt`). Off by default. */
+        @Volatile @JvmStatic var quickTiltDefault = false
         /**
          * P034: how readily oil hairs pick up the colour of the layer's own pixels they cross (ink, stamp paint, set paint),
          * times the brush's `mix`. 1 = on (the owner's wish: "picking up bits of colour from beneath"), 0 = as before 12-09.

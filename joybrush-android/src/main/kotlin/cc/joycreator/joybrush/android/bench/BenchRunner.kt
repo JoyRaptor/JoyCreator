@@ -34,6 +34,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private val atlasBefore = canvas.mediaAtlasEnabled
     private val coarseBefore = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault
     private val fastPaintBefore = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.fastPaintDefault
+    private val quickTiltBefore = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.quickTiltDefault
     private val rowsBefore = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.atlasRowPasses
     private val jobsBefore = canvas.mediaWaterJobs
     private val budgetBefore = canvas.mediaBudgetBytes
@@ -49,6 +50,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = 8
         if (spec.coarseWater != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault = coarseBefore
         if (spec.fastPaint != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.fastPaintDefault = fastPaintBefore
+        if (spec.quickTilt != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.quickTiltDefault = quickTiltBefore
         if (spec.atlasRows != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.atlasRowPasses = rowsBefore
         if (spec.waterJobs != null) canvas.mediaWaterJobs = jobsBefore
         if (spec.mediaBudgetMb != null) { canvas.mediaBudgetHeld = false; canvas.mediaBudgetBytes = budgetBefore }
@@ -89,6 +91,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val coarseWater: Boolean? = null,
                /** jb_fast_paint: the ⋯ menu's Paint detail for this run (16-bit paint planes); null = as set. */
                val fastPaint: Boolean? = null,
+               /** jb_quick_tilt: ATL-e step 1 trial for this run (the bead's slope taken with its blur); null = as set. */
+               val quickTilt: Boolean? = null,
                /** A paste step's passes timed one by one (`jb_paste_detail`). */
                val pasteDetail: Boolean = false,
                /** The atlas's scattered passes by row (`jb_atlas_rows` 0 one pass, 1 scissor per row, 2 and a flush, shipped); none = as shipped. */
@@ -280,6 +284,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         spec.coarseWater?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault = it; Log.i(TAG, "coarse water: $it") }
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteDetail = spec.pasteDetail
         spec.fastPaint?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.fastPaintDefault = it; Log.i(TAG, "fast paint: $it") }
+        spec.quickTilt?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.quickTiltDefault = it; Log.i(TAG, "quick tilt: $it") }
         spec.atlasRows?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.atlasRowPasses = it; Log.i(TAG, "atlas rows: $it") }
         spec.waterJobs?.let { canvas.mediaWaterJobs = it; Log.i(TAG, "water jobs: $it") }
         spec.wetSheet?.let { cc.joycreator.joybrush.androidkit.gl.media.WetSheet.enabled = it; Log.i(TAG, "wet sheet: $it") }
@@ -1486,6 +1491,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 glBinaries = if (intent.hasExtra("jb_gl_binaries")) intent.getBooleanExtra("jb_gl_binaries", true) else null,
                 coarseWater = if (intent.hasExtra("jb_coarse_water")) intent.getBooleanExtra("jb_coarse_water", true) else null,
                 fastPaint = if (intent.hasExtra("jb_fast_paint")) intent.getBooleanExtra("jb_fast_paint", true) else null,
+                quickTilt = if (intent.hasExtra("jb_quick_tilt")) intent.getBooleanExtra("jb_quick_tilt", true) else null,
                 pasteDetail = intent.getBooleanExtra("jb_paste_detail", false),
                 atlasRows = if (intent.hasExtra("jb_atlas_rows")) intent.getIntExtra("jb_atlas_rows", 0) else null,
                 waterJobs = if (intent.hasExtra("jb_water_jobs")) intent.getBooleanExtra("jb_water_jobs", true) else null,

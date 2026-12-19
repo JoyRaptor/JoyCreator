@@ -179,8 +179,16 @@ void main() {
     float wb = w, holdK = 1.0, breakable = 1.0, edge = 0.0;
     vec2 gb = vec2(0.0), nOut = vec2(0.0);
     if (sl > 1.0e-4) {
+#ifdef JB_BEAD_SLOPE
+        // ATL-e step 1 (trial): the bead and its slope in one bilinear tap (jb_wet_bead.frag keeps the slope per
+        // half-resolution cell in g, b): mm per mm is that over the bead cell's size.
+        vec4 bb = jb_bilinearLS(u_bead, (vec2(c) + 0.5) * JB_BEAD_SCALE, 7);
+        wb = bb.r;
+        gb = bb.gb * (JB_BEAD_SCALE / u_cellMm);
+#else
         wb = beadAt(vec2(c));
         gb = beadSlope(vec2(c));
+#endif
         float sz = runSizingAt(docPx);
         holdK = u_runHoldK * sz;
         float gl = length(gb);

@@ -272,6 +272,13 @@ public final class QuickEditTest {
         odd.made("tab\there.mp4", "new\nline.mp4", "x", 1);
         eq(EditTrail.load(odd.save()).originalOf("tab\there.mp4"), "new\nline.mp4", "odd characters survive");
         check(EditTrail.load("garbage\nL\tx").copiesOf("x").isEmpty(), "a damaged trail loads empty, no crash");
+        t.forget("b.mp4");
+        check(t.versionsOf("b.mp4").isEmpty() && t.originalOf("a6.mp4").equals("a6.mp4"), "forget drops every saved version of an original");
+        t.made("b1.mp4", "b.mp4", EditTrail.SAVE_NEW, 10);
+        t.made("b2.mp4", "b.mp4", EditTrail.SAVE_NEW, 11);
+        check(t.offer("b2.mp4") == null, "after forget the count starts again: two saved versions, no offer");
+        t.made("b3.mp4", "b.mp4", EditTrail.SAVE_NEW, 12);
+        check(t.offer("b3.mp4") != null && t.offer("b3.mp4").between.size() == 2, "and the third brings it with the two new ones");
     }
 
     static void words() {

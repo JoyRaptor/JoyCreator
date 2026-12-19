@@ -21,38 +21,55 @@ open_drawer() {
     drawer_up
 }
 
-move_tab() {
-    local i
-    for i in 1 2 3; do
-        tap_text "=Move" >/dev/null 2>&1 && break
-        local xy=$(python3 - /tmp/ui.xml "$HERE_LIB" <<'PY'
+# tab_xy <desc>: the centre of a clickable drawer tab with that exact description (the strip is at the top, y < 100)
+tab_xy() {
+    python3 - /tmp/ui.xml "$HERE_LIB" "$1" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[2])
 import uia
-ns = uia.nodes(sys.argv[1])
-a = uia.match(ns, "=Effects") or uia.match(ns, "=Chroma key")
-b = uia.match(ns, "=Transform") or uia.match(ns, "=Paint")
-if a and b: print(a[0]["cx"], a[0]["cy"], b[0]["b"][0] + 4, a[0]["cy"])
+for n in uia.nodes(sys.argv[1]):
+    if n["desc"] == sys.argv[3] and n["click"] and n["cy"] < 100 and n["b"][2] <= 1080 and n["b"][0] >= 0:
+        print(n["cx"], n["cy"]); break
 PY
-)
-        [ -n "$xy" ] || { echo "no tab strip found"; break; }
-        set -- $xy; swipe "$1" "$2" "$3" "$4" 600; settle 2
-    done
-    settle 3
 }
 
+# move_tab: tap the drawer's Move TAB (a description inside the strip; the toolbar's own "Move" tool has no bounds and
+# must not be hit), swiping the strip along until it shows
+move_tab() {
+    local i xy
+    for i in 1 2 3 4; do
+        dump >/dev/null
+        xy=$(tab_xy "Move")
+        if [ -n "$xy" ]; then set -- $xy; tap "$1" "$2"; settle 3; return 0; fi
+        xy=$(tab_xy "Effects"); [ -n "$xy" ] || xy=$(tab_xy "Chroma key"); [ -n "$xy" ] || xy="700 37"
+        set -- $xy; swipe "$1" "$2" $(( $1 - 380 )) "$2" 500; settle 2
+    done
+    echo "NO MOVE TAB"; return 1
+}
+# ensure_move: the Move tab is up (reopen the selected object's drawer if an undo closed it)
+ensure_move() {
+    has "Full length:" && return 0
+    open_drawer || echo "NO DRAWER (ensure_move)"
+    move_tab
+}
+
+LASTOK=0
 # step <needle> <label>: press a Move tab button, picture 1 s later (toast), then a dump with the undo counter
 step() {
-    tap_text "$1" >/dev/null 2>&1 || echo "NO BUTTON '$1' ($2)"
+    ensure_move
+    LASTOK=1
+    tap_text "$1" >/dev/null 2>&1 || { echo "NO BUTTON '$1' ($2)"; LASTOK=0; }
     settle 1; shot "$2"
     settle 2; dump "$2"
     echo "== $2: $(undo_n)"; lst "To |Nothing|lane|=Move" 6
 }
-# undo: the undo arrow, picture, counter
+# undo: the undo arrow (only after a press that happened), picture, counter
 undo() {
-    tap_text "=Undo" >/dev/null 2>&1 || tap_text "btn_undo" >/dev/null 2>&1 || echo "NO UNDO"
+    [ "$LASTOK" = 1 ] || { echo "skip $1: the press before it did not happen"; return 0; }
+    tap_text "btn_undo" >/dev/null 2>&1 || echo "NO UNDO"
     settle 1; shot "$1"; settle 1; dump "$1"; echo "== $1: $(undo_n)"
 }
+
 # snap <label>: picture + dump + list
 snap() { settle 1; shot "$1"; dump "$1"; echo "== $1: $(undo_n)"; lst "To |Nothing|lane|=Move|Add|Hi" 10; }
 
@@ -112,13 +129,16 @@ snap picture_one
 add_picture second || echo "second picture stopped early"
 snap two_pictures
 
-# 2. the Move tab of whichever object is selected now
+# 2. the Move tab of the selected picture (the second one, in the top lane); the two pictures sit on two lanes already
 open_drawer || echo "NO DRAWER"
 move_tab
 snap move_object_a
-step "New lane below:" after_new_lane_below
+# Down, behind: hops under the other picture (or lands in a free lane); then undo once
 step "Down, behind:" after_down_behind
 undo after_undo_down
+# New lane above, then Up, in front on it
+step "New lane above:" after_new_lane_above
+undo after_undo_new_lane_above
 step "Up, in front:" after_up_in_front
 undo after_undo_up
 
@@ -144,7 +164,8 @@ step "Full length:" after_full_length_1
 step "Full length:" after_full_length_2
 
 # 5. cycle the chip, then Line up End
-tap_text "To " >/dev/null 2>&1 || echo "NO CHIP"
+ensure_move
+tap_text "›" >/dev/null 2>&1 || echo "NO CHIP"
 settle 1; snap after_chip_cycle
 step "Line its end up" after_line_up_end
 step "Line its start up" after_line_up_start

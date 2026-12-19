@@ -602,7 +602,13 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                     val memo = cc.joycreator.joybrush.androidkit.io.JbArchive.saveCarrying(file, s, benchLeaveMemo)
                     val t2 = android.os.SystemClock.elapsedRealtime()
                     sampling.set(false)
-                    val back = cc.joycreator.joybrush.androidkit.io.JbArchive.open(file)
+                    // The save itself is done here: say so before the check that opens the whole file again (ATL-j: at bench zoom 0.12 the WRITE
+                    // holds 150-176 MB of 512 all the way, and it is this open that runs out of memory).
+                    ui.post { Log.i(TAG, "then: saveleave: WRITTEN ${file.length() shr 10} KB, ${memo.carried} carried, ${memo.fresh} compressed in ${t2 - t1} ms; heap peak while writing ${peak.get()} MB; now opening the whole file again to check it") }
+                    val back = try { cc.joycreator.joybrush.androidkit.io.JbArchive.open(file) } catch (x: OutOfMemoryError) {
+                        ui.post { Log.w(TAG, "then: saveleave: OPEN FAILED, out of memory opening the file just written (${file.length() shr 10} KB): the saved file is whole, but this phone's heap cannot hold the drawing to open it") }
+                        return@Thread
+                    }
                     ui.post {
                         benchLeaveMemo = memo
                         Log.i(TAG, "then: saveleave: ${if (first) "first (everything read)" else "after the last one"}; whole=${s.whole}; read ${t1 - t0} ms ($report); written ${t2 - t1} ms, " +

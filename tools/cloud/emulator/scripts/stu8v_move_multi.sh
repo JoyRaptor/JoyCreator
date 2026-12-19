@@ -75,7 +75,7 @@ PY
 )
 for k in 1 2 3; do
     has "=Add" && break
-    tap 800 $(( ${gbb:-1621} + 395 )); settle 2
+    tap 650 $(( ${gbb:-1621} + 395 )); settle 2
     snap after_film_tap_$k
 done
 tap_text "=Add" >/dev/null 2>&1; settle 3

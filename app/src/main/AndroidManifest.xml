@@ -100,6 +100,12 @@
 
         <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
 
+        <!-- EMU-ORT: ONNX Runtime (VOX-1) ships a start-up provider that loads its 36 MB native library and a telemetry
+             HTTP client every time the app opens. That load crashed the app at start on the arm64-on-x86 emulator, and it
+             is start-up work and telemetry nobody asked for. The voice clean-up loads the library itself when it runs. -->
+        <provider android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.provider" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>

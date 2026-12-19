@@ -6,7 +6,7 @@ param([string]$Out)
 # Two runs: the save budget as it ships, and forced down to 16 MB with the room at 768 MB. Each does three leave-saves (first, after an undo, after a redo). Judge: heap peak under the 512 MB limit, no OutOfMemory, "opened" line with every tile exact.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\jbchecks-atl-73c74df0b.apk"
+$Apk = "C:\Temp\phone-queue\apk\jbchecks-atl-35e85f3da.apk"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $res = Join-Path $Out "result.txt"
@@ -23,10 +23,11 @@ function Run-Case([string]$tag, [string]$roomMb, [string]$then, [string]$zoom = 
     if ($roomMb) { $opts += @("--ei","jb_media_budget_mb",$roomMb) }
     & $ph shell-write am start -n $bench @opts 2>&1 | Out-String | Out-File (Join-Path $Out "start_$tag.txt")
     $log = ""
-    for ($i = 0; $i -lt 420; $i++) {
+    for ($i = 0; $i -lt 300; $i++) {
         Start-Sleep 5
-        $log = & $ph adb logcat -d -s JoyBrushPerf 2>&1 | Out-String
-        if ($log -match 'after the last one|OPEN FAILED|the save failed|refused|could not be read|reading the file failed|snapshot failed') { Start-Sleep 20; break }
+        $log = & $ph adb logcat -d -s JoyBrushPerf 2>&1 | Out-String; if ($log -match "media atlas: true") { $log = "media atlas: true" + ($log -split "media atlas: true")[-1] }
+        Set-Content -LiteralPath (Join-Path $Out "perf_$tag.txt") -Value $log
+        if (([regex]::Matches($log, 'saveleave: first \(everything read\)')).Count -ge 2 -or $log -match 'OPEN FAILED|the save failed|refused|could not be read|reading the file failed|snapshot failed') { Start-Sleep 20; break }
     }
     Set-Content -LiteralPath (Join-Path $Out "perf_$tag.txt") -Value $log
     $mem = & $ph adb logcat -d 2>&1 | Out-String
@@ -38,15 +39,14 @@ function Run-Case([string]$tag, [string]$roomMb, [string]$then, [string]$zoom = 
     Add-Result "INFO ${tag}: $sf"
     Add-Result "INFO ${tag}: $op"
     if ($oom -gt 0) { Add-Result "FAIL ${tag}: $oom out-of-memory or crash lines in the log" }
-    elseif ($sf -match "reopen: opened again" -and $sf -match "after the last one") { Add-Result "PASS ${tag}: saved, opened as the app opens, panned, saved again, no crash (read the heap figures above against 512 MB)" }
+    elseif ($sf -match "reopen: opened again" -and ([regex]::Matches($sf, "saveleave: first")).Count -ge 2) { Add-Result "PASS ${tag}: saved, opened as the app opens, panned, saved again, no crash (read the heap figures above against 512 MB)" }
     else { Add-Result "FAIL ${tag}: the save or the open never reported" }
     & $ph shell-write am force-stop $Pkg | Out-Null
 }
 try {
     # ATL-k. Case 1 (fail-first, the old way): the 1,860-tile drawing, checked by reading the whole file into the heap.
-    Run-Case "zoom012_openwhole" "768" "openwhole 1;spill 64;wait 1500;saveleave;wait 90000" "0.12" 1
     # Case 2: the app's own open (tiles stay in the file), on the canvas, panned across, saved again.
-    Run-Case "zoom012_lazy" "768" "spill 64;wait 1500;saveleave;wait 70000;reopen;wait 70000;pan 500;wait 4000;pan 500;wait 4000;pan -1000;wait 4000;saveleave;wait 90000" "0.12" 2
+    Run-Case "zoom009_lazy" "768" "spill 64;wait 1500;saveleave;wait 70000;reopen;wait 70000;pan 500;wait 4000;pan 500;wait 4000;pan -1000;wait 4000;saveleave;wait 90000" "0.09" 2
 } finally {
     & $ph key KEYCODE_HOME | Out-Null
 }

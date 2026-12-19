@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 458 points**
+**Total open: 457 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 27 |
-| JoyBrush | 82 |
+| JoyBrush | 81 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **458** |
+| **Total** | **457** |
 
 **Owner (needs the owner): 125 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 333.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
 
-## JoyBrush (82)
+## JoyBrush (81)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -109,7 +109,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 **12-11:** queue 91 started nothing (script quoted the brush). Queue 93 (any) owed. **12-11 queue 93:** scripts fixed; oil-round parityProved (18 evictions, 0 differing); wc-round and wc-wash ran 672/672 frames with 0 differing but never parked or evicted, so nothing was squeezed and parity is unproven: open. **141d5210a:** queue 93's watercolour went to the wet sheet (no atlas at all); the probe now turns the sheet off for its runs, draws a stroke of 47 tiles against 23 slots, and never passes a run that squeezed nothing. Queue 97 (any) owed. (With the wet sheet on, ordinary watercolour never uses the atlas.) **6ff307841:** queues 97/99 squeezed for real; 65 tiles differed (97 and 99 both ran full-resolution water: coarse is off unless asked). Fixed B1 (a block host paused far pools with the pen up; MediaAtlasWaterTest failed first); B2 (measureWater skips parked tiles) and A (block vs band job budget) open; probe now reports pixelDiff. Queue 101 (any) isolates A, C and coarse. **Queue 101:** wc 54-65 differ in every config. **Branch claude/jb-l2-b2 8722fbdad (not landed):** water measured on parked/stored tiles (MediaAtlasWaterMeter, fail-first 4ff526a4e); queue 102 on that APK: 48-67 differ, no change, so B2 is not the cause. Clue: wc-round-coarse differs on 65 tiles with only 13 parked / 61 evictions, so the difference comes from something else the squeezed config changes (A budget charging, schedule or visit order). Open. | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
-| L6 | Unibrush: real-driver probe on the Note 9, speed, Note 20 (retry after a failed commit and a graphics start that throws landed 9bd2eda1b) | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L6 | Unibrush: speed and the Note 20 (the Note 9 real-driver commit-retry probe passed 12-18, queue jblines-l6q-note9 2/2) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality. **12-16: the Boards / Tile / Sprite sweep is done** (Note 9 queue 365: Image, Animation, Sprite 2x2 and Tile boards made from Tools and painted with the real GPU; emulator 49942150885 for the chrome); **dark canvas seen** (emulator 49970993810, black paper: top-bar icons, undo and the greyed redo all read; nit: the black paper swatch in the layer column nearly vanishes into the dark panel) and **tile seam wrap seen** (Note 9 queue 370, strokes really crossing the bottom and right edges reappear on the far side); nit (0 points): the black paper swatch at the foot of the layer column has no edge and nearly disappears into the dark panel on black paper (a thin grey ring in PaperCell.onDraw would fix it, LayerColumnView.kt; not landed, not verifiable on the emulator's prebuilt app); left: physical pencil quality (S Pen, owner eyes) | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
@@ -913,3 +913,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-18 STU-8u owner picked the Move drawer layout: -1; STU-8v merged Move tab built and landed (MovePlanTest 63/0 after failing first, cloud build green, emulator lane buttons + undo): -3, 2 left for the device pass of time and line-up
 - 2026-12-18 PTK-r recipe edits (+5) and PTK-rl live look (+3) added (owner's non-destructive ruling) and closed the same day: Note 9 bench ptk-r-bench-4af3dcda7 57/57, JVM RecipeEditTest 41/0 + QuickEditTest 305/0: net 0 (458)
 - 2026-12-18 EMU-ORT added (+2, infra: every cloud emulator run of the app crashed at start since VOX-1 a7870991b) and closed (-2). Why: ONNX Runtime 1.32's library ships a hidden start-up provider (ai.onnxruntime.TelemetryInitializer) that loads its 36 MB native engine and a telemetry HTTP client every time the app opens; under the emulator's arm64 translation that load crashed (SIGSEGV after reading ro.hardware.chipname). Bisect on the emulator: a7870991b^ starts, a7870991b crashes. Fix: the manifest removes that provider (no start-up load, no ORT telemetry; the voice clean-up loads the engine itself when used). Proof: avatar-emu runs on the fix, ToppsRepairTest OK and com.fadcam.doc.emu.DocDrawerTest OK (4 tests). Note 9 queue 1242: DfnOnPhoneTest PASS, Remove background noise loads the engine itself and cleans 3 s in 512 ms (level 0.177 -> 0.010).
+- 2026-12-18 L6 real-driver probe on the Note 9: DuplicateFailureBench's last step refuses a stroke commit's layer tile once; the retry lands it as one Undo step, nobody told (queue jblines-l6q-note9, 2/2 PASS; first try faulted the board's display tile at stroke start, so the probe got a commit-only switch). MED-r wetSaveProbe on the Note 9 2/2 PASS as a regression check (tablet check still owed): L6 3 -> 2. Totals re-added by script.

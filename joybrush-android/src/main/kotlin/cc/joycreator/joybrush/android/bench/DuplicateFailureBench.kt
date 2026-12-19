@@ -25,6 +25,9 @@ import org.json.JSONObject
  * (one more layer, one Undo step, Undo takes it away again), and a stroke after all of it (one Undo step, Undo gives the
  * first picture back).
  *
+ * L6 (12-18): last, a plain paint stroke whose commit is refused its first layer tile: the engine gives spare textures back
+ * and commits once more, so the stroke lands as one Undo step and nobody is told of a failure ([commitRetry]).
+ *
  * Not covered: the Select tool's own selection, the mask's pixels (the read-back is the layer as the screen shows it),
  * realistic paint on the layer, and a failure in a float (paint-state) tile.
  */
@@ -170,7 +173,37 @@ class DuplicateFailureBench(private val canvas: JbCanvasView, private val spec: 
                         fence("undo stroke") { u ->
                             if (!samePixels(u, base)) problem("undo of the next stroke: not the first picture")
                             if (lines() != baseLines) problem("undo of the next stroke: ${lines()} lines, were $baseLines")
-                            finish()
+                            commitRetry()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- L6: a stroke's commit refused once is committed again ----
+
+    private fun commitRetry() {
+        refusals.clear(); canvas.benchErrors.clear()
+        // Pixels, not lines: an editable line does not commit layer tiles at the lift.
+        canvas.editableLines = false
+        canvas.benchFailLayerTile(0)
+        stroke(0.25f, 0.75f, 0.35f, 0.65f) {
+            settle {
+                canvas.benchFailLayerTile(-1) { left ->
+                    fence("commit retry") { st ->
+                        val fired = left < 0
+                        report.put("commitRetryFaultFired", fired).put("commitRetryUndoGrew", st.undoDepth - base.undoDepth)
+                        if (!fired) problem("commit retry: the refused layer tile was never asked for")
+                        if (st.undoDepth != base.undoDepth + 1) problem("commit retry: Undo grew by ${st.undoDepth - base.undoDepth}, expected 1 (the stroke was dropped?)")
+                        if (samePixels(st, base)) problem("commit retry: nothing landed (heard: $refusals)")
+                        if (refusals.isNotEmpty()) problem("commit retry: the person was told of a failure: $refusals")
+                        canvas.undo()
+                        later(300) {
+                            fence("undo commit retry") { u ->
+                                if (!samePixels(u, base)) problem("undo of the retried stroke: not the first picture")
+                                finish()
+                            }
                         }
                     }
                 }

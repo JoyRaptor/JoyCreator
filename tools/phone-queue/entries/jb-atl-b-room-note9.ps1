@@ -6,7 +6,7 @@ param([string]$Out)
 # Two runs: the room as it ships (control) and the room at 768 MB. Judge: heap peak under the 512 MB limit, no OutOfMemory, "opened" line with every tile exact.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\jbtools-safe-8e05de5ea.apk"
+$Apk = "C:\Temp\phone-queue\apk\jbchecks-atl-d665f9ba5.apk"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $res = Join-Path $Out "result.txt"

@@ -64,23 +64,17 @@ snap picture_project
 # 1. close the picture's drawer if open, deselect, add a title
 if has "=Close"; then tap_text "=Close" >/dev/null 2>&1; settle 2; fi
 snap before_add
-# deselect: tapping the film clip (second lane, under the grab bar) selects it (run 50416303059), tapping it again lets go
-gbb=$(python3 - /tmp/ui.xml "$HERE_LIB" <<'PY'
-import sys
-sys.path.insert(0, sys.argv[2])
-import uia
-g = uia.match(uia.nodes(sys.argv[1]), "timeline_grab_bar")
-if g: print(g[0]["b"][3])
-PY
-)
-for k in 1 2 3; do
+# the bottom tool row scrolls sideways and shows the selected object's tools first (runs 50417363292, 50418253113:
+# tapping the film clip never let go of it): swipe the row along until "Add" shows
+for k in 1 2 3 4 5; do
     has "=Add" && break
-    tap 650 $(( ${gbb:-1621} + 395 )); settle 2
-    snap after_film_tap_$k
+    swipe 900 2112 120 2112 400; settle 1
+    snap toolrow_swipe_$k
 done
 tap_text "=Add" >/dev/null 2>&1; settle 3
 snap add_menu
-tap_text "Add text" >/dev/null 2>&1 || tap_text "=Text" >/dev/null 2>&1 || tap_text "Title" >/dev/null 2>&1 || echo "NO TEXT ENTRY"
+lst "." 40
+tap_text "Add text" >/dev/null 2>&1 || tap_text "=Text" >/dev/null 2>&1 || tap_text "Text" >/dev/null 2>&1 || echo "NO TEXT ENTRY"
 settle 3
 snap after_add_text
 # a text prompt: type a word and confirm

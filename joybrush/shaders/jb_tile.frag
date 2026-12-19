@@ -71,8 +71,25 @@ vec3 jb_tone(vec3 c) {
 }
 #endif
 
+#ifdef JB_BOX
+// ATL-g C3: the wet sheet's ground zoomed out (GlPaintEngine.layerLookInto): each output texel covers u_boxTexels of the
+// tile's texels a side; the average of a 4 x 4 grid of (bilinear) taps over that footprint, not one tap (fine hatching
+// read as noise). Taps past the tile's edge clamp to it.
+uniform float u_boxTexels;
+vec4 jb_box(vec2 uv) {
+    vec2 d = vec2(u_boxTexels / 256.0);
+    vec4 s = vec4(0.0);
+    for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) s += texture(u_layer, uv + d * ((vec2(float(i), float(j)) + 0.5) / 4.0 - 0.5));
+    return s / 16.0;
+}
+#endif
+
 void main() {
+#ifdef JB_BOX
+    o_color = jb_box(v_uv) * u_layerOpacity;
+#else
     o_color = texture(u_layer, v_uv) * u_layerOpacity;
+#endif
 #ifdef JB_HSB
     if (o_color.a > 0.0) o_color.rgb = jb_hsbShift(o_color.rgb / o_color.a) * o_color.a;
 #endif

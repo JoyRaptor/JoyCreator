@@ -92,6 +92,8 @@ import java.util.UUID
 
 /** Layer thumbnails are drawn this many times bigger, then box-averaged down (JB-2.04). */
 private const val THUMB_SUPERSAMPLE = 4
+/** ATL-g C3: the wet sheet's ground averages a cell's footprint (jb_tile.frag JB_BOX) when a cell is wider than this many document px. */
+private const val GROUND_BOX_FROM = 1.25f
 
 /** Internal engine adoption evidence; not a View, Working or recovery installation receipt. */
 internal data class ColdRecordedLoadReceipt(
@@ -9356,17 +9358,23 @@ class GlPaintEngine(
             val m = floatArrayOf(sx, 0f, 0f, 0f, sy, 0f, -docX * sx - 1f, -docY * sy - 1f, 1f)
             GLES30.glDisable(GLES30.GL_BLEND)
             GLES30.glBindVertexArray(tileVao)
-            tileProg.use()
-            GLES30.glUniform1f(tileProg.loc("u_tileSize"), size.toFloat())
-            GLES30.glUniformMatrix3fv(tileProg.loc("u_docToClip"), 1, false, m, 0)
-            GLES30.glUniform1f(tileProg.loc("u_layerOpacity"), 1f)
-            GLES30.glUniform1i(tileProg.loc("u_layer"), 0)
+            // ATL-g C3: a sheet cell wider than GROUND_BOX_FROM document px averages its footprint (jb_tile.frag JB_BOX);
+            // narrower, the plain tile program as always.
+            val span = docW / w
+            val box = if (span > GROUND_BOX_FROM) groundBoxProgram() else null
+            val prog = box ?: tileProg
+            prog.use()
+            if (box != null) GLES30.glUniform1f(prog.loc("u_boxTexels"), span)
+            GLES30.glUniform1f(prog.loc("u_tileSize"), size.toFloat())
+            GLES30.glUniformMatrix3fv(prog.loc("u_docToClip"), 1, false, m, 0)
+            GLES30.glUniform1f(prog.loc("u_layerOpacity"), 1f)
+            GLES30.glUniform1i(prog.loc("u_layer"), 0)
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
             // A frame's plane: that frame's own pixels, whichever frame its board shows now (the sheet may hold a wash on a
             // frame the painter has stepped away from). The shared plane: the layer as shown.
             for ((key, tex) in (if (plane == null) visibleTiles(layer) else physicalDisplayTiles(layer, plane))) {
                 if (!tileOnScreen(key, m)) continue
-                GLES30.glUniform2f(tileProg.loc("u_tileOrigin"), (Tiles.tx(key) * size).toFloat(), (Tiles.ty(key) * size).toFloat())
+                GLES30.glUniform2f(prog.loc("u_tileOrigin"), (Tiles.tx(key) * size).toFloat(), (Tiles.ty(key) * size).toFloat())
                 GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex)
                 GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
             }
@@ -9374,6 +9382,20 @@ class GlPaintEngine(
         }
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         return layer != null
+    }
+
+    private var groundBoxProg: GlProgram? = null
+    private var groundBoxBroken = false
+    /** jb_tile.frag's JB_BOX build (ATL-g C3), made when first wanted; null (the plain ground) if this phone will not build it. */
+    private fun groundBoxProgram(): GlProgram? {
+        if (groundBoxBroken) return null
+        return groundBoxProg ?: try {
+            GlProgram(shaders.source("jb_tile.vert"), shaders.source("jb_tile.frag", listOf("JB_BOX")), "tile (box)").also { groundBoxProg = it }
+        } catch (e: RuntimeException) {
+            cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("the wet sheet's averaged ground did not build: one tap a cell from now", e)
+            groundBoxBroken = true
+            null
+        }
     }
 
     /**

@@ -56,6 +56,62 @@ undo() {
 # snap <label>: picture + dump + list
 snap() { settle 1; shot "$1"; dump "$1"; echo "== $1: $(undo_n)"; lst "To |Nothing|lane|=Move|Add|Hi" 10; }
 
+# add_picture <label>: the Add tool's "Add image" > Files > joy_test_pic, exactly as seed_picture_project does it.
+# The tool row is swiped along until the Add tool (tool_add_asset, tapped by its resource id) is in the dump.
+add_picture() {
+    local k
+    for k in 1 2 3 4 5; do
+        has "tool_add_asset" && break
+        swipe 900 2112 120 2112 400; settle 1
+    done
+    tap_text "tool_add_asset" >/dev/null 2>&1 || tap_text "=Add" >/dev/null 2>&1 || echo "NO ADD TOOL ($1)"
+    settle 3; snap "$1_add_menu"; lst "." 40
+    tap_text "Add image" >/dev/null 2>&1 || echo "NO Add image ($1)"; settle 3
+    tap_text "=Files" >/dev/null 2>&1 || tap_text "Image as new layer" >/dev/null 2>&1 || { snap "$1_no_files"; return 1; }
+    settle 5
+    dump >/dev/null
+    if ! has "joy_test_pic"; then
+        tap_text "Show roots" >/dev/null 2>&1; settle 2
+        tap_text "=Downloads" >/dev/null 2>&1 || tap_text "Downloads" >/dev/null 2>&1; settle 3
+    fi
+    tap_text "joy_test_pic" >/dev/null 2>&1 || { snap "$1_png_not_found"; return 1; }
+    settle 8
+    snap "$1_added"
+}
+
+# a Joy Creator folder first (the first-run gate), then a blank audio project, as doc_studio.sh does it
+adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
+adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true
+make_test_png /tmp/joy_test_pic.png
+adb push /tmp/joy_test_pic.png /sdcard/Download/joy_test_pic.png >/dev/null
+through_intro; settle 3
+choose_folder || echo "choose_folder stopped early"
+key 4; settle 3; key 4; settle 3
+has "Start one" || has "=New" || { launch_app; settle 8; }
+snap lobby
+tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1
+settle 4
+tap_text "Blank audio project" >/dev/null 2>&1 || { snap seed_no_blank; echo "no Blank audio project"; }
+settle 10
+for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
+snap blank_project
+tap_text "=Add" >/dev/null 2>&1; settle 3
+tap_text "Add image" >/dev/null 2>&1; settle 3
+tap_text "=Files" >/dev/null 2>&1 || tap_text "Image as new layer" >/dev/null 2>&1 || snap no_files_first
+settle 5
+dump >/dev/null
+if ! has "joy_test_pic"; then
+    tap_text "Show roots" >/dev/null 2>&1; settle 2
+    tap_text "=Downloads" >/dev/null 2>&1 || tap_text "Downloads" >/dev/null 2>&1; settle 3
+fi
+tap_text "joy_test_pic" >/dev/null 2>&1 || { snap first_png_not_found; echo "first picture not found"; }
+settle 8
+snap picture_one
+
+# 1. the second object: another picture, added with the picture selected (the Add tool is further along the tool row)
+add_picture second || echo "second picture stopped early"
+snap two_pictures
+
 # 2. the Move tab of whichever object is selected now
 open_drawer || echo "NO DRAWER"
 move_tab

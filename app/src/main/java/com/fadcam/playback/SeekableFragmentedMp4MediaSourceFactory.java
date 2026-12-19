@@ -11,12 +11,8 @@ import androidx.annotation.OptIn;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.UnstableApi;
-import androidx.media3.datasource.DataSource;
-import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.FileDataSource;
-import androidx.media3.datasource.TransferListener;
-import androidx.media3.exoplayer.source.ClippingMediaSource;
 import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.extractor.ChunkIndex;
@@ -40,7 +36,11 @@ import java.io.InputStream;
 /**
  * Factory for creating MediaSources for fragmented MP4 files with proper seeking support.
  * 
- * <p>This factory pre-scans fMP4 files to build a fragment index, then wraps the standard
+ * <p>Nothing here reads the file's fragments on the calling thread: the index is fetched (kept from an earlier open, or
+ * scanned) when the player's own loading thread first reads the source. Scanning on the main thread froze Studio for
+ * 15 s on a 54-minute recording (12-19).
+ *
+ * <p>This factory builds a fragment index of fMP4 files, then wraps the standard
  * FragmentedMp4Extractor to provide a seekable SeekMap. This is the VLC-like approach
  * that enables seeking without requiring sidx boxes in the MP4 file.
  * 
@@ -58,22 +58,18 @@ public class SeekableFragmentedMp4MediaSourceFactory {
     private static final String TAG = "SeekableFmp4Factory";
 
     private final Context context;
-    private final FragmentedMp4IndexBuilder indexBuilder;
+    private final FragmentedMp4IndexCache indexes;
 
     public SeekableFragmentedMp4MediaSourceFactory(@NonNull Context context) {
         this.context = context.getApplicationContext();
-        this.indexBuilder = new FragmentedMp4IndexBuilder();
+        this.indexes = FragmentedMp4IndexCache.get(this.context);
     }
 
     /**
      * Creates a MediaSource for the given MediaItem with proper fMP4 seeking support.
      *
-     * <p>For {@code file://} URIs, builds a full fragment index using
-     * {@link FragmentedMp4IndexBuilder} for precise seeking. For {@code content://} URIs
-     * (SAF / custom storage), uses a {@link ClippingMediaSource} with the duration
-     * obtained from {@link MediaMetadataRetriever}, because
-     * {@link FragmentedMp4IndexBuilder} requires {@link java.io.RandomAccessFile} which
-     * is unavailable for content URIs.
+     * <p>Cheap to call on the main thread: the fragment index of a {@code file://} or {@code content://} source comes
+     * from {@link FragmentedMp4IndexCache} on the player's loading thread.
      *
      * @param mediaItem The MediaItem to create a source for.
      * @return A MediaSource with proper seeking for fMP4 files.
@@ -90,155 +86,45 @@ public class SeekableFragmentedMp4MediaSourceFactory {
         String scheme = uri.getScheme();
 
         if ("content".equals(scheme)) {
-            // For content:// URIs, use ClippingMediaSource approach since
-            // FragmentedMp4IndexBuilder requires RandomAccessFile (file:// only).
             return createContentUriMediaSource(mediaItem, uri);
         }
 
-        // Build the fragment index for file:// URIs
-        FragmentedMp4IndexBuilder.FragmentIndex fragmentIndex = null;
-        if ("file".equals(scheme)) {
-            String path = uri.getPath();
-            if (path != null) {
-                File file = new File(path);
-                if (file.exists()) {
-                    long startTime = System.currentTimeMillis();
-                    fragmentIndex = indexBuilder.buildIndex(file);
-                    long scanTime = System.currentTimeMillis() - startTime;
-                    FLog.d(TAG, "Index built in " + scanTime + "ms: " + 
-                          fragmentIndex.fragments.size() + " fragments, " +
-                          "duration=" + (fragmentIndex.durationUs / 1000000.0) + "s, " +
-                          "seekable=" + fragmentIndex.isSeekable);
-                }
-            }
-        }
-
-        // Create the ExtractorsFactory with our index
-        final FragmentedMp4IndexBuilder.FragmentIndex index = fragmentIndex;
+        File file = "file".equals(scheme) && uri.getPath() != null ? new File(uri.getPath()) : null;
         ExtractorsFactory extractorsFactory = () -> new Extractor[] {
-            new SeekMapInjectingExtractor(index)
+            new SeekMapInjectingExtractor(() -> file == null ? null : indexes.of(file), () -> C.TIME_UNSET)
         };
-
-        // Create ProgressiveMediaSource with our custom extractor
-        DataSource.Factory dataSourceFactory = new FileDataSource.Factory();
-        
-        return new ProgressiveMediaSource.Factory(dataSourceFactory, extractorsFactory)
+        return new ProgressiveMediaSource.Factory(new FileDataSource.Factory(), extractorsFactory)
                 .createMediaSource(mediaItem);
     }
 
     /**
      * Creates a MediaSource for a {@code content://} URI fMP4 file.
      *
-     * <p>First tries to reconstruct the real file path from the SAF URI
-     * (e.g. {@code /storage/emulated/0/Download/FadCam/file.mp4}). If the
-     * file is accessible on disk, uses the full
-     * {@link FragmentedMp4IndexBuilder} approach (same quality as
-     * {@code file://} URIs). Otherwise falls back to the
-     * {@link ClippingMediaSource} approach with duration from
-     * {@link MediaMetadataRetriever}.
+     * <p>Plays from the real file path when the SAF URI resolves to a readable one, else through the ContentResolver.
+     * Either way the index is read on the loading thread; with no usable index the length comes from
+     * {@link MediaMetadataRetriever}, also there (the source then plays from its start but cannot seek, as before).
      */
     @NonNull
     private MediaSource createContentUriMediaSource(@NonNull MediaItem mediaItem,
                                                      @NonNull Uri uri) {
-        // Try to reconstruct path — if available, use full index-based approach
         String reconstructedPath = tryReconstructFilePath(uri);
         if (reconstructedPath != null) {
             File file = new File(reconstructedPath);
-            FLog.d(TAG, "Content URI → reconstructed path: " + reconstructedPath);
-
-            long startTime = System.currentTimeMillis();
-            FragmentedMp4IndexBuilder.FragmentIndex fragmentIndex = indexBuilder.buildIndex(file);
-            long scanTime = System.currentTimeMillis() - startTime;
-            FLog.d(TAG, "Index built from content URI in " + scanTime + "ms: " +
-                  fragmentIndex.fragments.size() + " fragments, " +
-                  "duration=" + (fragmentIndex.durationUs / 1_000_000.0) + "s, " +
-                  "seekable=" + fragmentIndex.isSeekable);
-
-            // Build MediaItem from file URI for FileDataSource compatibility
-            Uri fileUri = Uri.fromFile(file);
-            MediaItem fileItem = MediaItem.fromUri(fileUri);
-
-            final FragmentedMp4IndexBuilder.FragmentIndex index = fragmentIndex;
+            FLog.d(TAG, "Content URI resolved to a file path");
             ExtractorsFactory extractorsFactory = () -> new Extractor[] {
-                new SeekMapInjectingExtractor(index)
+                new SeekMapInjectingExtractor(() -> indexes.of(file), () -> C.TIME_UNSET)
             };
-
-            DataSource.Factory dataSourceFactory = new FileDataSource.Factory();
-            return new ProgressiveMediaSource.Factory(dataSourceFactory, extractorsFactory)
-                    .createMediaSource(fileItem);
+            // MediaItem from the file URI for FileDataSource compatibility
+            return new ProgressiveMediaSource.Factory(new FileDataSource.Factory(), extractorsFactory)
+                    .createMediaSource(MediaItem.fromUri(Uri.fromFile(file)));
         }
-
-        // Fallback 1: Use /proc/self/fd/ trick for full index-based seeking
-        // This works for any content:// URI including SD card files
-        FLog.d(TAG, "Path reconstruction failed, trying FD-based index building");
-        android.os.ParcelFileDescriptor pfd = null;
-        try {
-            pfd = context.getContentResolver().openFileDescriptor(uri, "r");
-            if (pfd != null) {
-                String fdPath = "/proc/self/fd/" + pfd.getFd();
-                File fdFile = new File(fdPath);
-                if (fdFile.exists() && fdFile.canRead()) {
-                    long startTime = System.currentTimeMillis();
-                    FragmentedMp4IndexBuilder.FragmentIndex fragmentIndex =
-                            indexBuilder.buildIndex(fdFile);
-                    long scanTime = System.currentTimeMillis() - startTime;
-                    FLog.d(TAG, "Index built from FD in " + scanTime + "ms: " +
-                          fragmentIndex.fragments.size() + " fragments, " +
-                          "duration=" + (fragmentIndex.durationUs / 1_000_000.0) + "s, " +
-                          "seekable=" + fragmentIndex.isSeekable);
-
-                    if (fragmentIndex.isSeekable && !fragmentIndex.fragments.isEmpty()) {
-                        final FragmentedMp4IndexBuilder.FragmentIndex index = fragmentIndex;
-                        ExtractorsFactory extractorsFactory = () -> new Extractor[] {
-                            new SeekMapInjectingExtractor(index)
-                        };
-                        DataSource.Factory ds = new DefaultDataSource.Factory(context);
-                        // Keep PFD open for the lifetime of playback
-                        final android.os.ParcelFileDescriptor keptPfd = pfd;
-                        pfd = null; // Prevent closing in finally
-                        return new ProgressiveMediaSource.Factory(ds, extractorsFactory)
-                                .createMediaSource(mediaItem);
-                    }
-                }
-            }
-        } catch (Exception e) {
-            FLog.w(TAG, "FD-based index building failed: " + e.getMessage());
-        } finally {
-            if (pfd != null) {
-                try { pfd.close(); } catch (Exception ignored) {}
-            }
-        }
-
-        // Fallback 2: ClippingMediaSource with DefaultDataSource
-        FLog.d(TAG, "Could not build index, using ClippingMediaSource fallback");
-        long durationUs = getDurationFromRetriever(uri);
-
-        // DefaultDataSource handles content:// URIs natively
-        DataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(context);
 
         ExtractorsFactory extractorsFactory = () -> new Extractor[] {
-            new SeekMapInjectingExtractor(null)
+            new SeekMapInjectingExtractor(() -> indexes.of(context, uri), () -> getDurationFromRetriever(uri))
         };
-
-        MediaSource baseSource = new ProgressiveMediaSource.Factory(
-                dataSourceFactory, extractorsFactory)
+        // DefaultDataSource handles content:// URIs natively
+        return new ProgressiveMediaSource.Factory(new DefaultDataSource.Factory(context), extractorsFactory)
                 .createMediaSource(mediaItem);
-
-        if (durationUs > 0) {
-            FLog.d(TAG, "Content URI fMP4: ClippingMediaSource duration=" +
-                  (durationUs / 1_000_000.0) + "s");
-            return new ClippingMediaSource(
-                    baseSource,
-                    /* startPositionUs= */ 0,
-                    /* endPositionUs= */ durationUs,
-                    /* enableInitialDiscontinuity= */ false,
-                    /* allowDynamicClippingUpdates= */ true,
-                    /* relativeToDefaultPosition= */ false
-            );
-        }
-
-        FLog.w(TAG, "Content URI fMP4: could not determine duration, using raw source");
-        return baseSource;
     }
 
     /**
@@ -368,62 +254,42 @@ public class SeekableFragmentedMp4MediaSourceFactory {
             is = context.getContentResolver().openInputStream(uri);
             if (is == null) return false;
 
-            // Read up to 1MB (enough to find ftyp near the start and the first moof)
-            byte[] data = new byte[1024 * 1024];
-            int totalRead = 0;
-            while (totalRead < data.length) {
-                int n = is.read(data, totalRead, data.length - totalRead);
-                if (n == -1) break;
-                totalRead += n;
-            }
-
+            // Box headers only, within the first 1 MB: this runs on the main thread, so nothing between them is read
+            java.io.DataInputStream in = new java.io.DataInputStream(is);
             boolean foundFtyp = false;
             boolean foundMoof = false;
-            int position = 0;
-
-            while (position + 8 <= totalRead) {
-                long size = ((long)(data[position] & 0xFF) << 24) |
-                            ((long)(data[position + 1] & 0xFF) << 16) |
-                            ((long)(data[position + 2] & 0xFF) << 8) |
-                            ((long)(data[position + 3] & 0xFF));
-                int type = ((data[position + 4] & 0xFF) << 24) |
-                           ((data[position + 5] & 0xFF) << 16) |
-                           ((data[position + 6] & 0xFF) << 8) |
-                           (data[position + 7] & 0xFF);
-
-                // Handle extended size (size == 1)
-                if (size == 1 && position + 16 <= totalRead) {
-                    size = ((long)(data[position + 8] & 0xFF) << 56) |
-                           ((long)(data[position + 9] & 0xFF) << 48) |
-                           ((long)(data[position + 10] & 0xFF) << 40) |
-                           ((long)(data[position + 11] & 0xFF) << 32) |
-                           ((long)(data[position + 12] & 0xFF) << 24) |
-                           ((long)(data[position + 13] & 0xFF) << 16) |
-                           ((long)(data[position + 14] & 0xFF) << 8) |
-                           ((long)(data[position + 15] & 0xFF));
-                } else if (size == 0) {
-                    // Size 0 means box extends to EOF — impossible to skip, stop scanning
+            long position = 0;
+            while (position < 1024 * 1024) {
+                long size, headerLength = 8;
+                int type;
+                try {
+                    size = in.readInt() & 0xFFFFFFFFL;
+                    type = in.readInt();
+                    if (size == 1) { size = in.readLong(); headerLength = 16; }
+                } catch (java.io.EOFException end) {
                     break;
                 }
-
-                if (size < 8) break; // Invalid box
-
                 if (type == 0x66747970) {        // 'ftyp'
                     foundFtyp = true;
                 } else if (type == 0x6D6F6F66) { // 'moof'
                     foundMoof = true;
                     break;
                 }
-
-                if (size > totalRead - position) break; // Box extends past buffer
-                position += (int) size;
+                if (size < headerLength) break; // Runs to the end of the file (0), or not a box
+                if (size >= 1024 * 1024 - position) break;
+                long skip = size - headerLength;
+                while (skip > 0) {
+                    long n = in.skip(skip);
+                    if (n <= 0) {
+                        if (in.read() < 0) break;
+                        n = 1;
+                    }
+                    skip -= n;
+                }
+                if (skip > 0) break;
+                position += size;
             }
-
-            boolean result = foundFtyp && foundMoof;
-            FLog.d(TAG, "isFragmentedMp4ContentUri: " + result +
-                  " (ftyp=" + foundFtyp + ", moof=" + foundMoof +
-                  ", scanned " + totalRead + " bytes) for " + uri.getLastPathSegment());
-            return result;
+            return foundFtyp && foundMoof;
 
         } catch (Exception e) {
             FLog.w(TAG, "Error checking content URI for fMP4: " + uri, e);
@@ -507,38 +373,43 @@ public class SeekableFragmentedMp4MediaSourceFactory {
         }
     }
 
+    /** The index of a source; called on the player's loading thread only, where it may take a while. */
+    private interface IndexSource {
+        @Nullable FragmentedMp4IndexBuilder.FragmentIndex load() throws java.io.InterruptedIOException;
+    }
+
     /**
-     * Extractor that wraps FragmentedMp4Extractor and injects a pre-built SeekMap.
+     * Extractor that wraps FragmentedMp4Extractor and injects the fragment index as its SeekMap. The index is fetched
+     * at the first read: {@code read} is the one call that is always on the loading thread and may throw.
      */
     private static class SeekMapInjectingExtractor implements Extractor {
-        
-        private static final String TAG_EXTRACTOR = "SeekMapInjExtractor";
-        
-        private final FragmentedMp4Extractor delegate;
-        @Nullable
-        private final FragmentedMp4IndexBuilder.FragmentIndex fragmentIndex;
-        @Nullable
-        private ChunkIndex seekableChunkIndex;
-        private ExtractorOutput wrappedOutput;
 
-        SeekMapInjectingExtractor(@Nullable FragmentedMp4IndexBuilder.FragmentIndex fragmentIndex) {
+        private static final String TAG_EXTRACTOR = "SeekMapInjExtractor";
+
+        private final FragmentedMp4Extractor delegate;
+        private final IndexSource indexSource;
+        private final java.util.function.LongSupplier durationUsWithoutIndex;
+        private SeekMapInterceptingOutput wrappedOutput;
+        private boolean indexLoaded;
+
+        SeekMapInjectingExtractor(@NonNull IndexSource indexSource,
+                                  @NonNull java.util.function.LongSupplier durationUsWithoutIndex) {
             this.delegate = new FragmentedMp4Extractor(new DefaultSubtitleParserFactory());
-            this.fragmentIndex = fragmentIndex;
-            
-            // Build ChunkIndex from fragment index
-            if (fragmentIndex != null && fragmentIndex.isSeekable) {
-                int count = fragmentIndex.fragments.size();
-                int[] sizes = fragmentIndex.getSizes();
-                long[] offsets = fragmentIndex.getOffsets();
-                long[] durationsUs = fragmentIndex.getDurationsUs();
-                long[] timesUs = fragmentIndex.getTimesUs();
-                
-                this.seekableChunkIndex = new ChunkIndex(sizes, offsets, durationsUs, timesUs);
-                FLog.i(TAG_EXTRACTOR, "Created ChunkIndex with " + count + " fragments, " +
-                      "duration=" + (seekableChunkIndex.getDurationUs() / 1000000.0) + "s");
+            this.indexSource = indexSource;
+            this.durationUsWithoutIndex = durationUsWithoutIndex;
+        }
+
+        private void loadIndex() throws java.io.InterruptedIOException {
+            FragmentedMp4IndexBuilder.FragmentIndex index = indexSource.load();
+            if (index != null && index.isSeekable) {
+                wrappedOutput.ownSeekMap = new ChunkIndex(index.getSizes(), index.getOffsets(),
+                        index.getDurationsUs(), index.getTimesUs());
             } else {
-                FLog.w(TAG_EXTRACTOR, "No fragment index available, seeking will not work");
+                long durationUs = durationUsWithoutIndex.getAsLong();
+                if (durationUs > 0) wrappedOutput.ownSeekMap = new SeekMap.Unseekable(durationUs);
+                FLog.w(TAG_EXTRACTOR, "No fragment index: this source cannot seek, duration=" + durationUs + "us");
             }
+            indexLoaded = true;
         }
 
         @Override
@@ -554,15 +425,14 @@ public class SeekableFragmentedMp4MediaSourceFactory {
 
         @Override
         public void init(@NonNull ExtractorOutput output) {
-            FLog.d(TAG_EXTRACTOR, "init() called, wrapping output to intercept seekMap");
-            // Wrap the output to intercept seekMap calls
-            this.wrappedOutput = new SeekMapInterceptingOutput(output, seekableChunkIndex);
+            this.wrappedOutput = new SeekMapInterceptingOutput(output);
             delegate.init(wrappedOutput);
         }
 
         @Override
         public int read(@NonNull ExtractorInput input, @NonNull PositionHolder seekPosition) 
                 throws IOException {
+            if (!indexLoaded) loadIndex();
             return delegate.read(input, seekPosition);
         }
 
@@ -587,13 +457,11 @@ public class SeekableFragmentedMp4MediaSourceFactory {
         private static final String TAG_OUTPUT = "SeekMapIntercept";
         
         private final ExtractorOutput delegate;
-        @Nullable
-        private final ChunkIndex seekableChunkIndex;
+        /** Ours, set before the delegate reads its first byte; used when the file brings no index of its own. */
+        @Nullable SeekMap ownSeekMap;
 
-        SeekMapInterceptingOutput(@NonNull ExtractorOutput delegate, 
-                                   @Nullable ChunkIndex seekableChunkIndex) {
+        SeekMapInterceptingOutput(@NonNull ExtractorOutput delegate) {
             this.delegate = delegate;
-            this.seekableChunkIndex = seekableChunkIndex;
         }
 
         @NonNull
@@ -609,23 +477,11 @@ public class SeekableFragmentedMp4MediaSourceFactory {
 
         @Override
         public void seekMap(@NonNull SeekMap seekMap) {
-            FLog.i(TAG_OUTPUT, "seekMap() called: isSeekable=" + seekMap.isSeekable() + 
-                  ", duration=" + (seekMap.getDurationUs() / 1000000.0) + "s");
-            
-            if (seekableChunkIndex != null && !seekMap.isSeekable()) {
-                // Replace UNSEEKABLE with our pre-built ChunkIndex
-                FLog.i(TAG_OUTPUT, "*** REPLACING UNSEEKABLE SeekMap with pre-built ChunkIndex ***");
-                FLog.i(TAG_OUTPUT, "ChunkIndex: duration=" + (seekableChunkIndex.getDurationUs() / 1000000.0) + "s");
-                delegate.seekMap(seekableChunkIndex);
-            } else if (seekMap.isSeekable()) {
-                // Delegate already has a seekable map (has sidx)
-                FLog.d(TAG_OUTPUT, "Using delegate's seekable SeekMap (file has sidx)");
-                delegate.seekMap(seekMap);
-            } else {
-                // No index and delegate is unseekable - pass through
-                FLog.w(TAG_OUTPUT, "No pre-built index, using original UNSEEKABLE SeekMap");
-                delegate.seekMap(seekMap);
-            }
+            boolean ours = ownSeekMap != null && !seekMap.isSeekable();
+            SeekMap use = ours ? ownSeekMap : seekMap;
+            FLog.i(TAG_OUTPUT, "seekMap: " + (ours ? "our index" : "the file's own") + ", seekable="
+                    + use.isSeekable() + ", duration=" + (use.getDurationUs() / 1000000.0) + "s");
+            delegate.seekMap(use);
         }
     }
 }

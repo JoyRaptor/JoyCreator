@@ -33,7 +33,7 @@ class WetWashThroughBlendTest {
         val fn = engine.substringAfter("private fun stampOverlays(").substringBefore("\n    }\n")
         assertTrue("initializeTile(after, base, false)" in fn, "the layer's tile (or its preview) under the wash")
         assertTrue("drawOverlay(o, tileToClip(ox, oy), 1f)" in fn, "the print's draw at opacity 1: the composite applies the layer's")
-        assertTrue("planeShown(layer, o.plane)" in fn && "!layer.isMask" in fn)
+        assertTrue("planeShown(layer, o.plane)" in fn && "|| layer.isMask) continue" in fn, "shown planes only, never a mask")
         assertTrue("tileOnScreen(key, docToClip)" in fn, "only tiles that can show")
     }
 }

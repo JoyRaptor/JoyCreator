@@ -1503,6 +1503,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         fun spec(intent: Intent?, info: ApplicationInfo): Spec? {
             if (intent == null || info.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return null
             val cases = intent.getStringExtra("jb_bench") ?: return null
+            // ATL-k: the drawing may grow past the line a phone can open again, to measure what happens there (debug builds only).
+            if (intent.getBooleanExtra("jb_reopen_line_off", false)) cc.joycreator.joybrush.core.layers.LayerBudget.reopenLineOn = false
             fun list(s: String?) = s?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
             // `jb_bench_brush_file`: a .brush.json in the app's own files folder (Android/data/<app>/files/), read for this run.
             fileBrush = intent.getStringExtra("jb_bench_brush_file")?.let { name ->

@@ -56,36 +56,6 @@ undo() {
 # snap <label>: picture + dump + list
 snap() { settle 1; shot "$1"; dump "$1"; echo "== $1: $(undo_n)"; lst "To |Nothing|lane|=Move|Add|Hi" 10; }
 
-seed_picture_project || echo "seed_picture_project stopped early"
-settle 3
-for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
-snap picture_project
-
-# 1. close the picture's drawer if open, deselect, add a title
-if has "=Close"; then tap_text "=Close" >/dev/null 2>&1; settle 2; fi
-snap before_add
-# the bottom tool row scrolls sideways and shows the selected object's tools first (runs 50417363292, 50418253113:
-# tapping the film clip never let go of it): swipe the row along until "Add" shows
-for k in 1 2 3 4 5; do
-    has "=Add" && break
-    swipe 900 2112 120 2112 400; settle 1
-    snap toolrow_swipe_$k
-done
-tap_text "=Add" >/dev/null 2>&1; settle 3
-snap add_menu
-lst "." 40
-tap_text "Add text" >/dev/null 2>&1 || tap_text "=Text" >/dev/null 2>&1 || tap_text "Text" >/dev/null 2>&1 || echo "NO TEXT ENTRY"
-settle 3
-snap after_add_text
-# a text prompt: type a word and confirm
-if has "EditText"; then
-    adb shell input text "Hello"; settle 1
-    snap typed
-    tap_text "=OK" >/dev/null 2>&1 || tap_text "=Done" >/dev/null 2>&1 || tap_text "=Add" >/dev/null 2>&1 || tap_text "Save" >/dev/null 2>&1
-    settle 3
-    snap after_confirm
-fi
-
 # 2. the Move tab of whichever object is selected now
 open_drawer || echo "NO DRAWER"
 move_tab

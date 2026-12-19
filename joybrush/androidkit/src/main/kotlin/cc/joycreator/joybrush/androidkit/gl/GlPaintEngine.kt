@@ -7650,6 +7650,7 @@ class GlPaintEngine(
                     val store = planeTiles(layer, celId)
                     val before = store[key]
                     if (before == null && blend == StrokeBlend.ERASE && !layer.isMask) continue
+                    if (benchFailCommitTile) { benchFailCommitTile = false; throw GraphicsMemoryException("bench: no graphics memory for the commit's layer tile") }
                     val after = newLayerTile()
                     pending.add(UndoLog.TileChange(layer.id,key,before,after,celId))
                     initializeTile(after,before,layer.isMask)
@@ -9798,6 +9799,8 @@ class GlPaintEngine(
 
     /** Debug bench only (DuplicateFailureBench, R2-JB-01): the layer tile that cannot be made, counted down from here; -1 in the app. */
     internal var benchFailLayerTileIn = -1
+    /** Debug bench only (L6): the next stroke commit's first new layer tile fails as if the driver were short; once. */
+    internal var benchFailCommitTile = false
 
     private fun newLayerTile(): Int {
         if (benchFailLayerTileIn >= 0 && benchFailLayerTileIn-- == 0) throw GraphicsMemoryException("bench: no graphics memory for a layer tile")

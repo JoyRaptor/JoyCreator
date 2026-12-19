@@ -187,12 +187,13 @@ class DuplicateFailureBench(private val canvas: JbCanvasView, private val spec: 
         refusals.clear(); canvas.benchErrors.clear()
         // Pixels, not lines: an editable line does not commit layer tiles at the lift.
         canvas.editableLines = false
-        canvas.benchFailLayerTile(0)
+        // The commit's own tile (the board's display tiles would take a plain layer-tile fault at the stroke's start).
+        canvas.benchFailCommitTile(true)
         stroke(0.25f, 0.75f, 0.35f, 0.65f) {
             settle {
-                canvas.benchFailLayerTile(-1) { left ->
+                canvas.benchFailCommitTile(false) { stillArmed ->
                     fence("commit retry") { st ->
-                        val fired = left < 0
+                        val fired = !stillArmed
                         report.put("commitRetryFaultFired", fired).put("commitRetryUndoGrew", st.undoDepth - base.undoDepth)
                         if (!fired) problem("commit retry: the refused layer tile was never asked for")
                         if (st.undoDepth != base.undoDepth + 1) problem("commit retry: Undo grew by ${st.undoDepth - base.undoDepth}, expected 1 (the stroke was dropped?)")
@@ -258,7 +259,7 @@ class DuplicateFailureBench(private val canvas: JbCanvasView, private val spec: 
     private fun finish() {
         if (finished) return
         finished = true
-        canvas.benchFailLayerTile(-1)
+        canvas.benchFailLayerTile(-1); canvas.benchFailCommitTile(false)
         canvas.onRefused = priorRefused; canvas.onLayersChanged = priorLayers; canvas.onStrokeEnded = priorStrokeEnded
         canvas.editableLines = editableBefore
         if (faults == 0) problem("no copy was made to fail")

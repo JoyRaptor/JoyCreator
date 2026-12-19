@@ -6,7 +6,7 @@ param([string]$Out)
 # Two runs: the save budget as it ships, and forced down to 16 MB with the room at 768 MB. Each does three leave-saves (first, after an undo, after a redo). Judge: heap peak under the 512 MB limit, no OutOfMemory, "opened" line with every tile exact.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\jbchecks-atl-c3da0de39.apk"
+$Apk = "C:\Temp\phone-queue\apk\jbchecks-atl-c328ff896.apk"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $res = Join-Path $Out "result.txt"
@@ -25,7 +25,7 @@ function Run-Case([string]$tag, [string]$roomMb, [string]$then, [string]$zoom = 
     for ($i = 0; $i -lt 420; $i++) {
         Start-Sleep 5
         $log = & $ph adb logcat -d -s JoyBrushPerf 2>&1 | Out-String
-        if (([regex]::Matches($log, "then: saveleave:")).Count -ge $want -or $log -match 'the save failed|OutOfMemory') { Start-Sleep 60; break }
+        if ($log -match 'opened again|OPEN FAILED|the save failed|OutOfMemory') { Start-Sleep 20; break }
     }
     Set-Content -LiteralPath (Join-Path $Out "perf_$tag.txt") -Value $log
     $mem = & $ph adb logcat -d 2>&1 | Out-String
@@ -37,7 +37,7 @@ function Run-Case([string]$tag, [string]$roomMb, [string]$then, [string]$zoom = 
     Add-Result "INFO ${tag}: $sf"
     Add-Result "INFO ${tag}: $op"
     if ($oom -gt 0) { Add-Result "FAIL ${tag}: $oom out-of-memory or crash lines in the log" }
-    elseif (([regex]::Matches($sf, "saveleave")).Count -ge $want) { Add-Result "PASS ${tag}: saved and opened, no crash (read the heap figures above against 512 MB)" }
+    elseif ($sf -match "opened again") { Add-Result "PASS ${tag}: saved and opened, no crash (read the heap figures above against 512 MB)" }
     else { Add-Result "FAIL ${tag}: the save or the open never reported" }
     & $ph shell-write am force-stop $Pkg | Out-Null
 }

@@ -7,16 +7,17 @@ A bad recording made good, and quick edits done, straight from the video player:
 new copy beside the original. Owner 12-17: "Let's get all the lowest hanging fruit first and then the rest!"
 
 ## Rules (owner, 12-17)
-- Every edit makes a NEW copy beside the source in the Library, named by what was done
-  (`<name> - trimmed.mp4`, `<name> - B&W.mp4`). The original is never overwritten.
+- **Superseded 12-18 by the recipe model (PTK-r, orchestrator for the owner):** an edit is a step of the file's
+  recipe, played from ONE cached render per source; real files (named by what was done, `<name> - B&W - trimmed.mp4`)
+  only on Save as new, Share, Shrink to send, GIF. The original is never overwritten. (Was: a new copy per edit.)
 - Reuse Studio's engines: FFmpeg (`ffmpeg-kit-full-6.0`, LGPL: no x264, no vid.stab; H.264 through
   `h264_mediacodec`, then `mpeg4`; no OpenH264 in the build either, checked 12-17; `deshake` is there), Clean-up `Do it all` (VOX-1/2), face tracking, looks.
 - Each tool is a button in the player (the edit strip, plus the two 🏁 flags) and a Joybot action. Joybot holds ⋮.
 - A tool with a value shows a slider in the chat; while it is dragged the chat goes see-through except the slider,
   so the video shows; simple tools are a button, or asked in words.
-- After several edits on one file Joybot offers: keep original + final (remove the in-between copies), only the
-  final, or don't touch anything. Removals go to Recently deleted, and only files this chain made are touched.
-- One Undo = one step: Undo of an edit moves its new copy to Recently deleted and the player goes back.
+- After three Save as new versions of one original Joybot offers: keep original + newest, only the newest, or don't
+  touch anything. Removals go to Recently deleted, and only saved versions of that original are touched.
+- One Undo = one step: Undo takes the newest step off the recipe and the player shows the version before it.
 
 ## Done when
 - [ ] Batch 1 (PTK-1 .. PTK-10) built, emulator-proven, Note 9 proof through the queue, STATE rows.
@@ -40,6 +41,13 @@ new copy beside the original. Owner 12-17: "Let's get all the lowest hanging fru
   emulator script `ptk_player_tools`; Note 9 queue entry.
 
 ## Where it stands
+- 12-18 (3): **PTK-r recipe model + PTK-rl live look**, proven on the Note 9 (`ptk-r-bench-4af3dcda7` 57/57): see STATE
+  "Player quick edits". `EditStack` (the recipe, `.joycreator/Edits.json`), `RenderCache` (one render per source,
+  2 GB / 5%-free budget, LRU), `SpaceCheck` (2 GB stays free), `LiveLook` (the cheap tail: trims, turns, straighten,
+  crops, B&W; `affine()` = FFmpeg's geometry), `EditStackStore`; player: `LiveEffects` draws it on the TextureView,
+  `PlayerHolder.setMediaClipped` plays a trim, the Edited/Original pill; Save as new / Back to original in Joybot.
+  The first phone run showed media3's `setVideoEffects` draws nothing here (as Studio found in August): the view
+  draws it now. Emulator `ptk_player_tools` follows once the script is on joy-creator (the workflow runs its copy).
 - 12-18 (2): **PTK-p batch 1 + PTK-11 proven on the Note 9**: phone queue `ptk-p-bench-edf14c063` 45/45 through the
   debug bench `QuickEditBenchActivity` (`tools/phone-checks/ptk_bench_queue.ps1`; no taps, it runs every tool through
   the real `QuickEditRunner` on a video and a sound it makes and files in the Joy Creator folder, checks each copy, the
@@ -62,6 +70,7 @@ new copy beside the original. Owner 12-17: "Let's get all the lowest hanging fru
 - [x] PTK-chat (12-18, emulator)
 - [x] PTK-core, PTK-trail, PTK-1..10 (12-18, Note 9 bench 45/45)
 - [x] PTK-11 steady (12-18, own tracker; Note 9 copy + PC calm)
+- [x] PTK-r recipe edits, PTK-rl live look (12-18, Note 9 bench + JVM)
 - [ ] PTK-12 lock on my eyes, PTK-13 crop follows the face: built; phone pass on a real face clip
 - [ ] PTK-14 auto-fix, PTK-15 VisLab/TextLab looks, PTK-16 loudness/mute/music that ducks, PTK-17 captions,
       PTK-18 blur faces (FaceTracker reusable), PTK-19 logo/title card

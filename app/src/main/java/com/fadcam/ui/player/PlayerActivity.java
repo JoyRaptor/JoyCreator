@@ -389,46 +389,56 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         fade(readout, false);
     }
 
-    /** PTK-r: what plays now: the render of this file's recipe, or null for the original. */
+    /** PTK-r: what plays now: the render of the baked part of this file's recipe, or null for the original. */
     @Nullable private java.io.File version;
+    /** PTK-r: the recipe's live end over {@link #version} (trims as the clip, turns/crops/B&W as GPU effects). */
+    @Nullable private com.fadcam.ui.player.edit.LiveLook look;
     /** PTK-r: the one-tap way back: the original plays though the file has edits. */
     private boolean showOriginal;
 
     /** True when this file has edits on (whichever version is showing). */
-    boolean edited() { return version != null; }
-
-    /** The edited version's render, or null. */
-    @Nullable java.io.File versionFile() { return version; }
-
-    /** The link the player plays now (the edited version, or the original). */
-    @NonNull Uri playing() { return version != null && !showOriginal ? Uri.fromFile(version) : uri; }
+    boolean edited() { return version != null || look != null; }
 
     /**
      * PTK-r: the file's recipe changed (an edit went on or off, Undo, Revert) or was found on opening: play its
-     * render, or the original for none, near the same moment. The file itself is the same card.
+     * render with its live end, or the original for none, near the same moment. The file itself is the same card.
      */
-    void playVersion(@Nullable java.io.File v) {
-        boolean same = v == null ? version == null : v.equals(version);
+    void playVersion(@Nullable java.io.File v, @Nullable com.fadcam.ui.player.edit.LiveLook live) {
         version = v;
-        if (same && !showOriginal) { versionPill(); return; }
+        look = live;
         showOriginal = false;
-        swapTo(playing());
+        show();
         versionPill();
     }
 
     /** The one-tap way back: the original, or the edits again. */
     void showOriginal(boolean on) {
-        if (version == null || on == showOriginal) return;
+        if (!edited() || on == showOriginal) return;
         showOriginal = on;
         FLog.i(TAG, on ? "shows the original" : "shows the edits");
-        swapTo(playing());
+        show();
         versionPill();
     }
 
-    private void swapTo(@NonNull Uri link) {
+    @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
+    private void show() {
         long at = player != null ? player.getCurrentPosition() : 0L;
         boolean was = player != null && player.isPlaying();
-        PlayerHolder.getInstance().setMediaIfNeeded(link);
+        boolean edits = edited() && !showOriginal;
+        Uri link = edits && version != null ? Uri.fromFile(version) : uri;
+        com.fadcam.ui.player.edit.LiveLook l = edits ? look : null;
+        if (l != null && (l.startS > 0 || l.endS >= 0)) {
+            PlayerHolder.getInstance().setMediaClipped(link, Math.round(l.startS * 1000), l.endS < 0 ? -1 : Math.round(l.endS * 1000));
+        } else {
+            PlayerHolder.getInstance().setMediaIfNeeded(link);
+        }
+        if (player != null) {
+            try {
+                player.setVideoEffects(LiveEffects.of(l));
+            } catch (RuntimeException e) {
+                FLog.w(TAG, "live look not shown", e);
+            }
+        }
         PlayerHolder.getInstance().seekToPosition(Math.max(0L, at));
         if (player != null && was) player.play();
         wave.analyzeAudioFromVideo(link);
@@ -436,9 +446,16 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         showControls(true);
     }
 
+    /** Leaves the shared player plain for whoever uses it next (no clip, no effects of ours). */
+    @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
+    private void plainPlayer() {
+        if (player == null || (look == null)) return;
+        try { player.setVideoEffects(java.util.Collections.emptyList()); } catch (RuntimeException ignored) { }
+    }
+
     private void versionPill() {
         TextView pill = findViewById(R.id.player_version);
-        if (version == null) { pill.setVisibility(View.GONE); return; }
+        if (!edited()) { pill.setVisibility(View.GONE); return; }
         pill.setVisibility(View.VISIBLE);
         pill.setText(showOriginal ? R.string.ptk_version_original : R.string.ptk_version_edited);
         label(pill, getString(showOriginal ? R.string.ptk_version_original_hint : R.string.ptk_version_edited_hint));
@@ -449,7 +466,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         if (now.uri == null) return;
         savePosition(player != null ? player.getCurrentPosition() : 0L);
         became(now);
+        plainPlayer();
         version = null;
+        look = null;
         showOriginal = false;
         versionPill();
         FLog.i(TAG, "follows " + now.key);
@@ -653,6 +672,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         // the screen holding it may pause it or stop the screen-off service (it paused the new one, run 48632140822).
         if (mine) {
             if (video != null) video.closing();
+            plainPlayer();                                    // PTK-r: no live look left on the shared player
             if (player != null) {
                 savePosition(player.getCurrentPosition());
                 if (!video.playsWithScreenOff() || isFinishing()) player.pause();

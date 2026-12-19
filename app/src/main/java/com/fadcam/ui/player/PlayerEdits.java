@@ -55,9 +55,9 @@ final class PlayerEdits {
 
             @Override public void done(@NonNull QuickEditRunner.Outcome o) {
                 a.workingDone();
-                if (alive() && a.item == source && o.version != null) {
+                if (alive() && a.item == source && o.edited()) {
                     FLog.i(TAG, "plays with its edits: " + LibraryEditCopies.keyOf(source));
-                    a.playVersion(o.version);
+                    a.playVersion(o.version, o.look);
                 }
             }
         });
@@ -90,7 +90,7 @@ final class PlayerEdits {
                 @Override public void progress(int percent) { }
 
                 @Override public void done(@NonNull QuickEditRunner.Outcome o) {
-                    if (o.changed && alive() && a.item == source) a.playVersion(null);
+                    if (o.changed && alive() && a.item == source) a.playVersion(null, null);
                     then.done(new PlayerHands.Result(o.said, !o.changed ? null : () ->
                             QuickEditRunner.turnOn(a, source, uri, on[0], shown(source))));
                 }
@@ -99,51 +99,26 @@ final class PlayerEdits {
     }
 
     /**
-     * Share with the edits: the version showing, under a name that says what was done, through Android's share
-     * sheet. One file in the share folder at a time (the last share's goes), and never past the free-space check.
+     * Share with the edits: the whole edited version (its live end rendered too), under a name that says what was
+     * done, through Android's share sheet. One file in the share folder at a time, never past the free-space check.
      */
     void shareEdited() {
-        final java.io.File v = a.versionFile();
         final LibraryItem source = a.item;
-        if (v == null) return;
-        new Thread(() -> {
-            String no = null;
-            android.net.Uri link = null;
-            String name = null;
-            try {
-                java.util.List<com.fadcam.ui.player.edit.EditStack.Step> steps =
-                        com.fadcam.ui.player.edit.EditStackStore.read(a).steps(LibraryEditCopies.keyOf(source));
-                name = QuickEditRunner.nameFor(source, steps, null, v.getName().endsWith(".m4a") ? "m4a" : "mp4");
-                no = com.fadcam.ui.player.edit.SpaceCheck.refusal(com.fadcam.ui.player.edit.EditStackStore.freeBytes(a), v.length());
-                if (no == null) {
-                    java.io.File dir = new java.io.File(a.getCacheDir(), "ptk-share");
-                    java.io.File[] old = dir.listFiles();
-                    if (old != null) for (java.io.File f : old) f.delete();
-                    if (!dir.isDirectory()) dir.mkdirs();
-                    java.io.File out = new java.io.File(dir, name.replace('/', '-'));
-                    try (java.io.InputStream in = new java.io.FileInputStream(v);
-                         java.io.OutputStream o = new java.io.FileOutputStream(out)) {
-                        byte[] buf = new byte[1 << 16];
-                        int n;
-                        while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
-                    }
-                    link = androidx.core.content.FileProvider.getUriForFile(a, a.getPackageName() + ".provider", out);
-                }
-            } catch (Exception e) {
-                FLog.w(TAG, "share with edits failed", e);
-                no = "I couldn't get it ready to share: " + e.getMessage();
-            }
-            final String why = no, title = name;
-            final android.net.Uri u = link;
-            main.post(() -> {
+        a.working(a.getString(R.string.ptk_your_edits), 0);
+        QuickEditRunner.shareFile(a, source, a.uri, new QuickEditRunner.Listener() {
+            @Override public void progress(int percent) { a.working(a.getString(R.string.ptk_your_edits), percent); }
+
+            @Override public void done(@NonNull QuickEditRunner.Outcome o) {
+                a.workingDone();
                 if (!alive()) return;
-                if (why != null || u == null) { a.say(why != null ? why : "I couldn't share it.", 4000L); return; }
+                if (o.shareable == null) { a.say(o.said, 4000L); return; }
+                android.net.Uri u = androidx.core.content.FileProvider.getUriForFile(a, a.getPackageName() + ".provider", o.shareable);
                 android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND)
                         .setType(source.isAudio() ? "audio/*" : "video/mp4").putExtra(android.content.Intent.EXTRA_STREAM, u)
                         .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                a.startActivity(android.content.Intent.createChooser(send, title));
-            });
-        }, "player-share").start();
+                a.startActivity(android.content.Intent.createChooser(send, o.shareable.getName()));
+            }
+        });
     }
 
     /** What a job does to the player when it ends: the new version plays, a written file is announced. */
@@ -156,7 +131,7 @@ final class PlayerEdits {
             @Override public void done(@NonNull QuickEditRunner.Outcome o) {
                 a.workingDone();
                 if (o.changed) {
-                    if (alive() && a.item == source) a.playVersion(o.version);
+                    if (alive() && a.item == source) a.playVersion(o.version, o.look);
                     then.done(new PlayerHands.Result(o.said, () -> QuickEditRunner.undo(a, source, uri, shown(source))));
                     return;
                 }
@@ -181,7 +156,7 @@ final class PlayerEdits {
             @Override public void done(@NonNull QuickEditRunner.Outcome o) {
                 a.workingDone();
                 if (!o.said.isEmpty()) a.say(o.said, 1600L);
-                if (o.changed && alive() && a.item == source) a.playVersion(o.version);
+                if (o.changed && alive() && a.item == source) a.playVersion(o.version, o.look);
             }
         };
     }

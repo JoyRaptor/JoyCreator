@@ -235,6 +235,34 @@ public final class PlayerHolder {
         return player;
     }
 
+    /**
+     * PTK-r: plays only {@code startMs..endMs} of {@code uri} (end below 0: to the end), the player toolkit's live
+     * trims. Always sets the media; a later {@link #setMediaIfNeeded} of the same link sets it whole again.
+     */
+    public synchronized void setMediaClipped(Uri uri, long startMs, long endMs) {
+        if (player == null || uri == null) return;
+        MediaItem.ClippingConfiguration.Builder clip = new MediaItem.ClippingConfiguration.Builder()
+                .setStartPositionMs(Math.max(0L, startMs));
+        if (endMs >= 0) clip.setEndPositionMs(Math.max(startMs + 1, endMs));
+        MediaItem item = new MediaItem.Builder().setUri(uri).setClippingConfiguration(clip.build()).build();
+        boolean done = false;
+        if (fmp4SourceFactory != null && fmp4SourceFactory.isFragmentedMp4(uri)) {
+            try {
+                MediaSource whole = fmp4SourceFactory.createMediaSource(MediaItem.fromUri(uri));
+                player.setMediaSource(new androidx.media3.exoplayer.source.ClippingMediaSource(whole,
+                        Math.max(0L, startMs) * 1000L, endMs >= 0 ? endMs * 1000L : C.TIME_END_OF_SOURCE));
+                done = true;
+            } catch (Exception e) {
+                FLog.w(TAG, "clipped fMP4 source failed, using the plain one", e);
+            }
+        }
+        if (!done) player.setMediaItem(item);
+        currentUri = uri.buildUpon().fragment("clip=" + startMs + "-" + endMs).build();   // never equal to the link
+        player.prepare();
+        player.setVolume(1.0f);
+        FLog.i(TAG, "clipped " + startMs + ".." + endMs + " ms of " + uri);
+    }
+
     public synchronized void setMediaIfNeeded(Uri uri) {
         if (player == null || uri == null) {
             FLog.w(TAG, "setMediaIfNeeded called with null player or uri. player=" + player + ", uri=" + uri);

@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 457 points**
+**Total open: 453 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 27 |
-| JoyBrush | 81 |
+| JoyBrush | 77 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **457** |
+| **Total** | **453** |
 
-**Owner (needs the owner): 125 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 333.
+**Owner (needs the owner): 126 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 327.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -72,15 +72,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
 
-## JoyBrush (81)
+## JoyBrush (77)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-j | A whole save of a very big drawing runs out of memory while WRITING (Note 9, bench zoom 0.17, room 768 MB: read fine, writer OutOfMemory at a 403 MB heap peak of 512; the sentence says the previous save is kept, nothing corrupt). Fine to about 500 picture + 220 paint tiles. Fix: hold each tile compressed as it is read (leave) or stream the write; found by ATL-b 12-19, not caused by the room | 4 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
-| ATL-e | Water speed steps 1 and 3 (cheap tilt path; step only moving water). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-f | The wet sheet counts 218 MB Detailed / 118 MB Fast on the Note 9 (engine count, no refusal); a smaller phone (the Fold) is not measured | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
-| ATL-g | Wet-sheet small fixes, ledger section C: left C3 (mip the ground), C4 (a wet wash through a layer blend/mask/clip), C10 (one copy a frame): GL shader work needing a Note 9 picture check. C5 not built: the owner ruled 11-11 the sheet keeps the fine grid, a pace-picked coarser grid would go against that. C8 measured: 255 tiles print in 129 ms, one hitch, left whole so undo stays one step. Done: C2, C7, C9 | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ~~ATL-g~~ | Wet-sheet small fixes, ledger section C: **closed 12-19**. C3 the ground averages a wide cell's footprint, C4 a wet wash on a blend/mask/clip layer shows as it will print (Note 9: wet and dried now match on a Difference layer; before, blue wet, orange dried), C10 measured and declined (the copy found is the odd-step tail, load-bearing). C5 not built (owner ruling 11-11). Done earlier: C2, C7, C8 measured, C9 | 0 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | done |
 | MED-r | Tablet check of the old-engine watercolour fix (landed 9bd2eda1b: waiting brush input no longer crowds out the water's blocks, `MediaAtlas.roomForInput`); queue entry for the tablet waits (it went off adb, screen off in the control run) | 1 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | ATL-h | Owner look: a tile seam where set paint meets re-lit thick paint (never seen in the runs; the long session found no new lost-square cause, 12-11) | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | OIL-a | Owner looks: heaped paint, crossings, varied hairs | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
@@ -916,3 +916,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-18 L6 real-driver probe on the Note 9: DuplicateFailureBench's last step refuses a stroke commit's layer tile once; the retry lands it as one Undo step, nobody told (queue jblines-l6q-note9, 2/2 PASS; first try faulted the board's display tile at stroke start, so the probe got a commit-only switch). MED-r wetSaveProbe on the Note 9 2/2 PASS as a regression check (tablet check still owed): L6 3 -> 2. Totals re-added by script.
 - 2026-12-18 jb-checks: ATL-b paint room 256 -> 384 MB per 6 GB after a forced-budget leave-save check on the Note 9 (whole leave peak 283 MB, 171 MB at a 16 MB budget): -2; ATL-f sheet size measured 218/118 MB: -1; ATL-g C7/C9 closed (C8 timing logged): 0 (row text only)
 - 2026-12-19 jb-checks: ATL-b closed (paint room 384 MB raised 12-18; the last-point big-painting run found the whole-save write limit instead: new ATL-j +4, ATL-b -1); ATL-g re-worded (C5 declined by the 11-11 owner ruling, C8 measured 129 ms for 255 tiles, C9 closed): 0
+- 2026-12-19 jb-paint: ATL-g closed: C3 ground box filter (aafc4571f) and C4 wet wash through a layer blend/mask/clip (022cac8a4), Note 9 before/after pictures; C10 measured on the Note 9 and declined (odd-step tail copy is load-bearing): -2. ATL-e step 1 built as an owner ⋯ trial, off by default (f0b87ee23, dabdd1ef4; Note 9: tilted frames 6-11 % faster); step 3 not built (crease risk, needs a whole-pool design): 3 -> 1 owner. Totals re-added by script.

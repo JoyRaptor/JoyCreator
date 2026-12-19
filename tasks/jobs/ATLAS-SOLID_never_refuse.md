@@ -709,9 +709,16 @@ ruling, then items 4, 3, 5 in order.
       On Detailed the owner's whole page runs at 0.6 to 1.0 of the clock; the cheap tilt path of the WATER_SPEED road is next.
 - [ ] Wet sheet: 218 MB of graphics memory on Detailed beside the atlas. Not seen to fail on the Note 9; measure on a
       long mixed session, and let the atlas's engine sleep while only the sheet paints.
-- [ ] Wet sheet: the small follow-ups in [LEDGER_SMALL_FIXES.md](../joybrush/LEDGER_SMALL_FIXES.md) section C.
+- [x] Wet sheet: the small follow-ups in [LEDGER_SMALL_FIXES.md](../joybrush/LEDGER_SMALL_FIXES.md) section C. **12-19:** C3 and C4
+      landed with Note 9 pictures ([C4 before/after](../screens/atl-wet-20261219/c4_difference_wet_dry_before_after.jpg)), C10 measured and declined, C5 declined by ruling.
 - [ ] Owner test on the Note 9 build, then the Note 20; owner compares Water detail Fast and Detailed with tilt.
-- [ ] Water speed steps 1-3 of the WATER_SPEED road (cheap tilt path, 4 x 4 running water, step only moving water).
+- [~] Water speed steps 1-3 of the WATER_SPEED road (cheap tilt path, 4 x 4 running water, step only moving water).
+      **12-19 (jb-paint):** step 1 built as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default
+      (f0b87ee23, dabdd1ef4): the bead pass takes its slope as the derivative of its own Gaussian and the flux reads bead and
+      slope in one tap. Note 9 queue 1006: tilted Round 84.6 -> 75.2 ms a frame, Wash 76.4 -> 72.2 (flux 14-15 % less; the
+      review's 1.5x assumed flux was most of the frame, it is about a fifth); look within run-to-run spread ([pictures](../screens/atl-wet-20261219/e1_quick_tilt_off_off_on.jpg)).
+      Owner try owed. Step 2 is W1-MEDa. Step 3 not built: running and paused water stepping at different rates is the
+      crease mechanism (10-17, 10-23); it needs whole pools at one rate, a design of its own.
 - [x] The cause of the 10-31 tile failures (JBX-35): made to happen on purpose and shown fixed, 11-15 (section above).
 - [x] A long mixed painting session reading `files/joybrush-incidents.log`, to see whether any other cause of a lost square exists. **12-11 (JB paint engine):** Note 9 queues 345 (110 px, 96 strokes) and 348 (256 and 440 px, 72 strokes): every media brush on one page never cleared, 0 refused, no failed frame, no new incident line (147 before and after). Not covered: undo, layers, saves, the owner's own pages. On the way, queue 346 died after one stroke with the phone's saved ×5 symmetry on (no Adreno log kept); queue 349 repeats it with symmetry 5 vs 0.
 - [x] When running water is pinned far from the pen, the stroke was still refused in words ("too far from paint that is still wet"). **12-10 (ATL-d, JB paint engine):** the water's admission counted only slots; water at one end of a very large drawing and a stroke at the other fitted the slots but not one page table. `MediaAtlasPlacement.waterFitsWhole` counts the table too, and such water now runs block by block from the park (ATLAS_ROOM P2), exactly kept, as when it is short of slots. Core test `waterFarFromThePenDoesNotStayWholeEvenWithSlotsToSpare` (its first assertion shows the old rule said it fits). Not reproduced on a phone (it needs a drawing over ~15,000 px across); Note 9 queue 122: every media brush once, 48 strokes, 0 refused, no failed frame.

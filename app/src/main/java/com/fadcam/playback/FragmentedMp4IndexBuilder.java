@@ -9,7 +9,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
+import java.nio.channels.FileChannel;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,6 +26,9 @@ import java.util.List;
  * FragmentIndex index = builder.buildIndex(new File(path));
  * // Use index.getSeekPosition(timeUs) to find byte offset for seeking
  * </pre>
+ *
+ * <p>The scan reads every fragment's header (a long recording on an SD card has thousands), so it never runs on the
+ * main thread: players go through {@link FragmentedMp4IndexCache}, which also keeps the result.
  */
 public class FragmentedMp4IndexBuilder {
 
@@ -78,11 +81,19 @@ public class FragmentedMp4IndexBuilder {
         /** Whether this index is valid for seeking. */
         public final boolean isSeekable;
 
+        /** False when the scan stopped on a read error: usable, but never kept. */
+        public final boolean complete;
+
         FragmentIndex(List<FragmentEntry> fragments, long durationUs, long timescale) {
+            this(fragments, durationUs, timescale, true);
+        }
+
+        FragmentIndex(List<FragmentEntry> fragments, long durationUs, long timescale, boolean complete) {
             this.fragments = fragments;
             this.durationUs = durationUs;
             this.timescale = timescale;
             this.isSeekable = !fragments.isEmpty();
+            this.complete = complete;
         }
 
         /**
@@ -197,21 +208,31 @@ public class FragmentedMp4IndexBuilder {
      */
     @NonNull
     public FragmentIndex buildIndex(@NonNull File file) {
+        if (!file.exists() || !file.canRead()) {
+            FLog.e(TAG, "File does not exist or is not readable: " + file.getPath());
+            return new FragmentIndex(new ArrayList<>(), 0, 1000, false);
+        }
+        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+            return buildIndex(raf.getChannel());
+        } catch (IOException e) {
+            FLog.e(TAG, "Error opening file: " + e.getMessage(), e);
+            return new FragmentIndex(new ArrayList<>(), 0, 1000, false);
+        }
+    }
+
+    /** The same scan over an open file (a content:// descriptor, or a file). The channel is not closed here. */
+    @NonNull
+    public FragmentIndex buildIndex(@NonNull FileChannel channel) {
         List<FragmentEntry> fragments = new ArrayList<>();
         long timescale = 1000; // Default timescale
         int videoTrackId = 0; // Video track ID from moov (0 = unknown)
+        boolean complete = true;
 
-        if (!file.exists() || !file.canRead()) {
-            FLog.e(TAG, "File does not exist or is not readable: " + file.getPath());
-            return new FragmentIndex(fragments, 0, timescale);
-        }
-
-        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+        try {
+            Source raf = new Source(channel);
             long fileLength = raf.length();
             long position = 0;
             byte[] header = new byte[16]; // Buffer for atom headers
-
-            FLog.d(TAG, "Starting fragment scan: file=" + file.getName() + ", length=" + fileLength);
 
             // First pass: find moov and get timescale and video track ID
             while (position < fileLength) {
@@ -242,7 +263,7 @@ public class FragmentedMp4IndexBuilder {
                     MoovInfo moovInfo = readMoovInfo(raf, position, atomSize);
                     timescale = moovInfo.videoTimescale;
                     videoTrackId = moovInfo.videoTrackId;
-                    FLog.d(TAG, "Found moov, timescale=" + timescale + ", videoTrackId=" + videoTrackId);
+                    break;   // one moov per file; walking on would visit every fragment twice
                 }
 
                 position += atomSize;
@@ -281,9 +302,6 @@ public class FragmentedMp4IndexBuilder {
                     // Found moof - read fragment duration from video track's trun
                     long fragmentDurationUnits = readMoofFragmentDuration(raf, position, atomSize, timescale, videoTrackId);
                     long fragmentDurationUs = (fragmentDurationUnits * 1000000L) / timescale;
-                    
-                    FLog.d(TAG, "Found moof at " + position + ": fragmentDurationUnits=" + fragmentDurationUnits +
-                          ", fragmentDurationUs=" + fragmentDurationUs);
 
                     // Find mdat size following moof
                     long mdatSize = 0;
@@ -311,10 +329,6 @@ public class FragmentedMp4IndexBuilder {
                     entry.durationUs = fragmentDurationUs > 0 ? fragmentDurationUs : 2000000; // Default 2s
                     fragments.add(entry);
 
-                    FLog.d(TAG, "Fragment #" + fragments.size() + " at " + position + ": timeUs=" + cumulativeDecodeTimeUs + 
-                          " (" + (cumulativeDecodeTimeUs / 1000000.0) + "s), durationUs=" + entry.durationUs +
-                          ", size=" + fragmentSize);
-
                     // Update cumulative time for next fragment
                     cumulativeDecodeTimeUs += entry.durationUs;
                 }
@@ -324,6 +338,7 @@ public class FragmentedMp4IndexBuilder {
 
         } catch (IOException e) {
             FLog.e(TAG, "Error scanning file: " + e.getMessage(), e);
+            complete = false;
         }
 
         // Calculate total duration
@@ -333,17 +348,14 @@ public class FragmentedMp4IndexBuilder {
             totalDurationUs = last.timeUs + last.durationUs;
         }
 
-        FLog.d(TAG, "Index built: " + fragments.size() + " fragments, totalDuration=" + 
-              (totalDurationUs / 1000000.0) + "s");
-
-        return new FragmentIndex(fragments, totalDurationUs, timescale);
+        return new FragmentIndex(fragments, totalDurationUs, timescale, complete);
     }
 
     /**
      * Reads the timescale and video track ID from the moov box.
      * Prefers video track's mdhd timescale since trun durations are in track timescale.
      */
-    private MoovInfo readMoovInfo(RandomAccessFile raf, long moovPosition, long moovSize) 
+    private MoovInfo readMoovInfo(Source raf, long moovPosition, long moovSize) 
             throws IOException {
         long position = moovPosition + 8; // Skip moov header
         long moovEnd = moovPosition + moovSize;
@@ -354,8 +366,6 @@ public class FragmentedMp4IndexBuilder {
         int videoTrackId = 0;
         int trackNumber = 0; // Counter for track ID (1-based)
 
-        FLog.d(TAG, "Scanning moov at " + moovPosition + ", size=" + moovSize);
-
         while (position < moovEnd) {
             raf.seek(position);
             if (raf.read(header, 0, 8) != 8) {
@@ -364,7 +374,6 @@ public class FragmentedMp4IndexBuilder {
 
             long atomSize = readUint32(header, 0);
             int atomType = readInt32(header, 4);
-            String atomName = atomTypeToString(atomType);
 
             if (atomSize == 1) {
                 if (raf.read(header, 8, 8) != 8) {
@@ -377,8 +386,6 @@ public class FragmentedMp4IndexBuilder {
                 break;
             }
 
-            FLog.d(TAG, "  Found atom: " + atomName + " at " + position + ", size=" + atomSize);
-
             if (atomType == TYPE_mvhd) {
                 // Read mvhd for movie timescale (fallback)
                 raf.seek(position + 8);
@@ -389,7 +396,6 @@ public class FragmentedMp4IndexBuilder {
                     } else {
                         mvhdTimescale = readUint32(header, 20);
                     }
-                    FLog.d(TAG, "  mvhd version=" + version + ", timescale=" + mvhdTimescale);
                 }
             } else if (atomType == TYPE_trak) {
                 // Track IDs are 1-based and assigned in order of trak appearance
@@ -404,7 +410,6 @@ public class FragmentedMp4IndexBuilder {
                     if (trackInfo.isVideo && videoTimescale == 0) {
                         videoTimescale = trackInfo.timescale;
                         videoTrackId = trackNumber;
-                        FLog.d(TAG, "  Found VIDEO track: id=" + videoTrackId + ", timescale=" + videoTimescale);
                     }
                 }
             }
@@ -416,9 +421,6 @@ public class FragmentedMp4IndexBuilder {
         long timescale = videoTimescale > 0 ? videoTimescale : 
                       (firstTrackTimescale > 0 ? firstTrackTimescale : 
                       (mvhdTimescale > 0 ? mvhdTimescale : 1000));
-        FLog.d(TAG, "Using timescale: " + timescale + " (video=" + videoTimescale + 
-              ", firstTrack=" + firstTrackTimescale + ", mvhd=" + mvhdTimescale + 
-              "), videoTrackId=" + videoTrackId);
         
         MoovInfo moovInfo = new MoovInfo();
         moovInfo.videoTimescale = timescale;
@@ -446,7 +448,7 @@ public class FragmentedMp4IndexBuilder {
     /**
      * Reads track info (timescale and type) from a trak box.
      */
-    private TrackInfo readTrakInfo(RandomAccessFile raf, long trakPosition, long trakSize) 
+    private TrackInfo readTrakInfo(Source raf, long trakPosition, long trakSize) 
             throws IOException {
         long position = trakPosition + 8; // Skip trak header  
         long trakEnd = trakPosition + trakSize;
@@ -487,7 +489,7 @@ public class FragmentedMp4IndexBuilder {
     /**
      * Reads mdia info - timescale from mdhd and handler type from hdlr.
      */
-    private void readMdiaInfo(RandomAccessFile raf, long mdiaPosition, long mdiaSize, TrackInfo info) 
+    private void readMdiaInfo(Source raf, long mdiaPosition, long mdiaSize, TrackInfo info) 
             throws IOException {
         long position = mdiaPosition + 8; // Skip mdia header
         long mdiaEnd = mdiaPosition + mdiaSize;
@@ -526,7 +528,6 @@ public class FragmentedMp4IndexBuilder {
                     } else {
                         info.timescale = readUint32(header, 20);
                     }
-                    FLog.d(TAG, "    mdhd timescale=" + info.timescale);
                 }
             } else if (atomType == 0x68646C72) { // 'hdlr'
                 // Read hdlr for handler type
@@ -535,7 +536,6 @@ public class FragmentedMp4IndexBuilder {
                     // hdlr: version(1) + flags(3) + pre_defined(4) + handler_type(4)
                     int handlerType = readInt32(header, 8);
                     info.isVideo = (handlerType == HANDLER_vide);
-                    FLog.d(TAG, "    hdlr handler=" + atomTypeToString(handlerType) + ", isVideo=" + info.isVideo);
                 }
             }
 
@@ -557,7 +557,7 @@ public class FragmentedMp4IndexBuilder {
      * @param targetVideoTrackId The video track ID from moov (0 if unknown).
      * @return Total fragment duration in timescale units.
      */
-    private long readMoofFragmentDuration(RandomAccessFile raf, long moofPosition, long moofSize, 
+    private long readMoofFragmentDuration(Source raf, long moofPosition, long moofSize, 
             long timescale, int targetVideoTrackId) throws IOException {
         long position = moofPosition + 8; // Skip moof header
         long moofEnd = moofPosition + moofSize;
@@ -595,7 +595,6 @@ public class FragmentedMp4IndexBuilder {
                     // Match against the video track ID we found in moov
                     if (trafInfo.trackId == targetVideoTrackId && videoTrackDuration == 0) {
                         videoTrackDuration = trafInfo.duration;
-                        FLog.d(TAG, "  Using video traf (track " + trafInfo.trackId + ") duration: " + trafInfo.duration + " units");
                     }
                 }
             }
@@ -605,9 +604,6 @@ public class FragmentedMp4IndexBuilder {
 
         // Prefer video track duration, fall back to first track
         long result = videoTrackDuration > 0 ? videoTrackDuration : firstTrackDuration;
-        if (result > 0 && videoTrackDuration == 0) {
-            FLog.d(TAG, "  No video track found (targetId=" + targetVideoTrackId + "), using first traf duration: " + result + " units");
-        }
         return result;
     }
 
@@ -622,7 +618,7 @@ public class FragmentedMp4IndexBuilder {
     /**
      * Reads track_id from tfhd and duration from trun inside a traf.
      */
-    private TrafInfo readTrafInfo(RandomAccessFile raf, long trafPosition, long trafSize) 
+    private TrafInfo readTrafInfo(Source raf, long trafPosition, long trafSize) 
             throws IOException {
         long position = trafPosition + 8; // Skip traf header
         long trafEnd = trafPosition + trafSize;
@@ -685,7 +681,7 @@ public class FragmentedMp4IndexBuilder {
      *   - if (tr_flags & 0x400) 4 bytes sample_flags
      *   - if (tr_flags & 0x800) 4 bytes sample_composition_time_offset
      */
-    private long readTrunDuration(RandomAccessFile raf, long trunPosition, long trunSize) 
+    private long readTrunDuration(Source raf, long trunPosition, long trunSize) 
             throws IOException {
         // Read trun header: version (1) + flags (3) + sample_count (4)
         raf.seek(trunPosition + 8); // Skip box header
@@ -697,9 +693,6 @@ public class FragmentedMp4IndexBuilder {
         int version = data[0] & 0xFF;
         int flags = ((data[1] & 0xFF) << 16) | ((data[2] & 0xFF) << 8) | (data[3] & 0xFF);
         long sampleCount = readUint32(data, 4);
-
-        FLog.d(TAG, "    trun: version=" + version + ", flags=0x" + Integer.toHexString(flags) + 
-              ", sampleCount=" + sampleCount);
 
         // Check if sample_duration is present
         boolean hasSampleDuration = (flags & 0x100) != 0;
@@ -713,7 +706,6 @@ public class FragmentedMp4IndexBuilder {
             // No per-sample duration - use default (typically from tfhd)
             // For Media3 fMP4, default is typically fragment_duration / sample_count
             // We'll use 2 seconds as fallback which matches the muxer config
-            FLog.d(TAG, "    trun has no sample_duration flag, using default duration");
             return 0;
         }
 
@@ -758,21 +750,58 @@ public class FragmentedMp4IndexBuilder {
             remainingSamples -= samplesToRead;
         }
 
-        FLog.d(TAG, "    trun total duration: " + totalDuration + " units (" + 
-              sampleCount + " samples)");
         return totalDuration;
     }
 
     /**
-     * Converts atom type int to readable string.
+     * Seek-and-read over a channel through one 8 KB window: a fragment's header boxes sit side by side (about 2 KB), so
+     * each fragment costs one read of the file instead of the twenty-odd tiny ones that took seconds on an SD card.
      */
-    private static String atomTypeToString(int type) {
-        byte[] bytes = new byte[4];
-        bytes[0] = (byte) ((type >> 24) & 0xFF);
-        bytes[1] = (byte) ((type >> 16) & 0xFF);
-        bytes[2] = (byte) ((type >> 8) & 0xFF);
-        bytes[3] = (byte) (type & 0xFF);
-        return new String(bytes);
+    private static final class Source {
+        private final FileChannel channel;
+        private final long length;
+        private final ByteBuffer window = ByteBuffer.allocate(8192);
+        private long windowStart;
+        private int windowLength;
+        private long position;
+
+        Source(FileChannel channel) throws IOException {
+            this.channel = channel;
+            this.length = channel.size();
+        }
+
+        long length() { return length; }
+
+        void seek(long to) throws IOException {
+            if (to < 0) throw new IOException("Bad box position " + to);
+            position = to;
+        }
+
+        /** Up to {@code count} bytes from the current position; fewer only at the end of the file, -1 past it. */
+        int read(byte[] into, int offset, int count) throws IOException {
+            int done = 0;
+            while (done < count) {
+                if (position < windowStart || position >= windowStart + windowLength) {
+                    if (!fill()) break;
+                }
+                int at = (int) (position - windowStart);
+                int n = Math.min(count - done, windowLength - at);
+                System.arraycopy(window.array(), at, into, offset + done, n);
+                position += n;
+                done += n;
+            }
+            return done == 0 && count > 0 ? -1 : done;
+        }
+
+        private boolean fill() throws IOException {
+            window.clear();
+            while (window.hasRemaining()) {
+                if (channel.read(window, position + window.position()) < 0) break;
+            }
+            windowStart = position;
+            windowLength = window.position();
+            return windowLength > 0;
+        }
     }
 
     // Utility methods for reading bytes

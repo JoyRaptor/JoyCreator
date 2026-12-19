@@ -6210,8 +6210,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * exists precisely for fMP4. Next open picks up the background-remuxed copy.
      */
     private final java.util.HashSet<String> unremuxedFmp4Sources = new java.util.HashSet<>();
-    /** F1: absolute paths whose background remux is already scheduled (dedupe). */
-    private final java.util.HashSet<String> remuxScheduled = new java.util.HashSet<>();
 
     /**
      * Forget a cached playback resolution whose file has gone missing.
@@ -6288,16 +6286,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * all reading the same file (the round-3 finding on the 2026-07-16 deferral this
      * replaces). The remuxed copy is NOT hot-swapped into this session (player positions
      * would need remapping); {@link #resolvePlaybackUri}'s cache keeps the raw URI until
-     * the next open, which finds the copy via {@code hasRemuxedVersion}.
+     * the next open, which finds the copy via {@code hasRemuxedVersion}. It belongs to the app, not
+     * to this screen: closing the editor no longer cancels it.
      */
     private void scheduleBackgroundRemux(@NonNull File sourceFile) {
-        if (!remuxScheduled.add(sourceFile.getAbsolutePath())) return;
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-            if (isDestroyed() || isFinishing()) return;
-            FLog.i(TAG, "Background remux (deferred) starting for fragmented source: "
-                    + sourceFile.getName());
-            remuxer.remuxAsync(sourceFile, null);
-        }, 120_000L);
+        remuxer.remuxLater(sourceFile, 120_000L);
     }
 
     /**

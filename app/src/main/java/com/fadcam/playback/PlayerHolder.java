@@ -279,7 +279,7 @@ public final class PlayerHolder {
         FLog.i(TAG, "fMP4 detection: isFmp4=" + isFmp4 + ", scheme=" + uri.getScheme());
         
         // For fMP4, always rebuild index. File content may change (new recording with same name,
-        // or file was still being recorded when first opened). Index scan is fast (~5ms).
+        // or file was still being recorded when first opened); the kept index is per size and time changed.
         // For other formats, only set media if URI changed or no media is loaded.
         boolean shouldSetMedia = currentUri == null || !uri.equals(currentUri) || 
                                  player.getMediaItemCount() == 0 || isFmp4;
@@ -307,14 +307,14 @@ public final class PlayerHolder {
             
             // Check if this is a fragmented MP4 that needs our VLC-like seeking approach
             boolean usedFmp4Factory = false;
-            if (fmp4SourceFactory != null && fmp4SourceFactory.isFragmentedMp4(uri)) {
+            if (isFmp4) {
                 try {
                     FLog.d(TAG, "Detected fMP4 file, using VLC-like seekable media source");
                     long startTime = System.currentTimeMillis();
                     MediaSource mediaSource = fmp4SourceFactory.createMediaSource(item);
                     player.setMediaSource(mediaSource);
                     long buildTime = System.currentTimeMillis() - startTime;
-                    FLog.d(TAG, "fMP4 MediaSource created in " + buildTime + "ms (includes index scan)");
+                    FLog.d(TAG, "fMP4 MediaSource created in " + buildTime + "ms");
                     usedFmp4Factory = true;
                 } catch (Exception e) {
                     FLog.w(TAG, "Failed to create fMP4 MediaSource, falling back to default", e);

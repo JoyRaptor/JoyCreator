@@ -10,6 +10,16 @@ import com.arthenica.ffmpegkit.ReturnCode;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Utility class to remux fragmented MP4 files to add proper seeking support.
@@ -50,7 +60,21 @@ public class FragmentedMp4Remuxer {
         if (file == null || !file.exists() || !file.canRead()) return false;
         String name = file.getName().toLowerCase();
         if (!name.endsWith(".mp4")) return false;
+        // Asked several times per open on the main thread: the header is read once per version of the file.
+        String key = file.getPath() + '|' + file.length() + '|' + file.lastModified();
+        Boolean known = FRAGMENTED.get(key);
+        if (known != null) return known;
+        Boolean found = readIsFragmented(file);
+        if (found == null) return name.startsWith("fadcam_");   // unreadable: FadCam-named files are fragmented
+        if (FRAGMENTED.size() > 512) FRAGMENTED.clear();
+        FRAGMENTED.put(key, found);
+        return found;
+    }
 
+    private static final Map<String, Boolean> FRAGMENTED = new ConcurrentHashMap<>();
+
+    /** Reads the first 64 KB; null when the file could not be read. */
+    private static Boolean readIsFragmented(File file) {
         // Scan the first 64 KB of the file for the 'moof' box type.
         // MP4 box structure: [4-byte size][4-byte type] — we look for ASCII "moof" (0x6D6F6F66).
         try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(file, "r")) {
@@ -85,8 +109,7 @@ public class FragmentedMp4Remuxer {
             return false;
         } catch (IOException e) {
             FLog.w(TAG, "Could not check file for fMP4 structure: " + file.getName(), e);
-            // Fallback: assume FadCam-named files are fragmented
-            return name.startsWith("fadcam_");
+            return null;
         }
     }
     
@@ -106,7 +129,26 @@ public class FragmentedMp4Remuxer {
             dir.mkdirs();
         }
         maybeMigrateLegacyCacheDir(dir);
+        if (partsSwept.compareAndSet(false, true)) sweepDeadParts(dir);
         return dir;
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean partsSwept =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    /** A live remux writes all the time; a part file this long untouched belongs to a process that is gone. */
+    private static final long DEAD_PART_MS = 10 * 60_000L;
+
+    /** Once per process: the gigabytes a killed remux left behind. Never one the export process is still writing. */
+    private static void sweepDeadParts(File dir) {
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        long now = System.currentTimeMillis();
+        for (File f : files) {
+            if (!f.getName().endsWith(PART) || now - f.lastModified() < DEAD_PART_MS) continue;
+            long mb = f.length() / (1024 * 1024);
+            if (f.delete()) FLog.i(TAG, "Removed a half-done remux (" + mb + " MB): " + f.getName());
+        }
     }
 
     /** Old, evictable home. Read-only source for the one-time migration; never written. */
@@ -174,44 +216,106 @@ public class FragmentedMp4Remuxer {
      */
     private File getRemuxTempFile(File originalFile) {
         File finalFile = getRemuxedFile(originalFile);
+        String name = finalFile.getName();
         return new File(finalFile.getParentFile(),
-                finalFile.getName().replace(".mp4", ".part.mp4"));
+                name.substring(0, name.length() - ".mp4".length()) + "." + PROCESS + PART);
+    }
+
+    private static final String PART = ".part.mp4";
+
+    /** Exports run in their own process and may remux the same recording: each process writes its own part file. */
+    private static final String PROCESS = Long.toHexString(java.util.UUID.randomUUID().getMostSignificantBits());
+
+    /** Remuxes running in this process by output path, with everyone waiting for the result. */
+    private static final Map<String, List<RemuxCallback>> RUNNING = new HashMap<>();
+
+    /** True when the caller starts this remux; false when one is running and {@code callback} now waits for it. */
+    private static boolean begin(File output, RemuxCallback callback) {
+        synchronized (RUNNING) {
+            List<RemuxCallback> waiting = RUNNING.get(output.getPath());
+            boolean first = waiting == null;
+            if (first) {
+                waiting = new ArrayList<>();
+                RUNNING.put(output.getPath(), waiting);
+            }
+            if (callback != null) waiting.add(callback);
+            return first;
+        }
+    }
+
+    private static void finish(File output, boolean success) {
+        List<RemuxCallback> waiting;
+        synchronized (RUNNING) {
+            waiting = RUNNING.remove(output.getPath());
+            RUNNING.notifyAll();
+        }
+        if (waiting == null) return;
+        for (RemuxCallback c : waiting) c.onRemuxComplete(success, success ? output.getAbsolutePath() : null);
+    }
+
+    private static final Set<String> SCHEDULED = new HashSet<>();
+    private static final ScheduledExecutorService LATER = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "remux-later");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /**
+     * Makes the seekable copy later, once per recording, whether or not the screen that asked is still open. If Android
+     * ends the app first, the half-done part is never used and the next open asks again.
+     */
+    public void remuxLater(File inputFile, long delayMs) {
+        String key = inputFile.getAbsolutePath();
+        synchronized (SCHEDULED) {
+            if (!SCHEDULED.add(key)) return;
+        }
+        LATER.schedule(() -> {
+            try {
+                if (inputFile.exists()) remuxSync(inputFile);
+            } catch (Exception e) {
+                FLog.w(TAG, "Background remux failed", e);
+            } finally {
+                synchronized (SCHEDULED) { SCHEDULED.remove(key); }
+            }
+        }, delayMs, TimeUnit.MILLISECONDS);
     }
 
     /**
      * Cheap structural check: walks the top-level boxes and requires a {@code moov} BEFORE any
      * {@code mdat}. Our remux always writes +faststart, so valid output has moov up front; a
      * remux that died mid-write is ftyp(+free)+mdat with no moov anywhere and fails this in a
-     * couple of 8-byte reads.
+     * couple of 8-byte reads. The boxes must also end exactly where the file does, so a copy cut
+     * short after its moov went in (the faststart pass writes it last) is refused too.
      */
     private static boolean hasLeadingMoov(File f) {
         try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(f, "r")) {
             long off = 0;
             long len = raf.length();
             byte[] hdr = new byte[16];
-            for (int i = 0; i < 16 && off + 8 <= len; i++) {
+            boolean moov = false;
+            for (int i = 0; i < 64 && off + 8 <= len; i++) {
                 raf.seek(off);
                 raf.readFully(hdr, 0, 8);
                 long size = ((hdr[0] & 0xFFL) << 24) | ((hdr[1] & 0xFFL) << 16)
                         | ((hdr[2] & 0xFFL) << 8) | (hdr[3] & 0xFFL);
                 String type = new String(hdr, 4, 4, java.nio.charset.StandardCharsets.US_ASCII);
-                if ("moov".equals(type)) return true;
-                if ("mdat".equals(type)) return false; // faststart puts moov before mdat
+                if ("moov".equals(type)) moov = true;
+                else if ("mdat".equals(type) && !moov) return false; // faststart puts moov before mdat
                 if (size == 1) { // 64-bit largesize in the next 8 bytes
                     raf.readFully(hdr, 8, 8);
                     size = 0;
                     for (int b = 8; b < 16; b++) size = (size << 8) | (hdr[b] & 0xFFL);
                 } else if (size == 0) {
-                    return false; // box runs to EOF and isn't moov
+                    return moov; // box runs to EOF
                 }
                 if (size < 8) return false; // malformed header
                 off += size;
             }
+            return moov && off == len;
         } catch (Exception e) {
             FLog.w(TAG, "hasLeadingMoov: validation read failed for " + f.getName(), e);
             return false;
         }
-        return false;
     }
     
     /**
@@ -270,6 +374,30 @@ public class FragmentedMp4Remuxer {
             return outputFile;
         }
         
+        if (!begin(outputFile, null)) {
+            // The background copy of this very file is being made: its result is ours.
+            synchronized (RUNNING) {
+                while (RUNNING.containsKey(outputFile.getPath())) {
+                    try {
+                        RUNNING.wait();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        return null;
+                    }
+                }
+            }
+            return hasRemuxedVersion(inputFile) ? outputFile : null;
+        }
+        boolean done = false;
+        try {
+            done = remuxNow(inputFile, outputFile) != null;
+        } finally {
+            finish(outputFile, done);
+        }
+        return done ? outputFile : null;
+    }
+
+    private File remuxNow(File inputFile, File outputFile) {
         FLog.i(TAG, "Remuxing: " + inputFile.getName() + " -> " + outputFile.getName());
 
         // Kill-safe: ffmpeg writes to a temp path; the final name only ever appears via an
@@ -346,6 +474,10 @@ public class FragmentedMp4Remuxer {
             return;
         }
         
+        if (!begin(outputFile, callback)) {
+            FLog.i(TAG, "Already remuxing: " + inputFile.getName());
+            return;
+        }
         FLog.i(TAG, "Async remuxing: " + inputFile.getName());
 
         // Kill-safe temp-then-rename, same as remuxSync (see there for the 2026-07-16 husk story).
@@ -381,13 +513,8 @@ public class FragmentedMp4Remuxer {
                 }
             }
 
-            if (callback != null) {
-                callback.onRemuxComplete(success, success ? outputFile.getAbsolutePath() : null);
-            }
-        }, log -> {
-            // Log callback - could parse for progress
-            FLog.v(TAG, "FFmpeg: " + log.getMessage());
-        }, statistics -> {
+            finish(outputFile, success);
+        }, log -> { }, statistics -> {
             // Progress callback
             if (callback != null && statistics.getTime() > 0) {
                 // Estimate progress based on time processed

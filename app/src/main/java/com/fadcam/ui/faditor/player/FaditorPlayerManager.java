@@ -1402,8 +1402,9 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         // F6 (PERF_SPEC_LONGFILE_20260718): a RAW fragmented MP4 (FadCam recordings) has no
         // seek index — plain setMediaItem leaves it unseekable, so trim-start seeks fail and
         // the clip reads as instantly ENDED (playback jumps clip→clip and sticks). Build a
-        // moof-indexed seekable source instead (index scan is ~ms-seconds, not the 40s remux
-        // F1 removed). Falls back to the plain item for non-fMP4 or on any index failure.
+        // moof-indexed seekable source instead (its index is read on the player's loading thread,
+        // never here: 12-19, a 54-minute recording froze the open for 15 s).
+        // Falls back to the plain item for non-fMP4.
         boolean usedFmp4 = false;
         try {
             if (fmp4SourceFactory == null) {

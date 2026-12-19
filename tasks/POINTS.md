@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 462 points**
+**Total open: 470 points**
 
 | Wing | Points |
 |---|---|
@@ -27,7 +27,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
-| Joybot | 70 |
+| Joybot | 78 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 18 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **462** |
+| **Total** | **470** |
 
 **Owner (needs the owner): 126 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 336.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 344.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -157,7 +157,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (70)
+## Joybot (78)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -180,6 +180,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT7-a | Owner's OK on Joybot's lobby colours | 1 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | owner |
 | BOT7-b | "Sprite (edit one)" landing, model-picked trick, connected-AI checks | 2 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | worker |
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
+| PTK-r | Edits as a recipe on the original (owner 12-18, the Photos/Lightroom model): each quick edit a step in `.joycreator/Edits.json`, ONE cached render per source under a 2 GB / 5%-free budget with least-recently-watched eviction, the player plays it (Edited / Original pill), Undo walks it, Back to original; files only on Save as new / Share / Shrink / GIF after a 2 GB free check; tidy offer only for saved versions; Clear edit cache in Space; edited mark on Library cards; recipes follow renames | 5 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
+| PTK-rl | Live view of the cheap end of a recipe (trims as the clip; turns, straighten, crops, B&W as GPU effects), no render until Save as new / Share | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
 | PTK-12 | Lock on my eyes: face tracking keeps the eyes steady and centred (track, smooth, crop-follow). **12-18 built** (MediaPipe face model every frame, picture moved and turned around the eyes; PC 97.6 -> 7.0 px wander; Note 9 runs it on a faceless clip and says no face): a phone pass on a real face clip is left | 8 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
 | PTK-13 | Crop to a shape follows the face. **12-18 built** (Follow face 9:16 / 1:1, a calm glide, never past the edge; PC keeps the eyes in frame): a phone pass on a real face clip is left | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |
 | PTK-14 | Auto-fix brightness and colour cast | 3 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | worker |

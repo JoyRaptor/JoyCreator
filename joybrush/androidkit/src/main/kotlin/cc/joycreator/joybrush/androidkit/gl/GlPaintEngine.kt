@@ -8328,14 +8328,13 @@ class GlPaintEngine(
 
     /**
      * ATL-j: the sentence to say instead of starting a stroke when the drawing is already as big as the phone can open again
-     * ([LayerBudget.reopenBudgetBytes]), else null. Counts picture tiles and the paint a save keeps; cheap below 600 tiles. GL thread.
+     * ([LayerBudget.reopenEntryLimit]), else null. Counts picture tiles and paint store tiles; cheap below 600 tiles. GL thread.
      */
     fun reopenRoomRefusal(): String? {
         val pictures = layers.values.sumOf { l -> l.tiles.size + l.cels.values.sumOf { c -> if (c === l.tiles) 0 else c.size } }
         if (pictures < 600 || !LayerBudget.reopenLineOn) return null
-        val heap = Runtime.getRuntime().maxMemory()
-        val cost = LayerBudget.reopenCostBytes(pictures, mediaResidentBytes(), LayerBudget.savePaintBudgetBytes(heap))
-        return if (cost > LayerBudget.reopenBudgetBytes(heap)) LayerBudget.reopenFullMessage() else null
+        val paintTiles = layers.values.sumOf { l -> l.planes().sumOf { (_, p) -> p.entries.sumOf { (_, tiles) -> tiles.size } } }
+        return if (pictures + paintTiles > LayerBudget.reopenEntryLimit(Runtime.getRuntime().maxMemory())) LayerBudget.reopenFullMessage() else null
     }
 
     /** Bytes of media payload the layers hold now, every plane (undo snapshots are the undo budget's business). */

@@ -142,23 +142,21 @@ object LayerBudget {
 
     const val SAVE_PAINT_MAX_BYTES = 128L shl 20
 
-    /**
-     * How big a drawing may grow before it could not be opened again (ATL-j, Note 9, 2026-12-19). A save WRITES a drawing of any
-     * size one tile at a time (heap 181 MB while writing about 1,860 picture tiles), but opening reads every picture tile into the
-     * heap: 989 picture tiles and 206 paint tiles (about 350 MB) opened again; about 1,860 picture tiles could not be. So new paint is
-     * refused, in words ([reopenFullMessage]), once the picture tiles and the paint a save keeps come to 25/32 of the app's heap
-     * (400 MB of 512): a drawing that saves but cannot be reopened is worse than a stroke that is declined.
-     */
     /** Bench only (ATL-k): false lets a drawing grow past the line, to measure what really happens there. */
     @Volatile var reopenLineOn: Boolean = true
 
-    fun reopenBudgetBytes(heapMaxBytes: Long): Long = (if (heapMaxBytes <= 0L) 512L shl 20 else heapMaxBytes) / 32 * 25
+    /**
+     * How many tiles (picture tiles and paint store tiles together, the entries of the file) a drawing may hold before new paint is
+     * declined in words ([reopenFullMessage]). The app opens a drawing with its tiles left in the file, so what is held in the
+     * heap does not grow with the drawing: measured on the Note 9 (ATL-k, 2026-12-19), 1,821 picture tiles and 232 paint store
+     * tiles (2,053 entries) opened, went on the canvas (heap peak 197 MB of 512), were panned across and saved again (peak 181 MB).
+     * The bench cannot paint a bigger drawing (past it, its strokes stop finishing), so the line sits 20% above what was proven
+     * and rises with the phone's heap; it moves up when something bigger has been proven.
+     */
+    fun reopenEntryLimit(heapMaxBytes: Long): Int =
+        (2_450L * (if (heapMaxBytes <= 0L) 512L shl 20 else heapMaxBytes) / (512L shl 20)).toInt()
 
-    /** What opening the drawing again holds at once: every picture tile, and as much paint as a save keeps ([savePaintBytes]). */
-    fun reopenCostBytes(pictureTiles: Int, residentPaintBytes: Long, savePaintBytes: Long): Long =
-        pictureTiles.toLong() * Tiles.SIZE * Tiles.SIZE * 4 + minOf(residentPaintBytes, savePaintBytes)
-
-    fun reopenFullMessage() = "This drawing is as big as this phone can open again, so it can't take more paint. Take some away, or start another drawing."
+    fun reopenFullMessage() = "This drawing is as big as this phone can safely keep, so it can't take more paint. Take some away, or start another drawing."
 
     /** The floor, for a phone that does not say how much memory it has: room for one 5 cm square of every store. */
     const val MIN_MEDIA_BYTES = 64L shl 20

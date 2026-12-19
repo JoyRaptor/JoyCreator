@@ -32,6 +32,25 @@ class MediaBudgetTest {
         assertEquals(null, MediaStores.parse("L1#mask"), "a mask is not a payload")
     }
 
+    @Test fun aDrawingTooBigToOpenAgainStopsTakingNewPaintInWords() {
+        val heap = 512L shl 20
+        val tile = 256L * 256 * 4
+        // Measured on the Note 9 (ATL-j, 12-19): a drawing of 989 picture tiles and 206 paint tiles (about 350 MB) saved and opened again;
+        // one of about 1,860 picture tiles saved (heap 181 MB while writing) but could not be opened again.
+        val limit = LayerBudget.reopenBudgetBytes(heap)
+        assertTrue(limit in (350L shl 20)..(420L shl 20), "the line sits between what opened and what did not: $limit")
+        val opened = LayerBudget.reopenCostBytes(989, 206L * 512 * 1024, LayerBudget.savePaintBudgetBytes(heap))
+        assertTrue(opened < limit, "the 989-tile drawing that opened again is under the line")
+        val didNot = LayerBudget.reopenCostBytes(1857, 206L * 512 * 1024, LayerBudget.savePaintBudgetBytes(heap))
+        assertTrue(didNot > limit, "the 1857-tile drawing that could not be opened is over it")
+        assertEquals(tile * 10, LayerBudget.reopenCostBytes(10, 0L, 0L))
+        // The paint counts only as much as a save keeps of it.
+        assertEquals(tile + (128L shl 20), LayerBudget.reopenCostBytes(1, 900L shl 20, 128L shl 20))
+        assertEquals(LayerBudget.reopenBudgetBytes(0L), LayerBudget.reopenBudgetBytes(-1L), "a phone that does not say its heap gets a floor")
+        val said = LayerBudget.reopenFullMessage()
+        assertTrue(listOf("MB", "memory", "heap", "tile").none { it in said }, said)
+    }
+
     @Test fun theMediaCeilingIs384MbOnASixGbPhoneAndSaysSo() {
         assertEquals(384L shl 20, LayerBudget.mediaBudgetBytes(6L shl 30))
         assertEquals(LayerBudget.MIN_MEDIA_BYTES, LayerBudget.mediaBudgetBytes(0L))

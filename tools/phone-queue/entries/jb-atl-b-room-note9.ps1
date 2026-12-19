@@ -6,7 +6,7 @@ param([string]$Out)
 # Two runs: the save budget as it ships, and forced down to 16 MB with the room at 768 MB. Each does three leave-saves (first, after an undo, after a redo). Judge: heap peak under the 512 MB limit, no OutOfMemory, "opened" line with every tile exact.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\jbchecks-atl-dc30c50dd.apk"
+$Apk = "C:\Temp\phone-queue\apk\jbchecks-atl-c3da0de39.apk"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $res = Join-Path $Out "result.txt"
@@ -25,7 +25,7 @@ function Run-Case([string]$tag, [string]$roomMb, [string]$then, [string]$zoom = 
     for ($i = 0; $i -lt 420; $i++) {
         Start-Sleep 5
         $log = & $ph adb logcat -d -s JoyBrushPerf 2>&1 | Out-String
-        if (([regex]::Matches($log, "then: saveleave:")).Count -ge $want -or $log -match 'the save failed|OutOfMemory') { break }
+        if (([regex]::Matches($log, "then: saveleave:")).Count -ge $want -or $log -match 'the save failed|OutOfMemory') { Start-Sleep 60; break }
     }
     Set-Content -LiteralPath (Join-Path $Out "perf_$tag.txt") -Value $log
     $mem = & $ph adb logcat -d 2>&1 | Out-String
@@ -42,12 +42,9 @@ function Run-Case([string]$tag, [string]$roomMb, [string]$then, [string]$zoom = 
     & $ph shell-write am force-stop $Pkg | Out-Null
 }
 try {
-    # Fail first: "spill -1" is the old way (everything held in memory while the archive is written). Then the fix: "spill 64".
-    $old = "spill -1;wait 1500;saveleave;wait 60000"
-    $new = "spill 64;wait 1500;saveleave;wait 60000;undo;wait 1500;saveleave;wait 60000"
-    Run-Case "zoom017_old_way" "768" $old "0.17"
-    Run-Case "zoom017_spill" "768" $new "0.17" 2
-    Run-Case "zoom012_spill" "768" $new "0.12" 2
+    # ATL-j: the 0.12 case with a heap trace in the archive writer (tag JoyBrushPerf, "saveleave trace").
+    $new = "spill 64;wait 1500;saveleave;wait 90000"
+    Run-Case "zoom012_trace" "768" $new "0.12" 1
 } finally {
     & $ph key KEYCODE_HOME | Out-Null
 }

@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 457 points**
+**Total open: 454 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 27 |
-| JoyBrush | 81 |
+| JoyBrush | 78 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **457** |
+| **Total** | **454** |
 
 **Owner (needs the owner): 125 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 333.
@@ -72,15 +72,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
 
-## JoyBrush (81)
+## JoyBrush (78)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
-| ATL-b | Raise the paint room (`MEDIA_RAM_SHARE`) now that streaming saves landed | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-b | The paint room is 384 MB per 6 GB (raised 12-18, leave-save peaks measured on the Note 9); still owed: a Note 9 painting with MORE than 256 MB of resident paint saved, left and reopened (the bench only reached 110 MB) | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-e | Water speed steps 1 and 3 (cheap tilt path; step only moving water). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
-| ATL-f | Measure the wet sheet's 218 MB graphics memory on a smaller phone | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
-| ATL-g | Wet-sheet small fixes, ledger section C (C2 done 12-09) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-f | The wet sheet counts 218 MB Detailed / 118 MB Fast on the Note 9 (engine count, no refusal); a smaller phone (the Fold) is not measured | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-g | Wet-sheet small fixes, ledger section C (C2 done 12-09; C7 Water speed row and C9 made in 54-57 ms done 12-18; C8 print time now logged, no big print seen yet; C3, C4, C5, C10 left) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | MED-r | Tablet check of the old-engine watercolour fix (landed 9bd2eda1b: waiting brush input no longer crowds out the water's blocks, `MediaAtlas.roomForInput`); queue entry for the tablet waits (it went off adb, screen off in the control run) | 1 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | ATL-h | Owner look: a tile seam where set paint meets re-lit thick paint (never seen in the runs; the long session found no new lost-square cause, 12-11) | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | OIL-a | Owner looks: heaped paint, crossings, varied hairs | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
@@ -914,3 +914,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-18 PTK-r recipe edits (+5) and PTK-rl live look (+3) added (owner's non-destructive ruling) and closed the same day: Note 9 bench ptk-r-bench-4af3dcda7 57/57, JVM RecipeEditTest 41/0 + QuickEditTest 305/0: net 0 (458)
 - 2026-12-18 EMU-ORT added (+2, infra: every cloud emulator run of the app crashed at start since VOX-1 a7870991b) and closed (-2). Why: ONNX Runtime 1.32's library ships a hidden start-up provider (ai.onnxruntime.TelemetryInitializer) that loads its 36 MB native engine and a telemetry HTTP client every time the app opens; under the emulator's arm64 translation that load crashed (SIGSEGV after reading ro.hardware.chipname). Bisect on the emulator: a7870991b^ starts, a7870991b crashes. Fix: the manifest removes that provider (no start-up load, no ORT telemetry; the voice clean-up loads the engine itself when used). Proof: avatar-emu runs on the fix, ToppsRepairTest OK and com.fadcam.doc.emu.DocDrawerTest OK (4 tests). Note 9 queue 1242: DfnOnPhoneTest PASS, Remove background noise loads the engine itself and cleans 3 s in 512 ms (level 0.177 -> 0.010).
 - 2026-12-18 L6 real-driver probe on the Note 9: DuplicateFailureBench's last step refuses a stroke commit's layer tile once; the retry lands it as one Undo step, nobody told (queue jblines-l6q-note9, 2/2 PASS; first try faulted the board's display tile at stroke start, so the probe got a commit-only switch). MED-r wetSaveProbe on the Note 9 2/2 PASS as a regression check (tablet check still owed): L6 3 -> 2. Totals re-added by script.
+- 2026-12-18 jb-checks: ATL-b paint room 256 -> 384 MB per 6 GB after a forced-budget leave-save check on the Note 9 (whole leave peak 283 MB, 171 MB at a 16 MB budget): -2; ATL-f sheet size measured 218/118 MB: -1; ATL-g C7/C9 closed (C8 timing logged): 0 (row text only)

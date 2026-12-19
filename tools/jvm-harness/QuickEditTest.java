@@ -344,6 +344,27 @@ public final class QuickEditTest {
         check(!LiveLook.live(QuickEdits.SPEED) && !LiveLook.live(QuickEdits.CUT_BIT) && !LiveLook.live(QuickEdits.LOOK_FILM),
                 "speed, cutting out a bit and the colour grades stay rendered");
         check(LiveLook.of(new ArrayList<>(), hd).isEmpty(), "no steps: nothing live");
+        // the geometry the player draws must be the render's: turn right is FFmpeg's transpose=1, the crop its window
+        double[] m = l.affine();
+        at(m, 0, 0, 720, -280, "turn right + square: the top-left corner goes to the top right, above the square");
+        at(m, 1280, 0, 720, 1000, "turn right + square: the top-right corner goes to the bottom right, below the square");
+        at(m, 640, 360, 360, 360, "turn right + square: the middle stays the middle of the 720x720");
+        check(l.moves() && Math.abs(l.gray() - 1) < 1e-9 && l.baseW == 1280 && l.baseH == 720, "it moves the picture, fully grey, drawn on the 1280x720 render");
+        double[] left = LiveLook.of(Arrays.asList(st(QuickEdits.TURN_LEFT, null, 0, 0)), hd).affine();
+        at(left, 0, 0, 0, 1280, "turn left (transpose=2): the top-left corner goes to the bottom left");
+        double[] over = LiveLook.of(Arrays.asList(st(QuickEdits.TURN_OVER, null, 0, 0)), hd).affine();
+        at(over, 0, 0, 1280, 720, "upside down: the top-left corner goes to the bottom right");
+        double[] t = tilt.affine();
+        double z = tilt.ops.get(0).zoom;
+        at(t, 740, 360, 640 + 100 * z * Math.cos(Math.toRadians(5)), 360 + 100 * z * Math.sin(Math.toRadians(5)),
+                "straighten +5: turned clockwise (FFmpeg's rotate) and grown about the middle");
+        LiveLook bwOnly = LiveLook.of(Arrays.asList(st(QuickEdits.LOOK_BW, "amount", 40, 0)), hd);
+        check(!bwOnly.moves() && Math.abs(bwOnly.gray() - 0.4) < 1e-9, "black and white at 40 only greys the picture");
+    }
+
+    static void at(double[] m, double x, double y, double wx, double wy, String what) {
+        double gx = m[0] * x + m[1] * y + m[2], gy = m[3] * x + m[4] * y + m[5];
+        check(Math.abs(gx - wx) < 1e-6 && Math.abs(gy - wy) < 1e-6, what + ": (" + gx + ", " + gy + ")");
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

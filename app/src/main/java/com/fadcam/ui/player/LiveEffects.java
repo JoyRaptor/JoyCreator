@@ -1,71 +1,114 @@
 package com.fadcam.ui.player;
 
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.view.TextureView;
+import android.view.View;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.media3.common.Effect;
+import androidx.media3.common.Player;
+import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.UnstableApi;
-import androidx.media3.effect.Crop;
-import androidx.media3.effect.Presentation;
-import androidx.media3.effect.RgbFilter;
-import androidx.media3.effect.RgbMatrix;
-import androidx.media3.effect.ScaleAndRotateTransformation;
+import androidx.media3.ui.AspectRatioFrameLayout;
+import androidx.media3.ui.PlayerView;
 
 import com.fadcam.ui.player.edit.LiveLook;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
- * The live end of a quick-edit recipe as the player's GPU effects (PTK-r): a turn, straighten, crop or black and
- * white shows at once, drawn by media3 on the playing picture in the recipe's order, the same picture the render of
- * that step makes. Main thread.
+ * The live end of a quick-edit recipe drawn on the player's picture (PTK-r): a turn, straighten or crop as the
+ * TextureView's content matrix with its clip bounds, black and white as its layer paint. Nothing is rendered and the
+ * picture is the same one the render of those steps makes ({@link LiveLook#affine} is FFmpeg's geometry, tested).
+ * media3's own {@code setVideoEffects} does not draw in this app (Studio measured it, see
+ * {@code FaditorEditorActivity.gradedPreviewClip}; the Note 9 bench showed it again 12-18), hence the view. The
+ * player's zoom and the straighten slider's preview use the view's own scale and turn, which sit on top of this.
+ * Main thread.
  */
 @UnstableApi
 final class LiveEffects {
 
-    private LiveEffects() {}
+    private final PlayerView picture;
+    private final int resizeMode;
+    @Nullable private LiveLook look;
+    private boolean on;
 
-    /** media3 effects for these steps (empty: none). */
-    @NonNull
-    static List<Effect> of(@Nullable LiveLook look) {
-        List<Effect> out = new ArrayList<>();
-        if (look == null) return out;
-        for (LiveLook.Op op : look.ops) {
-            switch (op.kind) {
-                case TURN:
-                    out.add(new ScaleAndRotateTransformation.Builder().setRotationDegrees((float) op.amount).build());
-                    break;
-                case STRAIGHTEN:
-                    // FFmpeg turns clockwise for a positive angle, grows by zoom and keeps the middle at the same size
-                    out.add(new ScaleAndRotateTransformation.Builder().setRotationDegrees((float) -op.amount)
-                            .setScale((float) op.zoom, (float) op.zoom).build());
-                    out.add(Presentation.createForWidthAndHeight(op.inW, op.inH, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP));
-                    break;
-                case CROP: {
-                    float[] n = op.ndc();
-                    out.add(new Crop(n[0], n[1], n[2], n[3]));
-                    break;
-                }
-                case GRAY:
-                    out.add(op.amount >= 0.995 ? RgbFilter.createGrayscaleFilter() : gray((float) op.amount));
-                    break;
-                default:
-                    break;
-            }
-        }
-        return out;
+    /** PlayerView puts its own matrix on the TextureView when the video's size changes or it lays out: ours goes back on. */
+    private final View.OnLayoutChangeListener relayout = (v, l, t, r, b, ol, ot, or, ob) -> v.post(this::draw);
+    private final Player.Listener sized = new Player.Listener() {
+        @Override public void onVideoSizeChanged(@NonNull VideoSize s) { picture.post(LiveEffects.this::draw); }
+    };
+
+    LiveEffects(@NonNull PlayerView picture) {
+        this.picture = picture;
+        this.resizeMode = picture.getResizeMode();
     }
 
-    /** Part of the way to black and white (FFmpeg's hue=s=1-a): each colour moved toward its own grey by {@code a}. */
-    @NonNull
-    private static RgbMatrix gray(float a) {
-        // BT.709 luma, the weights media3's own grayscale filter uses
-        final float r = 0.2126f, g = 0.7152f, b = 0.0722f, k = 1f - a;
-        final float[] m = {
-                k + a * r, a * r, a * r, 0,
-                a * g, k + a * g, a * g, 0,
-                a * b, a * b, k + a * b, 0,
-                0, 0, 0, 1};
-        return (presentationTimeUs, useHdr) -> m;
+    /** Draws this look from now on (null or empty: the plain picture). */
+    void show(@Nullable LiveLook l) {
+        look = l != null && (l.moves() || l.gray() > 0.001) ? l : null;
+        TextureView tv = texture();
+        Player p = picture.getPlayer();
+        if (look != null && !on && tv != null) {
+            tv.addOnLayoutChangeListener(relayout);
+            if (p != null) p.addListener(sized);
+            on = true;
+        } else if (look == null && on) {
+            if (tv != null) tv.removeOnLayoutChangeListener(relayout);
+            if (p != null) p.removeListener(sized);
+            on = false;
+        }
+        picture.setResizeMode(look != null && look.moves() ? AspectRatioFrameLayout.RESIZE_MODE_FILL : resizeMode);
+        draw();
+    }
+
+    private void draw() {
+        TextureView tv = texture();
+        if (tv == null) return;
+        LiveLook l = look;
+        if (l == null) {
+            tv.setTransform(null);
+            tv.setClipBounds(null);
+            tv.setLayerPaint(null);
+            return;
+        }
+        if (l.moves()) {
+            int w = tv.getWidth(), h = tv.getHeight();
+            if (w <= 0 || h <= 0 || l.baseW <= 0 || l.baseH <= 0 || l.out.width <= 0 || l.out.height <= 0) return;
+            // the texture is stretched over the view: back to the picture's pixels, the recipe's steps, then fitted
+            double[] a = l.affine();
+            float fit = Math.min((float) w / l.out.width, (float) h / l.out.height);
+            float ox = (w - l.out.width * fit) / 2f, oy = (h - l.out.height * fit) / 2f;
+            Matrix m = new Matrix();
+            m.setScale((float) l.baseW / w, (float) l.baseH / h);
+            Matrix steps = new Matrix();
+            steps.setValues(new float[]{(float) a[0], (float) a[1], (float) a[2], (float) a[3], (float) a[4], (float) a[5], 0, 0, 1});
+            m.postConcat(steps);
+            m.postScale(fit, fit);
+            m.postTranslate(ox, oy);
+            tv.setTransform(m);
+            tv.setClipBounds(new Rect(Math.round(ox), Math.round(oy), Math.round(w - ox), Math.round(h - oy)));
+        } else {
+            tv.setTransform(null);
+            tv.setClipBounds(null);
+        }
+        double g = l.gray();
+        if (g > 0.001) {
+            ColorMatrix cm = new ColorMatrix();
+            cm.setSaturation((float) (1 - g));
+            Paint p = new Paint();
+            p.setColorFilter(new ColorMatrixColorFilter(cm));
+            tv.setLayerPaint(p);
+        } else {
+            tv.setLayerPaint(null);
+        }
+    }
+
+    @Nullable
+    private TextureView texture() {
+        View v = picture.getVideoSurfaceView();
+        return v instanceof TextureView ? (TextureView) v : null;
     }
 }

@@ -14,7 +14,8 @@ import java.util.Set;
  * cheap is baked into the file's one render ({@link #baked} steps); only the steps after it are live, so the live
  * part always starts from what the render shows. Save as new, Share, Shrink and GIF still render the whole recipe.
  *
- * <p>Pure: the player turns the {@link Op}s into media3 effects. Speed changes stay rendered: the player's clock,
+ * <p>Pure: the player draws the {@link Op}s on its picture view ({@link #affine} and {@link #gray}; media3's own
+ * video effects do not draw in this app, as Studio found). Speed changes stay rendered: the player's clock,
  * scrubbing and playhead all read output time, which a live speed would bend.</p>
  */
 public final class LiveLook {
@@ -65,9 +66,13 @@ public final class LiveLook {
     public final List<Op> ops;
     /** What the player shows: size and length after the live steps. */
     public final MediaFacts out;
+    /** The upright size of the picture the player plays (the render, or the original). */
+    public final int baseW, baseH;
 
-    private LiveLook(int baked, double startS, double endS, List<Op> ops, MediaFacts out) {
+    private LiveLook(int baked, double startS, double endS, List<Op> ops, MediaFacts out, int baseW, int baseH) {
         this.baked = baked;
+        this.baseW = baseW;
+        this.baseH = baseH;
         this.startS = startS;
         this.endS = endS;
         this.ops = Collections.unmodifiableList(ops);
@@ -81,6 +86,64 @@ public final class LiveLook {
     public static int bakedCount(List<EditStack.Step> steps) {
         for (int i = steps.size() - 1; i >= 0; i--) if (!live(steps.get(i).id)) return i + 1;
         return 0;
+    }
+
+    /** True when a step moves, turns or crops the picture. */
+    public boolean moves() {
+        for (Op op : ops) if (op.kind != Kind.GRAY) return true;
+        return false;
+    }
+
+    /** How far toward black and white the live steps take it (0 none, 1 all the way). */
+    public double gray() {
+        double keep = 1;
+        for (Op op : ops) if (op.kind == Kind.GRAY) keep *= 1 - Math.max(0, Math.min(1, op.amount));
+        return 1 - keep;
+    }
+
+    /**
+     * Where each pixel of the played picture ends up in the shown one ({@link #baseW} x {@link #baseH} to
+     * {@code out.width} x {@code out.height}), as {a, b, c, d, e, f}: x' = a x + b y + c, y' = d x + e y + f (y down),
+     * the same geometry the render's FFmpeg steps make: transpose for the turns, rotate (clockwise for a positive
+     * angle) grown by its zoom for straighten, the crop window.
+     */
+    public double[] affine() {
+        double[] m = {1, 0, 0, 0, 1, 0};
+        for (Op op : ops) {
+            switch (op.kind) {
+                case TURN: {
+                    boolean swap = Math.abs(Math.round(op.amount)) % 180 == 90;
+                    m = then(m, about(-op.amount, 1, op.inW, op.inH, swap ? op.inH : op.inW, swap ? op.inW : op.inH));
+                    break;
+                }
+                case STRAIGHTEN:
+                    m = then(m, about(op.amount, op.zoom, op.inW, op.inH, op.inW, op.inH));
+                    break;
+                case CROP:
+                    m = then(m, new double[]{1, 0, -op.cx, 0, 1, -op.cy});
+                    break;
+                default:
+                    break;
+            }
+        }
+        return m;
+    }
+
+    /** Turned {@code deg} clockwise (on screen, y down) and grown by {@code z} about the middle, into an out-sized frame. */
+    private static double[] about(double deg, double z, int inW, int inH, int outW, int outH) {
+        double r = Math.toRadians(deg), c = Math.cos(r) * z, s = Math.sin(r) * z;
+        // round the turns so a quarter turn lands on whole pixels
+        if (Math.abs(c) < 1e-9) c = 0;
+        if (Math.abs(s) < 1e-9) s = 0;
+        double hx = inW / 2.0, hy = inH / 2.0;
+        return new double[]{c, -s, outW / 2.0 - c * hx + s * hy, s, c, outH / 2.0 - s * hx - c * hy};
+    }
+
+    /** {@code m} then {@code n}. */
+    private static double[] then(double[] m, double[] n) {
+        return new double[]{
+                n[0] * m[0] + n[1] * m[3], n[0] * m[1] + n[1] * m[4], n[0] * m[2] + n[1] * m[5] + n[2],
+                n[3] * m[0] + n[4] * m[3], n[3] * m[1] + n[4] * m[4], n[3] * m[2] + n[4] * m[5] + n[5]};
     }
 
     /** True when nothing is live (the render, or the original, plays as it is). */
@@ -140,6 +203,6 @@ public final class LiveLook {
         }
         MediaFacts out = new MediaFacts(Math.round((t1 - t0) * 1000), w, h, bakedFacts.fps, bakedFacts.hasVideo,
                 bakedFacts.hasAudio, bakedFacts.videoBitrate, bakedFacts.audioCodec, bakedFacts.sizeBytes, bakedFacts.ext);
-        return new LiveLook(baked, t0, trimmedEnd ? t1 : -1, ops, out);
+        return new LiveLook(baked, t0, trimmedEnd ? t1 : -1, ops, out, bakedFacts.width, bakedFacts.height);
     }
 }

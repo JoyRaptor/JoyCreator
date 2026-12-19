@@ -254,6 +254,13 @@ public final class QuickEditBenchActivity extends Activity {
             tl.await(5, TimeUnit.MINUTES);
             LiveLook on = tv.get() == null ? null : tv.get().look;
             check(on != null && on.out.width == 720 && near(on.out.seconds(), 10, 0.4), "its Undo brings all three edits back in one press (" + (on == null ? "-" : on.out) + ")");
+            // the live look on the real player: the queue script takes a screenshot (shot-edited.png)
+            runOnUiThread(() -> com.fadcam.ui.player.PlayerActivity.open(this, video, Uri.parse(video.uri)));
+            Thread.sleep(7000);
+            shot("edited");
+            startActivity(new android.content.Intent(this, QuickEditBenchActivity.class)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+            Thread.sleep(2000);
             check(folderHas(EditStackStore.FOLDER_FILE), "the recipe is kept in the Joy Creator folder (" + EditStackStore.FOLDER_FILE + ")");
 
             // 5. Save as new writes the edited version; three of them bring the offer to tidy the older two
@@ -449,6 +456,16 @@ public final class QuickEditBenchActivity extends Activity {
         double v = -1;
         while (m.find()) v = Double.parseDouble(m.group(1));
         return v;
+    }
+
+    /** Asks the queue script for a screenshot now and waits (up to 45 s) for it to say it took it. */
+    private void shot(String name) throws InterruptedException {
+        File flag = new File(outFile.getParentFile(), "shot-" + name + ".done");
+        flag.delete();
+        line("PTKBENCH SHOT " + name);
+        long until = System.currentTimeMillis() + 45_000;
+        while (!flag.exists() && System.currentTimeMillis() < until) Thread.sleep(500);
+        line("INFO screenshot " + name + (flag.exists() ? " taken" : " not confirmed (the queue script may not have seen it)"));
     }
 
     private static int mp4s(File dir) {

@@ -1,9 +1,10 @@
 param([string]$Out)
-# PORTABLE (any queue device). PTK-p: every player quick edit (PTK-1 batch 1) made on this phone through the real
+# PORTABLE (any queue device). PTK-p / PTK-r: every player quick edit run on this phone through the real
 # QuickEditRunner by the debug bench (com.fadcam.ui.player.edit.QuickEditBenchActivity): it makes its own test video
-# and sound, files them in the Joy Creator folder, runs all 25 tools and the sound tools, checks every copy (place,
-# name, length, size, picture, sound, colour, encoder), the tidy offer after a chain of three, and that the source never
-# changes; all bench files then go to Recently deleted. No taps at all: the bench writes PASS/FAIL lines itself.
+# and sound, files them in the Joy Creator folder, runs every tool as a step of the file's recipe (one cached render,
+# cheap steps live), checks each version, undo/redo/revert, Save as new and the tidy offer, the low-space refusal, and
+# that the source never changes; all bench files then go to Recently deleted. No taps at all: the bench writes
+# PASS/FAIL lines itself, and asks for screenshots ("PTKBENCH SHOT <name>": the player showing a live look).
 $wt = "C:\+Projects\JoyCreator\.claude\worktrees\blissful-leavitt-fb144b"
 $ph = "$wt\tools\phone.ps1"; $pkg = "com.fadcam.beta"
 $apk = "APK_PATH"
@@ -25,9 +26,18 @@ $bench = "/sdcard/Android/data/$pkg/files/ptk/bench.txt"
 & $ph adb logcat -c | Out-Null
 & $ph shell-write am start -n "$pkg/com.fadcam.ui.player.edit.QuickEditBenchActivity" | Out-Null
 $done = $false
-for ($i = 0; $i -lt 50 * 60; $i += 15) {
-    Start-Sleep 15
+$shots = @{}
+for ($i = 0; $i -lt 50 * 60; $i += 5) {
+    Start-Sleep 5
     $txt = (& $ph adb shell cat $bench 2>$null | Out-String)
+    foreach ($m in [regex]::Matches($txt, 'PTKBENCH SHOT (\S+)')) {
+        $n = $m.Groups[1].Value
+        if ($shots.ContainsKey($n)) { continue }
+        $shots[$n] = $true
+        & $ph shot (Join-Path $Out "shot-$n.png") | Out-Null
+        & $ph shell-write touch "/sdcard/Android/data/$pkg/files/ptk/shot-$n.done" | Out-Null
+        Add-Result "INFO screenshot shot-$n.png"
+    }
     if ($txt -match 'PTKBENCH DONE') { $done = $true; break }
     if ($i % 60 -eq 0) { Temp-Line "+${i}s $((($txt -split "`n") | Where-Object { $_ -match '^(PASS|FAIL)' }).Count) lines" }
 }
@@ -35,7 +45,7 @@ $txt = (& $ph adb shell cat $bench 2>$null | Out-String)
 $txt | Out-File (Join-Path $Out "bench.txt") -Encoding utf8
 foreach ($l in ($txt -split "`r?`n")) { if ($l -match '^(PASS|FAIL|INFO)') { Add-Result $l } }
 if (-not $done) { Add-Result "FAIL the bench did not finish in 50 min" }
-(& $ph adb logcat -d -s PTKBENCH:* QuickEditRunner:* LibraryEditCopies:* MediaProbe:* VoiceCleanBake:* VoiceCleanFile:* DeepFilterNet:* RoomEcho:* ffmpeg-kit:* | Out-String) | Out-File (Join-Path $Out "log.txt") -Encoding utf8
+(& $ph adb logcat -d -s PTKBENCH:* QuickEditRunner:* PlayerEdits:* PlayerActivity:* PlayerHolder:I EditStackStore:* LibraryEditCopies:* MediaProbe:* VoiceCleanBake:* VoiceCleanFile:* DeepFilterNet:* RoomEcho:* ffmpeg-kit:* | Out-String) | Out-File (Join-Path $Out "log.txt") -Encoding utf8
 $crash = (& $ph adb logcat -d -b crash | Out-String)
 if ($crash -match 'FATAL EXCEPTION[\s\S]*com\.fadcam') { Add-Result "FAIL a crash was logged"; $crash | Out-File (Join-Path $Out "crash.txt") } else { Add-Result "PASS no crash" }
 Temp-Line "end"

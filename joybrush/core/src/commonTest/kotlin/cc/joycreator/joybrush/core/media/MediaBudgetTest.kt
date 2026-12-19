@@ -35,12 +35,12 @@ class MediaBudgetTest {
     @Test fun aDrawingBeyondWhatWasMeasuredOpenStopsTakingNewPaintInWords() {
         val heap = 512L shl 20
         // Measured on the Note 9 (ATL-k, 12-19): the app opens a drawing with its tiles left in the file; 1,821 picture tiles and 232 paint
-        // store tiles (2,053 entries) opened and went on the canvas with the heap peaking at 197 MB of 512, panned, and saved again.
-        // The bench cannot build a bigger one, so the line sits 20% above what was proven, and rises with the phone's heap.
-        assertEquals(2_450, LayerBudget.reopenEntryLimit(heap))
-        assertEquals(4_900, LayerBudget.reopenEntryLimit(heap * 2))
-        assertEquals(LayerBudget.reopenEntryLimit(heap), LayerBudget.reopenEntryLimit(0L), "a phone that does not say its heap gets the 512 MB line")
-        assertTrue(1_821 + 232 <= LayerBudget.reopenEntryLimit(heap), "the drawing that opened is under the line")
+        // store tiles opened and went on the canvas with the heap peaking at 197 MB of 512, panned, and saved again.
+        // The bench cannot build a bigger one, so the line sits 18% above the picture tiles proven (paint has its own limits), and rises with the phone's heap.
+        assertEquals(2_150, LayerBudget.reopenPictureLimit(heap))
+        assertEquals(4_300, LayerBudget.reopenPictureLimit(heap * 2))
+        assertEquals(LayerBudget.reopenPictureLimit(heap), LayerBudget.reopenPictureLimit(0L), "a phone that does not say its heap gets the 512 MB line")
+        assertTrue(1_821 < LayerBudget.reopenPictureLimit(heap), "the drawing that opened is under the line")
         val said = LayerBudget.reopenFullMessage()
         assertTrue(listOf("MB", "memory", "heap", "tile").none { it in said }, said)
     }

@@ -146,15 +146,15 @@ object LayerBudget {
     @Volatile var reopenLineOn: Boolean = true
 
     /**
-     * How many tiles (picture tiles and paint store tiles together, the entries of the file) a drawing may hold before new paint is
+     * How many picture tiles a drawing may hold before new paint is
      * declined in words ([reopenFullMessage]). The app opens a drawing with its tiles left in the file, so what is held in the
      * heap does not grow with the drawing: measured on the Note 9 (ATL-k, 2026-12-19), 1,821 picture tiles and 232 paint store
      * tiles (2,053 entries) opened, went on the canvas (heap peak 197 MB of 512), were panned across and saved again (peak 181 MB).
-     * The bench cannot paint a bigger drawing (past it, its strokes stop finishing), so the line sits 20% above what was proven
-     * and rises with the phone's heap; it moves up when something bigger has been proven.
+     * The bench cannot paint a bigger drawing (past it, its strokes stop finishing), so the line sits 18% above the picture tiles proven
+     * and rises with the phone's heap; it moves up when something bigger has been proven. Paint is bounded apart (the paint room, and the budget a save keeps).
      */
-    fun reopenEntryLimit(heapMaxBytes: Long): Int =
-        (2_450L * (if (heapMaxBytes <= 0L) 512L shl 20 else heapMaxBytes) / (512L shl 20)).toInt()
+    fun reopenPictureLimit(heapMaxBytes: Long): Int =
+        (2_150L * (if (heapMaxBytes <= 0L) 512L shl 20 else heapMaxBytes) / (512L shl 20)).toInt()
 
     fun reopenFullMessage() = "This drawing is as big as this phone can safely keep, so it can't take more paint. Take some away, or start another drawing."
 

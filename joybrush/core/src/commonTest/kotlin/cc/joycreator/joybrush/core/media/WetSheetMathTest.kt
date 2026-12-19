@@ -158,6 +158,19 @@ class WetSheetMathTest {
         assertTrue(WetSheetMath.piecesOutside(sheet, listOf(doubleArrayOf(-1.0, -1.0, 2000.0, 3000.0))).isEmpty(), "a board over the whole sheet leaves nothing")
     }
 
+    @Test fun theWaterSpeedRowStepsThroughFourSpeedsAndComesRound() {
+        var s = 1.0
+        val seen = ArrayList<Double>()
+        repeat(4) { s = WetSheetMath.nextSpeed(s); seen.add(s) }
+        assertEquals(listOf(1.5, 2.0, 0.5, 1.0), seen)
+        assertEquals(1.5, WetSheetMath.nextSpeed(1.2), "a stray saved value snaps to the nearest step, then moves on")
+        assertEquals(0.5, WetSheetMath.nextSpeed(99.0), "far too big counts as the top step")
+        assertEquals(listOf("Slow", "Normal", "Quick", "Fast"), WetSheetMath.SPEEDS.map { WetSheetMath.speedWords(it) })
+        // Twice the dial lets running water go twice as far in a second, and a step is no longer than the water can follow.
+        assertEquals(2 * WetSheetMath.runCapMmPerS(1.0), WetSheetMath.runCapMmPerS(2.0), 1e-9)
+        assertTrue(WetSheetMath.runDt(1.75, 2.0) < WetSheetMath.runDt(1.75, 1.0))
+    }
+
     @Test fun onlyTilesThePlaneTouchesArePrinted() {
         val pieces = listOf(doubleArrayOf(300.0, 300.0, 100.0, 100.0))
         assertTrue(WetSheetMath.tileTouches(1, 1, 256, pieces))

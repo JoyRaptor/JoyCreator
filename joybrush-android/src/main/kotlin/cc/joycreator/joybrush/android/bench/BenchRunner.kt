@@ -585,6 +585,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     }
 
     private fun benchSaveLeave() {
+        cc.joycreator.joybrush.androidkit.io.ArchiveCarrying.trace = { Log.i(TAG, "then: saveleave trace: $it") }
         val file = java.io.File(canvas.context.cacheDir, "bench-saveleave.joybrush")
         if (benchLeaveMemo == null) { file.delete(); java.io.File(file.path + ".bak").delete() }
         val first = benchLeaveMemo == null

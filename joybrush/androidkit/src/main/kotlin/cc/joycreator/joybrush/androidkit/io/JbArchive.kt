@@ -89,6 +89,8 @@ object ArchiveCarrying {
      * It never streams: everything it reads is read before the screen stops drawing. On since 11-28.
      */
     @Volatile var sparseLeave: Boolean = true
+    /** Bench / diagnosis (ATL-j): told how far a save has got and how full the heap is, now and then while it writes. Null in the app. */
+    @Volatile var trace: ((String) -> Unit)? = null
 }
 
 /** Thrown by every function here. The message is the whole error report, so it says what is wrong. */
@@ -795,7 +797,9 @@ object JbArchive {
                 if (named != unread.size) throw JbArchiveException("${unread.size - named} tiles without bytes are not tiles of this drawing")
                 if (index == null) throw JbArchiveNeedsBytes("the older file is not the one the last save wrote")
             }
+            var traced = 0
             for (item in items) {
+                if (ArchiveCarrying.trace != null && traced++ % 150 == 0) ArchiveCarrying.trace?.invoke("writing ${traced - 1}/${items.size} (${item.name}): heap ${Runtime.getRuntime().let { (it.totalMemory() - it.freeMemory()) shr 20 }} MB of ${Runtime.getRuntime().maxMemory() shr 20}")
                 // A tile without bytes (a stand-in) is never taken; any other is taken now and handed back once written.
                 val bytes: ByteArray? = if (item.name in unread) null else item.payload.open()
                 // A tile that was not read back: the last save must have been given this very fingerprint for it; its

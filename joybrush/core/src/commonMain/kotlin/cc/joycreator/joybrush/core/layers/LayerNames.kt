@@ -113,14 +113,17 @@ object LayerBudget {
     }
 
     /**
-     * The share of the phone's memory resident media state may take (the Lead's ceiling, 2026-10-07): 256 MB on a 6 GB
+     * The share of the phone's memory resident media state may take (the Lead's ceiling, 2026-10-07): 384 (256 until 2026-12-18) MB on a 6 GB
      * phone. Past it a stroke stops growing its layer and says so ([mediaFullMessage]); it never crashes.
      *
      * It is about 7 by 7 cm of oil, and the owner filled it in one sitting (2026-10-31), but it can't simply rise: a save
      * holds every store in the app's 512 MB heap at once (readContents), so past roughly this a save itself runs out of
      * memory. Saves have to stream to disk first.
      */
-    const val MEDIA_RAM_SHARE = 256.0 / (6 * 1024)
+    // 2026-12-18 (ATL-b): raised from 256 to 384 MB per 6 GB. A save keeps at most savePaintBudgetBytes (128 MB) as paint and a leave
+    // reads only what changed, so the save's heap does not grow with this room: Note 9, 222 paint + 498 picture tiles, whole leave-save
+    // peak 283 MB of 512 (171 MB with the budget forced to 16 MB), changed-only leaves 112-174 MB, no out-of-memory.
+    const val MEDIA_RAM_SHARE = 384.0 / (6 * 1024)
 
     fun mediaBudgetBytes(totalRamBytes: Long): Long =
         if (totalRamBytes <= 0L) MIN_MEDIA_BYTES else maxOf(MIN_MEDIA_BYTES, (totalRamBytes * MEDIA_RAM_SHARE).toLong())

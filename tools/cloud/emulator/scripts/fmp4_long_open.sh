@@ -8,7 +8,7 @@
 # Break test: the same script on a build before the fix (ref joy-creator at 5ab5352da) fails 1 and 2.
 . "$HERE_LIB/lib_app.sh"
 DOOR="$PKG/com.fadcam.ui.RoomDoorActivity"
-NAME=TEST_fmp4_long
+NAME="'TEST fmp4_long'"
 DATA="/data/data/$PKG"
 COPIES="$DATA/files/faditor/remuxed"
 FAILS=0

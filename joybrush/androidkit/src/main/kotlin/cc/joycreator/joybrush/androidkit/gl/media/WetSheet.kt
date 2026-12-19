@@ -471,6 +471,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     fun print(paper: MediaPaperGl, look: MediaLook): Int {
         val e = engine ?: return 0
         if (!holding || e.wetActive || !paint.localHistory) return 0
+        val printBegan = System.nanoTime()
         lookStale = union(lookStale, content)   // the dry look, whatever was drawn last
         refresh(paper, look)
         val o = overlay()
@@ -481,7 +482,8 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
         val n = if (o != null) paint.printOverlay(o, keys, mark) else { paint.pushSheetStep(mark); 0 }
         empty()
         history.prune()
-        android.util.Log.i(TAG, "printed: $n tiles of ${keys.size} under the sheet")
+        // Ledger C8: how long the print took, to tell whether a very large wash needs it spread over several frames.
+        android.util.Log.i(TAG, "printed: $n tiles of ${keys.size} under the sheet in ${(System.nanoTime() - printBegan) / 1_000_000} ms")
         return n
     }
 

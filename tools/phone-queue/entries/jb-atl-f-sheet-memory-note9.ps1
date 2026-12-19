@@ -24,7 +24,7 @@ function Mem([string]$tag) {
 function Run-Case([string]$tag, [string]$sheet, [string]$detail) {
     & $ph adb logcat -c | Out-Null
     & $ph shell-write am force-stop $Pkg | Out-Null; Start-Sleep 2
-    $opts = @("--es","jb_bench","band0,band1,band2,band3","--es","jb_bench_brushes","media:wet:Round","--ez","jb_media_atlas","true","--ez","jb_wet_sheet",$sheet,"--ez","jb_bench_clear","false","--el","jb_hold_ms","90000")
+    $opts = @("--es","jb_bench","band0,band1,band2,band3,band4,band5,band6,band7,band8,band9","--es","jb_bench_zoom","0.36","--es","jb_bench_then","wait 15000;dry;wait 3000;savefile;wait 8000","--es","jb_bench_brushes","media:wet:Round","--ez","jb_media_atlas","true","--ez","jb_wet_sheet",$sheet,"--ez","jb_bench_clear","false","--el","jb_hold_ms","90000")
     $opts += @("--ei","jb_sheet_long",$(if ($detail -eq "fast") { "896" } else { "1280" }))
     & $ph shell-write am start -n $bench @opts 2>&1 | Out-String | Out-File (Join-Path $Out "start_$tag.txt")
     Start-Sleep 45

@@ -478,6 +478,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             "forgetseen" -> canvas.benchForgetSeenTiles()
             // Between two "savefile" steps of one run: the paint a save keeps (MB), the deflate level of its store tiles.
             "savepaint" -> arg.toLongOrNull()?.let { canvas.savePaintBudgetBytes = it shl 20 }
+            // spill <MB>: how many MB of tiles a whole read keeps in memory before spilling the rest to a file (ATL-j); -1 = never (the old way).
+            "spill" -> arg.toLongOrNull()?.let { canvas.benchSpillAboveBytes = if (it < 0) -1L else it shl 20 }
             "savelevel" -> arg.toIntOrNull()?.let { cc.joycreator.joybrush.androidkit.io.ArchiveMediaDeflate.level = it.coerceIn(0, 9) }
             // Save, open what was saved, save again: every paint store tile must come back byte for byte (opening uploads
             // them through the same reused buffers; the pictures are counted apart, an open may redraw them).

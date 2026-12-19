@@ -135,8 +135,9 @@ public final class QuickEditBenchActivity extends Activity {
             // 2. every tool on the video: a step of its recipe (one cached render, nothing written beside it), then
             //    Undo back to the original; Shrink to send and GIF write their file
             File renders = new File(getCacheDir(), "ptk-render");
-            int r0 = mp4s(renders);
             String vkey = LibraryEditCopies.keyOf(video), skey = LibraryEditCopies.keyOf(sound);
+            forget(vkey, skey);   // nothing left from an earlier run (a recipe, a render, saved versions counted)
+            int r0 = mp4s(renders);
             for (QuickEdit e : QuickEdits.forFile(true)) {
                 Map<String, Double> v = values(e);
                 Result r = edit(video, e, v);
@@ -502,8 +503,10 @@ public final class QuickEditBenchActivity extends Activity {
     }
 
     /** The bench's recipes and renders go (the person's own edits are left alone). */
+    /** Drops the bench files' recipes, renders and saved-version trail (the test files' paths come back each run). */
     private void forget(String... keys) {
         EditStackStore.change(this, s -> { for (String k : keys) s.forget(k); });
+        TrailStore.change(this, t -> { for (String k : keys) t.forget(k); });
         for (String k : keys) EditStackStore.cache(this).forget(k);
     }
 

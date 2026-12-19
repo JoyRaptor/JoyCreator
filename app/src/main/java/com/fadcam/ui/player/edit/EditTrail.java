@@ -99,6 +99,12 @@ public final class EditTrail {
         return n;
     }
 
+    /** Forgets every file made from this original and when Joybot last asked about it (the count starts again). */
+    public void forget(String original) {
+        links.values().removeIf(l -> l.root.equals(original));
+        asked.remove(original);
+    }
+
     /** The offer to make now that version {@code last} was saved, or null (too few, or asked too recently). */
     public Offer offer(String last) {
         Link l = links.get(last);

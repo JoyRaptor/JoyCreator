@@ -356,6 +356,11 @@ public final class EditRecipe {
     }
 
     /** A slider's value, or its start when it was not given (the playhead for a time). */
+    /** A step's value as its recipe reads it (the slider's, else the playhead or the usual amount, kept in range). */
+    public static double value(QuickEdit e, Map<String, Double> values, String arg, double playheadS, double len) {
+        return v(e, values, arg, playheadS, len);
+    }
+
     private static double v(QuickEdit e, Map<String, Double> values, String arg, double playheadS, double len) {
         QuickEdit.Value spec = e.value(arg);
         Double got = values == null ? null : values.get(arg);

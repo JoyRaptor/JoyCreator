@@ -10,6 +10,8 @@ import com.fadcam.ui.player.edit.QuickEditWords;
 import com.fadcam.ui.player.edit.QuickEdits;
 import com.fadcam.ui.player.edit.SteadyPath;
 import com.fadcam.ui.player.edit.FacePath;
+import com.fadcam.ui.player.edit.EditStack;
+import com.fadcam.ui.player.edit.LiveLook;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -38,6 +40,7 @@ public final class QuickEditTest {
         recipes();
         trail();
         words();
+        liveLook();
         System.out.println("QuickEditTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -303,6 +306,44 @@ public final class QuickEditTest {
         String w = EditTrail.offerWords(t.offer("d"));
         check(w.startsWith("You've saved a few versions of this. Keep only your original and the newest, and remove the 2 older saved versions?"),
                 "plain words: " + w);
+    }
+
+    static EditStack.Step st(String id, String arg, double v, double at) {
+        Map<String, Double> m = new HashMap<>();
+        if (arg != null) m.put(arg, v);
+        return new EditStack.Step(id, m, at);
+    }
+
+    /** PTK-r (12-18): the cheap end of a recipe is shown live on the player; the rest is the one render. */
+    static void liveLook() {
+        MediaFacts hd = new MediaFacts(20000, 1280, 720, 30, true, true, 8_000_000, "aac", 20_000_000, "mp4");
+        List<EditStack.Step> r = new ArrayList<>(Arrays.asList(st(QuickEdits.LOOK_WARM, "amount", 60, 0),
+                st(QuickEdits.CUT_BEFORE, null, 0, 5), st(QuickEdits.TURN_RIGHT, null, 0, 0),
+                st(QuickEdits.CROP_SQUARE, null, 0, 0), st(QuickEdits.LOOK_BW, "amount", 100, 0)));
+        eq(String.valueOf(LiveLook.bakedCount(r)), "1", "only the warm look is rendered; the trim, turn, crop and B&W are live");
+        LiveLook l = LiveLook.of(r, hd);
+        check(l.startS == 5 && l.endS < 0, "delete before 5 s plays the render from 5 s: " + l.startS + ".." + l.endS);
+        check(l.ops.size() == 3 && l.ops.get(0).kind == LiveLook.Kind.TURN && l.ops.get(0).amount == -90
+                && l.ops.get(1).kind == LiveLook.Kind.CROP && l.ops.get(2).kind == LiveLook.Kind.GRAY && l.ops.get(2).amount == 1.0,
+                "turn right (90 degrees clockwise), then the square crop, then full black and white, in the recipe's order");
+        LiveLook.Op crop = l.ops.get(1);
+        check(crop.inW == 720 && crop.inH == 1280 && crop.cw == 720 && crop.ch == 720 && crop.cy == 280,
+                "the square is cut from the turned picture (720x1280, top at 280): " + crop.inW + "x" + crop.inH + " " + crop.cw + "x" + crop.ch + "@" + crop.cx + "," + crop.cy);
+        float[] ndc = crop.ndc();
+        check(Math.abs(ndc[0] + 1) < 1e-6 && Math.abs(ndc[1] - 1) < 1e-6 && Math.abs(ndc[2] + 0.5625f) < 1e-6 && Math.abs(ndc[3] - 0.5625f) < 1e-6,
+                "the crop in the GPU's coordinates: " + Arrays.toString(ndc));
+        check(l.out.width == 720 && l.out.height == 720 && l.out.durationMs == 15000, "the player shows 720x720, 15 s: " + l.out);
+        LiveLook two = LiveLook.of(Arrays.asList(st(QuickEdits.CUT_BEFORE, null, 0, 5), st(QuickEdits.CUT_AFTER, null, 0, 10)), hd);
+        check(two.baked == 0 && two.startS == 5 && two.endS == 15 && two.out.durationMs == 10000,
+                "trims add up: after 5 s off the start, 'delete after 10 s' ends at 15 s of the file: " + two.startS + ".." + two.endS);
+        LiveLook heavyLast = LiveLook.of(Arrays.asList(st(QuickEdits.CROP_TALL, null, 0, 0), st(QuickEdits.CLEAN_VOICE, null, 0, 0)), hd);
+        check(heavyLast.baked == 2 && heavyLast.isEmpty(), "a heavy step after cheap ones bakes them all (the clean-up hears the cropped clip)");
+        LiveLook tilt = LiveLook.of(Arrays.asList(st(QuickEdits.STRAIGHTEN, "angle", 5, 0)), hd);
+        check(tilt.ops.get(0).kind == LiveLook.Kind.STRAIGHTEN && Math.abs(tilt.ops.get(0).zoom - FrameMath.straightenZoom(1280, 720, 5)) < 1e-9
+                && tilt.out.width == 1280, "straighten grows just enough to hide the corners, same size");
+        check(!LiveLook.live(QuickEdits.SPEED) && !LiveLook.live(QuickEdits.CUT_BIT) && !LiveLook.live(QuickEdits.LOOK_FILM),
+                "speed, cutting out a bit and the colour grades stay rendered");
+        check(LiveLook.of(new ArrayList<>(), hd).isEmpty(), "no steps: nothing live");
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

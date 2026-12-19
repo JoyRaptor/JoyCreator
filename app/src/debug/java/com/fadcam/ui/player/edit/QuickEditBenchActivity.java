@@ -162,21 +162,38 @@ public final class QuickEditBenchActivity extends Activity {
                             why != null ? " WRONG: " + why : !beside ? " WRONG: not beside" : !named(last(r.copy.folderPath), name) ? " WRONG: name, wanted " + name : ""));
                     continue;
                 }
-                if (!r.changed || r.version == null) { check(false, e.id + ": became a step of the recipe (" + r.said + ")"); continue; }
-                MediaFacts f = facts(Uri.fromFile(r.version), r.version.getName());
-                String why = expect(e, f, src);
+                boolean live = LiveLook.live(e.id);
+                if (!r.changed || (live ? r.look == null || r.version != null : r.version == null)) {
+                    check(false, e.id + ": became a step of the recipe" + (live ? ", shown live" : "") + " (" + r.said + ")");
+                    continue;
+                }
                 int steps = EditStackStore.read(this).steps(vkey).size();
                 int files = mp4s(renders);
-                check(why == null && r.copy == null && steps == 1 && files <= r0 + 1, String.format(Locale.ROOT,
-                        "%s: one step, the player plays its render in %.1f s by %s (%s), %d render(s) cached, nothing written%s",
-                        e.id, r.ms / 1000.0, QuickEditRunner.lastEncoder.isEmpty() ? "-" : QuickEditRunner.lastEncoder, f, files - r0,
-                        why != null ? " WRONG: " + why : steps != 1 ? " WRONG: " + steps + " steps" : files > r0 + 1 ? " WRONG: renders pile up" : ""));
-                if (QuickEdits.LOOK_BW.equals(e.id)) {
-                    double sat = saturation(Uri.fromFile(r.version));
-                    check(sat < srcSat * 0.15, String.format(Locale.ROOT, "look_bw: colour gone (saturation %.1f, source %.1f)", sat, srcSat));
+                MediaFacts f;
+                String how;
+                if (live) {
+                    // nothing rendered to show it; Share renders the whole edited version, which must match the live look
+                    String lw = expect(e, r.look.out, src);
+                    Result sh = job(QuickEditRunner::shareFile, video);
+                    f = sh.shareable == null ? null : facts(Uri.fromFile(sh.shareable), sh.shareable.getName());
+                    how = String.format(Locale.ROOT, "shown live in %.1f s (%dx%d, %.1f s)%s; Share renders it", r.ms / 1000.0,
+                            r.look.out.width, r.look.out.height, r.look.out.seconds(), lw != null ? " LIVE WRONG: " + lw : "");
+                    if (lw != null) f = null;
+                    if (QuickEdits.LOOK_BW.equals(e.id) && sh.shareable != null) {
+                        double sat = saturation(Uri.fromFile(sh.shareable));
+                        check(sat < srcSat * 0.15, String.format(Locale.ROOT, "look_bw: colour gone in the shared version (saturation %.1f, source %.1f)", sat, srcSat));
+                    }
+                } else {
+                    f = facts(Uri.fromFile(r.version), r.version.getName());
+                    how = String.format(Locale.ROOT, "the player plays its render in %.1f s", r.ms / 1000.0);
                 }
+                String why = expect(e, f, src);
+                check(why == null && r.copy == null && steps == 1 && files <= r0 + 1, String.format(Locale.ROOT,
+                        "%s: one step, %s by %s (%s), %d render(s) cached, nothing written%s",
+                        e.id, how, QuickEditRunner.lastEncoder.isEmpty() ? "-" : QuickEditRunner.lastEncoder, f, files - r0,
+                        why != null ? " WRONG: " + why : steps != 1 ? " WRONG: " + steps + " steps" : files > r0 + 1 ? " WRONG: renders pile up" : ""));
                 Result u = job(QuickEditRunner::undo, video);
-                if (!(u.changed && u.version == null && EditStackStore.read(this).steps(vkey).isEmpty()))
+                if (!(u.changed && u.version == null && u.look == null && EditStackStore.read(this).steps(vkey).isEmpty()))
                     check(false, e.id + ": Undo went back to the original (" + u.said + ")");
             }
             check(true, "every Undo went straight back to the original");
@@ -203,35 +220,40 @@ public final class QuickEditBenchActivity extends Activity {
             edit(video, bw, values(bw));
             edit(video, turn, new HashMap<>());
             Result c3 = edit(video, cut, new HashMap<>());
-            MediaFacts three = c3.version == null ? null : facts(Uri.fromFile(c3.version), c3.version.getName());
+            check(c3.version == null && c3.look != null && c3.look.out.width == 720 && c3.look.out.height == 1280
+                            && near(c3.look.out.seconds(), 10, 0.4) && mp4s(renders) <= r0 + 1,
+                    "three cheap edits show live at once, nothing rendered (" + (c3.look == null ? c3.said : c3.look.out.toString()) + ")");
+            Result whole3 = job(QuickEditRunner::shareFile, video);
+            MediaFacts three = whole3.shareable == null ? null : facts(Uri.fromFile(whole3.shareable), "three");
             check(three != null && three.width == 720 && three.height == 1280 && near(three.seconds(), 10, 0.4)
-                            && saturation(Uri.fromFile(c3.version)) < srcSat * 0.15,
-                    "three edits make one version: black and white, turned, trimmed (" + three + ")");
+                            && saturation(Uri.fromFile(whole3.shareable)) < srcSat * 0.15,
+                    "rendered for Share they make one version: black and white, turned, trimmed (" + three + ")");
             for (int i = 0; i < 5; i++) {
                 Map<String, Double> wv = new HashMap<>();
                 wv.put("amount", 20.0 + i * 15);
-                edit(video, warm, wv);
+                Result w = edit(video, warm, wv);
+                if (i == 0) check(w.version != null && w.look == null, "a colour grade on top bakes the whole recipe into the one render");
                 job(QuickEditRunner::undo, video);
             }
             check(EditStackStore.read(this).steps(vkey).size() == 3 && mp4s(renders) <= r0 + 1,
                     "ten more tweaks and undos leave the 3-step recipe and one cached render (" + (mp4s(renders) - r0) + ")");
             Result back = job(QuickEditRunner::undo, video);
-            MediaFacts two = back.version == null ? null : facts(Uri.fromFile(back.version), back.version.getName());
-            check(two != null && two.width == 720 && near(two.seconds(), 20, 0.4), "Undo takes the trim off and keeps the rest (" + two + ")");
+            check(back.look != null && back.look.out.width == 720 && near(back.look.out.seconds(), 20, 0.4),
+                    "Undo takes the trim off and keeps the rest, at once (" + (back.look == null ? back.said : back.look.out.toString()) + ")");
             Result redo = job(QuickEditRunner::redo, video);
-            check(redo.version != null && near(facts(Uri.fromFile(redo.version), "redo").seconds(), 10, 0.4), "redo puts the trim back");
+            check(redo.look != null && near(redo.look.out.seconds(), 10, 0.4), "redo puts the trim back");
             CountDownLatch rl = new CountDownLatch(1);
             AtomicReference<QuickEditRunner.Outcome> rv = new AtomicReference<>();
             runOnUiThread(() -> QuickEditRunner.revert(this, video, listen(rv, rl)));
             rl.await(2, TimeUnit.MINUTES);
-            check(rv.get() != null && rv.get().changed && rv.get().version == null && !EditStackStore.read(this).edited(vkey)
+            check(rv.get() != null && rv.get().changed && !rv.get().edited() && !EditStackStore.read(this).edited(vkey)
                     && EditStackStore.cache(this).fileOf(vkey) == null, "Back to original: no edit on, its render gone");
             CountDownLatch tl = new CountDownLatch(1);
             AtomicReference<QuickEditRunner.Outcome> tv = new AtomicReference<>();
             runOnUiThread(() -> QuickEditRunner.turnOn(this, video, Uri.parse(video.uri), 3, listen(tv, tl)));
             tl.await(5, TimeUnit.MINUTES);
-            MediaFacts on = tv.get() == null || tv.get().version == null ? null : facts(Uri.fromFile(tv.get().version), "on");
-            check(on != null && on.width == 720 && near(on.seconds(), 10, 0.4), "its Undo brings all three edits back in one press (" + on + ")");
+            LiveLook on = tv.get() == null ? null : tv.get().look;
+            check(on != null && on.out.width == 720 && near(on.out.seconds(), 10, 0.4), "its Undo brings all three edits back in one press (" + (on == null ? "-" : on.out) + ")");
             check(folderHas(EditStackStore.FOLDER_FILE), "the recipe is kept in the Joy Creator folder (" + EditStackStore.FOLDER_FILE + ")");
 
             // 5. Save as new writes the edited version; three of them bring the offer to tidy the older two
@@ -284,6 +306,8 @@ public final class QuickEditBenchActivity extends Activity {
     private static final class Result {
         boolean changed;
         File version;
+        LiveLook look;
+        File shareable;
         LibraryItem copy;
         String said = "";
         EditTrail.Offer offer;
@@ -315,6 +339,8 @@ public final class QuickEditBenchActivity extends Activity {
     private Result from(QuickEditRunner.Outcome o, Result r, long t0) {
         r.changed = o.changed;
         r.version = o.version;
+        r.look = o.look;
+        r.shareable = o.shareable;
         r.copy = o.copy;
         r.said = o.said;
         r.offer = o.offer;

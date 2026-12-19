@@ -64,25 +64,47 @@ public final class QuickEditRunner {
     public static final class Outcome {
         /** True when this file's recipe changed (an edit went on or off): the player shows {@link #version}. */
         public final boolean changed;
-        /** What the player plays now: the cached render of the recipe, or null for the original. */
+        /** The render the player plays: the recipe's baked part, or null for the original. */
         @Nullable public final File version;
+        /** The recipe's live end, drawn by the player over {@link #version} (null: nothing live). */
+        @Nullable public final LiveLook look;
         /** A real file written on request (Save as new, a shrunk copy, a GIF), or null. */
         @Nullable public final LibraryItem copy;
+        /** Share: the whole edited version, ready under its logical name, or null. */
+        @Nullable public final File shareable;
         /** Words for the chat and the player. */
         @NonNull public final String said;
         /** Joybot's offer to tidy older saved versions, now that one more was saved, or null. */
         @Nullable public final EditTrail.Offer offer;
 
-        Outcome(boolean changed, @Nullable File version, @Nullable LibraryItem copy, @NonNull String said,
-                @Nullable EditTrail.Offer offer) {
+        Outcome(boolean changed, @Nullable Version v, @Nullable LibraryItem copy, @Nullable File shareable,
+                @NonNull String said, @Nullable EditTrail.Offer offer) {
             this.changed = changed;
-            this.version = version;
+            this.version = v == null ? null : v.file;
+            this.look = v == null || v.look == null || v.look.isEmpty() ? null : v.look;
             this.copy = copy;
+            this.shareable = shareable;
             this.said = said;
             this.offer = offer;
         }
 
-        static Outcome said(String words) { return new Outcome(false, null, null, words, null); }
+        /** True when the file plays with edits on (rendered or live). */
+        public boolean edited() { return version != null || look != null; }
+
+        static Outcome said(String words) { return new Outcome(false, null, null, null, words, null); }
+
+        static Outcome now(Version v, String words) { return new Outcome(true, v, null, null, words, null); }
+    }
+
+    /** What plays: the baked render (null: the original) and the live end over it. */
+    static final class Version {
+        @Nullable final File file;
+        @Nullable final LiveLook look;
+
+        Version(@Nullable File file, @Nullable LiveLook look) {
+            this.file = file;
+            this.look = look;
+        }
     }
 
     public interface Listener {
@@ -104,7 +126,8 @@ public final class QuickEditRunner {
 
     /**
      * A quick edit (PTK-r): a step goes on this file's recipe and the player shows the new version (nothing is
-     * written beside the original); Shrink to send and GIF write their file. A refused step leaves the recipe as it was.
+     * written beside the original; a cheap step shows at once, live); Shrink to send and GIF write their file. A
+     * refused step leaves the recipe as it was.
      */
     public static void run(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull QuickEdit e,
                            @NonNull Map<String, Double> values, double playheadS, @NonNull Listener l) {
@@ -116,7 +139,7 @@ public final class QuickEditRunner {
     /** What the player should play for this file now (made again when the cache let it go). */
     public static void show(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull Listener l) {
         final Context app = c.getApplicationContext();
-        job("show", l, () -> new Outcome(true, version(app, source, uri, l, 0, 100), null, "", null));
+        job("show", l, () -> Outcome.now(version(app, source, uri, l, 0, 100), ""));
     }
 
     /** Undo of the newest edit (one press, one step); the player shows the version before it. */
@@ -128,8 +151,8 @@ public final class QuickEditRunner {
             EditStackStore.change(app, s -> did[0] = s.undo(key));
             if (!did[0]) return Outcome.said("There's no edit to take back.");
             FLog.i(TAG, "undo on " + key + ": " + EditStackStore.read(app).steps(key).size() + " steps on");
-            File v = version(app, source, uri, l, 0, 100);
-            return new Outcome(true, v, null, v == null ? "Back to the original." : "Took the last edit off.", null);
+            Version v = version(app, source, uri, l, 0, 100);
+            return Outcome.now(v, v.file == null && v.look == null ? "Back to the original." : "Took the last edit off.");
         });
     }
 
@@ -141,14 +164,11 @@ public final class QuickEditRunner {
             boolean[] did = {false};
             EditStackStore.change(app, s -> did[0] = s.redo(key));
             if (!did[0]) return Outcome.said("There's no edit to put back.");
-            return new Outcome(true, version(app, source, uri, l, 0, 100), null, "Put the edit back.", null);
+            return Outcome.now(version(app, source, uri, l, 0, 100), "Put the edit back.");
         });
     }
 
-    /**
-     * Back to the original: every edit off and its render dropped (the original was never changed). {@code steps}
-     * is how many were on, for the undo: {@link #turnOn} puts them all back in one press.
-     */
+    /** Back to the original: every edit off and its render dropped (the original was never changed). */
     public static void revert(@NonNull Context c, @NonNull LibraryItem source, @NonNull Listener l) {
         final Context app = c.getApplicationContext();
         final String key = LibraryEditCopies.keyOf(source);
@@ -156,7 +176,7 @@ public final class QuickEditRunner {
             if (!EditStackStore.read(app).edited(key)) return Outcome.said("It's the original already.");
             EditStackStore.change(app, s -> s.revert(key));
             synchronized (EditStackStore.class) { EditStackStore.cache(app).forget(key); }
-            return new Outcome(true, null, null, "Back to the original. Your edits are kept: Undo puts them back.", null);
+            return Outcome.now(new Version(null, null), "Back to the original. Your edits are kept: Undo puts them back.");
         });
     }
 
@@ -166,14 +186,14 @@ public final class QuickEditRunner {
         final String key = LibraryEditCopies.keyOf(source);
         job("turn-on", l, () -> {
             EditStackStore.change(app, s -> s.setOn(key, n));
-            return new Outcome(true, version(app, source, uri, l, 0, 100), null, "Your edits are back.", null);
+            return Outcome.now(version(app, source, uri, l, 0, 100), "Your edits are back.");
         });
     }
 
     /**
-     * Save as new video (and Export): the edited version written as a real file beside the original, under a name
-     * that says what was done, after a check that the phone keeps 2 GB free. After a few of these from one original
-     * Joybot offers to tidy the older ones.
+     * Save as new video (and Export): the whole edited version written as a real file beside the original, under a
+     * name that says what was done, after a check that the phone keeps 2 GB free. After a few of these from one
+     * original Joybot offers to tidy the older ones.
      */
     public static void saveAsNew(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull Listener l) {
         final Context app = c.getApplicationContext();
@@ -181,10 +201,38 @@ public final class QuickEditRunner {
         job(EditTrail.SAVE_NEW, l, () -> {
             List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
             if (steps.isEmpty()) return Outcome.said("There are no edits on it to save yet: it's the original.");
-            File v = version(app, source, uri, l, 0, 90);
-            if (v == null) throw new IllegalStateException("the edited version could not be made");
-            String name = nameFor(source, steps, null, v.getName().endsWith(".m4a") ? "m4a" : "mp4");
-            return write(app, source, v, name, EditTrail.SAVE_NEW, false, null);
+            Whole w = whole(app, source, uri, steps, l, 0, 90);
+            try {
+                String name = nameFor(source, steps, null, w.file.getName().endsWith(".m4a") ? "m4a" : "mp4");
+                return write(app, source, w.file, name, EditTrail.SAVE_NEW, false, null);
+            } finally {
+                w.drop();
+            }
+        });
+    }
+
+    /** Share with the edits: the whole edited version under its logical name in the share folder (one at a time). */
+    public static void shareFile(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull Listener l) {
+        final Context app = c.getApplicationContext();
+        final String key = LibraryEditCopies.keyOf(source);
+        job("share", l, () -> {
+            List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
+            if (steps.isEmpty()) return Outcome.said("There are no edits on it: share the original.");
+            Whole w = whole(app, source, uri, steps, l, 0, 95);
+            try {
+                String no = SpaceCheck.refusal(EditStackStore.freeBytes(app), w.file.length());
+                if (no != null) throw new EditRecipe.Refused(no);
+                File dir = new File(app.getCacheDir(), "ptk-share");
+                File[] old = dir.listFiles();
+                if (old != null) for (File f : old) f.delete();
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("no room to share");
+                String ext = w.file.getName().endsWith(".m4a") ? "m4a" : "mp4";
+                File out = new File(dir, nameFor(source, steps, null, ext).replace('/', '-'));
+                if (!(w.owned && w.file.renameTo(out))) copy(w.file, out);
+                return new Outcome(false, null, null, out, "Sharing it with your edits.", null);
+            } finally {
+                w.drop();
+            }
         });
     }
 
@@ -217,13 +265,36 @@ public final class QuickEditRunner {
         long t0 = System.currentTimeMillis();
         String key = LibraryEditCopies.keyOf(source);
         List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
-        File base = steps.isEmpty() ? null : version(app, source, uri, l, 0, 40);
-        int from = steps.isEmpty() ? 0 : 40;
-        File made = null;
         String[] extra = {null};
+        if (LiveLook.live(e.id)) {
+            // shown at once by the player: only checked here (a refusal says why), nothing rendered
+            Version now = version(app, source, uri, l, 0, 90);
+            MediaFacts base = facts(app, now.file, source, uri);
+            MediaFacts shown = LiveLook.of(steps, base).out;
+            EditRecipe.plan(e, step.values, step.playheadS, shown, "in", "out");
+            steps.add(step);
+            EditStackStore.change(app, s -> s.add(key, step, System.currentTimeMillis()));
+            FLog.i(TAG, e.id + " on " + key + " (" + steps.size() + " steps) in " + (System.currentTimeMillis() - t0) + " ms, live");
+            progress(l, 100);
+            return Outcome.now(new Version(now.file, LiveLook.of(steps, base)), done(e, null));
+        }
+        Version base = steps.isEmpty() ? new Version(null, null) : version(app, source, uri, l, 0, 40);
+        File in = base.file;
+        File made = null, mid = null;
         try {
-            made = renderStep(app, base != null ? Uri.fromFile(base) : uri, base != null ? base.getName() : fileName(source),
-                    base != null ? base.length() : source.size, e, step, extra, sub(l, from, 99));
+            int from = steps.isEmpty() ? 0 : 40;
+            // the live end of the recipe is baked first, then this step on top
+            int baked = LiveLook.bakedCount(steps);
+            for (int i = baked; i < steps.size(); i++) {
+                EditStack.Step s = steps.get(i);
+                File m = renderStep(app, in != null ? Uri.fromFile(in) : uri, in != null ? in.getName() : fileName(source),
+                        in != null ? in.length() : source.size, QuickEdits.byId(s.id), s, new String[1], sub(l, from, from));
+                if (mid != null) mid.delete();
+                mid = m;
+                in = m;
+            }
+            made = renderStep(app, in != null ? Uri.fromFile(in) : uri, in != null ? in.getName() : fileName(source),
+                    in != null ? in.length() : source.size, e, step, extra, sub(l, from, 99));
             steps.add(step);
             String fp = EditStack.fingerprintOf(steps);
             File v;
@@ -234,24 +305,46 @@ public final class QuickEditRunner {
             EditStackStore.change(app, s -> s.add(key, step, System.currentTimeMillis()));
             FLog.i(TAG, e.id + " on " + key + " (" + steps.size() + " steps) in " + (System.currentTimeMillis() - t0) + " ms");
             progress(l, 100);
-            return new Outcome(true, v, null, e.label + ": done" + (extra[0] != null ? extra[0] : "")
-                    + ". The original is untouched; Save as new keeps this as its own video.", null);
+            return Outcome.now(new Version(v, null), done(e, extra[0]));
         } finally {
             if (made != null && made.exists()) made.delete();
+            if (mid != null && mid.exists()) mid.delete();
         }
     }
 
-    /**
-     * The render of this file's recipe as it is now (null when no edit is on: play the original). From the cache when
-     * it holds it; else made from the longest part of the recipe the cache holds, else from the original, step by
-     * step, and kept as the file's one render.
-     */
-    @Nullable
-    private static File version(Context app, LibraryItem source, Uri uri, @Nullable Listener l, int from, int to)
+    private static String done(QuickEdit e, @Nullable String extra) {
+        return e.label + ": done" + (extra != null ? extra : "") + ". The original is untouched; Save as new keeps this as its own video.";
+    }
+
+    /** What the player plays for this file's recipe now: the baked part's render and the live end over it. */
+    private static Version version(Context app, LibraryItem source, Uri uri, @Nullable Listener l, int from, int to)
             throws Exception {
         String key = LibraryEditCopies.keyOf(source);
         List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
+        if (steps.isEmpty()) return new Version(null, null);
+        int baked = LiveLook.bakedCount(steps);
+        File file = bake(app, source, uri, steps.subList(0, baked), l, from, to);
+        if (baked == steps.size()) return new Version(file, null);
+        return new Version(file, LiveLook.of(steps, facts(app, file, source, uri)));
+    }
+
+    private static MediaFacts facts(Context app, @Nullable File file, LibraryItem source, Uri uri) {
+        MediaFacts f = file != null ? MediaProbe.read(file.getPath(), file.getName(), file.length())
+                : MediaProbe.read(MediaProbe.input(app, uri), fileName(source), source.size);
+        if (f == null || f.durationMs <= 0) throw new EditRecipe.Refused("I couldn't read this file to edit it.");
+        return f;
+    }
+
+    /**
+     * The render of exactly these steps, kept as the file's one render (null for no steps: the original). From the
+     * cache when it holds it; else made from the longest first part of them the cache holds, else from the original,
+     * step by step.
+     */
+    @Nullable
+    private static File bake(Context app, LibraryItem source, Uri uri, List<EditStack.Step> steps, @Nullable Listener l,
+                             int from, int to) throws Exception {
         if (steps.isEmpty()) return null;
+        String key = LibraryEditCopies.keyOf(source);
         String fp = EditStack.fingerprintOf(steps);
         RenderCache cache = EditStackStore.cache(app);
         synchronized (EditStackStore.class) {
@@ -266,7 +359,17 @@ public final class QuickEditRunner {
                 if (held.equals(EditStack.fingerprintOf(steps.subList(0, n)))) { start = n; in = cache.fileOf(key); break; }
         }
         FLog.i(TAG, "making " + key + " again from step " + start + " of " + steps.size());
+        File last = chain(app, source, uri, in, steps, start, l, from, to);
+        synchronized (EditStackStore.class) {
+            return cache.put(key, fp, last, System.currentTimeMillis(), EditStackStore.budget(app));
+        }
+    }
+
+    /** Renders {@code steps[start..]} on {@code in} (null: the original) into a new file of the caller's. */
+    private static File chain(Context app, LibraryItem source, Uri uri, @Nullable File in, List<EditStack.Step> steps,
+                              int start, @Nullable Listener l, int from, int to) throws Exception {
         File prev = null;
+        boolean ok = false;
         try {
             for (int i = start; i < steps.size(); i++) {
                 EditStack.Step s = steps.get(i);
@@ -280,14 +383,37 @@ public final class QuickEditRunner {
                 prev = made;
                 in = made;
             }
-            synchronized (EditStackStore.class) {
-                File v = cache.put(key, fp, prev, System.currentTimeMillis(), EditStackStore.budget(app));
-                prev = null;
-                return v;
-            }
+            ok = true;
+            return prev;
         } finally {
-            if (prev != null && prev.exists()) prev.delete();
+            if (!ok && prev != null && prev.exists()) prev.delete();
         }
+    }
+
+    /** The whole edited version (live end included): a file to write or share. */
+    private static final class Whole {
+        final File file;
+        /** True when it is a file of its own (delete it after); false when it is the cached render itself. */
+        final boolean owned;
+
+        Whole(File file, boolean owned) {
+            this.file = file;
+            this.owned = owned;
+        }
+
+        void drop() { if (owned && file.exists()) file.delete(); }
+    }
+
+    private static Whole whole(Context app, LibraryItem source, Uri uri, List<EditStack.Step> steps, @Nullable Listener l,
+                               int from, int to) throws Exception {
+        int baked = LiveLook.bakedCount(steps);
+        int mid = baked == steps.size() ? to : from + (to - from) / 2;
+        File base = bake(app, source, uri, steps.subList(0, baked), l, from, mid);
+        if (baked == steps.size()) {
+            if (base == null) throw new IllegalStateException("the edited version could not be made");
+            return new Whole(base, false);
+        }
+        return new Whole(chain(app, source, uri, base, steps, baked, l, mid, to), true);
     }
 
     /** Shrink to send / GIF: made from what the player shows (the edits included), written as a real file. */
@@ -295,16 +421,18 @@ public final class QuickEditRunner {
                                     double playheadS, Listener l) throws Exception {
         String key = LibraryEditCopies.keyOf(source);
         List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
-        File base = steps.isEmpty() ? null : version(app, source, uri, l, 0, 40);
+        Whole base = steps.isEmpty() ? null : whole(app, source, uri, steps, l, 0, 40);
         String[] extra = {null};
-        File made = renderStep(app, base != null ? Uri.fromFile(base) : uri, base != null ? base.getName() : fileName(source),
-                base != null ? base.length() : source.size, e, new EditStack.Step(e.id, values, playheadS), extra,
-                sub(l, base != null ? 40 : 0, 95));
+        File made = null;
         try {
+            made = renderStep(app, base != null ? Uri.fromFile(base.file) : uri, base != null ? base.file.getName() : fileName(source),
+                    base != null ? base.file.length() : source.size, e, new EditStack.Step(e.id, values, playheadS), extra,
+                    sub(l, base != null ? 40 : 0, 95));
             String ext = made.getName().substring(made.getName().lastIndexOf('.') + 1);
             return write(app, source, made, nameFor(source, steps, e.tag, ext), e.id, true, extra[0]);
         } finally {
-            if (made.exists()) made.delete();
+            if (made != null && made.exists()) made.delete();
+            if (base != null) base.drop();
         }
     }
 
@@ -322,7 +450,7 @@ public final class QuickEditRunner {
             offer.set(t.offer(to));
         });
         FLog.i(TAG, tool + " wrote " + to + " (" + file.length() + " bytes)");
-        return new Outcome(false, null, copy, "Saved “" + copy.name + "” beside the original" + (extra != null ? extra : "")
+        return new Outcome(false, null, copy, null, "Saved “" + copy.name + "” beside the original" + (extra != null ? extra : "")
                 + (send ? "." : ". It's its own video now; the original is untouched."), offer.get());
     }
 
@@ -335,6 +463,14 @@ public final class QuickEditRunner {
         }
         if (lastTag != null) name = CopyNames.of(name, lastTag, ext);
         return steps.isEmpty() && lastTag == null ? CopyNames.of(name, "edited", ext) : name;
+    }
+
+    private static void copy(File from, File to) throws java.io.IOException {
+        try (InputStream in = new FileInputStream(from); java.io.OutputStream o = new FileOutputStream(to)) {
+            byte[] buf = new byte[1 << 16];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+        }
     }
 
     private static String fileName(LibraryItem source) { return source.fileName != null ? source.fileName : source.name; }

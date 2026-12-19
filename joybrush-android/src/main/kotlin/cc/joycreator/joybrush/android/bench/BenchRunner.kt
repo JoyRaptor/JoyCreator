@@ -169,6 +169,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val streamSaves: Boolean = false,
                /** `jb_sheet_wave`: how uneven a quick wash is laid on the wet sheet (WetSheet.wave): 0 even, 0.12 the default, 0.35 the menu's Wavy. */
                val sheetWave: Double? = null,
+               /** `jb_layer_blend`: the painted layer's blend mode for the run (BlendMode name, any case), e.g. difference. */
+               val layerBlend: String? = null,
                /**
                 * `jb_bench_then`: what to do after the last stroke and before the hold, in order, separated by ';':
                 * "wait 3000", "undo", "redo", "save" (a snapshot, as the autosave takes one), "savecmp" (two, compared), "savefile" (a real save and open, timed), "savecarry" (the same with a save that rewrites only what changed; repeat it in one run), "reload" (save, open it, save again, compared), "zoom 0.5", "dry" (the wet
@@ -257,6 +259,11 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         if (spec.wcWholeTiles) Log.i(TAG, "watercolour line: whole tiles finished for every batch (the old way)")
         canvas.mediaLegacyWindow = spec.legacy
         spec.slope?.let { canvas.setMediaSlope(it[0], it[1]) }
+        // ATL-g C4 check: the painted layer's blend mode for this run (a wet wash on a Difference layer, say).
+        spec.layerBlend?.let { name ->
+            val mode = cc.joycreator.joybrush.core.doc.BlendMode.values().firstOrNull { it.name.equals(name, true) }
+            if (mode != null) { canvas.setLayerBlend(canvas.activeLayerId, mode); Log.i(TAG, "layer blend: $mode") } else Log.w(TAG, "layer blend: no mode $name")
+        }
         canvas.mediaWetQuality = spec.wetSubsteps?.let { n ->
             val shipped = cc.joycreator.joybrush.core.media.WetConstants()
             shipped.copy(dt = shipped.dt * shipped.substeps / n, substeps = n)
@@ -1498,6 +1505,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 streamSaves = intent.getBooleanExtra("jb_stream_saves", false),
                 sheetWave = intent.getStringExtra("jb_sheet_wave")?.toDoubleOrNull()?.coerceIn(0.0, 4.0),
                 under = intent.getStringExtra("jb_bench_under")?.takeIf { it.isNotBlank() },
+                layerBlend = intent.getStringExtra("jb_layer_blend")?.takeIf { it.isNotBlank() },
                 stick = intent.getStringExtra("jb_stick")?.takeIf { it.isNotBlank() },
                 then = intent.getStringExtra("jb_bench_then")?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty(),
                 board = intent.getStringExtra("jb_bench_board"),

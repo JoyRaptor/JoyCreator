@@ -439,6 +439,9 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             "recreate" -> { if (life != null) { life.invoke("recreate"); return } else Log.w(TAG, "then: recreate needs jb_bench_life") }
             "savefile" -> benchSaveFile()
             "savecarry" -> benchSaveCarry()
+            // saveleave (ATL-b): the save the screen makes when it is LEFT: the tiles that changed since the last one are read now
+            // (never streamed: the graphics stop with the screen), the rest carried from the file. Logs the heap's peak while it runs.
+            "saveleave" -> benchSaveLeave()
             // savesparse: the save that reads back only the tiles that changed (JbCanvasView.snapshotSparse), then a whole
             // readback of the same drawing: every tile not read must be the tile the whole readback holds, and the file
             // written from the sparse one must open as the whole one. printcheck: the chip's fingerprints against the CPU's.
@@ -566,6 +569,39 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             }, "bench-savefile").start()
         }, { why -> Log.w(TAG, "then: savefile: snapshot failed: $why") })
     }
+
+    private fun benchSaveLeave() {
+        val file = java.io.File(canvas.context.cacheDir, "bench-saveleave.joybrush")
+        if (benchLeaveMemo == null) { file.delete(); java.io.File(file.path + ".bak").delete() }
+        val first = benchLeaveMemo == null
+        val before = benchHeapMb()
+        val peak = java.util.concurrent.atomic.AtomicLong(before.toLong())
+        val sampling = java.util.concurrent.atomic.AtomicBoolean(true)
+        Thread({ while (sampling.get()) { peak.updateAndGet { maxOf(it, benchHeapMb().toLong()) }; try { Thread.sleep(15) } catch (_: InterruptedException) { } } }, "bench-heap-peak").also { it.isDaemon = true }.start()
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        canvas.snapshotSparse({ s ->
+            val t1 = android.os.SystemClock.elapsedRealtime()
+            val report = canvas.lastSparseReport
+            Thread({
+                try {
+                    val memo = cc.joycreator.joybrush.androidkit.io.JbArchive.saveCarrying(file, s, benchLeaveMemo)
+                    val t2 = android.os.SystemClock.elapsedRealtime()
+                    sampling.set(false)
+                    val back = cc.joycreator.joybrush.androidkit.io.JbArchive.open(file)
+                    ui.post {
+                        benchLeaveMemo = memo
+                        Log.i(TAG, "then: saveleave: ${if (first) "first (everything read)" else "after the last one"}; whole=${s.whole}; read ${t1 - t0} ms ($report); written ${t2 - t1} ms, " +
+                            "${memo.carried} entries carried, ${memo.fresh} compressed, ${file.length() shr 10} KB; heap $before MB -> peak ${peak.get()} MB of ${Runtime.getRuntime().maxMemory() shr 20}; " +
+                            "opened again: ${back.tiles.size} picture tiles, ${back.mediaTiles.size} paint store tiles (the paint a leave keeps is at most ${canvas.savePaintBudgetBytes shr 20} MB)")
+                    }
+                } catch (x: Throwable) {
+                    sampling.set(false)
+                    ui.post { Log.w(TAG, "then: saveleave: the save failed: ${x.javaClass.simpleName}: ${x.message}; heap peak ${peak.get()} MB") }
+                }
+            }, "bench-saveleave").start()
+        }, { why -> sampling.set(false); Log.w(TAG, "then: saveleave: snapshot failed: $why") }, false, benchLeaveMemo == null, false)
+    }
+    private var benchLeaveMemo: cc.joycreator.joybrush.androidkit.io.JbArchive.SaveMemo? = null
 
     /** The memo of this run's last `savecarry` step: the next one carries from the file it wrote. */
     private var benchCarryMemo: cc.joycreator.joybrush.androidkit.io.JbArchive.SaveMemo? = null

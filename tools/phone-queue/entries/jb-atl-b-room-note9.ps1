@@ -15,14 +15,14 @@ $inst = & $ph install $Apk 2>&1 | Out-String
 if ($inst -notmatch "Success|skipped") { Add-Result "FAIL install: $inst"; exit 0 }
 Add-Result "PASS install"
 $bench = "$Pkg/com.fadcam.joybrush.JoyBrushBenchActivity"
-function Run-Case([string]$tag, [string]$roomMb, [string]$then) {
+function Run-Case([string]$tag, [string]$roomMb, [string]$then, [string]$zoom = "0.25") {
     & $ph adb logcat -c | Out-Null
     & $ph shell-write am force-stop $Pkg | Out-Null; Start-Sleep 2
-    $opts = @("--es","jb_bench","band0,band1,band2,band3,band4,band5,band6,band7,band8,band9","--es","jb_bench_brushes","media:paste:Oil flat","--ez","jb_media_atlas","true","--ez","jb_bench_clear","false","--es","jb_bench_zoom","0.25","--es","jb_bench_then",$then)
+    $opts = @("--es","jb_bench","band0,band1,band2,band3,band4,band5,band6,band7,band8,band9","--es","jb_bench_brushes","media:paste:Oil flat","--ez","jb_media_atlas","true","--ez","jb_bench_clear","false","--es","jb_bench_zoom",$zoom,"--es","jb_bench_then",$then)
     if ($roomMb) { $opts += @("--ei","jb_media_budget_mb",$roomMb) }
     & $ph shell-write am start -n $bench @opts 2>&1 | Out-String | Out-File (Join-Path $Out "start_$tag.txt")
     $log = ""
-    for ($i = 0; $i -lt 200; $i++) {
+    for ($i = 0; $i -lt 300; $i++) {
         Start-Sleep 5
         $log = & $ph adb logcat -d -s JoyBrushPerf 2>&1 | Out-String
         if (([regex]::Matches($log, 'then: saveleave:')).Count -ge 3 -or $log -match 'the save failed|OutOfMemory') { break }
@@ -42,8 +42,9 @@ function Run-Case([string]$tag, [string]$roomMb, [string]$then) {
     & $ph shell-write am force-stop $Pkg | Out-Null
 }
 try {
-    Run-Case "leave_default_budget" "" "wait 1500;saveleave;wait 25000;undo;wait 1500;saveleave;wait 25000;redo;wait 1500;saveleave;wait 25000"
-    Run-Case "leave_budget_16mb_room_768" "768" "wait 1500;savepaint 16;saveleave;wait 25000;undo;wait 1500;saveleave;wait 25000;redo;wait 1500;saveleave;wait 25000"
+    $steps = "wait 1500;saveleave;wait 40000;undo;wait 1500;saveleave;wait 40000;redo;wait 1500;saveleave;wait 40000"
+    Run-Case "big_zoom017_room768" "768" $steps "0.17"
+    Run-Case "bigger_zoom012_room768" "768" $steps "0.12"
 } finally {
     & $ph key KEYCODE_HOME | Out-Null
 }

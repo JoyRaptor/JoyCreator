@@ -8326,6 +8326,18 @@ class GlPaintEngine(
     fun incidentContext(): String = "layers ${layers.size}, look tiles about ${layers.values.sumOf { l -> l.tiles.size + l.cels.values.sumOf { c -> if (c === l.tiles) 0 else c.size } }}, " +
         "paint room ${mediaResidentBytes() shr 20} of ${mediaBudgetBytes shr 20} MB, free pools ${freeLayerTex.size}/${freeFloatTex.size}/${freeStrokeTex.size}, undo steps ${undo.undoDepth}"
 
+    /**
+     * ATL-j: the sentence to say instead of starting a stroke when the drawing is already as big as the phone can open again
+     * ([LayerBudget.reopenBudgetBytes]), else null. Counts picture tiles and the paint a save keeps; cheap below 600 tiles. GL thread.
+     */
+    fun reopenRoomRefusal(): String? {
+        val pictures = layers.values.sumOf { l -> l.tiles.size + l.cels.values.sumOf { c -> if (c === l.tiles) 0 else c.size } }
+        if (pictures < 600) return null
+        val heap = Runtime.getRuntime().maxMemory()
+        val cost = LayerBudget.reopenCostBytes(pictures, mediaResidentBytes(), LayerBudget.savePaintBudgetBytes(heap))
+        return if (cost > LayerBudget.reopenBudgetBytes(heap)) LayerBudget.reopenFullMessage() else null
+    }
+
     /** Bytes of media payload the layers hold now, every plane (undo snapshots are the undo budget's business). */
     fun mediaResidentBytes(): Long = layers.values.sumOf { l ->
         l.planes().sumOf { (_, p) -> p.entries.sumOf { (store, tiles) -> tiles.size.toLong() * MediaStores.tileBytes(size, store) } }

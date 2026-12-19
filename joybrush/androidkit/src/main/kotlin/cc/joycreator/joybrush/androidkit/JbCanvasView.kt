@@ -3176,7 +3176,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val target = strokeLayerId
         val watercolorOptions=strokeWatercolour?.spec
         val watercolorSeed=strokeSeed
-        boardStrokeWork { engine.beginStroke(target, argb, opacity, accumulate,
+        boardStrokeWork { if (!eraseBlend) engine.reopenRoomRefusal()?.let { throw IllegalStateException(it) }   // ATL-j
+            engine.beginStroke(target, argb, opacity, accumulate,
             strokeBlend(p, eraseBlend), tip, grain, smudge, tuft, watercolorOptions, watercolorSeed, liquify = liquify) }
     }
 

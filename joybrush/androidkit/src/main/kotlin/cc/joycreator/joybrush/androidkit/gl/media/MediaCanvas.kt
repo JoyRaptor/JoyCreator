@@ -334,6 +334,7 @@ class MediaCanvas(
         symmetry: Guide.Symmetry? = null,
     ): String? {
         val spec = preset.media ?: return "This brush has no pencil, watercolour or oil settings."
+        paint.reopenRoomRefusal()?.let { return it }   // ATL-j: a drawing the phone could not open again takes no more paint
         carryKey = WaterCarry.keyOf(preset.id, spec.wetness)
         // Watercolour on the wet sheet (WET_SHEET_20261110), on the shared plane or on the animation frame under the pen
         // (2026-11-13: the wash is drawn and printed only where that plane owns the pixels). A blank frame keeps the atlas's

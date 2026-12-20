@@ -18,37 +18,38 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 449 points**
+**Total open: 437 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 27 |
+| Studio | 28 |
 | JoyBrush | 73 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
-| Joybot | 70 |
+| Joybot | 67 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 48 |
+| FadCam freedom | 47 |
 | Library/files/safety | 18 |
-| App-wide UI | 23 |
+| App-wide UI | 22 |
 | Play build | 7 |
 | Store and legal | 26 |
-| Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **449** |
+| Wave 1 (owner picks, after the current list) | 106 |
+| **Total** | **437** |
 
 **Owner (needs the owner): 126 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 327.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 311.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (27)
+## Studio (28)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows). **12-11:** STU-1o Note 9 1027 PASS (00:03 -> 00:04 on Remove, back on Undo); STU-1n Note 9 1032 PASS (export process ended mid-encode: 'The export stopped before it finished' + Retry). **Tablet queue 1036 (7cb151881): the Library pill reads 'Export did not finish. Tap to try again' after the export process ended** (03_lobby_pill.png). Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 checks: **12-11 emulator 48790651369 8/8** (a text linked to Pin 3 of a bent sprite through "Follow what?", saved as `#pin2`, one Undo removes it; visualiser drawer sliders two to a row). Found on the way and fixed: "Follow what?" opened as an empty card since the 12-04 dialog kit (JoyDialog dropped a view set after create()). Paused-effect redraw was proven 12-08; the drag-rotation fold was replaced by SPEC A (12-10). **Note 9 queue 1021 (a5a0b68d2) PASS:** the picker opens titled "Follow what?" with the 1-9 pin map and list, Pin 3 saves `#pin2`, one Undo removes it, no crash. Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1r | Owner bug 12-19: Studio froze ("not responding") opening a project with a 54-minute raw recording. **Fixed and landed 12-19**: the fragment scan left the main thread and is kept on disk; the seekable copy is made once and never half. Emulator 50557293547 all pass, old build 50556352151 scans 3 times on the main thread. Left: the real-device run (real copy killed half-way, then finished), queued as `10-stu4-fmp4-long-open` in pending-any | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing)  **Note 9 queue 1031 (7cb151881) PASS:** slide off on Undo (picture change 59.8), identical on Redo (0.0), playhead kept; Undo while playing stops the transport and Play goes on (the freeze 1028 found, fixed e1ebc79c2). Done | 0 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
 | STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
 | STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8): built 12-10, Note 9 look left **Note 9 12-16 (1166):** the Blend mode popover (Adjust drawer, Blend tab) is a dark glass sheet with grouped columns and a ticked Normal; the pictures are in `C:\Temp\phone-queue\results\1166-looks-j-popover-mute-note9`. Whether it and the other popovers now share one face, and the puppet chip ink and Audio/Puppet tab rows, are the owner's design picks (the card says so), not a pass/fail a script can read: needs the owner's look. **Owner's hands (12-16):** needs hand-driven steps or a design look that a script cannot do. | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
@@ -155,7 +156,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (70)
+## Joybot (67)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -206,7 +207,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (48)
+## FadCam freedom (47)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -254,7 +255,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (23)
+## App-wide UI (22)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -307,7 +308,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-m | Store text and bundled What's New use the final room names (MusicScape, TitleScreen) once the rename lands | 1 | [listing](launch/store/store-listing.md) | worker |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (114)
+## Wave 1 (106)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -920,3 +921,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-19 jb-checks ATL-j closed: the 0.12 case was never a failed save (written in 11.6 s at a 179 MB heap peak); it was a drawing the phone could not OPEN again (about 1,860 picture tiles). New paint is now declined in words once picture tiles plus kept paint reach 400 MB of the 512 MB heap; Note 9 bench zoom 0.12 stopped at 907 picture + 224 paint tiles, saved, reopened, the sentence said 17 times: -2
 - 2026-12-19 jb-checks ATL-k closed (-0, row added and closed): the app already opens a drawing with its tiles left in the file; ATL-j's "cannot be opened again" came from the bench opening the whole file. Note 9, bench zoom 0.12: 1,819 picture + 240 paint tiles opened (heap peak 197 of 512 MB), panned, saved again (peak 181 MB). The new-paint line is now measured: 2,150 picture tiles at 512 MB heap (was 400 MB of whole-open cost, which stopped a drawing at ~900 tiles). A bigger drawing cannot be painted by the bench (its strokes stop finishing at zoom 0.09); the line moves up when one is proven
 - 2026-12-19 TOPPS-1b added (+1, Avatar: the Studio suite's avatar-walk failed on joy-creator, 107 of 260 jump/fall/all-fours frames, worst 99.24) and closed (-1). Cause: TOPPS-1 (fcdae469f; green on its parent) changed Topps's rig and the pilot trace was still of the old Topps; that check was missed when TOPPS-1 landed. Stale reference, not broken motion: the pilot with the repaired Topps differs from the old trace in the same 107 frames by the same 99.24, all on all fours. Trace made again from the pilot (make-topps-walk.js, which gives back the old traces exactly on the old Topps); avatar-walk 3/0, walkeralloc bit-identical to its baseline, the other run-avatar-* scripts green.
+- 2026-12-19 stu4-phonecheck STU-1r: owner bug, Studio froze opening a long raw recording: +3 for the ticket, -2 fixed and landed, so 1 left for the real-device run (old build on the emulator: 3 main-thread scans per open; new: 0, reopen from the kept index in 32 ms). Known failure at landing, not from this change: `avatar-walk` fails the same way on untouched joy-creator 5ab5352da (107 of 260 frames of the jump, fall and all-fours check); fixed since by dad1d10aa

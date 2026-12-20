@@ -232,3 +232,10 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 
 - 2026-12-09 STU-1q: the transform box Done and Bend pills are screen-reader buttons (TransformPillsAccess; Bend reports on/off). Cloud emulator run 48447099290: found, off, on after a tap. Owed after the rush: a TalkBack pass on a real phone.
 - 2026-12-09 SHELL-20 follow-up: the pill percent and the lobby hairline read export progress as the float it is (LiveJobsTest).
+- 2026-12-19 STU-1r (owner bug: "not responding" on opening a 1.8 GB, 54-minute raw recording). Cause: `createMediaSource`
+  scanned every fragment on the main thread, three times per open (15 s on his SD card), and closing the dialog killed the
+  background copy that would have cured it. Now the player's loading thread asks `FragmentedMp4IndexCache` (memory + cache
+  folder, keyed by path, size and time); the copy belongs to the app (`FragmentedMp4Remuxer.remuxLater`), runs once per
+  recording, starts over on the next open when killed, and a cut-short one is refused. Tests: `run-fmp4open.sh` (20 pass; old
+  classes fail 9 of the first 12), emulator `fmp4_long_open` (old build 50556352151 fails, fixed 50557293547 passes). The
+  emulator has no FFmpeg library, so the real copy is proven only by the queued device entry `10-stu4-fmp4-long-open`.

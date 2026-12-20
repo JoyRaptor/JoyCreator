@@ -41,17 +41,17 @@ public class SolverHashCheck {
 
     public static void main(String[] a) throws Exception {
         Map<String, String> got = new LinkedHashMap<>();
-        got.put("walk Topps", walk("app/src/main/assets/avatar/topps.character.json"));
-        got.put("walk Pip", walk("app/src/main/assets/avatar/pip.character.json"));
+        got.put("walk Topps", walk(OldTopps.json()));
+        got.put("walk Pip", walk(WalkerTest.read("app/src/main/assets/avatar/pip.character.json")));
         String[][] gold = {
-            {"tools/avatarlab/characters/topps.character.json", "tasks/avatar/golden/topps.golden.json", null},
+            {null, "tasks/avatar/golden/topps.golden.json", null},
             {"tasks/avatar/golden/squares.character.json", "tasks/avatar/golden/squares.golden.json", null},
             {"tasks/avatar/golden/gadget.character.json", "tasks/avatar/golden/gadget.golden.json", null},
             {"tasks/avatar/golden/pip.character.json", "tasks/avatar/golden/pip.golden.json", null},
-            {"tools/avatarlab/characters/topps.character.json", "tasks/avatar/golden/topps-mask.golden.json", "tasks/avatar/golden/topps-mask.patch.json"},
+            {null, "tasks/avatar/golden/topps-mask.golden.json", "tasks/avatar/golden/topps-mask.patch.json"},
         };
         for (String[] g : gold) {
-            String ch = read(g[0]);
+            String ch = g[0] == null ? OldTopps.text() : read(g[0]);       // null: the Topps the baseline was made on (before TOPPS-1)
             if (g[2] != null) ch = CharacterSolverTest.masked(ch, new JSONObject(read(g[2])));
             for (boolean live : new boolean[] {true, false}) got.put(Paths.get(g[1]).getFileName() + (live ? " live" : " still"), golden(ch, new JSONObject(read(g[1])), live));
         }
@@ -61,7 +61,7 @@ public class SolverHashCheck {
         System.out.println("reused output seen changed after the next frame: " + leaks);
         if (a.length >= 2 && a[0].equals("write")) { Files.write(Paths.get(a[1]), all.toString().getBytes(StandardCharsets.UTF_8)); System.out.println("baseline written"); }
         else if (a.length >= 2 && a[0].equals("check")) {
-            String want = new String(Files.readAllBytes(Paths.get(a[1])), StandardCharsets.UTF_8);
+            String want = new String(Files.readAllBytes(Paths.get(a[1])), StandardCharsets.UTF_8).replace("\r\n", "\n");      // (a Windows checkout)
             boolean same = want.equals(all.toString());
             System.out.println(same && leaks == 0 ? "PASS: bit-identical to the baseline" : "FAIL: " + (same ? "" : "differs from the baseline; ") + (leaks == 0 ? "" : leaks + " leaks"));
             System.exit(same && leaks == 0 ? 0 : 1);
@@ -70,8 +70,8 @@ public class SolverHashCheck {
     }
 
     /** The probe's scenario: walking from rest, pushed right at frame 60. */
-    static String walk(String path) throws Exception {
-        JSONObject doc = CharacterFile.upgrade(WalkerTest.read(path)).doc;
+    static String walk(JSONObject file) throws Exception {
+        JSONObject doc = CharacterFile.upgrade(file).doc;
         Walker w = new Walker(doc, new WalkerTest.Hands());
         CharacterSolver sv = new CharacterSolver(doc, new WalkerTest.PngPics(doc));
         w.reset();

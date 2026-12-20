@@ -21,6 +21,8 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/cc/joycreator/avatar/perform/Walker.java \
   app/src/main/java/cc/joycreator/avatar/perform/DepthWalk.java \
   tools/jvm-harness/WalkerTest.java \
+  app/src/main/java/cc/joycreator/avatar/file/ToppsUpgrade.java \
+  tools/jvm-harness/OldTopps.java \
   tools/jvm-harness/CharacterSolverTest.java \
   tools/jvm-harness/WalkerAllocProbe.java \
   tools/jvm-harness/SolverHashCheck.java || exit 1

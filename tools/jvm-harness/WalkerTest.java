@@ -19,7 +19,8 @@ import java.util.Map;
 /**
  * Walking, against the pilot: the same drags on Topps (walk across the stage; jump and fall; push down onto all fours),
  * frame by frame, the walker's output within a hundredth of a pixel of the pilot's. The traces are in tasks/avatar/golden/
- * (made by running the pilot's own walker and solver, 11-27). Run: bash tools/jvm-harness/run-avatar-walk.sh
+ * (made by running the pilot's own walker and solver on the Topps that ships, make-topps-walk.js: when his rig changes, make them
+ * again; the jump and all-fours one was made again 12-19 for the repaired Topps, TOPPS-1). Run: bash tools/jvm-harness/run-avatar-walk.sh
  */
 public class WalkerTest {
     static int pass, fail;

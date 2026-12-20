@@ -29,6 +29,14 @@ in Perform (simulated time from `al-breaktest-fit.js`), and keeping the signals 
 characters, swinging over many frames (8 only), onion skin and forced poses (building aids), a picture painted finer than its
 character.
 
+## Topps walking: `topps-walk.json`, `topps-walk-jump-fours.json`
+
+The pilot's own walker and solver moving the Topps that ships, frame by frame (`make-topps-walk.js`; checked by
+`run-avatar-walk.sh` to 0.01 px). **When Topps's rig changes, make them again** from the pilot. Made 11-27; the jump, fall and
+all-fours one was made again 12-19 for the repaired Topps (TOPPS-1), whose arms reach the ground elsewhere on all fours (107 of
+260 frames, all from frame 153 on; walking, jumping and falling did not change). On the Topps from before the repair the
+generator gives back both 11-27 files exactly.
+
 ## Topps wearing the face mask: `topps-mask.patch.json` + `topps-mask.golden.json`
 
 The pilot's own guess of the face mask on Topps's head (`AL.mask.create`), a pose made by hand on two drawings and a swap

@@ -28,6 +28,10 @@ import java.util.Random;
  * finish and run to the clip's end, the missing 3 s as silence.
  *
  * <p>Before the fix the cache refused the 6 s file (no result at all).</p>
+ *
+ * <p>Phones only (phone queue entries 1243/1244): the cloud emulator cannot run the app's FFmpeg. Its arm64 library
+ * dies with SIGILL under the emulator's ARM translation (run 50875339882), and an x86_64 build has no FFmpeg that starts
+ * (run 50875281713 rerun, 12-21). The same span maths is tested on the PC with real FFmpeg in CleanAudioAlignTest.</p>
  */
 @RunWith(AndroidJUnit4.class)
 public final class VoiceCleanShortTrackTest {

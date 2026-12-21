@@ -15,6 +15,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         super.onCreate();
         cc.joycreator.crash.CrashCatcher.install(this);           // CRASH-1: keep a crash as a scrubbed report
         cc.joycreator.crash.CrashOffer.install(this);             // ...offered on the next launch: opt-in, every time
+        com.fadcam.ui.faditor.audio.VoiceCleanService.install(this); // VOX-1g: a voice clean-up keeps the app in the foreground
         com.fadcam.ui.faditor.util.HoverLabels.installEverywhere(this);
         com.fadcam.ui.library.LibraryArrivals.install(this);   // LIB-x2: a finished export shows in the Library at once
         com.fadcam.ui.dialogkit.JoyToast.watchScreens(this);  // LIB-x1: a recording's notice knows which screen is up

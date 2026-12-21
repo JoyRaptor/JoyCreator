@@ -321,14 +321,15 @@ public class BakedAudioCache {
             } catch (Exception e) {
                 FLog.w(TAG, "could not note the running clean-up: " + e);
             }
-            VoiceCleanService.begin(context);
+            final VoiceCleanHooks hooks = voiceHooks;
+            if (hooks != null) hooks.begin();
             ProgressListener shown = f -> {
-                VoiceCleanService.progress(context, f);
+                if (hooks != null) hooks.progress(f);
                 if (progress != null) progress.onProgress(f);
             };
             VoiceCleanBake.start(context, input, request, tmp, shown, (error, found) -> {
                 running.delete();
-                VoiceCleanService.end(context);
+                if (hooks != null) hooks.end();
                 if (error == null && tmp.exists() && tmp.length() >= MIN_VALID_BAKE_BYTES
                         && validAudio(tmp, request.endMs) && commit(tmp, out)) {
                     FLog.i(TAG, "Bake OK: " + out.getName() + (found != null ? " (" + found + ")" : ""));
@@ -577,6 +578,21 @@ public class BakedAudioCache {
         return "the clean-up stopped part-way, so the clip was left as it was. Try again.";
     }
 
+    /**
+     * What keeps a running voice clean-up alive (VoiceCleanService: the app in the foreground, progress, Cancel).
+     * Installed by the app at start; the cache itself stays free of Android services (the PC tests compile it).
+     */
+    public interface VoiceCleanHooks {
+        void begin();
+        void progress(float fraction);
+        void end();
+        boolean running();
+    }
+
+    private static volatile VoiceCleanHooks voiceHooks;
+
+    public static void setVoiceCleanHooks(@Nullable VoiceCleanHooks hooks) { voiceHooks = hooks; }
+
     /** Written when a voice clean-up starts, removed when it ends in any way: left behind = the app was stopped mid-way. */
     @NonNull
     static File runningMarker(@NonNull File projectDir) {
@@ -589,7 +605,8 @@ public class BakedAudioCache {
      */
     public static boolean takeStoppedCleanUp(@NonNull File projectDir) {
         File f = runningMarker(projectDir);
-        if (!f.isFile() || VoiceCleanService.isRunning()) return false;
+        VoiceCleanHooks hooks = voiceHooks;
+        if (!f.isFile() || (hooks != null && hooks.running())) return false;
         return f.delete();
     }
 

@@ -17,12 +17,13 @@ stubs = {
     "android.content.Context": "public class Context { public Context getApplicationContext(){return this;}"
         " public java.io.File getCacheDir(){return new java.io.File(System.getProperty(\"java.io.tmpdir\"));}"
         " public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();} }",
-    "android.net.Uri": "public class Uri { public String getScheme(){return \"file\";} public String getPath(){return \"\";} }",
+    "android.net.Uri": "public class Uri { public String getScheme(){return \"file\";} public String getPath(){return \"\";} public String getAuthority(){return null;} }",
     "android.media.MediaMetadataRetriever": """public class MediaMetadataRetriever {
         public static final int METADATA_KEY_DURATION=9,METADATA_KEY_HAS_AUDIO=16;
         public void setDataSource(String s){} public String extractMetadata(int k){return null;} public void release(){}
     }""",
-    "com.fadcam.FLog": "public class FLog {" + "".join("public static void %s(String a,String b){}" % a for a in "wied") + "}",
+    "com.fadcam.FLog": "public class FLog {" + "".join("public static void %s(String a,String b){}" % a for a in "wied")
+        + " public static void w(String a,String b,Throwable t){} }",
     "com.arthenica.ffmpegkit.FFmpegKitConfig": "public class FFmpegKitConfig { public static String getSafParameterForRead(android.content.Context c,android.net.Uri u){return null;}"
         " public static void ffmpegExecute(FFmpegSession s){} }",
     "com.arthenica.ffmpegkit.ReturnCode": "public class ReturnCode { public static boolean isSuccess(int i){return i==0;} }",

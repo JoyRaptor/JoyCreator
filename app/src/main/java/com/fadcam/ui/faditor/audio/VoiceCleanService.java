@@ -44,6 +44,17 @@ public final class VoiceCleanService extends Service {
 
     static boolean isRunning() { return RUNNING.get() > 0; }
 
+    /** Called once at app start: every voice clean-up the bake cache runs goes through this service. */
+    public static void install(Context context) {
+        final Context app = context.getApplicationContext();
+        BakedAudioCache.setVoiceCleanHooks(new BakedAudioCache.VoiceCleanHooks() {
+            @Override public void begin() { VoiceCleanService.begin(app); }
+            @Override public void progress(float fraction) { VoiceCleanService.progress(app, fraction); }
+            @Override public void end() { VoiceCleanService.end(app); }
+            @Override public boolean running() { return isRunning(); }
+        });
+    }
+
     /** A clean-up starts: bring the app to the foreground (one service for any number of them). */
     static void begin(Context context) {
         RUNNING.incrementAndGet();

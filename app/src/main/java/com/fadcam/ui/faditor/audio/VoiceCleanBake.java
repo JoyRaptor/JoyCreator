@@ -118,8 +118,13 @@ final class VoiceCleanBake {
                 filters = filters + ",loudnorm=" + m.asApplyParams();
             }
             String align = request.startMs > 0 ? ",adelay=delays=" + request.startMs + ":all=1" : "";
+            long t1 = System.nanoTime();
             run(rawInput(sound, "-af", filters + align, "-c:a", "aac", "-b:a", "192k", "-f", "mp4", tmp.getPath()),
                     null, progress, request.endMs, 0.9f, 0.1f);
+            // This step logged nothing: on the owner's Note 20 (12-21) it was a silent 4.8 minutes for 53 minutes of
+            // sound, while folder mirrors held the disk.
+            FLog.i(TAG, String.format(Locale.US, "saved as AAC: %.1f s of audio in %.1f s (%d KB)",
+                    sound.length() / 4 / 48000.0, (System.nanoTime() - t1) / 1e9, tmp.length() / 1024));
             return found;
         } finally {
             raw.delete();

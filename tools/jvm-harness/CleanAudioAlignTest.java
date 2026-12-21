@@ -46,6 +46,7 @@ public class CleanAudioAlignTest {
             System.out.println("SKIP  real-ffmpeg alignment (no ffmpeg on PATH)");
         } else {
             for (int rate : new int[]{48000, 44100}) measured(dir, rate);
+            shortTrack(dir);
         }
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
@@ -94,6 +95,39 @@ public class CleanAudioAlignTest {
                         "%s: every burst within 2 ms of its source time (worst %.2f ms)", label, worst));
                 check(Math.abs(lengthMs - span[1]) <= 40, String.format(Locale.US,
                         "%s: file still ends at the out-point (%.1f ms)", label, lengthMs));
+            }
+        }
+    }
+
+    /**
+     * A source whose sound stops before the clip's out-point (a screen recording's audio track often ends ~20 s before
+     * its picture; owner's Note 20, 12-21: a 3220.4 s clip with 3201 s of sound). The bake must still run to the
+     * out-point, the missing stretch as silence: the cache throws away any file shorter than endMs - 500 ms, so a short
+     * bake failed "no valid file" after ten minutes of noise removal. Fails on the old spanTrim (file ends at 16 s).
+     */
+    static void shortTrack(File dir) throws Exception {
+        File src = new File(dir, "cleanalign-short-48000.wav");
+        writeSource(src, 48000, 16);
+        long[][] spans = {{0, 20000}, {8000, 20000}};
+        for (String chain : new String[]{"afftdn", "fix"}) {
+            for (long[] span : spans) {
+                File out = new File(dir, "cleanalign-short-out.m4a");
+                out.delete();
+                Object r = request.newInstance(null, span[0], span[1], chain);
+                String cmd = (String) bakeCommand.invoke(null, src.getAbsolutePath(), r, chainOf.invoke(null, chain), out);
+                int rc = ffmpeg(cmd);
+                String label = chain + ", 16 s of sound, clip " + span[0] + "-" + span[1] + " ms";
+                if (rc != 0 || !out.isFile()) { check(false, label + ": bake ran (rc " + rc + ")"); continue; }
+                short[] pcm = decode(out);
+                double lengthMs = pcm.length * 1000.0 / 48000;
+                check(Math.abs(lengthMs - span[1]) <= 40, String.format(Locale.US,
+                        "%s: file runs to the out-point, the missing sound as silence (%.1f ms)", label, lengthMs));
+                double worst = 0;
+                for (long o : ONSETS) {
+                    if (o < span[0]) continue;
+                    worst = Math.max(worst, Math.abs(onsetMs(pcm, o) - o));
+                }
+                check(worst <= 2.0, String.format(Locale.US, "%s: the sound that is there stays in place (worst %.2f ms)", label, worst));
             }
         }
     }

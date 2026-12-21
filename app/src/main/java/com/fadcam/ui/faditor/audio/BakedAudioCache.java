@@ -321,7 +321,8 @@ public class BakedAudioCache {
                     FLog.i(TAG, "Bake OK: " + out.getName() + (found != null ? " (" + found + ")" : ""));
                     callback.onComplete(result(request, out), null);
                 } else {
-                    fail(callback, tmp, "voice clean-up failed: " + (error != null ? error : "no valid file"));
+                    FLog.e(TAG, "voice clean-up failed: " + (error != null ? error : "no valid file"));
+                    fail(callback, tmp, plainVoiceError(error));
                 }
             });
         } else if (CHAIN_LOUDNORM.equals(request.chain)) {
@@ -490,8 +491,12 @@ public class BakedAudioCache {
     static String spanTrim(@NonNull Request request) {
         double fine = request.startMs / 1000.0 - coarseSeekS(request);
         double durSec = Math.max(0.1, (request.endMs - request.startMs) / 1000.0);
-        return String.format(Locale.US, "atrim=start=%.3f:duration=%.3f,asetpts=PTS-STARTPTS",
-                fine, durSec);
+        // apad: a source whose sound ends before the span does (a screen recording's audio track often stops ~20 s
+        // before its picture) is filled to the span with silence, so the bake always runs to endMs on the source clock.
+        // Without it the file came out short and validAudio threw away a finished bake (owner's Note 20, 12-21:
+        // 3201 s of sound in a 3220.4 s clip, "voice clean-up failed: no valid file" after ten minutes).
+        return String.format(Locale.US, "atrim=start=%.3f:duration=%.3f,asetpts=PTS-STARTPTS,apad=whole_dur=%.3f",
+                fine, durSec, durSec);
     }
 
     static double coarseSeekS(@NonNull Request request) {
@@ -538,21 +543,50 @@ public class BakedAudioCache {
         return input.startsWith("saf:") ? resolveInput(sourceUri) : input;
     }
 
+    /**
+     * What the person reads when a voice clean-up fails (the toast "Failed: ..."): plain words, never FFmpeg's tail or
+     * a file check's name. The full reason is in the log. Owner's Note 20, 12-21: "no valid file" after ten minutes.
+     */
+    @NonNull
+    static String plainVoiceError(@Nullable String error) {
+        if (error == null) return "the cleaned sound came out empty, so the clip was left as it was. Try again.";
+        if (error.startsWith("Not enough free space"))
+            return "the phone ran short of free space for the clean-up. Free some space and try again.";
+        if (error.startsWith("No audio in this span")) return "this clip has no sound to clean up.";
+        if (error.startsWith("FFmpeg step failed"))
+            return "the clip's sound could not be read or saved, so the clip was left as it was.";
+        return "the clean-up stopped part-way, so the clip was left as it was. Try again.";
+    }
+
     /** Temp sibling of the final bake — committed by rename only on success. */
     @NonNull
     private static File outTmp(@NonNull File out) {
         return new File(out.getParentFile(), out.getName() + "." + java.util.UUID.randomUUID() + ".tmp");
     }
 
+    /**
+     * A finished bake is kept unless it has no sound at all. The span is padded with silence (spanTrim), so a file
+     * shorter than endMs means something cut it off: that is logged with both lengths and the file is kept (the rest
+     * plays as silence), never thrown away after minutes of work on a length check alone (owner's Note 20, 12-21).
+     */
     private static boolean validAudio(File file, long expectedMs) {
         android.media.MediaMetadataRetriever metadata = new android.media.MediaMetadataRetriever();
         try {
             metadata.setDataSource(file.getPath());
             String duration = metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
             String audio = metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO);
-            return "yes".equalsIgnoreCase(audio) && duration != null
-                    && Long.parseLong(duration) >= expectedMs - 500; // truncated = the race symptom; the file runs to endMs on the source clock
+            if (!"yes".equalsIgnoreCase(audio) || duration == null) {
+                FLog.e(TAG, "bake has no sound: " + file.getName() + " (audio=" + audio + ", duration=" + duration + ")");
+                return false;
+            }
+            long got = Long.parseLong(duration);
+            if (got < expectedMs - 500) {
+                FLog.w(TAG, "bake shorter than its span: " + got + " ms of " + expectedMs + " ms ("
+                        + file.getName() + "); kept, the rest plays as silence");
+            }
+            return got > 0;
         } catch (RuntimeException e) {
+            FLog.e(TAG, "bake could not be read: " + file.getName() + ": " + e);
             return false;
         } finally {
             try { metadata.release(); } catch (Exception ignored) { }

@@ -63,6 +63,13 @@ public final class StudioMirror {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Map<String, Runnable> PENDING = new HashMap<>();
+    /**
+     * Projects with a mirror waiting on the folder thread, not yet started. A mirror copies the project as it is when it
+     * RUNS, so a second one waiting behind it adds nothing: while one long mirror ran, every auto-save queued another
+     * (owner's Note 20, 12-21: 94 saves during a 15-minute voice clean-up, up to 60 mirrors queued, waits of 9 minutes,
+     * each 5-73 s, all competing with the bake for the disk). Now at most one waits per project.
+     */
+    private static final java.util.Set<String> QUEUED = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
     private StudioMirror() {}
 
@@ -79,7 +86,9 @@ public final class StudioMirror {
             Runnable r = new Runnable() {
                 @Override public void run() {
                     PENDING.remove(projectId);
+                    if (!QUEUED.add(projectId)) return;   // one is already waiting; it will copy this save too
                     JoyFolderHome.io().execute(() -> {
+                        QUEUED.remove(projectId);         // a save from here on queues the next one
                         try {
                             mirror(app, projectId);
                         } catch (Exception e) {

@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 468 points**
+**Total open: 491 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 44 |
+| Studio | 65 |
 | JoyBrush | 73 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -31,18 +31,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 20 |
-| App-wide UI | 23 |
+| App-wide UI | 25 |
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **468** |
+| **Total** | **491** |
 
 **Owner (needs the owner): 127 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 341.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 364.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (44)
+## Studio (65)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -79,6 +79,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-3d | Before Apply on a long clip: how long the full run will take, from the preview's own speed | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-3e | Do it all gets the same preview | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-3f | Fable art session: final icons for the effect cards and the before/after toggle (list on the VOX-3 card) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| EQ-1 | Parametric EQ effect card (owner 12-21, paused 12-21 for budget): log 20 Hz-20 kHz graph, up to 8 bands (peak, shelves, cuts), drag/pinch, readout over the finger, faint band curves with the bright sum line, live spectrum at the playhead (before fill, after line, 2 s peak ghost, tick-box toggle), band listen, level-matched before/after, situation-named starters, Natural and Linear-phase modes. Build on `audio/fx/EqProcessor`; fail-first: curve maths = processor response within 0.1 dB, sum = product of bands. Brief in the orchestrator's 12-21 messages | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| EQ-1b | EQ keyframes (after EQ-1): Studio diamonds and carets, interpolation in log Hz / dB / log Q, fixed band list, per-64-sample smoothed coefficients (fail-first: a 20 Hz-20 kHz sweep has no clicks), Linear phase by crossfaded FIR blocks or Natural-only said plainly, graph follows the playhead | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| GEN-1 | Sound generators as effect cards (owner ruling 12-21, after EQ-1): Tone card (sine/square/triangle/saw, white/pink noise, keyframed pitch/volume/mix), stack order top to bottom with drag-reorder, cards light with their level, standalone sound object like a Solid, audio adjustment layers (replace the tag bus), transcript Bleep, echo/delay card if missing. Follow the visual generator cards and adjustment layers. Fail-first: stack-order maths, generator sample-exact at keyframes; Note 9 proof | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
 ## JoyBrush (73)
 
@@ -263,11 +266,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (23)
+## App-wide UI (25)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
+| UX-GRP | Grouping/linking rethink (Fable design lane, later) | 2 | [ROADMAP](ROADMAP.md) | worker |
 | DUMP-1a | The Studio editor sometimes reads "null root node" for every `uiautomator dump` on the Note 9 until another window comes and goes (queue 1108: 22 of 22 dumps failed; opening and closing Joybot's chat cured it). Not reproduced on demand: 0 of 20 later opens stayed broken, with or without dumps running through the opening and a stock toast at it (1109-1111, 1112, 1116). The stock toast at the opening is gone (12-16, DUMP-1); the trigger is still unknown. Workaround for queue scripts: on two null-root answers in a row, open and close Joybot's chat or the notification shade, then dump again | 2 | [handoff C2](CLOUD_ORCHESTRATOR_HANDOFF_20261211.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -931,3 +935,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-19 TOPPS-1b added (+1, Avatar: the Studio suite's avatar-walk failed on joy-creator, 107 of 260 jump/fall/all-fours frames, worst 99.24) and closed (-1). Cause: TOPPS-1 (fcdae469f; green on its parent) changed Topps's rig and the pilot trace was still of the old Topps; that check was missed when TOPPS-1 landed. Stale reference, not broken motion: the pilot with the repaired Topps differs from the old trace in the same 107 frames by the same 99.24, all on all fours. Trace made again from the pilot (make-topps-walk.js, which gives back the old traces exactly on the old Topps); avatar-walk 3/0, walkeralloc bit-identical to its baseline, the other run-avatar-* scripts green.
 - 2026-12-19 stu4-phonecheck STU-1r: owner bug, Studio froze opening a long raw recording: +3 for the ticket, -2 fixed and landed, so 1 left for the real-device run (old build on the emulator: 3 main-thread scans per open; new: 0, reopen from the kept index in 32 ms). Known failure at landing, not from this change: `avatar-walk` fails the same way on untouched joy-creator 5ab5352da (107 of 260 frames of the jump, fall and all-fours check); fixed since by dad1d10aa
 - 2026-12-21 stu-bake VOX-1f: owner bug, noise removal on a long screen recording failed after 15 minutes (sound track shorter than the picture): +3 ticket, -2 fixed and landed, 1 left for his own retry. VOX-3a..f new (+15): effect cards, preview before Apply, one labelled waveform, run-time estimate, Do it all preview, Fable icons. JF-MIR new (+2): the folder mirror pile-up fixed with VOX-1f, the 5-73 s per-run cost handed to the Joy folder lane. Net +18
+- 2026-12-21 stu-bake: owner asks recorded and paused (orchestrator, budget 96%): EQ-1 (+8), EQ-1b (+5), GEN-1 (+8) under Studio; UX-GRP (+2) under App-wide UI. Net +23

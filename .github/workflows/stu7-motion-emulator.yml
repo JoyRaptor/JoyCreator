@@ -144,7 +144,9 @@ jobs:
 
       - name: Build the debug app and its instrumented tests
         env:
-          X86: ${{ inputs.tests == 'screenturn' && '1' || '' }}
+          # VOX-1f 12-21: the voice clean-up's arm64 FFmpeg dies (SIGILL, a SIMD op) under the emulator's ARM translation,
+          # so its test runs the app natively as x86_64 too.
+          X86: ${{ (inputs.tests == 'screenturn' || inputs.tests == 'voiceclean') && '1' || '' }}
         run: |
           # Android 13's emulator image has no ARM translation: the screen test's run builds x86_64 instead (in the
           # runner's checkout only, as emulator.yml does).

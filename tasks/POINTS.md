@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 437 points**
+**Total open: 468 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 28 |
+| Studio | 44 |
 | JoyBrush | 73 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
-| Joybot | 67 |
+| Joybot | 70 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 47 |
-| Library/files/safety | 18 |
-| App-wide UI | 22 |
+| FadCam freedom | 48 |
+| Library/files/safety | 20 |
+| App-wide UI | 23 |
 | Play build | 7 |
 | Store and legal | 26 |
-| Wave 1 (owner picks, after the current list) | 106 |
-| **Total** | **437** |
+| Wave 1 (owner picks, after the current list) | 114 |
+| **Total** | **468** |
 
-**Owner (needs the owner): 126 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 311.
+**Owner (needs the owner): 127 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 341.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (28)
+## Studio (44)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -72,6 +72,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
+| VOX-1f | Owner bug 12-21 (Note 20): Remove noise and Do it all on a 54-minute screen recording failed after 15 minutes ("no valid file"): its sound track ends 19 s before the picture and the cache threw away any bake shorter than the clip. **Fixed 12-21**: the span is padded with silence to the clip's end, a short bake is kept and logged (never thrown away on length alone), the toast says what went wrong in plain words, the silent 4.8-minute AAC save step is now timed in the log. Proof: CleanAudioAlignTest 40/0 (16 s of sound baked as a 20 s clip: 16000 ms before, 20000 ms after), Studio suite 405/0 (cloud 50874986426). The cloud emulator cannot run the app's FFmpeg (SIGILL under ARM translation), so the device test VoiceCleanShortTrackTest is queued for any phone: 1243 (old build, should fail) and 1244 (fix). Left: those runs and the owner's retry on his own clip | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
+| VOX-3a | Every effect on a clip is a card in its effect stack with its own icon and its own bake progress (placeholder icons) | 3 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| VOX-3b | Preview before Apply: tap a chip, about 5 s from the playhead renders and loops ("Rendering a preview"), before/after toggle any time, moving the playhead renders a fresh 5 s, Cancel throws it away, Apply runs the whole clip in the background on the card | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| VOX-3c | One 4-band tape waveform labelled "Before / After noise removal" that switches with the sound (two-up only as a setting if it reads better on the Note 9) | 3 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| VOX-3d | Before Apply on a long clip: how long the full run will take, from the preview's own speed | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| VOX-3e | Do it all gets the same preview | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| VOX-3f | Fable art session: final icons for the effect cards and the before/after toggle (list on the VOX-3 card) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
 ## JoyBrush (73)
 
@@ -156,7 +163,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (67)
+## Joybot (70)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -207,7 +214,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (47)
+## FadCam freedom (48)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -235,10 +242,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (18)
+## Library/files/safety (20)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| JF-MIR | Joy folder mirror cost: on the owner's Note 20 (12-21) each mirror of a project holding a 1.8 GB raw recording ran 5-73 s while a voice clean-up baked (cause not found from the log: no StudioMirror lines). The pile-up is fixed (at most one mirror waits per project; 60 had queued behind auto-saves, waits of 9 minutes); the per-run cost is the Joy folder lane's | 2 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | worker |
 | SAFE-a | The work-loss report's owed phone checks still left: SpriteLab (1) sidecar import + Undo / Home and kill, (2) two removed sheets' Put back chips, (3) a full phone's "Couldn't save" choice, (4) a new sheet picture on Home; VisLab (6) a part saved with the folder away. Damaged drawing and TextLab done 12-17 | 2 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | FILE-a | JoyBrush half of the Joy Creator folder: **built 12-11** (animation frame in the picture was done 12-09; "Use this view as the Library picture" built, jb-android 831/0; doc name on rename decided). Left: the Note 9 look of the new File-menu row and its picture | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-b | Roots still outside the folder: old FadCam recordings bring-forward (owner call), Avatar scene drops, settings files; the two moved roots seen on a device (JoyBrush working copies done 12-17) | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
@@ -255,7 +263,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (22)
+## App-wide UI (23)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -308,7 +316,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-m | Store text and bundled What's New use the final room names (MusicScape, TitleScreen) once the rename lands | 1 | [listing](launch/store/store-listing.md) | worker |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (106)
+## Wave 1 (114)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -922,3 +930,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-19 jb-checks ATL-k closed (-0, row added and closed): the app already opens a drawing with its tiles left in the file; ATL-j's "cannot be opened again" came from the bench opening the whole file. Note 9, bench zoom 0.12: 1,819 picture + 240 paint tiles opened (heap peak 197 of 512 MB), panned, saved again (peak 181 MB). The new-paint line is now measured: 2,150 picture tiles at 512 MB heap (was 400 MB of whole-open cost, which stopped a drawing at ~900 tiles). A bigger drawing cannot be painted by the bench (its strokes stop finishing at zoom 0.09); the line moves up when one is proven
 - 2026-12-19 TOPPS-1b added (+1, Avatar: the Studio suite's avatar-walk failed on joy-creator, 107 of 260 jump/fall/all-fours frames, worst 99.24) and closed (-1). Cause: TOPPS-1 (fcdae469f; green on its parent) changed Topps's rig and the pilot trace was still of the old Topps; that check was missed when TOPPS-1 landed. Stale reference, not broken motion: the pilot with the repaired Topps differs from the old trace in the same 107 frames by the same 99.24, all on all fours. Trace made again from the pilot (make-topps-walk.js, which gives back the old traces exactly on the old Topps); avatar-walk 3/0, walkeralloc bit-identical to its baseline, the other run-avatar-* scripts green.
 - 2026-12-19 stu4-phonecheck STU-1r: owner bug, Studio froze opening a long raw recording: +3 for the ticket, -2 fixed and landed, so 1 left for the real-device run (old build on the emulator: 3 main-thread scans per open; new: 0, reopen from the kept index in 32 ms). Known failure at landing, not from this change: `avatar-walk` fails the same way on untouched joy-creator 5ab5352da (107 of 260 frames of the jump, fall and all-fours check); fixed since by dad1d10aa
+- 2026-12-21 stu-bake VOX-1f: owner bug, noise removal on a long screen recording failed after 15 minutes (sound track shorter than the picture): +3 ticket, -2 fixed and landed, 1 left for his own retry. VOX-3a..f new (+15): effect cards, preview before Apply, one labelled waveform, run-time estimate, Do it all preview, Fable icons. JF-MIR new (+2): the folder mirror pile-up fixed with VOX-1f, the 5-73 s per-run cost handed to the Joy folder lane. Net +18

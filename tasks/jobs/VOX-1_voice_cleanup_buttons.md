@@ -41,6 +41,15 @@ re-implementation of DeepFilterNet's frame maths matches the official desktop pr
 - [x] JVM test of the DSP against the reference; cloud build; Note 9 queue timing and screenshots.
 - [x] Licence list for the UVR DeNoise models (who trained them, where to reach them; nobody contacted).
 
+- [x] **VOX-1f (owner bug 12-21, Note 20):** Remove noise on a 54-minute screen recording ran DeepFilterNet for
+      9 min 20 s, saved AAC for 4 min 48 s, then failed "no valid file": the sound track ends at 3201 s, the clip at
+      3220.4 s, and `validAudio` refused anything shorter than the clip minus 500 ms. Fix: `spanTrim` pads with
+      silence to the clip's end (`apad=whole_dur`), a short bake is kept and logged with both lengths, the toast
+      reads in plain words (`plainVoiceError`), the AAC step logs its time. Same run: 94 auto-saves queued up to 60
+      Joy folder mirrors (5-73 s each); now at most one waits per project (`StudioMirror.QUEUED`), the per-run cost
+      is row JF-MIR. Proof: CleanAudioAlignTest 40/0 (fails 4 on the old code), Studio suite 405/0 (cloud 50874986426). The emulator cannot run the app's FFmpeg (arm64 SIGILL under translation, x86_64 FFmpeg will not start), so `VoiceCleanShortTrackTest` is a phone test, queued as 1243 (old build) and 1244 (fix). Owner retry left.
+- [ ] Cards and preview before Apply: [VOX-3](VOX-3_effect_cards_and_preview.md).
+
 ## Specs, handoffs and evidence
 - Bake-off README: `C:\Temp\voice-bakeoff\README.md` (outside the repo; renders are owner media, never committed).
 

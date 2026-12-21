@@ -315,7 +315,20 @@ public class BakedAudioCache {
         // writes it reports progress against endMs, not the span.
         long writtenMs = request.endMs;
         if (VoiceCleanChains.handles(request.chain)) {
-            VoiceCleanBake.start(context, input, request, tmp, progress, (error, found) -> {
+            File running = runningMarker(projectDir);
+            try {
+                java.nio.file.Files.write(running.toPath(), request.chain.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (Exception e) {
+                FLog.w(TAG, "could not note the running clean-up: " + e);
+            }
+            VoiceCleanService.begin(context);
+            ProgressListener shown = f -> {
+                VoiceCleanService.progress(context, f);
+                if (progress != null) progress.onProgress(f);
+            };
+            VoiceCleanBake.start(context, input, request, tmp, shown, (error, found) -> {
+                running.delete();
+                VoiceCleanService.end(context);
                 if (error == null && tmp.exists() && tmp.length() >= MIN_VALID_BAKE_BYTES
                         && validAudio(tmp, request.endMs) && commit(tmp, out)) {
                     FLog.i(TAG, "Bake OK: " + out.getName() + (found != null ? " (" + found + ")" : ""));
@@ -524,6 +537,11 @@ public class BakedAudioCache {
             String path = sourceUri.getPath();
             if (path != null && new File(path).canRead()) return path;
         }
+        // A file picked through the folder picker, read by its path when the app may: a "saf:" read holds the system
+        // storage provider for the whole decode, and when that provider is killed Android kills every app holding it
+        // (owner's Note 20, 12-21: "depends on provider ExternalStorageProvider in dying proc", four times).
+        File direct = com.fadcam.utils.SafPaths.fileOf(sourceUri);
+        if (direct != null && direct.canRead()) return direct.getPath();
         try {
             return FFmpegKitConfig.getSafParameterForRead(context, sourceUri);
         } catch (Exception e) {
@@ -553,9 +571,26 @@ public class BakedAudioCache {
         if (error.startsWith("Not enough free space"))
             return "the phone ran short of free space for the clean-up. Free some space and try again.";
         if (error.startsWith("No audio in this span")) return "this clip has no sound to clean up.";
+        if (error.startsWith("Cancelled") || error.startsWith("cancelled")) return "the clean-up was cancelled, so the clip was left as it was.";
         if (error.startsWith("FFmpeg step failed"))
             return "the clip's sound could not be read or saved, so the clip was left as it was.";
         return "the clean-up stopped part-way, so the clip was left as it was. Try again.";
+    }
+
+    /** Written when a voice clean-up starts, removed when it ends in any way: left behind = the app was stopped mid-way. */
+    @NonNull
+    static File runningMarker(@NonNull File projectDir) {
+        return new File(projectDir, "voice-clean.running");
+    }
+
+    /**
+     * True once, when a voice clean-up in this project was stopped before it finished (the app was closed or killed
+     * mid-way): the editor says so when the project opens, and the person can start it again. Removes the note.
+     */
+    public static boolean takeStoppedCleanUp(@NonNull File projectDir) {
+        File f = runningMarker(projectDir);
+        if (!f.isFile() || VoiceCleanService.isRunning()) return false;
+        return f.delete();
     }
 
     /** Temp sibling of the final bake — committed by rename only on success. */

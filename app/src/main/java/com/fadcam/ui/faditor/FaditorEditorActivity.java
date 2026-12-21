@@ -53220,6 +53220,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final java.io.File projectDir = projectStorage.projectDir(project.getId());
         final android.content.Context app = getApplicationContext();
         new Thread(() -> {
+            // VOX-1g: a voice clean-up the app was stopped in the middle of (closed, or killed by the phone) is said
+            // plainly when the project opens again, instead of the clip silently staying as it was.
+            if (com.fadcam.ui.faditor.audio.BakedAudioCache.takeStoppedCleanUp(projectDir)) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    JoyToast.warn(this, getString(R.string.voice_clean_was_stopped),
+                            android.widget.Toast.LENGTH_LONG).show();
+                });
+            }
             for (AudioClip c : clips) {
                 try {
                     if (!com.fadcam.ui.faditor.audio.EarlyBakeRepair.isEarly(c)) continue;

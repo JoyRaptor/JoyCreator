@@ -28,11 +28,12 @@ stubs = {
     "com.arthenica.ffmpegkit.ReturnCode": "public class ReturnCode { public static boolean isSuccess(int i){return i==0;} }",
     "com.arthenica.ffmpegkit.Statistics": "public class Statistics { public long getTime(){return 0;} }",
     "com.arthenica.ffmpegkit.Log": "public class Log { public String getMessage(){return \"\";} }",
-    "com.arthenica.ffmpegkit.FFmpegSession": "public class FFmpegSession { public int getReturnCode(){return 0;} public String getAllLogsAsString(){return \"\";}"
+    "com.arthenica.ffmpegkit.FFmpegSession": "public class FFmpegSession { public int getReturnCode(){return 0;} public String getAllLogsAsString(){return \"\";} public long getSessionId(){return 1;}"
         " public static FFmpegSession create(String[] a,Object done,java.util.function.Consumer<Log> l,java.util.function.Consumer<Statistics> s){return new FFmpegSession();} }",
     "com.arthenica.ffmpegkit.FFmpegKit": """import java.util.function.Consumer;
     public class FFmpegKit {
         public static FFmpegSession execute(String c){return new FFmpegSession();}
+        public static void cancel(long id){}
         public static void executeAsync(String c,Consumer<FFmpegSession> d,Consumer<Log> l,Consumer<Statistics> s){}
     }""",
 }

@@ -36,6 +36,7 @@ public final class DeepFilterNetTest {
             stft();
             sameClock(model);
             cleans(model);
+            flatMemory();
             chunks(model);
             reference(model);
         }
@@ -87,6 +88,41 @@ public final class DeepFilterNetTest {
             worst = Math.max(worst, Math.hypot(sr / DfnDsp.FFT - re[k], si / DfnDsp.FFT - im[k]));
         }
         check(worst < 1e-5, "960-point FFT matches the slow DFT (worst " + worst + ")");
+    }
+
+    /**
+     * VOX-1g (owner's Note 20, 12-21, a 54-minute clip): the noise step reads and writes files in chunks, so its memory
+     * does not grow with the clip. Six minutes through it holds within 32 MB of one minute (live memory measured at every chunk).
+     */
+    static void flatMemory() throws Exception {
+        long one = peakHeapMb(60), six = peakHeapMb(360);
+        check(six - one < 32, "noise step memory does not grow with the clip (1 min peak " + one + " MB, 6 min " + six + " MB)");
+    }
+
+    static long peakHeapMb(int seconds) throws Exception {
+        java.io.File in = java.io.File.createTempFile("dfnmem-in", ".f32"), out = java.io.File.createTempFile("dfnmem-out", ".f32");
+        try {
+            try (java.io.OutputStream os = new java.io.BufferedOutputStream(new java.io.FileOutputStream(in), 1 << 16)) {
+                java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(4 * 4800).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                java.util.Random r = new java.util.Random(3);
+                for (int s = 0; s < seconds * 10; s++) {
+                    b.clear();
+                    for (int i = 0; i < 4800; i++) b.putFloat((float) (r.nextGaussian() * 0.05));
+                    os.write(b.array());
+                }
+            }
+            Runtime rt = Runtime.getRuntime();
+            final long[] peak = {0};
+            // live memory at every chunk (after a collection), so the figure is what the step holds, not GC timing
+            DeepFilterNet.processFile(in, out, passThrough(10f), false, (d, total) -> {
+                System.gc();
+                peak[0] = Math.max(peak[0], rt.totalMemory() - rt.freeMemory());
+            }, null);
+            return peak[0] >> 20;
+        } finally {
+            in.delete();
+            out.delete();
+        }
     }
 
     /** A model that changes nothing: gains 1, one deep-filter tap of 1 on the frame itself. */

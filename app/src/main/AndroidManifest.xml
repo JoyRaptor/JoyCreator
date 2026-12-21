@@ -512,6 +512,8 @@
         <service android:name=".ui.faditor.export.ExportService" android:exported="false"
             android:process=":export" android:foregroundServiceType="dataSync" />
 
+        <!-- VOX-1g: keeps the app in the foreground while a voice clean-up bakes (progress + Cancel) -->
+        <service android:name=".ui.faditor.audio.VoiceCleanService" android:exported="false" android:foregroundServiceType="dataSync" />
         <!-- AI assistant service for transcription, silence detection, and edit jobs -->
         <service android:name=".ui.faditor.ai.AIJobService" android:exported="false" android:foregroundServiceType="dataSync" />
         <!-- BOT-6: the bring-your-own-AI bridge's door, open only while the person has it switched on -->

@@ -39,12 +39,28 @@ final class VoiceCleanBake {
 
     private VoiceCleanBake() {}
 
+    /** Bumped by Cancel (the notification's button): every running clean-up started before it stops. */
+    private static final java.util.concurrent.atomic.AtomicInteger CANCELS = new java.util.concurrent.atomic.AtomicInteger();
+    /** The FFmpeg step running now, so Cancel can stop it mid-step (0 = none). */
+    private static volatile long ffmpegSession;
+
+    private static boolean cancelledSince(int gen) { return CANCELS.get() != gen; }
+
+    /** Cancel every running voice clean-up (VoiceCleanService's Cancel). */
+    static void cancelAll() {
+        CANCELS.incrementAndGet();
+        long id = ffmpegSession;
+        if (id != 0) com.arthenica.ffmpegkit.FFmpegKit.cancel(id);
+    }
+
     static void start(@NonNull Context app, @NonNull String input, @NonNull BakedAudioCache.Request request,
                       @NonNull File tmp, @Nullable BakedAudioCache.ProgressListener progress, @NonNull Done done) {
+        final int gen = CANCELS.get();
         WORKER.execute(() -> {
             String found = null;
             try {
-                found = render(app, input, request, tmp, progress);
+                if (CANCELS.get() != gen) throw new InterruptedException("Cancelled");
+                found = render(app, input, request, tmp, progress, () -> CANCELS.get() != gen);
             } catch (Throwable t) {
                 FLog.e(TAG, "voice clean-up failed: " + t);
                 done.finished(t.getMessage() != null ? t.getMessage() : t.toString(), null);
@@ -57,7 +73,8 @@ final class VoiceCleanBake {
     /** @return what the hum/ring finder found, or null when the chain does not listen for it. */
     @Nullable
     private static String render(Context app, String input, BakedAudioCache.Request request, File tmp,
-                                 @Nullable BakedAudioCache.ProgressListener progress) throws Exception {
+                                 @Nullable BakedAudioCache.ProgressListener progress,
+                                 DeepFilterNet.Cancel cancel) throws Exception {
         List<VoiceCleanChains.Step> steps = VoiceCleanChains.steps(request.chain);
         long spanMs = request.endMs - request.startMs;
         long rawBytes = (spanMs + 1000) * 48L * 4 * (steps.contains(VoiceCleanChains.Step.NOISE) ? 2 : 1)
@@ -81,7 +98,7 @@ final class VoiceCleanBake {
                 try (DfnModel model = loadModel(app)) {
                     float share = steps.contains(VoiceCleanChains.Step.ECHO) ? 0.42f : 0.72f;
                     DeepFilterNet.processFile(raw, clean, model, true,
-                            (d, total) -> report(progress, 0.08f + share * d / Math.max(1, total)), null);
+                            (d, total) -> report(progress, 0.08f + share * d / Math.max(1, total)), cancel);
                 }
                 FLog.i(TAG, String.format(Locale.US, "DeepFilterNet3: %.1f s of audio in %.1f s",
                         raw.length() / 4 / 48000.0, (System.nanoTime() - t0) / 1e9));
@@ -94,12 +111,13 @@ final class VoiceCleanBake {
                 long t0 = System.nanoTime();
                 try (EchoModel model = loadEchoModel(app)) {
                     RoomEcho.processFile(voice16, sound, dry, model,
-                            (d, total) -> report(progress, 0.5f + 0.3f * d / Math.max(1, total)), null);
+                            (d, total) -> report(progress, 0.5f + 0.3f * d / Math.max(1, total)), cancel);
                 }
                 FLog.i(TAG, String.format(Locale.US, "LocalVQE room echo: %.1f s of audio in %.1f s",
                         sound.length() / 4 / 48000.0, (System.nanoTime() - t0) / 1e9));
                 sound = dry;
             }
+            if (cancel.cancelled()) throw new InterruptedException("Cancelled");
             String notches = null, found = null;
             if (steps.contains(VoiceCleanChains.Step.ROOM)) {
                 VoiceRoomNotches.Result r = VoiceRoomNotches.analyse(sound);
@@ -169,14 +187,21 @@ final class VoiceCleanBake {
     /** Runs FFmpeg with an argument list (no quoting), progress mapped into [base, base+weight]. */
     private static void run(String[] args, @Nullable StringBuilder logs,
                             @Nullable BakedAudioCache.ProgressListener progress, long clockMs,
-                            float base, float weight) throws IOException {
+                            float base, float weight) throws IOException, InterruptedException {
         FFmpegSession session = FFmpegSession.create(args, null,
                 log -> { if (logs != null && log != null && log.getMessage() != null) logs.append(log.getMessage()); },
                 stats -> {
                     if (clockMs > 0 && stats != null)
                         report(progress, base + weight * Math.min(1f, (float) (stats.getTime() / clockMs)));
                 });
-        FFmpegKitConfig.ffmpegExecute(session);
+        final int sessionGen = CANCELS.get();
+        ffmpegSession = session.getSessionId();
+        try {
+            FFmpegKitConfig.ffmpegExecute(session);
+        } finally {
+            ffmpegSession = 0;
+        }
+        if (cancelledSince(sessionGen)) throw new InterruptedException("Cancelled");
         if (!ReturnCode.isSuccess(session.getReturnCode())) {
             String all = session.getAllLogsAsString();
             String tail = all == null ? "" : all.substring(Math.max(0, all.length() - 400));

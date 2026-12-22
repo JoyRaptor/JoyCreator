@@ -353,6 +353,8 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
             e.worldScale = WetSheetMath.worldScale(cell)
             e.runCapMmPerS = WetSheetMath.runCapMmPerS(flowSpeed)
             e.capSlack = wave
+            // ATL-e step 3 trial: the owner's switch, read every frame (a pool sitting out is held exactly, so either way is safe).
+            e.poolRates = MediaLayerEngine.poolRatesDefault
             // Only dampness left and the pen up: one long step a frame, frames a few a second ([resting]); the drying keeps
             // the clock's pace by the frame's real time (MediaLayerEngine's wet age).
             if (input != null) lively = 12 else if (lively > 0) lively--

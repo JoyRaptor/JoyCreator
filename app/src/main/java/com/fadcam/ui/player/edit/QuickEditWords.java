@@ -10,7 +10,7 @@ public final class QuickEditWords {
 
     /** A group of tools Joybot asks you to pick from. */
     public static final String GROUP_TURN = "turn", GROUP_CROP = "crop", GROUP_LOOKS = "looks",
-            GROUP_GIF = "gif", GROUP_SPEED = "speed", GROUP_SOUND = "sound";
+            GROUP_GIF = "gif", GROUP_SPEED = "speed", GROUP_SOUND = "sound", GROUP_WORDS = "words";
 
     private QuickEditWords() {}
 

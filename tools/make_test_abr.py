@@ -23,7 +23,7 @@ def main(out, count=500, tip=256):
     for i in range(count):
         uuid = "tip-%04d" % i
         sampled = objc("sampledBrush", [item("sampledData", text_v(uuid)), item("Dmtr", long_v(tip))])
-        brushes.append(objc("null", [item("Nm  ", text_v("Bench brush %d" % i)), item("Brsh", sampled)]))
+        brushes.append(objc("null", [item("Nm  ", text_v("TEST bench brush %d" % i)), item("Brsh", sampled)]))
         pixels = bytes(((x * 7 + i) ^ (y * 3)) & 255 for y in range(tip) for x in range(tip))
         entry = bytes([len(uuid)]) + uuid.encode("ascii") + b"\0" * 10 + struct.pack(">iiii", 0, 0, tip, tip) + struct.pack(">HB", 8, 0) + pixels
         samples += u32(len(entry)) + pad4(entry)

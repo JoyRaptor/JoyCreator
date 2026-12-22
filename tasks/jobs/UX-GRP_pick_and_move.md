@@ -29,7 +29,7 @@ Together, drop to join, stitches, After, cards. Page: `tasks/design/UI-Select-gr
 - A set holding film is drawn as ghosts plus the purple line and only applied on release.
 - Emulator walk: `tools/cloud/emulator/scripts/ux_grp_pick.sh`. Push tab and pile: `ux_grp_push_pile.sh`. Note 9:
   `tools/phone-queue/entries/ux_grp_forty_note9.ps1` (40 things against a plain scrub; how long the film goes black).
-- The first change to a film clip's picture starts the effects engine, and the picture is black until it is up. The swap is
+- Moving a film clip on the picture for the first time starts the effects engine (a plain Flip does not; dragging one clip the old way is not compared yet), and the picture is black until it is up. The swap is
   in `FxLivePreviewController`, which this job does not touch.
 
 ## Thumb checks a real phone still owes

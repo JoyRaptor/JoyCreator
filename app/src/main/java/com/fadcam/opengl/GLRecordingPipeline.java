@@ -38,7 +38,7 @@ import com.fadcam.media.FragmentedMp4MuxerWrapper;
 public class GLRecordingPipeline {
     private static final String TAG = "GLRecordingPipeline";
     /** How long a take waits for its picture engine. Tests change it. */
-    public static volatile long engineWaitMs = 1500;
+    public static volatile long engineWaitMs = 10_000;
     /** Tests only: makes the picture engine this late. */
     public static volatile long engineLateForTestMs = 0;
     private static final String VIDEO_MIME_TYPE = "video/avc";
@@ -207,7 +207,7 @@ public class GLRecordingPipeline {
     private int audioBitrate;
     private int audioChannelCount;
 
-    private boolean released = false;
+    private volatile boolean released = false;
 
     private final VideoCodec videoCodec;
 
@@ -654,6 +654,9 @@ public class GLRecordingPipeline {
                 }
                 final java.util.concurrent.CountDownLatch initLatch = new java.util.concurrent.CountDownLatch(1);
                 final Throwable[] initError = new Throwable[1];
+                final GLWatermarkRenderer glRenderer = this.glRenderer;   // the engine this start asked for
+                // Whoever gets here first decides: ready in time, or given up on (then the engine cleans up after itself).
+                final java.util.concurrent.atomic.AtomicBoolean decided = new java.util.concurrent.atomic.AtomicBoolean();
                 handler.post(() -> {
                     try {
                         if (engineLateForTestMs > 0) Thread.sleep(engineLateForTestMs);
@@ -705,13 +708,24 @@ public class GLRecordingPipeline {
                         FLog.e(TAG, "[GL_INIT] Exception during EGL initialization on GL thread", t);
                         initError[0] = t;
                     } finally {
+                        if (!decided.compareAndSet(false, true)) {
+                            try { glRenderer.release(); } catch (Throwable t) { FLog.w(TAG, "late engine cleanup", t); }
+                        }
                         initLatch.countDown();
                     }
                 });
                 // Wait for GL init to complete so we can return a valid camera surface for
                 // Camera2 session
                 try {
-                    if (!initLatch.await(engineWaitMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                    // A slow phone gets time rather than a lost take. The main thread (preview only) must not wait that long.
+                    boolean main = android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
+                    long until = android.os.SystemClock.elapsedRealtime() + (main ? Math.min(1500, engineWaitMs) : engineWaitMs);
+                    boolean ready = false;
+                    while (!ready && !released && android.os.SystemClock.elapsedRealtime() < until) {
+                        ready = initLatch.await(50, java.util.concurrent.TimeUnit.MILLISECONDS);
+                    }
+                    if (!ready && decided.compareAndSet(false, true)) {
+                        this.glRenderer = null;
                         FLog.e(TAG, "[GL_INIT] CRITICAL: Timed out waiting for GL renderer initialization on GL thread");
                         throw new RuntimeException("Timed out initializing GL renderer on GL thread");
                     }

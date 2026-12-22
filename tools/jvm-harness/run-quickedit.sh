@@ -14,6 +14,7 @@ javac -nowarn -encoding UTF-8 --release 11 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/player/edit/CaptionCues.java \
   app/src/main/java/com/fadcam/ui/player/edit/FaceBlur.java \
   app/src/main/java/com/fadcam/ui/player/edit/MusicBed.java \
+  app/src/main/java/com/fadcam/ui/player/edit/LookOver.java \
   app/src/main/java/com/fadcam/ui/player/edit/TitleCard.java \
   app/src/main/java/com/fadcam/ui/player/edit/QuickEdit.java \
   app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java \

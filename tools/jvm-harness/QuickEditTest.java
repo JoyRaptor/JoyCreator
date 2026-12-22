@@ -13,6 +13,7 @@ import com.fadcam.ui.player.edit.FacePath;
 import com.fadcam.ui.player.edit.AutoFix;
 import com.fadcam.ui.player.edit.CaptionCues;
 import com.fadcam.ui.player.edit.FaceBlur;
+import com.fadcam.ui.player.edit.LookOver;
 import com.fadcam.ui.player.edit.MusicBed;
 import com.fadcam.ui.player.edit.TitleCard;
 import com.fadcam.ui.player.edit.EditStack;
@@ -51,6 +52,7 @@ public final class QuickEditTest {
         blurFaces();
         evenAndMute();
         musicAndTitle();
+        looksOver();
         System.out.println("QuickEditTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -528,7 +530,7 @@ public final class QuickEditTest {
         check(env.length == 2 && env[0] > 10000 && env[1] == 0, "the voice's loudness, one number a slice");
         QuickEdit mu = QuickEdits.byId(QuickEdits.MUSIC), ti = QuickEdits.byId(QuickEdits.TITLE);
         check(mu.forSound && mu.asks() && !mu.atPlayhead() && mu.texts.size() == 1 && mu.texts.get(0).kind == QuickEdit.Text.Kind.SOUND, "Add music asks for a song");
-        check(ti.needsPicture && ti.asks() && ti.texts.size() == 2, "Title or logo asks for words and a picture");
+        check(ti.needsPicture && ti.asks() && ti.texts.size() == 3, "Title or logo asks for words and a picture");
         eq(QuickEditWords.match("add some music"), QuickEdits.MUSIC, "\"add some music\" finds it");
         eq(QuickEditWords.match("put a title on it"), QuickEdits.TITLE, "\"title\" finds it");
         eq(QuickEditWords.match("add my logo"), QuickEdits.TITLE, "\"logo\" finds it");
@@ -539,6 +541,27 @@ public final class QuickEditTest {
         String fc = TitleCard.filter("/c/t.ass", "/c/fonts", 1280, 720, 3, true);
         check(fc.contains("[1:v]") && fc.contains("overlay") && fc.contains("subtitles=") && fc.endsWith("[v]"), "with a logo: " + fc);
         check(!TitleCard.filter("/c/t.ass", "/c/fonts", 1280, 720, 3, false).contains("[1:v]"), "without a logo there is one input");
+    }
+
+    static void looksOver() {
+        // PTK-15: a MusicScape look laid over the picture as light, drawn no bigger than it needs to be
+        int[] s = LookOver.size(1920, 1080);
+        check(s[0] == 960 && s[1] == 540, "a wide video's look is drawn at 960 x 540: " + s[0] + "x" + s[1]);
+        s = LookOver.size(720, 1280);
+        check(s[1] == 960 && s[0] == 540, "a tall one at 540 x 960: " + s[0] + "x" + s[1]);
+        s = LookOver.size(640, 360);
+        check(s[0] == 640 && s[1] == 360, "a small one at its own size");
+        check(LookOver.fps(60) == 30 && LookOver.fps(24) == 24 && LookOver.fps(0) == 30, "at most 30 pictures a second");
+        QuickEdit lo = QuickEdits.byId(QuickEdits.SOUND_LOOK);
+        check(lo.needsPicture && lo.texts.size() == 1 && lo.texts.get(0).kind == QuickEdit.Text.Kind.SOUND_LOOK, "Music look asks which look");
+        check(QuickEdits.byId(QuickEdits.TITLE).texts.get(2).kind == QuickEdit.Text.Kind.TITLE_LOOK, "the title asks how its words look");
+        boolean inGroup = false;
+        for (QuickEdit e : QuickEdits.group(QuickEditWords.GROUP_LOOKS, true)) inGroup |= e.id.equals(QuickEdits.SOUND_LOOK);
+        check(inGroup, "Music look sits with the looks");
+        eq(QuickEditWords.match("add a visualizer"), QuickEdits.SOUND_LOOK, "\"visualizer\" finds it");
+        eq(QuickEditWords.match("put a musicscape look on it"), QuickEdits.SOUND_LOOK, "\"musicscape\" finds it");
+        eq(TitleCard.wrap("one two three four five", 9), "one two\nthree\nfour five", "a styled title wraps by words");
+        eq(TitleCard.wrap("supercalifragilistic day", 9), "supercalifragilistic\nday", "a long word stays whole");
     }
 
     /** {@code n} pixels around (r, g, b), each varied by up to +-spread (a seeded pattern, not random). */

@@ -88,9 +88,9 @@ final class PlayerEditActions {
             b.number(v.arg, false, v.label + " (" + unit + ")", v.min, v.time ? null : v.max);
         }
         for (QuickEdit.Text t : e.texts) {
-            b.text(t.arg, false, t.kind == QuickEdit.Text.Kind.WORDS ? t.label
-                    : t.label + ": only the person can pick a file, in the card ask=true shows; never make one up");
-            if (t.kind != QuickEdit.Text.Kind.WORDS) b.text(t.arg + "_name", false, "The picked file's name");
+            b.text(t.arg, false, t.isFile() ? t.label + ": only the person can pick a file, in the card ask=true shows; never make one up"
+                    : t.kind == QuickEdit.Text.Kind.WORDS ? t.label : t.label + ": a look's id, as the card gives it; ask=true shows them all");
+            if (t.isFile()) b.text(t.arg + "_name", false, "The picked file's name");
         }
         if (e.asks()) b.flag("ask", false, "true: show the slider in the chat instead of doing it now");
         r.add(b.build(), (c, a) -> {
@@ -104,7 +104,7 @@ final class PlayerEditActions {
             for (QuickEdit.Text t : e.texts) {
                 String said = a.has(t.arg) ? a.str(t.arg) : null;
                 if (said == null || said.trim().isEmpty()) continue;
-                if (t.kind != QuickEdit.Text.Kind.WORDS) {
+                if (t.isFile()) {
                     if (!said.startsWith("content://")) continue;            // only a file the person picked
                     String name = a.has(t.arg + "_name") ? a.str(t.arg + "_name") : null;
                     if (name != null) texts.put(t.arg + "_name", name);

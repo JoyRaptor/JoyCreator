@@ -592,6 +592,7 @@ public class MasterPlaybackEngine {
         Clip c = currentClipIndex >= 0 && currentClipIndex < spineClips.size()
                 ? spineClips.get(currentClipIndex) : null;
         spinePan.apply(c, c == null ? 0L : currentVisualInClip());
+        if (spineCards != null && c != null) spineCards.tick(currentVisualInClip());   // EQ-1b: its cards' keys
     }
 
     /** Re-read the playing spine clip's audio effect cards (after an add/move/remove/knob edit). */

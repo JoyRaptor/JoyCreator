@@ -32,6 +32,7 @@ import com.fadcam.Constants;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.fadrec.services.ScreenRecordingService;
+import com.fadcam.fadrec.ui.overlay.TextEditorActivity;
 import com.fadcam.vislab.overlay.VisOverlayService;
 
 import org.junit.After;
@@ -72,8 +73,8 @@ public class HoverMenuTest extends HoverCase {
     @Test @Covers("S2") public void explainsAndAsks() {
         rig.stop();
         assertEquals(OverlayLauncher.Step.ASK_PERMISSION, OverlayLauncher.decide(false, false));
-        ColorPickerDialogActivity host = (ColorPickerDialogActivity) HoverRig.ins().startActivitySync(
-                new Intent(rig.app, ColorPickerDialogActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        TextEditorActivity host = (TextEditorActivity) HoverRig.ins().startActivitySync(
+                new Intent(rig.app, TextEditorActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         main(() -> { OverlayLauncher.explainThenAsk(host, null); return null; });
         String why = rig.app.getString(R.string.floating_controls_permission_message);
         until("it explains why before asking", 5000, () -> textShown(why));
@@ -292,8 +293,8 @@ public class HoverMenuTest extends HoverCase {
 
     /** Its page in the recorder's settings: every row is there, and the two switches of the widget switch. */
     @Test @Covers({"G1", "G2", "G3"}) public void settingsPage() {
-        ColorPickerDialogActivity host = (ColorPickerDialogActivity) HoverRig.ins().startActivitySync(
-                new Intent(rig.app, ColorPickerDialogActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        TextEditorActivity host = (TextEditorActivity) HoverRig.ins().startActivitySync(
+                new Intent(rig.app, TextEditorActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         ScreenRecordingSettingsFragment page = new ScreenRecordingSettingsFragment();
         main(() -> {
             host.getSupportFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();

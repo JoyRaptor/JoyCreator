@@ -118,6 +118,8 @@ class BoardChromeView(context: Context) : ViewGroup(context) {
     private var stockElements: List<Chrome.Element> = emptyList()
     private var dropElements: List<Chrome.Element> = emptyList()
     private var frameBounds: Map<String, Chrome.Rect> = emptyMap()
+    // STY-b (12-22): accents and board gradients from the shared palette (jb_tokens.xml mirrors studio_tokens), not typed here.
+    private val pal = cc.joycreator.joybrush.android.JbColors.palette(context)
     private val sharedStrip = FilmStrip(context, FilmStrip.Style.OUTLINE)
     private val sharedScrub = WeightedScrubBar(context, object : WeightedScrubBar.Model {
         override fun size() = if (input?.kind == BoardKind.ANIMATION) input?.holds?.size ?: 0 else 0
@@ -127,7 +129,7 @@ class BoardChromeView(context: Context) : ViewGroup(context) {
             val identity = sceneIdentity ?: return
             identity.frameIds.getOrNull(index)?.let { host.stripScrub(identity.boardId, it) }
         }
-    }, 0xfff43f8e.toInt(), 0xfff2f2f5.toInt())
+    }, pal.stateLive, 0xfff2f2f5.toInt())
     private fun usesSharedStrip() = input?.kind == BoardKind.ANIMATION
     private fun stripFrameElement(id: String) = id.startsWith("cell-") || id.startsWith("hold-")
     private fun stripStockElement(id: String) = id.startsWith("sprocket-") || id == "ruler-line"
@@ -363,9 +365,9 @@ class BoardChromeView(context: Context) : ViewGroup(context) {
         if (e.dashed) paint.pathEffect = DashPathEffect(floatArrayOf(e.strokePx * 3, e.strokePx * 3), 0f)
         e.gradient?.let {
             val stops = when (it) {
-                BoardKind.ANIMATION -> intArrayOf(0xff35f6bf.toInt(), 0xff97fe8b.toInt())
-                BoardKind.SPRITE -> intArrayOf(0xffff008c.toInt(), 0xffcc27ff.toInt())
-                else -> intArrayOf(0xff5c43fd.toInt(), 0xff4397fd.toInt())
+                BoardKind.ANIMATION -> intArrayOf(pal.boardAnimationStart, pal.boardAnimationEnd)
+                BoardKind.SPRITE -> intArrayOf(pal.boardSpriteStart, pal.boardSpriteEnd)
+                else -> intArrayOf(pal.boardCanvasStart, pal.boardCanvasEnd)
             }
             paint.shader = LinearGradient(e.rect.left, e.rect.top, e.rect.right, e.rect.top, stops, null, Shader.TileMode.CLAMP)
         }
@@ -511,13 +513,13 @@ class BoardChromeView(context: Context) : ViewGroup(context) {
         Chrome.Colour.GLASS -> 0xff060608.toInt()
         Chrome.Colour.INK -> 0xfff2f2f5.toInt()
         Chrome.Colour.DIM -> 0xffc9c9d3.toInt()
-        Chrome.Colour.CYAN -> 0xff22d3ee.toInt()
-        Chrome.Colour.PINK -> 0xfff43f8e.toInt()
-        Chrome.Colour.AMBER -> 0xfffbbf24.toInt()
+        Chrome.Colour.CYAN -> pal.stateSelected
+        Chrome.Colour.PINK -> pal.stateLive
+        Chrome.Colour.AMBER -> pal.stateCareful
         Chrome.Colour.GREY -> 0xffa1a1aa.toInt()
         Chrome.Colour.ON_GRADIENT -> 0xff050507.toInt()
-        Chrome.Colour.SPRITE_ON -> 0xffff008c.toInt()
-        Chrome.Colour.ANIMATION_ON -> 0xff35f6bf.toInt()
+        Chrome.Colour.SPRITE_ON -> pal.boardSpriteStart
+        Chrome.Colour.ANIMATION_ON -> pal.boardAnimationStart
     }
     private fun contrastColour() = if (paperInk == IconInk.DARK) Color.WHITE else Color.BLACK
 

@@ -21,6 +21,10 @@ import android.view.View
 class SelectOverlayView(context: Context, private val tool: SelectTool) : View(context) {
 
     private val dp = context.resources.displayMetrics.density
+    // STY-b (12-22): the selection's cyan is the app's palette colour (s_armed), its glow and wash the same at lower alpha.
+    private val CYAN = cc.joycreator.joybrush.androidkit.ui.JbAccents.armed(context)
+    private val CYAN_GLOW = cc.joycreator.joybrush.androidkit.ui.JbAccents.withAlpha(CYAN, 0xBF)
+    private val CYAN_WASH = cc.joycreator.joybrush.androidkit.ui.JbAccents.withAlpha(CYAN, 0x14)
     private val path = Path()
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -177,9 +181,6 @@ class SelectOverlayView(context: Context, private val tool: SelectTool) : View(c
 
     private companion object {
         val CLEAR = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
-        const val CYAN = 0xFF22D3EE.toInt()
-        const val CYAN_GLOW = 0xBF22D3EE.toInt()
-        const val CYAN_WASH = 0x1422D3EE
         const val HALO = 0x8C000000.toInt()
         const val BEND_BLUE = 0xFF5AA9FF.toInt()
         const val TIP_FILL = 0x8C0D0D10.toInt()

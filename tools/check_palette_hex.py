@@ -7,9 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAT = re.compile(r'(0x(ff)?(22d3ee|f43f8e)\b|"#(ff)?(22d3ee|f43f8e)")', re.I)
 PALETTE = {"studiokit/src/main/java/com/fadcam/ui/faditor/Studio.java",
            "joybrush-android/src/main/res/values/jb_tokens.xml"}
-OWED = {  # JoyBrush lane owns these; sweep after its claim clears
-    "joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/board/BoardChromeView.kt",
-    "joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/select/SelectOverlayView.kt",
+OWED = {  # (12-22, STY-b: the JoyBrush board and selection views now read the palette)
     # editor colour-chip lists and web scene scripts: swatches the user picks, not accents
     "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java",
     "app/src/main/java/com/fadcam/ui/faditor/slides/SlideDesigns.java",

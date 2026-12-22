@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter bodies and faces</title>
+<meta name="claude:search" content="A design review page for the starter characters of an avatar-making app: four cartoon bodies and six faces that mix freely. Pick a body, a face and colours in a phone-sized walk-through, watch the character wave, walk, blink, smile, frown and talk, then mark each starter keep, change or drop and copy the picks as one line. Dark, phone-width, with a sheet of every pose.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* One phone-wide column. The top block is the Avatar room as the walk-through shows it, at the app's own dp sizes (1 CSS px = 1 dp);
+   under it, the review tools. Joy Creator's house style: old black, zinc greys, colour only to guide, ON = solid cyan, flat pills. */
+:root{
+  color-scheme:dark;
+  --ground:#000000; --surface:#0d0d10; --panel:#111114; --raised:#1c1c22; --line:#2c2c35; --line2:#3a3a46;
+  --ink:#e4e4e7; --bright:#f2f2f5; --dim:#a1a1aa; --faint:#71717a;
+  --sel:#22d3ee; --on-sel:#03181c; --live:#f43f8e;
+  --f-disp:'Archivo','Segoe UI',system-ui,sans-serif; --f-body:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--ground)}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 14px/1.45 var(--f-body)}
+main{max-width:548px;margin:0 auto;padding-bottom:56px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+h1,h2{font-family:var(--f-disp);color:var(--bright);margin:0;text-wrap:balance}
+h1{font-size:22px;font-weight:800;line-height:1.15}
+h2{font-size:17px;font-weight:700}
+p{margin:0}
+header{padding:20px 16px 14px;display:flex;flex-direction:column;gap:6px}
+.eyebrow{font:600 11px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--live)}
+header p:last-child,section>p{color:var(--dim);max-width:60ch}
+section{padding:26px 16px 0;display:flex;flex-direction:column;gap:10px}
+
+/* ── the room ── */
+#room{padding:0;gap:0;background:var(--surface);border-block:1px solid var(--line)}
+#stage{position:relative;height:340px;overflow:hidden;
+  background:linear-gradient(var(--line) 1px,transparent 1px) 0 -1px/100% 44px,linear-gradient(90deg,var(--line) 1px,transparent 1px) -1px 0/44px 100%,#101015;
+  background-blend-mode:normal}
+#stage::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 30%,rgba(8,8,10,.86) 100%),rgba(13,13,16,.72)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ground{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed #4b4b55}
+#wears{position:absolute;left:12px;top:10px;font:700 13px/1.2 var(--f-disp);color:var(--bright)}
+#wears small{display:block;font:400 11px/1.3 var(--f-body);color:var(--faint);margin-top:2px}
+#busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px}
+#busy[hidden]{display:none}
+#poses{position:absolute;left:0;right:0;bottom:8px;display:flex;gap:6px;overflow-x:auto;padding:0 10px;scrollbar-width:none}
+#poses::-webkit-scrollbar,.cards::-webkit-scrollbar{display:none}
+.chip{flex:none;height:32px;padding:0 13px;border-radius:16px;background:var(--raised);color:var(--ink);font:500 13.5px/32px var(--f-body);white-space:nowrap;transition:transform .12s}
+.chip:active{transform:scale(.94)}
+.chip.on{background:var(--sel);color:var(--on-sel);font-weight:600}
+.chip.show{cursor:default}
+#walk{display:flex;align-items:flex-end;gap:4px;padding:10px 12px 12px 8px}
+#bot{flex:none;width:64px;height:64px;background:0 0/448px 64px no-repeat;animation:bot .9s steps(7) infinite}
+@keyframes bot{to{background-position:-448px 0}}
+#bubble{flex:1;min-width:0;padding:10px 10px 10px 12px;border-radius:18px;border:1px solid var(--line2);background:rgba(17,17,20,.72)}
+.steps,.foot{display:flex;gap:6px;flex-wrap:wrap}
+.ask{font:700 14px/1.3 var(--f-disp);color:var(--bright);padding:8px 0}
+.cards{display:flex;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);padding-right:14px}
+.card{flex:none;width:84px;height:108px;margin-right:8px;padding:6px 6px 8px;border-radius:8px;background:var(--raised);display:flex;flex-direction:column;align-items:center;transition:transform .12s}
+.card:active{transform:scale(.97)}
+.card.on{box-shadow:inset 0 0 0 2px var(--sel)}
+.card .pic{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.card .pic img{max-width:72px;max-height:72px;display:block}
+.card .sw{width:40px;height:40px;border-radius:50%;border:1px solid var(--line)}
+.card .nm{width:100%;font:700 12.5px/1.2 var(--f-disp);color:var(--ink);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note{font-size:11px;color:var(--faint);padding:6px 0}
+
+/* ── your picks ── */
+.row{display:grid;grid-template-columns:64px 1fr;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.row .th{grid-row:span 3;width:64px;height:64px;border-radius:8px;background:var(--raised);display:flex;align-items:center;justify-content:center}
+.row .th img{max-width:56px;max-height:56px}
+.row .t{font:700 14px/1.25 var(--f-disp);color:var(--bright)}
+.row .t span{font:500 11px/1 var(--f-body);color:var(--faint);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+.row .d{color:var(--dim);font-size:13px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.row input{grid-column:2;width:100%;height:36px;margin-top:6px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:400 13.5px var(--f-body)}
+.row input[hidden]{display:none}
+.group{font:600 11px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding-top:14px}
+#copy{display:flex;flex-direction:column;gap:8px;padding-top:6px}
+#line{width:100%;resize:none;padding:10px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:400 12.5px/1.45 var(--f-body)}
+#copybtn{align-self:flex-start;height:40px;padding:0 18px;border-radius:20px;background:var(--sel);color:var(--on-sel);font:600 14px var(--f-body)}
+#copied{color:var(--dim);font-size:12.5px;min-height:18px}
+
+/* ── the pose sheet ── */
+.strip{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
+.strip h3{margin:0;font:700 14px/1.2 var(--f-disp);color:var(--bright)}
+.tiles{display:grid;gap:6px}
+.tiles.b{grid-template-columns:repeat(4,1fr)}
+.tiles.f{grid-template-columns:repeat(6,1fr)}
+.tiles.m{grid-template-columns:repeat(6,1fr)}
+@media (max-width:440px){.tiles.f{grid-template-columns:repeat(3,1fr)}}
+figure{margin:0;display:flex;flex-direction:column;gap:3px;min-width:0}
+figure canvas{width:100%!important;height:auto!important;border-radius:8px;background:#101015;display:block}
+figcaption{font-size:11px;color:var(--faint);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#notes ul{margin:0;padding-left:18px;color:var(--dim);display:flex;flex-direction:column;gap:6px;max-width:62ch}
+#notes b{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Avatar room · design round</p>
+    <h1>Starter bodies and faces</h1>
+    <p>Four bodies and six faces for Joybot&rsquo;s walk-through. Nothing here is in the app yet. Pick a body, a face and colours, try the poses, then mark each one and copy your picks.</p>
+  </header>
+
+  <section id="room" aria-label="The walk-through, at phone size">
+    <div id="stage">
+      <canvas id="gl"></canvas>
+      <div id="ground"></div>
+      <div id="wears"></div>
+      <div id="busy">Drawing the starters&hellip;</div>
+      <div id="poses" role="group" aria-label="Try a pose"></div>
+    </div>
+    <div id="walk">
+      <div id="bot" role="img" aria-label="Joybot, talking"></div>
+      <div id="bubble"></div>
+    </div>
+  </section>
+
+  <section id="marks">
+    <h2>Your picks</h2>
+    <p>Mark each starter. Tap its picture to put it on the stage above. Your marks stay on this device.</p>
+    <div id="rows"></div>
+    <div id="copy">
+      <textarea id="line" readonly rows="6" aria-label="Your picks as one line"></textarea>
+      <button id="copybtn" type="button">Copy my picks</button>
+      <div id="copied" role="status"></div>
+    </div>
+  </section>
+
+  <section id="proof">
+    <h2>Every pose, drawn by the app&rsquo;s own rig</h2>
+    <p>These are not drawn by hand. Each picture is the starter posed by the same arithmetic the Avatar room uses: arms bent to a hand position, feet planted by the walker, lids and brows moved by a mood, the mouth swapped by a sound.</p>
+    <div id="sheet"></div>
+  </section>
+
+  <section id="mixes">
+    <h2>Every body with every face</h2>
+    <p>All twenty-four, swapped the way the walk-through swaps them: the head goes on by its neck point.</p>
+    <div id="grid" class="tiles m"></div>
+  </section>
+
+  <section id="notes">
+    <h2>How they are built</h2>
+    <ul>
+      <li><b>One drawing per limb.</b> Each arm and leg is a single straight drawing; the rig bends it at the elbow or knee. A shoulder&rsquo;s round end has no outline and sits inside the body in the body&rsquo;s own colour, so there is no seam at any angle.</li>
+      <li><b>No skin on the bodies.</b> Hands are mittens, gloves, claws or paws, so any face, any skin, sits on any body.</li>
+      <li><b>Faces.</b> Six angles each (the right side is mirrored), eleven mouth shapes, eyes that look about and blink, lids and brows for moods. Skin keeps its colour when Colours turns the rest.</li>
+      <li><b>Things that swing.</b> Mae&rsquo;s braid and hoops, Otis&rsquo;s bobble, Juno&rsquo;s puffs, Pixel&rsquo;s antenna, the scarf end on Stripes and Bramble&rsquo;s tail.</li>
+      <li><b>No baked shadows.</b> The one soft shade on a part is inside that part and turns with it. Nothing is cast from one part onto another.</li>
+    </ul>
+  </section>
+</main>
+<script src="al/al-format.js"></script>
+<script src="al/al-model.js"></script>
+<script src="al/al-solve.js"></script>
+<script src="al/al-gl.js"></script>
+<script src="al/al-autorig.js"></script>
+<script src="al/al-walk.js"></script>
+<script src="al/al-inputs.js"></script>
+<script src="st-kit.js"></script>
+<script src="st-mouths.js"></script>
+<script src="st-faces.js"></script>
+<script src="st-bodies.js"></script>
+<script src="st-rig.js"></script>
+<script src="joybot.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

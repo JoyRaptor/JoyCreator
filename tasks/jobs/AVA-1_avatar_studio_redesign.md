@@ -875,6 +875,9 @@ they want, a centipede; arms that can become feet with one toggle").
       `ui/FirstRunDoor`, `GuidedWalkView`, `StarterPaint`. Each walk step is ONE named undo step. JVM `FirstRunWalkTest`
       59/0 (`--proof` catches 18/18 planted faults); emulator `AvatarFirstRunDoorTest` 34/34 (run 48662889508), fault `door` fails
       (run 48647688781). Shots `tasks/screens/AVA-ijs_20261210/i-*`. Phone look owed; the starter art is AVA-i2.
+      AVA-i2 design round 12-22 (Fable art lane): four bodies and six faces drawn as code in `art/starters/` (README there: layer names,
+      pins, mouth and eye states, how to put them in the app), posed with the pilot's rig, on a private review page. Waiting on the
+      owner's picks; nothing in the app yet.
 - [ ] From the audit, before the port: one versioned character format shared by the web pilot and the phone,
       with round-trip test files; the list of native engines each tool maps to; a closed-loop phone test
       with Topps; soft-edged masks checked on the phone's GPU; the voice recording kept with a take; camera

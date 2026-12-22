@@ -39,6 +39,48 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
     @NonNull private final List<AudioProcessor> processors = new ArrayList<>(); // parallel to cards; null = unknown type
     @Nullable private AudioFormat format;
 
+    // ── where on the clip's own clock the sound is, for cards with keys (EQ-1b) ──
+
+    private volatile long startMs;
+    private volatile float sourceRate = 1f;
+    @Nullable private volatile com.fadcam.ui.faditor.export.VolumeAudioProcessor.StreamClock streamClock;
+    /** The playhead on the clip's clock, told every tick (the film and picture-in-picture preview); -1 = count samples. */
+    private volatile long tickMs = -1;
+    private long originMs;
+    private boolean resync;
+    /** Frames each processor has been given since the last flush: a card in front may hold some back. */
+    private long[] fed = new long[0];
+    private long arrived;
+
+    /** Export: where on the clip's clock this piece starts. */
+    public void setStartMs(long clipMs) { startMs = Math.max(0, clipMs); }
+
+    /** Preview lane: where the sound resumes after a seek, as the volume curve is told. */
+    public void setStreamClock(@Nullable com.fadcam.ui.faditor.export.VolumeAudioProcessor.StreamClock c) { streamClock = c; }
+
+    /** Samples here run on the source's clock; the keys are on the clip's (its speed is stretched after this). */
+    public void setSourceRate(float rate) { sourceRate = rate > 0 ? rate : 1f; }
+
+    /** The film's and a picture-in-picture's preview: the playhead on the clip's clock, every tick, as pan is. */
+    public void tick(long clipMs) { tickMs = Math.max(0, clipMs); }
+
+    private void drive(int i, @NonNull AudioProcessor p, @NonNull AudioFxCard c, @NonNull ByteBuffer in) {
+        AudioFormat f = format;
+        int frame = f == null ? 2 : 2 * f.channelCount;
+        long frames = in.remaining() / frame;
+        if (!c.hasKeys() || f == null) {
+            p.queueInput(in);
+            fed[i] += frames;
+            return;
+        }
+        double per = tickMs >= 0 ? 0 : 1000.0 / f.sampleRate / sourceRate;
+        double ms = tickMs >= 0 ? tickMs : startMs + originMs / (double) sourceRate + fed[i] * per;
+        if (p instanceof EqCardProcessor) ((EqCardProcessor) p).clock(c, ms, per);
+        else AudioFxTypes.applyParams(p, c.at(ms + frames * per / 2));
+        p.queueInput(in);
+        fed[i] += frames;
+    }
+
     public AudioFxCardChain(@Nullable AudioFxStack stack) {
         if (stack != null) this.stack = stack.copy();
     }
@@ -89,6 +131,8 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
             }
             processors.add(p);
         }
+        fed = new long[processors.size()];
+        java.util.Arrays.fill(fed, arrived);
     }
 
     private void takePending() {
@@ -112,14 +156,22 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
     public void queueInput(ByteBuffer inputBuffer) {
         int remaining = inputBuffer.remaining();
         if (remaining == 0) return;
+        if (resync) {
+            resync = false;
+            com.fadcam.ui.faditor.export.VolumeAudioProcessor.StreamClock clock = streamClock;
+            long us = clock == null ? C.TIME_UNSET : clock.nextInputClipUs();
+            originMs = us == C.TIME_UNSET || us < 0 ? 0 : us / 1000;
+        }
         takePending();
+        AudioFormat now = format;
+        if (now != null) arrived += remaining / (2 * now.channelCount);
         ByteBuffer out = inputBuffer;
         for (int i = 0; i < processors.size(); i++) {
             AudioProcessor p = processors.get(i);
             AudioFxCard c = stack.get(i);
             if (p == null || c == null || !c.enabled) continue;
             if (out.remaining() == 0) break;
-            p.queueInput(out);
+            drive(i, p, c, out);
             out = p.getOutput();
         }
         ByteBuffer o = replaceOutputBuffer(out.remaining());
@@ -167,6 +219,10 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
     protected void onFlush() {
         takePending();
         for (AudioProcessor p : processors) if (p != null) p.flush();
+        java.util.Arrays.fill(fed, 0);
+        arrived = 0;
+        originMs = 0;
+        resync = streamClock != null;
     }
 
     @Override

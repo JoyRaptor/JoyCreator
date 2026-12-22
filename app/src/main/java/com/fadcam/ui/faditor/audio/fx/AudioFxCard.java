@@ -32,6 +32,8 @@ public final class AudioFxCard {
     public final int slot;
     /** False = bypassed: the card stays in the stack, the sound passes it untouched. */
     public boolean enabled = true;
+    /** An open EQ card's wire to the sound playing through it: shared by copies, never saved, never compared. */
+    @Nullable public EqLive live;
     @NonNull private final Map<String, Float> values = new LinkedHashMap<>();
 
     public AudioFxCard(@NonNull String id, int slot) {
@@ -71,6 +73,7 @@ public final class AudioFxCard {
     AudioFxCard copyAs(int newSlot) {
         AudioFxCard c = new AudioFxCard(id, newSlot);
         c.enabled = enabled;
+        c.live = live;
         c.values.putAll(values);
         return c;
     }

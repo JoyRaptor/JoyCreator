@@ -135,6 +135,10 @@ public final class StudioSoundOnlyTest {
             Thread.sleep(4000);
             onMain(() -> ((EditorTimelineView) field(a, "editorTimeline")).selectLayerItemById(clip(a, "voice").getId()));
             Thread.sleep(500);
+            // A scrub first: from then on the editor puts the empty picture away, which took the words with it.
+            onMain(() -> invoke(a, "updateAudioOnlyLayout", new Class<?>[0]));
+            Thread.sleep(500);
+            shot(p, "0-no-picture");
             onMain(() -> invoke(a, "openTranscriptPanel", new Class<?>[0]));
             Thread.sleep(2000);
             shot(p, "1-words");
@@ -148,6 +152,8 @@ public final class StudioSoundOnlyTest {
             MotionEmu.log("P014d panel " + seen[0] + " " + panel + ", play " + seen[1] + " " + play);
             assertTrue("the transcript is on screen", seen[0]);
             float dp = a.getResources().getDisplayMetrics().density;
+            assertTrue("it has the whole width, there is no picture to share with: " + panel,
+                    panel.width() > 0.9f * a.getResources().getDisplayMetrics().widthPixels);
             assertTrue("tall enough to read: " + panel, panel.height() > 120 * dp);
             assertTrue("the play button is still there, not covered", seen[1] && !Rect.intersects(panel, play));
             onMain(() -> invoke(a, "showTranscriptPanel", new Class<?>[]{boolean.class}, false));

@@ -75,7 +75,9 @@ say "INFO acting: $(echo "$ACT" | cut -c1-300)"
 check "W1-P003 the character's lips follow the sound under it ($VID)" "$(echo "$ACT" | grep -q "$VID" && echo "$ACT" | grep -q "lips" && echo 1)"
 M0=$(mouth "$OUT/2_lips.json" 0 1700); M1=$(mouth "$OUT/2_lips.json" 2000 5500); M2=$(mouth "$OUT/2_lips.json" 7000 11500)
 check "W1-P003 the mouth moves while the voice speaks ($M1) and rests before ($M0) and after ($M2)" "$([ "$M1" -gt 100 ] && [ "$M0" -lt 60 ] && [ "$M2" -lt 60 ] && echo 1)"
-for f in 24 27 32 36; do seek $f; settle 1; shot "mouth_at_$f"; done
+# (the first voice says a wide "Aa" at 5.0 s and nothing at 6.4 s, the lane's own frames 150 and 192; the emulator's film
+# and character come seconds after the clock, so each picture waits)
+for f in 42 54; do seek $f; settle 8; say "INFO picture at $(clock_ms) ms"; settle 5; shot "mouth_at_$f"; done
 
 # the voice 4 s later: its Move tab, Start here at ~6 s
 tap 1024 1964; settle 2     # the character's cell panel (its own Close): it lies over the voice's row

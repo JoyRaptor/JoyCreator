@@ -22,7 +22,7 @@ def path(pts):
     cmd = []
     for i, (x, y) in enumerate(pts):
         cmd.append("input motionevent %s %d %d" % ("DOWN" if i == 0 else "UP" if i == len(pts) - 1 else "MOVE", x, y))
-    sh("; ".join(cmd), 90)
+    sh("; ".join(cmd), 300)                         # cut off before the UP, the touch would be cancelled and the line lost
 
 
 def at(fx, fy):
@@ -256,8 +256,8 @@ def walk_lines():
     x0, y0 = at(.05, .25)
     x1, y1 = at(.95, .70)
     pts = []
-    for k in range(420):
-        t = k / 419.0
+    for k in range(200):
+        t = k / 199.0
         pts.append((x0 + (x1 - x0) * (.5 + .5 * math.sin(t * 60)), y0 + (y1 - y0) * t))
     path(pts)
     time.sleep(4)

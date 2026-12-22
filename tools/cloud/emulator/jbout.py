@@ -322,6 +322,7 @@ def comeback():
     key("KEYCODE_APP_SWITCH")
     time.sleep(3)
     w, h = size_now
+    shot("recents")
     card = [n for n in ui() if re.search("joy creator|fadcam", (n.text + n.desc).lower())]
     if card:
         tap_xy(card[0].cx, card[0].cy)
@@ -1049,6 +1050,50 @@ def walk_job_notes():
     step("notes back", look=True)
     d = changed(last, pixels())
     check(d < .01, "the notes are as they were left (%.2f %% different)" % (d * 100))
+
+
+def walk_frozen(rounds=7):
+    """Does the screen keep up after the brush drawer closes? (12-22: twice the picture still showed the drawer when the app
+    had closed it.) Searches the drawer to its ends, closes it by Back, and compares the picture with the one before."""
+    new_drawing()
+    open_layers()
+    tap("Add a layer above")
+    time.sleep(3)
+    stuck = 0
+    for k in range(rounds):
+        before = pixels()
+        pick_brush("No such brush")
+        time.sleep(3)
+        d = changed(before, pixels())
+        if d < .02:
+            say("INFO", "round %d: the screen is back (%.2f %%)" % (k, d * 100))
+            continue
+        open_now = find("Hold for its settings.", ui()) is not None
+        time.sleep(6)
+        d = changed(before, pixels())
+        say("INFO", "round %d: %.1f %% still differs 10 s later; the app says the drawer is %s" % (k, d * 100, "open" if open_now else "closed"))
+        if open_now or d < .02:
+            back()
+            continue
+        stuck += 1
+        step("stuck %d" % k, look=True)
+        pid = sh("pidof " + PKG).split()[0]
+        adb("root"); time.sleep(4); adb("wait-for-device")
+        for name, cmd in (("gfxinfo", "dumpsys gfxinfo %s framestats" % PKG), ("flinger", "dumpsys SurfaceFlinger"),
+                          ("window", "dumpsys window windows"), ("threads", "debuggerd -b " + pid), ("java", "debuggerd -j " + pid),
+                          ("top", "top -H -b -n 1 -p " + pid)):
+            open("%s/stuck%d_%s.txt" % (OUT, k, name), "w", encoding="utf-8").write(sh(cmd, 90))
+        open("%s/stuck%d_logcat.txt" % (OUT, k), "w", encoding="utf-8").write(sh("logcat -d -v time -t 4000", 90))
+        adb("unroot"); time.sleep(4); adb("wait-for-device")
+        say("INFO", "after the dumps: %.1f %% differs" % (changed(before, pixels()) * 100))
+        tap("Paint bucket"); time.sleep(3)
+        say("INFO", "after a tool tap: %.1f %% differs" % (changed(before, pixels()) * 100))
+        stroke(.3, .3, .6, .4); time.sleep(3)
+        step("stuck %d after a tap" % k, look=True)
+        key("KEYCODE_HOME"); time.sleep(4)
+        reopen(kill=False)
+        say("INFO", "after Home and back: %.1f %% differs" % (changed(before, pixels()) * 100))
+    check(stuck == 0, "the screen kept up with the app every time (%d of %d stuck)" % (stuck, rounds))
 
 
 def walk_mash(seed=7, n=420):

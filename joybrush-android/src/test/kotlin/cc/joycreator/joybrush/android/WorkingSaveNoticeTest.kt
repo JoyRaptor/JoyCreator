@@ -41,6 +41,14 @@ class WorkingSaveNoticeTest {
         assertTrue("Back is not held", screen.contains("popovers.isOpen || workingSaveNotice.unsaved"))
     }
 
+    /** The save made on the way out can be the first to fail: it is made while the drawing can still be kept. */
+    @Test fun leavingSavesFirstAndAsksWhenThatSaveFails() {
+        val screen = java.io.File("src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt").readText()
+        val leave = screen.substringAfter("private fun leave()").substringBefore("\n    /**")
+        assertTrue("leave() goes before the newest marks are saved", leave.contains("owesASave()") && leave.contains("leaveWhenSaved = true"))
+        assertTrue("Back goes before the newest marks are saved", screen.contains("workingSaveNotice.unsaved || owesASave()"))
+    }
+
     @Test fun savingAgainIsSaidOnceAfterAFailureAndNeverOtherwise() {
         val notice = WorkingSaveNotice()
         assertNull(notice.saved())

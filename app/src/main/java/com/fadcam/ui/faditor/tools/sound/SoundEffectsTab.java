@@ -348,6 +348,21 @@ public final class SoundEffectsTab {
             fill[0].run();
         }));
         card.addView(head);
+        com.fadcam.ui.faditor.audio.CleanSpan outgrown = t.outgrown();
+        if (outgrown != null) {
+            card.addView(cardNote(ctx, ctx.getString(R.string.vox_outgrown)));
+            TextView rest = ObjectDrawer.Kit.chip(ctx, ctx.getString(R.string.vox_clean_rest));
+            rest.setTooltipText(ctx.getString(R.string.vox_clean_rest_hover));
+            rest.setContentDescription(ctx.getString(R.string.vox_clean_rest_hover));
+            rest.setOnClickListener(v -> {
+                startBake(ctx, clip, t, host, fill, outgrown.chain, name == null ? ctx.getString(R.string.aud1_fx_cleanup_generic) : name);
+                fill[0].run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(ctx, 6);
+            card.addView(rest, lp);
+            return card;
+        }
         card.addView(cardNote(ctx, ctx.getString(on ? R.string.aud1_fx_cleanup_note_on
                 : R.string.aud1_fx_cleanup_note_off)));
         return card;
@@ -412,7 +427,7 @@ public final class SoundEffectsTab {
                         if (fill[0] != null) fill[0].run();
                         return;
                     }
-                    if (t.hasCard()) return;   // something else cleaned it meanwhile
+                    if (t.hasCard() && t.outgrown() == null) return;   // something else cleaned it meanwhile
                     Object before = t.snapshot();
                     t.apply(result.bakedFile, name);
                     recordBake(ctx, t, host, name, before);

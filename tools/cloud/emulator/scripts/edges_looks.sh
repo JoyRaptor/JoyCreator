@@ -48,6 +48,22 @@ adb push /tmp/e.mp4 "$FOLDER/Clips/TEST a very long name for a video that somebo
 adb push /tmp/e.png "$FOLDER/Pictures/TEST picture.png" >/dev/null
 adb shell "echo 'hello' > '$FOLDER/TEST note.md'"
 
+# placed <walk step> <view id> <container id> <bottom|inside>: is the view where it belongs?
+placed() {
+    python3 - "$OUT/ui_$1.xml" "$@" <<'PY'
+import re, sys, xml.etree.ElementTree as E
+path, step, view, box, how = sys.argv[1:6]
+at = {}
+for n in E.parse(path).getroot().iter("node"):
+    at.setdefault(n.get("resource-id", "").split("/")[-1], [int(x) for x in re.findall(r"-?\d+", n.get("bounds"))])
+v, b = at.get(view), at.get(box)
+if not v or not b: print("FAIL %s: %s is not on the screen" % (step, view)); sys.exit()
+if how == "bottom": ok, words = b[3] - v[3] <= 8, "ends at %d, the screen at %d" % (v[3], b[3])
+else: ok, words = v[2] <= b[2] and v[2] - v[0] >= 0.9 * (v[3] - v[1]), "spans %s of %s" % (v, b)
+print("%s %s: %s %s" % ("PASS" if ok else "FAIL", step, view, words))
+PY
+}
+
 for size in big tiny wide; do
     adb shell am force-stop "$PKG"
     case $size in
@@ -62,18 +78,20 @@ for size in big tiny wide; do
     tap_text "Search" >/dev/null 2>&1; settle 3; see "${size}_palette"; key 4; settle 1; key 4; settle 1
     launch_app; settle 4
     tap_text "=Start one" >/dev/null 2>&1 || tap_text "=New" >/dev/null 2>&1; settle 3; see "${size}_start_one"; key 4; settle 2
-    overlay library; see "${size}_library"
+    overlay library; tap_text "=All" >/dev/null 2>&1; settle 2; see "${size}_library"
+    placed "${size}_library" library_dock content bottom; placed "${size}_library" library_select content inside
     W=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+$'); X=${W%x*}; Y=${W#*x}
     hold_text "TEST clip" 1200; settle 3; see "${size}_library_sheet"
     swipe $((X / 2)) $((Y * 8 / 10)) $((X / 2)) $((Y * 3 / 10)) 300; settle 2; see "${size}_library_sheet_down"
     key 4; settle 2
-    overlay library; tap_text "TEST clip" >/dev/null 2>&1; settle 6; tap $((X / 2)) $((Y / 3)); settle 1; see "${size}_player"; key 4; settle 2
+    overlay library; tap_text "=All" >/dev/null 2>&1; settle 2; tap_text "TEST clip" >/dev/null 2>&1; settle 6; tap $((X / 2)) $((Y / 3)); settle 1; see "${size}_player"; key 4; settle 2
     overlay trash; see "${size}_trash"; key 4; settle 1
-    overlay settings; see "${size}_settings"
-    for k in 1 2 3 4; do swipe $((X / 2)) $((Y * 8 / 10)) $((X / 2)) $((Y * 2 / 10)) 400; settle 2; see "${size}_settings_$k"; done
+    overlay settings; see "${size}_settings"; placed "${size}_settings" settingshub_dock content bottom
+    for k in 1 2 3 4; do swipe $((X / 2)) $((Y * 6 / 10)) $((X / 2)) $((Y * 2 / 10)) 400; settle 2; see "${size}_settings_$k"; done
     adb shell am start -n "$PKG/com.fadcam.joyfolder.studio.SpaceActivity" >/dev/null; settle 6; see "${size}_space"; key 4; settle 1
     adb shell am start -n "$PKG/com.fadcam.joyfolder.studio.BackupActivity" >/dev/null; settle 5; see "${size}_backup"
-    swipe $((X / 2)) $((Y * 8 / 10)) $((X / 2)) $((Y * 2 / 10)) 400; settle 2; see "${size}_backup_down"; key 4; settle 1
+    swipe $((X / 2)) $((Y * 8 / 10)) $((X / 2)) $((Y * 2 / 10)) 400; settle 2; see "${size}_backup_down"
+    if grep -q 'text="Close"' "$OUT/ui_${size}_backup_down.xml"; then echo "PASS $size backup: Close can be reached"; else echo "FAIL $size backup: Close cannot be reached"; fi; key 4; settle 1
     adb shell am start -n "$PKG/com.fadcam.joyfolder.studio.JoyFolderSetupActivity" >/dev/null; settle 5; see "${size}_folder"
     swipe $((X / 2)) $((Y * 8 / 10)) $((X / 2)) $((Y * 2 / 10)) 400; settle 2; see "${size}_folder_down"; key 4; settle 1
     echo "crashes after $size: $(crashes)"

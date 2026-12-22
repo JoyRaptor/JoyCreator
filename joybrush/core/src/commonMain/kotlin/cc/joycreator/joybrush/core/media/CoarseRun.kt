@@ -7,7 +7,10 @@ package cc.joycreator.joybrush.core.media
  * the sheet should be on; the sheet does the moving (WetSheet).
  *
  * - Coarse only while the pen is up (the brush always paints on full detail), the page is tilted and a measurement found
- *   water running ([WaterCull.moving]).
+ *   water running faster than [START_FLOW].
+ * - Flow is given in full-detail units: water leaving a cell is counted per cell, so the same drip measures half as fast on
+ *   cells twice as wide. Without that, and without a lower limit for coming back ([STOP_FLOW]), a drip bounced between the
+ *   grids 26 times in 20 s (Note 9, 12-22).
  * - Back to full detail at once for the brush, a flat page or the trial switched off; when the water stops running, after
  *   [CALM_READINGS] measurements in a row found it calm (a pool that pauses for a moment does not bounce between grids).
  */
@@ -19,12 +22,13 @@ class CoarseRun {
 
     /**
      * One frame. [on]: the trial setting. [brush]: the pen is down or put water down in the last frames. [tilted]: the page
-     * leans more than [TILT_MIN]. [reading]: a new measurement came in this frame, [moving] what it found.
+     * leans more than [TILT_MIN]. [reading]: a new measurement came in this frame; [flow]
+     * its fastest outflow, mm/s per full-detail cell.
      */
-    fun frame(on: Boolean, brush: Boolean, tilted: Boolean, reading: Boolean, moving: Boolean): Boolean {
+    fun frame(on: Boolean, brush: Boolean, tilted: Boolean, reading: Boolean, flow: Float): Boolean {
         if (!on || brush || !tilted) { calm = 0; coarse = false; return false }
         if (reading) {
-            if (moving) { calm = 0; coarse = true }
+            if (flow > (if (coarse) STOP_FLOW else START_FLOW)) { calm = 0; coarse = true }
             else if (coarse && ++calm >= CALM_READINGS) { calm = 0; coarse = false }
         }
         return coarse
@@ -35,6 +39,9 @@ class CoarseRun {
     companion object {
         /** Calm measurements in a row before the water comes back to full detail. */
         const val CALM_READINGS = 2
+        /** Water faster than this goes coarse; coarse water comes back below the lower one (a settling pool: 0.2-0.4 mm/s). */
+        const val START_FLOW = WaterCull.STILL_FLOW
+        const val STOP_FLOW = 0.5f
         /** The least lean (sin of the angle, ~3 degrees) that counts as tilted. */
         const val TILT_MIN = 0.05f
 

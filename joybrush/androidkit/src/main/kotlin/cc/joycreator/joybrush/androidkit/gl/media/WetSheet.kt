@@ -434,14 +434,14 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
         val fresh = coarseSeqOf === cur && seq != coarseSeq
         coarseSeq = seq; coarseSeqOf = cur
         val brush = (batch?.count ?: 0) > 0 || lively > 0
-        val want = coarseRun.frame(MediaLayerEngine.coarseRunDefault && !coarseRefused, brush, CoarseRun.tilted(slope), fresh, cur.waterMoving)
+        val want = coarseRun.frame(MediaLayerEngine.coarseRunDefault && !coarseRefused, brush, CoarseRun.tilted(slope), fresh, cur.waterFlow)
         if (want && fineHeld == null && cur.wetActive) toCoarse() else if (!want) fineGrid()
     }
 
     /** The sheet's state onto the coarse engine; the full-detail one waits awake. False (and the trial rests) without memory. */
     private fun toCoarse(): Boolean {
         val e = engine ?: return false
-        val madeAt = System.nanoTime()
+        val madeAt = System.nanoTime(); val flow = e.waterFlow
         val c = coarseEngine ?: run {
             val m = MediaLayerEngine(shaders, atlasMode = false, coarseWater = true, fibres = false)
             try { m.init(grid.w, grid.h, 0f, 0f, 1f) } catch (x: GraphicsMemoryException) {
@@ -464,7 +464,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
         fineHeld = e; engine = c
         history.changed()
         coarseSeqOf = null
-        android.util.Log.i(TAG, "coarse water: the running wash moved onto 2 x 2 cells in ${(System.nanoTime() - madeAt) / 1_000_000} ms")
+        android.util.Log.i(TAG, "coarse water: the running wash moved onto 2 x 2 cells (flow ${"%.2f".format(flow)} mm/s) in ${(System.nanoTime() - madeAt) / 1_000_000} ms")
         return true
     }
 
@@ -472,13 +472,14 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     private fun fineGrid() {
         val f = fineHeld ?: return
         val c = engine ?: return
+        val flow = c.waterFlow
         f.takeState(c)
         dropFbos()
         engine = f; fineHeld = null
         c.stopWater(); c.sleep()
         history.changed()
         coarseSeqOf = null
-        android.util.Log.i(TAG, "coarse water: back to full detail")
+        android.util.Log.i(TAG, "coarse water: back to full detail (flow ${"%.2f".format(flow)} mm/s)")
     }
 
     /** Grid changes so far, both ways (bench). */

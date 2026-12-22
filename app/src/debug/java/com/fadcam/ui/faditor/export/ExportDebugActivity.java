@@ -34,6 +34,7 @@ public class ExportDebugActivity extends Activity {
 
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
     private long startedAt;
+    private com.fadcam.ui.faditor.rendering.RenderingFilmView film;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,7 +58,21 @@ public class ExportDebugActivity extends Activity {
         tv.setTextColor(0xFF888888);
         tv.setBackgroundColor(0xFF000000);
         tv.setGravity(android.view.Gravity.CENTER);
-        setContentView(tv);
+        if (getIntent().getBooleanExtra("film", false)) {
+            // VOX-3f cost check: the Rendering animation moving in front of this export (the same export without
+            // the extra is the other half of the pair). Moves even with the phone's animations off, to be measured.
+            film = new com.fadcam.ui.faditor.rendering.RenderingFilmView(this);
+            film.setMoveEvenWhenAnimationsOff(true);
+            film.setFramesPerSecond(getIntent().getIntExtra("film_fps", 20));
+            android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+            box.setBackgroundColor(0xFF000000);
+            int w = Math.round(getIntent().getIntExtra("film_dp", 200) * getResources().getDisplayMetrics().density);
+            box.addView(film, new android.widget.FrameLayout.LayoutParams(w,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
+            setContentView(box);
+        } else {
+            setContentView(tv);
+        }
         startedAt = System.currentTimeMillis();
         handler.postDelayed(this::checkDone, 15_000L);
     }
@@ -66,6 +81,11 @@ public class ExportDebugActivity extends Activity {
     private void checkDone() {
         if (isFinishing()) return;
         if (!ExportService.isRunning(this) && System.currentTimeMillis() - startedAt > 15_000L) {
+            if (film != null) {
+                long[] drawn = film.drawStats();
+                FLog.i(TAG, "film frames=" + drawn[0] + " record_ms_avg="
+                        + (drawn[0] == 0 ? 0 : drawn[1] / 1e6 / drawn[0]) + " moving=" + film.isMoving());
+            }
             FLog.i(TAG, "export no longer running - releasing the screen");
             finish();
             return;

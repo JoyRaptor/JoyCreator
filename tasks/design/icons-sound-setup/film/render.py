@@ -62,9 +62,9 @@ def main():
         for i, im in enumerate(row):
             sheet.paste(im, ((i % 4) * (im.width + 4), (i // 4) * (im.height + 4)))
         sheet.save(os.path.join(out, 'strip_%s.png' % name))
-        fps = 25
+        fps = 20                                                    # what the app draws
         count = int(ms / 1000 * fps)
-        frames = [shot(film.frame(model, i / count), 1.6) for i in range(count)]
+        frames = [shot(film.frame(model, i / count), 1.6).quantize(4, dither=Image.Dither.NONE) for i in range(count)]   # four greys: small file, clean edges
         frames[0].save(os.path.join(out, 'rendering_%s.gif' % name), save_all=True, append_images=frames[1:],
                        duration=int(1000 / fps), loop=0, optimize=True)
     print('done', out)

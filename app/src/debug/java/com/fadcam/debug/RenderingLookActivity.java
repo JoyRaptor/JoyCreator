@@ -23,7 +23,7 @@ import java.util.Locale;
 /**
  * DEBUG ONLY. The Rendering animation ({@link RenderingFilmView}) on a black screen with a stand-in percentage,
  * so it can be watched and its cost read without starting an export:
- * <pre>adb shell am start -n com.fadcam.beta/com.fadcam.debug.RenderingLookActivity [--ei dp 200] [--ei fps 20] [--ei secs 12]</pre>
+ * <pre>adb shell am start -n com.fadcam.beta/com.fadcam.debug.RenderingLookActivity [--ei dp 200] [--ei fps 20] [--ei secs 12] [--ez force true]</pre>
  * After {@code secs} seconds it logs to {@code RenderingLook}: whether it moved, frames drawn, the view's own
  * recording time per frame, and Android's frame metrics (draw + sync + command) for the whole window.
  */
@@ -48,6 +48,7 @@ public final class RenderingLookActivity extends Activity {
         col.setBackgroundColor(Color.BLACK);
         RenderingFilmView film = new RenderingFilmView(this);
         film.setFramesPerSecond(fps);
+        film.setMoveEvenWhenAnimationsOff(getIntent().getBooleanExtra("force", false));   // the test phone has them off
         col.addView(film, new LinearLayout.LayoutParams(Math.round(dp * d), LinearLayout.LayoutParams.WRAP_CONTENT));
         TextView percent = new TextView(this);
         percent.setText("42%");

@@ -20,8 +20,8 @@ import androidx.core.graphics.PathParser;
 import com.fadcam.ui.faditor.Studio;
 
 /**
- * The picture people watch while a film is being made (VOX-3f, the owner's sketch of 12-22): loose pieces drift in,
- * the curling mouth of a film strip takes them, and each turns up in the next frame as the strip runs right.
+ * The picture people watch while a film is being made (VOX-3f, the owner's sketch of 12-22): loose pieces fly into
+ * the curling mouth of a film strip, and each turns up in the next frame as the strip runs right.
  * One view for every place that renders a video, so it is the same everywhere.
  *
  * <p>It costs little on purpose, because the phone is encoding while it plays: every part is a ready path that only
@@ -29,7 +29,8 @@ import com.fadcam.ui.faditor.Studio;
  * screen's rate. It moves only while {@link #setPlaying playing}, on screen, and while the phone's animations are
  * switched on; otherwise it shows the still picture and schedules nothing.</p>
  *
- * <p>Width decides the size; height follows the picture's shape. One colour, {@link #setInk}.</p>
+ * <p>Width decides the size; height follows the picture's shape (padding is kept clear, for a backing).
+ * One colour, {@link #setInk}.</p>
  */
 public final class RenderingFilmView extends View {
 
@@ -41,13 +42,14 @@ public final class RenderingFilmView extends View {
         final Path lane = evenOdd(RenderingFilmArt.LANE);
         final Path inFrames = parse(RenderingFilmArt.IN_FRAMES);
         final Path laneWindow = parse(RenderingFilmArt.LANE_WINDOW);
-        final Path climbLane = evenOdd(RenderingFilmArt.CLIMB_LANE);
-        final Path climbWindow = parse(RenderingFilmArt.CLIMB_WINDOW);
+        final Path bands = parse(RenderingFilmArt.BANDS);
+        final Path[] holes = new Path[RenderingFilmArt.HOLES.length];
         final Path still = parse(RenderingFilmArt.STILL);
         final Path[] pieces = new Path[RenderingFilmArt.PIECES.length];
 
         Art() {
             for (int i = 0; i < pieces.length; i++) pieces[i] = parse(RenderingFilmArt.PIECES[i]);
+            for (int i = 0; i < holes.length; i++) holes[i] = parse(RenderingFilmArt.HOLES[i]);
         }
 
         private static Path parse(String data) {
@@ -66,11 +68,13 @@ public final class RenderingFilmView extends View {
     private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix place = new Matrix();
     private final Path placed = new Path();
+    private final Path rows = new Path();
     private final float[] now = new float[5];
     private final Runnable tick = this::invalidate;
 
     private boolean playing = true;
     private boolean moving;
+    private boolean evenWhenOff;
     private int frameMs = 1000 / DEFAULT_FPS;
     private long startedAt;
     /** Debug look screen only: frames drawn and the time spent recording them. */
@@ -105,6 +109,13 @@ public final class RenderingFilmView extends View {
         frameMs = 1000 / Math.max(5, Math.min(60, fps));
     }
 
+    /** Measuring only (debug screens): move even though the phone's animations are switched off, as the test
+     *  phone's are, so its cost can be read there. Never set this on a screen people use. */
+    public void setMoveEvenWhenAnimationsOff(boolean on) {
+        evenWhenOff = on;
+        sync();
+    }
+
     /** Whether it is moving right now (playing, on screen, and the phone's animations are on). */
     public boolean isMoving() {
         return moving;
@@ -117,16 +128,17 @@ public final class RenderingFilmView extends View {
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        int w = MeasureSpec.getSize(widthSpec);
+        int padW = getPaddingLeft() + getPaddingRight(), padH = getPaddingTop() + getPaddingBottom();
+        int w = MeasureSpec.getSize(widthSpec) - padW;
         if (MeasureSpec.getMode(widthSpec) == MeasureSpec.UNSPECIFIED) {
             w = Math.round(200 * getResources().getDisplayMetrics().density);
         }
         int h = Math.round(w * RenderingFilmArt.HEIGHT / RenderingFilmArt.WIDTH);
-        if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED && h > MeasureSpec.getSize(heightSpec)) {
-            h = MeasureSpec.getSize(heightSpec);                         // short of room: keep the shape, get narrower
+        if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED && h > MeasureSpec.getSize(heightSpec) - padH) {
+            h = Math.max(0, MeasureSpec.getSize(heightSpec) - padH);     // short of room: keep the shape, get narrower
             w = Math.round(h * RenderingFilmArt.WIDTH / RenderingFilmArt.HEIGHT);
         }
-        setMeasuredDimension(w, h);
+        setMeasuredDimension(w + padW, h + padH);
     }
 
     @Override
@@ -156,7 +168,7 @@ public final class RenderingFilmView extends View {
     /** Starts or stops the motion to match what is true now. Stopping drops the pending frame at once. */
     private void sync() {
         boolean should = playing && isAttachedToWindow() && getWindowVisibility() == VISIBLE && isShown()
-                && animationsOn();
+                && (evenWhenOff || animationsOn());
         if (should == moving) return;
         moving = should;
         removeCallbacks(tick);
@@ -175,8 +187,9 @@ public final class RenderingFilmView extends View {
         long t0 = System.nanoTime();
         Art art = shared;
         if (art == null) shared = art = new Art();
-        float scale = getWidth() / RenderingFilmArt.WIDTH;
+        float scale = (getWidth() - getPaddingLeft() - getPaddingRight()) / RenderingFilmArt.WIDTH;
         canvas.save();
+        canvas.translate(getPaddingLeft(), getPaddingTop());
         canvas.scale(scale, scale);
         if (!moving) {
             canvas.drawPath(art.still, ink);
@@ -205,11 +218,20 @@ public final class RenderingFilmView extends View {
         canvas.drawPath(art.inFrames, ink);
         canvas.restore();
 
-        canvas.save();
-        canvas.clipPath(art.climbWindow);
-        canvas.translate(slide, slide * RenderingFilmArt.CLIMB);
-        canvas.drawPath(art.climbLane, ink);
-        canvas.restore();
+        // The sprocket holes, each whole: the rows' ink with the holes cut in it (even-odd), never a clipped hole.
+        rows.rewind();
+        rows.setFillType(Path.FillType.EVEN_ODD);
+        rows.addPath(art.bands);
+        for (int i = 0; i < art.holes.length; i++) {
+            at(RenderingFilmArt.HOLE_KEYS[i], t);
+            if (now[2] <= 0.02f) continue;
+            place.reset();
+            place.postRotate(now[4]);
+            place.postScale(now[2], now[3]);
+            place.postTranslate(now[0], now[1]);
+            rows.addPath(art.holes[i], place);
+        }
+        canvas.drawPath(rows, ink);
 
         canvas.drawPath(art.strip, ink);
         canvas.restore();

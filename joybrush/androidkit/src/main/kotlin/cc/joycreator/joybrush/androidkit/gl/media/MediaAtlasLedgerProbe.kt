@@ -27,9 +27,11 @@ internal object MediaAtlasLedgerProbe {
     private const val SAMPLES_PER_FRAME = 5
     /** Frames the water may run on after the last stroke; the same in both runs. */
     private const val DRY_FRAMES = 600
+    /** L2: frames traced from the first tile that leaves the squeezed atlas. */
+    private const val TRACE_FRAMES = 90
 
     private class Run(val tiles: Map<String, String>, val frames: Int, val parked: Int, val misses: Int, val blocks: Int, val evictions: Int, val wet: Boolean,
-                      val slots: String, val refused: String?,
+                      val slots: String, val refused: String?, val firstEviction: Int = -1,
                       /** The bytes of every tile that is not blank (kept for the roomy run only, to measure the squeezed one against). */
                       val raw: Map<String, ByteArray> = emptyMap()) {
         /** The run made an atlas (its slots were read at least once). */
@@ -67,6 +69,18 @@ internal object MediaAtlasLedgerProbe {
             val squeezed = paint(paper, presets, memory, tight, against = roomy.raw, diff = pixels)
             val squeezedJobs = MediaWaterJobs.take()
             MediaWaterJobs.on = false
+            // L2: where do they first part? The two runs again, every water job finished in its own frame (so no pacing), from
+            // just before the first tile leaves.
+            if (squeezed.firstEviction >= 0 && roomy.refused == null && squeezed.refused == null) {
+                val trace = MediaAtlasTrace(maxOf(1, squeezed.firstEviction - 1), squeezed.firstEviction + TRACE_FRAMES)
+                MediaAtlasPark.units = 0
+                paint(paper, presets, memory, null, trace = trace)
+                MediaAtlasPark.units = parkUnits
+                paint(paper, presets, memory, tight, trace = trace, traceSqueezed = true)
+                report.put("trace", JSONObject().put("firstEviction", squeezed.firstEviction).put("frames", TRACE_FRAMES).put("tilePlanesCompared", trace.compared)
+                    .put("firstDiffFrame", trace.firstDiffFrame).put("firstDiff", org.json.JSONArray(trace.firstDiff))
+                    .put("movedAwayTiles", trace.movedAwayTiles).put("movedAway", org.json.JSONArray(trace.movedAway)))
+            }
             // L2: do the two runs start the same water jobs at the same moments, with the same steps and rectangles?
             val firstJobDiff = (0 until maxOf(roomyJobs.size, squeezedJobs.size)).firstOrNull { roomyJobs.getOrNull(it) != squeezedJobs.getOrNull(it) }
             report.put("waterJobs", JSONObject().put("roomy", roomyJobs.size).put("squeezed", squeezedJobs.size)
@@ -126,15 +140,17 @@ internal object MediaAtlasLedgerProbe {
      * [fixedClock]: the water's clock ([MediaSimClock]) is this run's synthetic frame clock, so the run repeats exactly.
      */
     private fun paint(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?, fixedClock: Boolean = true,
-                      keepRaw: Boolean = false, against: Map<String, ByteArray>? = null, diff: PixelDiff? = null): Run {
+                      keepRaw: Boolean = false, against: Map<String, ByteArray>? = null, diff: PixelDiff? = null,
+                      trace: MediaAtlasTrace? = null, traceSqueezed: Boolean = false): Run {
         val clock = SimTime()
-        val read = Read(keepRaw, against, diff)
+        val read = Read(keepRaw, against, diff, trace, traceSqueezed)
         return if (fixedClock) MediaSimClock.fixed({ clock.ms * 1_000_000L }) { paintAt(paper, presets, memory, grid, clock, read) }
             else paintAt(paper, presets, memory, grid, clock, read)
     }
 
     /** How a run's tiles are read at its end: hashed always; kept ([keep]); measured against another run's bytes ([against]). */
-    private class Read(val keep: Boolean, val against: Map<String, ByteArray>?, val diff: PixelDiff?)
+    private class Read(val keep: Boolean, val against: Map<String, ByteArray>?, val diff: PixelDiff?,
+                       val trace: MediaAtlasTrace?, val traceSqueezed: Boolean)
 
     /**
      * Per store, how far the squeezed tiles lie from the roomy ones: channel values that differ, the largest difference, and
@@ -194,7 +210,7 @@ internal object MediaAtlasLedgerProbe {
     private fun paintAt(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?, clock: SimTime, read: Read): Run {
         val engine = GlPaintEngine()
         val canvas = MediaCanvas(engine, memory)
-        var parked = 0; var misses = 0; var blocks = 0; var evictions = 0; var wet = false; var slots = NO_ATLAS
+        var parked = 0; var misses = 0; var blocks = 0; var evictions = 0; var wet = false; var slots = NO_ATLAS; var firstEviction = -1
         try {
             engine.init()
             engine.setDocumentPaper(paper)
@@ -202,6 +218,11 @@ internal object MediaAtlasLedgerProbe {
             canvas.slotGrid = grid
             var frames = 0
             try {
+                fun trace() {
+                    if (firstEviction < 0 && (canvas.atlas?.evictions ?: 0) > 0) firstEviction = frames
+                    val t = read.trace?.takeIf { it.wants(frames) } ?: return
+                    canvas.atlas?.let { traceFrame(it, t, frames, read.traceSqueezed) }
+                }
                 fun counters() { wet = wet || canvas.running; canvas.atlas?.let { a -> parked = maxOf(parked, a.parkedTotal); misses = maxOf(misses, a.admissionMisses)
                     blocks = maxOf(blocks, a.blocksRun); evictions = maxOf(evictions, a.evictions); slots = "${a.media.slotCount} slots, ${a.media.slotColumns} wide" } }
                 for ((i, preset) in presets.withIndex()) {
@@ -214,23 +235,54 @@ internal object MediaAtlasLedgerProbe {
                         canvas.addSamples(chunk)
                         clock.ms += FRAME_MS; frames++
                         canvas.frame(clock.ms)
-                        counters()
+                        counters(); trace()
                     }
                     canvas.end()
                     counters()
                 }
                 var dry = 0
-                while (dry < DRY_FRAMES) { clock.ms += FRAME_MS; dry++; frames++; val more = canvas.frame(clock.ms); counters(); if (!more) break }
+                while (dry < DRY_FRAMES) { clock.ms += FRAME_MS; dry++; frames++; val more = canvas.frame(clock.ms); counters(); trace(); if (!more) break }
             } catch (room: cc.joycreator.joybrush.androidkit.gl.MediaRoomException) {
                 // Refused mid-stroke: what the frame count reached tells how far it got.
                 return Run(emptyMap(), frames, parked, misses, blocks, evictions, wet, slots, "frame $frames: ${room.message}")
             }
             canvas.releaseWindow()
             val raw = if (read.keep) HashMap<String, ByteArray>() else null
-            return Run(hashes(engine, raw, read), frames, parked, misses, blocks, evictions, wet, slots, null, raw.orEmpty())
+            return Run(hashes(engine, raw, read), frames, parked, misses, blocks, evictions, wet, slots, null, firstEviction, raw.orEmpty())
         } finally {
             runCatching { canvas.release() }
             if (engine.ready) runCatching { engine.release() }
+        }
+    }
+
+    /** One frame's tiles into the trace: the finished water and paint of every resident slot. */
+    private fun traceFrame(a: MediaAtlas, t: MediaAtlasTrace, frame: Int, squeezed: Boolean) {
+        val e = a.media
+        val tiles = a.probeTiles()
+        val tex = e.stateTextures()   // finishes the job
+        val ids = IntArray(1); GLES30.glGenFramebuffers(1, ids, 0)
+        val buf = java.nio.ByteBuffer.allocateDirect(MediaAtlasDraw.SIDE * MediaAtlasDraw.SIDE * 16).order(java.nio.ByteOrder.nativeOrder())
+        val n = MediaAtlasTrace.BLOCKS * MediaAtlasTrace.BLOCKS
+        val none = MediaAtlasTrace.Blocks(IntArray(n), FloatArray(n), FloatArray(n))
+        try {
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, ids[0])
+            val read = { key: Long, plane: String ->
+                val name = tex[plane]
+                if (name == null) none else {
+                    val px = e.stateTexelPx(plane); val side = MediaAtlasDraw.SIDE / px
+                    val (ax, ay) = e.slotTexel(tiles.getValue(key).first)
+                    GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, name, 0)
+                    buf.clear()
+                    GLES30.glReadPixels(ax / px, ay / px, side, side, GLES30.GL_RGBA, GLES30.GL_FLOAT, buf)
+                    MediaAtlasTrace.blocks(buf.asFloatBuffer(), side)
+                }
+            }
+            val states = tiles.mapValues { it.value.second }
+            if (squeezed) t.squeezed(frame, states, read) else t.roomy(frame, states, read)
+        } finally {
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+            GLES30.glDeleteFramebuffers(1, ids, 0)
         }
     }
 

@@ -166,7 +166,7 @@ final class FaceTracker {
                     .setRunningMode(RunningMode.VIDEO)
                     .setNumFaces(faces)
                     .build());
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {   // SH1-b: a missing MediaPipe library (UnsatisfiedLinkError) is no crash
             FLog.w(TAG, "face model: " + e);
             return null;
         }

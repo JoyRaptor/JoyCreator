@@ -37,6 +37,10 @@ import com.fadcam.media.FragmentedMp4MuxerWrapper;
  */
 public class GLRecordingPipeline {
     private static final String TAG = "GLRecordingPipeline";
+    /** How long a take waits for its picture engine. Tests change it. */
+    public static volatile long engineWaitMs = 1500;
+    /** Tests only: makes the picture engine this late. */
+    public static volatile long engineLateForTestMs = 0;
     private static final String VIDEO_MIME_TYPE = "video/avc";
     // 2s GOP (was 1s): fewer full I-frames for the same visual quality, lower average
     // bitrate/CPU; still short enough for prompt seeking in the player/editor. Overridable via
@@ -652,6 +656,7 @@ public class GLRecordingPipeline {
                 final Throwable[] initError = new Throwable[1];
                 handler.post(() -> {
                     try {
+                        if (engineLateForTestMs > 0) Thread.sleep(engineLateForTestMs);
                         glRenderer.initializeEGL();
                         // Request camera input surface now that GL is initialized
                         Surface camSurf = glRenderer.getCameraInputSurface();
@@ -706,7 +711,7 @@ public class GLRecordingPipeline {
                 // Wait for GL init to complete so we can return a valid camera surface for
                 // Camera2 session
                 try {
-                    if (!initLatch.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                    if (!initLatch.await(engineWaitMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
                         FLog.e(TAG, "[GL_INIT] CRITICAL: Timed out waiting for GL renderer initialization on GL thread");
                         throw new RuntimeException("Timed out initializing GL renderer on GL thread");
                     }

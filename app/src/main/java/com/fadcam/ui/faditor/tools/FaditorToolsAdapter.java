@@ -191,6 +191,25 @@ public class FaditorToolsAdapter {
         }
         insertDivider();
         appendEditChip();
+        applyEmptyProject();
+    }
+
+    private boolean emptyProject;
+
+    /** An empty project: the tools with nothing to act on are grey and take no taps, instead of doing nothing. */
+    public void setEmptyProject(boolean empty) {
+        emptyProject = empty;
+        applyEmptyProject();
+    }
+
+    private void applyEmptyProject() {
+        for (int i = 0; i < tools.size() && i < cellViews.size(); i++) {
+            boolean on = !emptyProject || ToolContext.worksWhenEmpty(tools.get(i).id);
+            View cell = cellViews.get(i);
+            if (cell.isEnabled() == on) continue;
+            cell.setEnabled(on);
+            cell.setAlpha(on ? 1f : 0.35f);
+        }
     }
 
     // ── Divider bar ───────────────────────────────────────────────────

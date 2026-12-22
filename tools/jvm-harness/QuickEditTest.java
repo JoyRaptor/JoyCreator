@@ -10,6 +10,7 @@ import com.fadcam.ui.player.edit.QuickEditWords;
 import com.fadcam.ui.player.edit.QuickEdits;
 import com.fadcam.ui.player.edit.SteadyPath;
 import com.fadcam.ui.player.edit.FacePath;
+import com.fadcam.ui.player.edit.AutoFix;
 import com.fadcam.ui.player.edit.EditStack;
 import com.fadcam.ui.player.edit.LiveLook;
 
@@ -41,6 +42,7 @@ public final class QuickEditTest {
         trail();
         words();
         liveLook();
+        autoFix();
         System.out.println("QuickEditTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -367,6 +369,62 @@ public final class QuickEditTest {
                 "straighten +5: turned clockwise (FFmpeg's rotate) and grown about the middle");
         LiveLook bwOnly = LiveLook.of(Arrays.asList(st(QuickEdits.LOOK_BW, "amount", 40, 0)), hd);
         check(!bwOnly.moves() && Math.abs(bwOnly.gray() - 0.4) < 1e-9, "black and white at 40 only greys the picture");
+    }
+
+    static void autoFix() {
+        // PTK-14: a dark, bluish shot (an indoor evening) is brightened and the blue cast taken off; a balanced,
+        // well exposed shot is left alone ("it looks right already")
+        byte[] dark = frame(4000, 30, 40, 72, 50);
+        AutoFix.Stats ds = AutoFix.stats(dark, 4000);
+        check(ds.b > ds.r + 20 && ds.mid < 70, "the dark blue frame reads dark and blue: " + ds);
+        AutoFix.Fix fx = AutoFix.of(ds, 1.0);
+        check(fx.needed(), "it needs fixing");
+        check(fx.gb < 1 && fx.gr > 1, "less blue, more red: gains " + fx.gr + " " + fx.gg + " " + fx.gb);
+        double[] m = fx.apply(ds.r, ds.g, ds.b);
+        double spread = Math.max(m[0], Math.max(m[1], m[2])) - Math.min(m[0], Math.min(m[1], m[2]));
+        check(spread < 10, "after the fix the average is near grey: " + Arrays.toString(m));
+        double y = 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2];
+        check(y > 95 && y < 145, "and its middle tone near the middle: " + y);
+        String w = fx.words();
+        check(w.contains("brighter") && w.contains("less blue"), "Joybot says what it did: " + w);
+        String f = fx.filter();
+        check(f.startsWith("lutrgb=r='") && f.contains(":g='") && f.contains(":b='") && !f.contains("NaN"), "one exact colour filter: " + f);
+        AutoFix.Fix half = AutoFix.of(ds, 0.5);
+        double[] hm = half.apply(ds.r, ds.g, ds.b);
+        check(hm[2] - hm[0] > spread && hm[2] - hm[0] < ds.b - ds.r, "half strength goes half way: " + Arrays.toString(hm));
+        check(!AutoFix.of(ds, 0).needed(), "no strength: nothing to do");
+        byte[] fine = gradient(4000);
+        check(!AutoFix.of(AutoFix.stats(fine, 4000), 1.0).needed(), "a balanced, well exposed frame is left alone");
+        byte[] warm = frame(4000, 150, 120, 80, 60);
+        AutoFix.Fix wf = AutoFix.of(AutoFix.stats(warm, 4000), 1.0);
+        check(wf.needed() && wf.words().contains("less orange"), "an orange cast is called orange: " + wf.words());
+        check(AutoFix.of(AutoFix.stats(new byte[0], 0), 1.0) != null && !AutoFix.of(AutoFix.stats(new byte[0], 0), 1.0).needed(),
+                "no pixels: nothing to do, no crash");
+        check(QuickEdits.byId(QuickEdits.AUTO_FIX) != null && !LiveLook.live(QuickEdits.AUTO_FIX), "Auto fix is a tool, rendered (it reads the clip)");
+        eq(QuickEditWords.match("fix the colours, it's too dark"), QuickEdits.AUTO_FIX, "\"too dark\" finds Auto fix");
+        eq(QuickEditWords.match("auto fix this"), QuickEdits.AUTO_FIX, "\"auto fix\" finds it");
+    }
+
+    /** {@code n} pixels around (r, g, b), each varied by up to +-spread (a seeded pattern, not random). */
+    static byte[] frame(int n, int r, int g, int b, int spread) {
+        byte[] out = new byte[n * 3];
+        for (int i = 0; i < n; i++) {
+            int d = (int) Math.round(spread * Math.sin(i * 0.37) * Math.cos(i * 0.011));
+            out[i * 3] = (byte) Math.max(0, Math.min(255, r + d));
+            out[i * 3 + 1] = (byte) Math.max(0, Math.min(255, g + d));
+            out[i * 3 + 2] = (byte) Math.max(0, Math.min(255, b + d));
+        }
+        return out;
+    }
+
+    /** Grey from black to white: balanced and using the whole range. */
+    static byte[] gradient(int n) {
+        byte[] out = new byte[n * 3];
+        for (int i = 0; i < n; i++) {
+            byte v = (byte) Math.round(255.0 * i / (n - 1));
+            out[i * 3] = v; out[i * 3 + 1] = v; out[i * 3 + 2] = v;
+        }
+        return out;
     }
 
     static void at(double[] m, double x, double y, double wx, double wy, String what) {

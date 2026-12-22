@@ -10,6 +10,7 @@ javac -nowarn -encoding UTF-8 --release 11 -d "$OUT" \
   $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java') \
   app/src/main/java/com/fadcam/ui/player/edit/EditStack.java \
   app/src/main/java/com/fadcam/ui/player/edit/LiveLook.java \
+  app/src/main/java/com/fadcam/ui/player/edit/AutoFix.java \
   app/src/main/java/com/fadcam/ui/player/edit/QuickEdit.java \
   app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java \
   app/src/main/java/com/fadcam/ui/player/edit/MediaFacts.java \

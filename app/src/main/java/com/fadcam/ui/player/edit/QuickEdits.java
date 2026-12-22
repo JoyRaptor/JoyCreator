@@ -31,6 +31,7 @@ public final class QuickEdits {
     public static final String CROP_TALL = "crop_tall";
     public static final String CROP_SQUARE = "crop_square";
     public static final String CROP_WIDE = "crop_wide";
+    public static final String AUTO_FIX = "auto_fix";
     public static final String LOOK_BW = "look_bw";
     public static final String LOOK_WARM = "look_warm";
     public static final String LOOK_COOL = "look_cool";
@@ -93,6 +94,10 @@ public final class QuickEdits {
                 "A 9:16 crop that keeps the face in frame as it moves", "9x16 follow"));
         a.add(picture(FOLLOW_SQUARE, "Follow face 1:1", "face", "Crop it square, following my face",
                 "A square crop that keeps the face in frame as it moves", "square follow"));
+        // PTK-14: reads a few frames, then sets the light and takes off a colour cast in one exact correction
+        a.add(picture(AUTO_FIX, "Auto fix", "brightness_auto", "Fix the light and colour",
+                "Brightens a dark shot and takes off a blue or orange cast", "fixed",
+                new Value("amount", "How much", "%", 20, 100, 10, 80, false, Preview.NONE)));
         a.add(look(LOOK_BW, "Black & white", "filter_b_and_w", "Make it black and white", "B&W"));
         a.add(look(LOOK_WARM, "Warm", "wb_sunny", "Give it a warm look", "warm"));
         a.add(look(LOOK_COOL, "Cool", "ac_unit", "Give it a cool look", "cool"));
@@ -137,7 +142,7 @@ public final class QuickEdits {
         switch (g == null ? "" : g) {
             case QuickEditWords.GROUP_TURN: ids = new String[]{TURN_RIGHT, TURN_LEFT, TURN_OVER, STRAIGHTEN}; break;
             case QuickEditWords.GROUP_CROP: ids = new String[]{CROP_TALL, CROP_SQUARE, CROP_WIDE, FOLLOW_TALL, FOLLOW_SQUARE}; break;
-            case QuickEditWords.GROUP_LOOKS: ids = new String[]{LOOK_BW, LOOK_WARM, LOOK_COOL, LOOK_FILM, LOOK_PUNCHY, LOOK_FADED}; break;
+            case QuickEditWords.GROUP_LOOKS: ids = new String[]{AUTO_FIX, LOOK_BW, LOOK_WARM, LOOK_COOL, LOOK_FILM, LOOK_PUNCHY, LOOK_FADED}; break;
             case QuickEditWords.GROUP_GIF: ids = new String[]{GIF, LOOP}; break;
             case QuickEditWords.GROUP_SPEED: ids = new String[]{FAST, SLOW, TIMELAPSE, SPEED}; break;
             default: ids = new String[0];

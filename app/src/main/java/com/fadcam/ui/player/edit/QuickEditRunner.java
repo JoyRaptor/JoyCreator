@@ -530,6 +530,16 @@ public final class QuickEditRunner {
                     extra[0] = faceEdit(app, src, f, e, values, cache, t0, made, l);
                     break;
                 }
+                case QuickEdits.AUTO_FIX: {
+                    double amount = (values.containsKey("amount") ? values.get("amount") : 80.0) / 100.0;
+                    AutoFix.Stats st = AutoFix.stats(sampleRgb(src.get(), f, cache, t0), SAMPLE_PIXELS);
+                    AutoFix.Fix fix = AutoFix.of(st, amount);
+                    FLog.i(TAG, "auto fix measured " + st + ": " + fix.filter());
+                    if (!fix.needed()) throw new EditRecipe.Refused("It looks right already: the light and colours are balanced.");
+                    extra[0] = " (" + fix.words() + ")";
+                    runPlan(EditRecipe.autoFix(f, input, made.getPath(), fix), src, f.durationMs, l, 10, 99);
+                    break;
+                }
                 case QuickEdits.STEADY: {
                     double amount = EditRecipe.steadyAmount(values);
                     File cmds = new File(cache, "steady-" + t0 + ".txt");
@@ -569,6 +579,31 @@ public final class QuickEditRunner {
         long limitS = Math.max(180, f.durationMs / 1000 * 20);
         if (!done.await(limitS, TimeUnit.SECONDS)) throw new IllegalStateException("the clean-up took too long");
         if (error.get() != null) throw new IllegalStateException(error.get());
+    }
+
+    /** Auto fix looks at eight small frames spread over the clip. */
+    private static final int SAMPLE_W = 96, SAMPLE_H = 54, SAMPLE_FRAMES = 8;
+    static final int SAMPLE_PIXELS = SAMPLE_W * SAMPLE_H * SAMPLE_FRAMES;
+
+    /** Eight small frames spread over the clip as RGB bytes (what {@link AutoFix#stats} measures). */
+    static byte[] sampleRgb(String input, MediaFacts f, File cache, long t0) throws Exception {
+        File raw = new File(cache, "sample-" + t0 + ".rgb");
+        try {
+            double rate = Math.max(0.05, Math.min(2.0, SAMPLE_FRAMES / Math.max(0.5, f.seconds())));
+            FFmpegSession s = FFmpegKit.executeWithArguments(new String[]{"-v", "error", "-y", "-i", input, "-vf",
+                    String.format(Locale.ROOT, "fps=%.4f,scale=%d:%d", rate, SAMPLE_W, SAMPLE_H), "-frames:v",
+                    String.valueOf(SAMPLE_FRAMES), "-f", "rawvideo", "-pix_fmt", "rgb24", raw.getPath()});
+            if (!ReturnCode.isSuccess(s.getReturnCode()) || raw.length() == 0)
+                throw new IllegalStateException("couldn't look at the picture");
+            byte[] out = new byte[(int) Math.min(raw.length(), SAMPLE_PIXELS * 3L)];
+            try (InputStream in = new FileInputStream(raw)) {
+                int got = 0, n;
+                while (got < out.length && (n = in.read(out, got, out.length - got)) > 0) got += n;
+            }
+            return out;
+        } finally {
+            if (raw.exists()) raw.delete();
+        }
     }
 
     /** Every frame's time in display order, from the packets (no decoding). */

@@ -584,6 +584,7 @@ public final class SoundEffectsTab {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(ctx, 40));   // a finger's height: the sliders stood 11 dp apart (Note 9, 12-22)
         String label = paramName(ctx, p.name);
         TextView name = ObjectDrawer.Kit.rowLabel(ctx, label, 64);
         row.addView(name);
@@ -623,7 +624,7 @@ public final class SoundEffectsTab {
                 host.onChanged();
             }
         });
-        row.addView(bar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(bar, new LinearLayout.LayoutParams(0, dp(ctx, 40), 1f));
         row.addView(value);
         if (time != null && p.keyed) time.follow(() -> {   // with keys, the slider travels with the playhead
             AudioFxCard live = clip.getOrCreateAudioFx().get(index);

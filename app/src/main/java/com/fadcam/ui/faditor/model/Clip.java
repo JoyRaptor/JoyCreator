@@ -248,6 +248,14 @@ public class Clip implements AudioParams, MotionBlurItem {
     private String linkedClipId;
 
     /**
+     * The take this clip belongs to when several phones filmed it together (FLD-e): set on every angle and on every
+     * piece of film cut from them, so a copy or a split keeps it. Null (the default) = an ordinary clip. See
+     * {@link cc.joycreator.angles.Angles}.
+     */
+    @Nullable
+    private String takeId;
+
+    /**
      * Per-item compositing spec — vector masks / chroma key / track matte
      * (FEEDBACK_20260702 §C, one additive family). Null (the default) = none;
      * pre-existing serialization stays byte-identical.
@@ -671,6 +679,7 @@ public class Clip implements AudioParams, MotionBlurItem {
         // unlike `fx` — see the copy lint's EXPECTED list for the ones still owed a ruling.
         this.label = other.label;
         this.hidden = other.hidden;
+        this.takeId = other.takeId;
         // passThrough travels with a copy (copy-lint ruling 2026-08-24). Its whole purpose
         // is "keep behaving exactly as it did": the readers (hitsInPreview in
         // FaditorEditorActivity, OverlayVideoPreviewView's touch interception, the lane
@@ -882,6 +891,7 @@ public class Clip implements AudioParams, MotionBlurItem {
         c.compositing = compositing != null ? compositing.copy() : null;
         // Relink preserves the clip id, so its dual-stream partner link stays valid.
         c.linkedClipId = linkedClipId;
+        c.takeId = takeId;
         // SPINE_TRANSFORM: relinked()'s own javadoc promises to keep "every edit", and the
         // placement of a clip on the canvas is one — losing it while the user is already
         // recovering from moved media is exactly the wrong moment.
@@ -1520,6 +1530,17 @@ public class Clip implements AudioParams, MotionBlurItem {
 
     public void setOverlayBlendMode(@Nullable String overlayBlendMode) {
         this.overlayBlendMode = overlayBlendMode == null ? "NORMAL" : overlayBlendMode;
+    }
+
+    /** @see #takeId */
+    @Nullable
+    public String getTakeId() {
+        return takeId;
+    }
+
+    /** @see #takeId */
+    public void setTakeId(@Nullable String takeId) {
+        this.takeId = takeId;
     }
 
     /** @see #linkedClipId */

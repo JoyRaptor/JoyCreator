@@ -91,6 +91,7 @@ public class FleetTest {
         // ---- sound ----
         Random r = new Random(7);
         int n = 60 * SoundMatch.STEPS_PER_S;
+        final int late = 137 * 1000 / SoundMatch.STEPS_PER_S;
         float[] room = new float[n + 2000];
         for (int i = 0; i < room.length; i++) room[i] = 0.02f + 0.01f * r.nextFloat();
         for (int k = 0; k < 90; k++) { // words and knocks at uneven times
@@ -101,11 +102,15 @@ public class FleetTest {
         float[] near = new float[n], far = new float[n];
         for (int i = 0; i < n; i++) { near[i] = room[i + 500]; far[i] = 0.15f * room[i + 500 - 137] + 0.01f * r.nextFloat(); }
         SoundMatch.Result m = SoundMatch.find(near, far, 0, 5000);
-        check(m.sure && Math.abs(m.offsetMs - 1370) <= 10, "a quieter phone 1.37 s late is found, got " + m.offsetMs + " sure=" + m.sure + " score=" + m.score);
+        check(m.sure && Math.abs(m.offsetMs - late) <= 20, "a quieter phone that began at another time is found, got " + m.offsetMs + " sure=" + m.sure + " score=" + m.score);
         SoundMatch.Result back = SoundMatch.find(far, near, 0, 5000);
-        check(back.sure && Math.abs(back.offsetMs + 1370) <= 10, "and the other way round, got " + back.offsetMs);
-        SoundMatch.Result guess = SoundMatch.find(near, far, 1300, 300);
-        check(guess.sure && Math.abs(guess.offsetMs - 1370) <= 10, "a clock's guess narrows the search");
+        check(back.sure && Math.abs(back.offsetMs + late) <= 20, "and the other way round, got " + back.offsetMs);
+        float[] coarse = new float[n];   // as Studio's waveforms are: 256 steps of loudness
+        for (int i = 0; i < n; i++) coarse[i] = (Math.min(255, Math.round(far[i] * 200)) + 1) / 256f;
+        SoundMatch.Result rough = SoundMatch.find(near, coarse, 0, 5000);
+        check(rough.sure && Math.abs(rough.offsetMs - late) <= 20, "and from a coarse waveform, got " + rough.offsetMs + " score=" + rough.score);
+        SoundMatch.Result guess = SoundMatch.find(near, far, late - 70, 300);
+        check(guess.sure && Math.abs(guess.offsetMs - late) <= 20, "a clock's guess narrows the search");
         float[] silent = new float[n], noise = new float[n], beat = new float[n];
         for (int i = 0; i < n; i++) { noise[i] = 0.02f + 0.01f * r.nextFloat(); beat[i] = i % 50 < 5 ? 1f : 0.02f; }
         check(!SoundMatch.find(near, silent, 0, 5000).sure, "silence proves nothing");

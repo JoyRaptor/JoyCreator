@@ -2,12 +2,14 @@ package cc.joycreator.fleet;
 
 /**
  * Finds how far apart two recordings of the same moment are, from their sound (FLD-e, G4). It compares when each gets
- * suddenly louder, not how loud it is, so a phone across the room still matches. Plain Java for the JVM harness.
+ * suddenly louder, not how loud it is, so a phone across the room still matches, looks only around where the clocks
+ * put it, and says when it cannot tell (a steady beat). Studio's Sync clips by sound (TrackAligner) searches widely
+ * around zero for clips nobody timed. Plain Java for the JVM harness.
  */
 public final class SoundMatch {
 
-    /** Loudness steps a second. Ten milliseconds each: a third of a video frame. */
-    public static final int STEPS_PER_S = 100;
+    /** Loudness steps a second, as Studio's waveforms have them: 20 ms each, less than a video frame. */
+    public static final int STEPS_PER_S = 50;
     /** Below this the best place is no better than the others, so the sound says nothing. */
     static final float SURE = 0.25f;
 

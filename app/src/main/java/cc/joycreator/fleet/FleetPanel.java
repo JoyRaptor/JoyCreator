@@ -13,6 +13,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.R;
+
+import cc.joycreator.angles.AnglesReady;
+
 import com.fadcam.streaming.RemoteStreamManager;
 import com.fadcam.ui.capture.LensList;
 import com.fadcam.ui.capture.LensRule;
@@ -251,8 +254,22 @@ public final class FleetPanel extends LinearLayout implements FleetBase.Listener
     private void toStudio() {
         ArrayList<String> angles = base.anglesForStudio();
         if (angles == null) return;
-        getContext().startActivity(new Intent(getContext(), FaditorEditorActivity.class)
-                .putStringArrayListExtra(FaditorEditorActivity.EXTRA_START_ANGLES, angles));
+        Context c = getContext();
+        studio.setEnabled(false);
+        studio.setText(R.string.angle_lining_up);
+        AnglesReady.prepare(c, angles, (ready, byEye) -> {
+            studio.setEnabled(true);
+            studio.setText(R.string.fleet_studio);
+            if (!isAttachedToWindow() || !isShown()) return;     // they went elsewhere: the button is still there
+            if (ready == null) {
+                JoyToast.error(c, R.string.angle_cannot, JoyToast.LENGTH_LONG).show();
+                return;
+            }
+            if (!byEye.isEmpty()) {
+                JoyToast.warn(c, c.getString(R.string.angle_by_clock, android.text.TextUtils.join(", ", byEye)), JoyToast.LENGTH_LONG).show();
+            }
+            c.startActivity(new Intent(c, FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_START_ANGLES, ready));
+        });
     }
 
     @Override

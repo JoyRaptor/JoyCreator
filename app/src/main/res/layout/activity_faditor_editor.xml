@@ -501,6 +501,13 @@
     </LinearLayout>
     </LinearLayout>
 
+    <!-- Every angle of a take from several phones (FLD-e): gone unless the project holds one. -->
+    <cc.joycreator.angles.AngleStrip
+        android:id="@+id/angle_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
     <!-- ─── Player section (fills available space) ───────────────── -->
     <FrameLayout
         android:id="@+id/player_container"

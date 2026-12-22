@@ -47,6 +47,15 @@
     <string name="fleet_state_home">Sent</string>
     <string name="fleet_away_note">%1$s still has its part of the last take. Open Join as a camera there and it comes over.</string>
     <string name="fleet_studio">Cut the angles in Studio</string>
+    <!-- Studio: a take from several phones (FLD-e) -->
+    <string name="angle_lining_up">Lining up the angles…</string>
+    <string name="angle_by_clock">Lined up by the clocks, not by sound: %1$s. Check their timing in Studio.</string>
+    <string name="angle_cannot">These recordings could not be read</string>
+    <string name="angle_project">Angles</string>
+    <string name="angle_sound">Take sound</string>
+    <string name="angle_cut_to">Cut to %1$s</string>
+    <string name="angle_undo">Cut to another angle</string>
+    <string name="angle_not_filming">%1$s was not filming then</string>
     <string name="fleet_remove">Remove %1$s</string>
     <string name="fleet_remove_title">Remove %1$s?</string>
     <string name="fleet_remove_note">It stops being one of your cameras. What it filmed stays on it.</string>

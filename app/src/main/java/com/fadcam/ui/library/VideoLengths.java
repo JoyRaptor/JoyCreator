@@ -100,7 +100,7 @@ final class VideoLengths {
     }
 
     /** FFprobe's length in ms, or -1. A file link by its path; a content link through an open descriptor. */
-    private static long probe(@NonNull Context c, @NonNull Uri u) {
+    public static long probe(@NonNull Context c, @NonNull Uri u) {
         try {
             if ("file".equals(u.getScheme())) {
                 return u.getPath() == null ? -1L : ffprobe(u.getPath());

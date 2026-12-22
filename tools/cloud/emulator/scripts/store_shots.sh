@@ -13,9 +13,10 @@ DOOR="$PKG/com.fadcam.ui.RoomDoorActivity"
 door() { adb shell am force-stop "$PKG"; settle 3; adb shell am start -W -n "$DOOR" -e room "$@" >/dev/null 2>&1; }
 crash_offer_off() { find_ui "Send this crash report" | grep -q . && { tap_text "=Not now" >/dev/null 2>&1; settle 2; }; }
 top() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | sed 's/.*{//; s/}.*//'; }
-calm() { crash_offer_off; local g; for g in "Got it" "Not now" "Skip" "Close" "Maybe later" "No thanks" "Later"; do tap_text "=$g" >/dev/null 2>&1 && settle 2; done; }
+# never "Close" here: it is the X of TitleScreen and Joybot's chat (run 51053732083 shut both and shot the home screen)
+calm() { crash_offer_off; local g; for g in "Got it" "Not now" "Skip" "Maybe later" "No thanks" "Later"; do tap_text "=$g" >/dev/null 2>&1 && settle 2; done; }
 snap() {   # snap <n> <room> <activity word>
-    settle "${4:-10}"; calm; settle 2
+    settle "${4:-10}"; calm; clean_bar; settle 2
     shot "store_$1_$2"
     if top | grep -q "$3"; then say "PASS shot $1 $2 ($(top))"; else say "FAIL shot $1 $2: not in front ($(top))"; fi
 }
@@ -31,8 +32,11 @@ choose_folder || say "INFO choose_folder stopped early"
 # A clean status bar (Android's demo mode)
 adb shell settings put global sysui_demo_allowed 1
 dm() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null 2>&1; }
-dm enter; dm clock -e hhmm 1200; dm battery -e level 100 -e plugged false; dm network -e wifi show -e level 4 -e mobile hide
-dm notifications -e visible false
+clean_bar() {   # again before every shot: the demo bar drops out along the way
+    dm enter; dm clock -e hhmm 1200; dm battery -e level 100 -e plugged false; dm network -e wifi show -e level 4 -e mobile hide
+    dm notifications -e visible false
+}
+clean_bar
 
 
 # 2 Studio: three made-up clips shared in as a new project
@@ -45,7 +49,8 @@ done
 settle 5
 Q=$(adb shell content query --uri content://media/external/video/media --projection _id:_display_name 2>/dev/null | tr -d '\r')
 ids=""
-for f in Sunset_Sky Deep_Zoom Purple_Elephant; do
+# a shared clip lands at the playhead (the start), so the last one shared comes first: voice clip first, sunset last
+for f in Purple_Elephant Deep_Zoom Sunset_Sky; do
     i=$(echo "$Q" | grep "$f" | sed -n 's/.*_id=\([0-9]*\).*/\1/p' | tail -1)
     [ -n "$i" ] && ids="$ids${ids:+,}content://media/external/video/media/$i"
 done
@@ -91,17 +96,25 @@ door avatar;  snap 6 avatar AvatarRoomActivity 14
 door joybrush-new; settle 8; calm
 tap_text "Screen" >/dev/null 2>&1 || tap_text "Blank" >/dev/null 2>&1; settle 6
 W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${W%x*}; SH=${W#*x}
-for k in 0 1 2 3 4; do
-    y=$(( SH * (35 + k * 7) / 100 ))
-    swipe $(( SW * 18 / 100 )) "$y" $(( SW * 82 / 100 )) $(( y - SH * 6 / 100 )) 700; settle 1
-done
-swipe $(( SW * 30 / 100 )) $(( SH * 30 / 100 )) $(( SW * 70 / 100 )) $(( SH * 72 / 100 )) 900; settle 2
+# a rosette in one go: finger down, a computed curve, finger up (straight swipes look like scratches)
+python3 - "$SW" "$SH" > /tmp/rosette.sh <<'PY'
+import math, sys
+w, h = int(sys.argv[1]), int(sys.argv[2])
+for petals, size in ((5, .34), (3, .16)):
+    n = 110
+    for i in range(n + 1):
+        a = 2 * math.pi * i / n
+        rad = w * size * (.62 + .38 * math.cos(petals * a))
+        x, y = int(w * .54 + rad * math.cos(a)), int(h * .47 + rad * math.sin(a))
+        print("input motionevent", "DOWN" if i == 0 else "UP" if i == n else "MOVE", x, y)
+PY
+adb push /tmp/rosette.sh /data/local/tmp/rosette.sh >/dev/null && adb shell sh /data/local/tmp/rosette.sh; settle 3
 snap 7 joybrush JoyBrush 3
 
 # 8 Capture, 9 Joybot, 10 Library
 door capture;     snap 8 capture MainActivity 12
 door joybot-chat; snap 9 joybot ChatAssistantActivity 10
-door library;     snap 10 library MainActivity 12
+door library;     settle 8; tap_text "Show everything" >/dev/null 2>&1; snap 10 library MainActivity 12
 adb shell am force-stop "$PKG"; launch_app; snap 1 lobby MainActivity 14
 
 dm exit

@@ -3978,13 +3978,15 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // v1.2 H13: a tile under items (a look, or a slab stack) is a base, never the picture; a stack with no look is
         // composed from its base and slabs by the engine.
         val linePlan = LineOpenPlan.of(contents)
-        for ((key, look) in contents.looks) wanted.add(Triple(key.first, key.second, tileKeyOf(key.third)) to { look })
+        for (key in contents.looks.keys) wanted.add(Triple(key.first, key.second, tileKeyOf(key.third)) to { contents.looks.getValue(key) })
         val lineRecords = linePlan.records.mapKeys { (k, _) -> LinePlane(k.first, k.second) }
-        val lineBases = linePlan.bases.entries.associate { (at, bytes) -> (LinePlane(at.first, at.second) to tileKeyOf(at.third)) to bytes }
-        val lineSlabs = LinkedHashMap<LinePlane, MutableMap<Long, Pair<String, MutableMap<Long, ByteArray>>>>()
-        for ((k, slab) in linePlan.slabs) {
+        val lineBases = cc.joycreator.joybrush.androidkit.io.Refiled<Pair<LinePlane, Long>>().also { r ->
+            for (at in linePlan.bases.keys) r.takeFrom(LinePlane(at.first, at.second) to tileKeyOf(at.third), linePlan.bases, at) }
+        val lineSlabs = LinkedHashMap<LinePlane, MutableMap<Long, Pair<String, cc.joycreator.joybrush.androidkit.io.Refiled<Long>>>>()
+        for (k in linePlan.slabs.keys) {
+            val op = linePlan.slabOp(k)
             val bySeq = lineSlabs.getOrPut(LinePlane(k.layerId, k.celId)) { LinkedHashMap() }
-            bySeq.getOrPut(k.seq) { slab.first to LinkedHashMap() }.second[tileKeyOf(k.key)] = slab.second
+            bySeq.getOrPut(k.seq) { op to cc.joycreator.joybrush.androidkit.io.Refiled<Long>() }.second.takeFrom(tileKeyOf(k.key), contents.slabs, k)
         }
         val lineCompose = linePlan.composeKeys.groupBy({ LinePlane(it.first, it.second) }, { tileKeyOf(it.third) }).mapValues { it.value.toSet() }
         // Fingerprints of the tiles as they go on from the file ([loadedPrints]): only for a drawing of plain tiles and
@@ -4149,7 +4151,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // half-written in either direction is refused before anything on screen changes.
         val declaredLooks = doc.layers.flatMap { l -> DocOps.storedCels(l).flatMap { c -> c.looks.map { Triple(l.id, c.id, it) } } }.toSet()
         if (declaredLooks != contents.looks.keys) return "this drawing's saved line pictures do not match what it lists"
-        if (contents.looks.values.any { it.size != TILE_BYTES }) return "a saved line picture in this drawing has the wrong size"
+        if (contents.looks.keys.any { cc.joycreator.joybrush.androidkit.io.DeferredMedia.sizeIn(contents.looks, it) != TILE_BYTES }) return "a saved line picture in this drawing has the wrong size"
         val declaredLines = doc.layers.flatMap { l -> DocOps.storedCels(l).filter { it.strokesFile != null }.map { l.id to it.id } }.toSet()
         if (declaredLines != contents.strokes.filterValues { it.isNotEmpty() }.keys) return "this drawing's editable lines do not match what it lists"
         if (doc.brushes.toSet() != contents.brushes.keys) return "this drawing's kept brushes do not match what it lists"
@@ -4220,7 +4222,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * the frozen brushes with the drawing. GL thread.
      */
     private fun withLines(c: JbContents): JbContents {
-        val save = engine.lineSave()
+        val save = engine.lineSave(context.cacheDir.takeIf { benchSpillAboveBytes >= 0 }, benchSpillAboveBytes)
         if (save.records.isEmpty()) return c
         fun name(key: Long) = DocOps.key(Tiles.tx(key), Tiles.ty(key))
         // Editable lines v1 + v1.2 (H13: pixel slabs): the engine's items, as the document's names; the mapping is pure.
@@ -4228,8 +4230,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             val cel = plane.celId ?: return@mapNotNull null
             PlaneItems(plane.layerId, cel, records,
                 crossed = save.crossed[plane].orEmpty().mapTo(LinkedHashSet(), ::name),
-                bases = save.crossed[plane].orEmpty().mapNotNull { k -> save.bases[plane to k]?.takeUnless { Tiles.isBlank(it) }?.let { name(k) to it } }.toMap(),
-                slabs = save.slabs[plane].orEmpty().mapValues { (_, s) -> SlabBytes(s.first, s.second.mapKeys { name(it.key) }) })
+                bases = cc.joycreator.joybrush.androidkit.io.Refiled<String>().also { r ->
+                    for (k in save.crossed[plane].orEmpty()) if (plane to k in save.bases) r.takeFrom(name(k), save.bases, plane to k) },
+                slabs = save.slabs[plane].orEmpty().mapValues { (_, s) -> SlabBytes(s.first,
+                    cc.joycreator.joybrush.androidkit.io.Refiled<String>().also { r -> for (k in s.second.keys) r.takeFrom(name(k), s.second, k) }) })
         }
         return LineSaveMapping.apply(c, planes, save.brushes, save.assets)
     }
@@ -4351,7 +4355,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             // Editable lines re-file tiles as looks and slabs on the way out (withLines): such a drawing is read whole.
             val prints=HashMap<Any,cc.joycreator.joybrush.core.paint.TileFingerprint.Print>()
             var printMs=0L
-            if((sparse == 1 || sparse == 2) && engine.lineSave().records.isEmpty()) {
+            if((sparse == 1 || sparse == 2) && !engine.hasLineItems()) {
                 val began=android.os.SystemClock.elapsedRealtime()
                 val ids=ArrayList<Any>(); val asks=ArrayList<GlPaintEngine.TileAsk>()
                 for(layer in current.layers) {
@@ -4425,8 +4429,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 mediaSeen={layer,cel,store,key->known(MediaTileKey(layer,cel,key.toString(),store))},
                 print={layer,cel,key->prints[Triple(layer,cel,key)]},
                 mediaPrint={layer,cel,store,key->prints[MediaTileKey(layer,cel,key.toString(),store)]},
-                // ATL-j: only the working save's whole or changed-tiles read spills (its one consumer, the archive writer, takes each tile once).
-                spillDir=if(!stream && (sparse == 1 || sparse == 2) && benchSpillAboveBytes >= 0) context.cacheDir else null, spillAboveBytes=benchSpillAboveBytes)
+                // ATL-j: every read that holds bytes spills: Save a copy, Open, export and the picture kept at a pause ran a
+                // 40-layer drawing out of memory. The working save's writer takes each tile once; the others may come back.
+                spillDir=if(!stream && benchSpillAboveBytes >= 0) context.cacheDir else null, spillAboveBytes=benchSpillAboveBytes,
+                reusable=sparse != 1 && sparse != 2)
             if(stream && freezeAsks.isNotEmpty()) {
                 val freezeBegan=android.os.SystemClock.elapsedRealtime()
                 // No graphics memory for the copies: read the old way, in this same task.

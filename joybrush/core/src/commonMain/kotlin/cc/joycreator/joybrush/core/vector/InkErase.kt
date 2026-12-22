@@ -186,7 +186,7 @@ object InkErase {
         path: EraserPath,
         mode: InkEraseMode,
         brushOf: (StrokeRecord) -> BrushPreset?,
-    ): InkEraseOutcome = run(celId, records, path, mode, null, brushOf)
+    ): InkEraseOutcome = run(celId, records, path, mode, null, null, brushOf)
 
     fun run(
         celId: String,

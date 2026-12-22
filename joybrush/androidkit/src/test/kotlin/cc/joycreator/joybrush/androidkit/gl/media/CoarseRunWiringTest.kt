@@ -75,7 +75,8 @@ class CoarseRunWiringTest {
     @Test fun theMoveKeepsThePaintExactlyAndTheWater() {
         val take = body("fun takeState(", engine)
         assertTrue("for (store in listOf(\"p0\", \"p1\", \"paper\"))" in take && "blit(t, 0, 0, w, h, dst, 0, 0, w, h)" in take, "paint copied 1:1")
-        assertTrue("val filter = if (b > a) GLES30.GL_LINEAR else GLES30.GL_NEAREST" in take, "coarse: 2 x 2 mean; fine: each cell on its pixels")
+        // The water is drawn across, never blitted at another size: that landed 128 cells off on the Note 9 (12-22).
+        assertTrue("regrid(water.w0, water.w1, src.wf)" in take && "GL_LINEAR" !in take && "/ b" !in take, "no scaled blit")
         assertTrue("resumeWater(rect, src.wetIdle)" in take, "the drying clock carries on")
         assertFalse("wetIdle = 0.0\n" in body("fun resumeWater(", engine), "resumeWater keeps the clock it is given")
     }

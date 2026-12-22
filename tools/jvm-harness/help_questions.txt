@@ -1,0 +1,116 @@
+# The questions a new person asks first, in their words (12-22). Read by HelpQuestionsTest (run-helppick.sh).
+# question<TAB>room Joybot is asked in<TAB>topic that must answer. The buttons each answer names are in help_labels.txt.
+# getting started, files
+where did my drawing go	LOBBY	lost_drawing
+where are my videos saved	LOBBY	library
+where did my recording go	LOBBY	library
+I deleted something by accident, how do I get it back	LOBBY	trash_restore
+will I lose everything if I uninstall the app	LOBBY	uninstall_keep
+how do I move my stuff to a new phone	LOBBY	backup
+how do I back up my work	LOBBY	backup
+my phone is full, how do I free up space	LOBBY	phone_full
+the app crashed, what do I do	LOBBY	crash_report
+is my stuff private	LOBBY	privacy_app
+does this cost money	LOBBY	app_cost
+do I need the internet	LOBBY	offline_use
+how do I make the app look different	LOBBY	app_theme
+how do I start a new video	LOBBY	new_project
+# player and library
+how do I trim a video quickly	PLAYER	player_trim
+how do I turn my video the right way up	PLAYER	player_turn
+how do I send this video to my friend	PLAYER	send_video
+how do I cut a bit out of the middle of a video	PLAYER	player_cut_middle
+how do I speed up a video in the player	PLAYER	player_speed
+how do I rename a video	PLAYER	rename_file
+how do I put a video in my gallery	PLAYER	to_gallery
+# studio
+how do I get rid of wind noise	STUDIO	voice_wind
+make this vertical	STUDIO	studio_vertical
+how do I make my video vertical for tiktok	STUDIO	studio_vertical
+how do I put music behind my video	STUDIO	studio_music
+how do I make the music quieter when I talk	STUDIO	studio_duck
+how do I add words on my video	STUDIO	studio_words_on_video
+how do I cut out the part where I mess up	STUDIO	studio_cut_mistake
+how do I blur a face	STUDIO	studio_blur_face
+how do I zoom in on something	STUDIO	studio_zoom
+how do I slow down a clip	STUDIO	speed
+how do I put a picture on top of my video	STUDIO	image
+how do I save the finished video	STUDIO	export
+how do I fade in and out	STUDIO	studio_fade
+how do I add subtitles	STUDIO	captions
+how do I reverse a video	STUDIO	studio_reverse
+how do I make a freeze frame	STUDIO	studio_freeze
+how do I join two videos together	STUDIO	studio_join
+how do I make the colours look better	STUDIO	studio_colours
+why is there no sound	STUDIO	studio_no_sound
+how do I undo a mistake	STUDIO	undo
+how do I move something on the screen	STUDIO	studio_place
+how do I remove the background from a video	STUDIO	studio_remove_background
+how do I record my voice over the video	STUDIO	voiceover
+# capture
+how do I record my screen	LOBBY	record_screen
+how do I film myself	LOBBY	capture_self
+how do I switch to the front camera	LOBBY	capture_self
+where is the microphone button	LOBBY	capture_audio
+can I record with the screen off	LOBBY	record_background
+how do I read a script while I film	LOBBY	capture_prompter
+how do I take a picture	LOBBY	capture_photo
+why won't it record	LOBBY	capture_wont
+# joybrush
+how do I start a drawing	JOYBRUSH	joybrush_new
+how do I change the colour	JOYBRUSH	joybrush_colour
+how do I make the brush bigger	JOYBRUSH	joybrush_brush_drag
+how do I erase	JOYBRUSH	joybrush_erase
+how do I add a layer	JOYBRUSH	joybrush_add_layer
+how do I import brushes from procreate	JOYBRUSH	joybrush_import
+how do I save my drawing as a picture	JOYBRUSH	joybrush_save_picture
+how do I draw a straight line	JOYBRUSH	joybrush_straight
+how do I make an animation	JOYBRUSH	joybrush_animate
+how do I put a photo in my drawing	JOYBRUSH	joybrush_photo
+how do I hide the buttons	JOYBRUSH	joybrush_hide_ui
+# avatar, titles, music, sprites
+how do I make a cartoon of me that talks	AVATAR	avatar_me
+how do I use one of the ready made characters	AVATAR	avatar_ready_made
+how do I make a cool title	TEXTLAB	title_cool
+how do I make a music video	VISLAB	music_video
+how do I make a gif	SPRITELAB	make_gif
+how do I turn my drawings into a sprite	SPRITELAB	drawings_to_sprite
+# joybot
+what can you do	STUDIO	joybot
+how do I talk to you out loud	STUDIO	hands_free
+how do I turn you off	STUDIO	joybot_off
+do I need an AI key	STUDIO	ai
+# the same words mean different things in different rooms
+how do I undo a mistake	JOYBRUSH	joybrush_undo
+how do I undo	JOYBRUSH	joybrush_undo
+how do I undo	STUDIO	undo
+how do I undo	PLAYER	player_original
+how do I get rid of wind noise	PLAYER	player_clean
+how do I add captions	PLAYER	player_words
+how do I add captions	STUDIO	captions
+how do I export	STUDIO	export
+how do I export	VISLAB	vislab_export
+how do I add music	PLAYER	player_words
+how do I add music	STUDIO	studio_music
+# and a few more a new person asks
+the app keeps closing	LOBBY	crash_report
+how do I hear the clean voice before keeping it	PLAYER	player_clean
+is my original safe	PLAYER	player_original
+what are the flags	PLAYER	player_tools
+how do I change the song	VISLAB	vislab_song
+how do I put this look on a video	VISLAB	vislab_export
+how do I delete a character	AVATAR	avatar_delete
+why is the mouth not moving	AVATAR	avatar_mouth_still
+where is the move tab	STUDIO	studio_move_tab
+how do I hide a layer	STUDIO	studio_hide_lock
+how do I bleep a swear word	STUDIO	sound_bleep
+my voice sounds muddy	STUDIO	sound_eq
+how do I make a beep	STUDIO	sound_tone
+how do I put reverb on everything	STUDIO	sound_layer
+how do I change the language of the app	LOBBY	app_language
+how do I turn the page	JOYBRUSH	joybrush_turn_page
+where do I find the drawings I made	LOBBY	lost_drawing
+how do I delete a drawing	JOYBRUSH	delete_drawing
+is what I tell you private	STUDIO	joybot_private
+how do I undo what you did	STUDIO	joybot_undo
+how do I delete the chat	STUDIO	joybot_clear_chat

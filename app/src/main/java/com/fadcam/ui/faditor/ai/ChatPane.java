@@ -1579,10 +1579,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                 + " | asked " + text + (t == null ? "" : " | " + words.help(t).replace('\n', ' ')));
         if (t == null) return false;
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, words.help(t), null);
-        Idea doIt = null;
-        if (t.doIt != null && currentOffer != null) {
-            for (Idea i : currentOffer.ideas) if (i.key.equals(t.doIt)) { doIt = i; break; }
-        }
+        Idea doIt = t.doIt != null && currentOffer != null ? currentOffer.canDo(t.doIt) : null;
         if (doIt == null && t.doIt == null) doIt = can != null ? can : room == IdeaEngine.Room.PLAYER
                 ? com.fadcam.ui.faditor.ai.joybot.PlayerEditIdeas.typed(text) : null;
         if (doIt != null) {

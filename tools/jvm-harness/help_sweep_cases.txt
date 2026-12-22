@@ -113,7 +113,7 @@ image	how do i add a photo
 image	where do i put my logo
 image	how do i add a sticker
 add	how do i add a clip
-add	how do i add music
+studio_music	how do i add music
 add	how do i add video
 paste_picture	how do i paste a picture
 paste_picture	i copied a picture, now what

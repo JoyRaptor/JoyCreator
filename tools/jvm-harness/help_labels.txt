@@ -1,0 +1,831 @@
+# The buttons each help answer names, and where the app writes them (12-22). Read by HelpQuestionsTest.
+# topic<TAB>words in the answer<TAB>file<TAB>text that must still be in that file. A renamed button fails here: fix the answer in HelpBook, then this row.
+studio_motion_blur	Motion Blur	app/src/main/res/values/strings_studio_motion.xml	<string name="studio_motion_blur">Motion Blur<
+studio_motion_blur	Effects	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_effects">Effects<
+studio_motion_blur	Motion	app/src/main/res/values/strings_lane_c.xml	<string name="faditor_lc_motion_title">Motion<
+studio_motion_blur	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<
+transcribe	Transcript	app/src/main/res/values/strings.xml	<string name="faditor_transcript">Transcript<
+transcribe	Fast timing	app/src/main/res/values/strings.xml	<string name="faditor_transcript_model_fast">Fast timing<
+captions	Captions	app/src/main/res/values/strings.xml	<string name="faditor_captions">Captions<
+captions	Transcript	app/src/main/res/values/strings.xml	<string name="faditor_transcript">Transcript<
+ums	Clean fillers	app/src/main/res/values/strings.xml	<string name="faditor_transcript_clean">Clean fillers<
+ums	Transcript	app/src/main/res/values/strings.xml	<string name="faditor_transcript">Transcript<
+silence	Clean	app/src/main/res/values/strings.xml	<string name="faditor_tool_silence">Clean<
+silence	Cut gaps	app/src/main/res/values/strings.xml	<string name="faditor_silence_audio_btn">Cut gaps<
+split	Split	app/src/main/res/values/strings.xml	<string name="faditor_tool_split">Split<
+delete	Delete	app/src/main/res/values/strings.xml	<string name="faditor_tool_delete">Delete<
+delete	Undo	app/src/main/res/values/strings.xml	<string name="faditor_undo">Undo<
+duplicate	Duplicate	app/src/main/res/values/strings.xml	<string name="faditor_tool_duplicate">Duplicate<
+volume	Sound	app/src/main/res/values/strings.xml	<string name="faditor_tool_sound">Sound<
+fixaudio	Clean voice	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_tool_fix_audio">Clean voice<
+fixaudio	CLEAN UP	app/src/main/res/values/strings_aud1.xml	<string name="aud1_family_clean_up">CLEAN UP<
+voice_cleanup	Remove background noise	app/src/main/res/values/strings_vox1.xml	<string name="vox1_noise">Remove background noise<
+voice_cleanup	Apply to the whole clip	app/src/main/res/values/strings_drawer_audit.xml	<string name="vox3_apply">Apply to the whole clip<
+voice_cleanup	Do it all	app/src/main/res/values/strings_vox1.xml	<string name="vox1_all">Do it all<
+voice_wind	Windy outside	app/src/main/res/values/strings_vox1.xml	name="vox4_wind">Windy outside
+voice_wind	Effects	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_effects">Effects<
+voice_echo	Remove room echo	app/src/main/res/values/strings_vox1.xml	<string name="vox2_echo">Remove room echo<
+voice_echo	Apply to the whole clip	app/src/main/res/values/strings_drawer_audit.xml	<string name="vox3_apply">Apply to the whole clip<
+voice_room	Cut hum & room ring	app/src/main/res/values/strings_vox1.xml	<string name="vox1_room">Cut hum &amp; room ring<
+voice_room	Apply to the whole clip	app/src/main/res/values/strings_drawer_audit.xml	<string name="vox3_apply">Apply to the whole clip<
+voice_mic	Make it sound like a good mic	app/src/main/res/values/strings_vox1.xml	<string name="vox1_mic">Make it sound like a good mic<
+voice_mic	Apply to the whole clip	app/src/main/res/values/strings_drawer_audit.xml	<string name="vox3_apply">Apply to the whole clip<
+sound_eq	Effects	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_effects">Effects<
+sound_eq	Before	app/src/main/res/values/strings_ai_apps_beforeafter.xml	<string name="ba_before">Before<
+sound_tone	Tone or noise	app/src/main/res/values/strings_aud1.xml	name="gen1_add_row">Tone or noise
+sound_tone	Effects	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_effects">Effects<
+sound_tone	Volume	app/src/main/res/values/strings.xml	<string name="faditor_tool_volume">Volume<
+sound_bleep	Transcript	app/src/main/res/values/strings.xml	<string name="faditor_transcript">Transcript<
+sound_bleep	Effects	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_effects">Effects<
+voice_which	Windy outside	app/src/main/res/values/strings_vox1.xml	name="vox4_wind">Windy outside
+voice_which	Even out loudness	app/src/main/res/values/strings_vox1.xml	<string name="vox1_loud">Even out loudness<
+voice_which	Live voice polish	app/src/main/res/values/strings_vox1.xml	<string name="vox1_live">Live voice polish<
+text	Text	app/src/main/res/values/strings.xml	<string name="faditor_tool_text">Text<
+image	Image	app/src/main/res/values/strings.xml	<string name="faditor_tool_sticker">Image<
+image	Add image	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_title">Add image<
+image	Generate	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_generate">Generate<
+image	Paste picture	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_addasset_paste_picture">Paste picture<
+add	Video clip	app/src/main/res/values/strings.xml	<string name="faditor_add_asset_video">Video clip<
+add	Video overlay (PiP)	app/src/main/res/values/strings.xml	<string name="faditor_add_asset_pip">Video overlay (PiP)<
+add	Joy Creator folder	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_joy_folder">Joy Creator folder<
+add	Record voiceover	app/src/main/res/values/strings_studio_sheets.xml	<string name="studio_sheet_add_voiceover">Record voiceover<
+add	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
+transitions	Transitions	app/src/main/res/values/strings.xml	<string name="faditor_tool_transitions">Transitions<
+transitions	Crossfade	app/src/main/res/values/strings.xml	<string name="faditor_transition_crossfade">Crossfade<
+visualizer	Visualizer	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_tool_visualizer">Visualizer<
+crop	Crop	app/src/main/res/values/strings.xml	<string name="faditor_tool_crop">Crop<
+crop	Canvas	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Canvas<
+rotate	Rotate	app/src/main/res/values/strings.xml	<string name="faditor_tool_rotate">Rotate<
+rotate	Flip	app/src/main/res/values/strings.xml	<string name="faditor_tool_flip">Flip<
+opacity	Opacity	app/src/main/res/values/strings.xml	<string name="faditor_tool_opacity">Opacity<
+effects	Filter	app/src/main/res/values/strings.xml	<string name="faditor_tool_filter">Filter<
+effects	Adjust	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_tool_adjust">Adjust<
+effects	FX Adjustment Layer	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_addasset_fx_layer">FX Adjustment Layer<
+beats	Beats	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_tool_beats">Beats<
+loop	Loop	app/src/main/res/values/strings.xml	<string name="faditor_tool_loop">Loop<
+export	Export	app/src/main/res/values/strings.xml	<string name="faditor_export">Export<
+export	Export Now	app/src/main/res/values/strings.xml	<string name="faditor_export_confirm_action">Export Now<
+export_safety	Cancel	app/src/main/res/values/strings.xml	<string name="faditor_cancel">Cancel<
+export_safety	Joy Creator folder	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_joy_folder">Joy Creator folder<
+export_safety	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
+studio_marks	Marks & regions	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_title">Marks &amp; regions<
+studio_marks	Set In	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_set_in">Set In<
+studio_title_rename	Rename project	app/src/main/res/values/strings_studio_dialogs.xml	<string name="studio_ui_rename_project">Rename project<
+studio_title_rename	Rename	app/src/main/res/values/strings_library.xml	<string name="library_action_rename">Rename<
+studio_title_rename	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<
+studio_arrange_tools	Edit	app/src/main/res/values/strings.xml	<string name="faditor_tools_edit">Edit<
+studio_arrange_tools	Done	app/src/main/res/values/strings.xml	<string name="faditor_tools_edit_done">Done<
+joybrush_pencil_colour	Pencils	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.PENCILS -> "Pencils"
+joybrush_pencil_colour	Colour	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/ToolStripView.kt	"Colour 
+joybrush_brush_editor	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.UNIBRUSH -> "Unibrush"
+joybrush_new_brushes	Watercolour	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.WATERCOLOUR -> "Watercolour"
+joybrush_new_brushes	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.UNIBRUSH -> "Unibrush"
+joybrush_menu_open	Paint physics	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	PAINT("paint", "Paint physics"
+joybrush_menu_open	Save a copy…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Save a copy…"
+joybrush_menu_open	Ask Joybot…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	hint = "Ask Joybot…"
+joybrush_tablet	Mine	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	text = "Mine"
+joybrush_tablet	Paper beside panels	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	"Paper beside panels:
+detect_marks	Moments Detect found	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_moments_title">Moments Detect found<
+detect_marks	Detect	app/src/main/res/values/strings.xml	<string name="lobby_floor_finder">Detect<
+studio_strike_words	Transcript	app/src/main/res/values/strings.xml	<string name="faditor_transcript">Transcript<
+studio_strike_words	Detect	app/src/main/res/values/strings.xml	<string name="lobby_floor_finder">Detect<
+studio_tablet_drawers	Drawers on a wide screen	app/src/main/res/values/strings_tab1.xml	<string name="tab1_settings_place_title">Drawers on a wide screen<
+studio_tablet_drawers	Left-hand drawers	app/src/main/res/values/strings_tab1.xml	<string name="tab1_settings_left_title">Left-hand drawers<
+undo	Undo	app/src/main/res/values/strings.xml	<string name="faditor_undo">Undo<
+sprites	Sprites	app/src/main/res/values/strings.xml	<string name="faditor_tool_sprites">Sprites<
+sprites	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<
+joybrush	Joy Brush	app/src/main/res/values/strings.xml	<string name="lobby_room_joybrush">Joy Brush<
+joybrush	Drawings	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_drawings">Drawings<
+avatar	Avatar	app/src/main/res/values/strings.xml	<string name="lobby_room_avatar">Avatar<
+avatar	Set up	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_stage_1">Set up<
+avatar	Create new avatar	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_new_avatar_card">Create new avatar<
+record	Camera	app/src/main/res/values/strings.xml	<string name="capture_mode_camera">Camera<
+record	Screen	app/src/main/res/values/strings.xml	<string name="capture_mode_screen">Screen<
+record	Audio	app/src/main/res/values/strings_capture.xml	<string name="capture_mode_audio">Audio<
+library	Library	app/src/main/res/values/strings.xml	<string name="lobby_library">Library<
+library	Joy Creator folder	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_joy_folder">Joy Creator folder<
+library	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
+library	Recordings	app/src/main/res/values/strings_library.xml	<string name="library_kind_recordings">Recordings<
+library	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<
+share	Add to	app/src/main/java/com/fadcam/joyfolder/studio/ShareInActivity.java	addButton("Add to 
+share	Start a project with it	app/src/main/res/values/strings_studio_leftovers.xml	<item quantity="one">Start a project with it<
+share	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
+backup	Back up and restore	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_backup">Back up and restore<
+backup	Back up now	app/src/main/res/values/strings_backup.xml	<string name="backup_now">Back up now<
+folder	Joy Creator folder	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_joy_folder">Joy Creator folder<
+folder	Folder and storage	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_section_folder">Folder and storage<
+space	Space	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_space">Space<
+trash	Recently deleted	app/src/main/res/values/strings_trash.xml	<string name="trash_title">Recently deleted<
+trash	Trash	app/src/main/res/values/strings_library.xml	<string name="library_open_trash">Trash<
+bridge	Connect my computer	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/SetupFlow.java	button(c, "Connect my computer"
+bridge	Open the door	app/src/main/java/com/fadcam/ui/faditor/ai/bridge/BridgeActivity.java	goButton("Open the door"
+joybot_create	Create something	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/LobbyGuide.java	Idea.of(CREATE, Idea.Kind.FLOW, "Create something"
+joybot_create	Music visuals	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/CreateTree.java	new Kind("music_visuals", "Music visuals"
+joybot_colours	Take me there	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	cardButton(this, "Take me there"
+joybot_colours	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<
+joybot_tour	Show me around	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/LobbyGuide.java	Idea.of(TOUR, Idea.Kind.FLOW, "Show me around"
+joybot_tour	Take me there	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	{"Take me there"
+joybot_tour	Stop the tour	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	{"Stop the tour"
+export_range	Playhead to end	app/src/main/res/values/strings_studio_polish.xml	<string name="export_range_head_to_end">Playhead to end<
+export_range	Custom	app/src/main/res/values/strings_studio_polish.xml	<string name="export_range_custom">Custom<
+studio_region_chip	End region here	app/src/main/res/values/strings_timeline_marks.xml	<string name="region_chip_end_here">End region here<
+record_orientation	Screen recording	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_screen_recording">Screen recording<
+record_orientation	Orientation	app/src/main/res/values/strings.xml	<string name="screen_rec_orientation">Orientation<
+record_orientation	Auto (follow the screen)	app/src/main/res/values/strings.xml	<string name="screen_rec_orientation_auto">Auto (follow the screen)<
+capture_tablet	Capture	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_title">Capture<
+avatar_eyelids	Add eyelids	app/src/main/java/cc/joycreator/avatar/ui/EyeSections.java	"Add eyelids"
+avatar_eyelids	Blink by closing the lids	app/src/main/java/cc/joycreator/avatar/ui/EyeSections.java	"Blink by closing the lids"
+avatar_eyelids	Remove eyelids	app/src/main/java/cc/joycreator/avatar/ui/EyeSections.java	"Remove eyelids"
+avatar_limbs	Resting pose	app/src/main/java/cc/joycreator/avatar/ui/LimbSections.java	"Resting pose"
+avatar_limbs	Like a hose	app/src/main/java/cc/joycreator/avatar/ui/LimbSections.java	"Like a hose"
+avatar_limbs	Mend its pins	app/src/main/java/cc/joycreator/avatar/ui/LimbSections.java	"Mend its pins"
+avatar_arrange	Half and half	app/src/main/java/cc/joycreator/avatar/ui/ArrangeSections.java	"Half and half"
+avatar_arrange	Show only inside…	app/src/main/java/cc/joycreator/avatar/ui/ArrangeSections.java	"Show only inside…"
+avatar_arrange	Always in front	app/src/main/java/cc/joycreator/avatar/ui/ArrangeSections.java	"Always in front"
+avatar_colour_sets	From a picture…	app/src/main/java/cc/joycreator/avatar/ui/ToneSections.java	"From a picture…"
+avatar_colour_sets	Add by hand	app/src/main/java/cc/joycreator/avatar/ui/ToneSections.java	"Add by hand"
+avatar_colour_sets	Keeps its own colours	app/src/main/java/cc/joycreator/avatar/ui/ToneSections.java	"Keeps its own colours"
+sprite_split_keeps	Split	app/src/main/res/values/strings.xml	<string name="faditor_tool_split">Split<
+sprite_split_keeps	Duplicate	app/src/main/res/values/strings.xml	<string name="faditor_tool_duplicate">Duplicate<
+sprite_frames_folder	Bake a new sheet	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	"Bake a new sheet"
+sprite_frames_folder	Frames	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("film", "Frames"
+sprite_frames_folder	Bake sheet + JSON	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("out", "Bake sheet + JSON"
+top_bar_play_row	Export	app/src/main/res/values/strings.xml	<string name="faditor_export">Export<
+avatar_what_is_this	What is this?	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_what_is_this">What is this?<
+avatar_what_is_this	Pin it again	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_pin_again">Pin it again<
+fade_selected	Fade selected…	app/src/main/res/values/strings_studio_opts.xml	<string name="studio_opt_fade_selected">Fade selected…<
+fade_selected	Fade in and out	app/src/main/res/values/strings_studio_opts.xml	<string name="studio_fade_side_both">Fade in and out<
+sprite_name_from_clips	Name from clips	app/src/main/res/values/strings_sprite_integrate.xml	<string name="sprite_name_from_clips">Name from clips<
+sprite_name_from_clips	Copy names to…	app/src/main/res/values/strings_sprite_integrate.xml	<string name="sprite_copy_names_to">Copy names to…<
+sprite_name_from_clips	Name many…	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("tag", "Name many\
+ai_apps	AI apps	app/src/main/res/values/strings_ai_apps_beforeafter.xml	<string name="ai_apps_title">AI apps<
+ai_apps	button in Joybot	app/src/main/java/com/fadcam/joyfolder/studio/ShareInActivity.java	"Keep a " + seen.name + " button in Joybot"
+loud_moments	Loud moments in the sound	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_add_loud">＋  Loud moments in the sound<
+loud_moments	Add marks	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_moments_add">Add marks<
+loud_moments	Marks & regions	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_title">Marks &amp; regions<
+chapters_from_bookmarks	Chapters from my bookmarks	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_add_chapters">＋  Chapters from my bookmarks<
+chapters_from_bookmarks	Regions	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_regions">Regions<
+paste_picture	Add image	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_row">Add image<
+paste_picture	Paste picture	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_addasset_paste_picture">Paste picture<
+paste_picture	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<
+joybrush_jpeg_webp	Export…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Export…"
+joybrush_jpeg_webp	JPEG	joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormat.kt	JPEG(
+joybrush_jpeg_webp	WebP	joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormat.kt	WEBP("image/webp", ".webp", "WebP"
+avatar_stage_aids	Held pose	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_held_chip">Held pose<
+avatar_stage_aids	Onion skin	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	return "Onion skin
+avatar_stage_aids	Motion	app/src/main/res/values/strings_lane_c.xml	<string name="faditor_lc_motion_title">Motion<
+avatar_stage_aids	Avatar	app/src/main/res/values/strings.xml	<string name="lobby_room_avatar">Avatar<
+avatar_stage_aids	Set up	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_stage_1">Set up<
+double_tap_drawer	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<
+face_tracking	Face: while talking	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_face_talk">Face: while talking<
+face_tracking	Face settings	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_face_settings">Face settings<
+face_tracking	Re-centre	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_recentre">Re-centre<
+avatar_stream	Send it out as a stream of copies	app/src/main/java/cc/joycreator/avatar/ui/StreamSections.java	"Send it out as a stream of copies"
+avatar_stream	Starts at size	app/src/main/java/cc/joycreator/avatar/ui/StreamSections.java	"Starts at size"
+avatar_stream	Fades out over	app/src/main/java/cc/joycreator/avatar/ui/StreamSections.java	"Fades out over"
+avatar_stance_pictures	+ New	app/src/main/java/cc/joycreator/avatar/ui/StanceCard.java	"+ New"
+avatar_stance_pictures	Rename	app/src/main/java/cc/joycreator/avatar/ui/StanceCard.java	"Rename"
+avatar_turn_round	Turn right round	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_turn_round">Turn right round<
+avatar_turn_round	It can be turned right round	app/src/main/java/cc/joycreator/avatar/ui/RoundSections.java	"It can be turned right round"
+avatar_show_off	Show-off loop	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_show_off">Show-off loop<
+avatar_show_off	Avatar	app/src/main/res/values/strings.xml	<string name="lobby_room_avatar">Avatar<
+sprite_open	Sprite Lab	app/src/main/res/values/strings.xml	<string name="lobby_room_sprites">Sprite Lab<
+sprite_open	+ New sprite sheet	app/src/main/res/values/strings.xml	<string name="sprite_sheet_picker_new">+ New sprite sheet<
+sprite_open	Sprites	app/src/main/res/values/strings.xml	<string name="faditor_tool_sprites">Sprites<
+sprite_slice	Grid & slicing	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	"Grid & slicing"
+sprite_slice	Detect	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("wand", "Detect"
+sprite_slice	Ripple	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	DragMode.RIPPLE, "Ripple"
+sprite_names	Name many…	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("tag", "Name many\
+sprite_names	Sprite Lab	app/src/main/res/values/strings.xml	<string name="lobby_room_sprites">Sprite Lab<
+sprite_animation	Hold +	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	chip("Hold +"
+sprite_animation	Save clip	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("clips", "Save clip"
+sprite_onion	Onion skin	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	return "Onion skin
+sprite_onion	Sprite Lab	app/src/main/res/values/strings.xml	<string name="lobby_room_sprites">Sprite Lab<
+sprite_bake	Bake a new sheet	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	"Bake a new sheet"
+sprite_bake	Fit to art	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	segText("Fit to art"
+sprite_bake	Bake sheet + JSON	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("out", "Bake sheet + JSON"
+sprite_export	Write .sprite.json	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("out", "Write .sprite.json"
+sprite_export	Copy	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("braces", "Copy"
+sprite_place	Place on video	app/src/main/res/values/strings.xml	<string name="sprite_sheet_action_place">Place on video<
+sprite_place	Sprites	app/src/main/res/values/strings.xml	<string name="faditor_tool_sprites">Sprites<
+joybrush_open	Carry on	app/src/main/res/values/strings.xml	<string name="lobby_act_carry_on">Carry on<
+joybrush_open	Drawings	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_drawings">Drawings<
+record_screen	Screen	app/src/main/res/values/strings.xml	<string name="capture_mode_screen">Screen<
+record_screen	Capture	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_title">Capture<
+record_webcam	Webcam overlay	app/src/main/res/values/strings.xml	<string name="webcam_overlay">Webcam overlay<
+record_webcam	Overlay	app/src/main/res/values/strings.xml	<string name="lobby_hero_overlay">Overlay<
+record_background	Capture	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_title">Capture<
+record_background	Camera	app/src/main/res/values/strings.xml	<string name="capture_mode_camera">Camera<
+library_open_studio	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<
+library_open_studio	Video clip	app/src/main/res/values/strings.xml	<string name="faditor_add_asset_video">Video clip<
+library_open_studio	Your Recordings	app/src/main/res/values/strings.xml	<string name="faditor_your_recordings">Your Recordings<
+library_exports	Exports	app/src/main/res/values/strings_library.xml	<string name="library_kind_exports">Exports<
+library_exports	Recordings	app/src/main/res/values/strings_library.xml	<string name="library_kind_recordings">Recordings<
+trash_restore	Recently deleted	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_recently_deleted">Recently deleted<
+trash_restore	Restore	app/src/main/res/values/strings_trash.xml	<string name="trash_restore">Restore<
+chroma	Key out a colour	app/src/main/res/values/strings.xml	<string name="faditor_key_enable">Key out a colour<
+chroma	Chroma key	app/src/main/res/values/strings.xml	<string name="faditor_key_section">Chroma key<
+chroma	Edge softness	app/src/main/res/values/strings.xml	<string name="faditor_key_softness">Edge softness<
+mask	Mask	app/src/main/res/values/strings.xml	<string name="faditor_mask_title">Mask<
+mask	Show only inside the box	app/src/main/res/values/strings.xml	<string name="faditor_mask_only_inside">Show only inside the box<
+mask	Center X	app/src/main/res/values/strings.xml	<string name="faditor_mask_x">Center X<
+puppet	Puppet	app/src/main/res/values/strings_drawer_audit.xml	<string name="drawer_tab_puppet">Puppet<
+puppet	Pin	app/src/main/res/values/strings_drawer_audit.xml	<string name="lane_b_puppet_tool_pin">Pin<
+puppet	Start over	app/src/main/res/values/strings_drawer_audit.xml	<string name="lane_b_puppet_reset">Start over<
+text_animation	Motion	app/src/main/res/values/strings_lane_c.xml	<string name="faditor_lc_motion_title">Motion<
+text_animation	Animation	app/src/main/res/values/strings_drawer_audit.xml	<string name="faditor_text_anim_label">Animation<
+text_animation	Text	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_text">Text<
+text_font	Import font…	app/src/main/res/values/strings.xml	<string name="faditor_font_import">Import font…<
+text_font	Text	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_text">Text<
+voiceover	Record voiceover	app/src/main/res/values/strings_studio_sheets.xml	<string name="studio_sheet_add_voiceover">Record voiceover<
+voiceover	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<
+extract_audio	Extract audio	app/src/main/res/values/strings.xml	<string name="faditor_tool_audio">Extract audio<
+blend	Blend mode	app/src/main/res/values/strings.xml	<string name="faditor_blend_title">Blend mode<
+blend	Multiply	app/src/main/res/values/strings.xml	<string name="faditor_blend_multiply">Multiply<
+fx_layer	FX Adjustment Layer	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_addasset_fx_layer">FX Adjustment Layer<
+fx_layer	Chroma key	app/src/main/res/values/strings.xml	<string name="faditor_key_section">Chroma key<
+fx_layer	Blend mode	app/src/main/res/values/strings.xml	<string name="faditor_blend_title">Blend mode<
+share_add	Add to	app/src/main/java/com/fadcam/joyfolder/studio/ShareInActivity.java	addButton("Add to 
+share_add	Start a project with it	app/src/main/res/values/strings_studio_leftovers.xml	<item quantity="one">Start a project with it<
+share_add	Joy Creator folder	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_joy_folder">Joy Creator folder<
+share_add	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
+recipes	Save as a recipe	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	cardButton(this, "Save as a recipe"
+recipes	My recipes	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	Idea.of("my_recipes", Idea.Kind.TYPE, "My recipes"
+recipes	Run	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	cardButton(this, "Run"
+joybrush_brushes	Brush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/ToolStripView.kt	kit.label(tools.getValue(ToolSlot.SMUDGE), "Smudge — tap again for the smudge brushes, hold for this one's settings"
+joybrush_brushes	Sharp turns	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BrushKnobs.kt	"media.paste.turns", "Sharp turns"
+joybrush_brushes	Quick	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/UnibrushSettingsView.kt	section("Quick"
+joybrush_lines	Editable lines	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushSettingsView.kt	text = "Editable lines"
+joybrush_lines	A little	app/src/main/res/values/strings_puppet_voice.xml	<string name="puppet_voice_small">A little<
+joybrush_lines	Eraser	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/ToolStripView.kt	"Eraser 
+joybrush_select	Paint	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/select/SelectBarView.kt	Chip(null, "Paint"
+joybrush_select	A drag selects with	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/select/SelectSettingsView.kt	heading("A drag selects with"
+joybrush_select	Same colour	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/select/SelectController.kt	item(null, "Same colour"
+joybrush_paper	Paper	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/LayerColumnView.kt	kit.label(paper, "Paper 
+joybrush_paper	Background	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/PaperSheetView.kt	val backgrounds = choices("Background"
+joybrush_paper	Include in export	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/PaperSheetView.kt	toggle("Include in export"
+joybrush_boards	Tools	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	"Tools 
+joybrush_boards	Animation board	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	Triple("Animation board"
+joybrush_boards	Boards…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Boards…"
+joybrush_onion	Onion skin	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BoardChromeLayout.kt	const val ONION="Onion skin:
+joybrush_clips	Play all	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BoardChromeLayout.kt	if(i.playingAll)"Stop all" else "Play all"
+joybrush_clips	Ping-pong	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BoardChromeLayout.kt	Triple("pingpong","Ping-pong"
+joybrush_tile	Tile board	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	Triple("Tile board"
+joybrush_sprite_roll	Preview	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BoardChromeLayout.kt	"Preview:
+joybrush_sprite_roll	Rearrange	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BoardChromeLayout.kt	const val SPRITE_OFF="Rearrange:
+joybrush_export	Send to Studio	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BoardExportLayout.kt	STUDIO("Send to Studio"
+joybrush_export	New project	app/src/main/java/com/fadcam/ui/faditor/sprite/JoyBrushBoardImportActivity.java	labels[0]="New project"
+joybrush_symmetry	Symmetry	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	box.addView(menuRow("Symmetry"
+joybrush_symmetry	Radial symmetry	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	box.addView(menuRow("Radial symmetry"
+joybrush_symmetry	Copies	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/SymmetryWidgetView.kt	"Copies:
+joybrush_layers	Layers	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	layersBtn = TopButton(kit, JbIcon.LAYERS, "Layers"
+joybrush_layers	Merge down	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Merge down"
+joybrush_layers	Freeze layer	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Freeze layer"
+sprite_align	Alignment	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	"target", "Alignment"
+sprite_align	Auto-centre	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("wand", "Auto-centre"
+sprite_align	Plant feet	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	chip("Plant feet"
+sprite_sheets	Sheets in this project	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	"Sheets in this project"
+sprite_sheets	Rename	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("tag", "Rename"
+sprite_reorder	Sprite Lab	app/src/main/res/values/strings.xml	<string name="lobby_room_sprites">Sprite Lab<
+library_find	Recordings	app/src/main/res/values/strings_library.xml	<string name="library_kind_recordings">Recordings<
+library_find	Shared in	app/src/main/res/values/strings_library.xml	<string name="library_shared_any">Shared in<
+library_find	Classic Records	app/src/main/res/values/strings_library.xml	<string name="library_classic">Classic Records<
+library_projects	New project	app/src/main/res/values/strings_projects.xml	<string name="projects_new">New project<
+library_projects	Rename	app/src/main/res/values/strings_library.xml	<string name="library_action_rename">Rename<
+library_import	Import	app/src/main/res/values/strings.xml	<string name="lobby_new_import">Import<
+library_import	Joy Creator folder	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_joy_folder">Joy Creator folder<
+library_import	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
+library_import	Library	app/src/main/res/values/strings.xml	<string name="lobby_library">Library<
+library_look	Supplies and presets	app/src/main/res/values/strings_library.xml	<string name="library_kind_supplies">Supplies and presets<
+library_look	Looks	app/src/main/res/values/strings_library.xml	<string name="library_supply_looks">Looks<
+settings_find	Classic settings	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_classic">Classic settings<
+settings_find	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<
+settings_location	Location in video files	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_location_embed">Location in video files<
+settings_location	Embed Location Metadata	app/src/main/res/values/strings.xml	<string name="settings_embed_location_metadata">Embed Location Metadata<
+settings_tips	Tips	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_tips">Tips<
+settings_tips	Recently deleted	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_recently_deleted">Recently deleted<
+settings_tips	TitleScreen	app/src/main/res/values/strings.xml	<string name="lobby_room_textlab">TitleScreen<
+settings_tips	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
+settings_tips	Library	app/src/main/res/values/strings.xml	<string name="lobby_library">Library<
+remote_lan	Stream Server	app/src/main/res/values/strings.xml	<string name="stream_start_server">Stream Server<
+remote_lan	Access	app/src/main/res/values/strings.xml	<string name="remote_security_title">Access<
+remote_lan	Remote Studio	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_remote">Remote Studio<
+capture_modes	Audio	app/src/main/res/values/strings_capture.xml	<string name="capture_mode_audio">Audio<
+capture_modes	Switch camera	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_flip">Switch camera<
+capture_photo	Take a photo	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_photo">Take a photo<
+capture_photo	Selfie	app/src/main/res/values/strings.xml	<string name="shortcut_take_photo_front">Selfie<
+capture_screenshot	Screenshot	app/src/main/res/values/strings.xml	<string name="shortcut_take_screenshot">Screenshot<
+capture_screenshot	Add to Home screen	app/src/main/res/values/strings.xml	<string name="shortcuts_add_to_home">Add to Home screen<
+dual_camera	Dual (PiP)	app/src/main/res/values/strings.xml	<string name="button_settings_cam_dual">Dual (PiP)<
+dual_camera	Classic Capture screen	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_classic_title">Classic Capture screen<
+dual_camera	Two files	app/src/main/res/values/strings_dual_files.xml	<string name="dual_files_two">Two files<
+watermark	Watermark Style	app/src/main/res/values/strings.xml	<string name="watermark_style_row_title">Watermark Style<
+watermark	Brand Label Only	app/src/main/res/values/strings.xml	<string name="watermark_style_badge_label">Brand Label Only<
+watermark	No Watermark	app/src/main/res/values/strings.xml	<string name="watermark_style_none_label">No Watermark<
+about	About Joy Creator	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_about">About Joy Creator<
+about	Built on FadCam by FadSec Lab	app/src/main/res/values/strings_about.xml	<string name="aboutjoy_based_on">Built on FadCam by FadSec Lab<
+lobby_floor	Detect	app/src/main/res/values/strings.xml	<string name="lobby_floor_finder">Detect<
+lobby_floor	Packs	app/src/main/res/values/strings.xml	<string name="lobby_floor_packs">Packs<
+lobby_floor	Setup	app/src/main/res/values/strings.xml	<string name="lobby_floor_setup">Setup<
+smart_detection	Detect	app/src/main/res/values/strings.xml	<string name="lobby_floor_finder">Detect<
+smart_detection	Activity Summary	app/src/main/res/values/strings.xml	<string name="forensics_insights_title">Activity Summary<
+smart_detection	Enable Smart Detection	app/src/main/res/values/strings.xml	<string name="digital_forensics_enable">Enable Smart Detection<
+library_item	Save to gallery	app/src/main/res/values/strings_library.xml	<string name="library_action_save_gallery">Save to gallery<
+library_item	Rename	app/src/main/res/values/strings_library.xml	<string name="library_action_rename">Rename<
+library_item	Choose several	app/src/main/res/values/strings_library.xml	<string name="library_select_start">Choose several<
+vislab_words_look	Words in a look	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_words_in_look">Words in a look<
+vislab_words_look	Change the words	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_words_change">Change the words<
+vislab_words_look	Joy emblem	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_joy_emblem">Joy emblem<
+joybrush_watercolour	Dry the wash now	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Dry the wash now"
+joybrush_watercolour	Paper fibres	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Paper fibres:
+joybrush_watercolour	Water detail	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	if (fastWater) "Water detail:
+joybrush_knife	Palette knife 3	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/media/Paste.kt	"Palette knife 3"
+joybrush_oil	Wet paint	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BrushKnobs.kt	"media.paste.pull", "Wet paint"
+joybrush_oil	Thick paint	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BrushKnobs.kt	"media.paste.heap", "Thick paint"
+joybrush_oil	Passage	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BrushKnobs.kt	"media.paste.soft", "Passage"
+name_layers	Rename	app/src/main/res/values/strings_studio_dialogs.xml	<string name="studio_ui_rename">Rename<
+textlab	TitleScreen	app/src/main/res/values/strings.xml	<string name="lobby_room_textlab">TitleScreen<
+textlab	Your words	app/src/main/res/values/strings_textlab.xml	<string name="textlab_words_hint">Your words<
+textlab	+ Pieces	app/src/main/res/values/strings_textlab.xml	<string name="textlab_tab_pieces">+ Pieces<
+textlab_title	Text	app/src/main/res/values/strings.xml	<string name="faditor_tool_text">Text<
+textlab_title	Plain	app/src/main/res/values/strings_textlab.xml	<string name="textlab_chip_plain">Plain<
+textlab_title	Edit in TitleScreen	app/src/main/res/values/strings_textlab.xml	<string name="textlab_edit_in_textlab">Edit in TitleScreen<
+textlab_light	Sway	app/src/main/res/values/strings_textlab.xml	<string name="textlab_light_sway">Sway<
+textlab_light	Live	app/src/main/res/values/strings_textlab.xml	<string name="textlab_light_live">Live<
+textlab_light	Record tilt	app/src/main/res/values/strings_textlab.xml	<string name="textlab_record_tilt">Record tilt<
+textlab_save	Back to the original	app/src/main/res/values/strings_textlab.xml	<string name="textlab_more_revert">Back to the original<
+textlab_save	Delete	app/src/main/res/values/strings_textlab.xml	<string name="textlab_more_delete">Delete<
+textlab_export	Sheet	app/src/main/res/values/strings_textlab.xml	<string name="textlab_export_type_sheet">Sheet<
+textlab_export	See-through	app/src/main/res/values/strings_textlab.xml	<string name="textlab_export_back_clear">See-through<
+textlab_export	Export	app/src/main/res/values/strings_textlab.xml	<string name="textlab_export_go">Export<
+textlab_pack	Install	app/src/main/res/values/strings_textlab.xml	<string name="textlab_pack_install">Install<
+textlab_pack	Supplies and presets	app/src/main/res/values/strings_library.xml	<string name="library_kind_supplies">Supplies and presets<
+textlab_pack	Revert to default	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_revert">Revert to default<
+vislab	A song	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_src_song">A song<
+vislab	Demo song	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_src_demo">Demo song<
+vislab	Edit	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_edit">Edit<
+vislab_build	+ Add a layer	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_add_layer">+ Add a layer<
+vislab_build	Layers	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_tab_layers">Layers<
+vislab_build	Save as a part	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_part_title">Save as a part<
+vislab_music	♪ music	app/src/main/java/com/fadcam/ui/faditor/tools/FxPanel.java	label(ctx, "♪ music"
+vislab_music	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<
+vislab_words	Words	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_words">Words<
+vislab_words	Font	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_font">Font<
+vislab_midi	A song	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_src_song">A song<
+vislab_float	Visualiser	app/src/main/res/values/strings_layout_words.xml	<string name="lx_annotation_toolbar_unified_visualiser">Visualiser<
+vislab_in_studio	Visualizer	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_tool_visualizer">Visualizer<
+vislab_in_studio	Style	app/src/main/res/values/strings_studio_polish.xml	<string name="caption_tab_style">Style<
+vislab_in_studio	Blend mode	app/src/main/res/values/strings.xml	<string name="faditor_blend_title">Blend mode<
+vislab_follow	Layers can follow an object	app/src/main/res/values/strings_vislab.xml	<string name="vl_style_follow_head">Layers can follow an object<
+vislab_follow	Snaps to it	app/src/main/res/values/strings_vislab.xml	<string name="vl_style_snaps">Snaps to it<
+vislab_follow	Proxy	app/src/main/res/values/strings_studio_polish.xml	<string name="proxy_kind">Proxy<
+vislab_show	shows	app/src/main/res/values/strings_vislab.xml	<string name="vl_style_shows"
+vislab_video	Use a video	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_use_video">Use a video<
+vislab_video	+ Add a layer	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_add_layer">+ Add a layer<
+vislab_video	Video clip	app/src/main/assets/vislab/types.json	"label": "Video clip"
+vislab_effects	Effects	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_effects">Effects<
+vislab_effects	Lens Color Split	studiokit/src/main/java/com/fadcam/ui/faditor/fx/FxVisLabDefs.java	new FxEffectDef("lens_split", "Lens Color Split"
+vislab_effects	Wet Floor	studiokit/src/main/java/com/fadcam/ui/faditor/fx/FxVisLabDefs.java	new FxEffectDef("wet_floor", "Wet Floor"
+director	Go ahead	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	primaryCardButton("Go ahead"
+director	Show me	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	cardButton(this, "Show me"
+director	Undo from here	app/src/main/res/values/strings_button_words.xml	<string name="btn_undo_from_here">Undo from here<
+joybrush_import	Import…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	text = "Import…"
+joybrush_import	Stop	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/library/BrushImportFlow.kt	offer("Bringing the brushes in…", "Stop"
+joybrush_guides	Rulers and guides	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuHeading(box, "Rulers and guides"
+joybrush_guides	Ruler	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Ruler"
+joybrush_guides	Perspective	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	val name = "Perspective,
+joybrush_fibres	Paper fibres	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Paper fibres:
+joybrush_fibres	Paint physics	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	PAINT("paint", "Paint physics"
+send_to_studio	Send to Studio	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	"Back to Studio  ›" else "Send to Studio 
+send_to_studio	Whole drawing	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(mark(whole) + "Whole drawing"
+send_to_studio	Open in SpriteLab	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BoardExportLayout.kt	SPRITE_LAB("Open in SpriteLab"
+paint_on_frame	Paint on this frame in JoyBrush	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_paint">Paint on this frame in JoyBrush<
+paint_on_frame	Add image	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_row">Add image<
+paint_on_frame	Back to Studio	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	"Back to Studio 
+joybrush_line_erasers	Whole lines	joybrush/brushes/lineeraser/brush.json	"name": "Whole lines"
+joybrush_line_erasers	Trim to crossing	joybrush/brushes/trimeraser/brush.json	"name": "Trim to crossing"
+joybrush_line_erasers	Slice	joybrush/brushes/sliceeraser/brush.json	"name": "Slice"
+studio_pip_sound	Mute	app/src/main/res/values/strings_lane_a.xml	<string name="lane_a_toggle_mute">Mute<
+studio_pingpong	Loop	app/src/main/res/values/strings.xml	<string name="faditor_tool_loop">Loop<
+studio_pingpong	Ping-pong	app/src/main/res/values/strings.xml	<string name="faditor_loop_pingpong">Ping-pong<
+studio_pingpong	Extend to end	app/src/main/res/values/strings.xml	<string name="faditor_loop_extend_end">Extend to end<
+studio_audio_only	Export audio only (.m4a)	app/src/main/res/values/strings_drawer_audit.xml	<string name="export_audio_only">Export audio only (.m4a)<
+studio_audio_only	Export Now	app/src/main/res/values/strings.xml	<string name="faditor_export_confirm_action">Export Now<
+studio_audio_only	Export	app/src/main/res/values/strings.xml	<string name="faditor_export">Export<
+studio_text_width	Auto width	app/src/main/res/values/strings_studio_polish.xml	<string name="text_wrap_auto">Auto width<
+studio_text_width	Wrap · wide	app/src/main/res/values/strings_studio_polish.xml	<string name="text_wrap_wide">Wrap · wide<
+studio_text_width	Fit to width	app/src/main/res/values/strings_studio_polish.xml	<string name="text_wrap_fit">Fit to width<
+studio_voice	Studio Voice (older)	app/src/main/res/values/strings_vox1.xml	<string name="vox1_old_voice">Studio Voice (older)<
+studio_voice	Remove background noise	app/src/main/res/values/strings_vox1.xml	<string name="vox1_noise">Remove background noise<
+studio_voice	Effects	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_effects">Effects<
+studio_voice	Remove	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_card_remove">Remove<
+studio_voice	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<
+studio_title_sliders	Look sliders	app/src/main/res/values/strings_studio_polish.xml	<string name="tx01_pill">Look sliders<
+studio_title_sliders	As it came	app/src/main/res/values/strings_studio_polish.xml	<string name="tx01_as_it_came">As it came<
+joybot_report	Joy Creator folder	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_joy_folder">Joy Creator folder<
+joybot_report	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
+joybot_report	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
+joybrush_wash_texture	Wash texture	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/WatercolourKnobs.kt	number("texture", "Wash texture"
+joybrush_wash_texture	Paper breakup	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/WatercolourKnobs.kt	number("paperCut", "Paper breakup"
+joybrush_paper_picks	Only flagged	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/PaperSheetView.kt	JbTickBox(kit, "Only flagged"
+joybrush_paper_picks	Share my picks	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/PaperSheetView.kt	UnibrushSheetChip(kit, "Share my picks"
+joybrush_paper_picks	Don't like	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/PaperSheetView.kt	PaperFlag.CUT -> "Don't like"
+joybrush_tilt_pad	Tilt pad	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(if (padOn) "Tilt pad 
+joybrush_tilt_pad	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
+joybrush_look_settings	Look…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Look…"
+joybrush_look_settings	Strip + layers backing	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbLook.kt	"Strip + layers backing"
+joybrush_look_settings	Pen hover outline	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbLook.kt	"Pen hover outline"
+joybrush_peek	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.UNIBRUSH -> "Unibrush"
+joybot_language	Joybot's language	app/src/main/res/values/strings_joybot_language.xml	<string name="settingshub_joybot_language">Joybot\'s language<
+joybot_language	Automatic	app/src/main/res/values/strings_joybot_language.xml	<string name="settingshub_joybot_language_auto">Automatic 
+joybrush_palettes	Palettes	studiokit/src/main/java/com/fadcam/joyfolder/FileKind.java	PALETTE(Group.SUPPLY, "Palettes"
+joybrush_palettes	Joy Creator folder	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_joy_folder">Joy Creator folder<
+joybrush_palettes	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
+joybrush_palettes	Joy packs	app/src/main/res/values/strings_library.xml	<string name="library_packs_row">Joy packs<
+joybrush_words	Place	joybrush-android/src/main/res/values/strings_jb_text.xml	<string name="jb_text_place">Place<
+joybrush_words	Keep the words editable	joybrush-android/src/main/res/values/strings_jb_text.xml	<string name="jb_text_keep_editable">Keep the words editable<
+joybrush_words	Change the words…	joybrush-android/src/main/res/values/strings_jb_text.xml	<string name="jb_text_edit_menu">Change the words…<
+library_document	Documents	app/src/main/res/values/strings_library.xml	<string name="library_kind_documents">Documents<
+library_document	New document	app/src/main/res/values/strings_library.xml	<string name="library_new_document">New document<
+capture_prompter	Choose a script	app/src/main/res/values/strings_prompter.xml	<string name="capture_prompter_pick">Choose a script<
+capture_prompter	New script	app/src/main/res/values/strings_prompter.xml	<string name="capture_prompter_new">New script<
+capture_prompter	Rehearse	app/src/main/res/values/strings_prompter.xml	<string name="capture_prompter_rehearse">Rehearse:
+studio_document	Document	app/src/main/res/values/strings_doc_studio.xml	<string name="doc_studio_add_row">Document<
+studio_document	Outline	app/src/main/res/values/strings_doc_studio.xml	<string name="doc_studio_tab_outline">Outline<
+studio_document	New script	app/src/main/res/values/strings_prompter.xml	<string name="capture_prompter_new">New script<
+joybrush_document_board	Document board	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	Triple("Document board"
+joybrush_document_board	Another document…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/board/BoardRuntimeController.kt	"Another document…"
+joybrush_pen_button	Pen buttons	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuHeading(box, "Pen buttons"
+joybrush_pen_button	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
+joybrush_select_swap	Brush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/ToolStripView.kt	"Brush 
+joybrush_gradient	Linear	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/fill/BucketSettingsView.kt	choices(listOf("Solid", "Linear"
+joybrush_gradient	Whole layer	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/fill/BucketSettingsView.kt	choices(listOf("The shape", "Whole layer"
+joybrush_adjust	Adjust colour	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/select/SelectController.kt	"Adjust colour"
+joybrush_adjust	Highlights	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/select/AdjustPanel.kt	Slider("Highlights"
+joybrush_clone	Spot heal	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/heal/CloneSettingsView.kt	val words = listOf("Clone", "Heal", "Spot heal"
+joybrush_distort	Distort corners	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/select/SelectController.kt	if (on) "Distort corners:
+joybrush_distort	Bend	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/select/SelectController.kt	if (on) "Bend:
+joybrush_quick_sketch	Quick sketch from the lock screen	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	if (sketchOn) "Quick sketch from the lock screen 
+joybrush_quick_sketch	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
+joybrush_quick_sketch	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
+joybrush_screen_on	Quick sketch from the lock screen	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	"Quick sketch from the lock screen 
+joybrush_brush_drag	Editable lines	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushSettingsView.kt	text = "Editable lines"
+joybrush_brush_drag	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.UNIBRUSH -> "Unibrush"
+joybrush_zoom	Zoom	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/ZoomReadoutView.kt	contentDescription = "Zoom.
+joybrush_autosave	Save a copy…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Save a copy…"
+joybrush_autosave	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
+joybrush_psd_export	Export as Photoshop (PSD)	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Export as Photoshop (PSD) 
+joybrush_psd_export	This board	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(mark(!whole) + "This board"
+joybot_beside	Side panel	app/src/main/java/com/fadcam/ui/lobby/arrival/ArrivalSettings.java	String[] places = {"Side panel"
+joybot_beside	The chat on a wide screen	app/src/main/java/com/fadcam/ui/lobby/arrival/ArrivalSettings.java	"The chat on a wide screen 
+joybot_before_after	Before	app/src/main/res/values/strings_ai_apps_beforeafter.xml	<string name="ba_before">Before<
+joybot_before_after	After	app/src/main/res/values/strings_ai_apps_beforeafter.xml	<string name="ba_after">After<
+joybot_before_after	Nothing here	app/src/main/res/values/strings_ai_apps_beforeafter.xml	<string name="ba_nothing">Nothing here<
+joybot_popups	Rings	app/src/main/res/values/strings_dialogkit.xml	<string name="dialogkit_rings">Rings<
+joybot_popups	Faint	app/src/main/res/values/strings_dialogkit.xml	<string name="dialogkit_rings_faint">Faint<
+joybot_popups	Red-hot	app/src/main/res/values/strings_dialogkit.xml	<string name="dialogkit_rings_hot">Red-hot<
+joybot_step_models	Models for each step	app/src/main/res/values/strings_avatar_bridge_picker.xml	<string name="model_picker_step_models">Models for each step<
+joybot_step_models	Same as mine	app/src/main/res/values/strings_avatar_bridge_picker.xml	<string name="step_models_same">Same as mine<
+joybot_step_models	Quick steps	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/StepRouter.java	QUICK("Quick steps"
+studio_ripple_line	Leave them	app/src/main/res/values/strings_studio_ripple.xml	<string name="studio_ripple_leave">Leave them<
+studio_ripple_line	Move them	app/src/main/res/values/strings_studio_ripple.xml	<string name="studio_ripple_move">Move them<
+studio_ripple_line	Layers after a length change	app/src/main/res/values/strings_studio_ripple.xml	<string name="studio_settings_ripple_title">Layers after a length change<
+studio_blank_auto	Blank (auto)	app/src/main/java/com/fadcam/ui/faditor/model/SpineTail.java	AUTO_BLANK_NAME = "Blank (auto)"
+studio_look_missing	Look not found	app/src/main/res/values/strings_vis_fallback.xml	<string name="vis_look_missing_note">Look not found,
+studio_look_missing	Style	app/src/main/res/values/strings_studio_polish.xml	<string name="caption_tab_style">Style<
+studio_layer_order	True layer order	app/src/main/res/values/strings_studio_motion.xml	<string name="studio_true_layer_order">True layer order<
+studio_layer_order	Canvas	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Canvas<
+studio_layer_order	Old layer order here	app/src/main/res/values/strings_studio_motion.xml	<string name="studio_lane_old_order_here">Old layer order here
+studio_effect_picker	＋ Add effect	app/src/main/res/values/strings_drawer_audit.xml	<string name="faditor_fx_add">＋ Add effect<
+studio_effect_picker	Generate	app/src/main/res/values/strings_studio_polish.xml	<string name="fx_family_generate">Generate<
+studio_effect_picker	Brushed Metal	studiokit/src/main/java/com/fadcam/ui/faditor/fx/FxTextLabDefs.java	"brushed_metal", "Brushed Metal"
+studio_link_pin	Follow what?	app/src/main/res/values/strings_studio_pinpicker.xml	<string name="studio_pinpick_title">Follow what?<
+studio_link_pin	The picture itself	app/src/main/res/values/strings_studio_pinpicker.xml	<string name="studio_pinpick_whole">The picture itself<
+studio_sprite_effects	Effects	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_effects">Effects<
+studio_sprite_effects	＋ Add effect	app/src/main/res/values/strings_drawer_audit.xml	<string name="faditor_fx_add">＋ Add effect<
+studio_solid_colour	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<
+studio_solid_colour	Solid colour (key colour / backdrop)	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_studio_solid_row">Solid colour (key colour / backdrop)<
+studio_pin_voice	Follow voice	app/src/main/res/values/strings_puppet_voice.xml	<string name="puppet_voice_title">Follow voice<
+studio_pin_voice	A little	app/src/main/res/values/strings_puppet_voice.xml	<string name="puppet_voice_small">A little<
+studio_pin_voice	Puppet	app/src/main/res/values/strings_drawer_audit.xml	<string name="drawer_tab_puppet">Puppet<
+studio_trim_selected	Trim selected…	app/src/main/res/values/strings_studio_opts.xml	<string name="studio_opt_trim_selected">Trim selected…<
+studio_trim_selected	Trim the start	app/src/main/res/values/strings_studio_opts.xml	<string name="studio_trim_edge_start">Trim the start<
+studio_trim_selected	To the playhead	app/src/main/res/values/strings_studio_opts.xml	<string name="studio_trim_at_playhead">To the playhead<
+studio_export_small	Draft (fast)	app/src/main/res/values/strings_studio_polish.xml	<string name="export_draft_chip">Draft (fast)<
+studio_export_small	Quality	app/src/main/res/values/strings_drawer_audit.xml	<string name="export_quality">Quality<
+studio_export_small	Low	app/src/main/res/values/strings.xml	<string name="remote_quality_low">Low<
+studio_add_image	Add image	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_row">Add image<
+studio_add_image	Paint on this frame in JoyBrush	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_paint">Paint on this frame in JoyBrush<
+studio_add_image	Files	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_files">Files<
+vislab_key_knobs	This look's own	app/src/main/res/values/strings_vislab.xml	<string name="vl_style_knobs_head">This look\'s own<
+vislab_key_knobs	Style	app/src/main/res/values/strings_studio_polish.xml	<string name="caption_tab_style">Style<
+avatar_new_character	Create new avatar	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_new_avatar_card">Create new avatar<
+avatar_new_character	Add pictures	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_add_pictures">Add pictures<
+avatar_photoshop	Create new avatar: layered file	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_new_from_psd">Create new avatar: layered file<
+avatar_photoshop	Update the art	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_update_art">Update the art<
+avatar_perform	Hold to talk	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_hold_to_talk">Hold to talk<
+avatar_perform	Mic	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_mic">Mic<
+avatar_perform	Voice file	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_voice_file">Voice file<
+avatar_record_take	Record a pass	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_hover_record">Record a pass:
+avatar_record_take	Take back the last pass	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_hover_take_back">Take back the last pass<
+avatar_export	Joy Creator file	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_export_file">Joy Creator file<
+avatar_export	Send to Studio	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_export_send">Send to Studio<
+avatar_export	Make the video	app/src/main/res/values/strings_avatar_room.xml	<string name="ava_export_go_video">Make the video<
+avatar_face_pins	Face pins	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_facepins">Face pins<
+avatar_face_pins	All pins	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_facepins_all">All pins<
+avatar_face_pins	Strength	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_facepins_strength">Strength<
+avatar_shrug	Shoulders	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_shoulders">Shoulders<
+avatar_shrug	Shoulder sensitivity	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_shoulder_sens">Shoulder sensitivity<
+avatar_shrug	Arms lift	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_arms_lift">Arms lift<
+avatar_face_walk	Walk with your face	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_face_walk">Walk with your face<
+avatar_face_walk	Left and right with your face	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_face_walk_lr">Left and right with your face<
+avatar_face_walk	Up close	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_face_walk_up">Up close<
+avatar_walk_joystick	Joystick	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_joystick">Joystick<
+avatar_walk_joystick	Up and down walk into the picture	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_stick_depth">Up and down walk into the picture<
+avatar_walk_joystick	Walk settings	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_walk_settings">Walk settings<
+avatar_puff	Puff	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_puff">Puff<
+avatar_puff	Avatar	app/src/main/res/values/strings.xml	<string name="lobby_room_avatar">Avatar<
+avatar_puff	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<
+avatar_in_studio	Character (Avatar Studio)	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_studio_character_row">Character (Avatar Studio)<
+avatar_in_studio	Bramble	app/src/main/res/values/strings_avatar_door.xml	<string name="avatar_starter_bramble">Bramble<
+avatar_studio_perform	Perform this character	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_perform_chip_hover">Perform this character 
+avatar_studio_perform	Record a pass	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_perform_record">Record a pass<
+avatar_studio_perform	Done	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_perform_close">Done<
+avatar_act_from_video	Act from a video	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_act_chip">Act from a video<
+avatar_act_from_video	Keep as driver	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_act_keep">Keep as driver<
+avatar_act_from_video	Bake	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_act_bake">Bake<
+avatar_scenes	Scene	app/src/main/res/values/strings_avatar_scene.xml	<string name="avatar_sc_part_sc">Scene<
+avatar_scenes	Wind	app/src/main/res/values/strings_avatar_scene.xml	<string name="avatar_sc_wind">Wind<
+avatar_scene_shots	Shots	app/src/main/res/values/strings_avatar_scene.xml	<string name="avatar_sc_part_sh">Shots<
+avatar_scene_shots	Cut	app/src/main/res/values/strings_avatar_scene.xml	<string name="avatar_sc_cut">Cut<
+avatar_scene_shots	Glide	app/src/main/res/values/strings_avatar_scene.xml	<string name="avatar_sc_glide">Glide<
+avatar_scene_export	Share the scene file	app/src/main/res/values/strings_avatar_scene.xml	<string name="avatar_sc_export_go_file">Share the scene file<
+avatar_scene_export	Send to Studio	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_export_send">Send to Studio<
+avatar_head_angles	Its angles	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_angles_label">Its angles<
+avatar_head_angles	Move the dots	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_angles_move_dots">Move the dots<
+avatar_head_angles	Copy this angle	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_angles_copy">Copy this angle<
+avatar_shapes	Add pins around it	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_shapes_ring">Add pins around it<
+avatar_shapes	Add a shape	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_shape_add">Add a shape<
+avatar_shapes	Done posing	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_shape_done">Done posing<
+avatar_classic	Classic Avatar Studio	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_classic_room">Classic Avatar Studio<
+avatar_classic	Face test	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_face_test">Face test<
+avatar_classic	classic	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_card_classic"
+record_webcam_file	Record webcam as separate file	app/src/main/res/values/strings_layout_words.xml	ent_settings_screen_recording_record_webcam_as_separate_fi">Record webcam as separate file<
+record_webcam_file	Add as linked pair	app/src/main/res/values/strings_studio_dialogs.xml	<string name="studio_ui_add_as_linked_pair">Add as linked pair<
+capture_when	When to record	app/src/main/res/values/strings_capture_trigger.xml	<string name="capture_trigger_title">When to record<
+capture_when	On sound	app/src/main/res/values/strings_capture_trigger.xml	<string name="capture_trigger_sound">On sound<
+capture_when	Post-roll	app/src/main/res/values/strings.xml	<string name="motion_lab_post_roll">Post-roll<
+sprite_merge	Bake a new sheet	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	"Bake a new sheet"
+sprite_merge	merge in	app/src/main/res/values/strings_spritelab_words.xml	<string name="spritelab_merge_in">merge in<
+sprite_merge	Bake sheet + JSON	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("out", "Bake sheet + JSON"
+sprite_rig	Viseme	app/src/main/res/values/strings_spritelab_words.xml	<string name="spritelab_viseme">Viseme<
+sprite_rig	Build a rig	app/src/main/res/values/strings_spritelab_words.xml	<string name="spritelab_build_rig">Build a rig<
+sprite_rig	JSON	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	"braces", "JSON"
+sprite_keyboard	Sprite Lab	app/src/main/res/values/strings.xml	<string name="lobby_room_sprites">Sprite Lab<
+sprite_keyboard	Delete	app/src/main/res/values/strings.xml	<string name="faditor_tool_delete">Delete<
+sprite_other_project	From another project…	app/src/main/res/values/strings_sheet_library.xml	<string name="sprite_sheet_picker_other_projects">From another project…<
+sprite_other_project	Sprites	app/src/main/res/values/strings.xml	<string name="faditor_tool_sprites">Sprites<
+pack_manage	Joy packs	app/src/main/res/values/strings_library.xml	<string name="library_packs_row">Joy packs<
+pack_manage	Update from a file	app/src/main/res/values/strings_library.xml	<string name="packs_file_row">Update from a file<
+pack_manage	Put back	app/src/main/res/values/strings_library.xml	<string name="packs_put_back">Put back<
+app_icon	Theme, language and icon	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_appearance">Theme, language and icon<
+app_icon	App Icon	app/src/main/res/values/strings.xml	<string name="setting_app_icon">App Icon<
+live_pill	Capture	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_title">Capture<
+live_pill	Library	app/src/main/res/values/strings.xml	<string name="lobby_library">Library<
+sprite_bg_key	Bg key	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("drop", "Bg key"
+sprite_bg_key	Clear bg key	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	"Clear bg key"
+sprite_bg_key	tol	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	num("tol"
+lost_drawing	Carry on	app/src/main/res/values/strings.xml	<string name="lobby_act_carry_on">Carry on<
+lost_drawing	Drawings	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_drawings">Drawings<
+lost_drawing	Folder and storage	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_section_folder">Folder and storage<
+lost_drawing	Recently deleted	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_recently_deleted">Recently deleted<
+lost_drawing	Restore	app/src/main/res/values/strings_trash.xml	name="trash_restore">Restore
+uninstall_keep	Folder and storage	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_section_folder">Folder and storage<
+uninstall_keep	Back up and restore	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_backup">Back up and restore<
+phone_full	Folder and storage	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_section_folder">Folder and storage<
+phone_full	Space	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_space">Space<
+phone_full	Inside the app	app/src/main/java/com/fadcam/joyfolder/studio/SpaceActivity.java	"Inside the app 
+phone_full	Recently deleted	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_recently_deleted">Recently deleted<
+phone_full	Clear	app/src/main/java/com/fadcam/joyfolder/studio/SpaceActivity.java	pill("Clear 
+phone_full	Biggest files	app/src/main/java/com/fadcam/joyfolder/studio/SpaceActivity.java	"Biggest files 
+crash_report	Send this crash report?	app/src/main/res/values/strings_crash.xml	<string name="crash_offer_title">Send this crash report?<
+crash_report	Send	app/src/main/res/values/strings_crash.xml	<string name="crash_offer_send">Send<
+crash_report	Not now	app/src/main/res/values/strings_crash.xml	<string name="crash_offer_not_now">Not now<
+crash_report	See what's in it	app/src/main/res/values/strings_crash.xml	<string name="crash_offer_see">See what\'s in it<
+privacy_app	Location in video files	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_location_embed">Location in video files<
+privacy_app	Privacy	app/src/main/res/values/strings_about.xml	<string name="aboutjoy_privacy_label">Privacy<
+app_theme	Theme, language and icon	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_appearance">Theme, language and icon<
+app_theme	Theme	app/src/main/res/values/strings.xml	<string name="setting_theme">Theme<
+app_theme	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
+app_theme	Faded Night	app/src/main/res/values/strings_themes.xml	<string name="theme_fadednight" translatable="false">Faded Night<
+app_theme	Appearance	app/src/main/res/values/strings_settings_hub.xml	name="settingshub_section_appearance">Appearance
+app_language	Theme, language and icon	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_appearance">Theme, language and icon<
+app_language	Language	app/src/main/res/values/strings.xml	<string name="setting_language">Language<
+app_language	Joybot's language	app/src/main/res/values/strings_joybot_language.xml	<string name="settingshub_joybot_language">Joybot\'s language<
+app_language	Appearance	app/src/main/res/values/strings_settings_hub.xml	name="settingshub_section_appearance">Appearance
+new_project	Start New Project	app/src/main/res/values/strings.xml	<string name="faditor_start_project">Start New Project<
+new_project	Browse Device	app/src/main/res/values/strings.xml	<string name="faditor_browse_device">Browse Device<
+new_project	Your Recordings	app/src/main/res/values/strings.xml	<string name="faditor_your_recordings">Your Recordings<
+new_project	Blank audio project	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_videosource_blank_audio_title">Blank audio project<
+new_project	Start from a template	app/src/main/res/values/strings_templates.xml	<string name="template_source_row_title">Start from a template<
+new_project	Open in Studio	app/src/main/res/values/strings_library.xml	>Open in Studio<
+send_video	Share	app/src/main/res/values/strings.xml	<string name="button_share">Share<
+send_video	Shrink to send	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(sound(SHRINK, "Shrink to send"
+send_video	Location in video files	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_location_embed">Location in video files<
+rename_file	Rename	app/src/main/res/values/strings_library.xml	<string name="library_action_rename">Rename<
+rename_file	Library	app/src/main/res/values/strings.xml	<string name="lobby_library">Library<
+to_gallery	Save to gallery	app/src/main/res/values/strings_library.xml	<string name="library_action_save_gallery">Save to gallery<
+to_gallery	Choose several	app/src/main/res/values/strings_library.xml	<string name="library_select_start">Choose several<
+player_tools	Clean my voice	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Clean my voice"
+player_tools	Delete before here	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Delete before here"
+player_tools	Delete after here	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Delete after here"
+player_tools	Cut out this bit	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Cut out this bit"
+player_tools	Remove the silences	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(sound(SILENCES, "Remove the silences"
+player_tools	Steady it	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(picture(STEADY, "Steady it"
+player_trim	Delete before here	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Delete before here"
+player_trim	Delete after here	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Delete after here"
+player_cut_middle	Cut out this bit	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Cut out this bit"
+player_cut_middle	From	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	at("from", "From"
+player_cut_middle	Do it	app/src/main/res/values/strings_button_words.xml	<string name="btn_do_it">Do it<
+player_cut_middle	Split	app/src/main/res/values/strings.xml	<string name="faditor_tool_split">Split<
+player_cut_middle	Delete	app/src/main/res/values/strings.xml	<string name="faditor_tool_delete">Delete<
+player_turn	Turn or straighten…	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerEditIdeas.java	label = "Turn or straighten…"
+player_turn	Turn right	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Turn right"
+player_turn	Turn left	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(picture(TURN_LEFT, "Turn left"
+player_turn	Upside down	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Upside down"
+player_turn	Straighten	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(picture(STRAIGHTEN, "Straighten"
+player_turn	Rotate	app/src/main/res/values/strings.xml	<string name="faditor_tool_rotate">Rotate<
+player_speed	Speed, GIF, loop…	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerEditIdeas.java	label = "Speed, GIF, loop…"
+player_speed	2× speed	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"2× speed"
+player_speed	Slow motion	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(sound(SLOW, "Slow motion"
+player_speed	Time-lapse	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(picture(TIMELAPSE, "Time-lapse"
+player_speed	Any speed	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Any speed"
+player_clean	Clean my voice	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Clean my voice"
+player_clean	Edited · see original	app/src/main/res/values/strings_ptk.xml	<string name="ptk_version_edited">Edited · see original<
+player_clean	Save as new video	app/src/main/res/values/strings_ptk.xml	<string name="ptk_save_new">Save as new video<
+player_original	Edited · see original	app/src/main/res/values/strings_ptk.xml	<string name="ptk_version_edited">Edited · see original<
+player_original	Back to original	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerEditIdeas.java	"Back to original"
+player_original	Save as new video	app/src/main/res/values/strings_ptk.xml	<string name="ptk_save_new">Save as new video<
+player_words	Captions, title, blur…	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerEditIdeas.java	label = "Captions, title, blur…"
+player_words	Captions	app/src/main/res/values/strings.xml	<string name="faditor_captions">Captions<
+player_words	Title or logo	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(new QuickEdit(TITLE, "Title or logo"
+player_words	Blur faces	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Blur faces"
+player_words	Sound…	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerEditIdeas.java	"Sound…"
+player_words	Even out the sound	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(sound(EVEN_SOUND, "Even out the sound"
+player_words	Add music	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Add music"
+player_words	Take out the sound	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(picture(MUTE, "Take out the sound"
+player_words	Black & white, looks…	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerEditIdeas.java	"Black & white, looks…"
+player_words	Auto fix	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(picture(AUTO_FIX, "Auto fix"
+capture_self	Camera	app/src/main/res/values/strings.xml	<string name="capture_mode_camera">Camera<
+capture_self	Switch camera	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_flip">Switch camera<
+capture_audio	Audio	app/src/main/res/values/strings_capture.xml	<string name="capture_mode_audio">Audio<
+capture_audio	Record	app/src/main/res/values/strings.xml	<string name="lobby_act_record">Record<
+capture_audio	Pause	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_pause">Pause<
+capture_audio	Stop and save	app/src/main/res/values/strings_voice.xml	<string name="voice_stop">Stop and save<
+capture_audio	Record voiceover	app/src/main/res/values/strings_studio_sheets.xml	<string name="studio_sheet_add_voiceover">Record voiceover<
+capture_wont	Allow	app/src/main/res/values/strings_permissions.xml	<string name="access_allow">Allow<
+capture_wont	When to record	app/src/main/res/values/strings_capture_trigger.xml	<string name="capture_trigger_title">When to record<
+capture_wont	Always	app/src/main/res/values/strings_capture_trigger.xml	<string name="capture_trigger_always">Always<
+capture_wont	Space	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_space">Space<
+studio_vertical	Canvas	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Canvas<
+studio_vertical	Crop	app/src/main/res/values/strings.xml	<string name="faditor_tool_crop">Crop<
+studio_vertical	9:16 Portrait	app/src/main/res/values/strings_studio_sheets.xml	"9:16  Portrait"
+studio_music	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<
+studio_music	Audio	app/src/main/res/values/strings.xml	<string name="faditor_add_asset_audio">Audio<
+studio_music	Sound	app/src/main/res/values/strings.xml	name="faditor_tool_sound">Sound
+studio_duck	Duck under…	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_lane_menu_duck_under">Duck under…<
+studio_duck	Extract audio	app/src/main/res/values/strings.xml	<string name="faditor_tool_audio">Extract audio<
+studio_duck	Sound	app/src/main/res/values/strings.xml	name="faditor_tool_sound">Sound
+studio_cut_mistake	Split	app/src/main/res/values/strings.xml	<string name="faditor_tool_split">Split<
+studio_cut_mistake	Delete	app/src/main/res/values/strings.xml	<string name="faditor_tool_delete">Delete<
+studio_cut_mistake	Transcript	app/src/main/res/values/strings.xml	<string name="faditor_transcript">Transcript<
+studio_join	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<
+studio_join	Video clip	app/src/main/res/values/strings.xml	<string name="faditor_add_asset_video">Video clip<
+studio_join	Transitions	app/src/main/res/values/strings.xml	<string name="faditor_tool_transitions">Transitions<
+studio_join	Crossfade	app/src/main/res/values/strings.xml	<string name="faditor_transition_crossfade">Crossfade<
+studio_colours	Filter	app/src/main/res/values/strings.xml	<string name="faditor_tool_filter">Filter<
+studio_colours	Exposure	app/src/main/res/values/strings_studio_sheets.xml	<string name="studio_sheet_filter_exposure">Exposure<
+studio_colours	Contrast	app/src/main/res/values/strings.xml	<string name="faditor_blend_group_contrast">Contrast<
+studio_colours	Saturation	app/src/main/res/values/strings.xml	<string name="faditor_blend_saturation">Saturation<
+studio_colours	Temperature	app/src/main/res/values/strings_studio_sheets.xml	<string name="studio_sheet_filter_temperature">Temperature<
+studio_colours	FX Adjustment Layer	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_addasset_fx_layer">FX Adjustment Layer<
+studio_fade	Fade in	app/src/main/res/values/strings_lane_b.xml	<string name="lane_b_audio_fade_in_slider">Fade in<
+studio_fade	Fade out	app/src/main/res/values/strings_lane_b.xml	<string name="lane_b_audio_fade_out_slider">Fade out<
+studio_fade	Transitions	app/src/main/res/values/strings.xml	<string name="faditor_tool_transitions">Transitions<
+studio_fade	Crossfade	app/src/main/res/values/strings.xml	<string name="faditor_transition_crossfade">Crossfade<
+studio_fade	Fade Black	app/src/main/res/values/strings.xml	<string name="faditor_transition_black">Fade Black<
+studio_blur_face	Blur faces	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Blur faces"
+studio_blur_face	FX Adjustment Layer	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_addasset_fx_layer">FX Adjustment Layer<
+studio_blur_face	Gaussian Blur	studiokit/src/main/java/com/fadcam/ui/faditor/fx/FxRegistry.java	"Gaussian Blur"
+studio_blur_face	Mask	app/src/main/res/values/strings.xml	<string name="faditor_mask_action">Mask<
+studio_blur_face	Show only inside the box	app/src/main/res/values/strings.xml	<string name="faditor_mask_only_inside">Show only inside the box<
+studio_zoom	Transform	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_transform">Transform<
+studio_zoom	Zoom In	app/src/main/java/com/fadcam/ui/faditor/ImagePresetPicker.java	case ZOOM_IN: return "Zoom In"
+studio_zoom	Zoom Out	app/src/main/java/com/fadcam/ui/faditor/ImagePresetPicker.java	case ZOOM_OUT: return "Zoom Out"
+studio_zoom	Video overlay (PiP)	app/src/main/res/values/strings.xml	<string name="faditor_add_asset_pip">Video overlay (PiP)<
+studio_zoom	Scale	app/src/main/res/values/strings_drawer_audit.xml	name="faditor_prop_scale">Scale
+studio_place	Transform	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_transform">Transform<
+studio_place	Move	app/src/main/res/values/strings.xml	<string name="faditor_tool_move">Move<
+studio_move_tab	Move	app/src/main/res/values/strings.xml	<string name="faditor_tool_move">Move<
+studio_move_tab	Lane	app/src/main/res/values/strings_move_tab.xml	<string name="move_head_lane">Lane<
+studio_move_tab	Time	app/src/main/res/values/strings_move_tab.xml	<string name="move_head_time">Time<
+studio_move_tab	Start here	app/src/main/res/values/strings.xml	<string name="faditor_kf_set_start">Start here<
+studio_move_tab	End here	app/src/main/res/values/strings.xml	<string name="faditor_kf_set_end">End here<
+studio_move_tab	Full length	app/src/main/res/values/strings_move_tab.xml	<string name="move_undo_full">Full length<
+studio_move_tab	Line up	app/src/main/res/values/strings_move_tab.xml	<string name="move_head_line_up">Line up<
+studio_remove_background	Video overlay (PiP)	app/src/main/res/values/strings.xml	<string name="faditor_add_asset_pip">Video overlay (PiP)<
+studio_remove_background	Chroma key	app/src/main/res/values/strings.xml	<string name="faditor_key_section">Chroma key<
+studio_remove_background	Key out a colour	app/src/main/res/values/strings.xml	<string name="faditor_key_enable">Key out a colour<
+studio_remove_background	Pick from video	app/src/main/res/values/strings.xml	<string name="faditor_key_eyedropper">Pick from video<
+studio_remove_background	Tolerance	app/src/main/res/values/strings.xml	<string name="faditor_key_tolerance">Tolerance<
+studio_remove_background	Mask	app/src/main/res/values/strings.xml	<string name="faditor_mask_action">Mask<
+studio_reverse	Loop	app/src/main/res/values/strings.xml	<string name="faditor_tool_loop">Loop<
+studio_reverse	Ping-pong	app/src/main/res/values/strings.xml	<string name="faditor_loop_pingpong">Ping-pong<
+studio_freeze	Split	app/src/main/res/values/strings.xml	<string name="faditor_tool_split">Split<
+studio_freeze	Loop	app/src/main/res/values/strings.xml	<string name="faditor_tool_loop">Loop<
+studio_freeze	Still	app/src/main/res/values/strings.xml	<string name="faditor_loop_still">Still<
+studio_no_sound	Muted	app/src/main/res/values/strings.xml	<string name="faditor_tool_muted">Muted<
+studio_no_sound	Mute	app/src/main/res/values/strings_lane_a.xml	name="lane_a_toggle_mute">Mute
+studio_no_sound	Sound	app/src/main/res/values/strings.xml	name="faditor_tool_sound">Sound
+studio_overlay	Video overlay (PiP)	app/src/main/res/values/strings.xml	<string name="faditor_add_asset_pip">Video overlay (PiP)<
+studio_overlay	Mute	app/src/main/res/values/strings_lane_a.xml	name="lane_a_toggle_mute">Mute
+studio_hide_lock	Lock	app/src/main/res/values/strings_lane_a.xml	<string name="lane_a_toggle_lock">Lock<
+studio_hide_lock	Hide	app/src/main/res/values/strings_lane_a.xml	name="lane_a_toggle_hide">Hide
+studio_hide_lock	Mute	app/src/main/res/values/strings_lane_a.xml	name="lane_a_toggle_mute">Mute
+joybrush_new	New	app/src/main/res/values/strings.xml	<string name="lobby_hero_new">New<
+joybrush_new	Files	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	FILES("files", "Files"
+joybrush_new	New drawing	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/library/DrawingsActivity.kt	"+  New drawing"
+joybrush_erase	Eraser	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/ToolStripView.kt	"Eraser 
+joybrush_erase	Clear layer	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Clear layer"
+joybrush_add_layer	Layers	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	layersBtn = TopButton(kit, JbIcon.LAYERS, "Layers"
+joybrush_straight	Ruler	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	"Ruler"
+joybrush_straight	Rulers and guides	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuHeading(box, "Rulers and guides"
+joybrush_straight	Grid	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	box.addView(menuRow("Grid"
+joybrush_straight	Perspective	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	val name = "Perspective,
+joybrush_photo	Files	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	FILES("files", "Files"
+joybrush_photo	Bring in pictures…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Bring in pictures…"
+joybrush_photo	Paint in JoyBrush	app/src/main/java/com/fadcam/ui/library/LibraryItemSheet.java	"Paint in JoyBrush"
+joybrush_save_picture	Files	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	FILES("files", "Files"
+joybrush_save_picture	Export…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Export…"
+joybrush_save_picture	Whole drawing	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(mark(whole) + "Whole drawing"
+joybrush_save_picture	Flat picture	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(mark(!layered) + "Flat picture"
+joybrush_animate	Animation board	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	Triple("Animation board"
+joybrush_animate	Animation	app/src/main/res/values/strings_drawer_audit.xml	<string name="faditor_text_anim_label">Animation<
+joybrush_animate	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<
+delete_drawing	Drawings	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_drawings">Drawings<
+delete_drawing	Move to Trash	app/src/main/res/values/strings_library.xml	<string name="library_action_trash">Move to Trash<
+delete_drawing	Recently deleted	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_recently_deleted">Recently deleted<
+avatar_me	Perform	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_stage_4">Perform<
+avatar_me	Mic	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_mic">Mic<
+avatar_me	Create new avatar	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_new_avatar_card">Create new avatar<
+avatar_me	Face	app/src/main/res/values/strings_avatar_room.xml	name="avatar_face">Face
+avatar_ready_made	Topps	app/src/main/res/values/strings_avatar_door.xml	<string name="avatar_starter_topps">Topps<
+avatar_ready_made	Puddle	app/src/main/res/values/strings_avatar_door.xml	<string name="avatar_starter_puddle">Puddle<
+avatar_ready_made	Stripes	app/src/main/res/values/strings_avatar_door.xml	<string name="avatar_starter_stripes">Stripes<
+avatar_ready_made	Bolt	app/src/main/res/values/strings_avatar_door.xml	<string name="avatar_starter_bolt">Bolt<
+avatar_ready_made	Bramble	app/src/main/res/values/strings_avatar_door.xml	<string name="avatar_starter_bramble">Bramble<
+avatar_ready_made	Pip	app/src/main/res/values/strings_avatar_door.xml	<string name="avatar_starter_pip">Pip<
+avatar_ready_made	Perform	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_stage_4">Perform<
+avatar_ready_made	Character (Avatar Studio)	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_studio_character_row">Character (Avatar Studio)<
+avatar_change_look	Set up	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_stage_1">Set up<
+avatar_change_look	Change its picture	app/src/main/java/cc/joycreator/avatar/ui/ArrangeSections.java	"Change its picture"
+avatar_change_look	Its looks	app/src/main/java/cc/joycreator/avatar/ui/ArrangeSections.java	"Its looks"
+avatar_change_look	Colour sets	app/src/main/java/cc/joycreator/avatar/perform/JoybotReach.java	"Colour sets"
+avatar_change_look	Edit in JoyBrush	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_edit_in_joybrush">Edit in JoyBrush<
+avatar_delete	Remove	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_card_remove">Remove<
+avatar_delete	Avatar	app/src/main/res/values/strings.xml	<string name="lobby_room_avatar">Avatar<
+avatar_delete	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<
+avatar_mouth_still	Perform	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_stage_4">Perform<
+avatar_mouth_still	Hold to talk	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_hold_to_talk">Hold to talk<
+avatar_mouth_still	What is this?	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_what_is_this">What is this?<
+avatar_mouth_still	Mouth	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_lane_mouth">Mouth<
+avatar_mouth_still	Lip sync to the voice	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_auto_lips_chip">Lip sync to the voice<
+title_cool	+ Pieces	app/src/main/res/values/strings_textlab.xml	<string name="textlab_tab_pieces">+ Pieces<
+title_cool	Send to Studio	app/src/main/res/values/strings_room_send.xml	<string name="room_send_button">Send to Studio<
+studio_words_on_video	Transcript	app/src/main/res/values/strings.xml	<string name="faditor_transcript">Transcript<
+studio_words_on_video	Captions	app/src/main/res/values/strings.xml	<string name="faditor_captions">Captions<
+studio_words_on_video	Text	app/src/main/res/values/strings.xml	name="faditor_tool_text">Text
+music_video	Start from a template	app/src/main/res/values/strings_templates.xml	<string name="template_source_row_title">Start from a template<
+music_video	Music visualiser	app/src/main/res/values/strings_templates.xml	<string name="template_music_visualiser_name">Music visualiser<
+music_video	A song	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_src_song">A song<
+music_video	Send to Studio	app/src/main/res/values/strings_room_send.xml	<string name="room_send_button">Send to Studio<
+vislab_export	A song	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_src_song">A song<
+vislab_export	Send to Studio	app/src/main/res/values/strings_room_send.xml	<string name="room_send_button">Send to Studio<
+vislab_export	Export Now	app/src/main/res/values/strings.xml	<string name="faditor_export_confirm_action">Export Now<
+vislab_song	A song	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_src_song">A song<
+vislab_song	Microphone	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_src_mic">Microphone<
+make_gif	Make a GIF	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	picture(GIF, "Make a GIF"
+make_gif	Do it	app/src/main/res/values/strings_button_words.xml	<string name="btn_do_it">Do it<
+make_gif	Send as GIF	app/src/main/res/values/strings_spritelab_words.xml	<string name="spritelab_gif_share">Send as GIF<
+make_gif	Clips	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	addNav(nav, "clips"
+drawings_to_sprite	Sprite board	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	Triple("Sprite board"
+drawings_to_sprite	Open in SpriteLab	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BoardExportLayout.kt	SPRITE_LAB("Open in SpriteLab"
+drawings_to_sprite	Sprites	app/src/main/res/values/strings.xml	<string name="faditor_export_note_sprites">Sprites<
+drawings_to_sprite	Image sequence from files…	app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java	"＋ Image sequence from files…"
+drawings_to_sprite	Slice	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	addNav(nav, "slice"
+drawings_to_sprite	Detect	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("wand", "Detect"
+joybot_off	How Joybot arrives	app/src/main/java/com/fadcam/ui/lobby/arrival/ArrivalSettings.java	"How Joybot arrives 
+joybot_off	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
+joybot_undo	Undo from here	app/src/main/res/values/strings_button_words.xml	<string name="btn_undo_from_here">Undo from here<
+joybot_undo	Undo	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	cardButton(this, "Undo"
+joybot_clear_chat	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<

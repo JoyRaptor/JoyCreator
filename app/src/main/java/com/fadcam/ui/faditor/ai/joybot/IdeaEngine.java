@@ -53,9 +53,24 @@ public final class IdeaEngine {
         /** Up to {@link #MAX_IDEAS} ideas, then {@link #SOMETHING_ELSE}. */
         @NonNull public final List<Idea> ideas;
 
-        Offer(@Nullable String opener, @NonNull List<Idea> ideas) {
+        /** Everything that could be done here now, best first: the buttons show only the first few of these. */
+        @NonNull private final List<Idea> possible;
+
+        Offer(@Nullable String opener, @NonNull List<Idea> ideas, @NonNull List<Idea> possible) {
             this.opener = opener;
             this.ideas = Collections.unmodifiableList(ideas);
+            this.possible = possible;
+        }
+
+        /**
+         * The idea that does a help answer's job ({@code HelpBook.Topic.doIt}) in this project as it is now, whether or
+         * not it is one of the buttons shown (it was asked for, so a button put away earlier counts too), or null.
+         */
+        @Nullable public Idea canDo(@NonNull String key) {
+            String other = "captions_new".equals(key) ? "captions_on"    // the words are already written down
+                    : "cut_ums".equals(key) ? "find_ums" : "silences".equals(key) ? "tighten" : key;
+            for (String k : new String[]{key, other}) for (Idea i : possible) if (i.key.equals(k)) return i;
+            return null;
         }
 
         /** True when there is a real suggestion (not just "Something else?"). */
@@ -103,7 +118,9 @@ public final class IdeaEngine {
         // The opener must be about the FIRST button, or the sentence and the green button disagree.
         if (!kept.isEmpty() && kept.get(0).opener == null) opener = null;
         kept.add(SOMETHING_ELSE);
-        return new Offer(opener, kept);
+        List<Idea> possible = new ArrayList<>();
+        for (Idea i : sorted) if (!i.needsKey || f.online) possible.add(i);
+        return new Offer(opener, kept, possible);
     }
 
     // ── the tree ────────────────────────────────────────────────────────────

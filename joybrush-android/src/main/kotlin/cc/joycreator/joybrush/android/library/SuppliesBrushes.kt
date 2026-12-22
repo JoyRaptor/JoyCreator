@@ -104,12 +104,13 @@ object SuppliesBrushes {
      * one .abr. A file changed since (another size or time) stays; one already gone is nothing to do. These are fresh copies
      * of the file just imported, so they are deleted, not sent to Trash (2048 Trash moves would each rewrite its log).
      */
-    fun takeBack(jf: JoyFolder, added: Added): TakenBack {
+    fun takeBack(jf: JoyFolder, added: Added, left: (Int) -> Unit = {}): TakenBack {
         var removed = 0
         var kept = 0
         // BR-slow: each folder listed once, not once a file (a picked folder answers a look-up by listing all of it).
         val listed = HashMap<String, Map<String, JoyFs.Entry>>()
-        for (rel in added.written) {
+        for ((i, rel) in added.written.withIndex()) {
+            left(added.written.size - i) // BR-slow: each file takes about a tenth of a second on a phone
             try {
                 val st = listed.getOrPut(Placement.parentOf(rel)) { jf.fs.list(Placement.parentOf(rel)).associateBy { it.name } }[Placement.nameOf(rel)] ?: continue
                 val was = added.stamps[rel]

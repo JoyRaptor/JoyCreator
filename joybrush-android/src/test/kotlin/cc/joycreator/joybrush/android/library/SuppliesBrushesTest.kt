@@ -193,7 +193,9 @@ class SuppliesBrushesTest {
         assertTrue(added.stopped)
         assertEquals(7, added.written.size)
         assertEquals((0..7).toList(), seen)
-        assertEquals(7, SuppliesBrushes.takeBack(jf, added).removed)
+        val left = ArrayList<Int>()
+        assertEquals(7, SuppliesBrushes.takeBack(jf, added) { left += it }.removed)
+        assertEquals((7 downTo 1).toList(), left)
         assertEquals(0, SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).size)
     }
 }

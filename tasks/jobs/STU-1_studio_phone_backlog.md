@@ -242,5 +242,17 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 - 2026-12-22 STU-1s (found by code reading): Extract audio made the sound as `new AudioClip(file, length)` and nothing
   else, so it played from 0:00, the whole source, at 1x, while its clip was muted. Now `ExtractedSound.make` copies the
   clip's place (read when the work finishes), trim, speed, level before muting, volume curve with its fades, pan and pan
-  curve; a clip deleted meanwhile gets no sound. Not carried (no place for them on a sound): cut-out silences, loops.
-  Test `run-extractsound.sh` (old making: 12 of 14 fail). Landed with the Studio suite 406/406; not tried by hand.
+  curve; a clip deleted meanwhile gets no sound. Not carried: loops.
+  Test `run-extractsound.sh` (old making: 12 of 14 fail). Landed with the Studio suite 406/406.
+- 2026-12-22 STU-1s cut-out silences: my first note said a sound extracted from a clip with silences cut out runs long.
+  Wrong: `CutJumps` skips a clip's cut spans on every lane at once, so the sound never played them. It now also carries
+  the clip's cuts (`ExtractedSound`), so they stay out if the sound is moved off its clip later. `run-extractsound.sh`
+  18/18 (the cuts from the sound alone equal the clip's; it plays the clip's second at every moment; old making fails 16).
+  By hand on the emulator (51053797017, `extract_audio_hand.sh`): Extract audio tapped on a trimmed second clip (4-12 s)
+  and on a 2x one with a cut: the sound starts with the clip, plays its trimmed part at its speed, carries the cut, the
+  clip is muted, and one Undo takes the sound away and unmutes it. The picture shows the sound under its clip with the
+  cut in the same place. Note 9 run queued (`1305-stu1s-xaud-any`).
+- 2026-12-22 STU-1r proven on the Note 9 (`10-stu4-fmp4-long-open`, 1.1 GB, 34 minutes): one scan off the main thread,
+  kept list on reopen, a killed copy leaves nothing under the finished name, the copy finishes with the editor closed
+  and the next open uses it. Its one FAIL ("no timeline") was a crash-report card left from an earlier run covering the
+  timeline; the pictures show the project open at 34:24. A dead 194 MB `.part` waits for the next sweep (>10 min).

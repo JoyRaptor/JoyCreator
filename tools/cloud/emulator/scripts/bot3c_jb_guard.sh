@@ -1,8 +1,9 @@
 # BOT3-c: the revision guard in JoyBrush, on the real canvas, with a pretend AI service (pretend_ai.py; no key, no model).
 # Run 1 (control): Joybot reads the drawing and adds a layer, nobody touches anything: the step goes through.
-# Run 2: Joybot reads, and while his next answer is on its way a person closes the chat and taps "+" in the layer column.
+# Run 2 (control): the person closes the chat while his next answer is on its way but touches nothing: it goes through too.
+# Run 3: Joybot reads, and while his next answer is on its way a person closes the chat and taps "+" in the layer column.
 # His step must be held ("The drawing changed while I was working"), the re-read it asks for must be answered, and the
-# step after that must go through. Results: $OUT/result.txt; every request the app sent is in $OUT/control and $OUT/guard.
+# step after that must go through. Results: $OUT/result.txt; every request the app sent is in $OUT/<run>.
 . "$HERE_LIB/lib_app.sh"
 R="$OUT/result.txt"
 res() { echo "$1" | tee -a "$R"; }
@@ -45,7 +46,6 @@ for l in "Got it" "Not now" "Skip"; do tap_text "$l" >/dev/null 2>&1 && settle 2
 seen "$PLUS" || { tap_text "=Layers" >/dev/null 2>&1; settle 3; }
 shot canvas
 seen "$PLUS" || { python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60 > "$OUT/canvas.txt"; res "FAIL setup: the layer column's + is not on screen"; exit 0; }
-PLUS_AT=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$PLUS" 0 | head -1); echo "+ is at: $PLUS_AT"
 
 serve control <<'J'
 [{"calls": [{"name": "joybrush_describe"}]},
@@ -57,6 +57,22 @@ wait_file "$W/finished" 120 || res "FAIL control: the run did not finish ($(ls "
 settle 6; shot control_chat
 to_canvas || { shot no_canvas; res "FAIL setup: not back on the canvas after the control run"; exit 0; }
 shot control_canvas
+
+serve looked <<'J'
+[{"calls": [{"name": "joybrush_describe"}]},
+ {"holdFor": "person_done", "calls": [{"name": "joybrush_layers", "args": {"lines": ["add Looked"]}}]},
+ {"text": "Done: the layer Looked is there."}]
+J
+ask "Please put in a layer named Looked"
+wait_file "$W/person_done.waiting" 90 || res "FAIL looked: Joybot never sent his second request"
+to_canvas || res "FAIL setup: not on the canvas mid-run (looked)"
+settle 4; shot looked_only; touch "$W/person_done"
+wait_file "$W/finished" 120 || res "FAIL looked: the run did not finish"
+settle 6
+# where + is now: the system bars are back once the chat has been open, so everything sits lower than at the start
+rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; dump
+PLUS_AT=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$PLUS" 0 | head -1); echo "+ is at: $PLUS_AT"
+[ -n "$PLUS_AT" ] || { shot no_plus; res "FAIL setup: + not found before the guard run"; exit 0; }
 
 serve guard <<'J'
 [{"calls": [{"name": "joybrush_describe"}]},
@@ -84,6 +100,7 @@ def answers(run):
     reqs = sorted(glob.glob(os.path.join(out, run, "req_*.json")))
     if not reqs: return [], 0
     msgs = json.load(open(reqs[-1], encoding="utf-8"))["messages"]
+    msgs = msgs[len(json.load(open(reqs[0], encoding="utf-8"))["messages"]):]      # this request's own, not the chat before it
     got = [m["content"] if isinstance(m.get("content"), str) else json.dumps(m.get("content")) for m in msgs if m.get("role") == "tool"]
     json.dump(got, open(os.path.join(out, run, "tool_answers.json"), "w"), indent=1)
     return got, len(reqs)
@@ -91,12 +108,16 @@ def check(ok, words, saw=""): print(("PASS " if ok else "FAIL ") + words + ("" i
 def fine(t): return HELD not in t.lower() and "error" not in t.lower()
 c, n = answers("control")
 check(len(c) == 2 and all(fine(t) for t in c), "control: nobody touched it, both steps went through", (n, c))
+k, n = answers("looked")
+check(len(k) == 2 and all(fine(t) for t in k), "looked: the chat was closed mid-run but nothing touched, both steps went through", (n, k))
 g, n = answers("guard")
 check(len(g) == 4, "guard: all four steps answered", (n, g))
 if len(g) == 4:
     check(fine(g[0]), "guard: the first read is answered", g[0])
     check(HELD in g[1].lower(), "guard: the step after the person's + is held", g[1])
     check(fine(g[2]), "guard: the re-read it asks for is answered", g[2])
+    rows = lambda t: sum(1 for l in t.splitlines() if " shown, " in l)
+    check(rows(g[2]) == rows(g[0]) + 1, "guard: the re-read shows the person's new layer (%d -> %d)" % (rows(g[0]), rows(g[2])), g[2])
     check("Held" not in g[2], "guard: the held layer was not added", g[2])
     check(fine(g[3]), "guard: after the re-read the next step goes through", g[3])
 PY

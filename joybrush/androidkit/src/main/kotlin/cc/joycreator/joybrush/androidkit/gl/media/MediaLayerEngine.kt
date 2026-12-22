@@ -313,7 +313,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             .also { progApplyInk = it; it.clipOn = clipping; programs += it }
     private var progRenderSheet: MediaProgram? = null
     private fun sheetRender(): MediaProgram = progRenderSheet
-        ?: MediaProgram(shaders, "media/jb_media_screen.vert", "media/jb_media_render.frag", "media render (sheet)", listOf("JB_LOOK_SHEET"))
+        ?: MediaProgram(shaders, "media/jb_media_screen.vert", "media/jb_media_render.frag", "media render (sheet)",
+            if (coarseWater) listOf("JB_LOOK_SHEET", "JB_WET_COARSE") else listOf("JB_LOOK_SHEET"))   // on the water's own grid, as every water program
             .also { progRenderSheet = it; programs += it }
     private var eraseWetFbo = IntArray(0)
 
@@ -1107,7 +1108,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
 
     private var progRegrid: MediaProgram? = null
 
-    /** Water [w0], [w1] of a grid [from] px a cell onto both of this engine's water buffers (jb_wet_regrid.frag: never a scaled blit). */
+    /** Water [w0], [w1] of a grid [from] px a cell onto both of this engine's water buffers (jb_wet_regrid.frag). */
     private fun regrid(w0: Int, w1: Int, from: Int) {
         val prog = progRegrid ?: MediaProgram(shaders, "media/jb_media_quad.vert", "media/jb_wet_regrid.frag", "media wet regrid")
             .also { progRegrid = it; programs += it }

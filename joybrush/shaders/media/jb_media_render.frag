@@ -54,6 +54,21 @@ float crushAt(vec2 lp) { return jb_bilinearL(u_paperState, lp).r; }
 // of a smoothed one: about a tenth of the texture reads. On the Note 9 the general path cost a big wash 17 ms a frame, as
 // much as a whole water step (2026-11-10). What it leaves out is zero on the sheet; the gloss of wet oil is the one thing
 // dropped (watercolour's film is far too thin to show it).
+#ifdef JB_WET_COARSE
+// Coarse water (W1-MEDa): the water lies on cells of 2 x 2 px, so pixel [c]'s own water is at half its address, read smoothly
+// between the four cells round it; [slope]: its change over one pixel, from the same four. Read at the pixel's own address it
+// was drawn half as far from the sheet's corner and half the size: a grey ghost of the wash above a pale one (Note 9, 2026-12-22).
+vec4 sheetWater(sampler2D t, ivec2 c, out vec2 slope) {
+    vec2 p = (vec2(c) + 0.5) * 0.5 - 0.5;
+    ivec2 i = ivec2(floor(p)), m = textureSize(t, 0) - 1;
+    vec2 f = p - vec2(i);
+    vec4 v00 = texelFetch(t, clamp(i, ivec2(0), m), 0), v10 = texelFetch(t, clamp(i + ivec2(1, 0), ivec2(0), m), 0);
+    vec4 v01 = texelFetch(t, clamp(i + ivec2(0, 1), ivec2(0), m), 0), v11 = texelFetch(t, clamp(i + ivec2(1, 1), ivec2(0), m), 0);
+    slope = 0.5 * vec2(mix(v10.r - v00.r, v11.r - v01.r, f.y), mix(v01.r - v00.r, v11.r - v10.r, f.x));
+    return mix(mix(v00, v10, f.x), mix(v01, v11, f.x), f.y);
+}
+vec4 sheetWater(sampler2D t, ivec2 c) { vec2 s; return sheetWater(t, c, s); }
+#endif
 #ifdef JB_CLIP
 void jb_unclipped() {
 #else
@@ -62,11 +77,22 @@ void main() {
     ivec2 c = ivec2(gl_FragCoord.xy);
     vec4 p0 = texelFetch(u_p0, c, 0);
     vec4 p1 = texelFetch(u_p1, c, 0);
+#ifdef JB_WET_COARSE
+    vec2 dW;
+    vec4 wa = sheetWater(u_w0, c, dW);
+    vec4 wp = sheetWater(u_w1, c);
+#else
     vec4 wa = texelFetch(u_w0, c, 0);
     vec4 wp = texelFetch(u_w1, c, 0);
+#endif
     if (u_inputPending > 0.5) {
+#ifdef JB_WET_COARSE
+        vec4 i0 = sheetWater(u_inA0, c) + sheetWater(u_inB0, c);
+        vec4 i1 = sheetWater(u_inA1, c) + sheetWater(u_inB1, c);
+#else
         vec4 i0 = texelFetch(u_inA0, c, 0) + texelFetch(u_inB0, c, 0);
         vec4 i1 = texelFetch(u_inA1, c, 0) + texelFetch(u_inB1, c, 0);
+#endif
         wa.r = max(0.0, wa.r + i0.r);
         wp += vec4(max(i0.gba, 0.0), max(i1.r, 0.0));
     }
@@ -74,8 +100,12 @@ void main() {
     vec4 ground = texelFetch(u_ground, c, 0);
     vec3 under = ground.rgb + u_paperColor * (1.0 - ground.a);
     // Standing water tilts the light a little (its glint): the water's slope over one cell.
+#ifdef JB_WET_COARSE
+    dW *= u_layerScale;
+#else
     vec2 dW = vec2(texelFetch(u_w0, c + ivec2(1, 0), 0).r - texelFetch(u_w0, c - ivec2(1, 0), 0).r,
                    texelFetch(u_w0, c + ivec2(0, 1), 0).r - texelFetch(u_w0, c - ivec2(0, 1), 0).r) * 0.5 * u_layerScale;
+#endif
     vec3 n = normalize(vec3(-dW * u_pxPerMm * 0.35, 1.0));
     float amb = 0.55, dif = 0.45;
     float shade = (amb + dif * max(dot(n, u_lamp), 0.0)) / (amb + dif * u_lamp.z);

@@ -26,8 +26,8 @@ internal object MediaAtlasLedgerProbe {
     private const val LAYER = "atlas-ledger-probe"
     private const val FRAME_MS = 16L
     private const val SAMPLES_PER_FRAME = 5
-    /** Frames the water may run on after the last stroke; the same in both runs. */
-    private const val DRY_FRAMES = 600
+    /** Frames the water may run on after the last stroke; the same in both runs (600 ran the squeezed run past a phone slot). */
+    private const val DRY_FRAMES = 240
     private const val ROOM_MB = 1200L
     private const val ROOM_WAIT_S = 40
     /** L2: frames traced from the first tile that leaves the squeezed atlas. */

@@ -560,6 +560,15 @@ public final class QuickEditTest {
         check(inGroup, "Music look sits with the looks");
         eq(QuickEditWords.match("add a visualizer"), QuickEdits.SOUND_LOOK, "\"visualizer\" finds it");
         eq(QuickEditWords.match("put a musicscape look on it"), QuickEdits.SOUND_LOOK, "\"musicscape\" finds it");
+        // everything is a button in Joybot's row too, not only words to know
+        List<String> served = new java.util.ArrayList<>();
+        for (String id : QuickEdits.chatRow(true)) {
+            if (id.startsWith("group:")) for (QuickEdit e : QuickEdits.group(id.substring(6), true)) served.add(e.id);
+            else served.add(id);
+        }
+        for (QuickEdit e : QuickEdits.all()) check(served.contains(e.id), "Joybot's row serves " + e.id);
+        check(QuickEdits.chatRow(false).contains("group:sound"), "a sound file gets the sound tools");
+        eq(QuickEditWords.match("show me the sound tools"), "group:sound", "\"sound tools\" lists them");
         eq(TitleCard.wrap("one two three four five", 9), "one two\nthree\nfour five", "a styled title wraps by words");
         eq(TitleCard.wrap("supercalifragilistic day", 9), "supercalifragilistic\nday", "a long word stays whole");
     }

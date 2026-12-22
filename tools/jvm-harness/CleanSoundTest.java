@@ -84,7 +84,21 @@ public class CleanSoundTest extends WorkLossStorageTest {
         ac.setInPointMs(1000);
         ac.setOutPointMs(5000);
         CleanUpTarget st = CleanUpTarget.of(ac);
-        check(st != null && st.bakeStartMs() == 1000 && st.bakeEndMs() == 5000, "a sound clip's copy still covers its trim");
+        // 12-22: up to 5 s past each edge, so an edge moved a little later still has clean sound under it (CleanSpan)
+        check(st != null && st.bakeStartMs() == 0 && st.bakeEndMs() == 8000, "a sound clip's copy covers its trim and a little past it, never past the recording");
+        check(st != null && st.playsFromMs() == 1000 && st.playsToMs() == 5000, "its preview is still taken from what it plays");
+        AudioClip mid = new AudioClip(android.net.Uri.parse("file:///sdcard/Music/v.m4a"), 60_000L);
+        mid.setInPointMs(20_000);
+        mid.setOutPointMs(30_000);
+        CleanUpTarget mt = CleanUpTarget.of(mid);
+        check(mt != null && mt.bakeStartMs() == 15_000 && mt.bakeEndMs() == 35_000 && mt.outgrown() == null, "a piece from the middle: 5 s each side");
+        mt.apply(new File("voice_all-15000-35000-0123456789abcdef.m4a"), "Do it all");
+        mid.setOutPointMs(34_000);
+        check(mt.outgrown() == null, "dragged 4 s wider, the clean copy still covers it");
+        mid.setOutPointMs(40_000);
+        check(mt.outgrown() != null && "voice_all".equals(mt.outgrown().chain), "dragged 10 s wider, it says the copy is too short, and what to clean it with");
+        mt.setOn(false);
+        check(mt.outgrown() == null, "Off plays the original, which has it all");
         st.apply(copy, "Fix audio");
         check(ac.getSourceUri().getPath() != null && new File(ac.getSourceUri().getPath()).getAbsoluteFile().equals(copy.getAbsoluteFile()) && "file:///sdcard/Music/v.m4a".equals(ac.getBakedFromUri()),
                 "a sound clip still swaps its source to the copy");

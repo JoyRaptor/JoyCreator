@@ -3179,7 +3179,8 @@ public class AIToolExecutor {
         target.setBakedFrom(originalUri, bakedPath);
         storage.save(proj);
         AIChatState.signalModified(projectId);
-        return "Audio fixed with Do it all (background noise removed by DeepFilterNet3, room echo turned down, hum and room ring cut, good-mic polish, even loudness) — baked to " + res.bakedFile.getName() + " (" + (res.bakedFile.length()/1024) + "KB). Revert in Clean tab.";
+        return "Audio fixed with Do it all (background noise removed by DeepFilterNet3, room echo turned down, hum and room ring cut, good-mic polish"
+                + (res.levelled ? ", even loudness)" : "); its loudness could not be measured, so that was left as it is") + " — baked to " + res.bakedFile.getName() + " (" + (res.bakedFile.length()/1024) + "KB). Revert in Clean tab.";
     }
 
     private String toolSplitClip(@NonNull JSONObject args) {

@@ -53530,6 +53530,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 return;
             }
             applyBakedAudio(target, result.bakedFile, getString(R.string.vox1_all));
+            if (!result.levelled) JoyToast.warn(this, R.string.vox_not_levelled, Toast.LENGTH_LONG).show();
         }));
     }
 

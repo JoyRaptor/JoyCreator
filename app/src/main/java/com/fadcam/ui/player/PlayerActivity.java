@@ -694,6 +694,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_FILE) { picked(resultCode, data); return; }
         chat.onActivityResult(requestCode, resultCode, data);
     }
 
@@ -701,6 +702,42 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         chat.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    }
+
+    private static final int PICK_FILE = 4716;
+    @Nullable private java.util.function.BiConsumer<String, String> pick;
+
+    /** A song or a logo for a quick edit, by Android's own file picker. */
+    void pickFile(boolean sound, @NonNull java.util.function.BiConsumer<String, String> then) {
+        pick = then;
+        Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(sound ? "audio/*" : "image/*")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(open, PICK_FILE);
+        } catch (android.content.ActivityNotFoundException e) {
+            pick = null;
+            say(getString(R.string.ptk_no_picker), 3000L);
+        }
+    }
+
+    private void picked(int resultCode, @Nullable Intent data) {
+        java.util.function.BiConsumer<String, String> then = pick;
+        pick = null;
+        android.net.Uri u = data == null ? null : data.getData();
+        if (then == null || resultCode != RESULT_OK || u == null) return;
+        try {
+            // the edit is a recipe: it reads the song again whenever its render has to be made again
+            getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException e) {
+            com.fadcam.FLog.w("PlayerActivity", "this file can only be read for now: " + e.getMessage());
+        }
+        String name = null;
+        try (android.database.Cursor c = getContentResolver().query(u,
+                new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) name = c.getString(0);
+        } catch (RuntimeException ignored) { }
+        then.accept(u.toString(), name == null ? getString(R.string.ptk_chosen_file) : name);
     }
 
     @Nullable ExoPlayer player() { return player; }

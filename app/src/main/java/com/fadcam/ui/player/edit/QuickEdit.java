@@ -60,6 +60,21 @@ public final class QuickEdit {
         }
     }
 
+    /** Words to type or a file to choose, asked in the same card as the sliders. */
+    public static final class Text {
+        public enum Kind { WORDS, SOUND, PICTURE }
+        /** WORDS: the words. A file: its uri; its name goes under {@code arg + "_name"}. */
+        public final String arg;
+        public final String label;
+        public final Kind kind;
+
+        public Text(String arg, String label, Kind kind) {
+            this.arg = arg;
+            this.label = label;
+            this.kind = kind;
+        }
+    }
+
     public final String id;
     /** The button and chip words. */
     public final String label;
@@ -72,6 +87,8 @@ public final class QuickEdit {
     /** What the new copy's name says ("trimmed" makes "holiday - trimmed.mp4"). */
     public final String tag;
     public final List<Value> values;
+    /** Usually none. */
+    public final List<Text> texts;
     /** Works on a sound file too (not only a video). */
     public final boolean forSound;
     /** Needs the picture (a video), so a sound file never offers it. */
@@ -81,6 +98,12 @@ public final class QuickEdit {
 
     QuickEdit(String id, String label, String icon, String say, String hint, String tag, List<Value> values,
               boolean forSound, boolean needsPicture, int batch) {
+        this(id, label, icon, say, hint, tag, values, Collections.emptyList(), forSound, needsPicture, batch);
+    }
+
+    QuickEdit(String id, String label, String icon, String say, String hint, String tag, List<Value> values, List<Text> texts,
+              boolean forSound, boolean needsPicture, int batch) {
+        this.texts = Collections.unmodifiableList(texts);
         this.id = id;
         this.label = label;
         this.icon = icon;
@@ -93,12 +116,12 @@ public final class QuickEdit {
         this.batch = batch;
     }
 
-    /** True when it asks for a value first (a slider in the chat). */
-    public boolean asks() { return !values.isEmpty(); }
+    /** True when it asks for something first (a slider, words or a file, in the chat). */
+    public boolean asks() { return !values.isEmpty() || !texts.isEmpty(); }
 
     /** Its one value is a moment that starts at the playhead (the flags): a player button does it there at once. */
     public boolean atPlayhead() {
-        return values.size() == 1 && values.get(0).time && values.get(0).def == -1;
+        return texts.isEmpty() && values.size() == 1 && values.get(0).time && values.get(0).def == -1;
     }
 
     /** The Joybot app action that runs it. */

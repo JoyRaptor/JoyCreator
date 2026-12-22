@@ -2114,12 +2114,14 @@ public final class ChatPane extends android.content.ContextWrapper {
             }
             @NonNull @Override public View root() { return root; }
             @Override public void dismissed() { refreshIdeas(false); }
-            @Override public void run(@NonNull String tool, @NonNull java.util.Map<String, Double> values) {
+            @Override public void run(@NonNull String tool, @NonNull java.util.Map<String, Double> values,
+                                      @NonNull java.util.Map<String, String> texts) {
                 org.json.JSONObject args = new org.json.JSONObject();
                 try {
                     for (java.util.Map.Entry<String, Double> e : values.entrySet()) args.put(e.getKey(), (double) e.getValue());
+                    for (java.util.Map.Entry<String, String> e : texts.entrySet()) args.put(e.getKey(), e.getValue());
                 } catch (org.json.JSONException ignored) {
-                    // numbers always go in
+                    // numbers and words always go in
                 }
                 runAppAction(tool, args);
             }

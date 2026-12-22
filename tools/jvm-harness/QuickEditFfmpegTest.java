@@ -1,6 +1,8 @@
 import com.fadcam.ui.player.edit.AutoFix;
 import com.fadcam.ui.player.edit.CaptionCues;
 import com.fadcam.ui.player.edit.FaceBlur;
+import com.fadcam.ui.player.edit.MusicBed;
+import com.fadcam.ui.player.edit.TitleCard;
 import com.fadcam.ui.player.edit.EditRecipe;
 import com.fadcam.ui.player.edit.KeepCut;
 import com.fadcam.ui.player.edit.MediaFacts;
@@ -168,6 +170,41 @@ public final class QuickEditFfmpegTest {
             runPlan(EditRecipe.plan(QuickEdits.byId(QuickEdits.MUTE), new java.util.HashMap<>(), 0, probe(uneven), uneven.getPath(), quietOne.getPath()), "mute");
             check(probe(quietOne).hasVideo && !probe(quietOne).hasAudio, "Mute leaves the picture and no sound at all");
             len(quietOne, 6.0, "Mute keeps the length");
+            // PTK-16 Add music: a 2 s song loops under a 6 s video, dips where the voice is, and fades at the end
+            File song = new File(dir, "song.m4a");
+            sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=1000:d=2,volume=4", "-c:a", "aac", song.getPath());
+            List<double[]> dip = new ArrayList<>();
+            dip.add(new double[]{1.8, 1}); dip.add(new double[]{2.0, 0.2}); dip.add(new double[]{3.6, 0.2}); dip.add(new double[]{4.0, 1});
+            File bed = new File(dir, "bed.txt");
+            Files.write(bed.toPath(), MusicBed.commands(dip, 0.5, 6).getBytes(StandardCharsets.UTF_8));
+            for (boolean talks : new boolean[]{true, false}) {
+                File under = quietOne;                 // no sound of its own
+                if (talks) {
+                    under = new File(dir, "hush.mp4");
+                    sh("ffmpeg", "-v", "error", "-y", "-i", quietOne.getPath(), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo:d=6", "-c:v", "copy", "-c:a", "aac", "-shortest", under.getPath());
+                }
+                File sung = out("music", "mp4");
+                runPlan(EditRecipe.music(probe(under), under.getPath(), song.getPath(), bed.getPath(), sung.getPath()), "music");
+                double full = level(sung, 0.5, 1), low = level(sung, 2.4, 1), back = level(sung, 4.1, 0.3), end = level(sung, 5.8, 0.15);
+                check(full > -40 && full - low > 10 && back > low + 8 && end < full - 8, String.format(java.util.Locale.ROOT,
+                        "music on a video %s its own sound: plays (%.0f dB), ducks (%.0f), comes back past its own length (%.0f), fades out (%.0f)", talks ? "with" : "without", full, low, back, end));
+                len(sung, 6.0, "music keeps the video's length");
+            }
+            // PTK-19 Title or logo: words and a green logo over the start, gone afterwards
+            File logo = new File(dir, "logo.png");
+            sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x00ff00:s=200x100", "-frames:v", "1", logo.getPath());
+            File tass = new File(dir, "title.ass");
+            Files.write(tass.toPath(), TitleCard.ass("Our day out", 640, 360, 2, true, "Ubuntu").getBytes(StandardCharsets.UTF_8));
+            File titled = out("title", "mp4");
+            runPlan(EditRecipe.title(probe(plain), plain.getPath(), logo.getPath(), titled.getPath(), tass.getPath(), fonts.getPath(), 2), "title");
+            int[] g1 = greenWhite(titled, 1.0), g3 = greenWhite(titled, 3.0);
+            check(g1[0] > 3000 && g1[1] > 300 && g3[0] == 0 && g3[1] == 0, "the title card shows its logo and words, then goes (" + g1[0] + " green, " + g1[1] + " white; after: " + g3[0] + ", " + g3[1] + ")");
+            len(titled, 4.0, "the title keeps the length");
+            File words = out("title2", "mp4");
+            Files.write(tass.toPath(), TitleCard.ass("Our day out", 640, 360, 2, false, "Ubuntu").getBytes(StandardCharsets.UTF_8));
+            runPlan(EditRecipe.title(probe(plain), plain.getPath(), null, words.getPath(), tass.getPath(), fonts.getPath(), 2), "title, words only");
+            check(greenWhite(words, 1.0)[1] > 300 && greenWhite(words, 1.0)[0] == 0, "words alone work too");
+            keep(titled, "title.mp4");
             // PTK-18 Blur faces: a window that walks across a detailed picture is blurred where it is, the rest untouched
             File busy = new File(dir, "busy.mp4");
             sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=640x360:r=30:d=3,noise=alls=70", "-c:v", "libx264", "-pix_fmt", "yuv420p", busy.getPath());
@@ -252,6 +289,26 @@ public final class QuickEditFfmpegTest {
         double e = 0;
         for (int i = 0; i + 1 < b.length; i += 2) { double s = (short) ((b[i] & 0xff) | b[i + 1] << 8) / 32768.0; e += s * s; }
         return 10 * Math.log10(e / Math.max(1, b.length / 2) + 1e-12);
+    }
+
+    /** How many clearly green and clearly white pixels a 640 x 360 frame has at {@code atS}. */
+    static int[] greenWhite(File clip, double atS) throws Exception {
+        File raw = new File(dir, "gw-" + System.nanoTime() + ".rgb");
+        sh("ffmpeg", "-v", "error", "-y", "-ss", String.valueOf(atS), "-i", clip.getPath(), "-frames:v", "1", "-vf", "scale=640:360", "-f", "rawvideo", "-pix_fmt", "rgb24", raw.getPath());
+        byte[] b = Files.readAllBytes(raw.toPath());
+        int g = 0, w = 0;
+        for (int i = 0; i + 2 < b.length; i += 3) {
+            int r = b[i] & 0xff, gr = b[i + 1] & 0xff, bl = b[i + 2] & 0xff;
+            if (gr > 180 && r < 90 && bl < 90) g++;
+            if (r > 200 && gr > 200 && bl > 200) w++;
+        }
+        return new int[]{g, w};
+    }
+
+    /** Keeps a copy to look at when PTK_KEEP names a folder. */
+    static void keep(File f, String as) throws Exception {
+        if (System.getenv("PTK_KEEP") != null)
+            Files.copy(f.toPath(), new File(System.getenv("PTK_KEEP"), as).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }
 
     static File out(String tool, String ext) { return new File(dir, tool + "-" + System.nanoTime() + "." + ext); }

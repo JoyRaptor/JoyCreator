@@ -9,14 +9,14 @@
     <string name="spritelab_no_ink_to_measure">No ink to measure</string>
     <string name="spritelab_tap_cells_to_build">Tap cells to build a sequence first</string>
     <string name="spritelab_fill_crops_whatever_does">Fill crops whatever does not fit the cell</string>
-    <string name="spritelab_jpg_has_no_transparency">JPG has no transparency — the sheet bakes onto white</string>
+    <string name="spritelab_jpg_has_no_transparency">JPG has no transparency — the sheet is put on white</string>
     <string name="spritelab_json_copied">JSON copied</string>
     <string name="spritelab_build_rig">Build a rig</string>
     <string name="hover_spritelab_build_rig">Make an avatar from this sheet. Its mouth frames are already matched to sounds.</string>
     <string name="spritelab_nothing_to_centre">Nothing to centre</string>
     <string name="spritelab_drag">drag</string>
     <string name="spritelab_tags">Tags</string>
-    <string name="spritelab_viseme">Viseme</string>
+    <string name="spritelab_viseme">Mouth shape</string>
     <string name="spritelab_no_animations_yet_build">No animations yet. Build a sequence in Play, then Save clip.</string>
     <string name="spritelab_tap_a_clip_to">Tap a clip to see it on the sheet. Long-press to drag it somewhere else.</string>
     <string name="spritelab_tap_a_sheet_to">Tap a sheet to open, rename or remove it.</string>
@@ -33,10 +33,10 @@
     <string name="spritelab_fps">fps</string>
     <string name="spritelab_edit_clip">Edit clip</string>
     <string name="spritelab_rename_sheet">Rename sheet</string>
-    <string name="spritelab_baked">Baked</string>
+    <string name="spritelab_baked">Sheet made</string>
     <string name="spritelab_alignment_travels_as_numbers">Alignment travels as numbers</string>
     <string name="spritelab_gif_share">Send as GIF</string>
     <string name="hover_spritelab_gif_share">Send this clip as a small moving GIF, to check it in a message or on another phone</string>
     <string name="spritelab_gif_making">Making the GIF…</string>
-    <string name="spritelab_gif_failed">Could not make the GIF</string>
+    <string name="spritelab_gif_failed">Couldn\'t make the GIF</string>
 </resources>

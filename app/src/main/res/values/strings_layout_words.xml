@@ -2,7 +2,7 @@
 <!-- L18 (job 20): words that were typed straight into layouts. English; other languages fall back. -->
 <resources>
     <string name="lx_activity_chat_assistant_ai_apps">AI apps</string>
-    <string name="lx_activity_chat_assistant_ask_anything">Ask anything...</string>
+    <string name="lx_activity_chat_assistant_ask_anything">Ask anything…</string>
     <string name="lx_activity_chat_assistant_attach_image">Attach image</string>
     <string name="lx_activity_chat_assistant_close">Close</string>
     <string name="lx_activity_chat_assistant_drag_an_edge_to_size_the_cha">Drag an edge to size the chat</string>
@@ -51,8 +51,8 @@
     <string name="lx_client_info_row_item_client_1">Client 1</string>
     <string name="lx_client_info_row_item_local">Local</string>
     <string name="lx_client_info_row_item_view_event_logs">View Event Logs</string>
-    <string name="lx_dialog_loading_loading_projects">Loading projects...</string>
-    <string name="lx_dialog_progress_saving_to_gallery">Saving to gallery...</string>
+    <string name="lx_dialog_loading_loading_projects">Loading projects…</string>
+    <string name="lx_dialog_progress_saving_to_gallery">Saving to gallery…</string>
     <string name="lx_dialog_project_management_current_untitled">Current: Untitled</string>
     <string name="lx_dialog_project_management_projects_saved_at_documents">Projects saved at: Documents/Joy Creator/Screen drawings</string>
     <string name="lx_dialog_project_name_will_be_saved_as_untitled">Will be saved as: untitled</string>
@@ -92,7 +92,7 @@
     <string name="lx_item_project_modified_oct_7_2025_12_5_kb">Modified: Oct 7, 2025 • 12.5 KB</string>
     <string name="lx_item_project_project_name">Project Name</string>
     <string name="lx_item_tip_card_long_press_preview_to_disabl">Long press preview to disable it.</string>
-    <string name="lx_loading_dialog_checking_for_updates">Checking for updates...</string>
+    <string name="lx_loading_dialog_checking_for_updates">Checking for updates…</string>
     <string name="lx_minimizable_overlay_button_label">Label</string>
     <string name="lx_number_input_bottom_sheet_cancel">Cancel</string>
     <string name="lx_number_input_bottom_sheet_enter_number_of_seconds_e_g">Enter number of seconds (e.g. 300 for 5 minutes).</string>
@@ -102,11 +102,11 @@
     <string name="lx_overlay_inline_text_editor_add_text">Add text</string>
     <string name="lx_overlay_layer_panel_layers">🎨 Layers</string>
     <string name="lx_overlay_page_tab_bar_pages">📄 Pages</string>
-    <string name="lx_records_menu_delete_all">Delete All</string>
+    <string name="lx_records_menu_delete_all">Delete all</string>
     <string name="lx_text_input_bottom_sheet_name">Name</string>
     <string name="lx_text_input_bottom_sheet_title">Title</string>
     <string name="lx_video_item_menu_delete">Delete</string>
     <string name="lx_video_item_menu_rename">Rename</string>
-    <string name="lx_video_item_menu_save_to_gallery">Save to Gallery</string>
+    <string name="lx_video_item_menu_save_to_gallery">Save to gallery</string>
     <string name="lx_video_item_menu_video_info">Video Info</string>
 </resources>

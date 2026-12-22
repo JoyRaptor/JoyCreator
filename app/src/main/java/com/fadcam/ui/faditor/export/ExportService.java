@@ -1558,10 +1558,10 @@ public class ExportService extends Service {
                 .setSmallIcon(R.drawable.ic_export_video)
                 .setContentTitle(getString(R.string.faditor_export_notif_error_title))
                 .setContentText(errorMsg != null ? errorMsg
-                        : getString(R.string.faditor_export_error, "Unknown error"))
+                        : getString(R.string.faditor_export_error, "something went wrong. Try again"))
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(errorMsg != null
                         ? errorMsg
-                        : getString(R.string.faditor_export_error, "Unknown error")))
+                        : getString(R.string.faditor_export_error, "something went wrong. Try again")))
                 .setOngoing(false)
                 .setAutoCancel(true)
                 .build();

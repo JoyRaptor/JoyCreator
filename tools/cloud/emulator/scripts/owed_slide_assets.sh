@@ -54,7 +54,7 @@ if tap_text "AI slide" >/dev/null 2>&1; then
 else listing p023_add 40; fail "P023 no AI slide row under Add"; fi
 
 open_studio TEST-p023
-if tap_text "Asset browser" >/dev/null 2>&1; then
+if tap_text "Media browser" >/dev/null 2>&1; then
     settle 4; shot p024_browser; listing p024_browser 50
     has "Pin this folder" || { tap_text "push_pin" >/dev/null 2>&1; settle 4; shot p024_picker; listing p024_picker 30
         has "OwedAssets" || { tap_text "Show roots" >/dev/null 2>&1; settle 2; tap_text "=Downloads" >/dev/null 2>&1; settle 3; }

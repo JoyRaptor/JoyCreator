@@ -198,7 +198,7 @@
                         style="@style/Widget.FadCam.RecordsFilterChip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/nav_records" />
+                        android:text="@string/home_rec_label_videos" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chip_trash_evidence"

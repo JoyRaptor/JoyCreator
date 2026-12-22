@@ -102,7 +102,7 @@ final class StoryBoardActions {
                 });
 
         r.add(ActionSpec.of("storyboard_delete", "Delete the board")
-                .help("Asks the person on the Story Board first, then moves the open board to Recently deleted. The"
+                .help("Asks the person on the Story Board first, then moves the open board to Trash. The"
                         + " files on it are never touched.")
                 .wing("APP", FAMILY).effect(Effect.DESTRUCTIVE).where("the Story Board › Joybot › Delete board")
                 .build(), (c, a) -> {

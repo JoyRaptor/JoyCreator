@@ -5,12 +5,12 @@
     <string name="studio_integrity_one_file_missing">1 file is missing</string>
     <string name="studio_integrity_n_files_missing">%1$d files are missing</string>
     <string name="studio_integrity_missing_message">These will play black and will not export correctly:\n\n%1$s\n\nIf they are on an SD card or in cloud storage, reconnect it and reopen the project — nothing has been changed or removed.</string>
-    <string name="studio_waveform_analyze_message">When should the detailed audio waveform be analyzed?\n\n• Eagerly — right when you add audio (uses more work up front)\n• Lazily — only when a clip is first opened</string>
+    <string name="studio_waveform_analyze_message">When should the detailed audio waveform be analysed?\n\n• Right away — as soon as you add audio (more work up front)\n• When opened — only when a clip is first opened</string>
     <string name="studio_marquee_delete_title">Delete %1$d selected objects?</string>
     <string name="studio_link_unlink_title">Unlink %1$s</string>
     <string name="studio_link_unlink_this_object_only">This object only</string>
     <string name="studio_link_unlink_whole_group">Unlink whole group</string>
-    <string name="studio_lane_delete_message">Move %1$d item(s) to the default track and delete this lane?</string>
+    <string name="studio_lane_delete_message">Items on this lane: %1$d. Move them to the default track and delete this lane?</string>
     <string name="studio_caption_track_delete_message">Delete \"%1$s\"?</string>
     <string name="studio_caption_corners_pct">"Corners  %1$d%%"</string>
     <string name="studio_caption_corners_pct_square">"Corners  %1$d%%  \u00b7  square"</string>
@@ -54,7 +54,7 @@
     <string name="studio_pivot_nine_description">Rotation pivot</string>
     <string name="studio_waveform_settings_title">Waveform visualizer</string>
     <string name="studio_addasset_ai_slide">AI slide (animated)</string>
-    <string name="studio_addasset_fx_layer">FX Adjustment Layer</string>
+    <string name="studio_addasset_fx_layer">FX adjustment layer</string>
     <string name="studio_addasset_sprite">Sprite</string>
     <string name="studio_addasset_sprite_hover">Add a sprite: pick a cell or a saved animation, or load a sprite sheet</string>
     <string name="studio_addasset_paste_picture">Paste picture</string>
@@ -74,7 +74,7 @@
     <string name="studio_slideimport_copy_prompt">Copy slide prompt</string>
     <string name="studio_slideimport_paste_html">Paste slide HTML</string>
     <string name="studio_slideimport_import_file">Import .html file</string>
-    <string name="studio_fx_shader_unavailable">This effect couldn\'t run on this device\'s GPU (it allows %1$d uniform slots per shader). Previewing without it.</string>
+    <string name="studio_fx_shader_unavailable">This effect is too big for this phone\'s graphics chip (its limit is %1$d). Previewing without it.</string>
     <string name="studio_fine_seek_hint">FINE</string>
     <string name="studio_waveform_style_exported">Exported %1$s</string>
     <string name="studio_project_opening">Opening project…</string>
@@ -85,8 +85,8 @@
     <string name="studio_transition_span_limited">Limited to %1$s — the clips at this seam aren\'t long enough for more</string>
     <string name="studio_playback_paused_media">Playback paused — this clip\'s media isn\'t reading right now. Retrying shortly…</string>
     <string name="studio_export_nothing_to_export">Nothing to export yet — add audio or video first</string>
-    <string name="studio_export_missing_media">Cannot export: %1$d media file(s) are missing. Please relink first.</string>
-    <string name="studio_export_preparing_slides">Preparing %1$d animated slide(s)…</string>
+    <string name="studio_export_missing_media">Couldn\'t export. Missing media files: %1$d. Relink them first.</string>
+    <string name="studio_export_preparing_slides">Preparing animated slides (%1$d)…</string>
     <string name="studio_marquee_objects_selected">%1$d objects selected</string>
     <string name="studio_marquee_deleted">%1$d deleted</string>
     <string name="studio_marquee_locked_kept">" · %1$d locked, kept"</string>
@@ -129,7 +129,7 @@
     <string name="studio_visualizer_menu_title">Visualizer</string>
     <string name="studio_duplicate_new_lane_toast">Duplicated onto a new lane</string>
     <string name="studio_puppet_islands_warning">This picture is in %1$d separate pieces — only the largest is rigged. Join them, or rig one piece at a time.</string>
-    <string name="studio_time_jump_unreadable">Could not read that time</string>
+    <string name="studio_time_jump_unreadable">Couldn\'t read that time. Try 1:23.4 or 12s.</string>
     <string name="studio_dual_stream_prompt">“%1$s” has a synced webcam file (“%2$s”). Add both as a linked screen + webcam pair?</string>
     <string name="studio_duplicate_undo_label">Duplicate %1$d objects</string>
     <string name="studio_duplicate_done">%1$d duplicated</string>
@@ -152,7 +152,7 @@ You can keep going without them, or open the last saved backup instead."</string
     <string name="studio_silence_none">No gaps at this sensitivity</string>
     <string name="studio_silence_summary">%1$d gaps — %2$ds would be trimmed</string>
     <string name="studio_slide_prompt_copied">Prompt copied — send it to any AI chatbot, then paste back the HTML it writes</string>
-    <string name="studio_slide_needs_newer_app">This slide needs a newer app version (slide contract v%1$d)</string>
+    <string name="studio_slide_needs_newer_app">This slide needs a newer version of the app (slide version %1$d)</string>
     <string name="studio_timer_field_hours">Hours</string>
     <string name="studio_timer_field_minutes">Minutes</string>
     <string name="studio_timer_field_seconds">Seconds</string>

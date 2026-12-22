@@ -19,6 +19,6 @@
 
     <!-- NewProjectFlow: the same words the classic Studio list always said -->
     <string name="projects_open_failed">Couldn\'t open the project.</string>
-    <string name="projects_open_failed_access">Couldn\'t open the project — the source video\'s access may have been lost.</string>
+    <string name="projects_open_failed_access">Couldn\'t open the project. Joy Creator may have lost access to its source video.</string>
     <string name="projects_untitled">Untitled</string>
 </resources>

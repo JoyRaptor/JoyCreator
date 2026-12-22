@@ -10,6 +10,6 @@
     <string name="jb_rename">Rename</string>
     <string name="jb_name_not_allowed">That name can\'t be used.</string>
     <string name="jb_delete_title">Delete “%1$s”?</string>
-    <string name="jb_delete_message">It goes to Trash. You can put it back from Settings → Storage Location → Recently deleted.</string>
+    <string name="jb_delete_message">It goes to Trash. You can put it back from Settings → Trash.</string>
     <string name="jb_delete">Delete</string>
 </resources>

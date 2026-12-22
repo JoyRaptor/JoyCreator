@@ -21,7 +21,7 @@
     <string name="chat_detected_openrouter">✓ An OpenRouter key.</string>
     <string name="chat_model_hint">you\'ll pick from your %1$s models</string>
     <string name="chat_read_aloud">Read Joybot\'s replies aloud</string>
-    <string name="chat_settings_title">AI Assistant Settings</string>
+    <string name="chat_settings_title">Joybot settings</string>
     <string name="chat_forget_account">Forget the %1$s account and its key on this phone?</string>
     <string name="chat_report_flag">Report this reply</string>
     <string name="chat_report_title">Report this reply?</string>

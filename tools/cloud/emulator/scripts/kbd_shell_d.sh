@@ -7,7 +7,7 @@ seed_recordings 4
 records() {
     fresh_main --es open_overlay library
     tap_text "Sort, view and more"; settle 2
-    scroll_tap "Classic Records" 4
+    scroll_tap "Classic Library" 4
     settle 5
 }
 # 60 rename recording

@@ -17370,7 +17370,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             FLog.e(TAG, "Failed to show export confirmation", e);
             if (namedRegionExport) {
                 JoyToast.error(this, getString(R.string.faditor_export_error,
-                        "could not prepare named regions"), Toast.LENGTH_LONG).show();
+                        "the named regions could not be read"), Toast.LENGTH_LONG).show();
             } else {
                 startExportViaService();
             }
@@ -17837,7 +17837,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 return;
             }
             JoyToast.error(this,
-                    getString(R.string.faditor_export_error, "could not snapshot the project"),
+                    getString(R.string.faditor_export_error, "the project could not be copied. The phone may be full"),
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -49545,8 +49545,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 Transition.Type.PUSH_LEFT, Transition.Type.RADIAL,
                 Transition.Type.LINEAR_MIRROR_WIPE, Transition.Type.GLITCH,
                 Transition.Type.TV_CHANNEL, Transition.Type.GL_SHADER};
-        final CharSequence[] labels = {"Cross Dissolve", "Fade to Black", "Fade to White",
-                "Wipe", "Push", "Radial", "Mirror Wipe", "Glitch", "TV Channel", "GL Effect…"};
+        final CharSequence[] labels = {"Cross dissolve", "Fade to black", "Fade to white",
+                "Wipe", "Push", "Radial", "Mirror wipe", "Glitch", "TV channel", "More effects…"};
         int checked = -1;
         for (int i = 0; i < types.length; i++) {
             if (types[i] == transition.type) checked = i;

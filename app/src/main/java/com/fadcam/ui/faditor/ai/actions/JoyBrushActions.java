@@ -28,7 +28,7 @@ final class JoyBrushActions {
         r.add(ActionSpec.of("joybrush_drawings", "List the drawings")
                 .help("Lists the person's JoyBrush drawings (newest first) and says which is open now.")
                 .wing("APP", FAMILY).effect(Effect.READ)
-                .where("Joy Brush › Drawings")
+                .where("JoyBrush › Drawings")
                 .build(), JoyBrushActions::drawings);
 
         r.add(ActionSpec.of("joybrush_describe", "Read the open drawing")
@@ -36,7 +36,7 @@ final class JoyBrushActions {
                         + " which one is being painted on), its animation boards and frames, and the brush, size and colour"
                         + " in hand. Call it before changing anything.")
                 .wing("APP", FAMILY).effect(Effect.READ)
-                .where("Joy Brush › Layers")
+                .where("JoyBrush › Layers")
                 .build(), JoyBrushActions::describe);
 
         r.add(ActionSpec.of("joybrush_layers", "Change layers")
@@ -47,7 +47,7 @@ final class JoyBrushActions {
                         + " <layer> is a number (1 = bottom), a name, or top / bottom / active. Deleting needs the person's yes:"
                         + " ASK FIRST (name the layer) and wait; call again with confirmed=true only after they say yes.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › Layers")
+                .where("JoyBrush › Layers")
                 .param("lines", Type.STRING_LIST, true, "Lines like \"add Sketch\" or \"opacity 2 40\"")
                 .flag("confirmed", false, "true once the person said yes to a delete")
                 .build(), JoyBrushActions::layers);
@@ -59,7 +59,7 @@ final class JoyBrushActions {
                         + " drawing has none). Deleting needs the person's yes: ASK FIRST and wait; call again with"
                         + " confirmed=true only after they say yes.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › the animation board's frame strip")
+                .where("JoyBrush › the animation board's frame strip")
                 .param("lines", Type.STRING_LIST, true, "Lines like \"add copy\" or \"select 3\"")
                 .flag("confirmed", false, "true once the person said yes to a delete")
                 .build(), JoyBrushActions::frames);
@@ -68,7 +68,7 @@ final class JoyBrushActions {
                 .help("Picks what the person paints with: brush (name or id; unknown name lists the brushes), colour (#RRGGBB),"
                         + " size in pixels, opacity 1-100. Give any of them.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › the tool strip")
+                .where("JoyBrush › the tool strip")
                 .text("brush", false, "A brush's name or id")
                 .color("color", false, "Paint colour, #RRGGBB")
                 .number("size", false, "Brush size in pixels", 0.5, 2000.0)
@@ -82,7 +82,7 @@ final class JoyBrushActions {
                         + " key: label = position 0-100%. brush: name or id (default: the one in hand). Read this before"
                         + " joybrush_tune_brush or joybrush_make_brush. Changes nothing.")
                 .wing("APP", FAMILY).effect(Effect.READ)
-                .where("Joy Brush › hold a brush › its settings")
+                .where("JoyBrush › hold a brush › its settings")
                 .text("brush", false, "A brush's name or id (default: the one in hand)")
                 .build(), JoyBrushActions::brushKnobs);
 
@@ -93,7 +93,7 @@ final class JoyBrushActions {
                         + " draws nothing or breaks the stroke apart; the trial picture is kept in the Library. The settings"
                         + " sheet's Reset to factory puts the brush back. brush: name or id (default: the one in hand).")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › hold a brush › its settings")
+                .where("JoyBrush › hold a brush › its settings")
                 .text("brush", false, "A brush's name or id (default: the one in hand)")
                 .param("settings", Type.STRING_LIST, true, "Lines like \"Hardness 80\" or \"Grain off\"")
                 .build(), JoyBrushActions::tuneBrush);
@@ -105,7 +105,7 @@ final class JoyBrushActions {
                         + " kept in the Library. It is saved with the person's brushes (Supplies/Brushes in their Joy Creator"
                         + " folder), shows in the brush drawer, and is put in hand. The base brush is not changed.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › the brush drawer")
+                .where("JoyBrush › the brush drawer")
                 .text("name", true, "The new brush's name")
                 .text("base", false, "The brush to start from (default: the one in hand)")
                 .param("settings", Type.STRING_LIST, false, "Lines like \"Hardness 80\" or \"Grain off\"")
@@ -124,7 +124,7 @@ final class JoyBrushActions {
                         + " the strokes are kept as editable lines (a line brush must be in hand; it says so if not), then"
                         + " joybrush_select can recolour, scale or group them. Set the colour first with joybrush_brush.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › the canvas")
+                .where("JoyBrush › the canvas")
                 .param("shapes", Type.STRING_LIST, true, "Lines like \"circle 50,50 20\" or \"line 10,10 90,10\"")
                 .text("layer", false, "Layer to paint on (number or name) instead of the current one")
                 .flag("lines", false, "Keep the strokes as editable lines (logos, shapes to reshape later)")
@@ -136,7 +136,7 @@ final class JoyBrushActions {
                         + " buttons do: guide changes count as steps too. Everything one Joybot request changed is one step."
                         + " Says when there was nothing more to undo. Use it for \"undo that\", \"take back the last three\".")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › the top bar's Undo / Redo")
+                .where("JoyBrush › the top bar's Undo / Redo")
                 .number("steps", false, "How many presses, 1-20 (default 1)", 1.0, 20.0)
                 .flag("redo", false, "true to press Redo instead of Undo")
                 .build(), JoyBrushActions::undo);
@@ -148,7 +148,7 @@ final class JoyBrushActions {
                         + " \"ruler\", \"snap on|off\", \"off <symmetry|grid|isometric|perspective|ruler|all>\", \"clear\"."
                         + " Symmetry and radial copy every stroke the person (or joybrush_draw) makes; they never snap.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › Guides")
+                .where("JoyBrush › Guides")
                 .param("lines", Type.STRING_LIST, true, "Lines like \"radial 8\" or \"off symmetry\"")
                 .build(), JoyBrushActions::guides);
 
@@ -159,7 +159,7 @@ final class JoyBrushActions {
                         + " \"bite <0-100>\" (how much brushes feel the grain), \"scale <0.25-4>\", \"transparent on|off\","
                         + " \"light on|off|auto\". Names that are not in the list are refused with the list.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › Paper")
+                .where("JoyBrush › Paper")
                 .param("lines", Type.STRING_LIST, false, "Lines like \"look Cold press\" or \"colour #F4EBD9\"; none = list")
                 .build(), JoyBrushActions::paper);
 
@@ -174,7 +174,7 @@ final class JoyBrushActions {
                         + " can't be selected this way. Deleting needs the person's yes: ASK FIRST and wait; call again with"
                         + " confirmed=true only after they say yes.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › Select")
+                .where("JoyBrush › Select")
                 .param("lines", Type.STRING_LIST, true, "Lines like \"all\", \"rotate 45\", \"recolour #FF0000\"")
                 .flag("confirmed", false, "true once the person said yes to a delete")
                 .build(), JoyBrushActions::select);
@@ -186,7 +186,7 @@ final class JoyBrushActions {
                         + " brings it back) unless keep_paint=true. Needs a brush that makes lines in hand (joybrush_brush first)."
                         + " Use it to turn a generated or imported picture into artwork our tools can edit.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › Select › Make editable lines")
+                .where("JoyBrush › Select › Make editable lines")
                 .text("region", false, "\"x,y w,h\" percent of the page, or \"all\"")
                 .flag("keep_paint", false, "true to keep the paint under the new lines")
                 .build(), JoyBrushActions::trace);
@@ -198,7 +198,7 @@ final class JoyBrushActions {
                         + " of the page, or \"all\" (default: just the painted part). Nothing in the drawing changes. Then the picture"
                         + " can be cut out (cut_out_picture), added to a Studio project, or used anywhere a Library picture can.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › Export › Flat picture")
+                .where("JoyBrush › Export › Flat picture")
                 .text("region", false, "\"x,y w,h\" percent of the page, or \"all\"")
                 .flag("paper", false, "true to keep the paper behind the paint")
                 .text("name", false, "A name for the picture (default: the drawing's name)")
@@ -211,21 +211,21 @@ final class JoyBrushActions {
                         + " it away; to move it, Undo and place it again. To turn it into editable lines"
                         + " afterwards, use joybrush_trace. item: its name or key from list_library.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › Select › Paste paint")
+                .where("JoyBrush › Select › Paste paint")
                 .text("item", true, "The picture's name, or its key from list_library")
                 .text("place", false, "\"x,y w,h\" percent of the page, or \"all\"")
                 .text("layer_name", false, "Name for the new layer (default: the picture's name)")
                 .build(), JoyBrushActions::placePicture);
 
-        r.add(ActionSpec.of("joybrush_send_board", "Send an animation or board to Studio or SpriteLab")
+        r.add(ActionSpec.of("joybrush_send_board", "Send an animation or board to Studio or Sprite Lab")
                 .help("Sends one board of the open drawing, as the board export sheet's \"Send to Studio\" / \"Open in SpriteLab\""
                         + " does. An animation goes as a sprite sheet with all its frames and its speed: in Studio it lands as a"
                         + " playing sprite on the video (then place_sprite / set_sprite_playback / set_layer_transform adjust"
-                        + " it); in SpriteLab it opens for cells, pivots and named animations. An image board goes as a picture."
+                        + " it); in Sprite Lab it opens for cells, pivots and named animations. An image board goes as a picture."
                         + " board: its name (default: the board open now, or the only animation). to: studio (default) or"
                         + " spritelab. The other room opens, so do this last in a JoyBrush request.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › a board › Export › Send to Studio / Open in SpriteLab")
+                .where("JoyBrush › a board › Export › Send to Studio / Open in Sprite Lab")
                 .text("board", false, "The board's name (see joybrush_describe)")
                 .text("to", false, "studio (default) or spritelab")
                 .build(), JoyBrushActions::sendBoard);
@@ -235,7 +235,7 @@ final class JoyBrushActions {
                         + " from a Studio frame goes back into that project as a new layer). Studio opens and the person picks"
                         + " where it goes. Uses the Export menu's \"Include the paper\" choice.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Joy Brush › Export › Send to Studio")
+                .where("JoyBrush › Export › Send to Studio")
                 .build(), JoyBrushActions::sendToStudio);
     }
 

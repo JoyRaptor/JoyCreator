@@ -1222,7 +1222,16 @@ public final class CaptionAnimator {
                 for (int i = cs; i < ce; i++) {
                     if (!Character.isWhitespace(text.charAt(i))) { blank = false; break; }
                 }
-                if (!blank) out.add(new int[]{cs, ce});
+                if (blank) continue;
+                // Arabic letters join: pulled apart each one takes its lone shape and the word cannot be
+                // read, so a joined stretch moves as one unit (edge hunt 12-22).
+                int[] last = out.isEmpty() ? null : out.get(out.size() - 1);
+                if (last != null && last[1] == cs && TextOrder.joins(text.codePointAt(cs))
+                        && TextOrder.joins(text.codePointAt(last[0]))) {
+                    last[1] = ce;
+                } else {
+                    out.add(new int[]{cs, ce});
+                }
             }
         } else if (g == Granularity.WORD) {
             int start = -1;

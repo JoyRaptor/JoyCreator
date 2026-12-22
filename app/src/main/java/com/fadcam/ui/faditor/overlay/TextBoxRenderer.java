@@ -13,6 +13,7 @@ import com.fadcam.ui.faditor.model.StyleSpan;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.TextStyleResolver;
 import com.fadcam.ui.faditor.transcript.CaptionAnimator;
+import com.fadcam.ui.faditor.transcript.TextOrder;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -123,6 +124,7 @@ public final class TextBoxRenderer {
         @NonNull TextStyleResolver.Run run;
         float x;                         // laid-out left edge, measured from the line's text left
         float w;                         // advance width
+        boolean rtl;                     // its letters read right to left
     }
 
     /** A laid-out line: per-char advances, ink metrics and cells. */
@@ -363,13 +365,29 @@ public final class TextBoxRenderer {
         CaptionAnimator.Preset preset = animate
                 ? CaptionAnimator.parsePreset(o.getTextAnimPreset())
                 : CaptionAnimator.Preset.NONE;
-        CaptionAnimator.Granularity gran =
-                CaptionAnimator.parseGranularity(o.getTextAnimGranularity());
+        long spanMs = o.motionSpanMs(projectDurationMs);
+        long inZone = CaptionAnimator.zoneForSpan(o.getTextAnimInPct(), spanMs);
+        long outZone = CaptionAnimator.zoneForSpan(o.getTextAnimOutPct(), spanMs);
+        boolean animating = preset != CaptionAnimator.Preset.NONE && spanMs > 0
+                && (inZone > 0 || outZone > 0);
+        // Words that stand still are drawn whole. New titles are set to LETTER, so every still title used to be
+        // drawn letter by letter: Arabic came apart and "fi" lost its i (edge hunt 12-22).
+        CaptionAnimator.Granularity gran = animating
+                ? CaptionAnimator.parseGranularity(o.getTextAnimGranularity())
+                : CaptionAnimator.Granularity.BLOCK;
 
         // Units are cut from the WHOLE string, newlines included. splitUnits treats '\n' as
         // whitespace, so no unit ever straddles a line break — which is what lets a unit be drawn
         // as a single run below instead of being split again per line.
         int[][] units = CaptionAnimator.splitUnits(t, gran);
+        if (gran == CaptionAnimator.Granularity.LETTER) {
+            // Letters the font draws as one sign ("fi") move as one: the second has no width of its own.
+            float[] adv = new float[t.length()];
+            for (LineLayout ln : layout(t, runs, fontPx, null, null)) {
+                System.arraycopy(ln.adv, 0, adv, ln.start, ln.n);
+            }
+            units = TextOrder.joinZeroWidth(units, adv);
+        }
         int unitCount = Math.max(1, units.length);
         int[] unitOfChar = new int[t.length()];
         java.util.Arrays.fill(unitOfChar, -1);
@@ -380,12 +398,6 @@ public final class TextBoxRenderer {
         }
 
         LineLayout[] laid = layout(t, runs, fontPx, units, unitOfChar);
-
-        long spanMs = o.motionSpanMs(projectDurationMs);
-        long inZone = CaptionAnimator.zoneForSpan(o.getTextAnimInPct(), spanMs);
-        long outZone = CaptionAnimator.zoneForSpan(o.getTextAnimOutPct(), spanMs);
-        boolean animating = preset != CaptionAnimator.Preset.NONE && spanMs > 0
-                && (inZone > 0 || outZone > 0);
 
         // Selection pass first, so the ink sits on top of it. Best-effort math against the
         // display string (spans are length-preserving, so this is exact for the span path).
@@ -424,9 +436,9 @@ public final class TextBoxRenderer {
                 unitW += cell.w;
                 int cellGlobalStart = ln.start + cell.ls;
                 int cellGlobalEnd = cellGlobalStart + (cell.le - cell.ls);
-                String shown = unitShown.substring(
+                String shown = TextOrder.marked(unitShown.substring(
                         cellGlobalStart - units[currentUnit][0],
-                        cellGlobalEnd - units[currentUnit][0]);
+                        cellGlobalEnd - units[currentUnit][0]), cell.rtl);
                 drawCell(c, cell.run, paintForRun(cell.run, fontPx), o, shown,
                         px, baseY, unitX, unitW, fontPx, preset, progress,
                         currentUnit, objectAlpha, mediaMs);
@@ -479,7 +491,8 @@ public final class TextBoxRenderer {
                 float w = 0f;
                 for (int i = a; i < b; i++) w += ln.adv[i];
                 if (w <= 0f) continue;
-                float rx = alignX + cell.x + ox;
+                // Right-to-left letters fill their cell from its right edge.
+                float rx = alignX + cell.x + (cell.rtl ? cell.w - ox - w : ox);
                 RectF band = new RectF(rx, bandTop, rx + w, bandTop + ln.lineH);
                 c.drawRect(band, scrim);
                 c.drawRect(band, p);
@@ -559,6 +572,9 @@ public final class TextBoxRenderer {
                 ln.maxDescent = fm.descent;
             }
             // Pass B: cells = unit ∩ run spans, sharing the same run pointer walk.
+            // A line with right-to-left text is also cut where the direction changes, and its cells
+            // are then placed in reading order (TextOrder); any other line is laid as before.
+            byte[] lv = TextOrder.levels(line);
             i = 0;
             ri = 0;
             float x = 0f;
@@ -573,7 +589,7 @@ public final class TextBoxRenderer {
                 while (j < runEnd) {
                     int gj = charBase + j;
                     int uThere = (units != null && gj < unitOfChar.length) ? unitOfChar[gj] : -1;
-                    if (uThere != uHere) break;
+                    if (uThere != uHere || (lv != null && lv[j] != lv[i])) break;
                     j++;
                 }
                 Cell cell = new Cell();
@@ -585,9 +601,23 @@ public final class TextBoxRenderer {
                 for (int k = i; k < j; k++) w += ln.adv[k];
                 cell.w = w;
                 cell.x = x;
+                cell.rtl = lv != null && TextOrder.isRtl(lv[i]);
                 x += w;
                 ln.cells.add(cell);
                 i = j;
+            }
+            if (lv != null) {
+                byte[] each = new byte[ln.cells.size()];
+                for (int k = 0; k < each.length; k++) each[k] = lv[ln.cells.get(k).ls];
+                List<Cell> placed = new ArrayList<>(each.length);
+                x = 0f;
+                for (int k : TextOrder.visual(each)) {
+                    Cell cell = ln.cells.get(k);
+                    cell.x = x;
+                    x += cell.w;
+                    placed.add(cell);
+                }
+                ln.cells = placed;
             }
             ln.lineH = (ln.maxDescent - ln.maxAscent) * LINE_SPACING;
             out[li] = ln;

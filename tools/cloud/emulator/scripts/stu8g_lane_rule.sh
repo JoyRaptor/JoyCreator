@@ -9,7 +9,7 @@ need_ffmpeg
 through_intro; settle 2
 adb shell mkdir -p "$MEDIA"
 film TEST_gB 20 440 || { say "FAIL no test film"; finish; }
-make_project rows_lanes "$MEDIA/TEST_gB.mp4" "" || { say "FAIL the door made no project"; finish; }
+make_project rows_lanes "$MEDIA/TEST_gB.mp4,$MEDIA/TEST_gB.mp4" "" || { say "FAIL the door made no project"; finish; }
 pj > "$OUT/0_made.json"
 python3 - "$OUT/0_made.json" "$OUT/1_set.json" <<'PY' || { say "FAIL project not as expected"; finish; }
 import json, sys
@@ -35,7 +35,7 @@ shot tool_move; dump tool_move
 # the Move tool pressed with the title's drawer open: its panel replaces the drawer (it lay over it, run 51079765617)
 check "the Move tool's panel does not lie over the open drawer" "$(grep -q move_layer_up /tmp/ui.xml && ! drawer_up && echo 1)"
 picture_box
-REFUSED=0
+MOVED=0; FILM0=$(field "len(tl['clips'])")
 for at in 20 50 80; do
     choose $at; close_drawer
     L0=$(lanes); dump
@@ -44,11 +44,13 @@ for at in 20 50 80; do
         sleep 0.3; shot "nudge_up_$at"; settle 4
         L1=$(lanes)
         say "INFO title at $at%: lanes '$L0' -> '$L1'"
-        [ "$L0" = "$L1" ] && [ -n "$L0" ] && REFUSED=$((REFUSED + 1))
+        [ "$L0" != "$L1" ] && [ -n "$L1" ] && MOVED=$((MOVED + 1))
         check "STU-8g after the arrow no lane holds two titles ($(clash) shared)" "$([ "$(clash)" = 0 ] && echo 1)"
     else say "FAIL no layer up arrow with the title at $at% chosen"; fi
 done
-check "STU-8g the arrow left the lanes alone where the lane above was taken ($REFUSED of 3; look at the toasts)" "$([ $REFUSED -ge 2 ] && echo 1)"
+# the top title has nowhere to go; the two under it are both under a taken lane and hop over it
+check "STU-8g the arrow hopped the two titles that had one above them ($MOVED of 3 moved; look at the toasts)" "$([ $MOVED = 2 ] && echo 1)"
+check "STU-8g the arrows never touched the film ($FILM0 clips, now $(field "len(tl['clips'])"))" "$([ "$FILM0" = 2 ] && [ "$(field "len(tl['clips'])")" = 2 ] && echo 1)"
 
 # the Move tab's Up: hops, never shares
 key KEYCODE_BACK; settle 2

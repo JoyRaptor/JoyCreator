@@ -475,6 +475,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             // bigcanvas (PP-c): a 4096 x 4096 drawing of 8 layers (an ink stroke on each), a watercolour stroke and a fill,
             // each step timed with the heap; follow with `savefile` for the save and reopen of it.
             "bigcanvas" -> { delay = 60_000L; benchBigCanvas() }
+            // manylayers <n>: a phone-page drawing of n layers, every tile of every layer painted; follow with `savefile`.
+            "manylayers" -> { val n = arg.toIntOrNull() ?: 30; delay = 10_000L + 3_000L * n; benchManyLayers(n) }
             // brushimport <path to a brush file> (PP-d): the import the app runs, then the brushes written into Supplies and
             // deleted again, with the heap's peak.
             "brushimport" -> benchBrushImport(arg)
@@ -742,6 +744,38 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                     layer++
                     ui.postDelayed({ next() }, 1_500)
                 }, 500)
+            }
+            next()
+        }
+    }
+
+    private fun benchManyLayers(n: Int) {
+        val all = BrushLibrary.builtIn()
+        val ink = all.firstOrNull { it.id.equals("joybrush.ink", true) }
+        if (ink == null) { Log.w(TAG, "then: manylayers: the ink brush is missing"); return }
+        val w = 1080
+        val h = 2220
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        canvas.benchFreshDrawing(w, h) {
+            canvas.view.zoom = 0.9f
+            fun say(m: String) = Log.i(TAG, "then: manylayers: $m; ${android.os.SystemClock.elapsedRealtime() - t0} ms; heap ${benchHeapMb()} MB of ${Runtime.getRuntime().maxMemory() shr 20}")
+            // A zigzag whose rows are 200 px apart passes through every 256 px tile of the page.
+            val path = (0 until 12).flatMap { row ->
+                (0..20).map { i -> val x = w * (0.02f + 0.96f * i / 20); (if (row % 2 == 0) x else w - x) to (60f + 190f * row) }
+            }
+            var layer = 0
+            var added = 1
+            fun next() {
+                if (layer == n) { say("done: $added layers"); return }
+                if (layer > 0) { if (canvas.addLayer()) added++ else { say("layer ${layer + 1} refused; done: $added layers"); return } }
+                canvas.preset = ink
+                canvas.colorArgb = 0xFF000000.toInt() or (0x2050C0 + layer * 0x070503)
+                ui.postDelayed({
+                    if (!canvas.drawStrokeAsPen(path, 0.9f)) say("stroke on layer ${layer + 1} did not start")
+                    layer++
+                    if (layer % 5 == 0) say("painted layer $layer")
+                    ui.postDelayed({ next() }, 1_800)
+                }, 400)
             }
             next()
         }

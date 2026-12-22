@@ -706,6 +706,7 @@ def walk_export_empty():
         for q in range(4):
             shot("empty %s %d" % (row, q))
         step("empty " + row, look=True, expect_jb=False)
+        say("INFO", "folder: " + " / ".join(re.findall(r"exported into the folder: .*", sh("logcat -d -v brief"))[-2:]))
         say("INFO", "log: " + " / ".join(x.split("):", 1)[-1].strip() for x in sh("logcat -d -v brief -s JoyBrushExport JbPopups JoyBrushSave").split("\n")[-4:])[:500])
         say("INFO", "%s with nothing drawn: front %s; words: %s" % (row, front(), note_words()))
         if not in_jb():
@@ -871,6 +872,8 @@ def export_as(row):
     shot("exported " + row)
     new = sh("find /sdcard -newer /sdcard/jbo_mark -type f 2>/dev/null | grep -v ui.xml | tail -6").replace("\n", " ")
     say("INFO", "%s: %s; newest files: %s" % (row, note_words(), new[:500]))
+    kept = re.findall(r"exported into the folder: .*", sh("logcat -d -v brief"))
+    check(bool(kept), "%s went into the Joy Creator folder (%s)" % (row, kept[-1] if kept else "nothing in the log"))
     return ok
 
 

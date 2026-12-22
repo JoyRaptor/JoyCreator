@@ -76,6 +76,8 @@ for k in 1 2 3 4 5; do   # Transcript sits past Split/Delete in the clip tool ro
 done
 tap_text "tool_transcript" >/dev/null 2>&1; settle 3
 find_ui "transcript_model_fast" | grep -q . || { tap_text "editor_timeline_view" >/dev/null 2>&1; settle 2; tap_text "tool_transcript" >/dev/null 2>&1; settle 3; }
+# first use asks "Add a transcript source": OK shows the model choice (run 51052747665 stopped here)
+find_ui "Add a transcript source" | grep -q . && { tap_text "=OK" >/dev/null 2>&1; settle 3; }
 tap_text "transcript_model_fast" >/dev/null 2>&1 || tap_text "Fast timing" >/dev/null 2>&1
 for i in $(seq 1 24); do settle 10; find_ui "elephant" | grep -q . && break; done
 snap 3 captions FaditorEditorActivity 3

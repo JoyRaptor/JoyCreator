@@ -3578,9 +3578,10 @@ public class EditorTimelineView extends View {
 
         // G8: marquee multi-selection highlights + the live selection box — content-x
         // space, so they ride the same translate as the rows themselves.
-        if (!marqueeSelectedIds.isEmpty()) {
-            layerRowRenderer.drawMultiSelection(canvas, marqueeSelectedIds, getM6RowsTopPx(),
+        if (!picked.isEmpty()) {
+            layerRowRenderer.drawMultiSelection(canvas, picked.ids(), getM6RowsTopPx(),
                     drawnSpanMs(), this::timeToX);
+            drawPickedFilm(canvas);
         }
         drawMarqueeBox(canvas);
 
@@ -8425,7 +8426,7 @@ if (sd.clip.hasVolumeKeyframes()) {
                         + " reorder=" + isReorderMode
                         + " minimapDrag=" + minimapDragging
                         + " scaling=" + isScaling
-                        + " marquee=" + marqueeMode
+                        + " marquee=" + picked.isPicking()
                         + " postPinchPan=" + postPinchPanActive
                         + " activeDrag=" + activeDrag
                         + " pointers=" + e.getPointerCount();
@@ -8467,9 +8468,9 @@ if (sd.clip.hasVolumeKeyframes()) {
 
         // G8 marquee multi-select: while the select-mode toggle is armed, single-finger
         // touches are OWNED by the marquee (drag paints a selection box; tap toggles an
-        // item; scrub is intentionally unavailable — that's what the mode toggle means,
-        // contract §5.5). Placed AFTER the pinch handling so two fingers still zoom.
-        if (marqueeMode != MarqueeMode.OFF && handleMarqueeTouch(e)) {
+        // item), except on the ruler, where a drag still scrubs. Placed AFTER the pinch
+        // handling so two fingers still zoom.
+        if (picked.isPicking() && handleMarqueeTouch(e)) {
             return true;
         }
 
@@ -8597,18 +8598,11 @@ if (sd.clip.hasVolumeKeyframes()) {
 
     // ═══════════ G8 marquee multi-select (gesture contract §5.5) ═══════════
 
-    /** Marquee selection mode: OFF = normal gestures; INCLUSIVE = crossing (touch any
-     *  part selects the whole object); EXCLUSIVE = window (only fully-enclosed objects). */
-    public enum MarqueeMode { OFF, INCLUSIVE, EXCLUSIVE }
-
     /** Host callbacks for the marquee mode. */
     public interface MarqueeListener {
         /** Long-press on a selected item while a multi-selection is active → batch menu. */
         void onBatchActionRequested(
                 @NonNull java.util.List<com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items);
-        /** The multi-selection changed (count 0 = cleared). */
-        void onMarqueeSelectionChanged(int count);
-
         /**
          * GROUP MOVE (SPEC_20260924_LINKING §7, JoyRaptor 2026-09-24: "if I try to select
          * multiple things, it's not easy to move them"). A drag that starts on a SELECTED item
@@ -8620,12 +8614,23 @@ if (sd.clip.hasVolumeKeyframes()) {
         default void onGroupMoveEnd(boolean commit) {}
     }
 
-    private MarqueeMode marqueeMode = MarqueeMode.OFF;
+    /** What is picked, film clips included: the one set the picture and the buttons read too (UX-GRP). */
+    private final com.fadcam.ui.faditor.pick.PickedSet picked = new com.fadcam.ui.faditor.pick.PickedSet();
+    { picked.listen(set -> { if (!set.isPicking()) cancelMarqueeTouch(); invalidate(); }); }
+    /** The box takes only what lies fully inside it, instead of everything it touches (PickSettings). */
+    private boolean pickBoxFullOnly;
+    /** Holding a film clip picks it, instead of opening the reorder view (PickSettings). */
+    private boolean holdPicks;
+    /** This touch began on the ruler: it scrubs, picking or not. */
+    private boolean pickPassThrough;
+    /** The picked thing under the finger at the start, film clip or row item; null = nothing or not picked. */
+    @Nullable private String pickDownId;
+    /** While a set with film clips is dragged: where the finger has taken it, and where it would land. */
+    private long pickGhostDeltaMs, pickSeamMs = -1L;
+    private boolean pickGhostOn;
     /** A drag that is moving the whole multi-selection (see MarqueeListener.onGroupMoveStart). */
     private boolean marqueeGroupDragActive;
     @Nullable private MarqueeListener marqueeListener;
-    private final java.util.LinkedHashSet<String> marqueeSelectedIds =
-            new java.util.LinkedHashSet<>();
     private boolean marqueeTouchActive = false;
     private boolean marqueeDragActive = false;
     private boolean marqueeBatchFired = false;
@@ -8646,43 +8651,63 @@ if (sd.clip.hasVolumeKeyframes()) {
 
     public void setMarqueeListener(@Nullable MarqueeListener l) { this.marqueeListener = l; }
 
+    /** The picked set. Whoever shows it listens to it; nobody keeps a copy. */
     @NonNull
-    public MarqueeMode getMarqueeMode() { return marqueeMode; }
+    public com.fadcam.ui.faditor.pick.PickedSet picked() { return picked; }
 
-    /** Arm/cycle the marquee mode. Turning it OFF clears the multi-selection. */
-    public void setMarqueeMode(@NonNull MarqueeMode mode) {
-        if (marqueeMode == mode) return;
-        marqueeMode = mode;
-        cancelMarqueeTouch();
-        if (mode == MarqueeMode.OFF && !marqueeSelectedIds.isEmpty()) {
-            marqueeSelectedIds.clear();
-            notifyMarqueeSelectionChanged();
-        }
-        invalidate();
-    }
+    public void setPickBoxFullOnly(boolean fullOnly) { pickBoxFullOnly = fullOnly; }
 
-    /** Snapshot of the current multi-selection resolved to live track items. */
+    public void setHoldPicks(boolean on) { holdPicks = on; }
+
+    /** What is picked, resolved to live items: row items first, then the film clips. */
     @NonNull
     public java.util.List<com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit>
             getMarqueeSelectedItems() {
-        return layerRowRenderer.collectItemsByIds(marqueeSelectedIds);
+        java.util.List<com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> out =
+                layerRowRenderer.collectItemsByIds(picked.ids());
+        if (liveTimeline == null) return out;
+        com.fadcam.ui.faditor.layers.Track film = null;
+        for (int i = 0; i < liveTimeline.getClipCount(); i++) {
+            Clip c = liveTimeline.getClip(i);
+            if (!picked.contains(c.getId())) continue;
+            if (film == null) film = liveTimeline.getMasterTrack();
+            out.add(new com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit(film,
+                    com.fadcam.ui.faditor.layers.TimedItem.ofClip(c, liveTimeline.getClipStartMs(i)),
+                    com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemZone.BODY));
+        }
+        return out;
     }
 
-    public void clearMarqueeSelection() {
-        if (marqueeSelectedIds.isEmpty()) return;
-        marqueeSelectedIds.clear();
-        notifyMarqueeSelectionChanged();
+    public void clearMarqueeSelection() { picked.clear(); }
+
+    /** Draw where a dragged set is and where it lands ({@code seamMs} on the film, -1 = no line). */
+    public void showPickGhost(long deltaMs, long seamMs) {
+        pickGhostOn = true;
+        pickGhostDeltaMs = deltaMs;
+        pickSeamMs = seamMs;
         invalidate();
     }
 
-    private void notifyMarqueeSelectionChanged() {
-        if (marqueeListener != null) {
-            marqueeListener.onMarqueeSelectionChanged(marqueeSelectedIds.size());
-        }
+    public void clearPickGhost() {
+        pickGhostOn = false;
+        pickSeamMs = -1L;
+        invalidate();
+    }
+
+    /** Timeline ms for a finger's sideways travel; unlike {@link #xToTime} it is not cut off at 0. */
+    private long pxToMs(float px) { return Math.round(px / dpPerSecondPx * 1000.0); }
+
+    /** The film clip under a view point that can be picked (the editor's own black tail cannot), or null. */
+    @Nullable
+    private String pickableFilmAt(float viewX, float viewY) {
+        if (spineCollapsed || liveTimeline == null) return null;
+        int i = hitTestSegment(viewX + scrollOffsetPx, viewY);
+        return i >= 0 && i < com.fadcam.ui.faditor.pick.FilmState.realCount(liveTimeline)
+                ? liveTimeline.getClip(i).getId() : null;
     }
 
     private final Runnable marqueeBatchLongPressRunnable = () -> {
-        if (!marqueeTouchActive || marqueeDragActive || marqueeSelectedIds.isEmpty()) return;
+        if (!marqueeTouchActive || marqueeDragActive || picked.isEmpty()) return;
         marqueeBatchFired = true;
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
         if (marqueeListener != null) {
@@ -8690,9 +8715,11 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
     };
 
-    /** Owns every single-finger touch while select mode is armed. Always consumes. */
+    /** Owns every single-finger touch while picking, except on the ruler, which still scrubs. */
     private boolean handleMarqueeTouch(@NonNull MotionEvent e) {
         float x = e.getX(), y = e.getY();
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) pickPassThrough = isRulerBandY(y);
+        if (pickPassThrough) return false;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
                 marqueeTouchActive = true;
@@ -8713,9 +8740,10 @@ if (sd.clip.hasVolumeKeyframes()) {
                 marqueeDownItemHit = layerRowRenderer.hitTestItem(x + scrollOffsetPx, y,
                         getM6RowsTopPx(), totalEffectiveMs, this::timeToX, null);
                 marqueeItemDragActive = false;
-                // Batch long-press arms only when the touch starts ON a selected item.
-                if (marqueeDownItemHit != null && !marqueeSelectedIds.isEmpty()
-                        && marqueeSelectedIds.contains(marqueeDownItemHit.item.getId())) {
+                pickDownId = marqueeDownItemHit != null ? marqueeDownItemHit.item.getId() : pickableFilmAt(x, y);
+                if (pickDownId != null && !picked.contains(pickDownId)) pickDownId = null;
+                // Batch long-press arms only when the touch starts ON a picked thing.
+                if (pickDownId != null) {
                     longPressHandler.postDelayed(marqueeBatchLongPressRunnable, ITEM_PICKUP_MS);
                 }
                 getParent().requestDisallowInterceptTouchEvent(true);
@@ -8732,13 +8760,11 @@ if (sd.clip.hasVolumeKeyframes()) {
                         && (Math.abs(x - marqueeDownViewX) > slop
                             || Math.abs(y - marqueeDownViewY) > slop)) {
                     longPressHandler.removeCallbacks(marqueeBatchLongPressRunnable);
-                    if (marqueeDownItemHit != null && marqueeSelectedIds.size() > 1
-                            && marqueeSelectedIds.contains(marqueeDownItemHit.item.getId())
-                            && marqueeListener != null) {
-                        // Drag started on one of SEVERAL selected objects: move them all.
+                    if (pickDownId != null && marqueeListener != null
+                            && (picked.size() > 1 || marqueeDownItemHit == null)) {
+                        // Drag started on a picked thing: the whole set moves, film clips too.
                         marqueeGroupDragActive = true;
-                        marqueeListener.onGroupMoveStart(
-                                new java.util.LinkedHashSet<>(marqueeSelectedIds));
+                        marqueeListener.onGroupMoveStart(new java.util.LinkedHashSet<>(picked.ids()));
                     } else if (marqueeDownItemHit != null && layerGestureController != null) {
                         // Drag started ON an object → instant pickup-move (no hold).
                         layerGestureController.onRowBodyDown(
@@ -8756,10 +8782,7 @@ if (sd.clip.hasVolumeKeyframes()) {
                     }
                 }
                 if (marqueeGroupDragActive && marqueeListener != null) {
-                    // Content coordinates, as the single-item drag uses: xToTime clamps at 0,
-                    // so view-x would stretch a drag that starts left of time 0.
-                    marqueeListener.onGroupMoveDelta(xToTime(x + scrollOffsetPx)
-                            - xToTime(marqueeDownViewX + scrollOffsetPx));
+                    marqueeListener.onGroupMoveDelta(pxToMs(x - marqueeDownViewX));
                     invalidate();
                 } else if (marqueeItemDragActive && layerGestureController != null) {
                     layerGestureController.onRowBodyMove(x + scrollOffsetPx, y,
@@ -8827,13 +8850,29 @@ if (sd.clip.hasVolumeKeyframes()) {
                 Math.max(marqueeAnchorLocalY, marqueeCurLocalY));
         java.util.List<com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> hits =
                 layerRowRenderer.collectItemsInRect(marqueeContentRect, totalEffectiveMs,
-                        this::timeToX, marqueeMode == MarqueeMode.EXCLUSIVE);
-        marqueeSelectedIds.clear();
-        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : hits) {
-            marqueeSelectedIds.add(h.item.getId());
-        }
-        notifyMarqueeSelectionChanged();
+                        this::timeToX, pickBoxFullOnly);
+        java.util.LinkedHashSet<String> now = new java.util.LinkedHashSet<>();
+        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : hits) now.add(h.item.getId());
+        addFilmInBox(now);
+        picked.replaceAll(now);
         invalidate();
+    }
+
+    /** The film clips the box takes, by the same rule as the rows. */
+    private void addFilmInBox(@NonNull java.util.Set<String> into) {
+        if (spineCollapsed || liveTimeline == null) return;
+        float shift = getM6RowsTopPx() - layerRowRenderer.getScrollOffsetPx();
+        float top = marqueeContentRect.top + shift, bottom = marqueeContentRect.bottom + shift;
+        int n = Math.min(segRects.size(), com.fadcam.ui.faditor.pick.FilmState.realCount(liveTimeline));
+        for (int i = 0; i < n; i++) {
+            RectF r = segRects.get(i);
+            boolean in = pickBoxFullOnly
+                    ? marqueeContentRect.left <= r.left && marqueeContentRect.right >= r.right
+                            && top <= r.top && bottom >= r.bottom
+                    : marqueeContentRect.left < r.right && marqueeContentRect.right > r.left
+                            && top < r.bottom && bottom > r.top;
+            if (in) into.add(liveTimeline.getClip(i).getId());
+        }
     }
 
     /** Tap in select mode: toggle the item under the finger; empty space clears all. */
@@ -8841,13 +8880,9 @@ if (sd.clip.hasVolumeKeyframes()) {
         com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit hit =
                 layerRowRenderer.hitTestItem(viewX + scrollOffsetPx, viewY, getM6RowsTopPx(),
                         totalEffectiveMs, this::timeToX, null);
-        if (hit != null) {
-            String id = hit.item.getId();
-            if (!marqueeSelectedIds.remove(id)) marqueeSelectedIds.add(id);
-        } else {
-            marqueeSelectedIds.clear();
-        }
-        notifyMarqueeSelectionChanged();
+        String id = hit != null ? hit.item.getId() : pickableFilmAt(viewX, viewY);
+        if (id != null) picked.toggle(id);
+        else picked.clear();
     }
 
     /** Both-axis edge auto-scroll while roping a marquee (contract §5.5). The corners are
@@ -8888,6 +8923,49 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (marqueeEdgeScrollActive) return;
         marqueeEdgeScrollActive = true;
         postOnAnimation(marqueeEdgeScrollRunnable);
+    }
+
+    private final Paint pickGhostPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF pickRect = new RectF();
+
+    /** The picked film clips' outlines, and while a set with film in it is dragged, its ghosts and landing line. */
+    private void drawPickedFilm(@NonNull android.graphics.Canvas canvas) {
+        if (picked.isEmpty() || liveTimeline == null) return;
+        float dx = pickGhostDeltaMs / 1000f * dpPerSecondPx;
+        int n = Math.min(segRects.size(), liveTimeline.getClipCount());
+        for (int i = 0; !spineCollapsed && i < n; i++) {
+            if (!picked.contains(liveTimeline.getClip(i).getId())) continue;
+            RectF r = segRects.get(i);
+            pickRect.set(r.left + density, r.top + density, r.right - density, r.bottom - density);
+            drawPickBlock(canvas, Studio.INK);
+            if (pickGhostOn) {
+                pickRect.offset(dx, 0f);
+                drawPickBlock(canvas, Studio.ARMED);
+            }
+        }
+        if (!pickGhostOn) return;
+        for (String id : picked.ids()) {
+            RectF r = layerRowRenderer.itemBodyRect(id, getM6RowsTopPx(), drawnSpanMs(), this::timeToX);
+            if (r == null) continue;
+            pickRect.set(r);
+            pickRect.offset(dx, 0f);
+            drawPickBlock(canvas, Studio.ARMED);
+        }
+        if (pickSeamMs >= 0 && !segRects.isEmpty()) {
+            RectF band = segRects.get(0);
+            drawLandingSeam(canvas, timeToX(pickSeamMs), band.top, band.bottom);
+        }
+    }
+
+    private void drawPickBlock(@NonNull android.graphics.Canvas canvas, int colour) {
+        float round = 4f * density;
+        pickGhostPaint.setStyle(Paint.Style.FILL);
+        pickGhostPaint.setColor(Studio.alpha(colour, 0x33));
+        canvas.drawRoundRect(pickRect, round, round, pickGhostPaint);
+        pickGhostPaint.setStyle(Paint.Style.STROKE);
+        pickGhostPaint.setStrokeWidth(2f * density);
+        pickGhostPaint.setColor(colour);
+        canvas.drawRoundRect(pickRect, round, round, pickGhostPaint);
     }
 
     /** Draw the active marquee box. Called INSIDE the scroll-translated canvas block
@@ -10170,6 +10248,11 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (dislodgeArmed) {
             dislodgeArmed = false;
             dislodgeArmedSegIndex = -1;
+            if (isUp && holdPicks && !isReorderMode && activeDrag == Drag.NONE && liveTimeline != null
+                    && downSegIndex >= 0 && downSegIndex < com.fadcam.ui.faditor.pick.FilmState.realCount(liveTimeline)) {
+                picked.startWith(liveTimeline.getClip(downSegIndex).getId());
+                return true;
+            }
             if (isUp && !isReorderMode && activeDrag == Drag.NONE
                     && downSegIndex >= 0 && segments.size() > 1) {
                 enterReorderMode();

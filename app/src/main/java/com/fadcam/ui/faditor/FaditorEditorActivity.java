@@ -121,7 +121,7 @@ import com.fadcam.ui.dialogkit.DialogKind;
  * <p>Receives a video URI via intent data, creates an in-memory project,
  * and provides trim + export functionality using Media3.</p>
  */
-public class FaditorEditorActivity extends AppCompatActivity {
+public class FaditorEditorActivity extends AppCompatActivity implements PickSettingsSheet.Owner {
 
     // ── STUDIO STATE COLOURS (design records 01-06) ──────────────────────────
     // Four colours that mean the same thing in every room of the app. A STATE is
@@ -2134,6 +2134,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** True when something on the preview is selected, so a pinch belongs to it. */
     private boolean previewObjectSelected() {
+        if (isPicking()) return false;      // two fingers look closer; one finger picks
         if (transformItemId != null || transformPipClipId != null || transformSpineClipId != null
                 || transformSpriteId != null || transformVizId != null
                 || (previewHandlesOverlay != null && previewHandlesOverlay.hasTarget())
@@ -4862,14 +4863,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         View toolCompact = findViewById(R.id.tool_compact);
         if (toolCompact != null) toolCompact.setOnClickListener(v -> compactLayers());
-        // G8 (contract §5.5): three-state marquee multi-select toggle.
+        // UX-GRP: Select turns picking on and off; hold it for how picking works.
         View toolSelect = findViewById(R.id.tool_select);
-        if (toolSelect != null) toolSelect.setOnClickListener(v -> cycleMarqueeMode());
+        if (toolSelect != null) toolSelect.setOnClickListener(v -> togglePicking());
         // JoyRaptor 2026-07-19: promoted transport-row twin of the select toggle.
         View transportSelect = findViewById(R.id.btn_select_mode);
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(transportSelect, "Multi-select mode");
-        if (transportSelect != null) transportSelect.setOnClickListener(v -> cycleMarqueeMode());
-        wireMarqueeListener();
+        if (transportSelect != null) {
+            transportSelect.setContentDescription(getString(R.string.pick_button_desc));
+            transportSelect.setOnClickListener(v -> togglePicking());
+            transportSelect.setOnLongClickListener(v -> {
+                new PickSettingsSheet().show(getSupportFragmentManager(), "pickSettings");
+                return true;
+            });
+        }
+        initPicking();
         toolMove.setOnClickListener(v -> toggleMoveDrawer());
         initMoveDrawer();
         // (Sprites tool wired above; manager implementation below the tool handlers.)
@@ -13527,6 +13534,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return;
                 }
 
+                // Picking several things: Back lets go of them all.
+                if (pickController != null && pickController.back()) return;
+
                 // If in crop mode, back = cancel crop
                 if (inCropMode) {
                     exitCropMode(false);
@@ -13992,6 +14002,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (previewHandlesOverlay != null) {
             previewHandlesOverlay.setPlayheadMs(overlayMs);
         }
+        if (pickController != null) pickController.playheadMoved();
         // M-COMP-1: same playhead tick drives the IMAGE-track preview surface (scrub +
         // live playback both flow through this one method — PLAN §3.2 scope item 5).
         if (layerImageOverlay != null) {
@@ -15645,6 +15656,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             6.0f,   // missingOverlayView
             8.0f,   // previewHandlesOverlay
             9.0f,   // transformOverlay
+            9.5f,   // the pick layer           UX-GRP: while picking it takes every touch on the picture
             10.0f,  // keyframeRibbon           — unchanged, keeps its shadow
             11.0f,  // transcript_reopen_tab    — unchanged, keeps its shadow
             12.0f,  // transcript_panel         — unchanged, keeps its shadow
@@ -15676,6 +15688,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 missingOverlayView,
                 previewHandlesOverlay,
                 transformOverlay,
+                pickController == null ? null : pickController.layer(),
                 keyframeRibbon,
                 findViewById(R.id.transcript_reopen_tab),
                 findViewById(R.id.transcript_panel),
@@ -19346,6 +19359,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     new java.util.ArrayList<>(tl.getAudioTracks());
             audioBand.removeIf(com.fadcam.ui.faditor.layers.Track::isEmpty);
             editorTimeline.setLayerTracks(layerBand, audioBand);
+            if (pickController != null) pickController.projectChanged();
             // LANE_BADGES §2: feed sprite sheets so the sprite-item cell previews can decode
             // + resolve them (renderer stays pure-draw; EditorTimelineView owns the decode).
             if (project != null) editorTimeline.setSpriteSheets(project.getSpriteSheets());
@@ -19675,131 +19689,175 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
     }
 
-    // ═══════════ G8 marquee multi-select (contract §5.5) — activity glue ═══════════
+    // ═══════════ Picking several things (UX-GRP) — activity glue for pick/PickController ═══════════
 
-    /** OFF → INCLUSIVE (crossing) → EXCLUSIVE (window) → OFF, with icon tint + hint. */
-    private void cycleMarqueeMode() {
-        if (editorTimeline == null) return;
-        com.fadcam.ui.faditor.timeline.EditorTimelineView.MarqueeMode next;
-        String hint;
-        int tint;
-        switch (editorTimeline.getMarqueeMode()) {
-            case OFF:
-                next = com.fadcam.ui.faditor.timeline.EditorTimelineView.MarqueeMode.INCLUSIVE;
-                hint = "Select: touch anything the box crosses";
-                tint = STUDIO_ARMED;
-                break;
-            case INCLUSIVE:
-                next = com.fadcam.ui.faditor.timeline.EditorTimelineView.MarqueeMode.EXCLUSIVE;
-                hint = "Select: only fully-boxed objects";
-                tint = STUDIO_CAREFUL;
-                break;
-            default:
-                next = com.fadcam.ui.faditor.timeline.EditorTimelineView.MarqueeMode.OFF;
-                hint = "Select mode off";
-                tint = STUDIO_OFF;
-                break;
+    @Nullable private com.fadcam.ui.faditor.pick.PickController pickController;
+
+    private boolean isPicking() { return editorTimeline != null && editorTimeline.picked().isPicking(); }
+
+    /** The Select button. What was selected is the first thing picked. */
+    private void togglePicking() {
+        if (pickController == null) return;
+        String selected = editorTimeline.getSelectedLayerItemId();
+        if (!isPicking() && selected != null) editorTimeline.picked().startWith(selected);
+        else pickController.toggle();
+    }
+
+    @Override
+    public void onPickSettingsChanged() {
+        if (editorTimeline != null) {
+            editorTimeline.setHoldPicks(com.fadcam.ui.faditor.pick.PickSettings.holdPicks(this));
         }
-        editorTimeline.setMarqueeMode(next);
+        if (pickController != null) pickController.settingsChanged();
+    }
+
+    private void initPicking() {
+        android.widget.FrameLayout preview = findViewById(R.id.player_container);
+        android.widget.FrameLayout tools = findViewById(R.id.faditor_tools_overlay);
+        View editorRoot = findViewById(R.id.editor_root);
+        if (editorTimeline == null || preview == null || tools == null || editorRoot == null
+                || !(editorRoot.getParent() instanceof android.widget.FrameLayout)) return;
+        pickController = new com.fadcam.ui.faditor.pick.PickController(editorTimeline,
+                (android.widget.FrameLayout) editorRoot.getParent(), preview, tools,
+                new com.fadcam.ui.faditor.pick.PictureSource(pickPictureHost()), pickHost());
+        applyPreviewStackElevations();
+        onPickSettingsChanged();
+    }
+
+    /** Is the picked object locked? A lock holds against a set move as against a single one. */
+    private boolean pickLocked(@NonNull String id) {
+        if (editorTimeline == null) return false;
+        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : editorTimeline.getLayerRowRenderer()
+                .collectItemsByIds(java.util.Collections.singleton(id))) {
+            if (h.item.isPayloadLocked()) return true;
+        }
+        if (project == null) return false;
+        for (Clip c : project.getTimeline().getClips()) if (c.getId().equals(id)) return c.isLockedObject();
+        return false;
+    }
+
+    /** A black film gap, as a gap delete leaves one; null when its still could not be made. */
+    @Nullable
+    private Clip newFilmGap(long ms) {
+        Uri black = ensureBlackSpacerUri();
+        if (black == null) return null;
+        Clip gap = newImageClip(black, ms);
+        gap.setAudioMuted(true);
+        gap.setDisplayName(com.fadcam.ui.faditor.pick.FilmState.GAP_NAME);
+        return gap;
+    }
+
+    @NonNull
+    private com.fadcam.ui.faditor.pick.PickController.Host pickHost() {
+        return new com.fadcam.ui.faditor.pick.PickController.Host() {
+            @Nullable @Override public Timeline timeline() { return project == null ? null : project.getTimeline(); }
+            @Override public boolean locked(@NonNull String id) { return pickLocked(id); }
+            @Nullable @Override public Clip gap(long ms) { return newFilmGap(ms); }
+            // The black tail must not come and go under a drag: it is tidied once, on the drop.
+            @Override public void dragging(boolean on) { syncingTrailingBlank = on; }
+            @Override public void movedLive() { refreshAfterMarqueeBatchDelete(); }
+            @Override public void moved(@NonNull com.fadcam.ui.faditor.pick.MoveStep step) {
+                undoManager.recordAction(new EditActions.LambdaAction(
+                        getString(R.string.group_move_undo, step.count), step::redo, step::undo));
+                enforceLaneInvariantUndoably();
+                refreshAfterMarqueeBatchDelete();
+                if (step.filmChanged) refreshAfterFilmStep(firstPickedFilmIndex());
+                if (step.soundMoved) resyncAudioPlayerAfterBatch();
+                saveProjectNow();
+            }
+            @Override public void delete(@NonNull java.util.List<
+                    com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) {
+                if (!items.isEmpty()) confirmMarqueeBatchDelete(items);
+            }
+            @Override public void more(@NonNull java.util.List<
+                    com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) { showMarqueeBatchMenu(items); }
+            @Override public void pickingChanged(boolean on) { onPickingChanged(on); }
+        };
+    }
+
+    /** Picking takes the picture over: no handles and no drawer under it. Leaving brings the handles back. */
+    private void onPickingChanged(boolean on) {
+        int tint = on ? STUDIO_ARMED : STUDIO_OFF;
         TextView icon = findViewById(R.id.tool_select_icon);
         if (icon != null) icon.setTextColor(tint);
-        // JoyRaptor 2026-07-19: the toggle also lives on the transport row now — keep
-        // both affordances' state tint in sync.
         TextView transportIcon = findViewById(R.id.btn_select_mode);
         if (transportIcon != null) transportIcon.setTextColor(tint);
-        JoyToast.makeText(this, hint, Toast.LENGTH_SHORT).show();
-    }
-
-    private void wireMarqueeListener() {
-        if (editorTimeline == null) return;
-        editorTimeline.setMarqueeListener(
-                new com.fadcam.ui.faditor.timeline.EditorTimelineView.MarqueeListener() {
-                    @Override
-                    public void onBatchActionRequested(@NonNull java.util.List<
-                            com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) {
-                        showMarqueeBatchMenu(items);
-                    }
-
-                    @Override
-                    public void onMarqueeSelectionChanged(int count) {
-                        // Selection visuals live on the timeline itself; nothing modal here.
-                    }
-
-                    // GROUP MOVE: every selected object slides by the same time, one undo.
-                    @Override
-                    public void onGroupMoveStart(@NonNull java.util.Set<String> ids) {
-                        groupMoveKinds.clear();
-                        groupMoveStarts.clear();
-                        groupMoveDeltaMs = 0L;
-                        if (project == null) return;
-                        Timeline tl = project.getTimeline();
-                        // Owner 12-13: everything TIME-linked to the selection comes along, on screen
-                        // or not, so zooming in never leaves part of a linked set behind.
-                        for (String id : tl.expandWithTimeLinks(ids)) {
-                            String kind = tl.movableKindOfId(id);   // master clips: not movable
-                            if (kind == null) continue;
-                            long start = tl.resolveLinkStartMs(kind, id);
-                            if (start == Long.MIN_VALUE) continue;
-                            groupMoveKinds.put(id, kind);
-                            groupMoveStarts.put(id, start);
-                        }
-                    }
-
-                    @Override
-                    public void onGroupMoveDelta(long deltaMs) {
-                        if (project == null || groupMoveStarts.isEmpty()) return;
-                        long earliest = Long.MAX_VALUE;
-                        for (long s : groupMoveStarts.values()) earliest = Math.min(earliest, s);
-                        // The whole group stops at 0 together, so spacing never changes.
-                        groupMoveDeltaMs = Math.max(-earliest, deltaMs);
-                        applyGroupMove(groupMoveDeltaMs);
-                    }
-
-                    @Override
-                    public void onGroupMoveEnd(boolean commit) {
-                        if (project == null || groupMoveStarts.isEmpty()) return;
-                        final java.util.Map<String, String> kinds = new java.util.HashMap<>(groupMoveKinds);
-                        final java.util.Map<String, Long> starts = new java.util.HashMap<>(groupMoveStarts);
-                        final long d = groupMoveDeltaMs;
-                        final boolean audio = kinds.containsValue("audioClip");
-                        if (!commit || d == 0L) {
-                            applyGroupMove(0L);
-                        } else {
-                            undoManager.recordAction(new EditActions.LambdaAction(
-                                    getString(R.string.group_move_undo, starts.size()),
-                                    () -> { applyGroupMoveOf(kinds, starts, d);
-                                            if (audio) resyncAudioPlayerAfterBatch(); },
-                                    () -> { applyGroupMoveOf(kinds, starts, 0L);
-                                            if (audio) resyncAudioPlayerAfterBatch(); }));
-                            scheduleAutoSave();
-                        }
-                        // The audio player reads offsets when prepared: once, on the drop.
-                        if (audio) resyncAudioPlayerAfterBatch();
-                        groupMoveKinds.clear();
-                        groupMoveStarts.clear();
-                        groupMoveDeltaMs = 0L;
-                    }
-                });
-    }
-
-    private final java.util.Map<String, String> groupMoveKinds = new java.util.HashMap<>();
-    private final java.util.Map<String, Long> groupMoveStarts = new java.util.HashMap<>();
-    private long groupMoveDeltaMs;
-
-    private void applyGroupMove(long deltaMs) {
-        applyGroupMoveOf(groupMoveKinds, groupMoveStarts, deltaMs);
-    }
-
-    /** Put every object in {@code starts} at its snapshot start + {@code deltaMs}, then repaint. */
-    private void applyGroupMoveOf(@NonNull java.util.Map<String, String> kinds,
-                                  @NonNull java.util.Map<String, Long> starts, long deltaMs) {
-        if (project == null) return;
-        Timeline tl = project.getTimeline();
-        for (java.util.Map.Entry<String, Long> e : starts.entrySet()) {
-            String kind = kinds.get(e.getKey());
-            if (kind != null) tl.moveStartMs(kind, e.getKey(), e.getValue() + deltaMs);
+        if (on) {
+            if (objectDrawer != null && objectDrawer.isShowing()) objectDrawer.hide();
+            if (moveDrawerOpen) hideMoveDrawer();
+            updatePreviewHandlesForSelection(null);
+            return;
         }
-        refreshAfterMarqueeBatchDelete();   // the batch refresh: lanes, text, visualizers, sprites
+        String id = editorTimeline.getSelectedLayerItemId();
+        if (id == null) return;
+        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : editorTimeline.getLayerRowRenderer()
+                .collectItemsByIds(java.util.Collections.singleton(id))) updatePreviewHandlesForSelection(h.item);
+    }
+
+    /** The first picked film clip where it now stands, else the selected one. */
+    private int firstPickedFilmIndex() {
+        Timeline tl = project.getTimeline();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            if (editorTimeline.picked().contains(tl.getClip(i).getId())) return i;
+        }
+        return selectedClipIndex;
+    }
+
+    /** After clips changed places or went: the same refresh a single reorder ends with, on clip {@code index}. */
+    private void refreshAfterFilmStep(int index) {
+        Timeline tl = project.getTimeline();
+        int at = Math.max(0, Math.min(index, tl.getClipCount() - 1));
+        editorTimeline.setTimeline(tl, at);
+        editorTimeline.setTransitions(tl.getTransitions());
+        selectSegment(at);
+        syncTimelineOverlays();
+        editorTimeline.invalidate();
+        refreshTotalTimeDisplay();
+        Clip home = at < tl.getClipCount() ? tl.getClip(at) : null;
+        resyncGaplessAfterStructuralEdit(home != null ? home.getId() : null, 0L, false);
+    }
+
+    @NonNull
+    private com.fadcam.ui.faditor.pick.PictureSource.Host pickPictureHost() {
+        return new com.fadcam.ui.faditor.pick.PictureSource.Host() {
+            @Nullable @Override public Timeline timeline() { return project == null ? null : project.getTimeline(); }
+            @Override public long clockMs() { return overlayClockMs(lastPlayheadAbsoluteMs); }
+            @Nullable @Override public com.fadcam.ui.faditor.overlay.PreviewHandlesOverlay.Target target(
+                    @NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
+                if (item.getTextOverlay() != null) return textHandlesTarget(item.getTextOverlay());
+                if (item.getSprite() != null) return spriteHandlesTarget(item.getSprite());
+                if (item.getClip() != null && item.getClip().isOverlayClip()) return pipHandlesTarget(item.getClip());
+                return null;
+            }
+            @Nullable @Override public com.fadcam.ui.faditor.transform.VisualizerTransformHost visualizer(
+                    @NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
+                com.fadcam.ui.faditor.model.WaveformOverlayInstance wf = item.getWaveform();
+                return wf == null ? null : new com.fadcam.ui.faditor.transform.VisualizerTransformHost(
+                        wf, vizTransformBridge(wf));
+            }
+            @NonNull @Override public android.graphics.RectF visualizerCanvas() { return vizCanvasRect(); }
+            @Override public boolean hits(@NonNull com.fadcam.ui.faditor.layers.TimedItem item,
+                    float x, float y, long timeMs) { return hitsInPreview(item, x, y, timeMs); }
+            @Nullable @Override public Clip filmClip() {
+                if (project == null || editorTimeline == null) return null;
+                Timeline tl = project.getTimeline();
+                int i = editorTimeline.getSegmentAtPlayhead();
+                return i >= 0 && i < com.fadcam.ui.faditor.pick.FilmState.realCount(tl) ? tl.getClip(i) : null;
+            }
+            @NonNull @Override public com.fadcam.ui.faditor.transform.SpineTransformHost film(@NonNull Clip clip) {
+                return new com.fadcam.ui.faditor.transform.SpineTransformHost(spineTransformBridge(clip));
+            }
+            @Override public boolean locked(@NonNull String id) { return pickLocked(id); }
+            @Override public void asOneUndo(int count, @NonNull java.util.List<Runnable> commits) {
+                undoManager.recordAction(new EditActions.LambdaAction(
+                        getString(R.string.group_move_undo, count), () -> { }, () -> { }));
+                for (Runnable commit : commits) {
+                    undoManager.mergeNextIntoTop();
+                    commit.run();
+                }
+                undoManager.clearMergeNextIntoTop();
+            }
+        };
     }
 
     /** Batch menu: only actions UNIVERSAL to every selected type appear (contract §5.5).
@@ -20049,7 +20107,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void confirmMarqueeBatchDelete(@NonNull java.util.List<
             com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) {
         StudioDialog.danger(this).kind(DialogKind.DELETE)
-                .setTitle(getString(R.string.studio_marquee_delete_title, items.size()))
+                .setTitle(getResources().getQuantityString(R.plurals.pick_delete_title, items.size(), items.size()))
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .setPositiveButton(R.string.studio_ui_delete, (d, w) -> performMarqueeBatchDelete(items))
                 .show();
@@ -20084,6 +20142,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 new java.util.ArrayList<>();
         final java.util.List<Clip> pips = new java.util.ArrayList<>();
         final java.util.List<AudioClip> audios = new java.util.ArrayList<>();
+        final java.util.Set<String> film = new java.util.HashSet<>();
         int skipped = 0;
         // LOCKED OBJECTS ARE HELD BACK, not swept up. §2.3: a lock the batch path ignores is not
         // a lock — the user locks a title so a stray gesture cannot take it, and a marquee that
@@ -20099,9 +20158,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             else if (it.getWaveform() != null) waves.add(it.getWaveform());
             else if (it.getClip() != null && it.getClip().isOverlayClip()) pips.add(it.getClip());
             else if (it.getAudioClip() != null) audios.add(it.getAudioClip());
+            else if (it.getClip() != null && timeline.getClips().contains(it.getClip())) film.add(it.getId());
             else skipped++;
         }
-        int deletable = texts.size() + sprites.size() + waves.size() + pips.size() + audios.size();
+        if (!film.isEmpty() && !com.fadcam.ui.faditor.pick.FilmRemoval.leavesFilm(timeline, film)) {
+            JoyToast.warn(this, R.string.faditor_delete_last_segment, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int deletable = texts.size() + sprites.size() + waves.size() + pips.size() + audios.size() + film.size();
         if (deletable == 0 && !locked.isEmpty()) {
             // EVERY selected object was locked. Asking is the whole point: the alternative is a
             // toast saying nothing is deletable while the user looks straight at the things they
@@ -20142,8 +20206,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (!audios.isEmpty()) resyncAudioPlayerAfterBatch();
         };
         applyDelete.run();
-        undoManager.recordAction(new EditActions.LambdaAction(
-                "Delete " + deletable + " objects", applyDelete, revertDelete));
+        // The film last, and back first: its step records the film as it is without the layers above.
+        final com.fadcam.ui.faditor.pick.MoveStep cut = film.isEmpty() ? null
+                : com.fadcam.ui.faditor.pick.FilmRemoval.remove(timeline, film, this::newFilmGap);
+        if (!film.isEmpty() && cut == null) {
+            revertDelete.run();
+            JoyToast.error(this, R.string.studio_toast_could_not_create_gap_spacer, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        undoManager.recordAction(new EditActions.LambdaAction("Delete " + deletable + " objects",
+                () -> { applyDelete.run(); if (cut != null) cut.redo(); },
+                () -> { if (cut != null) cut.undo(); revertDelete.run(); }));
+        if (cut != null) {
+            refreshAfterFilmStep(selectedClipIndex);
+            handleOrphanedAnchors(cut.shift);
+        }
         if (editorTimeline != null) editorTimeline.clearMarqueeSelection();
         scheduleAutoSave();
         // The locked count is reported SEPARATELY from the skipped count. "3 skipped" reads as
@@ -22094,6 +22171,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             public void onItemMenuRequested(@NonNull com.fadcam.ui.faditor.layers.Track track,
                     @NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
                 if (isWordSyncActive()) return;
+                // UX-GRP, only when the person chose it: hold picks the object instead.
+                if (com.fadcam.ui.faditor.pick.PickSettings.holdPicks(FaditorEditorActivity.this)) {
+                    editorTimeline.picked().startWith(item.getId());
+                    return;
+                }
                 // G1→G2 (gesture contract §1/§2): hold → release-in-place opens the
                 // object's general advanced menu — now the G2 peek/expand bottom sheet:
                 // peek = active property row + diamond with the timeline still live;
@@ -32567,6 +32649,64 @@ public class FaditorEditorActivity extends AppCompatActivity {
         return speed > 0 ? PreviewClock.editorSpan(speed, inSegment) : inSegment;
     }
 
+    /** What a film clip's transform host needs from the editor. */
+    @NonNull
+    private com.fadcam.ui.faditor.transform.SpineTransformHost.Bridge spineTransformBridge(@NonNull final Clip fixed) {
+        return new com.fadcam.ui.faditor.transform.SpineTransformHost.Bridge() {
+            @NonNull @Override public Clip clip() { return fixed; }
+
+            @NonNull @Override public android.graphics.RectF canvasRect() {
+                return computeCanvasRect();
+            }
+
+            @Override public void basePictureHalfExtent(@NonNull float[] outWH) {
+                spineBasePictureHalfExtent(fixed, outWH);
+            }
+
+            @Override public long clipLocalMs() { return spineClipLocalMs(fixed); }
+
+            @Override public void onSpineTransformChanged() {
+                // The picture is drawn by the GL chain, so the ONLY thing that moves it
+                // is a re-sync — the same coalesced one an image overlay's gesture asks
+                // for, and for the same reason (a drag delivers touches faster than the
+                // display refreshes).
+                requestGlPreviewResync();
+                if (transformOverlay != null) transformOverlay.refresh();
+                // SPEC Y drift D10: this path had every OTHER refresh an image or PiP
+                // gesture does except this one, so dragging the spine's handles left an
+                // open drawer showing the numbers from before the drag. Three write
+                // paths, three different subsets of the same refresh — which is the
+                // argument for one host in the first place.
+                refreshOpenDrawerRows();
+            }
+
+            @Override public void commitSpineTransform(
+                    @NonNull Clip.SpineSnapshot beforeSnap, @NonNull String what) {
+                // ONE GESTURE, ONE UNDO STEP. The snapshot was taken once at
+                // beginGesture, however many MotionEvents the drag delivered.
+                final Clip.SpineSnapshot afterSnap = fixed.snapshotSpineTransform();
+                undoManager.recordAction(
+                        new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
+                                what,
+                                () -> {
+                                    fixed.restoreSpineTransform(afterSnap);
+                                    requestGlPreviewResync();
+                                    if (transformOverlay != null) {
+                                        transformOverlay.refresh();
+                                    }
+                                },
+                                () -> {
+                                    fixed.restoreSpineTransform(beforeSnap);
+                                    requestGlPreviewResync();
+                                    if (transformOverlay != null) {
+                                        transformOverlay.refresh();
+                                    }
+                                }));
+                saveProjectNow();
+            }
+        };
+    }
+
     private void enterSpineTransformMode(@NonNull Clip clip) {
         if (transformSpineClipId != null && transformSpineClipId.equals(clip.getId())
                 && transformOverlay != null && transformOverlay.host() != null) {
@@ -32590,62 +32730,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         ensurePreviewHandlesOverlay().setTarget(null);
         previewHandlesOverlay.setPointHandles(null);
         previewHandlesOverlay.setVisibility(View.VISIBLE);
-        final Clip fixed = clip;
         com.fadcam.ui.faditor.transform.TransformOverlayView v = ensureTransformOverlay();
-        v.setHost(new com.fadcam.ui.faditor.transform.SpineTransformHost(
-                new com.fadcam.ui.faditor.transform.SpineTransformHost.Bridge() {
-                    @NonNull @Override public Clip clip() { return fixed; }
-
-                    @NonNull @Override public android.graphics.RectF canvasRect() {
-                        return computeCanvasRect();
-                    }
-
-                    @Override public void basePictureHalfExtent(@NonNull float[] outWH) {
-                        spineBasePictureHalfExtent(fixed, outWH);
-                    }
-
-                    @Override public long clipLocalMs() { return spineClipLocalMs(fixed); }
-
-                    @Override public void onSpineTransformChanged() {
-                        // The picture is drawn by the GL chain, so the ONLY thing that moves it
-                        // is a re-sync — the same coalesced one an image overlay's gesture asks
-                        // for, and for the same reason (a drag delivers touches faster than the
-                        // display refreshes).
-                        requestGlPreviewResync();
-                        if (transformOverlay != null) transformOverlay.refresh();
-                        // SPEC Y drift D10: this path had every OTHER refresh an image or PiP
-                        // gesture does except this one, so dragging the spine's handles left an
-                        // open drawer showing the numbers from before the drag. Three write
-                        // paths, three different subsets of the same refresh — which is the
-                        // argument for one host in the first place.
-                        refreshOpenDrawerRows();
-                    }
-
-                    @Override public void commitSpineTransform(
-                            @NonNull Clip.SpineSnapshot beforeSnap, @NonNull String what) {
-                        // ONE GESTURE, ONE UNDO STEP. The snapshot was taken once at
-                        // beginGesture, however many MotionEvents the drag delivered.
-                        final Clip.SpineSnapshot afterSnap = fixed.snapshotSpineTransform();
-                        undoManager.recordAction(
-                                new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
-                                        what,
-                                        () -> {
-                                            fixed.restoreSpineTransform(afterSnap);
-                                            requestGlPreviewResync();
-                                            if (transformOverlay != null) {
-                                                transformOverlay.refresh();
-                                            }
-                                        },
-                                        () -> {
-                                            fixed.restoreSpineTransform(beforeSnap);
-                                            requestGlPreviewResync();
-                                            if (transformOverlay != null) {
-                                                transformOverlay.refresh();
-                                            }
-                                        }));
-                        saveProjectNow();
-                    }
-                }), roles);
+        v.setHost(new com.fadcam.ui.faditor.transform.SpineTransformHost(spineTransformBridge(clip)), roles);
         // AFFINE ONLY — see the block comment above this method.
         v.setAffineOnly(true);
         // SPEC H — spine stays bend-free: no pin/mesh render path in either surface.
@@ -33199,6 +33285,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void updatePreviewHandlesForSelection(
             @Nullable com.fadcam.ui.faditor.layers.TimedItem item) {
+        // While picking, the picture belongs to the pick layer: nothing puts one object's handles up under it.
+        if (isPicking()) item = null;
         // Selecting anything other than the item transform mode is open on closes that mode. It is
         // a surface over ONE object, and leaving it up while a different object is selected would
         // put handles on one thing and the timeline's highlight on another.
@@ -57876,9 +57964,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 editorTimeline.getMarqueeSelectedItems();
         // ONE item selected via the marquee is not a batch: send it down the single-object path so
         // it gets that path's per-type confirmation wording rather than "Delete 1 selected object".
+        if (sel.size() == 1) selectPicked(sel.get(0).item);
         if (sel.size() < 2) return false;
         confirmMarqueeBatchDelete(sel);
         return true;
+    }
+
+    /** The one picked thing becomes the selected one, so the single-object tools act on it and nothing else. */
+    private void selectPicked(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
+        int film = item.getClip() == null ? -1 : project.getTimeline().indexOfClip(item.getClip());
+        editorTimeline.selectLayerItemById(film >= 0 ? null : item.getId());
+        if (film >= 0) selectSegment(film);
     }
 
     /**
@@ -57890,6 +57986,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (editorTimeline == null || project == null) return false;
         java.util.List<com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> sel =
                 editorTimeline.getMarqueeSelectedItems();
+        if (sel.size() == 1) selectPicked(sel.get(0).item);
         if (sel.size() < 2) return false;
         final Timeline timeline = project.getTimeline();
         final java.util.List<Runnable> undos = new java.util.ArrayList<>();

@@ -101,9 +101,18 @@ public final class SetMove {
         return riders.isEmpty() ? 0L : Math.max(-riders.earliest(), deltaMs);
     }
 
-    /** Where the first picked film clip would start then, or -1 when no film clip is picked. */
+    /**
+     * Where on the film as it is now the picked clips would go in: the edge they lead with, moved by the landing.
+     * -1 when no film clip is picked, or when they would stay where they are.
+     */
     public long landingSeamMs(long deltaMs) {
-        return filmPicked == 0 ? -1L : tl.getClipStartMs(first) + best(deltaMs).delta;
+        if (filmPicked == 0) return -1L;
+        long d = best(deltaMs).delta;
+        if (d == 0L) return -1L;
+        if (d < 0L) return tl.getClipStartMs(first) + d;
+        int last = first;
+        while (last + 1 < film.size() && picked[last + 1]) last++;
+        return tl.getClipStartMs(last) + FilmState.spanMs(film.get(last)) + d;
     }
 
     /**

@@ -1,3 +1,4 @@
+import com.fadcam.ui.faditor.pick.FilmRemoval;
 import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
@@ -157,7 +158,53 @@ public class PickMoveTest {
         undo();
     }
 
+    static List<String> ids(Clip... cs) {
+        List<String> l = new ArrayList<>();
+        for (Clip x : cs) l.add(x.getId());
+        return l;
+    }
+
+    /** The line that says where a picked clip goes in: on the film as it still is, at the edge the clip leads with. */
+    static void seamLine() {
+        project();
+        SetMove m = new SetMove(tl, ids(a), GAPS);
+        eq(m.landingSeamMs(3_000), 8_000, "A one clip later goes in after B: the line is at 8 s");
+        eq(m.landingSeamMs(0), -1, "no line while it would stay");
+        eq(new SetMove(tl, ids(c), GAPS).landingSeamMs(-3_000), 5_000, "C one clip earlier goes in before B: 5 s");
+        eq(new SetMove(tl, ids(b, c), GAPS).landingSeamMs(2_000), 14_000, "B and C after D: the end of the film");
+        eq(new SetMove(tl, Arrays.asList(onA.getId()), GAPS).landingSeamMs(2_000), -1, "a title draws no film line");
+    }
+
+    /** Several film clips deleted at once: one step, layers with their footage, one Undo. */
+    static void removal() {
+        project();
+        String b4 = all();
+        MoveStep s = FilmRemoval.remove(tl, ids(b, d), GAPS);
+        check(s != null && film().equals("A C"), "B and D gone, the film closes up: " + film());
+        eq(onC.getStartMs(), 6_000, "C's title went with C");
+        eq(song.getOffsetMs(), 5_500, "C's sound went with C");
+        record(s);
+        undo();
+        check(all().equals(b4), "one Undo brings both clips and every layer back");
+        redo();
+        check(film().equals("A C") && onC.getStartMs() == 6_000, "Redo takes them out again");
+
+        project("gap");
+        b4 = all();
+        s = FilmRemoval.remove(tl, ids(b), GAPS);
+        check(film().equals("A Gap3000 C D"), "gap mode leaves black of the same length: " + film());
+        eq(onC.getStartMs(), 9_000, "nothing after it moved");
+        record(s);
+        undo();
+        check(all().equals(b4), "one Undo in gap mode");
+        check(FilmRemoval.remove(tl, ids(b), null) == null && all().equals(b4), "no black to leave: nothing changes");
+        check(!FilmRemoval.leavesFilm(tl, ids(a, b, c, d)), "every clip picked leaves no film");
+        check(FilmRemoval.leavesFilm(tl, ids(a, b, c)), "one left is a film");
+    }
+
     public static void main(String[] args) {
+        seamLine();
+        removal();
         // ── the set itself ─────────────────────────────────────────────────────────────────────────────────────
         PickedSet p = new PickedSet();
         int[] told = {0};

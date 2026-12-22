@@ -27,7 +27,6 @@ bench_steps() {
     while [ $t -lt 1100 ]; do
         sleep 10; t=$((t + 10))
         grep -qE "then: cover needs|FATAL EXCEPTION|Fatal signal" "$log" && break
-        adb shell pidof "$PKG" >/dev/null 2>&1 || { sleep 5; adb shell pidof "$PKG" >/dev/null 2>&1 || break; }
     done
     kill $lc 2>/dev/null
     echo "$name ended after $t s"

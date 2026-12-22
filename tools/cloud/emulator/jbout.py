@@ -819,6 +819,20 @@ def walk_full():
     n = step("full phone while drawing", look=True)
     say("INFO", "words on a full phone: " + note_words(n))
     full = pixels()
+    # FULL-1 (jb-checks): with marks that cannot be saved, JoyBrush's own Home and then Back both ask first.
+    for way, go in (("Home", lambda: tap("your drawing is kept")), ("Back", back)):
+        go()
+        time.sleep(1.5)
+        n = step("leaving by %s on a full phone" % way, look=True, expect_jb=False)
+        asked = find("newest marks aren", n) and find("Leave anyway", n) and find("Stay", n, True)
+        check(asked, "%s asks before leaving marks that cannot be saved: %s" % (way, note_words(n)))
+        if not asked:
+            break
+        tap("Stay", n, True)
+        check(in_jb() and changed(full, pixels()) < .002, "Stay after %s keeps JoyBrush open with the marks (%.2f %% different)" % (way, changed(full, pixels()) * 100))
+    if not in_jb():
+        sh("am start -n " + JB)
+        wait_page()
     key("KEYCODE_HOME")
     time.sleep(6)
     if not comeback():

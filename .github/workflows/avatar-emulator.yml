@@ -49,6 +49,16 @@ on:
         description: Tag that tools/cloud-build.ps1 uses to find its run (any short text)
         required: false
         default: manual
+  workflow_call:   # hover-widget.yml runs its own classes through this same emulator job
+    inputs:
+      ref: { type: string, required: true }
+      tests: { type: string, required: true }
+      fault: { type: string, default: none }
+      device: { type: string, default: pixel_4 }
+      orientation: { type: string, default: portrait }
+      gpu: { type: string, default: guest }
+      msaa: { type: string, default: '4' }
+      request_id: { type: string, default: call }
   push:
     # 12-11: the heavy emulator run on joy-creator only; a branch asks for it with workflow_dispatch (frequent branch pushes were
     # cancelling each other: 15 of the last 60 avatar runs).

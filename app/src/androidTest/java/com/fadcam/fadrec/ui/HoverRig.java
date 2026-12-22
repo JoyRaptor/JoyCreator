@@ -1,0 +1,433 @@
+package com.fadcam.fadrec.ui;
+
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.util.DisplayMetrics;
+import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.view.inspector.WindowInspector;
+import android.widget.TextView;
+
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.fadcam.R;
+import com.fadcam.fadrec.ui.annotation.AnnotationLayer;
+import com.fadcam.fadrec.ui.annotation.AnnotationState;
+import com.fadcam.fadrec.ui.annotation.objects.AnnotationObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * Hands and eyes for the hover widget's contract tests: finds the widget's controls in the app's floating windows, touches them with
+ * real finger events through Android's input system, and reads the real screen.
+ *
+ * <p>The tests speak of controls by what they are for ({@link C}), never by view id. A rebuilt widget answers the same contract by
+ * giving its own ids in {@link #id}: the tests do not change.</p>
+ */
+final class HoverRig {
+    /** Every control the contract names. SNAP to BOARD_WHITE live in the drawing-tools section. */
+    enum C {
+        TAB, MENU, WEBCAM_ROW, WEBCAM_STATE, VIS_ROW, VIS_STATE, COMPACT, RECORD, TAKE_CONTROLS, STOP, PAUSE, PAUSE_WORD, TIMER,
+        QUICK, ANNOTATE, HIDE_CANVAS, PROJECT, PROJECT_NAME, PROJECT_ROW, PROJECT_ABOUT, PROJECT_LIST, TOOLS, SNAP, UNDO, UNDO_N, REDO,
+        REDO_N, PAGES, PAGES_N, LAYERS, LAYERS_N, CLEAR, SELECT, PEN, ERASER, TEXT, SHAPE, RED, BLUE, GREEN, YELLOW, WHITE, BLACK,
+        PALETTE, THIN, MEDIUM, THICK, EXTRA, BOARD_NONE, BOARD_BLACK, BOARD_WHITE, BAR, BAR_TIME, BAR_RECORD, BAR_PAUSE, BAR_WEBCAM,
+        BAR_TURN, BAR_FULL
+    }
+
+    static int id(C c) {
+        switch (c) {
+            case TAB: return R.id.btnExpandCollapseContainer;
+            case MENU: return R.id.expandableContent;
+            case WEBCAM_ROW: return R.id.btnWebcamToggle;
+            case WEBCAM_STATE: return R.id.webcamToggleState;
+            case VIS_ROW: return R.id.btnVisualiserToggle;
+            case VIS_STATE: return R.id.visualiserToggleState;
+            case COMPACT: return R.id.btnCompactMode;
+            case RECORD: return R.id.btnRecordingCollapsed;
+            case TAKE_CONTROLS: return R.id.recordingControlsExpanded;
+            case STOP: return R.id.btnStartStopRec;
+            case PAUSE: return R.id.btnPauseResumeRec;
+            case PAUSE_WORD: return R.id.labelPauseResume;
+            case TIMER: return R.id.recordingTimerText;
+            case QUICK: return R.id.quickAccessHeader;
+            case ANNOTATE: return R.id.btnToggleAnnotation;
+            case HIDE_CANVAS: return R.id.btnToggleCanvasVisibility;
+            case PROJECT: return R.id.projectHeader;
+            case PROJECT_NAME: return R.id.txtCurrentProjectName;
+            case PROJECT_ABOUT: return R.id.txtCurrentProjectDesc;
+            case PROJECT_ROW: return R.id.btnCurrentProject;
+            case PROJECT_LIST: return R.id.btnManageProjects;
+            case TOOLS: return R.id.annotationsHeader;
+            case SNAP: return R.id.snapGuidesSwitch;
+            case UNDO: return R.id.btnUndo;
+            case UNDO_N: return R.id.txtUndoCount;
+            case REDO: return R.id.btnRedo;
+            case REDO_N: return R.id.txtRedoCount;
+            case PAGES: return R.id.btnPages;
+            case PAGES_N: return R.id.txtPageInfo;
+            case LAYERS: return R.id.btnLayers;
+            case LAYERS_N: return R.id.txtLayerInfo;
+            case CLEAR: return R.id.btnClearAll;
+            case SELECT: return R.id.btnSelectTool;
+            case PEN: return R.id.btnPenTool;
+            case ERASER: return R.id.btnEraserTool;
+            case TEXT: return R.id.btnTextTool;
+            case SHAPE: return R.id.btnShapeTool;
+            case RED: return R.id.btnColorRed;
+            case BLUE: return R.id.btnColorBlue;
+            case GREEN: return R.id.btnColorGreen;
+            case YELLOW: return R.id.btnColorYellow;
+            case WHITE: return R.id.btnColorWhite;
+            case BLACK: return R.id.btnColorBlack;
+            case PALETTE: return R.id.btnColorPicker;
+            case THIN: return R.id.btnWidthThin;
+            case MEDIUM: return R.id.btnWidthMedium;
+            case THICK: return R.id.btnWidthThick;
+            case EXTRA: return R.id.btnWidthExtraThick;
+            case BOARD_NONE: return R.id.btnBoardNone;
+            case BOARD_BLACK: return R.id.btnBoardBlack;
+            case BOARD_WHITE: return R.id.btnBoardWhite;
+            case BAR: return R.id.compactBar;
+            case BAR_TIME: return R.id.compactTimer;
+            case BAR_RECORD: return R.id.btnCompactRecord;
+            case BAR_PAUSE: return R.id.btnCompactPause;
+            case BAR_WEBCAM: return R.id.btnCompactWebcam;
+            case BAR_TURN: return R.id.btnCompactRotate;
+            case BAR_FULL: return R.id.btnCompactExpand;
+            default: throw new AssertionError(c);
+        }
+    }
+
+    final Context app = ins().getTargetContext();
+    final int w, h;
+    final float dp;
+    private View floor;
+    /** Touches that fell through the widget to whatever is below it. */
+    volatile int fellThrough;
+    static final int FLOOR = 0xFF6A7080;
+
+    HoverRig() {
+        DisplayMetrics m = new DisplayMetrics();
+        ((WindowManager) app.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(m);
+        w = m.widthPixels;
+        h = m.heightPixels;
+        dp = m.density;
+    }
+
+    static Instrumentation ins() { return InstrumentationRegistry.getInstrumentation(); }
+    static UiAutomation ui() { return ins().getUiAutomation(); }
+
+    // ---- the phone
+
+    static String shell(String cmd) {
+        try (ParcelFileDescriptor p = ui().executeShellCommand(cmd); InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(p)) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] b = new byte[8192];
+            for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+            return o.toString("UTF-8");
+        } catch (Exception e) {
+            throw new AssertionError(cmd, e);
+        }
+    }
+
+    /** A flat window under the widget: stands for "another app", counts the touches that reach it, and gives a known colour. */
+    void layFloor() {
+        main(() -> {
+            floor = new View(app);
+            floor.setBackgroundColor(FLOOR);
+            floor.setOnTouchListener((v, e) -> {
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) fellThrough++;
+                return true;
+            });
+            WindowManager.LayoutParams p = new WindowManager.LayoutParams(-1, -1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.OPAQUE);
+            p.gravity = Gravity.TOP | Gravity.START;
+            ((WindowManager) app.getSystemService(Context.WINDOW_SERVICE)).addView(floor, p);
+            return null;
+        });
+    }
+
+    void liftFloor() {
+        main(() -> {
+            if (floor != null) ((WindowManager) app.getSystemService(Context.WINDOW_SERVICE)).removeViewImmediate(floor);
+            floor = null;
+            return null;
+        });
+    }
+
+    void start() {
+        main(() -> { OverlayLauncher.start(app); return null; });
+        until("the tab shows after the widget starts", 20_000, () -> shown(C.TAB));
+        sleep(1200);
+    }
+
+    void stop() {
+        main(() -> { OverlayLauncher.stop(app); return null; });
+        until("the widget is gone after it is put away", 10_000, () -> !AnnotationService.isRunning && find(C.TAB) == null);
+        sleep(300);
+    }
+
+    // ---- finding
+
+    static <T> T main(Callable<T> c) {
+        AtomicReference<T> r = new AtomicReference<>();
+        AtomicReference<Throwable> bad = new AtomicReference<>();
+        ins().runOnMainSync(() -> {
+            try { r.set(c.call()); } catch (Throwable t) { bad.set(t); }
+        });
+        if (bad.get() != null) throw new AssertionError(bad.get().toString(), bad.get());
+        return r.get();
+    }
+
+    static List<View> windows() { return WindowInspector.getGlobalWindowViews(); }
+
+    /** The control wherever it floats, or null. */
+    View find(C c) { return byId(id(c)); }
+
+    static View byId(int id) {
+        List<View> a = allById(id);
+        return a.isEmpty() ? null : a.get(a.size() - 1);
+    }
+
+    static List<View> allById(int id) {
+        return main(() -> {
+            List<View> out = new ArrayList<>();
+            for (View v : windows()) collect(v, id, out);
+            return out;
+        });
+    }
+
+    private static void collect(View v, int id, List<View> out) {
+        if (v.getId() == id) out.add(v);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) collect(((ViewGroup) v).getChildAt(i), id, out);
+    }
+
+    static <T extends View> T firstOf(Class<T> k) {
+        return main(() -> {
+            for (View v : windows()) {
+                T t = firstOf(v, k);
+                if (t != null) return t;
+            }
+            return null;
+        });
+    }
+
+    private static <T extends View> T firstOf(View v, Class<T> k) {
+        if (k.isInstance(v)) return k.cast(v);
+        if (v instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                T t = firstOf(((ViewGroup) v).getChildAt(i), k);
+                if (t != null) return t;
+            }
+        }
+        return null;
+    }
+
+    static boolean shown(View v) { return v != null && v.isAttachedToWindow() && v.isShown() && v.getWidth() > 0 && opaque(v); }
+    boolean shown(C c) { return shown(find(c)); }
+
+    /** The closed menu stays in place at alpha 0: a person cannot see it, so it does not count as shown. */
+    private static boolean opaque(View v) {
+        for (Object p = v; p instanceof View; p = ((View) p).getParent()) if (((View) p).getAlpha() < 0.05f) return false;
+        return true;
+    }
+
+    static Rect place(View v) {
+        if (v == null) throw new AssertionError("LOST: a control the contract names is not there");
+        int[] at = new int[2];
+        main(() -> { v.getLocationOnScreen(at); return null; });
+        return new Rect(at[0], at[1], at[0] + v.getWidth(), at[1] + v.getHeight());
+    }
+
+    Rect place(C c) {
+        View v = find(c);
+        if (v == null) throw new AssertionError("LOST: " + c + " is not there");
+        return place(v);
+    }
+
+    String words(C c) { return words(find(c)); }
+    static String words(View v) { return v == null ? null : ((TextView) v).getText().toString(); }
+
+    interface Is { boolean ok() throws Exception; }
+
+    static void until(String what, long ms, Is is) {
+        long end = SystemClock.uptimeMillis() + ms;
+        Throwable last;
+        do {
+            last = null;
+            try {
+                if (is.ok()) return;
+            } catch (Throwable t) { last = t; }
+            sleep(100);
+        } while (SystemClock.uptimeMillis() < end);
+        throw new AssertionError("LOST: " + what + (last == null ? "" : " (" + last + ")"));
+    }
+
+    static void sleep(long ms) { SystemClock.sleep(ms); }
+
+    // ---- touching
+
+    static void event(long down, int action, float x, float y) {
+        MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
+        e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        ui().injectInputEvent(e, true);
+        e.recycle();
+    }
+
+    static void tapAt(float x, float y) {
+        long t = SystemClock.uptimeMillis();
+        event(t, MotionEvent.ACTION_DOWN, x, y);
+        sleep(50);
+        event(t, MotionEvent.ACTION_UP, x, y);
+        sleep(350);
+    }
+
+    static void tap(View v) {
+        if (v == null) throw new AssertionError("LOST: the control to tap is not there");
+        main(() -> v.requestRectangleOnScreen(new Rect(0, 0, v.getWidth(), v.getHeight()), true));
+        sleep(200);
+        Rect r = place(v);
+        DisplayMetrics m = new DisplayMetrics();
+        ((WindowManager) v.getContext().getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(m);
+        if (!shown(v) || !new Rect(0, 0, m.widthPixels, m.heightPixels).contains(r.centerX(), r.centerY())) {
+            throw new AssertionError("LOST: " + name(v) + " cannot be reached: " + r.toShortString() + " shown=" + shown(v));
+        }
+        tapAt(r.centerX(), r.centerY());
+    }
+
+    static String name(View v) {
+        try { return v.getResources().getResourceEntryName(v.getId()); } catch (Exception e) { return v.getClass().getSimpleName(); }
+    }
+
+    static void drag(float x0, float y0, float x1, float y1) { drag(x0, y0, x1, y1, 0); }
+
+    /** A finger down, {@code hold} ms still, then along the line, a short rest, then up. */
+    static void drag(float x0, float y0, float x1, float y1, long hold) {
+        long t = SystemClock.uptimeMillis();
+        event(t, MotionEvent.ACTION_DOWN, x0, y0);
+        sleep(hold);
+        for (int i = 1; i <= 24; i++) {
+            event(t, MotionEvent.ACTION_MOVE, x0 + (x1 - x0) * i / 24f, y0 + (y1 - y0) * i / 24f);
+            sleep(12);
+        }
+        sleep(60);
+        event(t, MotionEvent.ACTION_UP, x1, y1);
+        sleep(500);
+    }
+
+    // ---- the menu
+
+    boolean menuOpen() { return shown(C.MENU) || shown(C.BAR); }
+
+    void openMenu() {
+        if (!menuOpen()) tap(find(C.TAB));
+        until("a tap on the tab opens the menu", 4000, this::menuOpen);
+        sleep(500);
+    }
+
+    void closeMenu() {
+        if (menuOpen()) tap(find(C.TAB));
+        until("a tap on the tab closes the menu", 4000, () -> !menuOpen());
+        sleep(400);
+    }
+
+    /** Opens the menu and the section the control lives in, then taps it. */
+    void press(C c) {
+        openMenu();
+        open(c);
+        tap(find(c));
+    }
+
+    void open(C c) {
+        if (shown(c)) return;
+        if (c.ordinal() >= C.SNAP.ordinal() && c.ordinal() <= C.BOARD_WHITE.ordinal()) tap(find(C.TOOLS));
+        else if (c == C.PROJECT_NAME || c == C.PROJECT_ROW || c == C.PROJECT_ABOUT || c == C.PROJECT_LIST) tap(find(C.PROJECT));
+        until(c + " is in its section", 3000, () -> shown(c));
+    }
+
+    void drawingOn() {
+        press(C.ANNOTATE);
+        until("drawing switches on", 3000, () -> firstOf(AnnotationView.class).isEnabled());
+    }
+
+    /** One straight stroke with a finger (fractions of the screen); the menu is closed first so nothing is in the way. */
+    void stroke(float x0, float y0, float x1, float y1) {
+        closeMenu();
+        drag(x0 * w, y0 * h, x1 * w, y1 * h);
+    }
+
+    // ---- what is drawn
+
+    AnnotationState state() { return firstOf(AnnotationView.class).getState(); }
+
+    /** What is on the page now (undone and cleared things left out). */
+    List<AnnotationObject> things() {
+        return main(() -> {
+            List<AnnotationObject> out = new ArrayList<>();
+            for (AnnotationLayer l : liveLayers()) for (AnnotationObject o : l.getObjects()) if (!o.isDeleted()) out.add(o);
+            return out;
+        });
+    }
+
+    List<AnnotationLayer> liveLayers() {
+        List<AnnotationLayer> out = new ArrayList<>();
+        AnnotationView v = null;
+        for (View win : windows()) if (v == null) v = firstOf(win, AnnotationView.class);
+        if (v != null) for (AnnotationLayer l : v.getState().getActivePage().getLayers()) if (!l.isDeleted()) out.add(l);
+        return out;
+    }
+
+    // ---- looking
+
+    static Bitmap screen() {
+        sleep(300);
+        return ui().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
+    }
+
+    /** Is the screen this colour at (fractions of the screen)? */
+    boolean colourAt(int want, float fx, float fy) { return near(screen().getPixel((int) (fx * w), (int) (fy * h)), want); }
+
+    static boolean near(int a, int b) {
+        return Math.abs(Color.red(a) - Color.red(b)) < 40 && Math.abs(Color.green(a) - Color.green(b)) < 40
+                && Math.abs(Color.blue(a) - Color.blue(b)) < 40;
+    }
+
+    /** How many pixels thick the colour is, straight down through a sideways stroke. */
+    int thickness(int want, float fx, float fy) {
+        Bitmap b = screen();
+        int n = 0, x = (int) (fx * w);
+        for (int y = (int) (fy * h) - 80; y < fy * h + 80; y++) if (near(b.getPixel(x, y), want)) n++;
+        return n;
+    }
+
+    /** The picture goes where avatar-emulator.yml already collects them. */
+    void shot(String name) {
+        try {
+            File d = new File(app.getFilesDir(), "avatar-emu/hover");
+            d.mkdirs();
+            try (FileOutputStream o = new FileOutputStream(new File(d, name + ".png"))) {
+                screen().compress(Bitmap.CompressFormat.PNG, 100, o);
+            }
+        } catch (Exception e) {
+            throw new AssertionError(name, e);
+        }
+    }
+}

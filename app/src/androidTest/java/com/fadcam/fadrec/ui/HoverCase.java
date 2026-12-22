@@ -73,9 +73,9 @@ abstract class HoverCase {
         for (String p : new String[]{"fadrec_prefs", "fadrec_ui", "FadRecProjects", "floating_webcam_prefs", "vislab_overlay"}) {
             rig.app.getSharedPreferences(p, 0).edit().clear().commit();
         }
-        // A light look in a small box: the emulator has no graphics chip, and the heavy city look at full size once ended it.
+        // A light look in a low box: the emulator has no graphics chip, and the heavy city look at full size once ended it.
         rig.app.getSharedPreferences("vislab_overlay", 0).edit().putString("look", "neon-bars")
-                .putInt("w", Math.round(rig.w * 0.75f)).putInt("h", Math.round(rig.h * 0.16f)).commit();
+                .putInt("w", Math.round(rig.w * 0.9f)).putInt("h", Math.round(rig.h * 0.16f)).commit();
         delete(drawings());
         delete(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "FadRec"));
     }

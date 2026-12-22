@@ -268,6 +268,11 @@ public class HoverBubbleTest extends HoverCase {
         Rect h = place(says(R.string.vl_ov_resize));
         HoverRig.quickDrag(h.exactCenterX(), h.exactCenterY(), h.exactCenterX() - rig.w * 0.2f, h.exactCenterY() + rig.h * 0.05f);
         until("the corner sizes it", 5000, () -> m.width() - box().width() > rig.w * 0.1f);
+        int small = box().width();
+        freshButtons();
+        Rect up = place(says(R.string.vl_ov_resize));       // wide again: a narrow box cuts off its own Close (contract, fault 15)
+        HoverRig.quickDrag(up.exactCenterX(), up.exactCenterY(), up.exactCenterX() + rig.w * 0.18f, up.exactCenterY());
+        until("and sizes it up again", 5000, () -> box().width() - small > rig.w * 0.1f);
         freshButtons();
         visPress(R.string.vl_ov_next);
         String second = look();

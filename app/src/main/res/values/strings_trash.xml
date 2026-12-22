@@ -112,7 +112,7 @@
     <string name="trash_rule_title">Delete for good after</string>
 
     <!-- Empty states -->
-    <string name="trash_empty_all">Nothing in the trash. Things you delete wait here before they go for good.</string>
+    <string name="trash_empty_all">Trash is empty. Things you delete wait here before they go for good.</string>
     <string name="trash_empty_projects">No deleted projects.</string>
     <string name="trash_empty_drawings">No deleted drawings.</string>
     <string name="trash_empty_recordings">No deleted recordings or videos.</string>

@@ -41,7 +41,7 @@ move_tab() {
         dump >/dev/null
         xy=$(tab_xy "Move")
         if [ -n "$xy" ]; then set -- $xy; tap "$1" "$2"; settle 3; return 0; fi
-        xy=$(tab_xy "Effects"); [ -n "$xy" ] || xy=$(tab_xy "Chroma key"); [ -n "$xy" ] || xy="700 37"
+        xy=$(tab_xy "Effects"); [ -n "$xy" ] || xy=$(tab_xy "Green screen"); [ -n "$xy" ] || xy="700 37"
         set -- $xy; swipe "$1" "$2" $(( $1 - 380 )) "$2" 500; settle 2
     done
     echo "NO MOVE TAB"; return 1

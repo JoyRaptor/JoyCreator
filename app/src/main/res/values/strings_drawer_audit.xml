@@ -104,9 +104,9 @@
     <string name="lane_b_audio_revert">Revert to original</string>
     <string name="lane_b_audio_revert_desc">Go back to the original, unprocessed audio file</string>
     <string name="lane_b_audio_denoise">Reduce noise</string>
-    <string name="lane_b_audio_denoise_desc">Render a copy of this clip with background noise reduced</string>
+    <string name="lane_b_audio_denoise_desc">Make a copy of this clip with less background noise</string>
     <string name="lane_b_audio_normalize">Normalise loudness</string>
-    <string name="lane_b_audio_normalize_desc">Render a copy of this clip at an even loudness</string>
+    <string name="lane_b_audio_normalize_desc">Make a copy of this clip at an even loudness</string>
     <string name="lane_b_audio_voice">Enhance voice</string>
     <string name="lane_b_audio_voice_undo">Voice enhance</string>
     <string name="lane_b_audio_voice_on">Voice enhance ON — this clip only</string>
@@ -313,7 +313,7 @@
     <string name="export_audio_only_project">This project has no video — it exports as audio</string>
     <string name="export_frame">Export single frame (image)</string>
     <string name="export_frame_desc">Saves one finished frame, overlays included, at the export size. Quality still applies: PNG keeps the frame exactly, JPG makes a smaller file.</string>
-    <string name="export_frame_time">Frame time (pre-filled from the playhead — type to override)</string>
+    <string name="export_frame_time">Frame time (starts at the playhead; type to change it)</string>
     <string name="export_time_hint">m:ss.t or seconds</string>
     <string name="export_range_hint">m:ss.t</string>
     <string name="export_frame_error_format">Enter a time like 01:23.4 (or 4.5 for 4.5 seconds)</string>

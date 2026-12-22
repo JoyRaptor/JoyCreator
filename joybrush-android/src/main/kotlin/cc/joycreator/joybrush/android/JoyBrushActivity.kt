@@ -630,6 +630,8 @@ class JoyBrushActivity : Activity() {
 
     private var viewPausePending = false
     private val workingSaveNotice = WorkingSaveNotice()
+    /** Home or Back was pressed with marks not yet saved: the screen goes when they are. */
+    private var leaveWhenSaved = false
     private val pauseSaveHandoff = WorkingSaveHandoff(workingSaves)
     private var restoreSaveWait: AutoCloseable? = null
 
@@ -680,7 +682,7 @@ class JoyBrushActivity : Activity() {
     @Deprecated("Back on a plain Activity")
     override fun onBackPressed() {
         if (closeOneOver()) return                                  // the chat, then a menu (Android 12 and older)
-        if (workingSaveNotice.unsaved) { leave(); return }
+        if (workingSaveNotice.unsaved || owesASave()) { leave(); return }
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
@@ -1751,7 +1753,7 @@ class JoyBrushActivity : Activity() {
      */
     private val backWatch: cc.joycreator.joybrush.android.chrome.BackWatch by lazy {
         cc.joycreator.joybrush.android.chrome.BackWatch(
-            anyOpen = { (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved },
+            anyOpen = { (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() },
             closeOne = { closeOneOver() || run { leave(); true } },
             register = register@{ step ->
                 if (android.os.Build.VERSION.SDK_INT < 33) return@register null
@@ -1768,12 +1770,19 @@ class JoyBrushActivity : Activity() {
      * Home and Back. Leaving ends this screen, so while the drawing cannot be saved (a full phone) the marks on it would
      * go with it: the person chooses (FULL-1).
      */
+    private fun owesASave(): Boolean = changes > 0 && workingSaveAllowed && !benchMode
+
     private fun leave() {
-        if (!workingSaveNotice.unsaved) { finish(); return }
+        if (!workingSaveNotice.unsaved) {
+            // Saved first: a save that fails only once the screen is gone would take the marks with it.
+            if (!owesASave()) finish()
+            else if (!leaveWhenSaved) { leaveWhenSaved = true; saves.request(SaveReason.IDLE, SaveDest.Working) }
+            return
+        }
         cc.joycreator.joybrush.android.chrome.JbPopups.ask(this, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.WARN)
             .title("Your newest marks aren't saved")
             .message("The drawing can't be saved just now. If you leave, those marks are lost. " +
-                "Free some room on the phone and they save by themselves.")
+                "Stay, free some room or close other apps, and it saves by itself.")
             .positive("Stay")
             .negative("Leave anyway") { finish() }
             .show()
@@ -3648,6 +3657,7 @@ class JoyBrushActivity : Activity() {
     /** Something changed on the canvas: (re)start the clock before the autosave ([AUTOSAVE_AFTER_MS]). */
     private fun noteChange() {
         changes += 1
+        if (changes == 1) backWatch.sync()
         ui.removeCallbacks(idleSave)
         ui.postDelayed(idleSave, AUTOSAVE_AFTER_MS)
         // GL history notification can arrive after onStrokeEnded. Ask at that confirmed boundary
@@ -3729,7 +3739,10 @@ class JoyBrushActivity : Activity() {
                             is SaveDest.Working -> workingSaveNotice.failed(problem, android.os.SystemClock.elapsedRealtime())
                         }
                     if (words != null) toast(words)
-                    if (dest is SaveDest.Working) backWatch.sync()
+                    if (dest is SaveDest.Working) {
+                        backWatch.sync()
+                        if (leaveWhenSaved) { leaveWhenSaved = false; leave() }   // it failed: ask
+                    }
                     if (dest is SaveDest.Png && (dest.target.toStudio || dest.target.toPart)) dest.uri.path?.let { File(it).parentFile?.deleteRecursively() }
                     stagedExport(dest)?.let { cc.joycreator.joybrush.android.board.FolderExport.discard(it) }
                     // A working save that failed is still owed: ask again after the usual quiet.
@@ -3774,7 +3787,10 @@ class JoyBrushActivity : Activity() {
                 } else if (problem == null && dest is SaveDest.Working) {
                     strokeSaveClock.saved(android.os.SystemClock.elapsedRealtime())
                     if (changes == from) changes = 0
-                    workingSaveNotice.saved()?.let { toast(it); backWatch.sync() }
+                    workingSaveNotice.saved()?.let { toast(it) }
+                    backWatch.sync()
+                    // Marks made while it was being written are saved too before the screen goes.
+                    if (leaveWhenSaved) { leaveWhenSaved = false; if (changes == 0) finish() else leave() }
                 }
                 finished(problem)
                 pauseViewIfDrained()

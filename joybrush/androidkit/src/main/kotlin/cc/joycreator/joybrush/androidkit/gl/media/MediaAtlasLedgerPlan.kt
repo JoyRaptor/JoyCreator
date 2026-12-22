@@ -18,13 +18,16 @@ internal object MediaAtlasLedgerPlan {
      * Stroke [i]: a long wavy line across many tiles, negative coordinates included, so a small atlas must evict while it
      * paints and its water has neighbours on every side. Pressure and time vary along it.
      *
-     * [wet]: twice as long at the same sample spacing (720 samples, 4200 x 1800 px, three waves). The single stroke covers
-     * 25 tiles within the wet reach, barely past the squeezed atlas's 23 slots; the long one 47 (27 on its bare centre
-     * line), so its water must park and its tiles leave while it runs. Oil keeps the single stroke (queue 93's proof).
+     * [wet]: [WET_SCALE] times as long at the same sample spacing. The single stroke covers 25 tiles within the wet reach,
+     * barely past the squeezed atlas's 23 slots; this one is well past them, so its water must park and its tiles leave
+     * while it runs. Not longer: the water spreads to nearly twice the stroke's own tiles, and in a step in blocks each can
+     * need two places in the park (its current and its next half). At twice the length that was 83 tiles, more park than the
+     * phone's memory holds beside the atlas, and running tiles left through their half-float stores (Note 9, 12-22), which
+     * no comparison can match. Oil keeps the single stroke (queue 93's proof).
      */
     fun path(i: Int, wet: Boolean = false): List<MediaSample> {
-        val scale = if (wet) 2 else 1
-        val n = 360 * scale
+        val scale = if (wet) WET_SCALE else 1.0
+        val n = (360 * scale).toInt()
         val x0 = -700.0 + 90 * i; val y0 = -500.0 + 140 * i
         return List(n) { k ->
             val t = k / (n - 1.0)
@@ -45,12 +48,17 @@ internal object MediaAtlasLedgerPlan {
         return keys.size
     }
 
+    /** A wet stroke's length against the single one's ([path]). */
+    const val WET_SCALE = 1.4
+
     /** What the runs did, for the verdict. */
     data class Outcome(
         val roomyRefused: String?, val squeezedRefused: String?, val unexplained: Int, val paintedLookTiles: Int,
         /** The squeezed run made an atlas at all (the wet sheet takes watercolour away from it). */
         val squeezedAtlas: Boolean,
         val evictions: Int, val parked: Int, val wet: Boolean, val roomyFrames: Int, val squeezedFrames: Int, val glOk: Boolean,
+        /** Running tiles that found the park full and left through their half-float stores: not exact by design. */
+        val parkFull: Int = 0,
     )
 
     /** The least look tiles a run must paint to count. */
@@ -64,6 +72,7 @@ internal object MediaAtlasLedgerPlan {
         if (o.evictions + o.parked == 0) add("nothing was squeezed: no tile parked or evicted, so the same pixels prove nothing")
         else if (o.evictions == 0) add("no tile was evicted")
         if (o.wet && o.parked == 0) add("the water never parked, so the park's write-back is unproven")
+        if (o.parkFull > 0) add("the park was full ${o.parkFull} times, so running water left through its half-float stores: give the park more units")
         if (o.unexplained > 0) add("${o.unexplained} tiles differ")
         if (o.paintedLookTiles < MIN_PAINTED) add("only ${o.paintedLookTiles} look tiles painted (at least $MIN_PAINTED)")
         if (o.roomyFrames != o.squeezedFrames) add("frames differ: ${o.roomyFrames} roomy, ${o.squeezedFrames} squeezed")

@@ -221,7 +221,6 @@ private const val PREF_WATER_TEST = "joybrush.waterTest"
 private const val PREF_FAST_WATER = "joybrush.fastWater"
 private const val PREF_FAST_PAINT = "joybrush.fastPaint"
 private const val PREF_QUICK_TILT = "joybrush.quickTilt"
-private const val PREF_POOL_RATES = "joybrush.poolRates"
 private const val PREF_COARSE_RUN = "joybrush.coarseRun"
 private const val PREF_WATER_SPEED = "joybrush.waterSpeed"
 /** Wet watercolour on the wet sheet (WET_SHEET_20261110.md) or in the layer's tiles (the old way, one tap away). */
@@ -744,7 +743,6 @@ class JoyBrushActivity : Activity() {
         canvas.setMediaFastWater(prefs.getBoolean(PREF_FAST_WATER, false))
         canvas.setMediaFastPaint(prefs.getBoolean(PREF_FAST_PAINT, false))
         canvas.setMediaQuickTilt(prefs.getBoolean(PREF_QUICK_TILT, false))
-        canvas.setMediaPoolRates(prefs.getBoolean(PREF_POOL_RATES, false))
         canvas.setMediaCoarseRun(prefs.getBoolean(PREF_COARSE_RUN, false))
         cc.joycreator.joybrush.androidkit.gl.media.WetSheet.flowSpeed = prefs.getFloat(PREF_WATER_SPEED, 1f).toDouble()
         canvas.setWetSheet(prefs.getBoolean(PREF_WET_SHEET, DEFAULT_WET_SHEET))
@@ -2041,15 +2039,6 @@ class JoyBrushActivity : Activity() {
                 else "Drips on a tilted page in full. Tap to try quick running water: about a tenth faster, from the next wash") {
                 prefs.edit().putBoolean(PREF_QUICK_TILT, !quickTilt).apply()
                 canvas.setMediaQuickTilt(!quickTilt)
-                popovers.close(); moreMenu(anchor)
-            })
-            // Standing water (ATL-e step 3 2026-12-22, a trial): still pools step one frame in three while running water keeps every step.
-            val poolRates = prefs.getBoolean(PREF_POOL_RATES, false)
-            box.addView(menuRow(if (poolRates) "Standing water: Paused when still (trial)" else "Standing water: Every frame",
-                if (poolRates) "Washes that have stopped moving rest while drips and new strokes run, so busy pages keep up; still pools may settle a little differently. Tap for every frame"
-                else "Every wash keeps moving on every frame. Tap to try resting still pools while drips and new strokes run") {
-                prefs.edit().putBoolean(PREF_POOL_RATES, !poolRates).apply()
-                canvas.setMediaPoolRates(!poolRates)
                 popovers.close(); moreMenu(anchor)
             })
             // Running water detail (W1-MEDa 2026-12-22, a trial; owner 12-16: parked, wants to see it live): drips on 2 x 2 cells.

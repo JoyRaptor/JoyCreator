@@ -13874,6 +13874,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void updateCurrentTimeDisplay(long positionInCurrentSegmentMs) {
         long absoluteMs = getAbsolutePlayheadMs(positionInCurrentSegmentMs);
         lastPlayheadAbsoluteMs = absoluteMs;
+        // GEN-1: what the adjustment layers do to the sound beneath them, before the players ask
+        com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview.sync(project == null ? null : project.getTimeline(), absoluteMs);
         if (playerManager != null) playerManager.refreshAudioPan();   // AUD-1b: pan keys follow the playhead
         // STU-7 §K.3: a playhead that moved (play, scrub, seek) takes the frame at rest away.
         if (absoluteMs != restFramePlayheadMs) {
@@ -21946,15 +21948,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     long afterStart = a.getStartMs();
                     long afterDur = a.getDurationMs();
                     boolean changed = beforeStart != afterStart || beforeDur != afterDur;
+                    // A move carries the sound cards' keys along; a trim leaves them on their sound (GEN-1).
+                    final boolean moved = beforeDur == afterDur;
                     if (changed || trackChange != null) {
                         String desc = trackChange != null ? trackChange.description
                                 : (kind == com.fadcam.ui.faditor.layers.LayerGestureController
                                         .GestureKind.MOVE
                                         ? getString(R.string.studio_opt_move_adjustment_layer) : getString(R.string.studio_opt_trim_adjustment_layer));
                         undoManager.recordAction(mergedAction(desc,
-                                changed ? () -> { a.setStartMs(afterStart);
+                                changed ? () -> { if (moved) a.setStartMs(afterStart); else a.trimStartMs(afterStart);
                                                   a.setDurationMs(afterDur); } : null,
-                                changed ? () -> { a.setStartMs(beforeStart);
+                                changed ? () -> { if (moved) a.setStartMs(beforeStart); else a.trimStartMs(beforeStart);
                                                   a.setDurationMs(beforeDur); } : null,
                                 trackChange));
                     }
@@ -36311,6 +36315,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             com.fadcam.ui.faditor.tools.FxPanel.build(ctx, layer.getFx(), fxHost)));
                     return col;
                 }));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24,
+                ctx -> com.fadcam.ui.faditor.tools.sound.SoundLayerTab.build(ctx, layer, new com.fadcam.ui.faditor.tools.sound.SoundLayerTab.Host() {
+                    @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) {
+                        undoManager.recordAction(new EditActions.LambdaAction(label, redo, undo));
+                    }
+                    @Override public void refreshCards() {
+                        com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview.sync(project == null ? null : project.getTimeline(), Math.max(0, lastPlayheadAbsoluteMs));
+                    }
+                    @Override public void onChanged() {
+                        refreshCards();
+                        if (editorTimeline != null) editorTimeline.invalidate();
+                        scheduleAutoSave();
+                    }
+                    @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
+                    @Override public void seekTo(long ms) { if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms); }
+                    @Override public long totalMs() { return project == null ? 0 : project.getTimeline().getTotalDurationMs(); }
+                })));
         // Masks, chroma key and blend mode — the same three tabs a PiP's drawer offers,
         // reusing PipDrawerTabs' content wholesale (JoyRaptor, 2026-08-08: "much the same UI as
         // video overlay ... we dont need a later redundant [Effects tab]", which is why there
@@ -36620,7 +36641,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final com.fadcam.ui.faditor.model.AdjustmentLayer right = left.copy();
         right.setId(java.util.UUID.randomUUID().toString());
         right.setName(left.getName() + " B");
-        right.setStartMs(cut);
+        right.trimStartMs(cut);   // its sound cards' keys stay on their sound
         right.setDurationMs(endMs - cut);
 
         left.setDurationMs(cut - left.getStartMs());
@@ -36659,12 +36680,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final long beforeStart = layer.getStartMs();
         final long beforeDur = layer.getDurationMs();
         if (beforeStart == 0L && beforeDur == total) return;
-        layer.setStartMs(0L);
+        layer.trimStartMs(0L);
         layer.setDurationMs(total);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_span_whole_timeline),
-                () -> { layer.setStartMs(0L); layer.setDurationMs(total);
+                () -> { layer.trimStartMs(0L); layer.setDurationMs(total);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
-                () -> { layer.setStartMs(beforeStart); layer.setDurationMs(beforeDur);
+                () -> { layer.trimStartMs(beforeStart); layer.setDurationMs(beforeDur);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         scheduleAutoSave();
@@ -36692,13 +36713,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final long beforeStart = layer.getStartMs();
         final long beforeDur = layer.getDurationMs();
         if (cut == beforeStart) return;
-        layer.setStartMs(cut);
+        layer.trimStartMs(cut);
         layer.setDurationMs(layer.getDurationMs() > 0L ? end - cut : 0L);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_start_here),
-                () -> { layer.setStartMs(cut);
+                () -> { layer.trimStartMs(cut);
                         layer.setDurationMs(layer.getDurationMs() > 0L ? end - cut : 0L);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
-                () -> { layer.setStartMs(beforeStart); layer.setDurationMs(beforeDur);
+                () -> { layer.trimStartMs(beforeStart); layer.setDurationMs(beforeDur);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         scheduleAutoSave();

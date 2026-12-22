@@ -2507,7 +2507,7 @@ public final class LayerGestureController {
             long endMs = adjustBeforeStartMs + adjustBeforeDurationMs;
             if (left) {
                 long newStart = Math.max(0, Math.min(targetTimeMs, endMs - AUDIO_MIN_TRIM_GAP_MS));
-                a.setStartMs(newStart);
+                a.trimStartMs(newStart);
                 a.setDurationMs(endMs - newStart);
             } else {
                 long newEnd = Math.max(adjustBeforeStartMs + AUDIO_MIN_TRIM_GAP_MS, targetTimeMs);

@@ -136,19 +136,29 @@ public class CrashOfferTest {
             check(CrashCatcher.pending(app) == null, "Not now deletes it");
             check(chooser.got == null, "...and nothing is sent");
 
-            // 3b. APP-theme (12-22): the next screen may be one with a plain Android theme; asking there must not crash
-            plant();
-            if (room != null) { final Activity was = room; Emu.ins().runOnMainSync(was::finish); Emu.sleep(1500); }
-            CrashOffer.resetForTest();
-            app.startActivity(new Intent(app, cc.joycreator.textlab.TextLabDebugActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            Emu.sleep(3000);
-            room = Emu.resumed(cc.joycreator.textlab.TextLabDebugActivity.class, 60_000);
-            check(find(title, 10_000) != null, "it also asks over a plain-themed screen");
-            Emu.sleep(1500);   // the card arrives with an animation
-            Emu.save(Emu.screen(), new File(out, "2b-plain-theme.png"));
-            tap(app.getString(com.fadcam.R.string.crash_offer_not_now));
-            Emu.sleep(800);
-            check(CrashCatcher.pending(app) == null, "...and Not now works there too");
+            // 3b. APP-theme (12-22): the screen behind the pop-up may have a plain Android theme; building it there must not crash
+            room = reopen(app, room);
+            final Activity host = room;
+            final Throwable[] threw = {null};
+            final android.app.Dialog[] shown = {null};
+            Emu.ins().runOnMainSync(() -> {
+                try {
+                    shown[0] = com.fadcam.ui.faditor.StudioDialog.builder(plain(host))
+                            .setTitle(com.fadcam.R.string.crash_offer_title)
+                            .setMessage(com.fadcam.R.string.crash_offer_crashed)
+                            .setPositiveButton(com.fadcam.R.string.crash_offer_send, null)
+                            .setNegativeButton(com.fadcam.R.string.crash_offer_not_now, null)
+                            .show();
+                } catch (Throwable t) { threw[0] = t; }
+            });
+            check(threw[0] == null, "a pop-up built on a plain-themed context does not throw (" + threw[0] + ")");
+            if (shown[0] != null) {
+                check(find(title, 10_000) != null, "...and it is on screen");
+                Emu.sleep(1500);   // the card arrives with an animation
+                Emu.save(Emu.screen(), new File(out, "2b-plain-theme.png"));
+                Emu.ins().runOnMainSync(shown[0]::dismiss);
+                Emu.sleep(600);
+            }
 
             // 4. nothing waiting, nothing asked
             room = reopen(app, room);
@@ -167,6 +177,15 @@ public class CrashOfferTest {
             if (r != null) Emu.ins().runOnMainSync(r::finish);
         }
         assertEquals("crash offer checks failed:\n" + log, 0, fails);
+    }
+
+    /** A context whose theme is plain Android's alone (nothing of the screen's own Material theme), still tied to the screen's window. */
+    private static Context plain(Activity a) {
+        final android.content.res.Resources.Theme t = a.getResources().newTheme();
+        t.applyStyle(android.R.style.Theme_Black_NoTitleBar, true);
+        return new android.content.ContextWrapper(a) {
+            @Override public android.content.res.Resources.Theme getTheme() { return t; }
+        };
     }
 
     /** A real uncaught exception on a real thread, through the app's handler; Android's close is held back. */

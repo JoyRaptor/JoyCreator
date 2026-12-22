@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 352 points**
+**Total open: 351 points**
 
 | Wing | Points |
 |---|---|
@@ -30,15 +30,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 23 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
-| Library/files/safety | 16 |
+| Library/files/safety | 15 |
 | App-wide UI | 19 |
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 49 |
-| **Total** | **352** |
+| **Total** | **351** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 183.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 182.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -233,12 +233,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (16)
+## Library/files/safety (15)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | JF-MIR | Joy folder mirror cost: on the owner's Note 20 (12-21) each mirror of a project holding a 1.8 GB raw recording ran 5-73 s while a voice clean-up baked (cause not found from the log: no StudioMirror lines). The pile-up is fixed (at most one mirror waits per project; 60 had queued behind auto-saves, waits of 9 minutes); the per-run cost is the Joy folder lane's | 2 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | worker |
-| SAFE-a | The work-loss report's last owed phone check: VisLab (6) a part saved with the folder away. SpriteLab (1) to (4) done 12-22; damaged drawing and TextLab done 12-17 | 1 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
 | BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
@@ -937,3 +936,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 jb-tools: W1-P064 closed (-1): Joybot the brush maker on the Note 9 (queue jbtools-rows-n9, every maker check PASS: made a brush at Hardness 70, tuned it to 40, read back, drew with it; unknown setting, Flow 0 and a used name refused). BIM closed (-1): "Remove these 3" seen on the Note 9 and one tap took all three back (jbtools-rows2-n9); its real-file half is IMP-b. IMP-b 3 -> 1 and now the owner's (-2): the Procreate reader's archive layout fixed (ProcreateRealLayoutTest 3 failed first; jb-core 3346/0). JB-CONNECT worker -> owner, look only. Totals re-added by script.
 - 2026-12-22 W1-P022 closed (-1): the purple landing line shows on a title trim, on a clip trim (was hidden under the handle, fixed cc5b7c3e6) and on a reorder drop (cloud emulator 51080912054 and 51092776316, pictures looked at)
 - 2026-12-22 icons lane: owner picked ICON-b and VOX-3f; the 21 drawables (three redrawn from his notes) and a moving Rendering icon are in studiokit; ICON-b's five wired on the lobby floor and the Settings hub and seen on the emulator (51094801281): 3 -> 1, the Note 9 look left. VOX-3f stays 1 (the sound drawer wiring is the studio-voice lane's). -2 Both rows go from owner to worker, so the owner count drops 4. Totals re-added by script.
+- 2026-12-22 SAFE-a closed (-1): a VisLab part saved with the folder away waits in the app and comes into the folder at the next start (Note 9 1310 and 1311; it does not move in the same run of the app, by design)

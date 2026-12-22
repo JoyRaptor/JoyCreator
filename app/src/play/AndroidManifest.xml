@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" tools:node="remove" />
     <!-- Not an Android permission at all (FadCam leftover). -->
     <uses-permission android:name="android.permission.WRITE_MEDIA_VIDEO" tools:node="remove" />
+    <!-- No code reads sensors at a high rate (SH2-d, 12-22: no HIGH_SAMPLING or SENSOR_DELAY_FASTEST anywhere). -->
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" tools:node="remove" />
 
     <application>
         <!-- FadCam's static launcher shortcuts (start recording, screenshot): they name the old app ID. -->

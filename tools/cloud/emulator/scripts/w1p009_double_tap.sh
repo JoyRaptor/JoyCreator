@@ -42,6 +42,7 @@ for round in 1 2; do
     N=$(until_drawer up $PX $PY)
     check "W1-P009 round $round: a double-tap on the text opened its drawer (try $N)" "$([ "$N" != 0 ] && echo 1)"
     [ "$N" = 0 ] && break
+    [ $round = 1 ] && { wake_picture; picture_box; }
     F0=$(frames)
     shot "open_$round"
     picture_seen "$(ls "$OUT"/*open_$round.png | tail -1)" || say "INFO the film was not found in the picture"
@@ -50,6 +51,7 @@ for round in 1 2; do
     F1=$(frames)
     shot "closed_$round"
     check "W1-P009 round $round: a second double-tap on the text closed it (try $N)" "$([ "$N" != 0 ] && echo 1)"
+    check "W1-P009 round $round: the picture shows it closed too" "$(same_as_last || echo 1)"
     say "INFO frames drawn by the app across the close: $F0 -> $F1; screenshot the same as before: $(same_as_last && echo yes || echo no)"
     [ "$N" = 0 ] && { vt stuck; dump stuck; break; }
 done

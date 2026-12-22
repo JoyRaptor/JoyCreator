@@ -10,7 +10,8 @@ through_intro; settle 2
 adb shell mkdir -p "$MEDIA"
 film TEST_mB 20 440 || { say "FAIL no test film"; finish; }
 near() { [ $(( $1 - $2 )) -le "$3" ] && [ $(( $2 - $1 )) -le "$3" ]; }
-here() { seek "$1"; CLOCK=$(clock_ms); }
+# (the clock is read until two readings agree: once it was still the old one, run 51073287102)
+here() { local a k; seek "$1"; CLOCK=$(clock_ms); for k in 1 2 3 4 5; do a=$CLOCK; settle 2; CLOCK=$(clock_ms); [ "$a" = "$CLOCK" ] && break; done; }
 
 one() {    # one <viz|adj>
     local kind=$1 S E S1 E1 k f

@@ -28,6 +28,7 @@ PY
     for k in 1 2; do tap_seen "=Got it" >/dev/null; settle 1; done
     drawer_up || { dtap $PX $PY; settle 4; }
     drawer_up || { say "FAIL $kind: no drawer"; shot "${kind}_none"; return; }
+    wake_picture     # without it both kinds stood still at the second tab (run 51073233757)
     shot "${kind}_open"; say "INFO $kind open: frames $(frames)"
     for t in Transform Effects Move Text; do
         open_tab "$t"; settle 3; shot "${kind}_$t"

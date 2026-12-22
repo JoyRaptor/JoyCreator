@@ -15,6 +15,7 @@ import cc.joycreator.joybrush.core.doc.BoardNames
 import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.puppet.PuppetBoards
 import cc.joycreator.joybrush.core.puppet.PuppetJson
+import cc.joycreator.joybrush.core.puppet.PuppetLook
 import cc.joycreator.joybrush.core.puppet.PuppetPins
 import cc.joycreator.joybrush.core.puppet.PuppetStage
 import java.io.File
@@ -28,7 +29,7 @@ import java.util.UUID
  *     <cacheDir>/jb-avatar-<uuid>/art.png      the drawing's [frame], flattened as the Export menu's PNG makes it
  *     <cacheDir>/jb-avatar-<uuid>/puppet.json  joybrush.puppet/1: name, art.png's size, the pins (0..1 of art.png)
  *     <cacheDir>/jb-avatar-<uuid>/mouth-Aa.png, button-1.png, ...   the character board: each other board given a part,
- *                                              art.png's size from that board's top-left, listed in puppet.json's "drawings"
+ *                                              art.png's size from that board's top-left, the body under it, listed in puppet.json's "drawings"
  *
  * The receiver owns the folder from then on and deletes it. A failure here deletes it and says why in words.
  */
@@ -88,16 +89,22 @@ object AvatarExport {
                     val shown = ExportPicture.asShown(snap)
                     val png = CanvasPng.encodeRegion(shown, region, false)
                     val size = pngSize(png) ?: throw IllegalStateException("The picture could not be made.")
-                    File(stage, "art.png").writeBytes(png)
-                    // Each board given a part: the same picture path, art.png's size from the board's own top-left, so a
-                    // face drawn in the same spot on its board lands on the same spot of the character.
                     val byId = shown.doc.boards.associateBy { it.id }
                     val drawings = PuppetStage.plan(boards, byId.mapValues { boardNames[it.key] ?: it.value.name })
-                    for (d in drawings) {
-                        val b = byId.getValue(d.boardId).rect
-                        val extra = CanvasPng.encodeRegion(shown, RectPx(b.x, b.y, region.w, region.h), false)
-                        if (pngSize(extra) != size) throw IllegalStateException("The board \"${byId.getValue(d.boardId).name}\" could not be made.")
-                        File(stage, d.file).writeBytes(extra)
+                    if (drawings.isEmpty()) File(stage, "art.png").writeBytes(png) else {
+                        // The boards given a part are not the body, even where they lie on its page.
+                        val pictures = PuppetPictures(png, PuppetLook.holes(region, drawings.map { byId.getValue(it.boardId).rect }))
+                        try {
+                            File(stage, "art.png").writeBytes(pictures.art)
+                            // Each: the same picture path, art.png's size from the board's own top-left, so a face drawn in
+                            // the same spot on its board lands on the same spot of the character, over the body.
+                            for (d in drawings) {
+                                val b = byId.getValue(d.boardId).rect
+                                val extra = CanvasPng.encodeRegion(shown, RectPx(b.x, b.y, region.w, region.h), false)
+                                if (pngSize(extra) != size) throw IllegalStateException("The board \"${byId.getValue(d.boardId).name}\" could not be made.")
+                                File(stage, d.file).writeBytes(pictures.look(extra, b))
+                            }
+                        } finally { pictures.close() }
                     }
                     File(stage, "puppet.json").writeText(PuppetJson.encodeStage(name, size.first, size.second, pins, drawings), Charsets.UTF_8)
                     ui.post {

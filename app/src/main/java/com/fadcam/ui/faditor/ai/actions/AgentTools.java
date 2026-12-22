@@ -106,6 +106,10 @@ public final class AgentTools {
      */
     public static boolean isRead(@NonNull String tool) {
         ActionSpec s = StudioActions.registry().spec(tool);
+        // The rooms' own actions too (vislab_describe, joybrush_describe…): without them a read in VisLab or
+        // JoyBrush counted as a change, so after the revision guard held once it refused the very read its
+        // refusal asks for, and Joybot could never carry on there (BOT3-c, bench 12-22).
+        if (s == null) s = AppActions.registry().spec(tool);
         if (s != null) return s.effect == ActionSpec.Effect.READ;
         return tool.startsWith("get_") || tool.startsWith("list_") || tool.startsWith("describe_")
                 || tool.startsWith("detect_") || tool.startsWith("analyze_") || tool.startsWith("suggest_")

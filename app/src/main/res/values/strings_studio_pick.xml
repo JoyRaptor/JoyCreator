@@ -11,6 +11,7 @@
     <string name="push_tab_desc">Drag to slide everything after the playhead</string>
     <string name="pile_chip">%1$d here</string>
     <string name="pile_desc">See everything under your finger, front to back</string>
+    <string name="pile_close">Close the list</string>
     <string name="pick_settings_title">Picking</string>
     <string name="pick_hold_title">Holding something on the timeline</string>
     <string name="pick_hold_drawer">Opens its drawer</string>

@@ -8700,7 +8700,7 @@ if (sd.clip.hasVolumeKeyframes()) {
     /** The film clip under a view point that can be picked (the editor's own black tail cannot), or null. */
     @Nullable
     private String pickableFilmAt(float viewX, float viewY) {
-        if (spineCollapsed || liveTimeline == null) return null;
+        if (isSpineCollapsed() || liveTimeline == null) return null;
         int i = hitTestSegment(viewX + scrollOffsetPx, viewY);
         return i >= 0 && i < com.fadcam.ui.faditor.pick.FilmState.realCount(liveTimeline)
                 ? liveTimeline.getClip(i).getId() : null;
@@ -8860,7 +8860,7 @@ if (sd.clip.hasVolumeKeyframes()) {
 
     /** The film clips the box takes, by the same rule as the rows. */
     private void addFilmInBox(@NonNull java.util.Set<String> into) {
-        if (spineCollapsed || liveTimeline == null) return;
+        if (isSpineCollapsed() || liveTimeline == null) return;
         float shift = getM6RowsTopPx() - layerRowRenderer.getScrollOffsetPx();
         float top = marqueeContentRect.top + shift, bottom = marqueeContentRect.bottom + shift;
         int n = Math.min(segRects.size(), com.fadcam.ui.faditor.pick.FilmState.realCount(liveTimeline));
@@ -8933,7 +8933,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (picked.isEmpty() || liveTimeline == null) return;
         float dx = pickGhostDeltaMs / 1000f * dpPerSecondPx;
         int n = Math.min(segRects.size(), liveTimeline.getClipCount());
-        for (int i = 0; !spineCollapsed && i < n; i++) {
+        for (int i = 0; !isSpineCollapsed() && i < n; i++) {
             if (!picked.contains(liveTimeline.getClip(i).getId())) continue;
             RectF r = segRects.get(i);
             pickRect.set(r.left + density, r.top + density, r.right - density, r.bottom - density);

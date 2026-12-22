@@ -97,6 +97,12 @@ public final class SoundEffectCatalog {
         return out;
     }
 
+    /** The entry with this key, or null. */
+    public static Entry byKey(String key) {
+        for (Entry e : ALL) if (e.key.equals(key)) return e;
+        return null;
+    }
+
     /** The entry for a live card type id, or null. */
     public static Entry forCardType(String typeId) {
         for (Entry e : ALL) if (e.kind == Kind.LIVE && e.ref.equals(typeId)) return e;

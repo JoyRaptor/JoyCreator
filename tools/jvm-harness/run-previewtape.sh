@@ -9,5 +9,5 @@ mkdir -p "$OUT"
 javac -nowarn -encoding UTF-8 -d "$OUT" \
   tools/jvm-harness/stubs/androidx/annotation/NonNull.java tools/jvm-harness/stubs/androidx/annotation/Nullable.java \
   $F/model/BandedWaveformData.java $F/waveform/BandEnvelopeShaper.java $F/waveform/ShapedTape.java \
-  $F/tools/sound/PreviewTape.java $F/tools/sound/RunTime.java tools/jvm-harness/PreviewTapeTest.java || exit 1
+  $F/tools/sound/PreviewTape.java $F/tools/sound/RunTime.java $F/tools/sound/DragRule.java tools/jvm-harness/PreviewTapeTest.java || exit 1
 java -cp "$OUT" com.fadcam.ui.faditor.tools.sound.PreviewTapeTest

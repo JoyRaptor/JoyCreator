@@ -28,7 +28,7 @@ final class CardLevel extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), Math.round(dp(5))); }
+    @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), Math.round(dp(10))); }
 
     @Override protected void onDraw(@NonNull Canvas c) {
         live.beat();
@@ -40,11 +40,13 @@ final class CardLevel extends View {
         c.drawRoundRect(0, y - r, w, y + r, r, r, paint);
         if (shown > 0.004f) {
             float x = w * shown;
-            paint.setShader(new LinearGradient(0, 0, x, 0, Studio.alpha(accent, 0x30), accent, Shader.TileMode.CLAMP));
+            paint.setShader(new LinearGradient(0, 0, x, 0, Studio.alpha(accent, 0x90), accent, Shader.TileMode.CLAMP));
             c.drawRoundRect(0, y - r, x, y + r, r, r, paint);
             paint.setShader(null);
-            paint.setColor(Studio.alpha(accent, 0x55));
-            c.drawCircle(x, y, dp(2.4f), paint);
+            paint.setColor(Studio.alpha(accent, 0x50));
+            c.drawCircle(x, y, dp(4.5f), paint);
+            paint.setColor(accent);
+            c.drawCircle(x, y, dp(2.2f), paint);
         }
         if (shown > 0.004f || live.flowing()) postInvalidateOnAnimation();
         else postInvalidateDelayed(120);

@@ -249,6 +249,11 @@ public final class DeepFilterNetTest {
         check(VoiceCleanChains.steps(VoiceCleanChains.NOISE).equals(java.util.Collections.singletonList(VoiceCleanChains.Step.NOISE))
                         && VoiceCleanChains.filters(VoiceCleanChains.NOISE, null).equals("anull"),
                 "Remove background noise: the model only");
+        check(VoiceCleanChains.steps(VoiceCleanChains.WIND).equals(java.util.Arrays.asList(VoiceCleanChains.Step.WIND_CUT,
+                        VoiceCleanChains.Step.NOISE, VoiceCleanChains.Step.LOUDNESS))
+                        && VoiceCleanChains.filters(VoiceCleanChains.WIND, "x").equals("anull")
+                        && VoiceCleanChains.handles(VoiceCleanChains.WIND),
+                "Windy outside: low cut, then the model, then loudness; no echo step, no hum step");
         check(VoiceCleanChains.filters(VoiceCleanChains.ROOM, "").equals("anull")
                         && VoiceCleanChains.filters(VoiceCleanChains.ROOM, "bandreject=f=60:t=q:w=10").equals("bandreject=f=60:t=q:w=10"),
                 "Cut hum & room ring: only what was found, nothing when nothing was");

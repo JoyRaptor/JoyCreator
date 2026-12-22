@@ -156,20 +156,33 @@ except Exception as e:
     print('unreadable', e)
 PY
 }
+# Is there a picture in Studio's big preview? The emulated camera's room is bright; an empty preview is black.
+pip install --quiet pillow >/dev/null 2>&1
+picture() { python3 - "$(ls -t "$OUT"/*_"$2".png | head -1)" <<'PY'
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert('L'); w, h = im.size
+px = list(im.crop((int(w * .28), int(h * .2), int(w * .7), int(h * .6))).resize((40, 40)).getdata())
+print(f"preview brightness {sum(px) / len(px):.0f}")
+sys.exit(0 if sum(px) / len(px) > 40 else 1)
+PY
+ok "$1" $?; }
+picture "Studio shows the film at the start" studio_angles
 C0=$(count); cp /tmp/p.json "$OUT/project_start.json"; echo "angles and film pieces: $C0"
 is "two angles are on the timeline" "${C0%% *}" 2
 # play a little, tap the other angle while it plays, let it run, pause
-tap_text "Play or pause" >/dev/null 2>&1; settle 3; shot playing
+tap_text "Play or pause" >/dev/null 2>&1; settle 3; shot playing; picture "it plays with a picture" playing
 tap_text "=$OTHER" >/dev/null 2>&1; settle 2
-shot cut_while_playing
+shot cut_while_playing; picture "the tapped angle shows at once" cut_while_playing
 tap_text "Play or pause" >/dev/null 2>&1; settle 5
-shot cut_paused
+shot cut_paused; picture "the cut keeps its picture once paused" cut_paused
 C1=$(count); cp /tmp/p.json "$OUT/project_cut.json"; echo "after a cut while playing: $C1"
 [ "${C1##* }" -gt "${C0##* }" ] 2>/dev/null; CUT=$?; (exit $CUT); ok "a tap while it plays cuts the film (${C0##* } pieces, then ${C1##* })" $?
 is "the angles are untouched" "${C1%% *}" 2
 tap_text "=Undo" >/dev/null 2>&1; settle 5
 C2=$(count); if [ $CUT = 0 ]; then is "one undo takes the cut back" "${C2##* }" "${C0##* }"; else say "FAIL undo not tried: there was no cut"; fi
-shot after_undo
+shot after_undo; picture "undo keeps a picture" after_undo
+say "INFO decoder hand-over failures on this emulator: $(adb logcat -d 2>/dev/null | grep -c "consecutive failures")"
 
 # ---- leaving the join screen ends everything ----
 on $P2; key 4; settle 4

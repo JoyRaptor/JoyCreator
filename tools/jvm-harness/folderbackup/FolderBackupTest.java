@@ -115,10 +115,65 @@ public final class FolderBackupTest {
         FolderBackup.Contents c = FolderBackup.readContents(new ByteArrayInputStream(zip));
         if (c == null) return null;
         FolderBackup.Plan plan = FolderBackup.plan(fs, c);
-        return FolderBackup.restore(jf, plan, new ByteArrayInputStream(zip), null);
+        return FolderBackup.restore(jf, plan, () -> new ByteArrayInputStream(zip), null);
+    }
+
+    /** Where {@code what} stands in the backup's bytes, counted from {@code from}. */
+    private static int find(byte[] in, String what, int from) {
+        byte[] w = what.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        for (int i = from; i + w.length <= in.length; i++) {
+            int k = 0;
+            while (k < w.length && in[i + k] == w[k]) k++;
+            if (k == w.length) return i;
+        }
+        return -1;
+    }
+
+    /** EDGE-b: a damaged place loses the file it is in and no other, and says so. */
+    private static void damaged() throws Exception {
+        java.util.Random rnd = new java.util.Random(7);
+        File was = java.nio.file.Files.createTempDirectory("joydam").toFile();
+        for (String n : new String[]{"Clips/a.txt", "Clips/b.txt", "Clips/c.txt", "Clips/d.txt"}) {
+            StringBuilder b = new StringBuilder(n + "\n");
+            for (int i = 0; i < 40000; i++) b.append((char) (32 + rnd.nextInt(90)));
+            put(was, n, b.toString(), 1_700_000_000_000L);
+        }
+        byte[] zip = backup(was, 1_800_000_000_000L);
+        String[] hits = {"its words", "its start", "cut short"};
+        for (int h = 0; h < 3; h++) {
+            byte[] bad = zip.clone();
+            int names = find(zip, "Clips/a.txt", 0);
+            int b = -1;
+            // the file's own header, not the list at the front (which is packed) or the one at the end
+            for (int at = find(zip, "Clips/b.txt", 0); at >= 0 && b < 0; at = find(zip, "Clips/b.txt", at + 1)) if (zip[at - 30] == 'P' && zip[at - 28] == 3) b = at;
+            check(names > 0 && b > names, "damage " + hits[h] + ": the file is found in the backup");
+            if (h == 0) for (int i = 0; i < 64; i++) bad[b + 9000 + i] ^= 0x5a;
+            if (h == 1) for (int i = 4; i < 26; i++) bad[b - 30 + i] = (byte) 0xff;
+            if (h == 2) bad = java.util.Arrays.copyOf(bad, b + 9000);
+            File into = java.nio.file.Files.createTempDirectory("joydamto").toFile();
+            FolderBackup.Result r;
+            try {
+                r = restore(into, bad);
+            } catch (IOException e) {
+                check(false, "damage " + hits[h] + ": the restore went on (" + e + ")");
+                continue;
+            }
+            boolean a1 = new File(into, "Clips/a.txt").length() == new File(was, "Clips/a.txt").length();
+            boolean c1 = java.util.Arrays.equals(read(into, "Clips/c.txt"), read(was, "Clips/c.txt"));
+            boolean d1 = java.util.Arrays.equals(read(into, "Clips/d.txt"), read(was, "Clips/d.txt"));
+            check(a1 && !new File(into, "Clips/b.txt").exists(), "damage " + hits[h] + ": the file before it is back, the damaged one is not left half-written");
+            if (h < 2) check(c1 && d1, "damage " + hits[h] + ": the files after it are back, whole");
+            check(r.lost.contains("Clips/b.txt") && r.lost.size() == (h < 2 ? 1 : 3), "damage " + hits[h] + ": what is lost is named " + r.lost);
+        }
+    }
+
+    private static byte[] read(File root, String rel) throws IOException {
+        File f = new File(root, rel);
+        return f.isFile() ? java.nio.file.Files.readAllBytes(f.toPath()) : new byte[0];
     }
 
     public static void main(String[] args) throws Exception {
+        damaged();
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         long made = T0 + 3_600_000L;
 
@@ -158,7 +213,7 @@ public final class FolderBackupTest {
                 && plan.count(FolderBackup.Action.SAME) == 1, "the plan: both that differ come back beside, whichever is newer; one is the same");
         JoyFolder liveJf = JoyFolder.open(new FileJoyFs(live));   // opening may write the roles file itself
         String rolesBefore = text(live, ".joycreator/folders.json");
-        FolderBackup.Result r3 = plan == null ? null : FolderBackup.restore(liveJf, plan, new ByteArrayInputStream(zip), null);
+        FolderBackup.Result r3 = plan == null ? null : FolderBackup.restore(liveJf, plan, () -> new ByteArrayInputStream(zip), null);
         check(r3 != null, "the restore ran");
         check("dino painted on after the backup".equals(text(live, "Dino.joybrush")), "a file newer here is not touched");
         check("{\"name\":\"Promo\",\"old\":1}".equals(text(live, "Promo.joyproject")), "a file older here is not replaced either");
@@ -210,7 +265,7 @@ public final class FolderBackupTest {
         FolderBackup.Contents c4 = FolderBackup.readContents(new ByteArrayInputStream(zip));
         FolderBackup.Plan p4 = c4 == null ? null : FolderBackup.plan(new FileJoyFs(race), c4);
         put(race, "Dino.joybrush", "drawn while the restore waited", made + 5000);
-        if (p4 != null) FolderBackup.restore(JoyFolder.open(new FileJoyFs(race)), p4, new ByteArrayInputStream(zip), null);
+        if (p4 != null) FolderBackup.restore(JoyFolder.open(new FileJoyFs(race)), p4, () -> new ByteArrayInputStream(zip), null);
         check(p4 != null && "drawn while the restore waited".equals(text(race, "Dino.joybrush")), "a file that appeared since the plan is not written over");
 
         // 5. a zip that climbs out of the folder, and a zip that is no backup

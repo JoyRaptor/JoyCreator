@@ -134,7 +134,7 @@ final class LibraryActions {
             }
             final LibraryItem moved = now;
             String where = LibraryMoves.readable(toDir, app.getString(R.string.library_move_top));
-            MAIN.post(() -> done.onMoved(app.getString(moved != null ? R.string.library_moved : R.string.library_move_failed,
+            MAIN.post(() -> done.onMoved(app.getString(moved != null ? R.string.library_moved : whyNot(app, R.string.library_move_failed),
                     where), moved));
         });
     }
@@ -153,9 +153,23 @@ final class LibraryActions {
                 FLog.w("LibraryActions", "rename failed: " + it.folderPath, e);
             }
             final LibraryItem renamed = now;
-            MAIN.post(() -> done.onMoved(app.getString(renamed != null ? R.string.library_renamed : R.string.library_rename_failed),
+            MAIN.post(() -> done.onMoved(app.getString(renamed != null ? R.string.library_renamed : whyNot(app, R.string.library_rename_failed)),
                     renamed));
         });
+    }
+
+    /**
+     * EDGE-a: an export opens each clip as it reaches it, by the link it had at the start; a clip renamed or moved
+     * meanwhile stopped the whole export. A file no project uses is never held.
+     */
+    private static boolean exportHolds(@NonNull Context app, @Nullable String link) {
+        return link != null && com.fadcam.ui.faditor.export.ExportService.isRunning(app)
+                && StudioMirror.usedByAnyProject(app).contains(StudioMirror.usageKey(link));
+    }
+
+    /** Why a rename or move did not happen: the export that is running, or {@code otherwise}. */
+    private static int whyNot(@NonNull Context app, int otherwise) {
+        return com.fadcam.ui.faditor.export.ExportService.isRunning(app) ? R.string.library_export_holds : otherwise;
     }
 
     /**
@@ -166,6 +180,7 @@ final class LibraryActions {
     static String renameFollowing(@NonNull Context app, @NonNull com.fadcam.joyfolder.JoyFolder jf, @NonNull String from,
                                   @Nullable String newBase, @Nullable String toDir) throws java.io.IOException {
         String oldRef = com.fadcam.joyfolder.studio.FileRenamed.linkOf(jf, from);
+        if (exportHolds(app, oldRef)) throw new java.io.IOException("an export is reading it");
         String to = newBase != null ? jf.renameFile(from, newBase) : jf.moveFile(from, toDir);
         if (to != null) com.fadcam.joyfolder.studio.FileRenamed.follow(app, jf, from, to, oldRef);
         return to;
@@ -198,7 +213,7 @@ final class LibraryActions {
                     FLog.w("LibraryActions", "undo failed: " + now, e);
                 }
                 final boolean ok = back != null;
-                MAIN.post(() -> after.onDone(app.getString(ok ? R.string.library_rename_undone : R.string.library_rename_failed), ok));
+                MAIN.post(() -> after.onDone(app.getString(ok ? R.string.library_rename_undone : whyNot(app, R.string.library_rename_failed)), ok));
             });
         };
     }
@@ -431,7 +446,7 @@ final class LibraryActions {
             final boolean renamed = ok;
             final Undo back = undo;
             MAIN.post(() -> {
-                String said = app.getString(renamed ? R.string.library_renamed : R.string.library_rename_failed);
+                String said = app.getString(renamed ? R.string.library_renamed : whyNot(app, R.string.library_rename_failed));
                 if (back != null) done.onUndoable(said, back); else done.onDone(said, renamed);
             });
         });

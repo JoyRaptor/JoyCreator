@@ -80,6 +80,8 @@ else
             tap_text "editor_timeline_view" >/dev/null 2>&1; settle 2
             tap_text "tool_transcript" >/dev/null 2>&1; settle 3
         fi
+        # first use asks "Add a transcript source": OK shows the model choice (run 51052747665 stopped here)
+        find_ui "Add a transcript source" | grep -q . && { tap_text "=OK" >/dev/null 2>&1; settle 3; }
         shot speech_model_choice; dump speech_model_choice
         tap_text "transcript_model_fast" >/dev/null 2>&1 || tap_text "Fast timing" >/dev/null 2>&1
     fi

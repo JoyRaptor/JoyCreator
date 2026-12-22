@@ -66,6 +66,8 @@ public final class DocEditActivity extends AppCompatActivity {
     private boolean reading;
     private static final String PREFS = "doc_edit", KEY_READ = "read";
     private boolean loaded, saving;
+    /** A save was asked for while one was being written: the words typed since still have to go in. */
+    private boolean saveAgain;
 
     public static Intent intent(@NonNull Context c, @NonNull String rel) {
         return new Intent(c, DocEditActivity.class).putExtra(EXTRA_PATH, rel);
@@ -177,6 +179,7 @@ public final class DocEditActivity extends AppCompatActivity {
                 words.setEnabled(true);
                 loaded = true;
                 state.setText(R.string.doc_edit_saved);
+                final String kept = draft(getApplicationContext(), rel);
                 words.addTextChangedListener(new TextWatcher() {
                     @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
                     @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -186,6 +189,7 @@ public final class DocEditActivity extends AppCompatActivity {
                         main.postDelayed(autosave, AUTOSAVE_MS);
                     }
                 });
+                if (kept != null && !kept.equals(text.body)) words.setText(kept);   // could not be saved last time: saved now
                 if (reading && !text.body.isEmpty()) showReading(true, false);
                 else if (text.body.isEmpty()) {
                     showReading(false, false);
@@ -197,10 +201,48 @@ public final class DocEditActivity extends AppCompatActivity {
         });
     }
 
+    // ── words the folder would not take ──
+    //
+    // The folder can be out of reach (its SD card out, access taken away, the phone full) just as the person leaves: the words
+    // then existed only on this screen and went with it (edge hunt 12-22). They wait inside the app and go in at the next open.
+
+    private static java.io.File draftFile(Context app, String rel) {
+        return new java.io.File(new java.io.File(app.getFilesDir(), "doc_drafts"),
+                java.util.UUID.nameUUIDFromBytes(rel.getBytes(java.nio.charset.StandardCharsets.UTF_8)) + ".txt");
+    }
+
+    /** Keep {@code body} for this document, or (null) let go of what was kept. */
+    private static void keepDraft(Context app, String rel, @Nullable String body) {
+        java.io.File f = draftFile(app, rel);
+        if (body == null) { f.delete(); return; }
+        f.getParentFile().mkdirs();
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
+            out.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.getFD().sync();
+        } catch (java.io.IOException e) {
+            FLog.w("DocEdit", "could not keep the unsaved words of " + rel, e);
+        }
+    }
+
+    @Nullable
+    private static String draft(Context app, String rel) {
+        java.io.File f = draftFile(app, rel);
+        if (!f.isFile()) return null;
+        try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
+            return new String(b.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
     /** Write the words if they changed; {@code leaving} saves on the way out (no state shown afterwards). */
     private void save(boolean leaving) {
         main.removeCallbacks(autosave);
-        if (!loaded || saving || opened == null) return;
+        if (!loaded || opened == null) return;
+        if (saving) { saveAgain = true; return; }
         final String body = words.getText().toString();
         if (opened.body.equals(body)) { if (!leaving) state.setText(R.string.doc_edit_saved); return; }
         saving = true;
@@ -219,10 +261,15 @@ public final class DocEditActivity extends AppCompatActivity {
                 ok = false;
             }
             final boolean done = ok;
+            keepDraft(app, rel, ok ? null : body);
             main.post(() -> {
                 saving = false;
                 if (done) opened = new DocText.Text(body, was.bom, was.newline);
                 else JoyToast.error(app, R.string.doc_edit_save_failed, Toast.LENGTH_LONG).show();
+                // Back pressed while this was being written: the words typed after it began were lost (edge hunt 12-22).
+                boolean more = saveAgain && !words.getText().toString().equals(body);
+                saveAgain = false;
+                if (more) { save(leaving || isFinishing() || isDestroyed()); return; }
                 if (leaving || isDestroyed()) return;
                 state.setText(done ? (opened.body.equals(words.getText().toString()) ? R.string.doc_edit_saved : R.string.doc_edit_unsaved)
                         : R.string.doc_edit_unsaved);

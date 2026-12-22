@@ -184,6 +184,10 @@ public final class StudioMirror {
             if (waiting != null) MAIN.removeCallbacks(waiting);
         });
         try {
+            // What the folder holds NOW: a copy deleted in a file manager since was still believed to be there, and the
+            // app's own, the last one, went with the project (edge hunt 12-22).
+            JoyFolder folder = JoyFolderHome.open(app);
+            if (folder != null) folder.index.scan(folder.fs);
             Result r = mirror(app, projectId, null, true);
             if (r.uncopied > 0) {
                 Log.w(TAG, "Not deleting " + projectId + ": " + r.uncopied + " media file(s) could not be copied "
@@ -794,7 +798,16 @@ public final class StudioMirror {
         jf.index.scan(jf.fs);
         State st = State.load(jf);
         int restored = 0;
-        for (FolderIndex.Item it : jf.index.items()) {
+        // Two files can hold one project (a copy made in a file manager, or by a restore before 12-22): the one that
+        // comes back is the one the app kept, else the latest, never just the first by name.
+        List<FolderIndex.Item> inOrder = new ArrayList<>(jf.index.items());
+        final java.util.Set<String> kept = new java.util.HashSet<>();
+        for (State.Project p : st.projects.values()) if (p != null && p.path != null) kept.add(p.path);
+        inOrder.sort((a, b) -> {
+            boolean ka = kept.contains(a.path), kb = kept.contains(b.path);
+            return ka != kb ? (ka ? -1 : 1) : Long.compare(b.modified, a.modified);
+        });
+        for (FolderIndex.Item it : inOrder) {
             if (FileKind.of(Placement.nameOf(it.path)) != FileKind.PROJECT) continue;
             JsonObject root;
             try {
@@ -879,8 +892,14 @@ public final class StudioMirror {
             String text = readText(projectJson);
             Uri tree = JoyFolderHome.treeUri(app);
             String treeId = tree == null ? null : android.provider.DocumentsContract.getTreeDocumentId(tree);
+            // Links into a folder used before this one (renamed and picked again, or another chosen).
+            final List<String> before = new ArrayList<>();
+            for (String b : JoyFolderHome.foldersBefore(app)) {
+                String id = treeIdOf(b);
+                if (id != null && text.contains(Uri.encode(id))) before.add(id);
+            }
             // Fast path: a project pointing at nothing inside the folder needs no folder access at all.
-            if (treeId == null || !text.contains(Uri.encode(treeId))) return false;
+            if (treeId == null || (before.isEmpty() && !text.contains(Uri.encode(treeId)))) return false;
             JoyFolder jf = JoyFolderHome.open(app);
             SafJoyFs saf = JoyFolderHome.fsOf(jf);
             if (jf == null || saf == null) return false;
@@ -891,7 +910,14 @@ public final class StudioMirror {
             rewrite(root, value -> {
                 Uri u = parse(value);
                 String rel = saf.relOf(u);
-                if (rel == null || rel.isEmpty() || jf.fs.stat(rel) != null) return value;
+                if (rel == null && !before.isEmpty() && (rel = relInFolderBefore(u, before)) != null) {
+                    if (sizeOf(app, value) >= 0) return value;   // the old folder is still there: the link is good
+                    String fp = fps.get(rel);
+                    if (jf.fs.stat(rel) != null && (fp == null || fp.equals(com.fadcam.joyfolder.Fingerprint.of(jf.fs, rel)))) {
+                        changed[0] = true;
+                        return saf.documentUri(rel).toString();
+                    }
+                } else if (rel == null || rel.isEmpty() || jf.fs.stat(rel) != null) return value;
                 String fp = fps.get(rel);
                 if (fp == null) return value;
                 if (!scanned[0]) {
@@ -920,6 +946,57 @@ public final class StudioMirror {
             Log.w(TAG, "Could not check " + projectId + " for moved files", e);
             return false;
         }
+    }
+
+    private static String treeIdOf(String tree) {
+        try {
+            return android.provider.DocumentsContract.getTreeDocumentId(Uri.parse(tree));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static String relInFolderBefore(Uri u, List<String> before) {
+        if (u == null || !"content".equals(u.getScheme())) return null;
+        String doc;
+        try {
+            doc = android.provider.DocumentsContract.getDocumentId(u);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        for (String b : before) {
+            String rel = com.fadcam.joyfolder.StorageIds.relUnder(doc, b);
+            if (rel != null) return rel;
+        }
+        return null;
+    }
+
+    /**
+     * The folder was renamed and picked again, or another was chosen: every project's links into the old one are pointed at the
+     * same files in this one, BEFORE anything is copied into it. They were left dead, and then written over the folder's own
+     * good copies of the projects (edge hunt 12-22). Folder thread.
+     */
+    public static void followFolder(Context context) {
+        Context app = context.getApplicationContext();
+        java.util.Set<String> before = JoyFolderHome.foldersBefore(app);
+        File[] dirs = projectsRoot(app).listFiles();
+        if (before.isEmpty()) return;
+        java.util.Set<String> linked = new java.util.HashSet<>();
+        if (dirs != null) for (File d : dirs) {
+            File json = new File(d, "project.json");
+            if (!json.isFile()) continue;
+            if (healMovedFiles(app, d.getName(), json)) Log.i(TAG, d.getName() + " follows the folder");
+            try {
+                String text = readText(json);
+                for (String b : before) {
+                    String id = treeIdOf(b);
+                    if (id != null && text.contains(Uri.encode(id))) linked.add(b);
+                }
+            } catch (Exception unreadable) {
+                linked.addAll(before);   // can't tell: keep the permission
+            }
+        }
+        for (String b : before) if (!linked.contains(b)) JoyFolderHome.letGo(app, b);
     }
 
     /** Folder path → fingerprint for every folder file this project is known to use. */
@@ -1124,12 +1201,24 @@ public final class StudioMirror {
                     jf.fs.delete(rel);
                     jf.index.remove(rel);
                     rel = other.path;
+                    noteAlreadyThere(saf.documentUri(rel).toString());   // may be the original itself: MoveRule
                     break;
                 }
             }
         }
         jf.saveIndex();
         return saf.documentUri(rel);
+    }
+
+    /** Folder files used as "the copy" of an outside file though they were there before it, since the app started. */
+    private static final java.util.Set<String> ALREADY_THERE = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    static void noteAlreadyThere(String copyLink) {
+        ALREADY_THERE.add(copyLink);
+    }
+
+    static boolean wasAlreadyThere(String copyLink) {
+        return ALREADY_THERE.contains(copyLink);
     }
 
     /** True when two folder files hold exactly the same bytes. Reads both to the end. */

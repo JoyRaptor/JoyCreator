@@ -43,6 +43,7 @@ final class EarlierVersionsSheet {
             }
             final List<Versions.Version> found = list;
             main.post(() -> {
+                if (c instanceof android.app.Activity && (((android.app.Activity) c).isFinishing() || ((android.app.Activity) c).isDestroyed())) return;
                 if (found == null) { done.done(app.getString(com.fadcam.R.string.versions_no_folder), false); return; }
                 if (found.isEmpty()) {
                     done.done(app.getString(com.fadcam.R.string.versions_none), false);

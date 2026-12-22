@@ -31,6 +31,7 @@ public final class LibraryMoveSheet {
 
     private static void open(@NonNull Context c, @NonNull LibraryItem it, @NonNull String here,
                              @NonNull List<String> folders, @NonNull LibraryActions.Moved done) {
+        if (c instanceof android.app.Activity && (((android.app.Activity) c).isFinishing() || ((android.app.Activity) c).isDestroyed())) return;
         BottomSheetDialog d = new BottomSheetDialog(c, R.style.CustomBottomSheetDialogTheme);
         SheetKit.install(d, sheet -> {
             BottomSheetBehavior<View> b = BottomSheetBehavior.from(sheet);

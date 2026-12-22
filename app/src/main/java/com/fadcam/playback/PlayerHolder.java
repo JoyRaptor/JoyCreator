@@ -282,7 +282,9 @@ public final class PlayerHolder {
         // or file was still being recorded when first opened); the kept index is per size and time changed.
         // For other formats, only set media if URI changed or no media is loaded.
         boolean shouldSetMedia = currentUri == null || !uri.equals(currentUri) || 
-                                 player.getMediaItemCount() == 0 || isFmp4;
+                                 player.getMediaItemCount() == 0 || isFmp4
+                                 // stopped by an error: without this the same file stays black, with no message (edge hunt 12-22)
+                                 || player.getPlaybackState() == androidx.media3.common.Player.STATE_IDLE;
         
         if (shouldSetMedia) {
             if (isFmp4) {

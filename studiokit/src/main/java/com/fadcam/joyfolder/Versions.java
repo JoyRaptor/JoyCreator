@@ -152,7 +152,7 @@ public final class Versions {
         String free = jf.freeName(parent, want);
         String to = Placement.join(parent, free);
         try (InputStream in = jf.fs.open(v.rel)) {
-            jf.writeAtomicFrom(to, in);
+            NewWork.write(jf, to, in);   // work of its own, so it is on the lists beside the current one
         }
         return to;
     }

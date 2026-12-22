@@ -501,7 +501,7 @@ final class LibraryActions {
             try {
                 if (!folder.isEmpty()) back += com.fadcam.joyfolder.studio.JoyTrashBridge.restore(app, folder);
                 if (!saf.isEmpty() && TrashManager.restoreItemsFromTrash(app, saf, TrashManager.RestoreDestination.SAF_STORAGE)) back += saf.size();
-                if (!own.isEmpty() && TrashManager.restoreItemsFromTrash(app, own, TrashManager.RestoreDestination.DOWNLOADS_FOLDER)) back += own.size();
+                if (!own.isEmpty() && TrashManager.putBack(app, own)) back += own.size();
                 if (!saf.isEmpty() || !own.isEmpty()) {
                     app.sendBroadcast(new Intent(com.fadcam.Constants.ACTION_FILES_RESTORED).setPackage(app.getPackageName()));
                 }
@@ -555,6 +555,8 @@ final class LibraryActions {
         if (it.captureCategory != null && it.uri != null) {
             Uri u = Uri.parse(it.uri);
             String name = it.fileName != null ? it.fileName : it.name;
+            // The same "a project uses this" as for the folder's files: it went without a word (edge hunt 12-22).
+            if (StudioMirror.usedByAnyProject(app).contains(StudioMirror.usageKey(it.uri))) return app.getString(R.string.library_trash_in_use);
             if (!TrashManager.moveToTrash(app, u, name, "content".equals(u.getScheme()))) {
                 return app.getString(R.string.library_trash_failed, name);
             }

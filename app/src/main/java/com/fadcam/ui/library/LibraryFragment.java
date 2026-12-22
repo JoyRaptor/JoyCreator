@@ -481,7 +481,7 @@ public class LibraryFragment extends BaseFragment {
 
     private void studioChosen() {
         List<LibraryItem> chosen = chosenItems();
-        if (chosen.size() == 1 && LibraryActions.canOpenInStudio(chosen.get(0))) {
+        if (chosen.size() == 1 && LibraryActions.canOpenInStudio(chosen.get(0)) && OpenOnce.ok()) {
             LibraryActions.openInStudio(requireContext(), chosen.get(0));
         }
     }
@@ -508,7 +508,13 @@ public class LibraryFragment extends BaseFragment {
             return;
         }
         Snackbar.make(root, message, 8000).setAction(R.string.library_undo_trash, v ->
-                LibraryActions.undoTrash(requireContext(), added, (m, ch) -> batchDone(m, ch))).show();
+                LibraryActions.undoTrash(app, added, (m, ch) -> undone(app, m, ch))).show();
+    }
+
+    /** The Undo bar outlives this page, so Undo has to work, and say so, after Back too (it closed the app: edge hunt 12-22). */
+    private void undone(@NonNull Context app, @NonNull String message, boolean changed) {
+        if (isAdded()) batchDone(message, changed);
+        else JoyToast.makeText(app, message, Toast.LENGTH_LONG).show();
     }
 
     private void batchDone(@NonNull String message, boolean changed) {
@@ -665,6 +671,7 @@ public class LibraryFragment extends BaseFragment {
 
     private void open(@NonNull LibraryItem it) {
         dock.hideKeyboard();
+        if (!OpenOnce.ok()) return;
         if (!LibraryOpener.open(requireActivity(), it)) menu(it);
     }
 
@@ -697,7 +704,7 @@ public class LibraryFragment extends BaseFragment {
                 if (root == null) { JoyToast.makeText(requireContext(), message, Toast.LENGTH_LONG).show(); return; }
                 // LIB-m3: one press takes the rename back, and everything that followed it
                 Snackbar.make(root, message, 8000).setAction(R.string.library_undo_trash,
-                        v -> undo.run(requireContext(), (m, ch) -> batchDone(m, ch))).show();
+                        v -> undo.run(app, (m, ch) -> undone(app, m, ch))).show();
             }
         });
     }

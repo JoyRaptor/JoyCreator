@@ -324,8 +324,18 @@ public final class JoyFolder {
         String want = base + ext;
         if (want.equals(name)) return rel;
         String dir = Placement.parentOf(rel);
-        String free = want.equalsIgnoreCase(name) ? want : freeName(dir, want);
-        if (!fs.rename(rel, free)) return null;
+        boolean capitalsOnly = want.equalsIgnoreCase(name);
+        String free = capitalsOnly ? want : freeName(dir, want);
+        if (capitalsOnly) {
+            // Phone storage takes "Lecture" and "lecture" for one name: asked straight, Android gave "Lecture (1)" and the
+            // app said it failed (edge hunt 12-22). By way of a name of its own it is a plain rename.
+            String via = freeName(dir, base + " renaming" + ext);
+            if (!fs.rename(rel, via)) return null;
+            if (!fs.rename(Placement.join(dir, via), want)) {
+                fs.rename(Placement.join(dir, via), name);   // back to how it was
+                return null;
+            }
+        } else if (!fs.rename(rel, free)) return null;
         String to = Placement.join(dir, free);
         follow(rel, to);
         return to;

@@ -2,6 +2,7 @@ package com.fadcam.services;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -24,7 +25,10 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.File;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -71,6 +75,51 @@ public class QuickThumbTest {
             assertFalse("gap " + gap + ": the app still says it is recording", prefs.isRecordingInProgress());
             assertEquals("gap " + gap + ": the last word is that it stopped: " + heard, Constants.BROADCAST_ON_RECORDING_STOPPED,
                     heard.isEmpty() ? "nothing" : heard.get(heard.size() - 1));
+        }
+    }
+
+    /** Start pressed while the last take is still being closed: that take is kept whole, nothing sticks, and the next one films. */
+    @Test public void startWhileTheLastTakeIsClosed() {
+        Set<File> old = videos();
+        send(Constants.INTENT_ACTION_START_RECORDING);
+        SystemClock.sleep(9000);
+        for (int gap : new int[]{100, 900}) {
+            send(Constants.INTENT_ACTION_STOP_RECORDING);
+            SystemClock.sleep(gap);
+            send(Constants.INTENT_ACTION_START_RECORDING);
+        }
+        SystemClock.sleep(3000);
+        send(Constants.INTENT_ACTION_STOP_RECORDING);
+        SystemClock.sleep(15_000);
+        assertFalse("the app still says it is recording", prefs.isRecordingInProgress());
+        assertEquals("the last word is that it stopped: " + heard, Constants.BROADCAST_ON_RECORDING_STOPPED, heard.get(heard.size() - 1));
+        send(Constants.INTENT_ACTION_START_RECORDING);
+        SystemClock.sleep(12_000);
+        send(Constants.INTENT_ACTION_STOP_RECORDING);
+        SystemClock.sleep(15_000);
+        Set<File> made = videos();
+        made.removeAll(old);
+        int film = 0;
+        for (File f : made) {
+            assertTrue("no empty file: " + made, f.length() > 0);
+            if (f.length() > 5000) film++;
+            f.delete();         // filmed by this test
+        }
+        assertTrue("the first take and the last one film: " + made, film >= 2);
+    }
+
+    private Set<File> videos() {
+        Set<File> out = new HashSet<>();
+        walk(app.getExternalFilesDir(null), out);
+        return out;
+    }
+
+    private static void walk(File dir, Set<File> out) {
+        File[] all = dir == null ? null : dir.listFiles();
+        if (all == null) return;
+        for (File f : all) {
+            if (f.isDirectory()) walk(f, out);
+            else if (f.getName().endsWith(".mp4")) out.add(f);
         }
     }
 

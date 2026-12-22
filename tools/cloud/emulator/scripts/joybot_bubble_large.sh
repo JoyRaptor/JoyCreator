@@ -2,7 +2,7 @@
 # so the last word never runs into them. Answers of growing length put the last word right before the icons; look at them.
 . "$HERE_LIB/lib_joybot.sh"
 adb shell settings put system font_scale 1.3; settle 2
-trap 'adb shell settings put system font_scale 1.0' EXIT
+trap 'stop_srv; adb shell settings put system font_scale 1.0' EXIT
 through_intro; settle 3
 point_at "$LOCAL_AI"
 i=0

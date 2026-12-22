@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 352 points**
+**Total open: 351 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 19 |
 | Play build | 7 |
 | Store and legal | 23 |
-| Wave 1 | 48 |
-| **Total** | **352** |
+| Wave 1 | 47 |
+| **Total** | **351** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 189.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 188.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -304,7 +304,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (48)
+## Wave 1 (47)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -344,7 +344,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P048 | Avatar & puppets: Lip calibration. Built 12-09 (Lip match chip; e76d6cf28); Note 9 12-22 (queue 1250): the sheet, Cancel, a made-up Ah/Ee/Oo/Ss learnt on the phone, Standard lips all PASS. Owner: in the Avatar room, Perform, tap Lip match and say Ah, Ee, Oo, Ss; then talk and say if the mouth matches better (Standard lips undoes it). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | owner |
 | W1-P055 | Avatar & puppets: Live motion blur on puppets. On by default since 12-11, Note 9 judged cheap (60 frames/s on and off, no extra memory churn). Owner: in the Avatar room drag Topps across the stage fast and say if the faint smear looks right (Menu, untick "Motion blur on the puppet" to compare). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 | owner |
 | W1-P062 | SpriteLab: Web SpriteLab on the website. Built, and a file from the web page's own export opens on the Note 9 (12-22, queue 1252). Owner: turn the website on (GitHub Settings > Pages > Deploy from a branch, joy-creator /docs), then the joycreator.cc address: steps 1 and 5 of [OWNER_CLICKS](store/OWNER_CLICKS.md) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 | owner |
-| W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: 12-17 a live free model on the Note 9 trimmed a picture clip to 4 s (split + delete, queue 1112) and the result card showed no before/after strip; find why (the step's before snapshot, or a picture clip's frames) and see it on a video clip too. A fade shows none by design. 12-22: cause found and fixed in code: a split gives both halves new ids, so split + delete compared first frames and showed nothing (BeforeAfterTest, failed first). A trimmed still picture shows none by design. Left: see the strip after a model trims a VIDEO clip on a phone. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
 
 ## Deferred (not counted)
 
@@ -944,3 +943,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 jb-checks: FULL-1 added (+1). Fixed on the way: a full phone repeated a long autosave message every 12 s; it now says the new marks are not saved, at most once a minute, and says when it saves again
 - 2026-12-22 EDGE-b closed (-2): a restore reads on past a damaged place in the backup, loses only the file it is in and names what is lost; a backup cut short says so too (`run-folderbackup.sh` 53/53, three kinds of damage). EDGE-a built, stays 1 until seen on a phone. A project file that cannot be read still counts as using its files
 - 2026-12-22 W1-P071 closed (-1): in Joybot's chat an attached video arrives as frames and an attached sound is kept in the Joy Creator folder (emulator 51108733779, pictures looked at); a phone with its file picker off now gets a sentence, not a crash (30b503538)
+- 2026-12-22 W1-P072 closed (-1): a free model trimmed a video clip to 4 s on the Note 9 and the result card showed Before and After with Undo (queue 1320, picture looked at; the trim cut the tail, so both pictures show the same first frame)

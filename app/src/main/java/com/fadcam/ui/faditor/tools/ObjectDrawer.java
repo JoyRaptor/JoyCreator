@@ -1144,7 +1144,7 @@ public final class ObjectDrawer extends LinearLayout {
                     // that session's freshly taken undo snapshot: Mask, Chroma and Blend edits
                     // were never recorded from the second open on.
                     Runnable closing = onClose;
-                    onClose = null;
+                    /* FAULT: the hook stays */
                     if (closing != null) closing.run();
                 }).start();
     }

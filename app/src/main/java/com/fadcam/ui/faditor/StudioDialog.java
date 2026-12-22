@@ -58,21 +58,9 @@ public final class StudioDialog {
 
     @NonNull
     private static JoyDialogBuilder framed(@NonNull Context ctx, int overlay, boolean danger, boolean dangerNeutral) {
-        ctx = material(ctx);
         JoyDialogBuilder b = new JoyDialogBuilder(ctx, overlay, danger, dangerNeutral);
         b.setBackground(frame(ctx));       // the fallback path's frame
         return b;
-    }
-
-    /**
-     * APP-theme (12-22): a Material dialog throws on a screen with a plain Android theme (the crash-report offer opens over
-     * whatever screen is up), so such a context gets the app's own theme first.
-     */
-    @NonNull
-    static Context material(@NonNull Context ctx) {
-        android.util.TypedValue v = new android.util.TypedValue();
-        if (ctx.getTheme().resolveAttribute(com.google.android.material.R.attr.colorPrimaryVariant, v, true)) return ctx;
-        return new androidx.appcompat.view.ContextThemeWrapper(ctx, R.style.Base_Theme_FadCam);
     }
 
     /** The card: panel fill, a hairline ring, 14dp corners. */

@@ -158,7 +158,7 @@ rebuild may add, and may do a thing in fewer touches; the old widget stays selec
 A rebuild fixes these. Nothing here is changed before the tests above exist. 1 to 7 were read in the code and are not proved;
 8 to 14 were seen on the emulator on 12-22.
 
-1. A layer's see-through is applied twice, so 50% looks like 25%.
+1. (mended) A layer's see-through was applied twice, so 50% looked like 25%.
 2. Adding text or a shape cannot be undone; neither can moving, sizing or turning a thing.
 3. After the text editor closes, the drawing layer catches touches even if drawing was off.
 4. A tap can pick a thing that was undone and is no longer there to see.
@@ -173,5 +173,5 @@ A rebuild fixes these. Nothing here is changed before the tests above exist. 1 t
 13. A shape picked with Select does not move when you drag it, though words do. Holding a finger on the shape while drawing does move it.
 14. At its smallest size the webcam bubble cuts off its own Close button.
 15. A visualiser box narrower than about nine tenths of the screen cuts off its own buttons: Close goes first, then full screen and the phone's sound.
-16. A shape you add does not show until something else is drawn or picked: the widget keeps it but shows its old picture.
+16. (mended) A shape you added did not show until something else was drawn or picked; words you changed or deleted likewise.
 17. Its question boxes are hard to read on a phone in light mode: white titles on pale boxes, dark words on dark ones (pictures 23, 43, 50, 53).

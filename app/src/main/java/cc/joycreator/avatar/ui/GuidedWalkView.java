@@ -36,7 +36,7 @@ import cc.joycreator.avatar.file.StarterOps;
 import cc.joycreator.avatar.file.StarterSet;
 
 /**
- * AVA-i path B (owner 12-10): Joybot walks a person with no art through it, body, then face, then colours, one question at a time,
+ * AVA-i path B (owner 12-10): Joybot walks a person with no art through it, body, then face, then hair (if it has some), then colours, one question at a time,
  * and they can stop any time. Joybot sits at the lower left, always animating (his real JoybotView, as in the pop-ups), with a
  * frosted bubble beside him: the three steps as chips (the one asked lit solid cyan), his question, a row of choice cards, and Keep
  * this one / Stop here. Each pick goes in through the room's own checked edit as ONE named undo step ("Body: Pip"), so one Undo
@@ -48,7 +48,7 @@ public final class GuidedWalkView {
     private static final String TAG = "AvatarRoom";
     /** The walk's layer is found by this tag (the emulator test too). */
     public static final String LAYER_TAG = "avatar_guided_walk";
-    private static final android.util.LruCache<String, Bitmap> THUMBS = new android.util.LruCache<>(12);
+    private static final android.util.LruCache<String, Bitmap> THUMBS = new android.util.LruCache<>(40);
 
     private final Activity a;
     private final FirstRunDoor.Room room;
@@ -116,11 +116,13 @@ public final class GuidedWalkView {
     private void paint() {
         bubble.removeAllViews();
         GuidedWalk.Step at = walk.at();
+        boolean hair = lookAtHair();
 
         LinearLayout steps = new LinearLayout(a);                            // Body / Face / Colours: the one asked lit
         String hover = a.getString(R.string.avatar_walk_step_hover);
         steps.addView(RoomChip.make(a, a.getString(R.string.avatar_walk_step_body), at == GuidedWalk.Step.BODY, hover, null));
         steps.addView(RoomChip.make(a, a.getString(R.string.avatar_walk_step_face), at == GuidedWalk.Step.FACE, hover, null));
+        if (hair) steps.addView(RoomChip.make(a, a.getString(R.string.avatar_walk_step_hair), at == GuidedWalk.Step.HAIR, hover, null));
         steps.addView(RoomChip.make(a, a.getString(R.string.avatar_walk_step_colours), at == GuidedWalk.Step.COLOURS, hover, null));
         bubble.addView(steps);
 
@@ -139,7 +141,7 @@ public final class GuidedWalkView {
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout cards = new LinearLayout(a);
         String now = current(at);
-        for (StarterSet.Entry e : StarterSet.of(at)) cards.addView(choice(e, e.id.equals(now)));
+        for (StarterSet.Entry e : CharacterAssets.set(a).of(at)) cards.addView(choice(e, e.id.equals(now)));
         scroll.addView(cards);
         bubble.addView(scroll);
 
@@ -149,6 +151,7 @@ public final class GuidedWalkView {
         LinearLayout foot = new LinearLayout(a);
         foot.addView(RoomChip.make(a, a.getString(R.string.avatar_walk_keep), false, a.getString(R.string.avatar_walk_keep_hover), v -> {
             if (busy) return;
+            lookAtHair();
             walk.keep();
             paint();
         }));
@@ -163,31 +166,49 @@ public final class GuidedWalkView {
         switch (s) {
             case BODY: return R.string.avatar_walk_body_ask;
             case FACE: return R.string.avatar_walk_face_ask;
+            case HAIR: return R.string.avatar_walk_hair_ask;
             case COLOURS: return R.string.avatar_walk_colours_ask;
             default: return R.string.avatar_walk_done;
         }
     }
 
-    /** The entry the character wears now for this question (the walk's record in the file; Topps as he ships). */
+    /** Tells the walk whether the character has hair to ask about (an Undo may have changed who is on the stage). */
+    private boolean lookAtHair() {
+        CharacterDoc d = room.doc();
+        boolean has = d != null && StarterOps.hasHair(d.json);
+        walk.hair(has);
+        return has;
+    }
+
+    /** The entry the character wears now for this question (the walk's record in the file, or the built-in one it is). */
     private String current(GuidedWalk.Step s) {
         CharacterDoc d = room.doc();
         JSONObject st = d == null ? null : d.json.optJSONObject(StarterOps.STARTER);
-        String key = s == GuidedWalk.Step.BODY ? "body" : s == GuidedWalk.Step.FACE ? "face" : "colour";
+        String key = s == GuidedWalk.Step.BODY ? "body" : s == GuidedWalk.Step.FACE ? "face" : s == GuidedWalk.Step.HAIR ? "hair" : "colour";
         if (st != null && st.has(key)) return st.optString(key);
-        boolean topps = d != null && d.name.equals(a.getString(R.string.avatar_topps));
         if (s == GuidedWalk.Step.COLOURS) return "as-drawn";
-        return topps ? (s == GuidedWalk.Step.BODY ? "topps" : "topps-face") : null;
+        if (s == GuidedWalk.Step.HAIR) return "hair-natural";
+        StarterSet set = CharacterAssets.set(a);
+        StarterSet.Entry is = d == null ? null : set.character(d.json.optString("demo"));
+        if (is == null || s == GuidedWalk.Step.BODY) return is == null ? null : is.id;
+        for (StarterSet.Entry f : set.of(GuidedWalk.Step.FACE)) if (f.asset.equals(is.asset)) return f.id;     // (its own face)
+        return null;
     }
 
-    /** The entry's name in the person's language (AVA-i2 entries without one yet show StarterSet's). */
-    private String nameOf(StarterSet.Entry e) {
-        int id = a.getResources().getIdentifier("avatar_starter_" + e.id.replace('-', '_'), "string", a.getPackageName());
-        return id == 0 ? e.name : a.getString(id);
+    /** The colour on a choice's swatch. */
+    private int swatch(StarterSet.Entry e) {
+        if (e.kind == GuidedWalk.Step.COLOURS) {
+            int[] c = {SWATCH};
+            StarterOps.hueShift(c, e.colour);
+            return c[0];
+        }
+        CharacterDoc d = room.doc();
+        return 0xFF000000 | (e.colour >= 0 ? e.colour : Math.max(0, d == null ? 0 : StarterOps.hairColour(d.json)));
     }
 
     /** One choice card: the body standing, the face, or the colour as a swatch; its name under it. */
     private View choice(final StarterSet.Entry e, boolean on) {
-        final String name = nameOf(e);
+        final String name = CharacterAssets.name(a, e);
         FrameLayout card = new FrameLayout(a);
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(px(RoomLook.CARD_RADIUS_DP));
@@ -199,13 +220,11 @@ public final class GuidedWalkView {
         col.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
         col.setPadding(px(6), px(6), px(6), px(8));
         View pic;
-        if (e.kind == GuidedWalk.Step.COLOURS) {
+        if (e.asset == null) {
             View sw = new View(a);
             GradientDrawable dot = new GradientDrawable();
             dot.setShape(GradientDrawable.OVAL);
-            int[] c = {SWATCH};
-            StarterOps.hueShift(c, e.hue);
-            dot.setColor(c[0]);
+            dot.setColor(swatch(e));
             dot.setStroke(px(1), Studio.LINE);
             sw.setBackground(dot);
             FrameLayout f = new FrameLayout(a);
@@ -275,13 +294,23 @@ public final class GuidedWalkView {
         if (d == null) return;
         busy = true;
         final Context app = a.getApplicationContext();
-        if (e.kind == GuidedWalk.Step.COLOURS) {
-            final Map<String, String> need = StarterOps.needed(d.json, e.hue);       // (cheap: which pictures the colour lacks)
+        if (e.kind == GuidedWalk.Step.HAIR) {
+            final Map<String, StarterOps.Dye> need = StarterOps.neededHair(d.json, e.colour);
             if (!need.isEmpty()) say(a.getString(R.string.avatar_walk_working));
             JoyFolderHome.io().execute(() -> {
-                final Map<String, String> made = StarterPaint.turnAll(need, e.hue);
+                final Map<String, String> made = StarterPaint.dyeAll(need, e.colour);
+                a.runOnUiThread(() -> done(e, room.step(a.getString(R.string.avatar_step_walk_hair, name),
+                        doc -> StarterOps.recolourHair(doc.json, e.colour, made, e.id))));
+            });
+            return;
+        }
+        if (e.kind == GuidedWalk.Step.COLOURS) {
+            final Map<String, String> need = StarterOps.needed(d.json, e.colour);       // (cheap: which pictures the colour lacks)
+            if (!need.isEmpty()) say(a.getString(R.string.avatar_walk_working));
+            JoyFolderHome.io().execute(() -> {
+                final Map<String, String> made = StarterPaint.turnAll(need, e.colour);
                 a.runOnUiThread(() -> done(e, room.step(a.getString(R.string.avatar_step_walk_colours, name),
-                        doc -> StarterOps.recolour(doc.json, e.hue, made, e.id))));
+                        doc -> StarterOps.recolour(doc.json, e.colour, made, e.id))));
             });
             return;
         }
@@ -314,6 +343,7 @@ public final class GuidedWalkView {
             paint();
             return;
         }
+        lookAtHair();
         walk.picked(e.kind);
         paint();
     }

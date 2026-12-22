@@ -24,15 +24,20 @@ import java.util.Set;
  *   <li>{@link #useFace}: the head set is swapped for the starter's, moved so its pivot (the neck) lands where the old one was, on the
  *   old head's place in the tree (its id and what it hangs from stay, so stances and attachments still find it).</li>
  *   <li>{@link #recolour}: every drawing (but those that keep their own colours) shows a hue-turned copy of its picture, always
- *   made from the drawing as drawn, so colours never stack; 0 is as drawn.</li>
+ *   made from the drawing as drawn, so colours never stack; 0 is as drawn. Hair, beards and brows (a drawing marked {@link #HAIR}) stay out of it.</li>
+ *   <li>{@link #recolourHair}: those take their own colour, from the drawing as drawn, bows and ties left alone.</li>
  * </ul>
  * Pure Java; the picture pixels are turned by {@link #hueShift} (the phone decodes and encodes them).
  */
 public final class StarterOps {
-    /** The walk's record in the file: {"body": id, "face": id, "colour": id}. */
+    /** The walk's record in the file: {"body": id, "face": id, "hair": id, "colour": id, "spare": [picture ids only an Undo needs]}. */
     public static final String STARTER = "starter";
     private static final String PICTURES = "pictures";
-    private static final String HUE_MARK = "_h";
+    private static final String HUE_MARK = "_h", DYE_MARK = "_d", FINE = "fine", SPARE = "spare";
+    /** On a drawing of hair, a beard or a brow: the colour it was painted in ("#2c1b28"). Its line is that colour toward {@link #INK}. */
+    public static final String HAIR = "hair";
+    /** The plum every starter's line leans to (art/starters/st-kit.js ST.INK). */
+    private static final int INK = 0x22112E;
 
     private StarterOps() {}
 
@@ -61,6 +66,7 @@ public final class StarterOps {
         if (name != null) doc.put("name", name);
         doc.put(PICTURES, pictures);
         doc.put(STARTER, new JSONObject().put("body", entryId));
+        spare(doc);
     }
 
     // ── face ──
@@ -90,8 +96,10 @@ public final class StarterOps {
         collect(made, "trig", trigs);
         for (String img : imgs) if (!pictures.has(img) && srcPics != null && srcPics.has(img)) pictures.put(img, srcPics.get(img));
         doc.put(PICTURES, pictures);
+        for (String img : imgs) fineAs(doc, src.optJSONObject(FINE), img, img);
         addTriggers(doc, src, trigs);
-        starter(doc).put("face", entryId);
+        starter(doc).put("face", entryId).remove("hair");                      // (a new head comes with its own hair)
+        spare(doc);
     }
 
     /** The head's own pivot (its neck point), or null. */
@@ -151,13 +159,14 @@ public final class StarterOps {
 
     // ── colours ──
 
-    /** The id of the drawing as drawn: a turned copy is named "base_h<degrees>". */
+    private static final java.util.regex.Pattern MADE = java.util.regex.Pattern.compile("(.+)(?:" + HUE_MARK + "[0-9]+|" + DYE_MARK + "[0-9a-f]{6})");
+
+    /** The id of the drawing as drawn: a turned copy is named "base_h<degrees>", a dyed one "base_d<rrggbb>". */
     public static String baseOf(String img, JSONObject pictures) {
         if (img == null) return null;
-        int i = img.lastIndexOf(HUE_MARK);
-        if (i <= 0 || i + HUE_MARK.length() >= img.length()) return img;
-        for (int k = i + HUE_MARK.length(); k < img.length(); k++) if (!Character.isDigit(img.charAt(k))) return img;
-        String base = img.substring(0, i);
+        java.util.regex.Matcher m = MADE.matcher(img);
+        if (!m.matches()) return img;
+        String base = m.group(1);
         return pictures != null && pictures.has(base) ? base : img;
     }
 
@@ -168,9 +177,9 @@ public final class StarterOps {
     }
 
     /**
-     * AVA-i3: takes out the turned copies of drawings ("base_h<degrees>", made by the walk-through's colours) that nothing in the file
-     * uses any more (another colour or an undo left them behind). Only those: every other picture stays, and a turned copy the file
-     * still names anywhere (a drawing, a pose, a frame) stays. For the copy that is written at save; the room keeps them while it is
+     * AVA-i3: takes out the turned and dyed copies of drawings (made by the walk-through's colours) that nothing in the file uses any
+     * more (another colour or an undo left them behind), and the pictures of the body or head a pick replaced ({@link #SPARE}). Only
+     * those: every other picture stays, and one the file still names anywhere (a drawing, a pose, a frame) stays. For the copy that is written at save; the room keeps them while it is
      * open, so Undo can still go back to them. Returns how many went.
      */
     public static int dropUnusedTurns(JSONObject doc) throws JSONException {
@@ -181,6 +190,13 @@ public final class StarterOps {
         while (keys.hasNext()) {
             String id = keys.next();
             if (!baseOf(id, pictures).equals(id)) turned.add(id);
+        }
+        JSONObject walk = doc.optJSONObject(STARTER);
+        JSONArray spare = walk == null ? null : walk.optJSONArray(SPARE);
+        if (walk != null) walk.remove(SPARE);
+        for (int i = 0; spare != null && i < spare.length(); i++) {
+            String id = spare.optString(i);
+            if (pictures.has(id) && !turned.contains(id)) turned.add(id);
         }
         if (turned.isEmpty()) return 0;
         JSONObject rest = new JSONObject(doc.toString());
@@ -205,7 +221,7 @@ public final class StarterOps {
         JSONObject pictures = doc.optJSONObject(PICTURES);
         if (pictures == null) return need;
         List<String> imgs = new ArrayList<>();
-        arts(doc.optJSONObject("root"), false, imgs, null);
+        arts(doc.optJSONObject("root"), false, false, imgs, null);
         for (String img : imgs) {
             String base = baseOf(img, pictures), id = idFor(base, hue);
             if (!pictures.has(id) && pictures.has(base) && !need.containsKey(id)) need.put(id, pictures.optString(base));
@@ -221,12 +237,13 @@ public final class StarterOps {
         JSONObject pictures = picturesCopy(doc);
         if (made != null) for (Map.Entry<String, String> e : made.entrySet()) if (e.getValue() != null) pictures.put(e.getKey(), e.getValue());
         List<JSONObject> nodes = new ArrayList<>();
-        arts(doc.optJSONObject("root"), false, null, nodes);
+        arts(doc.optJSONObject("root"), false, false, null, nodes);
         int changed = 0;
         for (JSONObject n : nodes) {
             String img = n.optString("img"), base = baseOf(img, pictures), id = idFor(base, hue);
             if (!id.equals(img) && pictures.has(id)) {
                 n.put("img", id);
+                fineAs(doc, doc.optJSONObject(FINE), base, id);
                 changed++;
             }
         }
@@ -235,16 +252,143 @@ public final class StarterOps {
         return changed;
     }
 
-    /** The drawings that take colours (not "Keeps its own colours", nor inside a part that does): their ids, or the nodes. */
-    private static void arts(JSONObject n, boolean keeps, List<String> imgs, List<JSONObject> nodes) {
+    // ── hair ──
+
+    /** One picture to dye: the drawing as drawn, and the colour it was painted in. */
+    public static final class Dye {
+        public final String picture;
+        public final int from;
+
+        Dye(String picture, int from) {
+            this.picture = picture;
+            this.from = from;
+        }
+    }
+
+    /** Does it have hair, a beard or brows to colour? */
+    public static boolean hasHair(JSONObject doc) {
+        List<JSONObject> nodes = new ArrayList<>();
+        arts(doc == null ? null : doc.optJSONObject("root"), false, true, null, nodes);
+        return !nodes.isEmpty();
+    }
+
+    /** The colour its hair was painted in (0xRRGGBB), or -1. */
+    public static int hairColour(JSONObject doc) {
+        List<JSONObject> nodes = new ArrayList<>();
+        arts(doc == null ? null : doc.optJSONObject("root"), false, true, null, nodes);
+        return nodes.isEmpty() ? -1 : rgb(nodes.get(0).optString(HAIR));
+    }
+
+    /** What a hair colour (0xRRGGBB) needs that the file does not have yet: the new picture's id to what to dye. */
+    public static Map<String, Dye> neededHair(JSONObject doc, int colour) {
+        Map<String, Dye> need = new LinkedHashMap<>();
+        JSONObject pictures = doc.optJSONObject(PICTURES);
+        if (pictures == null || colour < 0) return need;
+        List<JSONObject> nodes = new ArrayList<>();
+        arts(doc.optJSONObject("root"), false, true, null, nodes);
+        for (JSONObject n : nodes) {
+            String base = baseOf(n.optString("img"), pictures), id = dyeId(base, colour);
+            int from = rgb(n.optString(HAIR));
+            if (from >= 0 && !pictures.has(id) && pictures.has(base)) need.put(id, new Dye(pictures.optString(base), from));
+        }
+        return need;
+    }
+
+    /** Hair, beards and brows take {@code colour} (0xRRGGBB; below 0 is as drawn), from {@code made} or the file. How many changed. */
+    public static int recolourHair(JSONObject doc, int colour, Map<String, String> made, String entryId) throws JSONException {
+        JSONObject pictures = picturesCopy(doc);
+        if (made != null) for (Map.Entry<String, String> e : made.entrySet()) if (e.getValue() != null) pictures.put(e.getKey(), e.getValue());
+        List<JSONObject> nodes = new ArrayList<>();
+        arts(doc.optJSONObject("root"), false, true, null, nodes);
+        int changed = 0;
+        for (JSONObject n : nodes) {
+            String img = n.optString("img"), base = baseOf(img, pictures), id = colour < 0 ? base : dyeId(base, colour);
+            if (!id.equals(img) && pictures.has(id)) {
+                n.put("img", id);
+                fineAs(doc, doc.optJSONObject(FINE), base, id);
+                changed++;
+            }
+        }
+        doc.put(PICTURES, pictures);
+        starter(doc).put("hair", entryId);
+        return changed;
+    }
+
+    private static String dyeId(String base, int colour) {
+        return base + DYE_MARK + String.format(java.util.Locale.ROOT, "%06x", colour & 0xFFFFFF);
+    }
+
+    /** "#rrggbb" as 0xRRGGBB, or -1. */
+    static int rgb(String s) {
+        try {
+            return s != null && s.length() == 7 && s.charAt(0) == '#' ? Integer.parseInt(s.substring(1), 16) : -1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /**
+     * Dyes ARGB pixels in place. Hair is painted in one colour, its line and shades that colour toward the ink, its shine that colour
+     * toward white; each pixel keeps its place on that scale and the scale moves to the new colour. A pixel far off the scale is
+     * something else (a bow, a hair tie) and stays.
+     */
+    public static void dye(int[] px, int from, int to) {
+        double[] f = parts(from), t = parts(to), ink = parts(INK), white = {255, 255, 255}, at = new double[2];
+        for (int i = 0; i < px.length; i++) {
+            int a = px[i] >>> 24;
+            if (a == 0) continue;
+            double[] p = parts(px[i]);
+            place(p, f, ink, at);
+            double k = at[0], off = at[1];
+            place(p, f, white, at);
+            boolean light = at[1] < off;
+            if (light) {
+                k = at[0];
+                off = at[1];
+            }
+            if (off > 30 + 400.0 / a) continue;                                     // (a faint edge pixel's colour is only roughly kept)
+            double[] end = light ? white : ink;
+            px[i] = (a << 24) | (byteAt(t[0], end[0], k) << 16) | (byteAt(t[1], end[1], k) << 8) | byteAt(t[2], end[2], k);
+        }
+    }
+
+    /** The nearest place to {@code p} on the way from {@code f} to {@code end}: how far along (0..1), and how far off. */
+    private static void place(double[] p, double[] f, double[] end, double[] out) {
+        double dot = 0, len = 0, off = 0;
+        for (int c = 0; c < 3; c++) {
+            dot += (p[c] - f[c]) * (end[c] - f[c]);
+            len += (end[c] - f[c]) * (end[c] - f[c]);
+        }
+        double k = len == 0 ? 0 : Math.max(0, Math.min(1, dot / len));
+        for (int c = 0; c < 3; c++) {
+            double d = p[c] - f[c] - (end[c] - f[c]) * k;
+            off += d * d;
+        }
+        out[0] = k;
+        out[1] = Math.sqrt(off);
+    }
+
+    private static double[] parts(int c) {
+        return new double[]{(c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF};
+    }
+
+    private static int byteAt(double from, double to, double k) {
+        return byteOf((from + (to - from) * k) / 255);
+    }
+
+    /**
+     * The drawings a colour is for: the hair ones ({@code hair}), or all the others. Never one that "Keeps its own colours", nor one
+     * inside a part that does. Their picture ids, or the nodes.
+     */
+    private static void arts(JSONObject n, boolean keeps, boolean hair, List<String> imgs, List<JSONObject> nodes) {
         if (n == null) return;
         boolean k = keeps || n.optBoolean("noTone", false);
-        if (!k && "art".equals(n.optString("type")) && !n.optString("img").isEmpty()) {
+        if (!k && hair == n.has(HAIR) && "art".equals(n.optString("type")) && !n.optString("img").isEmpty()) {
             if (imgs != null) imgs.add(n.optString("img"));
             if (nodes != null) nodes.add(n);
         }
         JSONArray kids = n.optJSONArray("kids");
-        for (int i = 0; kids != null && i < kids.length(); i++) arts(kids.optJSONObject(i), k, imgs, nodes);
+        for (int i = 0; kids != null && i < kids.length(); i++) arts(kids.optJSONObject(i), k, hair, imgs, nodes);
     }
 
     /**
@@ -333,6 +477,31 @@ public final class StarterOps {
             JSONArray a = (JSONArray) o;
             for (int i = 0; i < a.length(); i++) collect(a.opt(i), key, out);
         }
+    }
+
+    /** A finer picture's size in the character ("fine") goes with it: {@code to} takes up what {@code from} does. */
+    private static void fineAs(JSONObject doc, JSONObject sizes, String from, String to) throws JSONException {
+        Object size = sizes == null ? null : sizes.opt(from);
+        if (size == null) return;
+        JSONObject fine = doc.optJSONObject(FINE);
+        if (fine == null) doc.put(FINE, fine = new JSONObject());
+        if (!fine.has(to)) fine.put(to, copy(size));
+    }
+
+    /** Notes the pictures nothing names after a pick: the replaced body's or head's, kept only so an Undo can show them. */
+    private static void spare(JSONObject doc) throws JSONException {
+        JSONObject rest = new JSONObject();
+        for (Iterator<String> it = doc.keys(); it.hasNext(); ) {
+            String k = it.next();
+            if (!PICTURES.equals(k) && !FINE.equals(k) && !STARTER.equals(k)) rest.put(k, doc.get(k));
+        }
+        String used = rest.toString();
+        JSONArray ids = new JSONArray();
+        for (Iterator<String> it = doc.getJSONObject(PICTURES).keys(); it.hasNext(); ) {
+            String id = it.next();
+            if (!used.contains(JSONObject.quote(id))) ids.put(id);
+        }
+        starter(doc).put(SPARE, ids);
     }
 
     private static JSONObject starter(JSONObject doc) throws JSONException {

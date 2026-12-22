@@ -278,10 +278,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         dp = getResources().getDisplayMetrics().density;
         box.setTurnsAboutName(getString(R.string.avatar_turns_about));          // lane F, checklist 27
         current = new java.lang.ref.WeakReference<>(this);
-        try {
-            character = CharacterAssets.load(this, CharacterAssets.TOPPS);
-        } catch (Exception e) {
-            Log.w(TAG, "Topps did not open", e);
+        character = CharacterAssets.first(this);
+        if (character == null) {
             JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
         }
         build();
@@ -4299,7 +4297,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** The characters that come with the app, as the Menu lists them: {name, asset}. */
     String[][] joybotBuiltIns() {
-        return new String[][]{{getString(R.string.avatar_topps), CharacterAssets.TOPPS}, {getString(R.string.avatar_pip), CharacterAssets.PIP}};
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        for (cc.joycreator.avatar.file.StarterSet.Entry e : CharacterAssets.set(this).characters()) out.add(new String[]{CharacterAssets.name(this, e), e.asset});
+        return out.toArray(new String[0][]);
     }
 
     /** Where the character on the stage is saved in the folder, or null (a built-in not yet changed, or never saved). */

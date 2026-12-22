@@ -636,10 +636,18 @@ public class BakedAudioCache {
     @NonNull
     static String bakeCommand(@NonNull String input, @NonNull Request request,
                               @NonNull String chain, @NonNull File tmp) {
-        String align = request.startMs > 0
-                ? ",adelay=delays=" + request.startMs + ":all=1" : "";
-        return spanInput(input, request) + " -af \"" + spanTrim(request) + "," + chain + align
+        return spanInput(input, request) + " -af \"" + spanTrim(request) + "," + chain + sourceClock(request.startMs)
                 + "\" " + encodeOutput(tmp.getAbsolutePath());
+    }
+
+    /**
+     * The last filters of every bake: {@code startMs} of silence in front (the file keeps the source's clock), at 48 kHz
+     * and with its times counted from its samples. After loudnorm, which works at 192 kHz, a copy was saved at 96 kHz and
+     * adelay gave all its silence nearly the same time, then a jump of the whole in-point (12-22, FFmpeg 7.0.2).
+     */
+    @NonNull
+    static String sourceClock(long startMs) {
+        return ",aresample=48000" + (startMs > 0 ? ",adelay=delays=" + startMs + ":all=1" : "") + ",asetpts=N/SR/TB";
     }
 
     /**

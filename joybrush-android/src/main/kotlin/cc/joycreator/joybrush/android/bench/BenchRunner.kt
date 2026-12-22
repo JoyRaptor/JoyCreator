@@ -477,7 +477,12 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             "bigcanvas" -> { delay = 60_000L; benchBigCanvas() }
             // manylayers <n> [brush]: a phone-page drawing of n layers, a zigzag through every tile of each; follow with `savefile`.
             // Ink makes editable lines (no picture tiles are saved); joybrush.softair paints pixels.
-            "manylayers" -> { val n = arg.substringBefore(' ').toIntOrNull() ?: 30; delay = 10_000L + 3_000L * n; benchManyLayers(n, arg.substringAfter(' ', "joybrush.ink").trim()) }
+            "manylayers" -> { val words = arg.split(' ').filter { it.isNotEmpty() }; val n = words.getOrNull(0)?.toIntOrNull() ?: 30
+                delay = 10_000L + 5_000L * n; benchManyLayers(n, words.getOrNull(1) ?: "joybrush.ink", words.getOrNull(2) ?: "") }
+            "exportcheck" -> { delay = 20_000L; canvas.snapshotPicture({ c -> Thread {
+                val said = try { "nothing drawn: ${cc.joycreator.joybrush.androidkit.io.ExportPicture.paintedBounds(cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(c)) == null}" }
+                    catch (e: Throwable) { "failed: $e" }
+                Log.i(TAG, "then: exportcheck: ${c.tiles.size} tiles, $said; heap ${benchHeapMb()} MB") }.start() }, { why -> Log.i(TAG, "then: exportcheck: failed: $why") }) }
             // brushimport <path to a brush file> (PP-d): the import the app runs, then the brushes written into Supplies and
             // deleted again, with the heap's peak.
             "brushimport" -> benchBrushImport(arg)
@@ -750,7 +755,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         }
     }
 
-    private fun benchManyLayers(n: Int, brush: String) {
+    /** [lines]: "" none; "oneline" one ink line on the top layer; "lines" one on every layer (editable lines on paint). */
+    private fun benchManyLayers(n: Int, brush: String, lines: String) {
         val all = BrushLibrary.builtIn()
         val ink = all.firstOrNull { it.id.equals(brush, true) }
         if (ink == null) { Log.w(TAG, "then: manylayers: no brush $brush"); return }
@@ -775,7 +781,13 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                     if (!canvas.drawStrokeAsPen(path, 0.9f)) say("stroke on layer ${layer + 1} did not start")
                     layer++
                     if (layer % 5 == 0) say("painted layer $layer")
-                    ui.postDelayed({ next() }, 1_800)
+                    val line = lines == "lines" || (lines == "oneline" && layer == n)
+                    if (!line) ui.postDelayed({ next() }, 1_800) else ui.postDelayed({
+                        canvas.preset = all.first { it.id.equals("joybrush.ink", true) }
+                        canvas.colorArgb = 0xFF101010.toInt()
+                        if (!canvas.drawStrokeAsPen(path.map { (x, y) -> y * w / h to x * h / w }, 0.9f)) say("line on layer $layer did not start")
+                        ui.postDelayed({ next() }, 1_800)
+                    }, 1_800)
                 }, 400)
             }
             next()

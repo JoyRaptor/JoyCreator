@@ -23,7 +23,7 @@ final class PairSwitch extends View {
     private final String left, right;
     private final Picked picked;
     /** The drawer's own colour, as its other lit controls wear. */
-    private final int accent = ObjectDrawer.Kit.accent(), ink = Studio.ON_GO;
+    private final int accent = ObjectDrawer.Kit.onFill(ObjectDrawer.Kit.accent()), ink = ObjectDrawer.Kit.inkOn(ObjectDrawer.Kit.accent());
     private boolean on;
     private float at;
     private ValueAnimator glide;

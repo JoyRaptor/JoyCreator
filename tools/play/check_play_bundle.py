@@ -19,7 +19,21 @@ MUST_BE_ABSENT = [
     "CalculatorIcon",
     "RedBinaryIcon",
     "NotesIcon",
+    # SH2-d / tasks/launch/store/permissions.md: permissions the Play build must not ask for.
+    "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+    "BLUETOOTH_SCAN",
+    "WRITE_MEDIA_VIDEO",
+    "HIGH_SAMPLING_RATE_SENSORS",
 ]
+
+# SH2-d: the first Play release is 1.0.0 (FadCam's 4.x numbering stays on the side-loaded build).
+PLAY_VERSION_NAME = b"1.0.0"
+
+
+def version_name_ok(manifest):
+    """The value stored right after the versionName attribute in the bundle's protobuf manifest."""
+    at = manifest.find(b"versionName")
+    return at >= 0 and PLAY_VERSION_NAME in manifest[at:at + 64]
 
 
 def load_alignment(data):
@@ -63,6 +77,9 @@ def main(path):
         present = needle.encode() in manifest
         print(f"  {'PRESENT (bad)' if present else 'absent'}: {needle}")
         ok = ok and not present
+    vok = version_name_ok(manifest)
+    print(f"  {'versionName 1.0.0' if vok else 'versionName is not 1.0.0 (bad)'}")
+    ok = ok and vok
     print("RESULT:", "OK" if ok else "FAIL")
     return 0 if ok else 1
 

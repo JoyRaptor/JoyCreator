@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Picking several things in Studio (pick/PickController, PickSettingsSheet) -->
+    <string name="pick_button_desc">Pick several things. Hold for how it works</string>
+    <string name="pick_hint">Tap things to pick them</string>
+    <string name="pick_count">%1$d picked</string>
+    <string name="pick_delete">Delete what is picked</string>
+    <string name="pick_more">Fade, trim, line up, link</string>
+    <string name="pick_done">Done picking</string>
+    <string name="pick_picture_desc">Tap things on the picture to pick them; drag to move them</string>
+    <string name="pick_settings_title">Picking</string>
+    <string name="pick_hold_title">Holding something on the timeline</string>
+    <string name="pick_hold_drawer">Opens its drawer</string>
+    <string name="pick_hold_picks">Picks it</string>
+    <string name="pick_bar_title">Buttons for what is picked</string>
+    <string name="pick_bar_above">Above it</string>
+    <string name="pick_bar_thumb">By the thumb</string>
+    <string name="pick_box_title">Dragging a box takes</string>
+    <string name="pick_box_touch">All it touches</string>
+    <string name="pick_box_full">Only what is fully inside</string>
+    <plurals name="pick_delete_title">
+        <item quantity="one">Delete %1$d picked thing?</item>
+        <item quantity="other">Delete %1$d picked things?</item>
+    </plurals>
+</resources>

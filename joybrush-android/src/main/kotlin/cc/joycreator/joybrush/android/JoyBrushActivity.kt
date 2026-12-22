@@ -629,6 +629,7 @@ class JoyBrushActivity : Activity() {
     })
 
     private var viewPausePending = false
+    private val workingSaveNotice = WorkingSaveNotice()
     private val pauseSaveHandoff = WorkingSaveHandoff(workingSaves)
     private var restoreSaveWait: AutoCloseable? = null
 
@@ -3697,16 +3698,16 @@ class JoyBrushActivity : Activity() {
                     overlaysView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 }
                 if (problem != null && !destroyed) {
-                    toast(
+                    val words =
                         when (dest) {
                             is SaveDest.Copy -> "Couldn't save the copy. Your drawing is safe. $problem"
                             is SaveDest.Open -> "Couldn't open the drawing. Your previous drawing was kept. $problem"
                             is SaveDest.Png -> "Couldn't export. Your drawing is safe. $problem"
                             is SaveDest.BoardExport -> "Couldn't export the board. Your drawing is safe. $problem"
                             is SaveDest.BoardHandoff -> "Couldn't open the board. $problem"
-                            is SaveDest.Working -> "The autosave did not work: $problem"
-                        },
-                    )
+                            is SaveDest.Working -> workingSaveNotice.failed(problem, android.os.SystemClock.elapsedRealtime())
+                        }
+                    if (words != null) toast(words)
                     if (dest is SaveDest.Png && (dest.target.toStudio || dest.target.toPart)) dest.uri.path?.let { File(it).parentFile?.deleteRecursively() }
                     stagedExport(dest)?.let { cc.joycreator.joybrush.android.board.FolderExport.discard(it) }
                     // A working save that failed is still owed: ask again after the usual quiet.
@@ -3751,6 +3752,7 @@ class JoyBrushActivity : Activity() {
                 } else if (problem == null && dest is SaveDest.Working) {
                     strokeSaveClock.saved(android.os.SystemClock.elapsedRealtime())
                     if (changes == from) changes = 0
+                    workingSaveNotice.saved()?.let { toast(it) }
                 }
                 finished(problem)
                 pauseViewIfDrained()

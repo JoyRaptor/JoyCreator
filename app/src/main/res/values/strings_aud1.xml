@@ -54,6 +54,8 @@
     <string name="gen1_bleeped">Bleeped. Tap again to clear it</string>
     <string name="gen1_unbleeped">The word is back</string>
     <string name="gen1_drag_hover">Drag %1$s up or down. The sound goes through the cards from top to bottom</string>
+    <string name="gen1_layer_empty">Add a sound effect here and it changes all the sound beneath this layer, for as long as the layer lasts.</string>
+    <string name="gen1_layer_note">These change all the sound beneath this layer, for as long as it lasts.</string>
     <string name="gen1_add_row">Tone or noise</string>
     <string name="gen1_add_hover">A sound of its own on the timeline: a note, a buzz or noise, with pitch and volume you can change over time</string>
     <string name="eq1_hover">Shape the tone: turn the low, middle and high parts of the sound up or down on a graph</string>

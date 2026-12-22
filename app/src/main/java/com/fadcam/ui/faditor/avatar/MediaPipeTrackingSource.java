@@ -347,7 +347,7 @@ public final class MediaPipeTrackingSource implements TrackingSource, LifecycleO
                             .build();
             landmarker = FaceLandmarker.createFromOptions(appContext, options);
             return true;
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {   // SH1-b: a missing MediaPipe library (UnsatisfiedLinkError) is no crash
             return false;
         }
     }
@@ -486,7 +486,7 @@ public final class MediaPipeTrackingSource implements TrackingSource, LifecycleO
             p = PoseLandmarker.createFromOptions(appContext, options);
             pose = p;
             return p;
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {   // SH1-b: a missing MediaPipe library (UnsatisfiedLinkError) is no crash
             poseFailed = true;                                  // the face goes on without the shoulders
             return null;
         }

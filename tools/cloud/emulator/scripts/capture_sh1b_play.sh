@@ -16,7 +16,7 @@
 RES="$OUT/result.txt"; : > "$RES"
 say() { echo "$1" | tee -a "$RES"; }
 alive() { [ -n "$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')" ]; }
-crashes() { { adb logcat -d -b crash 2>/dev/null; adb logcat -d 2>/dev/null | grep -E "ANR in $PKG|FATAL EXCEPTION|FluentLogger|Failed to initialize"; } | grep -c .; }
+crashes() { { adb logcat -d -b crash 2>/dev/null | grep -E "FATAL|$PKG"; adb logcat -d 2>/dev/null | grep -E "ANR in $PKG|FluentLogger|Failed to initialize"; } | grep -c .; }
 top() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | sed 's/.*{//; s/}.*//'; }
 start_act() {   # the test emulator's shell may open an activity the app does not export
     adb shell am start -n "$PKG/$1" "${@:2}" >/dev/null 2>&1
@@ -65,6 +65,15 @@ else
         tap_text "Fast timing" >/dev/null 2>&1; settle 1; tap_text "=OK" >/dev/null 2>&1
         say "INFO speech: started from the add-clip prompt"
     else
+        # Transcript sits past Split/Delete in the clip tool row: slide the row left until it shows
+        for k in 1 2 3 4 5; do
+            find_ui "tool_transcript" | grep -q . && break
+            RY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "tool_split" | awk '{print $2}' | head -1)
+            [ -z "$RY" ] && RY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "tool_crop" | awk '{print $2}' | head -1)
+            [ -z "$RY" ] && break
+            SW=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${SW%x*}
+            swipe $(( SW * 85 / 100 )) "$RY" $(( SW * 15 / 100 )) "$RY" 400; settle 2
+        done
         tap_text "tool_transcript" >/dev/null 2>&1; settle 3
         if ! find_ui "transcript_model_fast" | grep -q .; then
             # nothing selected yet: select the clip on the timeline (its centre), then ask again
@@ -107,9 +116,12 @@ for i in $(seq 1 8); do
 done
 shot face_bench; dump face_bench
 say "INFO face status: $state"
+NOLIB=$(adb logcat -d 2>/dev/null | grep -c 'couldn.t find "libmediapipe_tasks_vision_jni.so"')
 case "$state" in
     *"model "[0-9]*" ms"*) say "PASS face: MediaPipe's face landmarker started and timed frames in the Play build";;
-    *) say "FAIL face: the face model never answered ($state)";;
+    *) if [ "$NOLIB" -gt 0 ]; then
+           say "SKIP face: this emulator's processor has no MediaPipe library (x86_64); the face model is checked on an arm64 phone"
+       else say "FAIL face: the face model never answered ($state)"; fi;;
 esac
 alive && say "PASS face: the app is still running" || say "FAIL face: the app is not running"
 N=$(crashes); [ "$N" -eq 0 ] && say "PASS face: no crash, freeze or MediaPipe start-up fault logged" \

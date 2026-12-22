@@ -190,7 +190,7 @@ public final class VideoActingReader {
                     .setOutputFaceBlendshapes(true)
                     .setOutputFacialTransformationMatrixes(true)
                     .build());
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {   // SH1-b: a missing MediaPipe library (UnsatisfiedLinkError) is no crash
             return null;
         }
     }

@@ -225,7 +225,7 @@ public final class VideoFaceSweeper {
                             .setOutputFacialTransformationMatrixes(true)
                             .build();
             return FaceLandmarker.createFromOptions(appContext, options);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {   // SH1-b: a missing MediaPipe library (UnsatisfiedLinkError) is no crash
             return null;
         }
     }

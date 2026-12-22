@@ -651,8 +651,10 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 val t0 = android.os.SystemClock.elapsedRealtime()
                 val read = file.inputStream().use { cc.joycreator.joybrush.androidkit.BrushFileImport.readCapped(it, file.length()) }
                 val bytes = read.bytes ?: throw IllegalStateException(read.sentence ?: "not read")
+                Log.i(TAG, "then: brushimport stage: read ${bytes.size} bytes in ${android.os.SystemClock.elapsedRealtime() - t0} ms; heap ${benchHeapMb()} MB")
                 val outcome = cc.joycreator.joybrush.androidkit.BrushFileImport.run(file.name, bytes)
                 val t1 = android.os.SystemClock.elapsedRealtime()
+                Log.i(TAG, "then: brushimport stage: ${outcome.brushes.size} brushes converted in ${t1 - t0} ms; heap ${benchHeapMb()} MB, peak ${peak.get()}")
                 val jf = com.fadcam.joyfolder.android.JoyFolderHome.open(canvas.context)
                 var wrote = 0; var removed = 0
                 if (jf != null) {

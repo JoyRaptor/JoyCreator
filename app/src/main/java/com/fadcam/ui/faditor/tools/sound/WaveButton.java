@@ -36,11 +36,11 @@ final class WaveButton extends View {
         p.setStyle(Paint.Style.FILL);
         p.setColor(isSelected() ? ObjectDrawer.Kit.onFill(accent) : ObjectDrawer.Kit.CTL);
         c.drawRoundRect(0, m, w, h - m, 8 * d, 8 * d, p);
-        float l = w * 0.18f, r = w * 0.82f, mid = h / 2, a = h * 0.14f;
+        float l = w * 0.24f, r = w * 0.76f, mid = h / 2, a = h * 0.17f;
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
-        p.setStrokeWidth(1.8f * d);
+        p.setStrokeWidth(2 * d);
         p.setColor(isSelected() ? ObjectDrawer.Kit.inkOn(accent) : Studio.DRAWER_DIM);
         path.reset();
         if (wave == ToneProcessor.WHITE || wave == ToneProcessor.PINK) {

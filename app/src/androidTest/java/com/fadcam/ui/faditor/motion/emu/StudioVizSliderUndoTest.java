@@ -38,9 +38,10 @@ import java.util.concurrent.atomic.AtomicReference;
  * HYG5-a, STATE row "Drawer edits are one undo step each", the visualiser half, in the real editor: a TEST project with a
  * visualiser, its style drawer opened, and one of the drawer's sliders dragged by a finger (DOWN, many MOVEs, UP dispatched to
  * the slider itself). The whole drag must be ONE undo step named for the visualiser's style, and Undo must put the style back
- * exactly as it was. Before 10-16 every value the drag passed through was its own step.
+ * exactly as it was.
  *
- * <p>Fail-first (12-22): with the drag gesture left out of {@code vizGridSlider} (fault branch) the drag is not one step.</p>
+ * <p>Fail-first (12-22): with the drag gesture left out of {@code vizGridSlider} (fault branch) the drag records no undo step
+ * at all ("expected 1 but was 0").</p>
  */
 @RunWith(AndroidJUnit4.class)
 public final class StudioVizSliderUndoTest {

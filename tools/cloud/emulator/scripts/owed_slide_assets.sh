@@ -1,0 +1,51 @@
+# W1-P023 (AI slide placed as an object on top, one undo) and W1-P024 (asset browser folder star, pinned file first).
+. "$HERE_LIB/lib_owed.sh"
+printf '<!DOCTYPE html><html><body style="margin:0;background:#c0f"><h1 style="color:#fff;font-size:120px">TEST SLIDE</h1></body></html>' > /tmp/owed_slide.html
+make_test_png /tmp/owed_pin.png
+adb push /tmp/owed_slide.html /sdcard/Download/owed_slide.html >/dev/null
+adb shell mkdir -p /sdcard/Documents/OwedAssets
+adb push /tmp/owed_pin.png /sdcard/Documents/OwedAssets/owed_a.png >/dev/null
+adb push /tmp/owed_pin.png /sdcard/Documents/OwedAssets/owed_b.png >/dev/null
+through_intro; settle 3
+adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1 || true
+counts() { project_json "$1" | python3 -c 'import json,sys; t=json.load(sys.stdin)["timeline"]; print({k:len(v) for k,v in t.items() if isinstance(v,list) and v})'; }
+pick_in_picker() {   # <file name>
+    if ! has "$1"; then tap_text "Show roots" >/dev/null 2>&1; settle 2; tap_text "=Downloads" >/dev/null 2>&1 || tap_text "Downloads" >/dev/null 2>&1; settle 3; fi
+    tap_text "$1" >/dev/null 2>&1
+}
+
+seed_project TEST-p023 "TEST p023" '{"clips":[],"rippleMode":"ripple","textOverlays":[{"id":"TEST-t1","text":"ONE","colorInt":-1,"centerX":0.5,"centerY":0.2,"sizeFraction":0.1,"startMs":0,"endMs":5000}]}'
+open_studio TEST-p023
+echo "before: $(counts TEST-p023)"
+tap_text "=Add" >/dev/null 2>&1; settle 3; shot p023_add
+has "AI slide" || { swipe 540 1900 540 900 400; settle 2; }
+if tap_text "AI slide" >/dev/null 2>&1; then
+    settle 3; shot p023_sheet; listing p023_sheet 30
+    if tap_text "An object on top" >/dev/null 2>&1; then
+        settle 1; shot p023_object_chosen
+        tap_text "Import" >/dev/null 2>&1; settle 5; shot p023_picker
+        if pick_in_picker owed_slide; then
+            settle 20; shot p023_added; listing p023_added 60
+            echo "after import: $(counts TEST-p023)"
+            tap_text btn_undo >/dev/null 2>&1; settle 4; shot p023_undone
+            echo "after one undo: $(counts TEST-p023)"
+        else shot p023_no_file; fail "P023 the test slide was not in the picker"; fi
+    else fail "P023 no 'An object on top' choice"; fi
+else listing p023_add 40; fail "P023 no AI slide row under Add"; fi
+
+open_studio TEST-p023
+if tap_text "Asset browser" >/dev/null 2>&1; then
+    settle 4; shot p024_browser; listing p024_browser 50
+    has "Pin this folder" || { tap_text "push_pin" >/dev/null 2>&1; settle 4; shot p024_picker; listing p024_picker 30
+        tap_text "Show roots" >/dev/null 2>&1; settle 2; shot p024_roots
+        tap_text "=Documents" >/dev/null 2>&1 || tap_text "sdk_gphone" >/dev/null 2>&1; settle 3
+        tap_text "Documents" >/dev/null 2>&1; settle 3; tap_text "OwedAssets" >/dev/null 2>&1; settle 3
+        tap_text "ALLOW ACCESS TO" >/dev/null 2>&1 || tap_text "USE THIS FOLDER" >/dev/null 2>&1 || tap_text "Use this folder" >/dev/null 2>&1; settle 3
+        tap_text "=ALLOW" >/dev/null 2>&1; settle 5; }
+    shot p024_folder; listing p024_folder 50
+    if tap_text "Pin this folder" >/dev/null 2>&1; then
+        settle 3; shot p024_starred; listing p024_starred 50
+        has "Unpin this folder" && has "Open pinned folder" && pass "P024 the star pins the folder and its chip shows" || fail "P024 no filled star or chip"
+        hold_text "owed_b" 1100; settle 3; shot p024_file_held; listing p024_file_held 50
+    else fail "P024 no folder star"; fi
+else listing p024_no_button 60; fail "P024 no Asset browser button"; fi

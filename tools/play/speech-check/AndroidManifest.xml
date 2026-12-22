@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SH1-b: a test-only package. Android runs it inside the installed Play build (same signature needed). It has no screen. -->
+<!-- SH1-b: a test-only package. Android runs it inside the Play test build (same signature needed; its own app ID, so a real Play copy on the phone is never touched). It has no screen. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cc.joycreator.speechcheck">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
-    <instrumentation android:name="cc.joycreator.speechcheck.SpeechCheck" android:targetPackage="cc.joycreator.app" />
+    <instrumentation android:name="cc.joycreator.speechcheck.SpeechCheck" android:targetPackage="cc.joycreator.app.sh1b" />
     <application android:label="TEST speech check" android:hasCode="true" />
 </manifest>

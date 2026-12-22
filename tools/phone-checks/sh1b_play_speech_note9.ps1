@@ -4,12 +4,13 @@ param([string]$Out)
 # STALL-MIN: 20 (the speech model, about 40 MB, downloads silently on first use)
 # SH1-b: speech-to-text in the Play build (R8, Play manifest), signed with the project's debug key. tools/play/speech-check runs in the
 # app's own process, gives its TranscriptionEngine a computer-voice clip and then a silent one, and reports the words.
-# Both packages are new to the phone and are removed at the end, whatever happened. If a Play copy is already installed, nothing is touched.
+# Both packages are new to the phone and are removed at the end, whatever happened. The Play test copy has its own app ID
+# (joycreator.playApplicationId = cc.joycreator.app.sh1b on a throwaway branch), so a Play copy already installed is never touched.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\relaxed-benz-cf2bcd\tools\phone.ps1"
 $app = "C:\+Projects\JoyCreator\.claude\worktrees\relaxed-benz-cf2bcd\build\sh1b\out\play-test-debugkey.apk"
 $check = "C:\Temp\phone-queue\assets-sh1b\speech-check.apk"
-$pkgs = @("cc.joycreator.speechcheck", "cc.joycreator.app")
+$pkgs = @("cc.joycreator.speechcheck", "cc.joycreator.app.sh1b")
 New-Item -ItemType Directory -Force $Out | Out-Null
 $result = Join-Path $Out "result.txt"
 Set-Content -Path $result -Value @() -Encoding utf8
@@ -30,12 +31,12 @@ try {
     $okCheck = (Get-Content (Join-Path $Out "install-check.txt") -Raw) -match "Success"
     if (-not ($okApp -and $okCheck)) { Add-Result "FAIL install: app $okApp, check $okCheck (install-app.txt, install-check.txt)" }
     else {
-        $path = ((& $ph adb shell "pm path cc.joycreator.app") | Where-Object { $_ -match "base\.apk" } | Select-Object -First 1) -replace "^package:", ""
+        $path = ((& $ph adb shell "pm path cc.joycreator.app.sh1b") | Where-Object { $_ -match "base\.apk" } | Select-Object -First 1) -replace "^package:", ""
         $have = ("$(& $ph adb shell "sha256sum $("$path".Trim())")" -split "\s+")[0]
         $want = (Get-FileHash -LiteralPath $app -Algorithm SHA256).Hash
         if ($have -ne $want) { Add-Result "FAIL GUARD: the installed app is not the queued APK; nothing run" }
         else {
-            Add-Result "PASS guard: the installed app is the queued Play build (edae7c245, 1.0.0)"
+            Add-Result "PASS guard: the installed app is the queued Play build"
             & $ph adb logcat -c | Out-Null
             $o = & $ph adb shell "am instrument -w -r cc.joycreator.speechcheck/.SpeechCheck"
             $o | Set-Content (Join-Path $Out "instrument.txt") -Encoding utf8

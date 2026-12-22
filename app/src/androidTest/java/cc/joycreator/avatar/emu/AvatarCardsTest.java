@@ -457,8 +457,12 @@ public class AvatarCardsTest {
             problems.append("Set up has no body map\n");
             return;
         }
+        // the shipped Topps stands on all fours (settings.map "four", TOPPS-1): his map is side on, and the arm is the front left leg
+        org.json.JSONObject st = ((CharacterDoc) get("character")).json.optJSONObject("settings");
+        boolean four = st != null && "four".equals(st.optString("map"));
+        int armName = four ? com.fadcam.R.string.avatar_map_front_left : com.fadcam.R.string.avatar_map_arm_left;
         ui(() -> {
-            float x = 74.5f * map.getWidth() / 104f, y = 63f * map.getHeight() / 124f;     // the middle of the left arm's line
+            float x = (four ? 48f : 74.5f) * map.getWidth() / 104f, y = (four ? 90f : 63f) * map.getHeight() / 124f;     // the middle of the left arm's line
             long t = android.os.SystemClock.uptimeMillis();
             android.view.MotionEvent dn = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
             android.view.MotionEvent upE = android.view.MotionEvent.obtain(t, t + 40, android.view.MotionEvent.ACTION_UP, x, y, 0);
@@ -473,7 +477,7 @@ public class AvatarCardsTest {
         // card: each tab is a clickable row (picture + name) described "<name>: where you are" / "Back out to <name>"
         boolean[] tabSeen = {false};
         ui(() -> {
-            View here = withDescription(room.findViewById(android.R.id.content), room.getString(com.fadcam.R.string.avatar_hover_path_here, room.getString(com.fadcam.R.string.avatar_map_arm_left)));
+            View here = withDescription(room.findViewById(android.R.id.content), room.getString(com.fadcam.R.string.avatar_hover_path_here, room.getString(armName)));
             tabSeen[0] = here != null && here.isShown();
         });
         boolean tab = tabSeen[0];
@@ -490,7 +494,7 @@ public class AvatarCardsTest {
         shot("setup-body-map-character");
         log.append("body map: tapped the left arm -> ").append(role).append(", path tab Left arm ").append(tab).append(", the character's tab -> ").append(after).append('\n');
         if (!"armL".equals(role)) problems.append("the body map's left arm put ").append(role).append(" in hand\n");
-        if (!tab) problems.append("the path tabs do not show Left arm\n");
+        if (!tab) problems.append("the path tabs do not show " + room.getString(armName) + "\n");
         if (after != null) problems.append("the character's path tab left ").append(after).append(" in hand\n");
     }
 

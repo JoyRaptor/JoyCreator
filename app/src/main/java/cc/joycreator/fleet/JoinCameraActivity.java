@@ -237,6 +237,7 @@ public class JoinCameraActivity extends AppCompatActivity implements PhoneCamera
             asked = a;
             if (question != null) question.dismiss();
             question = null;
+            picture.setAlpha(a == null ? 1f : 0.12f);      // the number must read clearly over any picture
             if (a != null) question = askOwner(a);
         }
     }

@@ -97,6 +97,7 @@ public final class AddPhoneSheet implements FleetBase.Joining {
         asking.addView(askingWords);
         number = words("", 34f, Studio.INK);
         number.setLetterSpacing(0.16f);
+        number.setGravity(Gravity.CENTER);
         number.setPadding(0, dp(6), 0, dp(10));
         asking.addView(number);
         asking.addView(SheetKit.pillButton(c, c.getString(R.string.fleet_cancel), false, v -> back()),
@@ -153,6 +154,8 @@ public final class AddPhoneSheet implements FleetBase.Joining {
             return;
         }
         busy = true;
+        android.view.inputmethod.InputMethodManager keys = c.getSystemService(android.view.inputmethod.InputMethodManager.class);
+        if (keys != null) keys.hideSoftInputFromWindow(looking.getWindowToken(), 0);
         looking.setVisibility(View.GONE);
         asking.setVisibility(View.VISIBLE);
         askingWords.setText(R.string.fleet_asking);

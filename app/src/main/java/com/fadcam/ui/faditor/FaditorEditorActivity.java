@@ -36348,6 +36348,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         // SAME FxGlSource the live GL preview runs, so the export-only caveat
                         // would be actively wrong here.
                         true)));
+        tabs.add(moveTab(null, com.fadcam.ui.faditor.layers.TimedItem.ofAdjustment(layer)));   // W1-P011
 
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles =
                 new java.util.ArrayList<>();
@@ -38629,6 +38630,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.blendTab(ctx,
                         wf::getOverlayBlendMode, mode -> setVisualizerBlend(wf, mode),
                         this::scheduleAutoSave, true)).fitAbove(vizFloor));
+        // W1-P011: its only way to move in time was the old sheet, which nothing opens any more.
+        tabs.add(moveTab(getString(R.string.drawer_title_visualizer),
+                com.fadcam.ui.faditor.layers.TimedItem.ofWaveform(wf)).fitAbove(vizFloor));
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
         final Runnable afterToggle = () -> { refreshVizAfterMenuWrite(); scheduleAutoSave(); };
         toggles.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle(
@@ -42624,16 +42628,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> {
                     if (time != null) time.redo();
                     if (lane != null) lane.redo.run();
-                    moveRefresh(subj.isText(), subj.isSprite(), subj.isSound());
+                    moveRefresh(subj);
                 },
                 () -> {
                     if (lane != null) lane.undo.run();
                     if (time != null) time.undo();
-                    moveRefresh(subj.isText(), subj.isSprite(), subj.isSound());
+                    moveRefresh(subj);
                 }));
-        moveRefresh(subj.isText(), subj.isSprite(), subj.isSound());
+        moveRefresh(subj);
         scheduleAutoSave();
         JoyToast.done(this, words, Toast.LENGTH_SHORT).show();
+    }
+
+    private void moveRefresh(@NonNull MoveSubject subj) {
+        moveRefresh(subj.isText(), subj.isSprite(), subj.isSound());
+        if (subj.isVisualizer()) refreshVizAfterMenuWrite();
     }
 
     private void moveRefresh(boolean text, boolean sprite, boolean sound) {

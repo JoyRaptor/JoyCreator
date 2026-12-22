@@ -1,0 +1,20 @@
+{
+ "characters": [
+  {"id": "topps", "name": "Topps", "file": "topps.character.json"},
+  {"id": "puddle", "name": "Puddle", "file": "starters/puddle.character.json"},
+  {"id": "stripes", "name": "Stripes", "file": "starters/stripes.character.json"},
+  {"id": "bolt", "name": "Bolt", "file": "starters/bolt.character.json"},
+  {"id": "bramble", "name": "Bramble", "file": "starters/bramble.character.json"},
+  {"id": "pip", "name": "Pip", "file": "pip.character.json"}
+ ],
+ "faces": [
+  {"id": "topps-face", "name": "Topps’s face", "file": "topps.character.json"},
+  {"id": "juno-face", "name": "Juno’s face", "file": "starters/puddle.character.json"},
+  {"id": "mae-face", "name": "Mae’s face", "file": "starters/stripes.character.json"},
+  {"id": "otis-face", "name": "Otis’s face", "file": "starters/otis-face.character.json"},
+  {"id": "nan-face", "name": "Nan’s face", "file": "starters/nan-face.character.json"},
+  {"id": "pixel-face", "name": "Pixel’s face", "file": "starters/bolt.character.json"},
+  {"id": "bramble-face", "name": "Bramble’s face", "file": "starters/bramble.character.json"},
+  {"id": "pip-face", "name": "Pip’s face", "file": "pip.character.json"}
+ ]
+}

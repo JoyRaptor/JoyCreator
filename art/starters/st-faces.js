@@ -105,7 +105,7 @@
   /* ── 1. Juno: a child, deep brown skin, two puffs, a gap in her grin ── */
   (function () {
     var skin = '#8f5a3c', hair = '#2c1b28', rx = 86, ry = 80;
-    var F = { id: 'juno', name: 'Juno', line1: 'A kid with two big puffs and a gap-toothed grin.', skin: skin, home: 'puddle',
+    var F = { id: 'juno', name: 'Juno', line1: 'A kid with two big puffs and a gap-toothed grin.', skin: skin, home: 'puddle', hair: { colour: hair, parts: /Hair |Eyebrow$/ },
       eye: { kind: 'white', dx: 30, dy: -4, rw: 15, rh: 17, pr: 9.5, iris: '#4a2a17', line: hair },
       brow: { c: hair, w: 5, gap: 8, len: 0.9 },
       mouth: { y: 40, w: 1, line: '#3a1a1c', inside: '#4a1626', tongue: '#ee6a80', teeth: '#fffaf0', gap: true },
@@ -142,7 +142,7 @@
   /* ── 2. Mae: a grown-up, warm tan skin, a long braid that swings, gold hoops ── */
   (function () {
     var skin = '#c98c62', hair = '#211d33', gold = '#f5c542', rx = 80, ry = 86;
-    var F = { id: 'mae', name: 'Mae', line1: 'A grown-up with a centre parting, gold hoops and a braid that swings.', skin: skin, home: 'stripes',
+    var F = { id: 'mae', name: 'Mae', line1: 'A grown-up with a centre parting, gold hoops and a braid that swings.', skin: skin, home: 'stripes', hair: { colour: hair, parts: /Hair |Braid|Eyebrow$/ },
       eye: { kind: 'white', dx: 29, dy: -6, rw: 15, rh: 12.5, pr: 8.6, iris: '#5a3420', line: hair, lash: true },
       brow: { c: hair, w: 3.6, gap: 10, arch: 9, slope: -1 },
       mouth: { y: 42, w: 0.95, lw: 4.4, line: '#8f2740', inside: '#4f1428', tongue: '#f07a8c', teeth: '#fffaf0' },
@@ -195,7 +195,7 @@
   /* ── 3. Otis: a grown-up, light freckled skin, a ginger beard, a knitted hat with a bobble ── */
   (function () {
     var skin = '#f2be97', beard = '#dc6c2c', hat = '#18a6a2', rx = 88, ry = 82;
-    var F = { id: 'otis', name: 'Otis', line1: 'A grown-up with freckles, a ginger beard and a bobble hat.', skin: skin, home: 'stripes',
+    var F = { id: 'otis', name: 'Otis', line1: 'A grown-up with freckles, a ginger beard and a bobble hat.', skin: skin, home: 'stripes', hair: { colour: beard, parts: /Beard|Moustache|Eyebrow$/ },
       eye: { kind: 'white', dx: 28, dy: 2, rw: 11, rh: 12, pr: 7.4, iris: '#4f7f99', line: '#4a2416' },
       brow: { c: ST.shade(beard, 0.2), w: 6, gap: 7, arch: 6, len: 1.15 },
       mouth: { y: 45, w: 0.9, line: '#5a2414', inside: '#4f1622', tongue: '#f07a8c', teeth: '#fffaf0' },
@@ -248,7 +248,7 @@
   /* ── 4. Nan: a grandparent, golden-olive skin, silver hair in a bun, round glasses ── */
   (function () {
     var skin = '#dba56e', hair = '#ece9f4', frame = '#f0564a', rx = 84, ry = 80, hl = ST.mix(hair, '#6d5a9a', 0.5);
-    var F = { id: 'nan', name: 'Nan', line1: 'A grandparent with a silver bun, round glasses and smile lines.', skin: skin, home: 'puddle',
+    var F = { id: 'nan', name: 'Nan', line1: 'A grandparent with a silver bun, round glasses and smile lines.', skin: skin, home: 'puddle', hair: { colour: hair, parts: /Hair |Eyebrow$/ },
       eye: { kind: 'dot', dx: 30, dy: -4, rw: 6, rh: 6, pr: 6, line: '#3a2330' },
       brow: { c: ST.mix(hair, '#6d5a9a', 0.42), w: 3.6, gap: 20, arch: 6, len: 2 },
       mouth: { y: 40, w: 0.95, line: '#8a3640', inside: '#4f1622', tongue: '#f07a8c', teeth: '#fffaf0' },

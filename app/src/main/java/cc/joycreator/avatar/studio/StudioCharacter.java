@@ -77,8 +77,8 @@ public final class StudioCharacter {
     /** The shelf, on this thread (off the main thread). */
     public static List<Choice> shelfNow(Context c) {
         List<Choice> out = new ArrayList<>();
-        out.add(new Choice("Topps", CharacterLoader.assetRef(CharacterAssets.TOPPS)));
-        out.add(new Choice("Pip", CharacterLoader.assetRef(CharacterAssets.PIP)));
+        for (cc.joycreator.avatar.file.StarterSet.Entry e : CharacterAssets.set(c).characters())
+            out.add(new Choice(CharacterAssets.name(c, e), CharacterLoader.assetRef(e.asset)));
         try {
             for (CharacterStore.Entry e : CharacterStore.list(c.getApplicationContext())) out.add(new Choice(e.name, e.path));
         } catch (RuntimeException ignored) {
@@ -87,7 +87,7 @@ public final class StudioCharacter {
         return out;
     }
 
-    /** The shelf, on the main thread: Topps and Pip first, then the folder's characters, the newest first. */
+    /** The shelf, on the main thread: the built-in ones first (the default at the front), then the folder's characters, the newest first. */
     public static void shelf(Context c, Consumer<List<Choice>> done) {
         final Context app = c.getApplicationContext();
         final Handler main = new Handler(Looper.getMainLooper());

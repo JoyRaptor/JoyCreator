@@ -31,6 +31,13 @@ public final class AudioFxTypes {
     public static final class Param {
         @NonNull public final String name;
         public final float min, max, def;
+        /** Can change over time with the card's keys (EQ-1b). */
+        public boolean keyed;
+        /** Between keys it moves by ratio, the way pitch is heard, not in equal steps. */
+        public boolean ratio;
+
+        Param keyed() { keyed = true; return this; }
+        Param keyedByRatio() { keyed = ratio = true; return this; }
 
         Param(@NonNull String name, float min, float max, float def) {
             this.name = name;
@@ -65,14 +72,14 @@ public final class AudioFxTypes {
     /** Echo: repeats of the sound, each quieter than the last. */
     public static final Type ECHO_TYPE = new Type(ECHO,
             new Param("delayMs", 20f, 2000f, 300f),
-            new Param("feedback", 0f, 0.9f, 0.35f),
-            new Param("mix", 0f, 1f, 0.35f));
+            new Param("feedback", 0f, 0.9f, 0.35f).keyed(),
+            new Param("mix", 0f, 1f, 0.35f).keyed());
 
     /** Reverb (Freeverb-style): the sound in a room. */
     public static final Type REVERB_TYPE = new Type(REVERB,
-            new Param("roomSize", 0f, 1f, 0.5f),
-            new Param("damping", 0f, 1f, 0.5f),
-            new Param("mix", 0f, 1f, 0.25f));
+            new Param("roomSize", 0f, 1f, 0.5f).keyed(),
+            new Param("damping", 0f, 1f, 0.5f).keyed(),
+            new Param("mix", 0f, 1f, 0.25f).keyed());
 
     /** EQ-1: up to eight points on a curve ({@link EqBand}), Natural or Linear phase. */
     public static final Type EQ_TYPE = new Type(EQ, EqBand.params());

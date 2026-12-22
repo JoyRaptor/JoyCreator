@@ -5183,6 +5183,12 @@ if (sd.clip.hasVolumeKeyframes()) {
             canvas.restore();
         }
 
+        // EQ-1b: the clip's sound cards' keys, and its bleeped words
+        if (sd.clip.getAudioFx() != null && sd.clip.getAudioFx().hasKeys()) {
+            final float perMs = r.width() / Math.max(1, sd.effectiveMs), left = r.left;
+            layerRowRenderer.drawSoundKeys(canvas, sd.clip.getAudioFx(), 0, r.left, r.right, r.top, r.bottom, t -> left + t * perMs, false);
+        }
+
         if (r.width() > labelPaint.getTextSize() * 3f) {
             // Show segment duration at the bottom-right — sticky to visible portion
             String label = formatDurationCompact(sd.effectiveMs);

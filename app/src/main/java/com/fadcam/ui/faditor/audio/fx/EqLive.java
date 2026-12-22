@@ -40,6 +40,17 @@ public final class EqLive {
 
     boolean watched() { return beat != 0 && System.nanoTime() - beat < BEAT_NS; }
 
+    private volatile Object feeder;
+
+    /** A layer's EQ runs once per sound beneath it: the first that is sounding is the one drawn. */
+    boolean mine(Object who) {
+        Object f = feeder;
+        if (f == who) return true;
+        if (f != null && flowing()) return false;
+        feeder = who;
+        return true;
+    }
+
     void feed(float dry, float wet) {
         int i = at;
         in[i] = dry;

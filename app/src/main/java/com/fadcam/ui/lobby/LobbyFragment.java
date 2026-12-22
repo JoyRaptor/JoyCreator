@@ -2307,7 +2307,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         // Enough padding to keep the content off the slanted ends: half the lean on a leaning side (at the
         // label's middle height the slant is already that far in), 6dp on the first chip's squared-off left.
         // 6dp everywhere let "Recording" run into its slant with six chips on a phone (12-09 emulator).
-        int lean = Math.round(CHIP_SLANT / 2f) + 2;
+        int lean = Math.round(CHIP_SLANT / 2f) + 4;   // + 2 left "Recording" touching the edge
         cell.setPadding(dp(first ? 6 : lean), 0, dp(lean), 0);
 
         // The room's own icon (ICON-1, the owner's picks), punched out in the ground colour as the

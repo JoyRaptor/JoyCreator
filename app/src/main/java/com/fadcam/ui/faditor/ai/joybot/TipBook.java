@@ -49,14 +49,14 @@ public final class TipBook {
             t("studio_greenscreen", Wing.STUDIO, "the Studio can key out a green screen right on your phone.", "studio"),
             t("studio_bend", Wing.STUDIO, "pictures and sprites can bend: warp them with a mesh, or pin their corners onto something in the video.", "studio"),
             t("studio_keyframes", Wing.STUDIO, "almost anything can be keyframed with easing, so titles and pictures can glide, grow and fade on their own.", "studio"),
-            t("studio_motion_blur", Wing.STUDIO, "the Streak preset in Motion Blur leaves a long trail behind anything that moves? Open More and pick Copies for ghosts instead of a smear.", "studio"),
+            t("studio_motion_blur", Wing.STUDIO, "the Streak preset in Motion Blur leaves a long trail behind anything that moves: open More and pick Copies for ghosts instead of a smear.", "studio"),
             t("studio_masks", Wing.STUDIO, "masks let one clip show through a shape in another.", "studio"),
             t("studio_fx_layer", Wing.STUDIO, "an adjustment layer puts one look over everything under it, for as long as you stretch it.", "studio"),
             t("studio_vislab_fx", Wing.STUDIO, "MusicScape's finishes work in the Studio too: VHS, glitch, scanlines, kaleidoscope, CRT bend and more, and their sliders can follow the music.", "studio"),
             t("studio_hold_drawer", Wing.STUDIO, "holding a picture or a title opens its drawer, with everything you can change about it.", "studio"),
             t("studio_export_name", Wing.STUDIO, "the name you type when you export is the file's real name.", "studio"),
             // ── Sound and words ──
-            t("sound_transcribe", Wing.STUDIO, "transcription runs entirely on your phone: no internet, no account, no upload.", "studio"),
+            t("sound_transcribe", Wing.STUDIO, "transcription runs on your phone, with no account and no upload; English downloads its speech files once, then needs no internet.", "studio"),
             t("sound_ums", Wing.STUDIO, "I can find every um and uh in your talking and cut them all in one go, offline.", "studio"),
             t("sound_silences", Wing.STUDIO, "I can find the long quiet gaps in a recording and cut them out for you.", "studio"),
             t("sound_fix", Wing.STUDIO, "one tap cleans up speech: it cuts the rumble, lowers the hiss and evens out the loudness.", "studio"),
@@ -67,7 +67,7 @@ public final class TipBook {
             t("textlab_room", Wing.TEXTLAB, "TitleScreen makes words look like a film poster: chrome, gold, neon, fire, ice and more, drawn live on your phone.", "textlab"),
             t("textlab_title", Wing.TEXTLAB, "any title in Studio can wear a TitleScreen look: tap the text, then pick a picture in the Look row.", "studio"),
             t("textlab_pieces", Wing.TEXTLAB, "a TitleScreen look is built from pieces: tap + Pieces to add fire, rust, glass or lightning to any look.", "textlab"),
-            t("textlab_tilt", Wing.TEXTLAB, "in TitleScreen, tap Live and tilt your phone: the light on the letters follows your hand.", "textlab"),
+            t("textlab_tilt", Wing.TEXTLAB, "the light on TitleScreen's letters can follow your hand: tap Live and tilt your phone.", "textlab"),
             t("textlab_export", Wing.TEXTLAB, "TitleScreen's export button makes a picture, a video or a moving sprite sheet of your words, in any size up to 4K.", "textlab"),
             // 11-13 (BOT-A38): STATE 5.55 rows agent-checked on the Note 9 and on joy-creator.
             t("textlab_edit_title", Wing.TEXTLAB, "a Studio title wearing a look has Edit in TitleScreen: change the look there, and Use on the title brings it back as one undo step.", "studio"),
@@ -94,14 +94,14 @@ public final class TipBook {
             t("joybrush_layer_menu", Wing.JOYBRUSH, "tapping the ringed layer in JoyBrush opens its options: Lock, Merge down, Freeze layer and Flatten, each one Undo.", "joybrush"),
             t("joybrush_symmetry", Wing.JOYBRUSH, "JoyBrush's Tools button has Symmetry: mirror your brush across a line, eight ways round, or as a 16-copy kaleidoscope.", "joybrush"),
             t("joybrush_to_project", Wing.JOYBRUSH, "JoyBrush's Send to Studio can drop your drawing straight into a project you already have.", "joybrush"),
-            t("joybrush_water_fast", Wing.JOYBRUSH, "if watercolour feels slow, Joybot, Paint physics, Water detail: Fast runs the water about twice as fast and keeps the paint sharp.", "joybrush"),
+            t("joybrush_water_fast", Wing.JOYBRUSH, "watercolour can run faster if it feels slow: tap Joybot, Paint physics, then Water detail. Fast runs the water about twice as fast and keeps the paint sharp.", "joybrush"),
             // 11-24 (BOT-A38): tips for features STATE lists since 11-13, each with a help topic.
             t("joybrush_import_brushes", Wing.JOYBRUSH, "you can bring brushes in from Photoshop, Procreate, Krita and MyPaint: open the brush drawer and tap Import.", "joybrush"),
             t("joybrush_guides", Wing.JOYBRUSH, "JoyBrush's Tools button has rulers and guides: grid, isometric, one to three-point perspective, and radial symmetry.", "joybrush"),
             t("joybrush_pencil_colour", Wing.JOYBRUSH, "the realistic pencils draw in any colour you pick, and colours layer the way coloured pencils do.", "joybrush"),
-            t("joybrush_brush_editor", Wing.JOYBRUSH, "hold any brush to see a live test stroke, its pressure and tilt curves and its footprint while you tune it.", "joybrush"),
-            t("studio_strike_words", Wing.STUDIO, "in the transcript, hold a word and drag across it to strike it out of the video; tap it again to bring it back.", "studio"),
-            t("joybot_tricks", Wing.JOYBOT, "ask me to do a backflip, roll over or go to sleep, and I will.", null),
+            t("joybrush_brush_editor", Wing.JOYBRUSH, "holding any brush shows a live test stroke, its pressure and tilt curves and its footprint while you tune it.", "joybrush"),
+            t("studio_strike_words", Wing.STUDIO, "you can strike words out of the video in the transcript: hold a word and drag across it, and tap it again to bring it back.", "studio"),
+            t("joybot_tricks", Wing.JOYBOT, "I do tricks? Ask me for a backflip, to roll over or to go to sleep.", null),
             // ── SpriteLab and puppets ──
             t("sprite_grid", Wing.SPRITELAB, "Sprite Lab finds the grid of a sprite sheet for you, and remembers a name for every cell.", "spritelab"),
             t("sprite_animations", Wing.SPRITELAB, "a sprite sheet can hold saved animations, ready to drop into a video.", "spritelab"),
@@ -115,7 +115,7 @@ public final class TipBook {
             t("capture_remote", Wing.CAPTURE, "you can control Capture from another device on the same Wi-Fi.", "remote"),
             // ── Library and your files ──
             t("library_everything", Wing.LIBRARY, "the Library shows everything you've made in one place: projects, drawings, sprite sheets, recordings and exports.", "library"),
-            t("library_folder", Wing.LIBRARY, "your work lives in your own Joy Creator folder, as files you can see, so nothing is lost if the app goes.", "library"),
+            t("library_folder", Wing.LIBRARY, "your work lives in your own Joy Creator folder, as files you can see, so most of it stays on your phone even if the app is removed.", "library"),
             t("library_share_in", Wing.LIBRARY, "you can share pictures and videos into Joy Creator from any other app, and drop them straight onto your timeline.", "library"),
             t("library_trash", Wing.LIBRARY, "deleted things wait in Trash, so you can bring them back.", "trash"),
             // 11-13 (BOT-A38): STATE section 7 rows on joy-creator and agent-checked on the Note 9.

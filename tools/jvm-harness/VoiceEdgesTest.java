@@ -86,6 +86,13 @@ public final class VoiceEdgesTest {
                 && BakedAudioCache.plainVoiceError("FFmpeg step failed (1): No space left on device").contains("free space"),
                 "a phone that fills up half-way says it is out of space");
 
+        // a trimmed piece: every packet of the saved copy follows the last one, at 48 kHz
+        for (String chain : new String[]{VoiceCleanChains.ALL, BakedAudioCache.CHAIN_LOUDNORM, BakedAudioCache.CHAIN_FIX, BakedAudioCache.CHAIN_DENOISE}) {
+            BakedAudioCache.Result r = cache.bakeSync(project, new BakedAudioCache.Request(Uri.fromFile(talk), 7000, 11000, chain), null, err);
+            String clock = r == null ? err[0] : clock(r.bakedFile);
+            check("48000 Hz, 0 jumps".equals(clock), "a piece cut from the middle, " + chain + ", has an even clock (" + clock + ")");
+        }
+
         // very short, stereo, 5.1
         for (int ms : new int[]{200, 1000}) {
             BakedAudioCache.Result r = cache.bakeSync(project, new BakedAudioCache.Request(Uri.fromFile(talk), 5000, 5000 + ms, VoiceCleanChains.ALL), null, err);
@@ -131,6 +138,17 @@ public final class VoiceEdgesTest {
         VoiceWindTest.writeWav(mono, x);
         if (mono != f) ffmpeg("-i", mono.getPath(), "-af", layout.equals("stereo") ? "pan=stereo|c0=c0|c1=0.5*c0" : "pan=5.1|c0=0.3*c0|c1=0.3*c0|c2=c0|c3=0*c0|c4=0*c0|c5=0*c0", f.getPath());
         return f;
+    }
+
+    /** The sample rate, and how many packets do not start where the one before ended. */
+    static String clock(File f) throws Exception {
+        Process p = new ProcessBuilder("ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=sample_rate:packet=pts", "-of", "csv=p=0", f.getPath()).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        java.util.List<Long> n = new java.util.ArrayList<>();
+        for (String s : new String(p.getInputStream().readAllBytes()).split("\\s+")) if (!s.isEmpty()) n.add(Long.parseLong(s.replace(",", "")));
+        long rate = n.remove(n.size() - 1);
+        int jumps = 0;
+        for (int i = 1; i < n.size(); i++) if (n.get(i) - n.get(i - 1) != 1024) jumps++;
+        return rate + " Hz, " + jumps + " jumps";
     }
 
     static void ffmpeg(String... a) throws Exception {

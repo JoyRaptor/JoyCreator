@@ -194,8 +194,9 @@ final class VoiceCleanBake {
             // A bake runs on the source's clock (alignment silence before the span); a preview is cut to just its
             // seconds after the model's warm-up, starting at 0 (VOX-3b).
             String align = request.previewFromMs >= 0
-                    ? String.format(Locale.US, ",atrim=start=%.3f,asetpts=PTS-STARTPTS", (request.previewFromMs - request.startMs) / 1000.0)
-                    : request.startMs > 0 ? ",adelay=delays=" + request.startMs + ":all=1" : "";
+                    ? String.format(Locale.US, ",atrim=start=%.3f", (request.previewFromMs - request.startMs) / 1000.0)
+                            + BakedAudioCache.sourceClock(0)
+                    : BakedAudioCache.sourceClock(request.startMs);
             long t1 = System.nanoTime();
             run(job, rawInput(sound, "-af", filters + align, "-c:a", "aac", "-b:a", "192k", "-f", "mp4", tmp.getPath()),
                     progress, BakedAudioCache.writtenEndMs(request), 0.9f, 0.1f);

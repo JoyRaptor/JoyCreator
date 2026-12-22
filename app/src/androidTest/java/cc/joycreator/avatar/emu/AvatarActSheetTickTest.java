@@ -73,6 +73,10 @@ public class AvatarActSheetTickTest {
         for (CheckBox b : boxes) if (!(b instanceof MaterialCheckBox)) plain++;
         check(boxes.size() >= 3, "the sheet has its ticks (" + boxes.size() + ": the video's face parts, the sound's lips, Keep)");
         check(plain == 0, "every tick is the app's tick box (" + plain + " plain check boxes)");
+        if (!boxes.isEmpty()) {                       // ticked, the box is solid cyan with the tick cut out (unticked looks the same either way)
+            Emu.ins().runOnMainSync(() -> boxes.get(0).setChecked(true));
+            Emu.sleep(600);
+        }
         Emu.save(Emu.screen(), new File(out, "act-sheet.png"));
         Emu.ins().runOnMainSync(() -> d[0].dismiss());
         Emu.sleep(500);

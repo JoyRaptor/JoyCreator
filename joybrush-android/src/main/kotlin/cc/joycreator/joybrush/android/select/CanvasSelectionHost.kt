@@ -274,13 +274,15 @@ class CanvasSelectionHost(
         if (pending.isEmpty()) return base
         val list = base.toMutableList()
         for (p in pending) when (val edit = p.edit) {
-            is LineEdit.Replace -> for (a in edit.after) if (planeOf(a.address) == plane) {
-                val i = list.indexOfFirst { it.id == a.address.recordId }
-                if (i >= 0) list[i] = a.record.copy(seq = list[i].seq)
+            is LineEdit.Replace -> {
+                val after = edit.after.filter { planeOf(it.address) == plane }.associateBy { it.address.recordId }
+                if (after.isNotEmpty()) for (i in list.indices) after[list[i].id]?.let { list[i] = it.record.copy(seq = list[i].seq) }
             }
             // The engine puts a new line on top: one past the highest seq in its plane.
-            is LineEdit.Add -> for (a in edit.records) if (planeOf(a.address) == plane && list.none { it.id == a.address.recordId }) {
-                list += a.record.copy(seq = (list.maxOfOrNull { it.seq } ?: 0L) + 1L)
+            is LineEdit.Add -> {
+                val taken = list.mapTo(HashSet()) { it.id }
+                var top = list.maxOfOrNull { it.seq } ?: 0L
+                for (a in edit.records) if (planeOf(a.address) == plane && taken.add(a.address.recordId)) list += a.record.copy(seq = ++top)
             }
             // A baked line leaves the lines (it stays as pixels), exactly like a delete as far as Select can see.
             is LineEdit.Split -> {
@@ -312,7 +314,20 @@ class CanvasSelectionHost(
         return list
     }
 
-    private fun find(a: LineAddress): StrokeRecord? = effective(planeOf(a)).firstOrNull { it.id == a.recordId }
+    /**
+     * The lines at [addresses] as they are now; one that is gone is not in the answer. Each plane is read ONCE: reading it
+     * per line made a page of a thousand lines stand still for seconds on its second move.
+     */
+    private fun find(addresses: Collection<LineAddress>): Map<LineAddress, StrokeRecord> {
+        val out = HashMap<LineAddress, StrokeRecord>()
+        for ((plane, wanted) in addresses.groupBy { planeOf(it) }) {
+            val now = effective(plane).associateBy { it.id }
+            for (a in wanted) now[a.recordId]?.let { out[a] = it }
+        }
+        return out
+    }
+
+    private fun allHere(addresses: Collection<LineAddress>): Boolean = find(addresses).let { now -> addresses.all { it in now } }
 
     private fun brushFor(id: String): BrushPreset? = canvas.lineSnapshot.brush(id) ?: staged[id]
 
@@ -397,7 +412,7 @@ class CanvasSelectionHost(
     override fun replaceLines(after: List<AddressedStroke>): Boolean {
         if (after.isEmpty()) return false
         if (after.map { it.address }.toSet().size != after.size) return refuse("Those lines can't be changed together.")
-        if (after.any { find(it.address) == null }) return refuse(GONE)
+        if (!allHere(after.map { it.address })) return refuse(GONE)
         checkDrawable(after)?.let { return refuse(it) }
         return submit(LineEdit.Replace(after, brushesFor(after.map { it.record }), assetsFor(after.map { it.record })))
     }
@@ -411,8 +426,8 @@ class CanvasSelectionHost(
         if (records.isEmpty()) return false
         if (records.map { it.address }.toSet().size != records.size) return refuse("Those lines can't be added together.")
         val planes = canvas.activeLinePlanes() + canvas.visibleLinePlanes()
-        if (records.any { planeOf(it.address) !in planes }) return refuse("That layer can't take lines right now.")
-        if (records.any { find(it.address) != null }) return refuse("A line with that name is already there.")
+        if (records.map { planeOf(it.address) }.distinct().any { it !in planes }) return refuse("That layer can't take lines right now.")
+        if (find(records.map { it.address }).isNotEmpty()) return refuse("A line with that name is already there.")
         checkDrawable(records)?.let { return refuse(it) }
         return submit(LineEdit.Add(records, brushesFor(records.map { it.record }), assetsFor(records.map { it.record }), erase))
     }
@@ -422,7 +437,7 @@ class CanvasSelectionHost(
         if (shortened.isEmpty() && removed.isEmpty() && cuts.isEmpty()) return false
         val all = shortened.map { it.address } + removed + cuts.map { it.address }
         if (all.toSet().size != all.size) return refuse("Those lines can't be changed together.")
-        if (all.any { find(it) == null }) return refuse(GONE)
+        if (!allHere(all)) return refuse(GONE)
         if (cuts.any { it.pieces.size < 2 || it.pieces[0].id != it.address.recordId }) return refuse("Those lines can't be changed together.")
         checkDrawable(shortened + cuts.flatMap { c -> c.pieces.map { AddressedStroke(c.address.copy(recordId = it.id), it) } })?.let { return refuse(it) }
         return submit(LineEdit.Split(shortened, removed.toSet(), cuts))
@@ -430,7 +445,7 @@ class CanvasSelectionHost(
 
     override fun deleteLines(ids: Set<LineAddress>): Boolean {
         if (ids.isEmpty()) return false
-        if (ids.any { find(it) == null }) return refuse(GONE)
+        if (!allHere(ids)) return refuse(GONE)
         return submit(LineEdit.Delete(ids.toSet()))
     }
 
@@ -496,13 +511,14 @@ class CanvasSelectionHost(
     // ── live drag (v1.1) ──
 
     override fun liftLines(ids: Set<LineAddress>): LiftedLines? {
-        if (ids.isEmpty() || ids.any { find(it) == null }) return null
+        if (ids.isEmpty() || !allHere(ids)) return null
         if (!canvas.beginLineLift(ids)) return null
         return HostLift(ids.toSet()).also { activeLift = it; colourBase = null }
     }
 
     private inner class HostLift(var ids: Set<LineAddress>) : LiftedLines {
         private var live = true
+        private var released = false
         override fun setTransform(h: Homography) { if (live) canvas.setLineLiftTransform(h.m) }
         override fun preview(records: List<AddressedStroke>) {
             if (!live) return
@@ -510,18 +526,21 @@ class CanvasSelectionHost(
             canvas.previewLineLift(records)
         }
         override fun commit(after: List<AddressedStroke>): Boolean {
-            if (!live) return false
+            if (released) return false
             // Put the lines back, apply the edit as ONE step, then lift the result at identity (all queued in order on GL).
-            canvas.endLineLift()
+            // A lift that could not be taken again only costs the live preview: the next change still goes in, and tries again.
+            if (live) canvas.endLineLift()
             val ok = replaceLines(after)
             ids = after.map { it.address }.toSet()
-            if (!canvas.beginLineLift(ids)) { live = false; activeLift = null }
+            live = canvas.beginLineLift(ids)
+            if (live) activeLift = this else if (activeLift === this) activeLift = null
             return ok
         }
         override fun release() {
-            if (!live) return
+            if (released) return
+            released = true
+            if (live) canvas.endLineLift()
             live = false
-            canvas.endLineLift()
             if (activeLift === this) activeLift = null
             colourBase = null
         }
@@ -529,7 +548,7 @@ class CanvasSelectionHost(
 
     override fun bakeLines(ids: Set<LineAddress>): Boolean {
         if (ids.isEmpty()) return false
-        if (ids.any { find(it) == null }) return refuse(GONE)
+        if (!allHere(ids)) return refuse(GONE)
         return submit(LineEdit.Bake(ids.toSet()))
     }
 
@@ -623,9 +642,7 @@ class CanvasSelectionHost(
             return
         }
         val lift = activeLift ?: return
-        val before = colourBase ?: lift.ids.mapNotNull { address ->
-            find(address)?.let { AddressedStroke(address, it) }
-        }.also { colourBase = it }
+        val before = colourBase ?: find(lift.ids).let { now -> lift.ids.mapNotNull { a -> now[a]?.let { AddressedStroke(a, it) } } }.also { colourBase = it }
         if (before.isEmpty()) { colourBase = null; return }
         val after = before.map { entry ->
             entry.copy(record = entry.record.copy(colorArgb = adj.argb(entry.record.colorArgb)))

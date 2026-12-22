@@ -156,14 +156,15 @@ class StrokeEraserTool(
         val cuts = ArrayList<cc.joycreator.joybrush.androidkit.lines.LineCutPlan.Cut>()
         val path = cc.joycreator.joybrush.core.vector.EraserPath(pathX.toDoubleArray(), pathY.toDoubleArray(), radius)
         for ((plane, planeLines) in byPlane) {
+            // Each line is measured as Select sees it (its geometry was made with the brush's own pictures), so a line of a
+            // brush that stamps pictures is cut like any other and never stops the lines beside it.
+            val drawn = planeLines.associate { it.id to it.geometry }
             val outcome = try {
-                cc.joycreator.joybrush.core.vector.InkErase.run(plane.celId ?: plane.layerId, planeLines.map { it.record }, path, mode()) { r ->
-                    h.brushPreset(r.brushId)
-                }
+                cc.joycreator.joybrush.core.vector.InkErase.run(plane.celId ?: plane.layerId, planeLines.map { it.record }, path, mode(),
+                    null, { r -> drawn[r.id] }) { r -> h.brushPreset(r.brushId) }
             } catch (e: Exception) { continue }
             val erased = outcome as? cc.joycreator.joybrush.core.vector.InkEraseOutcome.Erased ?: continue
-            for (id in erased.before.keys) {
-                val pieces = erased.records.filter { it.id == id || it.id.startsWith("$id~") }
+            for ((id, pieces) in erased.pieces) {
                 val address = plane.address(id)
                 when {
                     pieces.isEmpty() -> removed += address
@@ -172,7 +173,13 @@ class StrokeEraserTool(
                 }
             }
         }
-        if (shortened.isNotEmpty() || removed.isNotEmpty() || cuts.isNotEmpty()) h.eraseParts(shortened, removed, cuts)
+        if (shortened.isNotEmpty() || removed.isNotEmpty() || cuts.isNotEmpty()) { h.eraseParts(shortened, removed, cuts); return }
+        val shapes = touchable.map { it.geometry }.filter { it.filled }
+        if (shapes.isNotEmpty() && (0 until pathX.size).any { i ->
+                val from = maxOf(0, i - 1)
+                StrokeEraseHit.touched(shapes, pathX[from], pathY[from], pathX[i], pathY[i], radius).isNotEmpty() ||
+                    cc.joycreator.joybrush.core.vector.StrokePicker().rankIndices(shapes, pathX[i], pathY[i], 1.0).isNotEmpty() })
+            say("A filled shape can't be erased in part. The whole-line eraser takes it away.")
     }
 
     override fun cancel() {

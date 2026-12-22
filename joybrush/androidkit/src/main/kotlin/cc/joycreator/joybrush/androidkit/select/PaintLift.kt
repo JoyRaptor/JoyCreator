@@ -249,14 +249,19 @@ class PaintLift private constructor(
         dead = true
         gl.onGl {
             val f = float ?: return@onGl
-            if (gl.historyTop() !== mark) { float = null; if (showing) { gl.endLift(); showing = false }; return@onGl }
+            if (gl.historyTop() !== mark) {   // nothing was deleted, and the person is told
+                float = null
+                if (showing) { gl.endLift(); showing = false }
+                gl.post { refused("The drawing changed. Select the paint again.") }
+                return@onGl
+            }
             if (showing) { gl.endLift(); showing = false }
             try {
                 val changes = f.clear { gl.readTile(layerId, it) }
                 if (gl.writeMove(layerId, changes, PaintMoveItems(f, null, f.sourceCover, emptyMap())) > 0) gl.historyChanged()
                 f.cleared()
             } catch (e: OutOfMemoryError) {
-                fail(PaintFloat.MEMORY)
+                gl.post { refused(PaintFloat.MEMORY) }   // [dead] already, so [fail] would say nothing
             } catch (e: Exception) {
                 val why = e.message ?: "That paint can't be deleted."
                 gl.post { refused(why) }
@@ -335,7 +340,7 @@ class PaintLift private constructor(
                 next.mark = gl.historyTop()
                 next.show(dressed)
             } catch (e: OutOfMemoryError) {
-                fail(PaintFloat.MEMORY)
+                next.fail(PaintFloat.MEMORY)
             } catch (e: Exception) {
                 next.fail(e.message ?: "That paint can't be changed.")
             }

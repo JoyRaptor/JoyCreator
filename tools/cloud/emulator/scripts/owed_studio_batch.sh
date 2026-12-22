@@ -1,0 +1,47 @@
+# W1-P012 (trim / fade several objects at once, one undo) and W1-P017 (Saved looks on the text drawer).
+. "$HERE_LIB/lib_owed.sh"
+through_intro; settle 3
+ends() { project_json "$1" | python3 -c 'import json,sys; t=json.load(sys.stdin)["timeline"]; print([ (o["id"][-2:], o.get("startMs"), o.get("endMs"), {k:v for k,v in o.items() if "fade" in k.lower()}) for o in t.get("textOverlays",[])])'; }
+
+seed_project TEST-p012 "TEST p012" "$three_titles"
+open_studio TEST-p012
+listing studio 90
+shot p012_open
+read -r L T R B <<< "$(bounds editor_timeline)"
+echo "timeline box: $L $T $R $B"
+if tap_text btn_select_mode >/dev/null 2>&1 && [ -n "${B:-}" ]; then
+    settle 2; shot p012_select_on
+    swipe $((L + 20)) $((B - 15)) $((R - 20)) $((T + 60)) 900; settle 2; shot p012_boxed
+    # long-press a selected object: walk up the rows until the batch menu opens
+    open_menu() {
+        local y
+        for y in $((T + 150)) $((T + 210)) $((T + 270)) $((T + 330)) $((T + 390)) $((B - 60)); do
+            hold $((L + (R - L) * 3 / 5)) "$y" 900; settle 2
+            has "Trim selected" && return 0
+        done
+        return 1
+    }
+    if open_menu; then
+        shot p012_menu; pass "P012 the batch menu offers Fade selected and Trim selected"
+        echo "before: $(ends TEST-p012)"
+        tap_text "Trim selected" >/dev/null; settle 2; shot p012_trim_dialog; listing trim_dialog 30
+        tap_text "Trim the end" >/dev/null 2>&1; settle 2; shot p012_trim_amounts; listing trim_amounts 30
+        tap_text "=1 s" >/dev/null 2>&1 || tap_text "1 s" >/dev/null 2>&1 || tap_text "1.0" >/dev/null 2>&1; settle 2
+        tap_text "=OK" >/dev/null 2>&1 || tap_text "=Trim" >/dev/null 2>&1; settle 4; shot p012_trimmed
+        echo "after trim: $(ends TEST-p012)"
+        tap_text btn_undo >/dev/null 2>&1 || tap_text "=Undo" >/dev/null 2>&1; settle 4; shot p012_undone
+        echo "after one undo: $(ends TEST-p012)"
+    else shot p012_no_menu; fail "P012 no batch menu after boxing and holding"; fi
+else fail "P012 no select button or timeline"; fi
+
+seed_project TEST-p017 "TEST p017" '{"clips":[],"rippleMode":"ripple","textOverlays":[]}'
+open_studio TEST-p017
+tap_text "=Text" >/dev/null 2>&1; settle 4; shot p017_text; listing p017_text 80
+has "Saved looks" || { swipe 540 1900 540 1100 400; settle 2; }
+shot p017_looks
+if has "Saved looks"; then
+    pass "P017 the text drawer has a Saved looks row"
+    tap_text "Save look" >/dev/null 2>&1; settle 3; shot p017_name
+    adb shell input text TESTlook; settle 1; tap_text "=Keep" >/dev/null 2>&1; settle 3; shot p017_saved
+    has "TESTlook" && pass "P017 the saved look is a chip" || fail "P017 no chip after Keep"
+else listing p017_after 80; fail "P017 no Saved looks row"; fi

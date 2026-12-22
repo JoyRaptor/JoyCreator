@@ -19,4 +19,4 @@ in `tasks/POINTS.md` section "Store and legal" (rows SH2-a to SH2-n).
 - The old privacy policy says "no crash reporting": there is now an opt-in crash report (CRASH-1, share sheet only).
 - Remote is in the Play build again (pairing-code lock, 11-15); the update check and online release notes are not.
 - What's New no longer loads an icon file from cdnjs; Remote's page uses its own video script (jsdelivr only as fallback).
-- `HIGH_SAMPLING_RATE_SENSORS` is declared but unused.
+- `HIGH_SAMPLING_RATE_SENSORS` was declared but unused; the Play build drops it since 12-22 (SH2-d).

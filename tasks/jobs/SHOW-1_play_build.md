@@ -13,6 +13,11 @@
 - **SH1-d proven:** `sh1d_play_storage` run 50223458662 passed. A folder was picked in Android's picker; a Studio project was saved into
   it and was still there after a close and reopen; a JoyBrush JPEG was exported into it.
 - Open: SH1-b (live tracking, needs a person), SH1-c (ship-time trim), S6 (owner).
+- **12-22:** Play manifest tidied and version 1.0.0 (SH2-d). The bundle's base is now about 321 MB against Play's 200 MB (SH1-c).
+- **12-22, SH1-b:** a missing MediaPipe library closed the app from the face bench; fixed (runs 51047063383 before, 51052747665 after).
+  `capture_sh1b_play` cannot prove speech or faces on the cloud emulator: ffmpeg-kit and MediaPipe ship no x86_64 library. Both need
+  an arm64 test phone: build `playReleaseApk`, sign it with the project's debug key, then run a clip with speech through Transcript >
+  Fast timing and put a person in front of the camera.
 
 ## 12-11 (Sonnet 5.5, build/CI side session)
 

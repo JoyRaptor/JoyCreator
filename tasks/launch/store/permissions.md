@@ -71,7 +71,7 @@ Not a Play form question.
 
 ## 4. Tidy-ups found (for the Play build lane; row SH2-d)
 
-- `HIGH_SAMPLING_RATE_SENSORS` (manifest line 23): no code uses it (`grep -rl "HIGH_SAMPLING\|SENSOR_DELAY_FASTEST"`
+- **Done 12-22 (this and the version, SH2-d).** `HIGH_SAMPLING_RATE_SENSORS` (manifest line 23): no code uses it (`grep -rl "HIGH_SAMPLING\|SENSOR_DELAY_FASTEST"`
   over `app/src/main/java` finds nothing, 12-18). Remove it in the Play overlay.
 - `USE_FINGERPRINT` is deprecated; `USE_BIOMETRIC` covers it on Android 9+. Harmless; drop when the app lock is checked.
 - `versionName` is `4.0.0` and `versionCode` 38, FadCam's numbering (`app/build.gradle.kts` lines 36-37). The Play app is

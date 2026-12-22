@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 425 points**
+**Total open: 422 points**
 
 | Wing | Points |
 |---|---|
@@ -33,12 +33,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 16 |
 | App-wide UI | 22 |
 | Play build | 7 |
-| Store and legal | 26 |
+| Store and legal | 23 |
 | Wave 1 | 109 |
-| **Total** | **425** |
+| **Total** | **422** |
 
-**Owner (needs the owner): 160 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 270.
+**Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 259.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -283,11 +283,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| SH1-b | Live person, speech and face tracking in the Play build | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
+| SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. Left, on an arm64 test phone with the Play test build: a clip transcribed (Fast timing), a real face and a live person tracked | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | SH1-c | Ship-time step: trim papers (S21) + move the extras into a downloadable pack; base under 200 MB (12-09: bundle measured 293.6 MB, papers 210.9 MB; owner ruling: all papers stay in until ship) | 3 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (26)
+## Store and legal (23)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
@@ -296,16 +296,14 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-a | Owner reads and approves the six store drafts in one sitting (privacy policy, data safety, listing, permissions, release checklist) | 2 | [drafts](launch/store/README.md) | owner |
 | SH2-b | Owner answers the 13 store questions (contact email, developer name, account type, category, audience, source public) | 1 | [questions](launch/store/owner-questions.md) | owner |
 | SH2-c | Contact email into the app (ReplyReport, About), the policy and the site; approved policy over PRIVACY.md, site rebuilt; owner turns on GitHub Pages | 2 | [checklist A3-A4](launch/store/release-checklist.md) | worker |
-| SH2-d | Play manifest tidy (drop unused HIGH_SAMPLING_RATE_SENSORS) and first Play version 1.0.0 | 1 | [permissions](launch/store/permissions.md) | worker |
 | SH2-e | Play Console forms filled: app created, listing, app content, data safety, content rating, target audience, photo/video and foreground-service declarations | 3 | [checklist D](launch/store/release-checklist.md) | owner |
 | SH2-f | Foreground-service demo videos (camera, microphone, screen, playback, export, specialUse), uploaded unlisted | 3 | [permissions 2b](launch/store/permissions.md) | worker |
-| SH2-g | Store pictures: icon 512, feature graphic 1024x500 (fastlane's is FadCam's), 4-8 phone screenshots | 3 | [listing](launch/store/store-listing.md) | worker |
+| SH2-g | Store pictures: icon 512 and feature graphic 1024x500 (art lane; fastlane's is FadCam's); final phone screenshots. **12-22:** seven drafts at 1080x1920 in [store-drafts](show/store-drafts/README.md); JoyBrush needs a real drawing, Captions and Capture need a phone | 2 | [listing](launch/store/store-listing.md) | worker |
 | SH2-h | Sign the playRelease bundle (password for the tool), upload to internal then closed testing, Play App Signing accepted | 2 | [checklist B5, C](launch/store/release-checklist.md) | worker |
 | SH2-i | Owner backs up the upload key (PLAY_UPLOAD_KEY.md) | 1 | [key steps](launch/PLAY_UPLOAD_KEY.md) | owner |
 | SH2-j | 14-day closed test with 12 testers runs; production-access answers drafted and sent | 2 | [checklist F](launch/store/release-checklist.md) | owner |
 | SH2-k | One-time history scrub right before public (runbook ready, 45-minute quiet window) | 3 | [SHOW-2](jobs/SHOW-2_store_and_legal.md) | worker |
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
-| SH2-m | Store text and bundled What's New use the final room names (MusicScape, TitleScreen) once the rename lands | 1 | [listing](launch/store/store-listing.md) | worker |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
 ## Wave 1 (109)
@@ -943,3 +941,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 AVA-i2 design round: four starter bodies and six faces drawn (`art/starters/`), every one posed with the pilot's rig and looked at, review page made for the owner's keep / change / drop; nothing in the app yet. The row now waits on the owner's picks (worker to owner, 3 points unchanged). Net 0
 - 2026-12-22 W1-P012 closed (-1): three titles boxed, Trim selected (end, 1 s) and Fade selected (in and out, 0.5 s) each hit all three and each came back with one Undo (cloud emulator 51064673204, project file read before and after, pictures looked at)
 - 2026-12-22 W1-P070 closed (-1): a question asked in project A's Joybot chat came back after the app was force-stopped, and project B's chat does not have it (cloud emulator 51064673204, pictures looked at)
+- 2026-12-22 store lane: SH2-d closed (-1), the Play bundle has no HIGH_SAMPLING_RATE_SENSORS and is version 1.0.0 (code 100); check_play_bundle.py failed the old bundle (run 51043714342) and passed the new one (51043750348). SH2-m closed (-1), the bundled What's New uses the final room names (UpdatesTest 79/6 before, 85/0 after). SH2-g 3 -> 2, seven draft screenshots (emulator run 51065047287). New and fixed (+1 -1): the Play build closed when the face library was missing (runs 51047063383 before, 51052747665 after). SH1-b stays 2. Totals re-added by script.

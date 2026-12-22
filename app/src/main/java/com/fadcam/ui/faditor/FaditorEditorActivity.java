@@ -73,6 +73,7 @@ import com.fadcam.ui.faditor.compositor.MasterPlaybackEngine;
 import com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder;
 import com.fadcam.ui.faditor.export.ExportService;
 import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.ExtractedSound;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.motion.MotionBlurItem;
 import com.fadcam.ui.faditor.motion.MotionShutter;
@@ -12476,10 +12477,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // ── Step 2: Generate waveform ────────────────────────────
                 int[] waveform = generateWaveform(videoUri, audioTrackIndex, 800);
 
-                // ── Step 3: Create AudioClip and add to timeline ─────────
-                AudioClip audioClip = new AudioClip(audioUri, finalDurationMs);
-                audioClip.setLabel(getString(R.string.faditor_audio_extract_current));
-                audioClip.setWaveform(waveform);
+                final String label = getString(R.string.faditor_audio_extract_current);
 
                 runOnUiThread(() -> {
                     // The editor may have closed while this ran: nothing to add the sound to.
@@ -12489,9 +12487,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     // the source kept its sound (now doubled), and Undo restored the wrong clip
                     // (code review 2026-11-11).
                     Clip srcClip = findClipById(extractFromClipId);
+                    if (srcClip == null) {
+                        // Deleted while the sound was being taken out: nowhere to put it in step.
+                        FLog.w(TAG, "Extract audio: the clip it came from is gone; nothing added");
+                        return;
+                    }
                     // Capture pre-extraction state for undo
-                    boolean prevMuted = srcClip != null && srcClip.isAudioMuted();
-                    float prevVolume = srcClip != null ? srcClip.getVolumeLevel() : 1.0f;
+                    boolean prevMuted = srcClip.isAudioMuted();
+                    float prevVolume = srcClip.getVolumeLevel();
+                    // Step 3: the sound plays what the clip played, where it plays it NOW (12-22: it
+                    // used to land at 0:00 at full length and 1x, out of step with its muted clip).
+                    Timeline tlNow = project.getTimeline();
+                    AudioClip audioClip = ExtractedSound.make(srcClip,
+                            tlNow.getClipStartMs(tlNow.indexOfClip(srcClip)), audioUri, finalDurationMs,
+                            prevVolume, prevMuted, waveform, label);
 
                     project.getTimeline().addAudioClip(audioClip);
                     showAddedAudio(audioClip);   // SPEC_U §3 + STU-4: drawn at once
@@ -12504,7 +12513,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             srcClip, prevMuted, prevVolume));
 
                     // Mute the source video clip since audio is now on a separate track
-                    if (srcClip != null) {
+                    {
                         srcClip.setAudioMuted(true);
                         srcClip.setVolumeLevel(0f);
                         // The player and the volume control show the SELECTED clip: touch them only
@@ -12516,8 +12525,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         FLog.i(TAG, "Auto-muted video clip after audio extraction: "
                                 + "audioMuted=" + srcClip.isAudioMuted()
                                 + ", volumeLevel=" + srcClip.getVolumeLevel());
-                    } else {
-                        FLog.w(TAG, "Could not auto-mute: the clip the audio came from is gone");
                     }
 
                     updateAudioToolUI();

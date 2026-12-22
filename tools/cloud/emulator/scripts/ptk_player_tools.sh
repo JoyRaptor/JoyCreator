@@ -163,6 +163,8 @@ pause_player
 dump strip2 >/dev/null
 has strip2 "Hide the quick edits" || tap_text "Quick edits: the original is never changed" >/dev/null
 settle 1
+# back to the strip's start first: the flags are its first buttons
+for _ in 1 2 3; do swipe $((WD * 15 / 100)) $((HT * 907 / 1000)) $((WD * 85 / 100)) $((HT * 907 / 1000)) 300; settle 1; done
 strip_reveal "Delete after here" && tap_text "Delete after here" >/dev/null; settle 2
 outcome cut_after 120; O=$?
 AT=$(reached cut_after | grep -o "at [0-9.]* s" | grep -o "[0-9.]*")
@@ -221,10 +223,26 @@ if [ $O = 2 ]; then :
 elif [ $O = 0 ]; then nocopy && result "E5: Clean my voice went on the recipe, nothing written" 1 || result "E5: nothing written" 0
 else result "E5: Clean my voice went on the recipe" 0; fi
 
-# ── E6: the title card: a box to type in, a logo button, TitleScreen looks by their pictures ──────────────────────
-# ── E7: the music look card: every MusicScape look by its picture ─────────────────────────────────────────────────
+# ── E7: the music look card: every MusicScape look by its picture (before the title card, whose 35 looks are slow here)
+echo "app memory limit: $(adb shell getprop dalvik.vm.heapgrowthlimit) / $(adb shell getprop dalvik.vm.heapsize)"
+# Joybot's row back to its first buttons
+row_home() { for _ in 1 2 3 4 5 6; do swipe $((WD * 25 / 100)) $((HT * 88 / 100)) $((WD * 90 / 100)) $((HT * 88 / 100)) 250; done; settle 1; }
 front | grep -q ChatAssistantActivity || joybot
 settle 3
+for _ in 1 2 3; do
+    row_home; reveal "Black & white, looks…" && tap_text "=Black & white, looks…" >/dev/null; settle 4
+    adb logcat -d -s PlayerChatTools:* | tail -1 | grep -q "GROUP looks" && break
+done
+reveal "Music look" && tap_text "=Music look" >/dev/null; settle 20           # the looks' pictures are drawn one after another
+shot music_look_card
+has_soon music_look_card "How strong" && has music_look_card "=None" && result "the music look card shows the MusicScape looks" 1 || result "the music look card shows the MusicScape looks" 0
+dump music_look_card >/dev/null; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | tail -30
+tap_newest "=Never mind"; settle 3
+
+# ── E6: the title card: a box to type in, a logo button, TitleScreen looks by their pictures ──────────────────────
+front | grep -q ChatAssistantActivity || joybot
+settle 3
+row_home
 TL=$(grep -o 'TITLE, "[^"]*"' app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java | head -1 | cut -d'"' -f2)
 echo "title button: $TL"
 reveal "Captions, title, blur…" && tap_text "=Captions, title, blur…" >/dev/null; settle 3
@@ -247,14 +265,6 @@ front | grep -q ChatAssistantActivity || joybot
 tap_newest "=Do it"; settle 3
 shot title_said
 [ -n "$(reached title)" ] && result "the typed title reaches the editor: $(reached title | sed 's/.*quick edit //')" 1 || result "the typed title reaches the editor" 0
-front | grep -q ChatAssistantActivity || joybot
-settle 3
-reveal "Black & white, looks…" && tap_text "Black & white, looks" >/dev/null; settle 3
-reveal "Music look"; tap_text "=Music look" >/dev/null; settle 25           # the looks' pictures are drawn one after another
-shot music_look_card
-has_soon music_look_card "How strong" && has music_look_card "=None" && result "the music look card shows the MusicScape looks" 1 || result "the music look card shows the MusicScape looks" 0
-dump music_look_card >/dev/null; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | tail -30
-
 # ── the original never changed ────────────────────────────────────────────────────────────────────────────────────
 [ "$(adb shell md5sum "$FOLDER/TESTPTK.mp4" | cut -d' ' -f1)" = "$SRC_SUM" ] && result "the original's bytes never changed" 1 || result "the original's bytes never changed" 0
 adb logcat -d -b crash | grep -q "com.fadcam" && result "no crash" 0 || result "no crash" 1

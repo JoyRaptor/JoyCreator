@@ -56,7 +56,10 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
     public void setStartMs(long clipMs) { startMs = Math.max(0, clipMs); }
 
     /** Preview lane: where the sound resumes after a seek, as the volume curve is told. */
-    public void setStreamClock(@Nullable com.fadcam.ui.faditor.export.VolumeAudioProcessor.StreamClock c) { streamClock = c; }
+    public void setStreamClock(@Nullable com.fadcam.ui.faditor.export.VolumeAudioProcessor.StreamClock c) {
+        streamClock = c;
+        resync = c != null;
+    }
 
     /** Samples here run on the source's clock; the keys are on the clip's (its speed is stretched after this). */
     public void setSourceRate(float rate) { sourceRate = rate > 0 ? rate : 1f; }
@@ -125,6 +128,11 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
             return AudioFormat.NOT_SET;
         }
         format = inputAudioFormat;
+        if (streamClock != null) {   // a flush may not follow as a fresh start: read the place again at the first buffer
+            arrived = 0;
+            originMs = 0;
+            resync = true;
+        }
         AudioFxStack p = pending;
         if (p != null) { stack = p; pending = null; }
         rebuild();
@@ -240,6 +248,13 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
 
     @Override
     protected void onFlush() {
+        com.fadcam.ui.faditor.export.VolumeAudioProcessor.StreamClock clock = streamClock;
+        if (clock != null && clock.carriesOn()) {
+            // A speed nudge, not a seek: the cards go on as they were. Only one that has just played out what it held
+            // back (the EQ in Linear phase, at the drain before this) has to fill up again.
+            for (AudioProcessor p : processors) if (p instanceof EqCardProcessor && ((EqCardProcessor) p).holdsBack()) p.flush();
+            return;
+        }
         takePending();
         for (AudioProcessor p : processors) if (p != null) p.flush();
         java.util.Arrays.fill(fed, 0);

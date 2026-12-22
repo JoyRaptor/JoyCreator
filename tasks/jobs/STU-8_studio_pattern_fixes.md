@@ -40,11 +40,11 @@ Order. Each lands only with a fail-first test and green Studio suites.
 - [x] STU-8b A-2 one selection funnel: one `refreshToolRow()` for the seven tiles (`bc629bd03`), the open drawer
       follows the film, "nothing" and a replaced project (`6c475f466`, `tools/DrawerOwner`). Owed: the small Loop
       and Opacity drawers, phone look
-- [ ] STU-8c B-2 one "show this frame": built so far, a paused PiP follows small moves (`e5909b7ce`), the
+- [x] STU-8c B-2 one "show this frame": built so far, a paused PiP follows small moves (`e5909b7ce`), the
       preview returns to the playhead's frame after an export (`372b9333f`), and a paused film rests on the frame
       on screen, which is the frame a one-frame export gives (`18fd14d7d`, `player/PausedFrame`), and a scrubbing
-      finger is shown the exact frame (`855ae5fb7`, `c77b5bdd1`, `player/ScrubSeek`). Open: pauses that are not the
-      button, frame snapping and frame-step buttons
+      finger is shown the exact frame (`855ae5fb7`, `c77b5bdd1`, `player/ScrubSeek`). Split, Remove
+      section and Paint this frame while playing use the frame on screen (12-22); frames are found by deep zoom
 - [ ] STU-8d B-1 transport (staged): step 1 built (`e8017713b`, `9129ad306`, `player/PlayIntent`): a pause tap while
       play is still starting pauses; no restart after the user's pause; an export never comes back playing.
       A pause inside a transition built (`65aa5d828`, `7b7040c9d`, `player/BlendRest`, `player/FramePump`): a shader
@@ -94,7 +94,7 @@ Order. Each lands only with a fail-first test and green Studio suites.
       unfinished `ccbe43951` on `claude/audio-clip-speed-wip-20261213`
 - [x] STU-8q O-1, STU-8r O-2 (built `ea7de468c`; phone look owed)
 - [x] STU-8s names findable (`673f42093`), STU-8t the touched lane (`bbf75f011`); phone look owed
-- [ ] STU-8u, STU-8v the merged Move drawer (waits for the owner's pick)
+- [x] STU-8u, STU-8v the merged Move drawer (landed 12-18, seen on the emulator 12-22)
   - 12-16 options page for the pick: `tasks/design/UI-Studio-Move-drawer-options.html` (artifact "Studio Move drawer options"): four directions at Note 9 size, parts A-J swappable, working mini timeline, copy-picks line. Build target: one `ObjectDrawer.Tab` replacing Lanes + Move-in-time, on `LaneRules`/`ItemOpsBind`; align to another object is new
   - Owner 12-18 (comment on the page): "If multiple items are selected this aligns them to each other". Rule: several selected = align to each other, no target; the first selected stays put (my call, asked him).
   - Owner 12-18 (comment on C4): the arrows are for people who struggle with touch; usually they mean 'in front', so a blocked arrow should hop past to the next free lane (a lane is made if none), and a new lane beside it should be a separate choice. Added option C5 (arrows jump past, + twins put it in a new lane right beside it); my pick, awaiting his.
@@ -130,4 +130,8 @@ Order. Each lands only with a fail-first test and green Studio suites.
 - 12-15 eighth landing: STU-8p, a sound clip's own speed (4a583c6ad, 8e8b6a5fa). Review section 13. Left: a phone listen.
 - 12-15 ninth landing: STU-8c frames by deep zoom (c55ef1747, d5fcea30a, 2fa35d01b, 8914d2b44, e4552e258). Review section 14. Frame-step buttons dropped by
   the owner. Left: a phone look.
-
+- 12-22 emulator pass over the rows that owed a look (the project lead accepts emulator proof for flow and layout): STU-8c, 8g,
+  8v closed. Found and fixed on the way: no Move tab on a visualiser or an adjustment layer; Split while playing cut another
+  frame than the one shown; a PiP or sprite's selection box stayed behind its slider; small panels lay over the open drawer;
+  the Move tool's arrows acted on the film clip with a title selected; a quick double-tap on the picture was lost when the
+  app was busy. Open: STU-8ah (a pale box left inside the frame after a PiP is slid past the edge). STU-8w stays (touch feel).

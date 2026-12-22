@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 350 points**
+**Total open: 346 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 62 |
-| JoyBrush | 61 |
+| JoyBrush | 62 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 19 |
 | Play build | 7 |
 | Store and legal | 23 |
-| Wave 1 | 47 |
-| **Total** | **350** |
+| Wave 1 | 42 |
+| **Total** | **346** |
 
-**Owner (needs the owner): 160 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 161 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 191.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -84,7 +84,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | EQ-1b | EQ keyframes (after EQ-1): Studio diamonds and carets, interpolation in log Hz / dB / log Q, fixed band list, per-64-sample smoothed coefficients (fail-first: a 20 Hz-20 kHz sweep has no clicks), Linear phase by crossfaded FIR blocks or Natural-only said plainly, graph follows the playhead | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | GEN-1 | Sound generators as effect cards (owner ruling 12-21, after EQ-1): Tone card (sine/square/triangle/saw, white/pink noise, keyframed pitch/volume/mix), stack order top to bottom with drag-reorder, cards light with their level, standalone sound object like a Solid, audio adjustment layers (replace the tag bus), transcript Bleep, echo/delay card if missing. Follow the visual generator cards and adjustment layers. Fail-first: stack-order maths, generator sample-exact at keyframes; Note 9 proof | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
-## JoyBrush (61)
+## JoyBrush (62)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -120,7 +120,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 **12-11:** queue 91 started nothing (script quoted the brush). Queue 93 (any) owed. **12-11 queue 93:** scripts fixed; oil-round parityProved (18 evictions, 0 differing); wc-round and wc-wash ran 672/672 frames with 0 differing but never parked or evicted, so nothing was squeezed and parity is unproven: open. **141d5210a:** queue 93's watercolour went to the wet sheet (no atlas at all); the probe now turns the sheet off for its runs, draws a stroke of 47 tiles against 23 slots, and never passes a run that squeezed nothing. Queue 97 (any) owed. (With the wet sheet on, ordinary watercolour never uses the atlas.) **6ff307841:** queues 97/99 squeezed for real; 65 tiles differed (97 and 99 both ran full-resolution water: coarse is off unless asked). Fixed B1 (a block host paused far pools with the pen up; MediaAtlasWaterTest failed first); B2 (measureWater skips parked tiles) and A (block vs band job budget) open; probe now reports pixelDiff. Queue 101 (any) isolates A, C and coarse. **Queue 101:** wc 54-65 differ in every config. **Branch claude/jb-l2-b2 8722fbdad (not landed):** water measured on parked/stored tiles (MediaAtlasWaterMeter, fail-first 4ff526a4e); queue 102 on that APK: 48-67 differ, no change, so B2 is not the cause. Clue: wc-round-coarse differs on 65 tiles with only 13 parked / 61 evictions, so the difference comes from something else the squeezed config changes (A budget charging, schedule or visit order). Open. | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
-| L6 | Unibrush: speed and the Note 20 (the Note 9 real-driver commit-retry probe passed 12-18, queue jblines-l6q-note9 2/2) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L6 | Owner, Note 20: draw a few fast lines with Unibrush Ribbon, Nib and Soft, switch to another app and back, then Undo each line. The lines should all be there and Undo should take one at a time. (Everything the Note 9 can prove is done, 12-22) | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
+| L6-b | Unibrush Ribbon, Nib and Flat stutter in fast strokes at a big size (120 px, Note 9: slowest frames 57-85, 39-58 and 37-55 ms; Chalk now and then 45). The time goes into drawing the frame, not the engine's own work: these modes lay a wide stamp every 3 to 5 px | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality. **12-16: the Boards / Tile / Sprite sweep is done** (Note 9 queue 365: Image, Animation, Sprite 2x2 and Tile boards made from Tools and painted with the real GPU; emulator 49942150885 for the chrome); **dark canvas seen** (emulator 49970993810, black paper: top-bar icons, undo and the greyed redo all read; nit: the black paper swatch in the layer column nearly vanishes into the dark panel) and **tile seam wrap seen** (Note 9 queue 370, strokes really crossing the bottom and right edges reappear on the far side); nit (0 points): the black paper swatch at the foot of the layer column has no edge and nearly disappears into the dark panel on black paper (a thin grey ring in PaperCell.onDraw would fix it, LayerColumnView.kt; **landed 12-22**, not yet looked at on a screen); left: physical pencil quality (S Pen, owner eyes) **12-22: only the S Pen pencil quality is left, and it needs the owner's hand and eyes.** | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
@@ -304,7 +305,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (47)
+## Wave 1 (42)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -332,11 +333,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | AUD-1 | Studio: one sound drawer for every clip that makes sound. Built 12-10 (owner picks A1 B1 C1 D3 E1 F1 G1: Sound / Effects / Move tabs, clean-up cards, sectioned picker, video clip and PiP Sound tab + shelf door, channel chips + keyable pan, A/V Sync in settings, Hear dry; emulator walk run 48596534635); Note 9 check left | 1 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | AUD-1b | Studio: pan + channel chips + pan keys for a video clip's and picture-in-picture's sound: built (b936da17b), Note 9 listen left | 1 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | AUD-1c | Studio: clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and picture-in-picture's sound: **built 12-11** (one route for preview and export: the clip's item carries its copy, `audio/CleanSoundSource` plays the file's picture with the copy's sound; card On/Off/x/Undo as on sound clips; saved; ping-pong backward legs play the copy reversed). Emulator 48752991935: export On = copy, Off = video's own, picture identical, preview players read the copy. **Note 9 queue 1015 (12-11): ping-pong passes** (forward and backward legs: copy 1320 Hz -21 dB, video's own 440 Hz -89 to -93 dB; reversed copy made) | 0 | [card](jobs/AUD-1_sound_drawer.md) | worker |
-| W1-P026 | JoyBrush: Puppet and character boards, what is left: a way back from the Avatar room's rig test to the same JoyBrush drawing (testing runs in the Avatar room on purpose: one solver), plus the Note 9 look of the character board (a board as mouth Aa / a face button, export, the voice picks the mouth). **12-11: the way back landed** (Menu › Back to the drawing; AvatarBackToDrawingTest on the emulator, fails without the drawing note): the Note 9 look is left | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
-| W1-P026c | Note 9 look: File menu, Pin parts for Avatar Studio, place and drag pins, Open in Avatar Studio lands in the Avatar room with the character pinned | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
-| W1-P027 | Note 9 look: a Studio picture layer's Paint tab opens it in JoyBrush; Back to Studio puts the painting in its place (same spot, size, blend; one undo step) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P027 | worker |
-| W1-P028 | JoyBrush: More export formats. Export drawings as JPEG or WebP too, and choose what goes to Studio. Built (JPEG/WebP chips, Send to Studio stays PNG). **12-10 the Export menu rows proven on the emulator** (jb_jpeg_webp 11/11, run 48718754773: Board 1.jpg and Board 1.webp written through the save screen, real JPEG / WebP by their first bytes, 1080x2220, opaque); left: the board export sheet's JPEG/WebP chips and a phone look. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P028 | worker |
-| W1-P029 | JoyBrush: Symmetry for every brush. Tapered and dashed strokes, tuft brushes and fill all mirror properly in symmetry. (12-09: Dry and picture tips now mirror too; left: the owner's look on the phone) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P029 | worker |
 | W1-P030 | JoyBrush: S Pen side button does brush tricks. Press the pen's button to switch a knife between laying and scraping, or load a new colour pair. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 | built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
@@ -950,3 +946,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 jb-tools: JoyBrush walked from the outside on the emulator (sketch, photo, awkward cases, a toddler mashing): eight faults found and fixed (JBO-1 to 4, 6, 7, 9, 10 in the JoyBrush roadmap). No row was open and none is left by them: 0
 - 2026-12-22 Joybot and Capture edge hunt (+3: REC-start 2, REC-kill 1): words typed while Joybot answers are no longer lost (the test sent "and a" of nine words, now all), an answer growing along one line no longer runs under Copy and Report (`joybot_bubble` 90 -> 113 px), Capture goes back to Start when the camera never opened. Emulator only, not on a phone
 - 2026-12-22 jb-checks: FULL-1 closed (-1): the "Not saved" note and Stay / Leave anyway on Home and Back seen on a full emulator (51131624023). Recent apps loses nothing; marks drawn while full are still gone if the app is killed or opened afresh before room is freed
+- 2026-12-22 jb-lines: W1-P026, P026c, P027, P028 and P029 closed (-5). P027: a small Studio picture opened tiny in a corner and a see-through one came back on a solid white block; both fixed (d2a54f61a, b889231c7, 6ae4fd939), then Note 9 jblines-p027d all pass (same spot and size, one Undo). P026c: the room's bars covered the pin bar, fixed (39a6363c9), Note 9 jblines-looks5 pass. P026: the drawing's boards were all called "Image", so the character board could not tell them apart; and a mouth or face board replaced the whole picture, so the body vanished while it showed, while the body held the other boards' drawings all the time; fixed (`BoardNames`, `PuppetLook`, `PuppetPictures`; old build fails the walk 51134357185, fixed build passes 51134360066; emulator, not a phone). P028: PNG, JPEG and WebP chips seen on the Note 9. P029: the 12-09 pictures were of the home screen; six matching copies now seen for ink, dashes, sable, fill, dry and foliage (emulator 51093460181 and the Note 9, jblines-p029e)
+- 2026-12-22 jb-lines: L6 2 -> 1, now `owner` (Note 20), and L6-b added (+2). 31 Unibrush modes timed on the Note 9 at 120 px with the bench checking the brush in hand (it could draw with the person's saved brush under another name, fixed 44d0c77d5; per-brush timings from before 12-22 may be of the wrong brush, so the old "29 of 32 at 30 a second" is withdrawn). Ribbon, Nib and Flat are slow. Stipple, Sparkle, Hatch and Foliage only look slow: a frame is drawn when a stamp falls due, and theirs are far apart

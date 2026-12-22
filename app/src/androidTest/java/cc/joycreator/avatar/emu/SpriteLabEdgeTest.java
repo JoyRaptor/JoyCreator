@@ -664,12 +664,36 @@ public class SpriteLabEdgeTest {
         int kept = ((Collection<?>) field(a, "removedSheets")).size();
         check(kept == 1, "(12) a removed sheet can still be put back after looking at another section (" + kept + ")");
         if (kept == 1) {
-            if (Emu.find("Put “TEST B” back", 1500) == null) {
-                Emu.tapText("Sheets in this project", 4000);
+            if (bring(a, "Put “TEST B” back") == null) {                  // the panel is folded: its heading opens it (both can be below the fold)
+                android.view.View head = bring(a, "Sheets in this project");
+                check(head != null, "(12) the panel of sheets is in Export");
+                if (head != null) Emu.tap(head);
                 Emu.sleep(1200);
+                bring(a, "Put “TEST B” back");
             }
             check(Emu.find("Put “TEST B” back", 4000) != null, "(12) ...and its chip is on the screen");
         }
+    }
+
+    /** The shown text that says {@code words}, scrolled into sight; null when there is none. */
+    private static android.view.View bring(Activity a, String words) throws Exception {
+        android.view.View[] f = new android.view.View[1];
+        Emu.ins().runOnMainSync(() -> {
+            f[0] = saying(a.getWindow().getDecorView(), words.toLowerCase(java.util.Locale.ROOT));
+            if (f[0] != null) f[0].requestRectangleOnScreen(new android.graphics.Rect(0, 0, f[0].getWidth(), f[0].getHeight()), true);
+        });
+        Emu.sleep(800);
+        return f[0];
+    }
+
+    private static android.view.View saying(android.view.View v, String words) {
+        if (!v.isShown()) return null;
+        if (v instanceof android.widget.TextView && ((android.widget.TextView) v).getText().toString().toLowerCase(java.util.Locale.ROOT).contains(words)) return v;
+        if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) {
+            android.view.View f = saying(((android.view.ViewGroup) v).getChildAt(i), words);
+            if (f != null) return f;
+        }
+        return null;
     }
 
     private void gifTwice() throws Exception {

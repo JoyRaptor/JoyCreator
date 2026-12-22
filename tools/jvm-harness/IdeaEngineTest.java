@@ -708,6 +708,10 @@ public class IdeaEngineTest {
                     {"how do I remove background noise from my voice", "voice_cleanup"},
                     // VOX-1: the clean-up buttons' own questions
                     {"there is a hum in my recording", "voice_room"},
+                    {"how do I use the eq", "sound_eq"},
+                    {"how do I add more bass", "sound_eq"},
+                    {"how do I add white noise", "sound_tone"},
+                    {"how do I bleep out a word", "sound_bleep"},
                     {"how do I remove wind noise", "voice_wind"},
                     {"it was windy when I filmed", "voice_wind"},
                     {"my voice sounds echoey", "voice_echo"},

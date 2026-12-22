@@ -367,6 +367,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     /** Words over the picture for {@code ms} (a longer sentence stays longer). */
     void say(@NonNull String words, long ms) {
         working = false;
+        showFilm(false);
         readout.setText(words);
         main.removeCallbacks(hideReadout);
         fade(readout, true);
@@ -385,11 +386,22 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         main.removeCallbacks(hideReadout);
         setIfChanged(readout, getString(R.string.ptk_making, what, percent));
         if (readout.getVisibility() != View.VISIBLE || readout.getAlpha() < 1f) fade(readout, true);
+        showFilm(true);
+    }
+
+    /** VOX-3f: the Rendering animation under the words while an edit is being made; gone the moment it is not. */
+    private void showFilm(boolean making) {
+        View film = findViewById(R.id.player_film);
+        if (film == null || (film.getVisibility() == View.VISIBLE) == making) return;
+        film.animate().cancel();
+        film.setAlpha(1f);
+        film.setVisibility(making ? View.VISIBLE : View.GONE);
     }
 
     void workingDone() {
         if (!working) return;
         working = false;
+        showFilm(false);
         fade(readout, false);
     }
 

@@ -1,14 +1,12 @@
 package com.fadcam.ui.settingshub;
 
 import android.app.Activity;
-import android.os.Build;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
 /**
  * Keeping the search field above the keyboard, as the Library does (copied from
@@ -44,23 +42,10 @@ final class SettingsKeyboard {
     }
 
     /**
-     * Keep {@code dock} above the keyboard. Up to Android 10 the window's own bottom inset already
-     * includes the keyboard (MainActivity pads the overlay by it); from 11 the keyboard is its own
-     * inset, so the dock is lifted by the part of it the system bars do not already cover.
-     */
+     * Keep {@code dock} above the keyboard (KeyboardLift). */
     static void liftOver(@NonNull View root, @NonNull View dock, @NonNull Lift lift) {
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            int px;
-            if (Build.VERSION.SDK_INT >= 30) {
-                int ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-                int bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-                px = ime - bars;
-            } else {
-                // Android 10 and older: the keyboard arrives inside the system window inset, and the
-                // stable inset is what the bars alone take. The difference is the keyboard.
-                px = insets.getSystemWindowInsetBottom() - insets.getStableInsetBottom();
-            }
-            px = Math.max(0, px);
+            int px = com.fadcam.ui.window.KeyboardLift.of(insets);
             dock.setTranslationY(-px);
             lift.onLift(px);
             return insets;

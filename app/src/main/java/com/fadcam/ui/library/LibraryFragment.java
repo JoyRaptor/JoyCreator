@@ -17,7 +17,6 @@ import com.google.android.material.snackbar.Snackbar;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -174,6 +173,7 @@ public class LibraryFragment extends BaseFragment {
         TextView title = v.findViewById(R.id.library_title);
         Type.display(title, Type.EXTRA);
         title.setAllCaps(true);
+        com.fadcam.ui.size.TitleFit.keep(title);   // small screen + large text pushed "Choose several" off the edge
         count = v.findViewById(R.id.library_count);
         Type.mono(count, Type.REGULAR);
         count.setSingleLine(true);
@@ -782,24 +782,10 @@ public class LibraryFragment extends BaseFragment {
         if (a instanceof MainActivity) ((MainActivity) a).openClassicTab(tab);
     }
 
-    /**
-     * Keep the dock above the keyboard. Up to Android 10 the window's own bottom inset already
-     * includes the keyboard (MainActivity pads the overlay by it); from 11 the keyboard is its own
-     * inset, so the dock is lifted by the part of it the system bars do not already cover.
-     */
+    /** Keep the dock above the keyboard (KeyboardLift). */
     private static void liftDockOverKeyboard(@NonNull View root, @NonNull View dock) {
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            int lift;
-            if (Build.VERSION.SDK_INT >= 30) {
-                int ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-                int bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-                lift = ime - bars;
-            } else {
-                // Android 10 and older: the keyboard arrives inside the system window inset, and the
-                // stable inset is what the bars alone take. The difference is the keyboard.
-                lift = insets.getSystemWindowInsetBottom() - insets.getStableInsetBottom();
-            }
-            dock.setTranslationY(-Math.max(0, lift));
+            dock.setTranslationY(-com.fadcam.ui.window.KeyboardLift.of(insets));
             return insets;
         });
     }

@@ -252,14 +252,18 @@ public class SpaceActivity extends AppCompatActivity {
             for (int i = 0; i < r.biggest.size(); i++) {
                 FolderIndex.Item it = r.biggest.get(i);
                 boolean used = r.biggestUsed.get(i);
-                TextView t = text(Placement.nameOf(it.path) + "  ·  " + size(it.size)
-                        + (used ? "" : "  ·  no project uses it"), 14, used ? TEXT : CAREFUL, false);
-                t.setSingleLine(true);
-                t.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-                t.setPadding(0, dp(10), 0, 0);
+                // The name gives way, never the size or the note: on one shared line they ran into each other.
+                String name = Placement.nameOf(it.path);
+                LinearLayout t = row(name, size(it.size) + (used ? "" : "  ·  no project uses it"));
+                TextView n = (TextView) t.getChildAt(0);
+                n.setSingleLine(true);
+                n.setEllipsize(TextUtils.TruncateAt.MIDDLE);
                 if (!used) {
+                    n.setTextColor(CAREFUL);
+                    ((TextView) t.getChildAt(1)).setTextColor(CAREFUL);
+                    t.setPadding(0, dp(10), 0, dp(10));
                     t.setOnClickListener(v -> confirmTrash(it));
-                    tip(t, "Move " + Placement.nameOf(it.path) + " to Trash");
+                    tip(t, "Move " + name + " to Trash");
                 }
                 big.addView(t);
             }
@@ -442,7 +446,7 @@ public class SpaceActivity extends AppCompatActivity {
         return t;
     }
 
-    private View row(String label, String value) {
+    private LinearLayout row(String label, String value) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setPadding(0, dp(8), 0, 0);
@@ -450,6 +454,7 @@ public class SpaceActivity extends AppCompatActivity {
         r.addView(l, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView v = text(value, 14, MUTED, false);
         v.setGravity(Gravity.END);
+        v.setPadding(dp(12), 0, 0, 0);
         r.addView(v);
         return r;
     }

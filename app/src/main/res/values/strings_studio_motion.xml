@@ -4,7 +4,7 @@
     <string name="studio_motion_blur">Motion Blur</string>
     <string name="studio_motion_inspect">Inspect Frame</string>
     <string name="studio_motion_inspect_working">Rendering the export frame…</string>
-    <string name="studio_motion_inspect_failed">Couldn’t render this frame.</string>
+    <string name="studio_motion_inspect_failed">Couldn’t draw this frame. Try again.</string>
     <string name="studio_motion_select_item">Select a clip, picture, title, or sprite to set motion blur.</string>
 
     <!-- STU-7 spec §K: the Motion Blur card -->
@@ -26,7 +26,7 @@
     <string name="studio_motion_mix">Mix</string>
     <string name="studio_motion_percent">%1$d%%</string>
     <string name="studio_motion_show_exact">Show exact frame</string>
-    <string name="studio_motion_show_exact_hint">Render this paused frame exactly as the export will</string>
+    <string name="studio_motion_show_exact_hint">Draw this paused frame exactly as the export will</string>
     <string name="studio_motion_strip_last">last frame</string>
     <string name="studio_motion_strip_next">next frame</string>
     <string name="studio_motion_strip_now">this frame</string>

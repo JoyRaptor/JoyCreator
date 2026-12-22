@@ -49,6 +49,10 @@
             android:text="@string/capture_ui_title"
             android:textColor="@color/s_ink"
             android:textSize="20sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeMaxTextSize="20sp"
+            android:autoSizeStepGranularity="0.5sp"
             android:textStyle="bold" />
 
         <LinearLayout

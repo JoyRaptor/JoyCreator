@@ -95,7 +95,7 @@
     <string name="studio_link_axis_opacity_option">Opacity (fade together — text &amp; sprites)</string>
     <string name="studio_link_dropped_timing_linked">timing (already linked)</string>
     <string name="studio_link_dropped_opacity_linked">opacity (already linked)</string>
-    <string name="studio_link_dropped_opacity_unsupported">opacity (unsupported type)</string>
+    <string name="studio_link_dropped_opacity_unsupported">opacity (this kind can\'t follow it)</string>
     <string name="studio_link_nothing_to_link">Nothing to link — %1$s</string>
     <string name="studio_link_objects_linked">%1$d objects linked (%2$s)</string>
     <string name="studio_link_objects_linked_dropped">%1$d objects linked (%2$s) — dropped: %3$s</string>

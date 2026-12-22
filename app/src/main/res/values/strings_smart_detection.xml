@@ -3,7 +3,7 @@
      still lives in strings.xml under forensics_* and digital_forensics_*. -->
 <resources>
     <!-- Empty Story Board: one glyph, one line, one hint. -->
-    <string name="smart_detection_empty_title">Story Board is clear</string>
+    <string name="smart_detection_empty_title">Nothing spotted yet</string>
     <string name="smart_detection_empty_hint">Frames the camera flags will show up here</string>
     <string name="smart_detection_empty_glyph_desc">Nothing detected yet</string>
 

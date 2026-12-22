@@ -346,6 +346,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40));
         jlp.setMarginStart(Ui.dp(this, 8));
         top.addView(joy, jlp);
+        com.fadcam.ui.WordFit.shrinkToKeep(mark, joy, 11f);   // large text on a small phone pushed Joybot off the edge
         chrome.addView(top);
 
         sources = new SlantRow(this, Ui.VIZ_A, Ui.VIZ_B);

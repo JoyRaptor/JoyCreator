@@ -118,7 +118,7 @@ def code():
                     st = line.strip()
                     if st.startswith(("//", "*", "/*")) or "Log." in line or not UI_CALL.search(line):
                         continue
-                    for lit in LIT.findall(line[UI_CALL.search(line).end():]):
+                    for lit in LIT.findall(re.sub(r"\$\{[^}\"]*(\}|(?=\"))", "Xx", line)[UI_CALL.search(line).end():]):
                         if re.search(r"[A-Za-z]{3}", lit) and not re.fullmatch(r"[a-z0-9_./:%-]+|[A-Z0-9_]+|#\w+", lit):
                             yield os.path.relpath(p, ROOT).replace("\\", "/"), str(i), lit
 

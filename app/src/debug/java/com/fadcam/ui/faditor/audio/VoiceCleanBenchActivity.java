@@ -108,7 +108,7 @@ public final class VoiceCleanBenchActivity extends Activity {
             File project = new File(work, "project");
             project.mkdirs();
             BakedAudioCache cache = new BakedAudioCache(this);
-            for (String chain : new String[]{VoiceCleanChains.NOISE, VoiceCleanChains.ECHO, VoiceCleanChains.ROOM, VoiceCleanChains.MIC, VoiceCleanChains.ALL}) {
+            for (String chain : new String[]{VoiceCleanChains.NOISE, VoiceCleanChains.WIND, VoiceCleanChains.ECHO, VoiceCleanChains.ROOM, VoiceCleanChains.MIC, VoiceCleanChains.ALL}) {
                 long t0 = System.nanoTime();
                 String[] err = new String[1];
                 BakedAudioCache.Result r = cache.bakeSync(project,

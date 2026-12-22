@@ -3296,7 +3296,16 @@ public final class LayerRowRenderer {
             canvas.restore();
         } else if (clip != null && clip.isImageClip() && imagePreviewProvider != null && clip.getSourceUri() != null) {
             android.graphics.Bitmap bmp = imagePreviewProvider.get(clip.getSourceUri().toString(), (int) h);
-            if (bmp != null) drawPinnedThumb(canvas, bmp, 0f, w, 0f, h);
+            if (bmp != null && !bmp.isRecycled()) {
+                // Fills the whole tile, its middle kept.
+                float k = Math.max(w / bmp.getWidth(), h / bmp.getHeight());
+                float bw = bmp.getWidth() * k, bh = bmp.getHeight() * k;
+                previewDst.set((w - bw) / 2f, (h - bh) / 2f, (w + bw) / 2f, (h + bh) / 2f);
+                canvas.save();
+                canvas.clipRect(0f, 0f, w, h);
+                canvas.drawBitmap(bmp, null, previewDst, previewPaint);
+                canvas.restore();
+            }
         } else if (item.getWaveform() != null || item.getAdjustment() != null) {
             drawKindBadge(canvas, (w - KIND_BADGE_WIDTH_DP * density) / 2f, h / 2f, kind);
         } else {

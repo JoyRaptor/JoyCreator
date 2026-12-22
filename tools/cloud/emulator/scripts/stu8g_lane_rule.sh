@@ -27,13 +27,14 @@ seek 30
 choose() { tap $PX $(( PY0 + (PY1 - PY0) * $1 / 100 )); settle 2; for k in 1 2; do tap_text "=Got it" >/dev/null 2>&1; settle 1; done; }
 
 # the tool bar's arrows first (no drawer open): title AAA, BBB, CCC each pressed up; at least one has an occupied lane above it
-choose 20
-for k in 0 1 2 3 4; do tap_seen "=Move" >/dev/null && break; swipe 900 2150 200 2150 400; settle 1; done
+close_drawer() { drawer_up || return 0; tap_seen "=Close" >/dev/null; settle 3; }
+choose 20; close_drawer
+tool_tap tool_move || say "FAIL no Move tool in the tool bar"
 settle 3
 shot tool_move; dump tool_move
 REFUSED=0
 for at in 20 50 80; do
-    choose $at
+    choose $at; close_drawer
     L0=$(lanes)
     if tap_seen "move_layer_up" >/dev/null; then
         sleep 0.3; shot "nudge_up_$at"; settle 4
@@ -54,6 +55,7 @@ open_drawer $PX $Y || { say "FAIL the title's drawer did not open"; shot no_draw
 move_tab || { say "FAIL no Move tab"; finish; }
 for n in 1 2; do
     L0=$(lanes)
+    settle 3; dump "before_hop_$n"
     press "Up, in front" "hop_$n"
     L1=$(lanes)
     say "INFO Move tab Up $n: '$L0' -> '$L1'"

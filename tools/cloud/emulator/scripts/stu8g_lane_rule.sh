@@ -27,15 +27,19 @@ seek 30
 choose() { tap $PX $(( PY0 + (PY1 - PY0) * $1 / 100 )); settle 2; for k in 1 2; do tap_text "=Got it" >/dev/null 2>&1; settle 1; done; }
 
 # the tool bar's arrows first (no drawer open): title AAA, BBB, CCC each pressed up; at least one has an occupied lane above it
-close_drawer() { drawer_up || return 0; tap_seen "=Close" >/dev/null; settle 3; }
-choose 20; open_drawer $PX $(( PY0 + (PY1 - PY0) * 20 / 100 )); wake_picture; close_drawer; picture_box
+close_drawer() { drawer_up || return 0; tap_text "=Close" >/dev/null 2>&1; settle 3; drawer_up && say "INFO the drawer stayed open"; }
+choose 20; open_drawer $PX $(( PY0 + (PY1 - PY0) * 20 / 100 )); wake_picture
 tool_tap tool_move || say "FAIL no Move tool in the tool bar"
 settle 3
 shot tool_move; dump tool_move
+# the Move tool pressed with the title's drawer open: its panel replaces the drawer (it lay over it, run 51079765617)
+check "the Move tool's panel does not lie over the open drawer" "$(grep -q move_layer_up /tmp/ui.xml && ! drawer_up && echo 1)"
+picture_box
 REFUSED=0
 for at in 20 50 80; do
     choose $at; close_drawer
-    L0=$(lanes)
+    L0=$(lanes); dump
+    grep -q move_layer_up /tmp/ui.xml || { tool_tap tool_move; settle 3; }
     if tap_seen "move_layer_up" >/dev/null; then
         sleep 0.3; shot "nudge_up_$at"; settle 4
         L1=$(lanes)
@@ -53,13 +57,13 @@ choose 80
 Y=$(( PY0 + (PY1 - PY0) * 80 / 100 ))
 open_drawer $PX $Y || { say "FAIL the title's drawer did not open"; shot no_drawer; finish; }
 move_tab || { say "FAIL no Move tab"; finish; }
-for n in 1 2; do
+for b in Up Down; do n=$b; case $b in Up) B="Up, in front";; *) B="Down, behind";; esac
     L0=$(lanes)
     settle 3; dump "before_hop_$n"
-    press "Up, in front" "hop_$n"
+    press "$B" "hop_$n"
     L1=$(lanes)
-    say "INFO Move tab Up $n: '$L0' -> '$L1'"
-    check "STU-8g Move tab Up $n moved it ($([ "$L0" != "$L1" ] && echo changed || echo same)) and no lane holds two ($(clash) shared)" "$([ "$L0" != "$L1" ] && [ "$(clash)" = 0 ] && echo 1)"
+    say "INFO Move tab $n: '$L0' -> '$L1'"
+    check "STU-8g Move tab $n moved it ($([ "$L0" != "$L1" ] && echo changed || echo same)) and no lane holds two ($(clash) shared)" "$([ "$L0" != "$L1" ] && [ "$(clash)" = 0 ] && echo 1)"
 done
 pj > "$OUT/9_end.json"
 adb shell am start -n "$DOOR" -e room studio-cleanup-test --es project "'TEST rows_lanes'" >/dev/null; settle 3

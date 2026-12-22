@@ -41,6 +41,7 @@ PY
         drawer_up && break
     done
     drawer_up || { picture_box; open_drawer $PX $PY; }
+    [ "$kind" = viz ] && wake_picture
     drawer_up || { say "FAIL $kind: its drawer did not open"; shot "${kind}_no_drawer"; dump "${kind}_no_drawer"; return; }
     shot "${kind}_drawer"
     move_tab || { say "FAIL $kind: no Move tab in its drawer"; dump "${kind}_no_move_tab"; return; }

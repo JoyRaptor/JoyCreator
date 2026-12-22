@@ -5,7 +5,7 @@ set -u
 cd "$(dirname "$0")/../.." || exit 1
 OUT=tools/jvm-harness/out-avatar-charcard
 rm -rf "$OUT"; mkdir -p "$OUT"
-SRC="tools/jvm-harness/stubs/android/util/Log.java $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java')
+SRC="studiokit/src/main/java/com/fadcam/ui/faditor/Studio.java tools/jvm-harness/stubs/android/util/Log.java $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java')
   app/src/main/java/cc/joycreator/avatar/file/Js.java app/src/main/java/cc/joycreator/avatar/file/CharacterFile.java
   app/src/main/java/cc/joycreator/avatar/file/CharacterDoc.java"
 for f in BodyPins; do [ -f "app/src/main/java/cc/joycreator/avatar/ui/$f.java" ] && SRC="$SRC app/src/main/java/cc/joycreator/avatar/ui/$f.java"; done

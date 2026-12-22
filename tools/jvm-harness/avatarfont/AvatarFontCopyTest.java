@@ -71,7 +71,7 @@ public class AvatarFontCopyTest {
         check(left != null && left.length == 1, "and no half bundle is left behind");
         // a hostile picture name is not followed out of the folder
         String evil = new String(packed.toByteArray(), StandardCharsets.UTF_8).replace("sheets/sheet1.png", "sheets/../../x.png");
-        File lib3 = temp("av-lib3");
+        File lib3 = new File(temp("av-lib3"), "lib"); lib3.mkdirs();   // its own parent: a stray x.png in the shared temp folder failed this
         AvatarBundleFile.unpack(new ByteArrayInputStream(evil.getBytes(StandardCharsets.UTF_8)), lib3);
         check(!new File(lib3.getParentFile(), "x.png").exists() && !new File(lib3, "x.png").exists(), "a name with .. is dropped");
 

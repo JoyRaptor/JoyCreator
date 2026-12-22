@@ -16,7 +16,21 @@ final class Report {
     static String line(JsonObject r) {
         return String.format(Locale.US, "%s %-34s %-28s steps %-3s %6d ms  %s",
                 r.get("success").getAsBoolean() ? "PASS" : "FAIL", str(r, "task"), shortModel(str(r, "model")),
-                num(r, "steps"), (long) num(r, "latencyMs"), r.get("success").getAsBoolean() ? "" : firstFailure(r));
+                num(r, "steps"), (long) num(r, "latencyMs"), r.get("success").getAsBoolean() ? "" : failures(r));
+    }
+
+    /** Every failure of a failed run, and the tool lines it showed, so the console line alone explains it. */
+    static String failures(JsonObject r) {
+        StringBuilder sb = new StringBuilder(firstFailure(r));
+        if (r.has("failures") && r.getAsJsonArray("failures").size() > 1) {
+            for (int i = 1; i < r.getAsJsonArray("failures").size(); i++) sb.append(" | ").append(r.getAsJsonArray("failures").get(i).getAsString());
+        }
+        if (r.has("toolLines") && r.getAsJsonArray("toolLines").size() > 0) {
+            sb.append(" || tools:");
+            for (com.google.gson.JsonElement l : r.getAsJsonArray("toolLines")) sb.append(' ').append(l.getAsString().replace('\n', ' '));
+        }
+        if (r.has("reply") && r.get("reply").isJsonPrimitive()) sb.append(" || reply: ").append(r.get("reply").getAsString());
+        return sb.toString();
     }
 
     static String summary(List<JsonObject> rs) {

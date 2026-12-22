@@ -3185,6 +3185,7 @@ public class EditorTimelineView extends View {
             SegmentData sd = segments.get(i);
             // STU-5: each block starts at its own start, so clips that overlap at a transition overlap here too.
             x = edgePaddingPx + (sd.startMs / 1000f) * dpPerSecondPx;
+            if (filmPushFrom >= 0 && i >= filmPushFrom) x += (filmPushMs / 1000f) * dpPerSecondPx;
             // UNIFORM TIME AXIS (user 2026-07-27): width is strictly proportional to duration and
             // clips abut with NO positioning gap, so 1s = the same pixels everywhere and timeToX/
             // xToTime are linear. This removes the old min-width clamp + inter-clip gap that made
@@ -3966,7 +3967,8 @@ public class EditorTimelineView extends View {
         // The middle of the blend: the cut itself while clips sit end to end, the middle of the overlap once they
         // overlap at a transition (STU-5 choice A), so the transition's chip sits over its blend.
         SegmentData before = segments.get(seam - 1), after = segments.get(seam);
-        return (after.startMs + before.startMs + before.effectiveMs) / 2L;
+        long mid = (after.startMs + before.startMs + before.effectiveMs) / 2L;
+        return filmPushFrom >= 0 && seam > filmPushFrom ? mid + filmPushMs : mid;
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -5512,7 +5514,10 @@ if (sd.clip.hasVolumeKeyframes()) {
                     }
                 }
             }
-            CharSequence tip = hit != null ? CutMarkPainter.label(getContext(), (long) hit[3]) : markTipAt(event);
+            CharSequence tip = hit != null ? CutMarkPainter.label(getContext(), (long) hit[3])
+                    : pushTab != null && event.getActionMasked() != android.view.MotionEvent.ACTION_HOVER_EXIT
+                            && pushTab.over(event.getX(), event.getY())
+                            ? getContext().getString(com.fadcam.R.string.push_tab_desc) : markTipAt(event);
             if (tip != null) {
                 if (!showingCutMarkTip) tooltipBeforeCutMark = getTooltipText();
                 showingCutMarkTip = true;
@@ -5701,6 +5706,7 @@ if (sd.clip.hasVolumeKeyframes()) {
     @Nullable
     private FrameTimes.Info framesShown(@NonNull SegmentData sd) {
         if (sd.isImageClip || sd.sourceUri == null || sd.clip == null || sd.clip.hasLoopExtension()) return null;
+        if (filmPushMs != 0L) return null;      // its lines read the clip's real start, not where the push has it
         float dpPerSec = dpPerSecondPx / Math.max(0.1f, density);
         // Even a 24 fps film's frames would be too narrow: do not read anything.
         if (FrameGrid.frameDp(dpPerSec, 24f, sd.speed) < FrameGrid.LINES_DP) return null;
@@ -6995,6 +7001,7 @@ if (sd.clip.hasVolumeKeyframes()) {
                 : com.fadcam.ui.faditor.markers.MarkerPalette.start(parkedBookmark.color)));
         float baseline = top + chipPadVPx - fm.ascent;
         canvas.drawText(text, chipRect.centerX(), baseline, chipTextPaint);
+        if (pushTab != null && !isReorderMode) pushTab.draw(canvas, chipRect, rulerHeightPx, shown);
     }
 
     /**
@@ -8435,6 +8442,9 @@ if (sd.clip.hasVolumeKeyframes()) {
                 break;
         }
 
+        // The push tab lies beside the playhead's time, over the ruler: its own place, asked first.
+        if (pushTab != null && !isReorderMode && pushTab.touch(e, drawnPlayheadMs(), dpPerSecondPx)) return true;
+
         if (handleMarkerTouch(e)) return true;
 
         // Reorder mode intercepts all touch events
@@ -8685,6 +8695,21 @@ if (sd.clip.hasVolumeKeyframes()) {
         pickGhostOn = true;
         pickGhostDeltaMs = deltaMs;
         pickSeamMs = seamMs;
+        invalidate();
+    }
+
+    /** The push tab beside the playhead's time, and while it is dragged which film clips it has moved, and how far. */
+    @Nullable private com.fadcam.ui.faditor.pick.PushTab pushTab;
+    private int filmPushFrom = -1;
+    private long filmPushMs;
+
+    public void setPushTab(@Nullable com.fadcam.ui.faditor.pick.PushTab tab) { pushTab = tab; invalidate(); }
+
+    /** Draw the film from clip {@code from} on this far along; -1 and 0 = where it is. */
+    public void showFilmPush(int from, long ms) {
+        filmPushFrom = from;
+        filmPushMs = ms;
+        computeRects();
         invalidate();
     }
 

@@ -63,13 +63,15 @@ public final class PictureSource implements PicturePickLayer.Source {
     public PictureSource(@NonNull Host host) { this.host = host; }
 
     @Nullable
-    private TimedItem item(@NonNull String id) {
+    @Override
+    public TimedItem item(@NonNull String id) {
         Timeline tl = host.timeline();
         if (tl == null) return null;
         for (LayerPreviewController.VisualItem v : LayerPreviewController.orderedVisualItems(tl)) {
             if (v.item.getId().equals(id)) return v.item;
         }
-        return null;
+        Clip film = film(id);
+        return film == null ? null : TimedItem.ofClip(film, tl.getClipStartMs(tl.indexOfClip(film)));
     }
 
     @Nullable

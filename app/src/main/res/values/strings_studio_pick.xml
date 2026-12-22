@@ -8,6 +8,9 @@
     <string name="pick_more">Fade, trim, line up, link</string>
     <string name="pick_done">Done picking</string>
     <string name="pick_picture_desc">Tap things on the picture to pick them; drag to move them</string>
+    <string name="push_tab_desc">Drag to slide everything after the playhead</string>
+    <string name="pile_chip">%1$d here</string>
+    <string name="pile_desc">See everything under your finger, front to back</string>
     <string name="pick_settings_title">Picking</string>
     <string name="pick_hold_title">Holding something on the timeline</string>
     <string name="pick_hold_drawer">Opens its drawer</string>

@@ -250,6 +250,8 @@ internal object MediaAtlasLedgerProbe {
                 }
                 fun counters() { wet = wet || canvas.running; canvas.atlas?.let { a -> parked = maxOf(parked, a.parkedTotal); misses = maxOf(misses, a.admissionMisses)
                     blocks = maxOf(blocks, a.blocksRun); evictions = maxOf(evictions, a.evictions); slots = "${a.media.slotCount} slots, ${a.media.slotColumns} wide" } }
+                /** A traced run is read by its trace alone, so it ends with it. */
+                fun traced() = Run(emptyMap(), frames, parked, misses, blocks, evictions, wet, slots, null, firstEviction)
                 for ((i, preset) in presets.withIndex()) {
                     val pts = MediaAtlasLedgerPlan.path(i, wet = preset.media?.medium == MEDIUM_WET)
                     val colour = COLOURS[i % COLOURS.size]
@@ -261,12 +263,13 @@ internal object MediaAtlasLedgerProbe {
                         clock.ms += FRAME_MS; frames++
                         canvas.frame(clock.ms)
                         counters(); trace()
+                        if (read.trace?.over(frames) == true) return traced()
                     }
                     canvas.end()
                     counters()
                 }
                 var dry = 0
-                while (dry < DRY_FRAMES) { clock.ms += FRAME_MS; dry++; frames++; val more = canvas.frame(clock.ms); counters(); trace(); if (!more) break }
+                while (dry < DRY_FRAMES) { clock.ms += FRAME_MS; dry++; frames++; val more = canvas.frame(clock.ms); counters(); trace(); if (read.trace?.over(frames) == true) return traced(); if (!more) break }
             } catch (room: cc.joycreator.joybrush.androidkit.gl.MediaRoomException) {
                 // Refused mid-stroke: what the frame count reached tells how far it got.
                 return Run(emptyMap(), frames, parked, misses, blocks, evictions, wet, slots, "frame $frames: ${room.message}")

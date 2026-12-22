@@ -51,6 +51,19 @@ class CoarseRunTest {
         assertFalse(g.frame(true, false, true, true, 0.7f), "and it takes a real run to go coarse again")
     }
 
+    /** Note 9, 12-22: settled water read 1.9 mm/s for a moment on the full grid and went straight back, three trips in 3 s. */
+    @Test fun settledWaterGoesCoarseAgainOnlyWhenItReallyRuns() {
+        val g = CoarseRun()
+        g.frame(true, false, true, true, 5f)
+        repeat(2) { g.frame(true, false, true, true, 0.4f) }
+        assertFalse(g.frame(true, false, true, true, 1.9f), "one reading as its levelling starts again")
+        assertFalse(g.frame(true, false, true, true, 0.4f))
+        repeat(CoarseRun.AGAIN_READINGS - 1) { assertFalse(g.frame(true, false, true, true, 1.9f)) }
+        assertTrue(g.frame(true, false, true, true, 1.9f), "it does run")
+        g.frame(true, true, true, false, 0f)
+        assertTrue(g.frame(true, false, true, true, 5f), "a new stroke starts afresh: one reading is enough")
+    }
+
     @Test fun theFlowComesFromTheMeasurementAndCountsAlikeOnBothGrids() {
         val a = floatArrayOf(1f, 1f, 0.3f, 0f, 1f, 9f, 5f, 7f)
         assertEquals(5f, CoarseRun.flow(a, 1), "the fastest block's outflow, not its depth, dampness or padding")

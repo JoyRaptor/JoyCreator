@@ -19,6 +19,9 @@ class CoarseRun {
     var coarse = false
         private set
     private var calm = 0
+    /** The last trip ended because the water had calmed: the next one needs [AGAIN_READINGS] running measurements, not one. */
+    private var settled = false
+    private var running = 0
 
     /**
      * One frame. [on]: the trial setting. [brush]: the pen is down or put water down in the last frames. [tilted]: the page
@@ -26,19 +29,28 @@ class CoarseRun {
      * its fastest outflow, mm/s per full-detail cell.
      */
     fun frame(on: Boolean, brush: Boolean, tilted: Boolean, reading: Boolean, flow: Float): Boolean {
-        if (!on || brush || !tilted) { calm = 0; coarse = false; return false }
+        if (!on || brush || !tilted) { reset(); return false }
         if (reading) {
-            if (flow > (if (coarse) STOP_FLOW else START_FLOW)) { calm = 0; coarse = true }
-            else if (coarse && ++calm >= CALM_READINGS) { calm = 0; coarse = false }
+            if (coarse) {
+                if (flow > STOP_FLOW) calm = 0
+                else if (++calm >= CALM_READINGS) { calm = 0; coarse = false; settled = true; running = 0 }
+            } else if (flow > START_FLOW) {
+                if (++running >= (if (settled) AGAIN_READINGS else 1)) { coarse = true; calm = 0 }
+            } else running = 0
         }
         return coarse
     }
 
-    fun reset() { coarse = false; calm = 0 }
+    fun reset() { coarse = false; calm = 0; settled = false; running = 0 }
 
     companion object {
         /** Calm measurements in a row before the water comes back to full detail. */
         const val CALM_READINGS = 2
+        /**
+         * Running measurements in a row before settled water goes coarse again. Its levelling starts afresh on the full grid and
+         * reads 1.9 mm/s for a moment, so it went straight back, three trips in 3 s (Note 9, 12-22).
+         */
+        const val AGAIN_READINGS = 4
         /** Water faster than this goes coarse; coarse water comes back below the lower one (a settling pool: 0.2-0.4 mm/s). */
         const val START_FLOW = WaterCull.STILL_FLOW
         const val STOP_FLOW = 0.5f

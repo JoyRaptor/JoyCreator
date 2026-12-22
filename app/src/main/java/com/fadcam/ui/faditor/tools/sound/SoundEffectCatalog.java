@@ -27,7 +27,7 @@ import java.util.List;
  */
 public final class SoundEffectCatalog {
 
-    public enum Family { CLEAN_UP, TONE, SPACE, CHARACTER, OLDER }
+    public enum Family { CLEAN_UP, TONE, SPACE, CHARACTER, MAKE, OLDER }
 
     public enum Kind { BAKE, VOICE, LIVE, COMING }
 
@@ -82,6 +82,7 @@ public final class SoundEffectCatalog {
             new Entry("telephone", Family.CHARACTER, Kind.COMING, null),
             new Entry("megaphone", Family.CHARACTER, Kind.COMING, null),
             new Entry("voice_changer", Family.CHARACTER, Kind.COMING, null),
+            new Entry("tone", Family.MAKE, Kind.LIVE, "tone"),
             new Entry("studio_voice", Family.OLDER, Kind.BAKE, STUDIO_VOICE),
             new Entry("reduce_noise", Family.OLDER, Kind.BAKE, CHAIN_DENOISE),
             new Entry("fix_audio", Family.OLDER, Kind.BAKE, CHAIN_FIX)));

@@ -26,6 +26,7 @@ public final class AudioFxTypes {
     public static final String ECHO = "echo";
     public static final String REVERB = "reverb";
     public static final String EQ = "eq";
+    public static final String TONE = "tone";
 
     /** One knob on a card. Values are clamped into {@code [min, max]} on every write. */
     public static final class Param {
@@ -84,8 +85,16 @@ public final class AudioFxTypes {
     /** EQ-1: up to eight points on a curve ({@link EqBand}), Natural or Linear phase. */
     public static final Type EQ_TYPE = new Type(EQ, EqBand.params());
 
+    /** GEN-1: a sound made by the card itself ({@link ToneProcessor}); {@code cover} turns the clip down under it. */
+    public static final Type TONE_TYPE = new Type(TONE,
+            new Param("wave", 0f, ToneProcessor.WAVES - 1, 0f),
+            new Param("hz", 20f, 20000f, 440f).keyedByRatio(),
+            new Param("level", 0f, 1f, 0.3f).keyed(),
+            new Param("cover", 0f, 1f, 0f).keyed(),
+            new Param("bleep", 0f, 1f, 0f));   // made by bleeping words (Bleep)
+
     public static final List<Type> ALL =
-            Collections.unmodifiableList(Arrays.asList(ECHO_TYPE, REVERB_TYPE, EQ_TYPE));
+            Collections.unmodifiableList(Arrays.asList(ECHO_TYPE, REVERB_TYPE, EQ_TYPE, TONE_TYPE));
 
     @Nullable
     public static Type get(@Nullable String id) {
@@ -101,6 +110,7 @@ public final class AudioFxTypes {
             case ECHO: return new EchoProcessor();
             case REVERB: return new ReverbProcessor();
             case EQ: return new EqCardProcessor();
+            case TONE: return new ToneProcessor();
             default: return null;
         }
     }
@@ -115,6 +125,8 @@ public final class AudioFxTypes {
                     card.get("mix"));
         } else if (p instanceof EqCardProcessor) {
             ((EqCardProcessor) p).setCard(card);
+        } else if (p instanceof ToneProcessor) {
+            ((ToneProcessor) p).setCard(card);
         }
     }
 }

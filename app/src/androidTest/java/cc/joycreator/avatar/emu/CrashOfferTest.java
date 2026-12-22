@@ -136,6 +136,18 @@ public class CrashOfferTest {
             check(CrashCatcher.pending(app) == null, "Not now deletes it");
             check(chooser.got == null, "...and nothing is sent");
 
+            // 3b. APP-theme (12-22): the next screen may be one with a plain Android theme; asking there must not crash
+            plant();
+            if (room != null) { final Activity was = room; Emu.ins().runOnMainSync(was::finish); Emu.sleep(1500); }
+            CrashOffer.resetForTest();
+            app.startActivity(new Intent(app, cc.joycreator.textlab.TextLabDebugActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            Emu.sleep(3000);
+            room = Emu.resumed(cc.joycreator.textlab.TextLabDebugActivity.class, 60_000);
+            check(find(title, 10_000) != null, "it also asks over a plain-themed screen");
+            Emu.save(Emu.screen(), new File(out, "2b-plain-theme.png"));
+            tap(app.getString(com.fadcam.R.string.crash_offer_not_now));
+            Emu.sleep(800);
+
             // 4. nothing waiting, nothing asked
             room = reopen(app, room);
             Emu.sleep(2500);

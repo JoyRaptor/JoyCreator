@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 433 points**
+**Total open: 432 points**
 
 | Wing | Points |
 |---|---|
@@ -30,15 +30,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 26 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
-| Library/files/safety | 17 |
+| Library/files/safety | 16 |
 | App-wide UI | 23 |
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 111 |
-| **Total** | **433** |
+| **Total** | **432** |
 
 **Owner (needs the owner): 160 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 273.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 272.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -235,7 +235,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (17)
+## Library/files/safety (16)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -250,7 +250,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-a | Whole-product STATE pass against the code. **12-10:** code pass done (84 old yellow/red rows: 62 hold, 6 corrected), sweep of features since 10-01 done (5 rows added). Left: the 16 rows code cannot settle (HYG-5 card) need a phone look. **12-11:** drawer toggles proven by an emulator test (fail-first); rotated-picture puppet pins (queue 358) and the job-99 batches (split per feature in STATE; queues 356, 357, 359) go by script; the owner looks are listed on the card | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: **12-11:** 5 rows proven by tests (fonts, zip, relink, loudness, apply over adb; 3 bugs fixed on the way); the 21 rows still marked "~" need a device or owner look each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | LIB-x1 | Export finished notice: **Watch** and **Show in Library**. **Built 12-17 for Studio (video and one frame), TextLab and screen recording** (one notice, `ui/library/ExportNotice`; emulator `lib_export_arrival` C: both buttons on the editor's notice, Show in Library opens the Library at the new card). **JoyBrush done 12-17 (jb-tools, EVD-f):** PNG, JPEG and board exports save into the Joy Creator folder and show this notice (Note 9 queue jbtools-evd-import-export-r7). Left: Avatar (shares only, saves nothing to the folder), VisLab (no export of its own), the Note 20 by the owner 12-22: nothing is left for a worker (Avatar only shares, VisLab has no export of its own). **Owner:** on your Note 20, export any video from Studio and tap Watch, then export again and tap Show in Library. | 1 | owner report 12-16 (export to Library) | owner |
-| LIB-x3 | Pull to refresh back in the Library as a fallback: **built 12-17** (`library_refresh` around the grid, reads everything again); not yet pulled on a device | 1 | owner report 12-16 (export to Library) | worker |
 | LIB-v6 | Voice recordings and opening files (LIB-v1..v5, built 12-17, emulator `lib_open_voice` 16/16) tried on the owner's phone: Share after recording to the Claude app, the Library card, our player, Rename / Move, Joy Creator in another app's Open with | 2 | owner report 12-17 (voice recordings, open-with) | owner |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
@@ -941,3 +940,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 W1-P014 audio editor design lane: research, today's touches, three directions and a try-it page landed; the row now waits on the owner's picks (worker to owner, 13 points unchanged). Net 0
 - 2026-12-22 BOT1-a stub proofs landed (fallback, borrowed-eyes routing, relink, ducking, offline wording); what needs a key stays as BOT1-a (1, owner), add_media split out as BOT1-f (1): -1
 - 2026-12-22 BOT3-c VisLab half proven on the bench and its dead end after a hold fixed (`AgentTools.isRead`); JoyBrush left: -1
+- 2026-12-22 LIB-x3 closed (-1): a pull on the Library grid shows the spinner and reaches the refresh listener (cloud emulator 51060941948, owed_library_chat: log line and mid-pull picture looked at)

@@ -5,7 +5,8 @@
 . "$HERE_LIB/lib_app.sh"
 R="$OUT/result.txt"
 res() { echo "$1" | tee -a "$R"; }
-top() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity" | sed 's/.*u0 //; s/ t[0-9]*}//'; }
+# the room that opened, from the log (dumpsys' topResumedActivity line came back empty on this image, run 51044260919)
+top() { adb logcat -d -s ActivityTaskManager:I | grep "START u0" | tail -1 | sed 's/.*cmp=//; s/ .*//'; }
 
 A="$HERE_LIB/assets/sprite_fx"
 P=files/faditor/projects/emu-sprite-fx-0001
@@ -46,7 +47,7 @@ tap_text "Stars" >/dev/null 2>&1 && res "answered: Stars" || { res "FAIL: no Sta
 # a room opened for the first time on the emulator is verified first: wait for Sprite Lab
 landed=""
 for k in $(seq 1 40); do
-    t=$(top); case "$t" in *[Ss]prite*) landed="$t"; break;; esac
+    t=$(top); case "$t" in *SpriteSheetEditor*) landed="$t"; break;; esac
     sleep 2
 done
 settle 4

@@ -6,7 +6,7 @@
 . "$HERE_LIB/lib_app.sh"
 R="$OUT/result.txt"
 res() { echo "$1" | tee -a "$R"; }
-CAM="/sdcard/Android/data/$PKG/files/FadCam"
+CAM="/sdcard/Android/data/$PKG/files"   # takes are in "Joy Creator/" (old ones in FadCam/)
 mkdir -p "$OUT/takes"
 in_front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -q "$1"; }
 svc() { adb shell dumpsys activity services "$PKG" 2>/dev/null | grep -c "ServiceRecord.*$1"; }
@@ -14,7 +14,7 @@ takes() { adb shell "find $CAM -type f -name '*.mp4' 2>/dev/null" | tr -d '\r' |
 ntakes() { takes | grep -c . ; }
 count() { python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1"; }
 see() { dump; [ "$(count "$1")" != 0 ]; }
-open_capture() { adb shell am start -n "$PKG/com.fadcam.MainActivity" --ei navigate_to_tab 0 >/dev/null 2>&1; settle "${1:-6}"; }
+open_capture() { adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room capture >/dev/null 2>&1; settle "${1:-6}"; }
 # place <label>: the middle of a control, from a screen dump taken while the picture is hidden and still
 place() { dump; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" 0 | head -1; }
 alive() { [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ]; }
@@ -25,13 +25,16 @@ leaves() {
     for i in $(seq 1 15); do n=$(ntakes); [ "$n" -gt "$2" ] && [ "$(svc RecordingService)" = 0 ] && break; sleep 1; done
     settle 2; n=$(ntakes)
     if [ "$n" -gt "$2" ]; then
-        local f; f=$(adb shell "ls -t \$(find $CAM -type f -name '*.mp4')" | tr -d '\r' | head -1)
+        local f; f=$(adb shell "find $CAM -type f -name '*.mp4' -exec stat -c '%Y %n' {} +" | tr -d '\r' | sort -rn | head -1 | cut -d' ' -f2-)
         adb pull "$f" "$OUT/takes/$1.mp4" >/dev/null 2>&1
         res "TAKE $1: $((n - $2)) new, $(stat -c %s "$OUT/takes/$1.mp4" 2>/dev/null) bytes, $(basename "$f")"
     else res "FAIL $1: the take left no file"; fi
 }
 
 for p in POST_NOTIFICATIONS WRITE_EXTERNAL_STORAGE READ_EXTERNAL_STORAGE; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
+# the installer grants everything (-g): take the camera and microphone back, or the refusals test nothing
+for p in CAMERA RECORD_AUDIO; do adb shell pm revoke "$PKG" "android.permission.$p"; done
+adb shell dumpsys package "$PKG" | grep -E "permission.(CAMERA|RECORD_AUDIO): granted"
 through_intro; settle 3
 
 # 1. Refused permissions, twice, then Record anyway
@@ -98,8 +101,9 @@ P=$(adb shell pidof "$PKG" | tr -d '\r'); adb shell "kill -9 $P"; settle 4
 open_capture 8; shot after_kill; dump after_kill
 leaves killed "$n"
 see "Start recording" && res "PASS killed: Capture opens ready to record" || res "LOOK killed: no Start recording in view"
-adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room library >/dev/null 2>&1; settle 8; shot library_after_kill
-open_capture 6
+adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room library >/dev/null 2>&1; settle 8; shot library_after_kill; dump library_after_kill
+echo "on the phone: $(takes)"
+adb shell am force-stop "$PKG"; settle 2; open_capture 8; see "Start recording" || res "FAIL setup: Capture is not in front for the full-phone steps"
 
 # 7. The phone fills up during a take, then there is no room to start
 n=$(ntakes); tap $REC; settle 4

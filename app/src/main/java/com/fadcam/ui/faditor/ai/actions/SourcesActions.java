@@ -457,8 +457,8 @@ final class SourcesActions {
                 if (info != null && info.getDuration() != null) {
                     return (long) (Double.parseDouble(info.getDuration()) * 1000);
                 }
-            } catch (Exception e) {
-                FLog.d(TAG, "FFprobe duration failed: " + e.getMessage());
+            } catch (Throwable e) {   // FFmpeg that can't load is an Error, not an Exception: the phone's own reader still can
+                FLog.d(TAG, "FFprobe duration failed: " + e);
             }
         }
         return retrieverMs(ctx.app, uri);

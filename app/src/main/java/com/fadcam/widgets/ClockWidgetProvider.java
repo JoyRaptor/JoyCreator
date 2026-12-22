@@ -127,7 +127,12 @@ public class ClockWidgetProvider extends AppWidgetProvider {
 
         // Show/hide date based on preference
         if (prefs.showDate()) {
-            showLive(views, R.id.clock_date, prefs.getDateFormat(), dateSizeSp);
+            float room = widthNowDp(manager, appWidgetId) - 12 - 12   // the edges, and the gaps around the time
+                    - widthDp(context, "00:00", timeSizeSp) - (h24 ? 0 : 4 + widthDp(context, "PM", ampmSizeSp));
+            String today = android.text.format.DateFormat.format(prefs.getDateFormat(), System.currentTimeMillis()).toString();
+            // as wide as it can be and still whole; under 9 it goes on two lines instead
+            float fits = dateSizeSp * Math.min(1f, room / Math.max(1f, widthDp(context, today, dateSizeSp) * 1.06f));
+            showLive(views, R.id.clock_date, prefs.getDateFormat(), Math.max(9f, fits));
         } else {
             views.setViewVisibility(R.id.clock_date, android.view.View.GONE);
         }
@@ -158,6 +163,20 @@ public class ClockWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.clock_root, pi);
 
     manager.updateAppWidget(appWidgetId, views);
+    }
+
+    /** How wide the widget is with the phone upright, which is the narrower way (Android gives that as the least width). */
+    private static float widthNowDp(AppWidgetManager manager, int id) {
+        android.os.Bundle o = manager.getAppWidgetOptions(id);
+        int w = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        return w > 0 ? w : 200f;
+    }
+
+    /** The width of {@code text} in the phone's font, with the person's text size setting. */
+    private static float widthDp(Context context, String text, float sizeSp) {
+        Paint p = new Paint();
+        p.setTextSize(sizeSp * context.getResources().getConfiguration().fontScale);
+        return p.measureText(text);
     }
 
     /** A line of live text: {@code pattern} is the person's choice, whatever the phone's own 12 or 24 hour setting is. */

@@ -45,10 +45,13 @@ data class LayerStack(val layers: List<LayerState>, val activeId: String) {
     /** Paint on [id]. An id not in the stack changes nothing. */
     fun select(id: String): LayerStack = if (this[id] == null) this else copy(activeId = id)
 
-    /** A new empty layer directly ABOVE the active one, and it becomes the active one (what every painting app does). */
+    /** A new empty layer directly ABOVE the active one (and what is clipped to it), and it becomes the active one (what every painting app does). */
     fun add(id: String, name: String = nextName()): LayerStack {
         require(this[id] == null) { "layer id $id is taken" }
-        val at = activeIndex + 1
+        // Above the layers clipped to it too: between them the new, empty layer would become what they are clipped to, and
+        // their paint would vanish.
+        var at = activeIndex + 1
+        while (at < layers.size && layers[at].clip) at++
         val list = layers.toMutableList()
         list.add(at, LayerState(id, name))
         return LayerStack(list, id)
@@ -125,6 +128,50 @@ data class LayerStack(val layers: List<LayerState>, val activeId: String) {
         val list = target.layers.map { t -> this[t.id]?.let { t.copy(visible = it.visible) } ?: t }
         val active = if (list.any { it.id == activeId }) activeId else target.activeId
         return LayerStack(list, active)
+    }
+
+    /**
+     * The change [before] -> [after], made on THIS stack instead: the screen works a change out from the stack it last heard
+     * of, and an undo, a delete or a merge still on its way may have changed the real one since. Layers that came or went
+     * meanwhile stay as they are here; only what the change itself touched is changed. Null when nothing is left of it (or
+     * it would leave no layer). The answer is the step to record: what undo goes back to, and what it becomes.
+     */
+    fun replay(before: LayerStack, after: LayerStack): Pair<LayerStack, LayerStack>? {
+        if (this == before) return if (before == after) null else before to after
+        val was = before.layers.associateBy { it.id }
+        val will = after.layers.associateBy { it.id }
+        fun <T> field(b: T, a: T, now: T, undo: Boolean): T = if (b == a) now else if (undo) b else a
+        fun changed(n: LayerState, undo: Boolean): LayerState {
+            val b = was[n.id] ?: return n
+            val a = will[n.id] ?: return n
+            return n.copy(
+                name = field(b.name, a.name, n.name, undo), opacity = field(b.opacity, a.opacity, n.opacity, undo),
+                visible = field(b.visible, a.visible, n.visible, undo), blend = field(b.blend, a.blend, n.blend, undo),
+                hasMask = field(b.hasMask, a.hasMask, n.hasMask, undo), clip = field(b.clip, a.clip, n.clip, undo),
+                locked = field(b.locked, a.locked, n.locked, undo), text = field(b.text, a.text, n.text, undo))
+        }
+        val from = copy(layers = layers.map { changed(it, undo = true) },
+            activeId = if (this[before.activeId] != null) before.activeId else activeId)
+        val next = ArrayList<LayerState>()
+        for (n in layers) if (n.id in will || n.id !in was) next.add(changed(n, undo = false))
+        // Moved: the layers both know take [after]'s order, in the places they hold here.
+        val common = before.layers.map { it.id }.filter { it in will }
+        val order = after.layers.map { it.id }.filter { it in was }
+        if (common != order) {
+            val here = next.associateBy { it.id }
+            val sorted = order.mapNotNull { here[it] }.iterator()
+            for (i in next.indices) if (next[i].id in was) next[i] = sorted.next()
+        }
+        // Added: right above the layer it was put above.
+        for ((i, a) in after.layers.withIndex()) if (a.id !in was && next.none { it.id == a.id }) {
+            val below = after.layers.take(i).lastOrNull { b -> next.any { it.id == b.id } }
+            next.add(if (below == null) 0 else next.indexOfFirst { it.id == below.id } + 1, a)
+        }
+        if (next.isEmpty()) return null
+        val ids = next.map { it.id }
+        val active = listOf(after.activeId, activeId).firstOrNull { it in ids } ?: ids.last()
+        val to = LayerStack(next, active).normalized()
+        return if (from.layers == to.layers) null else from to to
     }
 
     /** "Layer N", one more than the highest N already used, so names never repeat as layers come and go. */

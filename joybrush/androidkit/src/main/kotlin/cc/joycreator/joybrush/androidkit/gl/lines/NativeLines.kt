@@ -327,6 +327,7 @@ internal class NativeLines(
             val reach = reachPx(record, preset)
             val size = Tiles.SIZE.toFloat()
             val out = HashSet<Long>()
+            if (reach > BIG_REACH_PX) bigBrushTiles(record, preset)?.let { return it }
             var lastX0 = Int.MIN_VALUE; var lastX1 = Int.MIN_VALUE; var lastY0 = Int.MIN_VALUE; var lastY1 = Int.MIN_VALUE
             fun stamp(x: Float, y: Float, r: Float) {
                 val x0 = floor((x - r) / size).toInt(); val x1 = floor((x + r) / size).toInt()
@@ -349,6 +350,30 @@ internal class NativeLines(
             }
             return out
         }
+
+        /**
+         * A big round brush by the dabs themselves. The guess above is about four times a stamp's radius; for a 1000 px
+         * brush that was 270 tiles for a dot that draws on 25, and ONE such line was refused as "too big a change" when
+         * recoloured, moved or deleted (edge hunt 12-22). Its dabs are few (they are placed by its size), so replaying them
+         * is cheap. Null = keep the guess: a brush whose tiles are not its dabs' alone, or one that does not replay here.
+         */
+        private fun bigBrushTiles(record: StrokeRecord, preset: BrushPreset): Set<Long>? {
+            if (preset.engine != "stamp" || preset.tip.sampled != null || preset.tip.dual != null || preset.tip.quad != null || preset.line != null) return null
+            val dabs = try { cc.joycreator.joybrush.core.vector.InkReplay.replay(record, preset).dabs } catch (_: Exception) { return null }
+            if (dabs.isEmpty()) return null
+            val size = Tiles.SIZE.toFloat()
+            val out = HashSet<Long>()
+            for (d in dabs) {
+                val r = cc.joycreator.joybrush.core.paint.TipMath.extent(d.radius, d.anchor) + PAD_PX
+                if (!r.isFinite() || !d.x.isFinite() || !d.y.isFinite()) return null
+                for (ty in floor((d.y - r) / size).toInt()..floor((d.y + r) / size).toInt())
+                    for (tx in floor((d.x - r) / size).toInt()..floor((d.x + r) / size).toInt()) out.add(Tiles.key(tx, ty))
+            }
+            return out
+        }
+
+        /** Past this the guess is worth replacing ([bigBrushTiles]): a 256 px brush. */
+        private const val BIG_REACH_PX = 528f
 
         /** R in doc px; see [cpuFootprint]. */
         fun reachPx(record: StrokeRecord, preset: BrushPreset): Float {

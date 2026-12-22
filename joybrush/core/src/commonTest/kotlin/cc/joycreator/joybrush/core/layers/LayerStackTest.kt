@@ -187,4 +187,28 @@ class LayerStackTest {
         assertEquals("n", clipped.add("n").activeId)
         assertEquals(listOf("shape", "colour", "n", "top"), clipped.select("colour").add("n").layers.map { it.id })
     }
+
+    @Test
+    fun aChangeWorkedOutFromAnOlderStackIsMadeOnTheOneThatIsThere() {
+        assertEquals(abc to abc.rename("b", "Hair"), abc.replay(abc, abc.rename("b", "Hair")), "nothing else changed: as given")
+        // An undo brought x back meanwhile: a new layer keeps it, and lands above the one it was put above.
+        val now = LayerStack(abc.layers.take(2) + LayerState("x", "X") + abc.layers.drop(2), abc.activeId)
+        val added = abc.select("a").let { now.replay(it, it.add("n")) }!!
+        assertEquals(listOf("a", "n", "b", "x", "c"), added.second.layers.map { it.id })
+        assertEquals("n", added.second.activeId)
+        assertEquals(now.layers, added.first.layers, "and undo goes back to all four")
+        // A layer that went meanwhile does not come back, and a change of only that layer is no change.
+        val less = LayerStack(abc.layers.filter { it.id != "b" }, "a")
+        assertEquals(null, less.replay(abc, abc.rename("b", "Hair")))
+        assertEquals(null, less.replay(abc, abc.delete("b")!!))
+        assertEquals(listOf("a", "c"), less.replay(abc, abc.withBlend("c", BlendMode.MULTIPLY))!!.second.layers.map { it.id })
+        // Only what the change touched: an opacity set meanwhile is not put back by a new name.
+        val faded = abc.withOpacity("b", .5f)
+        assertEquals(.5f, faded.replay(abc, abc.rename("b", "Hair"))!!.second["b"]!!.opacity)
+        assertEquals(1f, faded.replay(abc, abc.withOpacity("b", .3f))!!.first["b"]!!.opacity, "a slider's undo goes to where the finger went down")
+        // Moved, with a layer the mover did not know of: it stays where it is.
+        assertEquals(listOf("c", "a", "x", "b"), now.replay(abc, abc.move("c", 0))!!.second.layers.map { it.id })
+        // The last layer stays.
+        assertEquals(null, LayerStack.single("a").replay(abc, abc.delete("a")!!))
+    }
 }

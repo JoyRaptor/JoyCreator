@@ -1,13 +1,13 @@
 # W1-P017: save a look from one title, open another, the saved chip is seen and tapped onto it.
 . "$HERE_LIB/lib_owed.sh"
 through_intro; settle 3
-seed_project TEST-p017b "TEST p017b" "$three_titles"
+# THREE is yellow: the saved look is the box style (colour, outline, glow, shadow, plate), not the TitleScreen look
+seed_project TEST-p017b "TEST p017b" "${three_titles/\"THREE\",\"colorInt\":-1/\"THREE\",\"colorInt\":-256}"
 dtap() { adb shell "input tap $1 $2 & sleep 0.12; input tap $1 $2"; settle 4; tap_text "=Got it" >/dev/null 2>&1; settle 1; }
 grip_down() { adb shell input swipe 540 ${1:-440} 540 1500 500; settle 4; }   # MORE sits lower once a look adds rows
 open_studio TEST-p017b
 dtap 540 1043; shot la_drawer_three
-tap 383 332; settle 6; shot la_three_titan
-grip_down 650; shot la_more
+grip_down; shot la_more
 listing la_more 90
 for i in 1 2 3 4; do has "Save look" && break; swipe 540 1200 540 700 500; settle 2; done
 if tap_text "Save look" >/dev/null 2>&1; then
@@ -29,5 +29,5 @@ t = {o["id"]: o for o in json.load(open(sys.argv[1]))["timeline"]["textOverlays"
 skip = {"id", "text", "centerX", "centerY", "startMs", "endMs"}
 a, b, c = ({k: v for k, v in t[i].items() if k not in skip} for i in ("TEST-t3", "TEST-t2", "TEST-t1"))
 print("THREE", a); print("TWO", b)
-print("VERDICT %s P017 the look went onto the second title" % ("PASS" if b.get("textLook") and b["textLook"] == a.get("textLook") else "FAIL"))
+print("VERDICT %s P017 the look went onto the second title" % ("PASS" if b.get("colorInt") == -256 else "FAIL"))
 PY

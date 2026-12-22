@@ -5,6 +5,7 @@ import cc.joycreator.joybrush.core.paint.Tiles
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
@@ -27,7 +28,7 @@ internal object MediaAtlasLedgerPlan {
      */
     fun path(i: Int, wet: Boolean = false): List<MediaSample> {
         val scale = if (wet) WET_SCALE else 1.0
-        val n = (360 * scale).toInt()
+        val n = (360 * scale).roundToInt()
         val x0 = -700.0 + 90 * i; val y0 = -500.0 + 140 * i
         return List(n) { k ->
             val t = k / (n - 1.0)

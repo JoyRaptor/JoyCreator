@@ -33,12 +33,17 @@ import java.util.List;
 final class ClipGifShare {
     private ClipGifShare() {}
 
+    /** One GIF at a time: two quick taps wrote the same file twice at once and opened two share sheets. Main thread. */
+    private static boolean busy;
+
     static void share(@NonNull Activity a, @NonNull SpriteSheetRenderer renderer,
                       @NonNull SpriteSheet.Preset clip, float sheetFps) {
+        if (busy) return;
         final float fps = clip.fps > 0f ? clip.fps : sheetFps;
         final ClipGifPlan plan = ClipGifPlan.of(clip.frames, clip.weights, fps, clip.type);
         final String name = ClipGifPlan.fileName(clip.name);
         JoyToast.makeText(a, R.string.spritelab_gif_making, Toast.LENGTH_SHORT).show();
+        busy = true;
         new Thread(() -> {
             File out = null;
             try {
@@ -66,6 +71,7 @@ final class ClipGifShare {
     }
 
     private static void open(@NonNull Activity a, @Nullable File f) {
+        busy = false;
         if (a.isFinishing()) return;
         if (f == null) {
             JoyToast.error(a, R.string.spritelab_gif_failed, Toast.LENGTH_SHORT).show();

@@ -158,10 +158,24 @@ public final class SceneFile {
         }
         if (pictures != null) {
             JSONObject pi = new JSONObject();
-            for (Map.Entry<String, String> e : pictures.entrySet()) pi.put(e.getKey(), e.getValue());
+            java.util.Set<String> named = picturesNamed(s);              // (one that Undo can bring back is the open scene's to remember, not the file's)
+            for (Map.Entry<String, String> e : pictures.entrySet()) if (named.contains(e.getKey())) pi.put(e.getKey(), e.getValue());
             o.put("pictures", pi);
         }
         return o;
+    }
+
+    /** The pictures the scene's things name: each thing's own and every picture of its loop. A set that comes with the room carries none. */
+    static java.util.Set<String> picturesNamed(Scene s) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (int i = 0; i < s.items().length(); i++) {
+            JSONObject it = s.items().optJSONObject(i);
+            if (it == null) continue;
+            if (!it.has("made")) out.add(it.optString("img", ""));
+            org.json.JSONArray frames = it.optJSONArray("frames");
+            for (int k = 0; frames != null && k < frames.length(); k++) out.add(frames.optString(k, ""));
+        }
+        return out;
     }
 
     /**

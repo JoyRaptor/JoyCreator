@@ -64,8 +64,8 @@ public final class SceneStore {
         try {
             JoyFolder jf = JoyFolderHome.open(c);
             if (jf == null) return null;
-            return SceneFile.read(new String(jf.readAll(path), StandardCharsets.UTF_8));
-        } catch (IOException | RuntimeException e) {
+            return SceneFile.read(new String(jf.readAll(cc.joycreator.avatar.file.RenamedFiles.now(c, path)), StandardCharsets.UTF_8));
+        } catch (IOException | RuntimeException | OutOfMemoryError e) {
             Log.w(TAG, "scene not read: " + path, e);
             return null;
         }
@@ -73,6 +73,11 @@ public final class SceneStore {
 
     /** Writes the scene into the folder: over {@code path}, else a new file named for it. Returns the path, or null. */
     public static String save(Context c, Scene s, Map<String, Take> takes, Map<String, JSONObject> voices, Map<String, JSONObject> characters, Map<String, String> pictures, String path) {
+        return save(c, s, takes, voices, characters, pictures, path, false);
+    }
+
+    /** As above; {@code renamed}: the scene got another name since it was last kept, so its file is renamed to match (the path returned is the new one). */
+    public static String save(Context c, Scene s, Map<String, Take> takes, Map<String, JSONObject> voices, Map<String, JSONObject> characters, Map<String, String> pictures, String path, boolean renamed) {
         try {
             JoyFolder jf = JoyFolderHome.open(c);
             if (jf == null) return null;
@@ -86,8 +91,8 @@ public final class SceneStore {
             JoyFs.Entry e = jf.fs.stat(rel);
             if (e != null) jf.index.put(rel, e.size, e.modified, null, null);
             jf.saveIndex();
-            return rel;
-        } catch (Exception e) {
+            return renamed ? cc.joycreator.avatar.file.RenamedFiles.rename(c, jf, rel, s.name(), FileKind.SCENE) : rel;
+        } catch (Exception | OutOfMemoryError e) {
             Log.w(TAG, "scene not saved", e);
             return null;
         }

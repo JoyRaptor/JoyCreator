@@ -9,5 +9,6 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 
 javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/cc/joycreator/avatar/file/SaveLedger.java \
+  app/src/main/java/cc/joycreator/avatar/file/SaveTroubles.java \
   tools/jvm-harness/SaveLedgerTest.java || exit 1
 java -cp "$OUT" SaveLedgerTest

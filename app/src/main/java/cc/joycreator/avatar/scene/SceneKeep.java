@@ -8,15 +8,25 @@ package cc.joycreator.avatar.scene;
  */
 public final class SceneKeep {
 
-    /** Writes the scene over {@code path} (null: a new file named for it). Returns the file's path, or null when it was not kept. */
+    /**
+     * Writes the scene over {@code path} (null: a new file named for it). {@code renamed}: the scene got another name since it was last
+     * kept, so its file follows. Returns the file's path, or null when it was not kept.
+     */
     public interface Store {
-        String save(String path);
+        String save(String path, boolean renamed);
     }
 
     private volatile String path;
+    private String name;                                               // the name it was last kept under (the folder thread's), or null
 
     public SceneKeep(String path) {
+        this(path, null);
+    }
+
+    /** A scene opened from {@code path}, where it is called {@code name}. */
+    public SceneKeep(String path, String name) {
         this.path = path;
+        this.name = name;
     }
 
     /** The scene's file, or null while it has never been kept. */
@@ -24,10 +34,13 @@ public final class SceneKeep {
         return path;
     }
 
-    /** On the folder thread: keep the scene now, over the file it has by now. Returns the path written, or null. */
-    public String save(Store store) {
-        String np = store.save(path);
-        if (np != null) path = np;
+    /** On the folder thread: keep the scene now (called {@code called}), over the file it has by now. Returns the path written, or null. */
+    public String save(String called, Store store) {
+        String np = store.save(path, path != null && name != null && !name.equals(called));
+        if (np != null) {
+            path = np;
+            name = called;
+        }
         return np;
     }
 }

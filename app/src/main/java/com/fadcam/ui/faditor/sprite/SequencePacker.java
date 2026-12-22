@@ -13,7 +13,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.UUID;
 
@@ -93,9 +92,7 @@ public final class SequencePacker {
             if (decoded == 0) return null;
 
             File dest = new File(assetsDir, "packed-" + UUID.randomUUID() + ".png");
-            try (FileOutputStream out = new FileOutputStream(dest)) {
-                sheetBmp.compress(Bitmap.CompressFormat.PNG, 100, out);
-            }
+            if (!SheetPng.write(sheetBmp, dest)) return null;
 
             SpriteSheet packed = SpriteSheet.create(seq.getName() + " (sheet)",
                     Uri.fromFile(dest).toString());

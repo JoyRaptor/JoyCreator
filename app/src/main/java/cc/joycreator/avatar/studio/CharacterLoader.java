@@ -115,7 +115,7 @@ public final class CharacterLoader {
     private static long modifiedOf(Context c, String ref) {
         try {
             JoyFolder jf = JoyFolderHome.open(c);
-            com.fadcam.joyfolder.JoyFs.Entry e = jf == null ? null : jf.fs.stat(ref);
+            com.fadcam.joyfolder.JoyFs.Entry e = jf == null ? null : jf.fs.stat(cc.joycreator.avatar.file.RenamedFiles.now(c, ref));
             return e == null ? 0 : e.modified;
         } catch (Exception e) {
             return 0;

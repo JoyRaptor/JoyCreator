@@ -60,11 +60,21 @@ public final class CharacterStore {
         try {
             JoyFolder jf = JoyFolderHome.open(c);
             if (jf == null) return null;
-            return CharacterAssets.upgradeOldTopps(c, CharacterOpen.read(new String(jf.readAll(path), StandardCharsets.UTF_8)), path);   // TOPPS-1
-        } catch (IOException | RuntimeException e) {
+            return CharacterAssets.upgradeOldTopps(c, CharacterOpen.read(new String(jf.readAll(RenamedFiles.now(c, path)), StandardCharsets.UTF_8)), path);   // TOPPS-1
+        } catch (IOException | RuntimeException | OutOfMemoryError e) {
             Log.w(TAG, "character not read: " + path, e);
             return null;
         }
+    }
+
+    /** The character with this uid, or null. Reads the files one by one, the one touched last first. Call on the folder thread. */
+    public static Entry byUid(Context c, String uid) {
+        if (uid == null || uid.isEmpty()) return null;
+        for (Entry e : list(c)) {
+            CharacterDoc d = read(c, e.path);
+            if (d != null && uid.equals(d.json.optString("uid"))) return e;
+        }
+        return null;
     }
 
     /** A copy of a character in the folder, named "... copy" and with a uid of its own. Returns the new path, or null. Call on the folder thread. */
@@ -75,7 +85,7 @@ public final class CharacterStore {
             d.json.put("name", (d.name.isEmpty() ? "New character" : d.name) + " copy");
             d.json.put("uid", UUID.randomUUID().toString().replace("-", "").substring(0, 12));
             return save(c, CharacterOpen.read(d.json.toString()), null);
-        } catch (Exception e) {
+        } catch (Exception | OutOfMemoryError e) {
             Log.w(TAG, "character not copied", e);
             return null;
         }
@@ -87,20 +97,10 @@ public final class CharacterStore {
         if (d == null || newName == null || newName.trim().isEmpty()) return null;
         try {
             d.json.put("name", newName.trim());
-            String rel = save(c, CharacterOpen.read(d.json.toString()), path);
-            JoyFolder jf = JoyFolderHome.open(c);
-            if (rel == null || jf == null) return rel;
-            String dir = rel.contains("/") ? rel.substring(0, rel.lastIndexOf('/')) : "";
-            String want = jf.freeName(dir, ReadableNames.sanitize(newName.trim()) + FileKind.CHARACTER.ending());
-            if (!rel.endsWith("/" + want) && !rel.equals(want) && jf.fs.rename(rel, want)) {
-                String moved = dir.isEmpty() ? want : dir + "/" + want;
-                JoyFs.Entry e = jf.fs.stat(moved);
-                if (e != null) jf.index.put(moved, e.size, e.modified, null, null);
-                jf.saveIndex();
-                return moved;
-            }
-            return rel;
-        } catch (Exception e) {
+            JSONObject r = d.json.optJSONObject("root");
+            if (r != null) r.put("name", newName.trim());                    // (as the room's own rename: the character and its top part)
+            return save(c, CharacterOpen.read(d.json.toString()), path, true);
+        } catch (Exception | OutOfMemoryError e) {
             Log.w(TAG, "character not renamed", e);
             return null;
         }
@@ -123,6 +123,11 @@ public final class CharacterStore {
      * Returns the path, or null when the folder could not be reached (the caller says one plain sentence).
      */
     public static String save(Context c, CharacterDoc doc, String path) {
+        return save(c, doc, path, false);
+    }
+
+    /** As above; {@code renamed}: the character got another name since it was last kept, so its file is renamed to match (the path returned is the new one). */
+    public static String save(Context c, CharacterDoc doc, String path, boolean renamed) {
         try {
             JoyFolder jf = JoyFolderHome.open(c);
             if (jf == null) return null;
@@ -142,8 +147,8 @@ public final class CharacterStore {
             JoyFs.Entry e = jf.fs.stat(rel);
             if (e != null) jf.index.put(rel, e.size, e.modified, null, null);
             jf.saveIndex();
-            return rel;
-        } catch (Exception e) {
+            return renamed ? RenamedFiles.rename(c, jf, rel, doc.name, FileKind.CHARACTER) : rel;
+        } catch (Exception | OutOfMemoryError e) {
             Log.w(TAG, "character not saved", e);
             return null;
         }

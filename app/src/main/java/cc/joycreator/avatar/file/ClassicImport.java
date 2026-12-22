@@ -161,7 +161,7 @@ public final class ClassicImport {
     /** The copy made before, while it is still in the folder; else null. */
     private static String copyOf(Context c, String key) {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String rel = sp.getString(key, null);
+        String rel = RenamedFiles.now(c, sp.getString(key, null));       // (its name, and so its file's, may have been changed in the room)
         if (rel == null) return null;
         try {
             JoyFolder jf = JoyFolderHome.open(c);

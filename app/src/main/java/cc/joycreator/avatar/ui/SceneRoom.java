@@ -67,6 +67,18 @@ public final class SceneRoom {
         /** A scene was written to the folder (the list of scenes may have changed). */
         void saved();
 
+        /** The one in hand is about to be let go (another is taken, the scene closes, it comes back from being worked on alone): a pass in progress ends now and is kept on it. */
+        default void handLeaving() {
+        }
+
+        /** One of your own characters was found in the folder, by its uid (on the folder thread). */
+        default void found(String uid, String path, String name) {
+        }
+
+        /** The scene called {@code name} could not be saved; it is tried again while the room is open. */
+        default void notSaved(String name) {
+        }
+
         /** A character is taken in hand: the room's own performer (stage, inputs, panel) works on it, with this take. */
         void handChanged(CharacterDoc doc, Take take);
 
@@ -146,7 +158,6 @@ public final class SceneRoom {
     private float[] areaRect;                                          // px: the room the picture has, for a frame that is off
     private float[] frameRect;                                         // px, or null when the frame is off
     private boolean dirtyCard;
-    private boolean toldNoFolder;
     private SceneClock.Cam cam = new SceneClock.Cam();
     private final Map<String, JSONObject> voices = new HashMap<>();         // the voice each take carries ({rate, n, wav}), by cast item id
     private final Map<String, Take> takes = new HashMap<>();             // each character's take in this scene, by cast item id
@@ -274,15 +285,18 @@ public final class SceneRoom {
     }
 
     // ── opening, making, leaving ──
+    private static final Map<String, JSONObject> NONE = java.util.Collections.emptyMap();
+
     /** A new scene on a set ({@code setKey}: meadow, room, night, studio, or "plain"), with a name, kept in the folder at once. */
     public void create(String setKey, String name) {
+        host.handLeaving();                                         // (a pass in progress is the character's before a copy of it walks in)
         Scene s = Scene.blank(Long.toString(System.currentTimeMillis(), 36), name, setKey);
         Map<String, CharacterDoc> carried = new HashMap<>();
         CharacterDoc on = scene == null ? host.walkIn() : null;     // from the empty scene the character you are on walks in with you
         CharacterDoc ch = on == null ? null : cc.joycreator.avatar.file.CharacterOpen.read(on.json.toString());   // its own copy, as a scene opened from the folder
         JSONObject it = ch == null ? null : walkIn(s, ch);
         if (it != null) carried.put(it.optString("id"), ch);         // as it is this minute: the scene carries it (and finds the kept one by uid)
-        show(s, null, carried, new HashMap<>(), new HashMap<>());
+        show(s, null, carried, new HashMap<>(), new HashMap<>(), NONE, new HashMap<>(), new HashMap<>());
         if (it != null) {
             sel = it.optString("id");                               // show() forgets the selection: take the one who walked in in hand
             pushCast();
@@ -316,34 +330,49 @@ public final class SceneRoom {
 
     /** Opens one scene of the folder by its path (read off the main thread). */
     public void open(String p) {
+        open(p, null);
+    }
+
+    /** As above; {@code after} (if any) runs once the scene is on the stage, or could not be opened. */
+    public void open(String asked, final Runnable after) {
+        flush();                                                    // (the same scene again: read as it is now)
+        payOwed();
         JoyFolderHome.io().execute(() -> {
+            final String p = cc.joycreator.avatar.file.RenamedFiles.now(c, asked);
             SceneFile.Parsed r = SceneStore.read(c, p);
             main.post(() -> {
                 if (r == null || !r.ok()) {
                     host.toast(c.getString(com.fadcam.R.string.avatar_sc_not_opened));
+                    if (after != null) after.run();
                     return;
                 }
                 Map<String, CharacterDoc> carried = new HashMap<>();
-                carriedRaw.clear();
-                carriedRaw.putAll(r.characters);
                 for (Map.Entry<String, JSONObject> e : r.characters.entrySet()) {
                     CharacterDoc d = cc.joycreator.avatar.file.CharacterOpen.read(e.getValue().toString());
                     if (d != null) carried.put(e.getKey(), d);
                 }
+                Map<String, Bitmap> pics = new HashMap<>();
                 for (Map.Entry<String, String> e : r.pictures.entrySet()) {
                     Bitmap b = decodeData(e.getValue());
-                    if (b != null) {
-                        pictures.put(e.getKey(), b);
-                        pictureData.put(e.getKey(), e.getValue());
-                    }
+                    if (b != null) pics.put(e.getKey(), b);         // (one this phone cannot draw stays in the file all the same)
                 }
-                show(r.scene, p, carried, r.takes, r.voices);
+                show(r.scene, p, carried, r.takes, r.voices, r.characters, r.pictures, pics);
+                if (after != null) after.run();
             });
         });
     }
 
-    private void show(Scene s, String p, Map<String, CharacterDoc> carried, Map<String, Take> tk, Map<String, JSONObject> vo) {
+    /** {@code raw}, {@code data}: the characters and pictures as the scene's file holds them; {@code pics}: the pictures to draw. The last scene's go once it is kept. */
+    private void show(Scene s, String p, Map<String, CharacterDoc> carried, Map<String, Take> tk, Map<String, JSONObject> vo,
+                      Map<String, JSONObject> raw, Map<String, String> data, Map<String, Bitmap> pics) {
+        host.handLeaving();
         close(false);
+        carriedRaw.clear();
+        carriedRaw.putAll(raw);
+        pictureData.clear();
+        pictureData.putAll(data);
+        pictures.keySet().removeIf(k -> !k.startsWith("set:"));
+        pictures.putAll(pics);
         takes.clear();
         loading.clear();
         voices.clear();
@@ -351,7 +380,7 @@ public final class SceneRoom {
         takes.putAll(tk);
         hand = null;
         scene = s;
-        keep = new cc.joycreator.avatar.scene.SceneKeep(p);
+        keep = new cc.joycreator.avatar.scene.SceneKeep(p, p == null ? null : s.name());
         carriedOnly.clear();
         carriedOnly.addAll(carried.keySet());
         clock = new SceneClock(s);
@@ -388,6 +417,7 @@ public final class SceneRoom {
     /** Leave the scene (it is kept) and be back on the empty scene. */
     public void close(boolean tell) {
         if (scene == null) return;
+        host.handLeaving();
         diveAsk++;
         if (dive != null) undive();                                    // the character worked on alone goes back into the scene first, kept with it
         endBody();
@@ -436,6 +466,7 @@ public final class SceneRoom {
                         for (CharacterStore.Entry e : mine) {
                             CharacterDoc x = CharacterStore.read(c, e.path);
                             if (x != null && it.optString("uid").equals(x.json.optString("uid"))) {
+                                host.found(it.optString("uid"), e.path, x.name);           // a change made to it here is saved there
                                 if (cc.joycreator.avatar.scene.SceneCast.pick(carried, carried ? have.get(id) : 0, true, x.json.optLong("edited", 0)) == cc.joycreator.avatar.scene.SceneCast.Pick.SHELF) d = x;
                                 break;
                             }
@@ -457,6 +488,7 @@ public final class SceneRoom {
                 for (String id : got.keySet()) if (picWaiters.containsKey(id)) castPic(id, null);
                 if (hand != null && got.containsKey(hand)) {          // the one in hand changed to the shelf's newer copy: the performer takes that one
                     String h = hand;
+                    host.handLeaving();
                     hand = null;
                     setHand(h);
                 }
@@ -478,7 +510,11 @@ public final class SceneRoom {
     }
 
     // ── keeping it ──
+    private boolean waiting;                                          // a change waits for its save
+    private boolean away;                                             // the room is behind another screen, or going
+
     private void scheduleSave(long ms) {
+        waiting = true;
         main.removeCallbacks(saveLater);
         main.postDelayed(saveLater, ms == 0 ? 400 : ms);
     }
@@ -490,6 +526,7 @@ public final class SceneRoom {
     /** Keep the scene now; {@code after} (if any) is given the file's path on the folder thread. */
     private void saveThen(final java.util.function.Consumer<String> after) {
         final Scene s = scene;
+        waiting = false;
         if (s == null) return;
         final cc.joycreator.avatar.scene.SceneKeep k = keep;
         final Map<String, JSONObject> read = new LinkedHashMap<>();
@@ -498,18 +535,93 @@ public final class SceneRoom {
         final Map<String, Take> tk = new HashMap<>(takes);
         final Map<String, JSONObject> vo = new HashMap<>(voices);
         final Map<String, String> pd = new LinkedHashMap<>(pictureData);
+        final String name = s.name();
+        final Context app = c.getApplicationContext();                               // (a save still owed outlives the room)
+        write(new Owed(k, name, () -> k.save(name, (at, renamed) -> SceneStore.save(app, s, tk, vo, chars, pd, at, renamed))), after);      // over the file this scene has by now, even if it was made after this save was asked for
+    }
+
+    /** One scene as it was when its save was asked for. */
+    private static final class Owed {
+        final cc.joycreator.avatar.scene.SceneKeep keep;
+        final String name;
+        final java.util.function.Supplier<String> save;
+
+        Owed(cc.joycreator.avatar.scene.SceneKeep keep, String name, java.util.function.Supplier<String> save) {
+            this.keep = keep;
+            this.name = name;
+            this.save = save;
+        }
+    }
+
+    private static final Map<cc.joycreator.avatar.scene.SceneKeep, Owed> OWED = new LinkedHashMap<>();   // scenes the folder could not take yet (the main thread's), tried again until it does
+    private static boolean toldNotSaved;                              // once per outage: a save that works ends it
+    private static final long AGAIN_MS = 10_000;
+    private final Runnable again = this::payOwed;
+
+    private void write(final Owed o, final java.util.function.Consumer<String> after) {
         JoyFolderHome.io().execute(() -> {
-            boolean never = k.path() == null;
-            String np = k.save(at -> SceneStore.save(c, s, tk, vo, chars, pd, at));      // over the file this scene has by now, even if it was made after this save was asked for
-            boolean first = never && np != null;
-            if (first) main.post(host::saved);
-            if (np == null && !toldNoFolder) {
-                toldNoFolder = true;
-                main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_not_kept)));
-            }
-            if (np != null) main.post(() -> keepPicture(np));
+            final String was = o.keep.path(), np = o.save.get();
+            final boolean listed = np != null && !np.equals(was);                   // a new file, or an old one under its new name
+            if (listed && was != null) SceneThumbs.moved(c, was, np);
+            main.post(() -> {
+                if (listed) host.saved();
+                if (np != null) {
+                    OWED.remove(o.keep);
+                    toldNotSaved = false;
+                    keepPicture(np);
+                    return;
+                }
+                OWED.put(o.keep, o);
+                main.removeCallbacks(again);
+                if (!away) main.postDelayed(again, AGAIN_MS);
+                if (toldNotSaved) return;
+                toldNotSaved = true;
+                host.notSaved(o.name);
+            });
             if (after != null) after.accept(np);
         });
+    }
+
+    /** The saves that did not work, once more. */
+    private void payOwed() {
+        for (Owed o : new ArrayList<>(OWED.values())) write(o, null);
+    }
+
+    /** A change still waiting for its save is saved now. True when there was one. */
+    private boolean flush() {
+        if (!waiting || scene == null) return false;
+        main.removeCallbacks(saveLater);
+        saveNow();
+        return true;
+    }
+
+    /** The room goes behind another screen: what is waiting is saved now. True when something was. */
+    public boolean pause() {
+        away = true;
+        main.removeCallbacks(again);
+        return flush();
+    }
+
+    /** The room is in front again: what could not be saved is tried again. */
+    public void resume() {
+        away = false;
+        main.removeCallbacks(again);
+        if (!OWED.isEmpty()) main.postDelayed(again, 500);
+    }
+
+    /** One of your characters got another name in the Menu: the copy this scene shows has it too. */
+    public void characterRenamed(String uid, String name) {
+        if (scene == null) return;
+        for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) {
+            JSONObject j = e.getValue().json;
+            if (!uid.equals(j.optString("uid"))) continue;
+            try {
+                j.put("name", name);
+                if (j.optJSONObject("root") != null) j.optJSONObject("root").put("name", name);
+                e.setValue(e.getValue().reread());
+            } catch (org.json.JSONException ignored) {
+            }
+        }
     }
 
     /** Called after every change to the scene's document. */
@@ -1122,6 +1234,7 @@ public final class SceneRoom {
     /** The room hands the dived character back; it is the scene's again (the one in hand, with the scene's take). Returns its id. */
     private String undive() {
         String id = dive;
+        host.handLeaving();
         diveAsk++;
         Back b = host.diveOut();
         dive = null;
@@ -1177,6 +1290,7 @@ public final class SceneRoom {
     void setHand(String id) {
         if (id == null || id.equals(hand) || !docs.containsKey(id)) return;
         android.util.Log.i("SceneHand", "hand -> " + id + " (was " + hand + ")");
+        host.handLeaving();
         hand = id;
         handChanges++;
         host.handChanged(docs.get(id), takes.get(id));
@@ -1248,7 +1362,7 @@ public final class SceneRoom {
             int comma = text.indexOf(',');
             byte[] raw = android.util.Base64.decode(text.substring(comma + 1), android.util.Base64.DEFAULT);
             return android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | OutOfMemoryError e) {
             return null;
         }
     }
@@ -1546,6 +1660,11 @@ public final class SceneRoom {
         loadCast();
     }
 
+    /** The open scene's place in the folder, itself: its path is known once its first save is done, and follows a new name. Null without a scene. */
+    public cc.joycreator.avatar.scene.SceneKeep place() {
+        return keep;
+    }
+
     /** Where this scene is kept in the folder (null until its first save); the lobby's door reopens it. */
     public String pathNow() {
         return keep == null ? null : keep.path();
@@ -1556,6 +1675,7 @@ public final class SceneRoom {
         close(true);
         if (k != null) JoyFolderHome.io().execute(() -> {                        // after the save close() asked for: its file, even one made just now
             if (k.path() != null) SceneStore.delete(c, k.path());
+            main.post(() -> OWED.remove(k));                                     // (never written: not to be written later)
         });
     }
 

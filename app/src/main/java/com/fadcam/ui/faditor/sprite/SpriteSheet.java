@@ -262,10 +262,34 @@ public class SpriteSheet {
         if (!cellOrder.isEmpty() && cellOrder.size() != cellCount()) cellOrder.clear();
     }
 
+    /**
+     * The most cells one sheet may have. Every surface walks all of them on every draw: a grid of a thousand by a
+     * thousand froze the app, and froze it again each time the project was opened.
+     */
+    public static final int MAX_CELLS = 16384;
+    /** The longest side the model takes: JoyBrush may hand over a board of up to 4096 cells in one row. */
+    public static final int MAX_SIDE = 4096;
+    /** The longest side a person can type or drag to in SpriteLab. */
+    public static final int MAX_TYPED_SIDE = 256;
+    /** The widest margin or spacing, in picture pixels: past any picture, and safe to add up. */
+    public static final int MAX_GAP = 16384;
+
+    /** A typed or dragged column or row count that keeps the whole grid within bounds; a longer real sheet keeps its own. */
+    public static int sideFor(float want, int now, int other) {
+        int most = Math.min(Math.max(MAX_TYPED_SIDE, now), Math.max(1, MAX_CELLS / Math.max(1, other)));
+        return Math.max(1, Math.min(most, Math.round(want)));
+    }
+
+    /** A typed or dragged margin or spacing: {@code count} of them must leave room for art across {@code side} pixels. */
+    public static int gapFor(float want, int side, int count) {
+        int most = Math.min(MAX_GAP, Math.max(0, (side - 1) / Math.max(1, count)));
+        return Math.max(0, Math.min(most, Math.round(want)));
+    }
+
     public void setGrid(int cols, int rows) {
         geometryRevision++;
-        this.cols = Math.max(1, cols);
-        this.rows = Math.max(1, rows);
+        this.cols = Math.max(1, Math.min(MAX_SIDE, cols));
+        this.rows = Math.max(1, Math.min(Math.min(MAX_SIDE, MAX_CELLS / this.cols), rows));
         dropOrderIfGridChanged();
     }
     public int getMarginX() { return marginX; }
@@ -274,13 +298,13 @@ public class SpriteSheet {
     public int getSpacingY() { return spacingY; }
     public void setMargins(int marginX, int marginY) {
         geometryRevision++;
-        this.marginX = Math.max(0, marginX);
-        this.marginY = Math.max(0, marginY);
+        this.marginX = Math.max(0, Math.min(MAX_GAP, marginX));
+        this.marginY = Math.max(0, Math.min(MAX_GAP, marginY));
     }
     public void setSpacing(int spacingX, int spacingY) {
         geometryRevision++;
-        this.spacingX = Math.max(0, spacingX);
-        this.spacingY = Math.max(0, spacingY);
+        this.spacingX = Math.max(0, Math.min(MAX_GAP, spacingX));
+        this.spacingY = Math.max(0, Math.min(MAX_GAP, spacingY));
     }
     @NonNull public String getOrder() { return order; }
     public float getFps() { return fps; }

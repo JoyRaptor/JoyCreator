@@ -45,6 +45,14 @@ final class SceneThumbs {
         return b;
     }
 
+    /** The scene's file was renamed: its picture goes with it. */
+    static void moved(Context c, String from, String to) {
+        Bitmap b = MEM.remove(from);
+        if (b != null) MEM.put(to, b);
+        File f = fileOf(c, from);
+        if (f.isFile() && !f.renameTo(fileOf(c, to))) android.util.Log.w("AvatarRoom", "the scene's picture did not follow its new name");
+    }
+
     /** Keep {@code full} (any size) as the picture of the scene at {@code path}; call off the main thread. */
     static void keep(Context c, String path, Bitmap full) {
         if (path == null || full == null || full.getWidth() < 2 || full.getHeight() < 2) return;

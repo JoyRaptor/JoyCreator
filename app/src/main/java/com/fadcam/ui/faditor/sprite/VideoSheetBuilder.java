@@ -12,7 +12,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.util.UUID;
 
 /**
@@ -74,9 +73,7 @@ public final class VideoSheetBuilder {
             }
             if (got == 0 || sheet == null) return null;
             File dest = new File(assetsDir, "video-" + UUID.randomUUID() + ".png");
-            try (FileOutputStream out = new FileOutputStream(dest)) {
-                sheet.compress(Bitmap.CompressFormat.PNG, 100, out);
-            }
+            if (!SheetPng.write(sheet, dest)) return null;
             return new Result(dest, cols, rows, n, VideoFramePlan.fps(n, durMs), keyRgb);
         } catch (Exception | OutOfMemoryError e) {
             return null;

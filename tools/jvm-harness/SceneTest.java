@@ -465,6 +465,7 @@ public class SceneTest {
         String id13 = cast13.optString("id");
         Map<String, Take> take13 = new LinkedHashMap<>();
         take13.put(id13, Take.fromJson(new JSONObject("{\"fps\":30,\"n\":3,\"ch\":{\"turnX\":[0,0.5,1]}}")));
+        s13.addPictures("obj", java.util.Arrays.asList("img1"), 100, null, 0.5);
         Map<String, String> pic13 = new LinkedHashMap<>();
         pic13.put("img1", "data:image/png;base64,AAAA");
         Map<String, JSONObject> carried13 = new LinkedHashMap<>();
@@ -555,11 +556,26 @@ public class SceneTest {
         ok(p17.ok() && pc17 != null && near(pc17.seconds(), 3, 0.05), "17 a scene take's voice is kept when the scene is written (a 2 s voice on a 3 s take comes back 3 s long)");
         ok(p17.takes.get(c17.optString("id")) != null && p17.takes.get(c17.optString("id")).n == 3 * Take.FPS, "17 and its take is the same take");
 
+        // 17b only the pictures the scene's things name are written: not another scene's, not one whose thing was removed; the room still has it for Undo
+        Scene s17b = Scene.blank("u17b", "Pictures", null);
+        JSONObject one17 = s17b.addPictures("obj", java.util.Arrays.asList("i1", "i2"), 100, null, 0.5);
+        JSONObject two17 = s17b.addPictures("obj", java.util.Arrays.asList("i3"), 100, null, 0.5);
+        Map<String, String> pd17 = new LinkedHashMap<>();
+        for (String k : new String[]{"i1", "i2", "i3", "i9"}) pd17.put(k, "data:image/png;base64,AAAA");
+        JSONObject wa17 = SceneFile.write(s17b, null, null, null, pd17).getJSONObject("pictures");
+        ok(one17 != null && two17 != null && wa17.length() == 3 && !wa17.has("i9"), "17b a picture of another scene is not written, every picture of a loop is " + wa17.length());
+        s17b.remove(two17.optString("id"));
+        JSONObject wb17 = SceneFile.write(s17b, null, null, null, pd17);
+        ok(!wb17.getJSONObject("pictures").has("i3") && SceneFile.read(wb17.toString()).ok(), "17b a removed thing's picture leaves the file, which still opens");
+        s17b.undo(false);
+        JSONObject wc17 = SceneFile.write(s17b, null, null, null, pd17);
+        ok(wc17.getJSONObject("pictures").has("i3") && pd17.containsKey("i3") && SceneFile.read(wc17.toString()).ok(), "17b Undo brings the thing back, and its picture into the file");
+
         // 18 X6 S13 + S12: two saves of a new scene queued before the first has made its file (the folder thread runs them in turn) make ONE file;
         // the old room took the path when the save was asked for, so both saw none and the second made "New scene 2"
         final int[] made = {0};
         final java.util.List<String> written = new java.util.ArrayList<>();
-        cc.joycreator.avatar.scene.SceneKeep.Store st18 = at -> {
+        cc.joycreator.avatar.scene.SceneKeep.Store st18 = (at, renamed) -> {
             String w = at != null ? at : "Scenes/New scene" + (++made[0] == 1 ? "" : " " + made[0]) + ".scene.json";
             written.add(w);
             return w;
@@ -569,14 +585,26 @@ public class SceneTest {
         for (int i = 0; i < 2; i++) {
             if (plant.equals("s13")) {
                 final String asked = k18.path();                     // the old way: the path as it was when the save was asked for
-                queued.add(() -> st18.save(asked));
-            } else queued.add(() -> k18.save(st18));
+                queued.add(() -> st18.save(asked, false));
+            } else queued.add(() -> k18.save("New scene", st18));
         }
         for (Runnable r : queued) r.run();                             // then the folder thread runs them, one after the other
         ok(made[0] == 1 && written.size() == 2 && written.get(0).equals(written.get(1)) && "Scenes/New scene.scene.json".equals(k18.path()), "18 two saves queued for a new scene write one file, not a second copy (" + written + ")");
         cc.joycreator.avatar.scene.SceneKeep other18 = new cc.joycreator.avatar.scene.SceneKeep("Scenes/Other.scene.json");
-        k18.save(st18);
+        k18.save("New scene", st18);
         ok("Scenes/Other.scene.json".equals(other18.path()), "18 a save of one scene never hands its file to another open scene");
+        // a scene's new name is told to its next save, once; a save that did not work tells it again
+        final java.util.List<Boolean> told18 = new java.util.ArrayList<>();
+        cc.joycreator.avatar.scene.SceneKeep.Store rn18 = (at, renamed) -> {
+            told18.add(renamed);
+            return told18.size() == 2 ? null : renamed ? "Scenes/Park.scene.json" : at;
+        };
+        cc.joycreator.avatar.scene.SceneKeep named18 = new cc.joycreator.avatar.scene.SceneKeep("Scenes/Meadow.scene.json", "Meadow");
+        named18.save("Meadow", rn18);
+        named18.save("Park", rn18);
+        named18.save("Park", rn18);
+        named18.save("Park", rn18);
+        ok(told18.toString().equals("[false, true, true, false]") && "Scenes/Park.scene.json".equals(named18.path()), "18 a renamed scene's file is renamed once, at the next save that works " + told18);
 
         // 19 X6 S3: your own character's copy in a scene follows the shelf when the shelf's copy was saved after the carried one; otherwise
         // the carried copy; a character gone from the shelf is still shown from the carried copy (the emulator's AvatarSceneKeepTest runs it for real)

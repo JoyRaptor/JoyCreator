@@ -64,10 +64,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private static final int REQ_SHEET = 48;
     private static final int REQ_RIDER = 50;
     private static final int REQ_LOOK = 51;
-    private static final int REQ_BODY = 52;
+    private static final int REQ_BODY = 56;
     private static final int REQ_TONE = 52;
     private static final int REQ_ADD_PICTURES = 53;
-    private static final int REQ_VOICE = 49;
+    private static final int REQ_VOICE = 55;
     private static final int REQ_SCENEPIC = 49;               // pictures for a scene (slice 3)
     private String scenePicKind = "obj";
 
@@ -253,8 +253,16 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private CharacterDoc character;
     /** The character's file in the Joy Creator folder; null for Topps (his copy is made on the first save). */
     private String characterPath;
-    /** Where each character on this screen was saved, by the character itself: a save finishing late never points another character at its file. */
-    private final cc.joycreator.avatar.file.SaveLedger<CharacterDoc> ledger = new cc.joycreator.avatar.file.SaveLedger<>();
+    /** Where each character on this screen was saved, by the character's uid: a save finishing late never points another character at its file. */
+    private final cc.joycreator.avatar.file.SaveLedger ledger = new cc.joycreator.avatar.file.SaveLedger();
+    /** Saves that did not work. Kept while the app runs, so a character left unsaved is tried again when the room opens next. */
+    private static final cc.joycreator.avatar.file.SaveTroubles<CharacterDoc> TROUBLES = new cc.joycreator.avatar.file.SaveTroubles<>();
+    private static final long SAVE_AGAIN_MS = 10_000;
+    private int sitting;                                              // counts who comes on the stage, so a save knows whether it is still the same visit
+    private boolean paused;                                           // another screen is over the room, or it is closing
+    private boolean doorPending;                                      // what the room was asked to open has not come yet
+    private RoomState comingBack;                                     // Android closed the room behind a picker: the character is on its way back (null: it is here)
+    private final java.util.ArrayList<Runnable> held = new java.util.ArrayList<>();   // answers that came before it was
     private View doorView;                                            // the pin wizard or the sheet cutter, while one is over the room
     private android.graphics.Bitmap doorBitmap;
     private int editStamp;                                            // counts the edits, so a save knows whether more came while it ran
@@ -282,9 +290,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (character == null) {
             JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
         }
+        final RoomState was = RoomState.read(b);                    // Android closed the room behind another screen: as it was, not the door's again
+        if (was != null) stageIndex = was.stage;
         build();
         selectStage(stageIndex);
         showCharacter();
+        if (was != null && !was.door) {
+            restore(was);
+            return;
+        }
         openDoor(getIntent());
         cc.joycreator.avatar.ui.FirstRunDoor.maybeShow(this, getIntent(), firstRun);   // AVA-i: Topps first, and the door, on the first visit
     }
@@ -319,22 +333,26 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             newBlank();
             return;
         }
+        keepWaiting();
         if (door.kind == RoomDoor.Kind.SCENE) {                 // a scene from the lobby or the Library: the room with it in hand
-            if (sceneRoom != null) sceneRoom.open(door.where);
+            doorPending = sceneRoom != null;
+            if (sceneRoom != null) sceneRoom.open(door.where, () -> doorPending = false);
             return;
         }
+        doorPending = true;
         final String backPng = i == null ? null : i.getStringExtra(cc.joycreator.avatar.intake.PartReturnSwap.EXTRA_ROOM_PNG);
         final cc.joycreator.avatar.intake.PartReturnSwap.Token backToken = cc.joycreator.avatar.intake.PartReturnSwap.parse(
                 i == null ? null : i.getStringExtra(cc.joycreator.avatar.intake.PartReturnSwap.EXTRA_ROOM_TOKEN));   // AVA-k: a part painted in JoyBrush is on its way in
         final String againFile = i == null ? null : i.getStringExtra(cc.joycreator.avatar.intake.JoyBrushAvatarImportActivity.EXTRA_UPDATE);
         if (againFile != null) i.removeExtra(cc.joycreator.avatar.intake.JoyBrushAvatarImportActivity.EXTRA_UPDATE);   // (once: a rebuilt room must not take it in twice)
         JoyFolderHome.io().execute(() -> {
-            String path = door.kind == RoomDoor.Kind.FOLDER ? door.where : cc.joycreator.avatar.file.ClassicImport.open(this, door);
+            String path = door.kind == RoomDoor.Kind.FOLDER ? cc.joycreator.avatar.file.RenamedFiles.now(this, door.where) : cc.joycreator.avatar.file.ClassicImport.open(this, door);
             CharacterDoc d = path == null ? null : CharacterStore.read(this, path);
             final CharacterDoc again = takeDrawingAgain(againFile);         // AVA-v: the same drawing sent from JoyBrush again
             final byte[] back = backPng == null ? null : cc.joycreator.avatar.intake.PartJoyBrush.takeCacheFile(this, backPng);
             final boolean asShipped = cc.joycreator.avatar.file.FreshMark.of(this, d);   // lane F, checklist 8
             main.post(() -> {
+                doorPending = false;
                 if (isFinishing()) return;
                 if (d == null) {
                     JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
@@ -427,6 +445,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         saveCurrent(rel -> JoyFolderHome.io().execute(() -> {
             incoming.json.remove("uid");                                    // a character of its own
             CharacterDoc mine = cc.joycreator.avatar.file.CharacterOpen.read(incoming.json.toString());
+            if (mine != null) uidOf(mine);                                  // (its own, the same on the stage as in its file)
             final String path = mine == null ? null : CharacterStore.save(this, mine, null);
             main.post(() -> {
                 if (isFinishing()) return;
@@ -546,9 +565,31 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }
 
             @Override
+            public void handLeaving() {                             // a pass in progress is the last one's: ended and kept on it
+                if (wasRecording) endRecord();
+            }
+
+            @Override
+            public void found(String uid, String path, String name) {
+                if (!ledger.found(uid, path, name)) return;
+                main.post(() -> {
+                    if (characterPath != null || character == null || !uid.equals(uidOf(character))) return;
+                    characterPath = ledger.pathOf(uid);
+                    paintSaveDot();
+                });
+            }
+
+            @Override
+            public void notSaved(String name) {
+                sayNotSaved(name, paused || isFinishing());
+            }
+
+            @Override
             public void handChanged(CharacterDoc d, Take take) {           // the performer works on this scene character now
+                keepOutgoing();
+                sitting++;
                 character = d;
-                characterPath = null;
+                characterPath = d == null ? null : ledger.pathOf(uidOf(d));       // one of yours is saved in its own file, a built-in one as a new file
                 unsaved = false;
                 // its own mark, not the last character's: undoing every step on it must not mark a changed one fresh (lane Q)
                 fresh = d != null && d.json.optBoolean(cc.joycreator.avatar.file.FreshMark.KEY, false);
@@ -575,6 +616,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
             @Override
             public void divedIn(CharacterDoc d, String path, int idx) {     // AVA-e: one of the scene's characters, worked on alone
+                if (character != null && d.json == character.json) d = character;    // (as it is after the last edit made in the scene)
                 adopt(d, path, false);
                 fresh = false;
                 diveStamp = editStamp;
@@ -845,17 +887,20 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return t;
     }
 
+    /** Another name for the character on the stage, one undo step; its file follows at the next save. */
+    private void renameCharacter(String name) {
+        if (name.isEmpty() || name.equals(character.name)) return;      // a step that changes nothing is no step
+        edit.apply(getString(R.string.avatar_step_rename_character), d -> {
+            d.json.put("name", name);
+            org.json.JSONObject r = d.json.optJSONObject("root");
+            if (r != null) r.put("name", name);                         // (as the pilot: the character and its top part)
+        });
+    }
+
     /** The name in the top bar: a tap renames the character, one undo step (the pilot's name button). */
     private void askRenameCharacter() {
         if (character == null || edit == null || (sceneRoom != null && sceneRoom.isOpen())) return;
-        promptText(getString(R.string.avatar_card_rename_title), character.name, name -> {
-            if (name.equals(character.name)) return;                    // a step that changes nothing is no step
-            edit.apply(getString(R.string.avatar_step_rename_character), d -> {
-                d.json.put("name", name);
-                org.json.JSONObject r = d.json.optJSONObject("root");
-                if (r != null) r.put("name", name);                     // (as the pilot: the character and its top part)
-            });
-        });
+        promptText(getString(R.string.avatar_card_rename_title), character.name, this::renameCharacter);
     }
 
     private void paintTopName() {
@@ -3650,11 +3695,29 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
         super.onRequestPermissionsResult(req, perms, results);
         roomChat.onRequestPermissionsResult(req, perms, results);
+        if (results.length > 0 && results[0] != android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()) {
+            if (req == REQ_CAMERA) sayRefused(android.Manifest.permission.CAMERA, R.string.avatar_no_camera);
+            else if (req == REQ_LIPCAL) sayRefused(android.Manifest.permission.RECORD_AUDIO, R.string.avatar_lipcal_nomic);
+            else if (req == REQ_MIC) sayRefused(android.Manifest.permission.RECORD_AUDIO, R.string.avatar_no_mic);
+        }
         if (req == REQ_CAMERA && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
                 && (stageIndex >= 2 || faceMask.testing())) faceOn();   // (FACE-2: the face mask's Test asked for it in Set up)
         if (req == REQ_LIPCAL && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()) lipCalibrate();
         if (req == REQ_MIC && results.length > 0&& results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
                 && stageIndex >= 2) micOn();            // a permission granted late never starts capture outside Perform
+    }
+
+    /** A no to the camera or the microphone, said once per ask; when Android will not ask again, with the way to the app's settings. */
+    private void sayRefused(String permission, int words) {
+        JoyToast t = JoyToast.warn(this, words, Toast.LENGTH_LONG);
+        if (!shouldShowRequestPermissionRationale(permission)) t.action(getString(R.string.avatar_perm_settings), () -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+            } catch (Exception e) {
+                Log.w(TAG, "no app settings screen", e);
+            }
+        });
+        t.show();
     }
 
     /** The microphone's shape names as the character's mouth shapes. */
@@ -4071,6 +4134,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     protected void onResume() {
         super.onResume();
+        paused = false;
+        main.removeCallbacks(autosave);
+        if (unsaved || !TROUBLES.owed().isEmpty()) main.postDelayed(autosave, 500);     // what could not be saved on the way out, once more
+        if (sceneRoom != null) sceneRoom.resume();
         roomChat.onResume();
         if (joy != null) com.fadcam.ui.faditor.ai.joybot.JoybotPulse.lightButton(joy, null, com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.AVATAR);   // the idea glow (#bjoy.idea)
         glStage.onResume();
@@ -4368,7 +4435,97 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     private void autosaveNow() {
-        if (unsaved && character != null) saveQuietly();
+        keepWaiting();
+    }
+
+    /** What the folder does not have yet: the character on the stage if it changed, and any that could not be saved before it left. */
+    private void keepWaiting() {
+        String on = unsaved && character != null ? uidOf(character) : null;
+        if (on != null) saveQuietly();
+        for (cc.joycreator.avatar.file.SaveTroubles.Owed<CharacterDoc> o : TROUBLES.owed()) if (!o.uid.equals(on)) saveDoc(o.doc, o.path, true, rel -> {
+        });
+    }
+
+    /** What the room needs to be the same again after Android closed it behind another screen (the work itself is saved as it is left). */
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (comingBack != null) {                               // closed again before it was all back: as it was
+            comingBack.write(out);
+            return;
+        }
+        RoomState s = new RoomState();
+        s.stage = stageIndex;
+        s.door = doorPending;
+        if (character != null) {
+            s.uid = uidOf(character);
+            s.path = characterPath;
+            if (characterPath == null && !unsaved) s.demo = character.json.optString("demo", null);
+        }
+        s.scene = sceneRoom == null ? null : sceneRoom.pathNow();
+        s.bodyFor = bodyFor;
+        s.bodyView = bodyView;
+        s.lookFor = lookFor;
+        s.riderFor = riderFor;
+        s.sceneKind = scenePicKind;
+        s.cutout = cutoutMode;
+        s.write(out);
+    }
+
+    /** The room as it was: the character from its file (or the built-in one it was), the scene, the stage; then the answers that waited. */
+    private void restore(final RoomState s) {
+        bodyFor = s.bodyFor;
+        bodyView = s.bodyView;
+        lookFor = s.lookFor;
+        riderFor = s.riderFor;
+        if (s.sceneKind != null) scenePicKind = s.sceneKind;
+        cutoutMode = s.cutout;
+        comingBack = s;
+        keepWaiting();
+        JoyFolderHome.io().execute(() -> {                      // (after the save the closing room asked for: this thread takes them in turn)
+            String path = cc.joycreator.avatar.file.RenamedFiles.now(this, s.path);
+            CharacterDoc d = path == null ? null : CharacterStore.read(this, path);
+            cc.joycreator.avatar.file.StarterSet.Entry built = d == null && s.demo != null ? CharacterAssets.set(this).character(s.demo) : null;
+            if (built != null) {
+                path = null;
+                try {
+                    d = CharacterAssets.load(this, built.asset);
+                } catch (Exception e) {
+                    Log.w(TAG, "built-in character did not come back", e);
+                }
+            }
+            CharacterStore.Entry kept = d == null ? CharacterStore.byUid(this, s.uid) : null;     // (its first save had not finished: found by its uid)
+            if (kept != null) {
+                path = kept.path;
+                d = CharacterStore.read(this, path);
+            }
+            final CharacterDoc back = d;
+            final String at = path;
+            final boolean asShipped = at != null && cc.joycreator.avatar.file.FreshMark.of(this, d);
+            main.post(() -> {
+                if (isFinishing()) return;
+                cc.joycreator.avatar.file.SaveTroubles.Owed<CharacterDoc> newer = null;               // its last changes could not be saved: as they are, not as the file has it
+                for (cc.joycreator.avatar.file.SaveTroubles.Owed<CharacterDoc> o : TROUBLES.owed()) if (o.uid.equals(s.uid)) newer = o;
+                if (newer != null) {
+                    adopt(newer.doc, newer.path, true);
+                    showCharacter();
+                } else if (back != null) {
+                    adopt(back, at, false);
+                    if (at != null) fresh = asShipped;
+                    showCharacter();
+                } else JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
+                if (s.scene != null && sceneRoom != null) sceneRoom.open(s.scene, () -> restored(s));
+                else restored(s);
+            });
+        });
+    }
+
+    private void restored(RoomState s) {
+        comingBack = null;
+        if (s.stage != stageIndex) selectStage(s.stage);        // (a scene opens on Perform)
+        java.util.List<Runnable> answers = new java.util.ArrayList<>(held);
+        held.clear();
+        for (Runnable r : answers) r.run();
     }
 
     @Override
@@ -4381,6 +4538,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     protected void onPause() {
         super.onPause();
+        paused = true;
         roomChat.onPause();
         glStage.heroKey(characterPath);                         // the lobby finds the stage's clip by this file (HERO-1)
         glStage.onPause();
@@ -4393,52 +4551,105 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         faceOff();                                              // and so does the camera's
         if (inputs.recorder.recording()) endRecord();          // leaving the room ends a pass; nothing keeps listening
         main.removeCallbacks(autosave);
-        keepLobbyHero();
+        keepLobbyHero(sceneRoom != null && sceneRoom.pause());  // a scene changed a moment ago is saved now too
     }
 
     /** Leaving: saves the character if it changed, then tells the lobby's Avatar door who to show and where to come back to. */
-    private void keepLobbyHero() {
+    private void keepLobbyHero(boolean sceneSaving) {
         if (character == null) return;
         final android.graphics.Bitmap still = AvatarLobbyHero.still(stage == null ? null : stage.renderer(), character);
         final String name = character.name;
         final boolean inScene = sceneRoom != null && sceneRoom.inUse();
-        final String scenePath = inScene ? sceneRoom.pathNow() : null;
+        final cc.joycreator.avatar.scene.SceneKeep place = inScene ? sceneRoom.place() : null;      // asked for its path once the saves are done: a new name moves the file
         final String sceneName = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
-        if (unsaved) saveCurrent(rel -> AvatarLobbyHero.save(this, still, name, rel, scenePath, sceneName));
-        else AvatarLobbyHero.save(this, still, name, characterPath, scenePath, sceneName);
+        final String was = characterPath;
+        final java.util.function.Consumer<String> show = rel -> AvatarLobbyHero.save(this, still, name, rel != null ? rel : was, place == null ? null : place.path(), sceneName);
+        if (unsaved) saveCurrent(true, show);
+        else if (sceneSaving) JoyFolderHome.io().execute(() -> main.post(() -> show.accept(was)));
+        else show.accept(was);
     }
 
     /**
      * Saves one character in the folder, one save at a time (the folder has one thread), reading where it was saved before at the
      * moment its turn comes: two saves of a never-saved character make one file, not two. {@code done} gets the path, or null.
+     * A save that did not work is tried again by itself; {@code speak}: and said, once per outage (false: the caller says it).
      */
-    private void saveDoc(final CharacterDoc d, final String startPath, final java.util.function.Consumer<String> done) {
-        cc.joycreator.avatar.file.FreshMark.set(d.json, d == character && fresh);   // never changed: opens faint again (checklist 8)
+    private void saveDoc(final CharacterDoc d, final String startPath, final boolean speak, final java.util.function.Consumer<String> done) {
+        cc.joycreator.avatar.file.FreshMark.set(d.json, character != null && d.json == character.json && fresh);   // never changed: opens faint again (checklist 8)
+        final String uid = uidOf(d), name = d.name;
         JoyFolderHome.io().execute(() -> {
-            String rel = ledger.run(d, startPath, (doc, path) -> CharacterStore.save(this, doc, path));
-            main.post(() -> done.accept(rel));
+            String rel = null;
+            for (int i = 0; i < 2 && rel == null; i++)                  // (an edit made while the file is written can spoil one try)
+                rel = ledger.run(uid, name, d, startPath, (doc, path, renamed) -> CharacterStore.save(this, doc, path, renamed));
+            final String at = rel;
+            main.post(() -> {
+                if (at != null) TROUBLES.kept(uid);
+                else notSaved(d, uid, startPath, speak);
+                done.accept(at);
+            });
         });
+    }
+
+    private void notSaved(CharacterDoc d, String uid, String startPath, boolean speak) {
+        boolean left = paused || isFinishing(), off = character == null || !uid.equals(uidOf(character));
+        boolean say = TROUBLES.failed(uid, d, startPath, left || off);
+        if (say && speak) sayNotSaved(d.name, left);
+        main.removeCallbacks(autosave);
+        if (!left) main.postDelayed(autosave, SAVE_AGAIN_MS);
+    }
+
+    /** One sentence, over whatever screen is in front: {@code left}: the room is no longer open. */
+    private void sayNotSaved(String name, boolean left) {
+        int words = !JoyFolderHome.isChosen(this) ? R.string.avatar_not_saved_folder : left ? R.string.avatar_not_saved_left : R.string.avatar_not_saved_yet;
+        JoyToast.error(left ? getApplicationContext() : this, getString(words, name.isEmpty() ? getString(R.string.avatar_untitled) : name), Toast.LENGTH_LONG).show();
+    }
+
+    /** The character's own uid, given now if it has none: its place in the folder is known by it, whatever object it is after an edit. */
+    private static String uidOf(CharacterDoc d) {
+        String uid = d.json.optString("uid", "");
+        if (!uid.isEmpty()) return uid;
+        uid = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        try {
+            d.json.put("uid", uid);
+        } catch (org.json.JSONException ignored) {
+            // (a constant key and a string: cannot fail)
+        }
+        return uid;
     }
 
     /** The character on the stage, saved now: its path is kept only while it is still the one on the stage. */
     private void saveCurrent(final java.util.function.Consumer<String> after) {
+        saveCurrent(after == null, after);
+    }
+
+    private void saveCurrent(boolean speak, final java.util.function.Consumer<String> after) {
         final CharacterDoc d = character;
         if (d == null) return;
-        final int stamp = editStamp;
-        saveDoc(d, characterPath, rel -> {
-            if (rel != null && character == d) {
+        final int stamp = editStamp, visit = sitting;
+        final String uid = uidOf(d), start = characterPath;
+        saveDoc(d, start, speak, rel -> {
+            boolean same = visit == sitting;                            // (it may have left the stage and come back meanwhile)
+            if (rel != null && character != null && uid.equals(uidOf(character)) && (same || characterPath == null || characterPath.equals(start))) {
                 characterPath = rel;
-                if (editStamp == stamp) {
+                if (same && editStamp == stamp) {
                     unsaved = false;
-                    if (edit != null && edit.doc() == d) edit.markSaved();   // Undo back to here leaves the dot out (checklist 8)
-                    paintSaveDot();
+                    if (edit != null) edit.markSaved();                 // Undo back to here leaves the dot out (checklist 8)
                 } else if (unsaved) {                                   // more edits came while it saved: again in a moment
                     main.removeCallbacks(autosave);
                     main.postDelayed(autosave, 1500);
                 }
+                paintSaveDot();
             }
             if (after != null) after.accept(rel);
         });
+    }
+
+    /** The one on the stage is about to leave it: what changed on it since its last save is saved. */
+    private void keepOutgoing() {
+        main.removeCallbacks(autosave);
+        if (unsaved && character != null) saveDoc(character, characterPath, true, rel -> {
+        });
+        if (!TROUBLES.owed().isEmpty()) main.postDelayed(autosave, SAVE_AGAIN_MS);
     }
 
     private void saveQuietly() {
@@ -4447,16 +4658,17 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** Puts another character on the stage. The one that was there is saved first if it has changes (edits younger than the autosave included). */
     private void adopt(CharacterDoc next, String path, boolean isUnsaved) {
-        if (sceneRoom != null && sceneRoom.dive() != null && next != character) sceneRoom.close(true);   // AVA-e: the dived one goes back, the scene is kept
-        main.removeCallbacks(autosave);
+        if (wasRecording) endRecord();                          // a pass in progress is the one's that is leaving: kept on it
+        if (sceneRoom != null && sceneRoom.dive() != null && (character == null || next.json != character.json)) sceneRoom.close(true);   // AVA-e: the dived one goes back, the scene is kept
+        keepOutgoing();
         clearTried();
-        if (unsaved && character != null && character != next) saveDoc(character, characterPath, rel -> {
-        });
+        final String uid = uidOf(next);
+        ledger.adopt(uid, path, next.name);
+        sitting++;
         character = next;
-        characterPath = path;
+        characterPath = path != null ? path : ledger.pathOf(uid);
         unsaved = isUnsaved;
         fresh = path == null && !isUnsaved;
-        ledger.adopt(next, path);
     }
 
     // ── the Menu ──────────────────────────────────────────────────────────────────────────────────
@@ -4489,6 +4701,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void openFromFolder(CharacterStore.Entry entry) {
+        keepWaiting();                                          // (the same character again: read as it is now)
         JoyFolderHome.io().execute(() -> {
             CharacterDoc d = CharacterStore.read(this, entry.path);
             final boolean asShipped = cc.joycreator.avatar.file.FreshMark.of(this, d);   // lane F, checklist 8
@@ -4629,6 +4842,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         cv[0] = new cc.joycreator.avatar.ui.SheetCutterView(this, sheet, pic, cutoutMode, new cc.joycreator.avatar.ui.SheetCutterView.Listener() {
             @Override
             public void make(java.util.List<cc.joycreator.avatar.intake.SheetCutter.Piece> pieces, String zone, String group) {
+                doorView = null;                                              // (Back is the room's own again)
+                doorBitmap = null;
                 ((ViewGroup) cv[0].getParent()).removeView(cv[0]);
                 pic.recycle();
                 finishSheet(pieces, zone, group);
@@ -4636,6 +4851,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
             @Override
             public void cancel() {
+                doorView = null;
+                doorBitmap = null;
                 ((ViewGroup) cv[0].getParent()).removeView(cv[0]);
                 pic.recycle();
             }
@@ -4693,10 +4910,32 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }, entry.path);
             return;
         }
+        if (what.equals("rename") && (arg == null || arg.trim().isEmpty() || arg.trim().equals(entry.name))) {      // the same name is no change
+            openMenu();
+            return;
+        }
+        if (what.equals("rename") && entry.path.equals(characterPath) && character != null && edit != null) {   // the one on the stage: one undo step on it, and its file follows
+            renameCharacter(arg.trim());
+            saveCurrent(rel -> {
+                if (isFinishing()) return;
+                if (rel == null) JoyToast.error(this, R.string.avatar_card_failed, Toast.LENGTH_SHORT).show();
+                else JoyToast.done(this, R.string.avatar_card_done, Toast.LENGTH_SHORT).show();
+                openMenu();
+            });
+            return;
+        }
+        keepWaiting();                                          // (a copy of the one on the stage is of it as it is now)
         JoyFolderHome.io().execute(() -> {
             boolean ok;
             if (what.equals("copy")) ok = CharacterStore.copy(this, entry.path) != null;
-            else if (what.equals("rename")) ok = CharacterStore.rename(this, entry.path, arg) != null;
+            else if (what.equals("rename")) {
+                final String to = CharacterStore.rename(this, entry.path, arg);
+                ok = to != null;
+                final String uid = ok ? ledger.renamed(entry.path, to, arg.trim()) : null;
+                if (uid != null) main.post(() -> {
+                    if (sceneRoom != null) sceneRoom.characterRenamed(uid, arg.trim());
+                });
+            }
             else ok = CharacterStore.remove(this, entry.path);
             main.post(() -> {
                 if (isFinishing()) return;
@@ -4771,12 +5010,16 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         wiz[0] = new cc.joycreator.avatar.ui.PinWizard(this, pic, name, new cc.joycreator.avatar.ui.PinWizard.Listener() {
             @Override
             public void done(java.util.List<cc.joycreator.avatar.intake.WholeDrawing.Pin> pins) {
+                doorView = null;                                               // (Back is the room's own again)
+                doorBitmap = null;
                 ((ViewGroup) wiz[0].getParent()).removeView(wiz[0]);
                 finishWhole(pic, name, pins);
             }
 
             @Override
             public void cancel() {
+                doorView = null;                                               // (Back is the room's own again)
+                doorBitmap = null;
                 ((ViewGroup) wiz[0].getParent()).removeView(wiz[0]);
                 pic.recycle();
             }
@@ -4798,7 +5041,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 org.json.JSONObject doc = cc.joycreator.avatar.intake.WholeDrawing.build(name, pic.getWidth(), pic.getHeight(), url);
                 cc.joycreator.avatar.intake.WholeDrawing.pin(doc, pins);
                 made = CharacterOpen.read(doc.toString());
-            } catch (Exception e) {
+            } catch (Exception | OutOfMemoryError e) {
                 Log.w(TAG, "character not made", e);
             }
             pic.recycle();
@@ -5113,6 +5356,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         roomChat.onActivityResult(req, res, data);
+        if (comingBack != null) held.add(() -> answered(req, res, data));             // (for a character or a scene that is not back yet)
+        else answered(req, res, data);
+    }
+
+    /** A picker's answer, for what is on the stage. */
+    private void answered(int req, int res, Intent data) {
         if (req == REQ_UPDATE && res == RESULT_OK && data != null && data.getData() != null) {
             updateDoor(data.getData());
             return;
@@ -5186,7 +5435,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     d = CharacterOpen.read(new String(out.toByteArray(), StandardCharsets.UTF_8));
                     if (d != null) cc.joycreator.avatar.file.CharacterShare.asImport(d);   // a file from somebody else (or the folder, by the picker) is a copy of its own
                 }
-            } catch (Exception e) {
+            } catch (Exception | OutOfMemoryError e) {
                 Log.w(TAG, "file not read", e);
             }
             final CharacterDoc opened = d;

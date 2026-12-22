@@ -124,14 +124,36 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<String[]> imagePicker =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                picking = false;
                 if (uri == null) {
                     // New-sheet flow has nothing to edit without an image; a
                     // cancelled RELINK just stays in the editor (S7).
-                    if (isNewSheet) finish();
+                    if (isNewSheet && sheet.getSheetUri().isEmpty()) finish();
                     return;
                 }
                 importSheetImage(uri);
             });
+
+    /** What a rebuilt screen (split screen, a phone that closed the app) needs to come back to the same sheet. */
+    private static final String STATE_SHEET_ID = "sprite_editor_state_sheet";
+    private static final String STATE_PICKING = "sprite_editor_state_picking";
+    /** True while the picture picker is over this screen: its answer comes to the rebuilt screen, so it is not opened twice. */
+    private boolean picking;
+
+    private void pickPicture(@NonNull String... types) {
+        picking = true;
+        imagePicker.launch(types);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        // A new sheet has no id in the intent that opened this screen; without it a rebuilt screen started another one.
+        if (project != null && sheet != null && project.spriteSheetById(sheet.getId()) != null) {
+            out.putString(STATE_SHEET_ID, sheet.getId());
+        }
+        out.putBoolean(STATE_PICKING, picking);
+    }
 
     private final ActivityResultLauncher<String[]> sidecarImportLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
@@ -151,6 +173,10 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             return;
         }
         String sheetId = getIntent().getStringExtra(EXTRA_SHEET_ID);
+        if (savedInstanceState != null) {
+            sheetId = savedInstanceState.getString(STATE_SHEET_ID, sheetId);
+            picking = savedInstanceState.getBoolean(STATE_PICKING);
+        }
         sheet = project.spriteSheetById(sheetId);
         // Sheet must exist BEFORE buildUi(): the steppers' initial sync reads
         // sheet geometry (device-caught NPE on the new-sheet flow).
@@ -161,14 +187,16 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         buildUi();
         nameField.setText(sheet.getName());
         if (isNewSheet) {
-            imagePicker.launch(new String[]{"image/*", "video/*"});
-        } else if (getIntent().getBooleanExtra(EXTRA_RELINK, false)) {
+            if (!picking) pickPicture("image/*", "video/*");
+        } else if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_RELINK, false)) {
             // S7 relink: same import path as a new sheet — copy into the bundle,
             // point sheetUri at it, re-decode. Slicing metadata is untouched.
             reloadRenderer(); // show whatever loads (or MISSING) behind the picker
-            imagePicker.launch(new String[]{"image/*"});
+            readDraftRoll();
+            pickPicture("image/*");
         } else {
             reloadRenderer();
+            readDraftRoll();
             readUndoHistory();
         }
     }
@@ -222,14 +250,104 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         }
     }
 
+    // ── the roll being built, kept beside the undo history ───────────────
+
+    /** The draft as last written or read, so an unchanged roll is not written again. */
+    @Nullable private String draftOnDisk;
+
+    @NonNull
+    private File draftRollFile() {
+        return new File(undoFile().getParentFile(), sheet.getId() + ".sprite-roll");
+    }
+
+    /** The roll changed and nothing else did: keep it, with the undo steps that led to it. */
+    private void keepRoll() {
+        String was = draftOnDisk;
+        writeDraftRoll();
+        if (!labDirty && !java.util.Objects.equals(was, draftOnDisk)) writeUndoHistory();
+    }
+
+    /** Keep the roll being built (it is not part of the project until Save clip). Nothing built: no file. */
+    private void writeDraftRoll() {
+        if (benchBody != null) benchBody.removeCallbacks(saveDraft);
+        if (project == null || sheet == null || project.spriteSheetById(sheet.getId()) == null) return;
+        String text = DraftRoll.encode(labSeq, labCur, labWrap, rollName);
+        if (java.util.Objects.equals(text, draftOnDisk)) return;
+        try {
+            File f = draftRollFile();
+            if (text == null) {
+                f.delete();
+            } else {
+                File dir = f.getParentFile();
+                if (dir != null && !dir.exists() && !dir.mkdirs()) return;
+                File tmp = new File(f.getPath() + ".tmp");
+                try (FileOutputStream out = new FileOutputStream(tmp)) {
+                    out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                if (!tmp.renameTo(f)) { f.delete(); if (!tmp.renameTo(f)) { tmp.delete(); return; } }
+            }
+            draftOnDisk = text;
+        } catch (java.io.IOException | RuntimeException e) {
+            com.fadcam.FLog.i("SpriteLab", "draft roll not saved: " + e);
+        }
+    }
+
+    private final Runnable saveDraft = this::keepRoll;
+
+    private void scheduleDraftSave() {
+        if (benchBody == null) return;
+        benchBody.removeCallbacks(saveDraft);
+        benchBody.postDelayed(saveDraft, 1500);
+    }
+
+    /** Put the roll that was being built back in the strip, without the cells this sheet no longer has. */
+    private void readDraftRoll() {
+        try {
+            File f = draftRollFile();
+            if (!f.isFile() || f.length() > DraftRoll.MAX_BYTES) return;
+            byte[] raw = new byte[(int) f.length()];
+            try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f))) {
+                in.readFully(raw);
+            }
+            draftOnDisk = new String(raw, java.nio.charset.StandardCharsets.UTF_8);
+            DraftRoll d = DraftRoll.decode(draftOnDisk, sheet.cellCount());
+            if (d == null) return;
+            labSeq.clear();
+            labSeq.addAll(d.frames);
+            labCur = d.current;
+            labWrap = d.wrap;
+            rollName = d.name;
+            syncWrap();
+            rebuildFilm();
+            focusRoll(labCur, false);
+            showSection(labSection);
+            settled = snapshot();   // the first Undo goes back to this roll, not to an empty one
+        } catch (java.io.IOException | RuntimeException e) {
+            com.fadcam.FLog.i("SpriteLab", "draft roll not read: " + e);
+        }
+    }
+
+    /** A new sheet's picture has just arrived. */
+    private void importLanded() {
+        // That is the sheet's first state, not an undo step, so the next edit must step back to THIS: the state from
+        // before the picture was still held, and the first Undo took the picture away.
+        takeName();
+        if (benchBody != null) benchBody.removeCallbacks(settle);
+        settled = snapshot();
+        burstAt = 0;
+        markDirtyQuiet();
+    }
+
     /** Copy the picked image into the project bundle (assets/ convention) and load it. */
     private void importSheetImage(@NonNull Uri src) {
         // P059: a video clip picked for a new sheet becomes a sheet of its frames (VideoSheetBuilder).
         if (isNewSheet && isVideo(src)) { importVideo(src); return; }
+        boolean first = sheet.getSheetUri().isEmpty() && !sheet.isSequence();
+        File dest = null;
         try {
             File assetsDir = new File(storage.projectDir(project.getId()), "assets");
             if (!assetsDir.exists()) assetsDir.mkdirs();
-            File dest = new File(assetsDir, "sheet-" + UUID.randomUUID() + ".png");
+            dest = new File(assetsDir, "sheet-" + UUID.randomUUID() + ".png");
             byte[] raw;
             try (InputStream in = getContentResolver().openInputStream(src)) {
                 java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
@@ -245,8 +363,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             if (gif != null) {
                 android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(gif.argb, gif.width, gif.height,
                         android.graphics.Bitmap.Config.ARGB_8888);
-                try (FileOutputStream out = new FileOutputStream(dest)) {
-                    b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+                try {
+                    if (!SheetPng.write(b, dest)) throw new java.io.IOException("the sheet picture could not be written");
                 } finally {
                     b.recycle();
                 }
@@ -268,10 +386,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             reloadRenderer();
             // A new or relinked picture is a change on disk: Home must save it. A relink on an
             // existing sheet is also its own undo step; before 11-24 it rode on the next edit's.
-            if (isNewSheet) markDirtyQuiet(); else markDirty();
-        } catch (Exception e) {
+            if (first) importLanded(); else markDirty();
+        } catch (Exception | OutOfMemoryError e) {
+            // A picture that did not arrive whole is not left behind (never the one the sheet already shows).
+            if (dest != null && !sheet.getSheetUri().equals(Uri.fromFile(dest).toString())) dest.delete();
             JoyToast.error(this, R.string.sprite_editor_import_failed, Toast.LENGTH_LONG).show();
-            if (isNewSheet) finish();
+            if (isNewSheet && sheet.getSheetUri().isEmpty()) finish();
         }
     }
 
@@ -283,7 +403,10 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** P059: ask how many frames, make the sheet off the UI thread, then fill the sheet like a GIF import does. */
     private void importVideo(@NonNull Uri src) {
         VideoSheetDialog.show(this, (frames, key) -> {
-            JoyToast.done(this, R.string.sprite_video_working, Toast.LENGTH_SHORT).show();
+            // Held behind a working card: the sheet has no picture yet, and Save read that as "picker cancelled" and
+            // closed the room, throwing the video away.
+            videoBusy = busyDialog(getString(R.string.sprite_video_working));
+            videoBusy.show();
             File assetsDir = new File(storage.projectDir(project.getId()), "assets");
             Context app = getApplicationContext();
             new Thread(() -> {
@@ -293,9 +416,22 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         }, () -> { if (sheet.getSheetUri().isEmpty()) finish(); });
     }
 
+    /** The working card over the room while a video becomes a sheet. */
+    @Nullable private android.app.Dialog videoBusy;
+
+    private void endVideoBusy() {
+        if (videoBusy == null) return;
+        try { videoBusy.dismiss(); } catch (RuntimeException ignored) { }
+        videoBusy = null;
+    }
+
     private void finishVideoImport(@androidx.annotation.Nullable VideoSheetBuilder.Result r, boolean keyAsked) {
         // A new sheet starts here: its import is its first state, so there is no undo step to record (markDirtyQuiet, as the GIF import does).
-        if (isFinishing() || isDestroyed()) return;
+        endVideoBusy();
+        if (isFinishing() || isDestroyed()) {
+            if (r != null) r.png.delete();   // nobody is left to use it
+            return;
+        }
         if (r == null) {
             JoyToast.error(this, R.string.sprite_video_failed, Toast.LENGTH_LONG).show();
             finish();
@@ -313,7 +449,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         else if (keyAsked) JoyToast.selectFirst(this, R.string.sprite_video_keyed_none, Toast.LENGTH_LONG).show();
         reloadRenderer();
         syncKeyChip();
-        markDirtyQuiet();
+        importLanded();
     }
 
     /** The GIF laid out as a sheet, or null (a still GIF, unreadable, or too big for one sheet: it says so). */
@@ -361,6 +497,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         // bitmap reaches a canvas.
         rebuildFilm();
         onCellSelected(gridView.getSelectedCell());
+        // The controls edit the roll's current frame, so show that one: after an Undo the preview showed the last
+        // tapped cell while a drag on it moved another.
+        if (!labSeq.isEmpty()) focusRoll(labCur, false);
     }
 
     private boolean save() { return save(false); }
@@ -374,7 +513,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private boolean save(boolean quiet) {
         takeName();
         if (isNewSheet && sheet.getSheetUri().isEmpty()) {
-            if (!quiet) finish();   // picker cancelled
+            if (!quiet && videoBusy == null) finish();   // picker cancelled (a video still being made is not that)
             return true;
         }
         if (isNewSheet && project.spriteSheetById(sheet.getId()) == null) {
@@ -383,7 +522,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         }
         boolean ok = storage.save(project);
         if (ok) AIChatState.signalModified(project.getId());
-        if (ok) { labDirty = false; syncSaveBtn(); writeUndoHistory(); }
+        if (ok) { labDirty = false; syncSaveBtn(); writeUndoHistory(); writeDraftRoll(); }
         if (!quiet) {
             JoyToast.done(this, ok ? R.string.sprite_editor_saved : R.string.sprite_editor_save_failed,
                     Toast.LENGTH_SHORT).show();
@@ -402,6 +541,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         // is the slow, valuable part.
         if (benchBody != null) benchBody.removeCallbacks(autoSave);
         if (labDirty) save(true);
+        keepRoll();
         com.fadcam.ui.faditor.ai.AIChatState.clearLiveEditor(joybotLive);
         roomChat.onPause();
     }
@@ -496,7 +636,17 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private void takeName() {
         if (nameField == null || sheet == null) return;
         String typed = nameField.getText().toString().trim();
-        sheet.setName(typed.isEmpty() ? getString(R.string.sprite_editor_default_name) : typed);
+        nameSheet(typed.isEmpty() ? getString(R.string.sprite_editor_default_name) : typed);
+    }
+
+    /**
+     * Name the open sheet. A name is never an undo step, so the state waiting to become the next step takes the new
+     * name too: otherwise the change of name alone would count as an edit, and cost an Undo press that does nothing.
+     */
+    private void nameSheet(@NonNull String name) {
+        if (name.equals(sheet.getName())) return;
+        sheet.setName(name);
+        if (settled != null) settled = SnapshotName.renamed(settled, name);
     }
 
     /**
@@ -974,6 +1124,11 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         } catch (RuntimeException e) {
             return;   // a snapshot we cannot read is not worth crashing over
         }
+        // Undo never changes the sheet's name (it is not an edit of the sheet's work), and never takes its picture away:
+        // a history saved before 12-22 can hold a new sheet from before its picture arrived.
+        takeName();
+        restored.setName(sheet.getName());
+        if (restored.getSheetUri().isEmpty() && !restored.isSequence()) restored.setSheetUri(sheet.getSheetUri());
         java.util.List<SpriteSheet> all = project.getSpriteSheets();
         for (int i = 0; i < all.size(); i++) {
             if (all.get(i).getId().equals(sheet.getId())) { all.set(i, restored); break; }
@@ -1010,13 +1165,17 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         reloadRenderer();
         rebuildFilm();
         showSection(labSection);
-        nameField.setText(sheet.getName());
         restoring = false;
+        scheduleDraftSave();
     }
 
-    /** Fold this change into the current step, or open a new one if the last has settled. */
+    /**
+     * Fold this change into the current step, or open a new one if the last has settled. Call it AFTER the change:
+     * called before, it saw nothing changed and recorded no step.
+     */
     private void noteChange() {
         if (restoring) return;   // rebuilding the UI must not look like a fresh edit
+        scheduleDraftSave();
         long now = android.os.SystemClock.uptimeMillis();
         if (settled == null) { settled = snapshot(); burstAt = now; return; }
         if (now - burstAt > burstMs) {
@@ -1042,6 +1201,15 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             settled = snapshot();
         }
         syncUndo();
+    }
+
+    /**
+     * The change about to be made replaces the whole roll, so it is a step of its own: pressed straight after a few quick
+     * taps it folded into them, and one Undo then went past the roll those taps had built.
+     */
+    private void newStep() {
+        settled = snapshot();
+        burstAt = 0;
     }
 
     private final Runnable settle = new Runnable() {
@@ -1071,6 +1239,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 if (e.getRepeatCount() == 0) togglePlay();
                 break;
             case DELETE:
+                pauseForEdit();
                 if (e.getRepeatCount() == 0 && !labSeq.isEmpty()) applyRollDrop(labCur, -1, true);
                 break;
             case UNDO: undo(); break;
@@ -1155,6 +1324,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             if (labSeq.isEmpty()) return;
             java.util.Collections.reverse(labSeq);
             labCur = labSeq.size() - 1 - Math.max(0, Math.min(labSeq.size() - 1, labCur));
+            noteChange();
             rebuildFilm();
             if (scrubBar != null) scrubBar.invalidate();
         });
@@ -1236,6 +1406,32 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                         : SpriteTheme.INK, (int) (16 * d)), null, null, null);
         hint(playBtn, on ? "pause" : "play");
         tintToggle(playBtn, on, SpriteTheme.SELECTED);
+    }
+
+    /**
+     * Stop playback before an edit to the current frame. While the roll plays, "the current frame" changes many times a
+     * second, so a drag was smeared over every frame that went by. Nothing is rebuilt: the finger is on the control.
+     */
+    private void pauseForEdit() {
+        if (preview == null || !preview.isPlaying()) return;
+        preview.halt();
+        if (!labSeq.isEmpty()) focusRoll(labCur, false);
+        else focusCell(preview.cursor, false);
+        syncPlayBtn();
+    }
+
+    /** The cell the Slice panel's name, tick, tags and visemes describe: the one its heading names. */
+    private int panelCell;
+
+    /** The same for the Slice panel, which keeps describing one cell while the roll plays: go back to that cell. */
+    private void pauseForPanelEdit() {
+        if (preview == null || !preview.isPlaying()) return;
+        pauseForEdit();
+        if (labSeq.isEmpty()) { focusCell(panelCell, false); return; }
+        if (labSeq.get(labCur)[0] == panelCell) return;
+        for (int i = 0; i < labSeq.size(); i++) {
+            if (labSeq.get(i)[0] == panelCell) { focusRoll(i, false); return; }
+        }
     }
 
     /** Solid accent or plain grey — never a wash. */
@@ -1372,7 +1568,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         dragBtns.clear();
         clipShelf = null;
         clipDragFrom = -1;
-        if (!"out".equals(id)) { pickedSheet = null; removedSheets.clear(); removedAts.clear(); }
+        if (!"out".equals(id)) pickedSheet = null;   // the Put back chips stay for as long as this screen does
         // A picked clip lights its own frames on the grid. Leaving the section without
         // dropping it left those badges sitting over a roll that had nothing to do with them.
         if (!"clips".equals(id) && pickedClip != null) {
@@ -1472,6 +1668,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         return c;
     }
 
+    /** A margin or a spacing typed or dragged: {@code count} of them have to fit across the picture. */
+    private int gapFor(float want, boolean across, int count) {
+        int side = renderer == null ? SpriteSheet.MAX_GAP : across ? renderer.sourceWidth() : renderer.sourceHeight();
+        return SpriteSheet.gapFor(want, side, count);
+    }
+
     // ── SLICE ────────────────────────────────────────────────────────────
     private void buildSliceSection() {
         float d = density();
@@ -1480,22 +1682,22 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         FlowLayout b = bodyOf(g);
         sliceSub = lastGroupSub;
         b.addView(num("cols", null, () -> sheet.getCols(),
-                v -> { sheet.setGrid(Math.max(1, Math.round(v)), sheet.getRows()); gridNumChanged(); },
+                v -> { sheet.setGrid(SpriteSheet.sideFor(v, sheet.getCols(), sheet.getRows()), sheet.getRows()); gridNumChanged(); },
                 1f, true, ""));
         b.addView(num("rows", null, () -> sheet.getRows(),
-                v -> { sheet.setGrid(sheet.getCols(), Math.max(1, Math.round(v))); gridNumChanged(); },
+                v -> { sheet.setGrid(sheet.getCols(), SpriteSheet.sideFor(v, sheet.getRows(), sheet.getCols())); gridNumChanged(); },
                 1f, true, ""));
         b.addView(num("mg x", null, () -> sheet.getMarginX(),
-                v -> { sheet.setMargins(Math.max(0, Math.round(v)), sheet.getMarginY()); gridNumChanged(); },
+                v -> { sheet.setMargins(gapFor(v, true, 2), sheet.getMarginY()); gridNumChanged(); },
                 1f, true, ""));
         b.addView(num("mg y", null, () -> sheet.getMarginY(),
-                v -> { sheet.setMargins(sheet.getMarginX(), Math.max(0, Math.round(v))); gridNumChanged(); },
+                v -> { sheet.setMargins(sheet.getMarginX(), gapFor(v, false, 2)); gridNumChanged(); },
                 1f, true, ""));
         b.addView(num("sp x", null, () -> sheet.getSpacingX(),
-                v -> { sheet.setSpacing(Math.max(0, Math.round(v)), sheet.getSpacingY()); gridNumChanged(); },
+                v -> { sheet.setSpacing(gapFor(v, true, sheet.getCols() - 1), sheet.getSpacingY()); gridNumChanged(); },
                 1f, true, ""));
         b.addView(num("sp y", null, () -> sheet.getSpacingY(),
-                v -> { sheet.setSpacing(sheet.getSpacingX(), Math.max(0, Math.round(v))); gridNumChanged(); },
+                v -> { sheet.setSpacing(sheet.getSpacingX(), gapFor(v, false, sheet.getRows() - 1)); gridNumChanged(); },
                 1f, true, ""));
         b.addView(num("tol", null, () -> sheet.getKeyTolerance() * 100f,
                 v -> { setTolerance(v / 100f); }, 1f, true, "%"));
@@ -1548,6 +1750,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
         // ── the cell's own identity: name, tags, viseme ──
         int cell = currentCell();
+        panelCell = cell;
         String nm = sheet.cellName(cell);
         View cg = group("cellEd", SpriteTheme.ACCENT_CELL, "tag",
                 "Cell " + cell, nm == null || nm.isEmpty() ? "unnamed" : nm);
@@ -1560,13 +1763,16 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         cellNameField.setHint(R.string.sprite_editor_cell_name_hint);
         cellNameField.setHintTextColor(SpriteTheme.DIMMER);
         cellNameField.setText(nm == null ? "" : nm);
+        cellNameField.setOnFocusChangeListener((v, on) -> { if (on) pauseForPanelEdit(); });
         cellNameField.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence c, int a2, int b2, int c2) {}
             @Override public void onTextChanged(CharSequence c, int a2, int b2, int c2) {}
             @Override public void afterTextChanged(Editable e) {
-                // currentCell(), not the captured index: a re-slice or a playback frame can
-                // change what that number means while this field is still on screen.
-                int at = currentCell();
+                // The cell in the heading above, never the one playback happens to be on. A
+                // re-slice can leave the heading behind for a moment: then there is no such cell.
+                pauseForPanelEdit();
+                int at = panelCell;
+                if (at >= sheet.cellCount()) return;
                 ensureCell(at);                // so the name has somewhere to live
                 sheet.setCellName(at, e.toString());
                 markDirty();
@@ -1583,7 +1789,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         SpriteSheet.Cell meta = sheet.cellAt(cell);
         cellEnabled.setChecked(meta == null || meta.enabled);
         cellEnabled.setOnCheckedChangeListener((bv, on) -> {
-            ensureCell(currentCell()).enabled = on; markDirty(); gridView.refresh();
+            pauseForPanelEdit();
+            if (panelCell >= sheet.cellCount()) return;
+            ensureCell(panelCell).enabled = on; markDirty(); gridView.refresh();
         });
         cb.addView(cellEnabled);
 
@@ -1599,11 +1807,13 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             // cellAt, not ensureCell: LOOKING at a cell must not create a record for it.
             // ensureCell here would have written an empty Cell for every cell you merely
             // scrolled past, and every one of them would then be serialised into the project.
-            SpriteSheet.Cell tc = sheet.cellAt(currentCell());
+            SpriteSheet.Cell tc = sheet.cellAt(cell);
             boolean on = tc != null && tc.tags.contains(tag);
             TextView tb = gchip(tag, on, SpriteTheme.ACCENT_CELL);
             tb.setOnClickListener(x -> {
-                java.util.List<String> tl = ensureCell(currentCell()).tags;
+                pauseForPanelEdit();
+                if (panelCell >= sheet.cellCount()) return;
+                java.util.List<String> tl = ensureCell(panelCell).tags;
                 if (!tl.remove(tag)) tl.add(tag);
                 markDirty();
                 gridView.refresh();
@@ -1613,6 +1823,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         }
         TextView addTag = gchip("\uff0b tag", false, SpriteTheme.ACCENT_CELL);
         addTag.setOnClickListener(x -> {
+            pauseForPanelEdit();
+            final int tagged = panelCell;
             final EditText in = new EditText(this);
             in.setSingleLine(true);
             in.setHint(getString(R.string.spritelab_mouth_hand_blink));
@@ -1621,8 +1833,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     .setView(in)
                     .setPositiveButton(R.string.btn_add, (dl, w) -> {
                         String t = in.getText().toString().trim().toLowerCase(java.util.Locale.US);
-                        if (t.isEmpty()) return;
-                        java.util.List<String> tl = ensureCell(currentCell()).tags;
+                        if (t.isEmpty() || tagged >= sheet.cellCount()) return;
+                        java.util.List<String> tl = ensureCell(tagged).tags;
                         if (!tl.contains(t)) tl.add(t);
                         markDirty();
                         showSection("slice");
@@ -1643,7 +1855,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             boolean on = v.equals(sheet.visemeOfCell(cell));
             TextView vb = gchip(v, on, SpriteTheme.ACCENT_CELL);
             vb.setOnClickListener(x -> {
-                sheet.assignViseme(v, on ? -1 : currentCell());
+                pauseForPanelEdit();
+                if (panelCell >= sheet.cellCount()) return;
+                sheet.assignViseme(v, on ? -1 : panelCell);
                 markDirty();
                 showSection("slice");
             });
@@ -2104,6 +2318,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         pinToggle.setContentDescription(getString(R.string.spritelab_onion_pin));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(pinToggle, getString(R.string.hover_spritelab_onion_pin));
         pinToggle.setOnClickListener(v -> {
+            pauseForEdit();
             int now = gridView.getSelectedCell();
             sheet.setOnionAnchor(OnionAnchor.toggle(sheet.getOnionAnchor(), now));
             markDirty();
@@ -2431,6 +2646,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         b.addView(feet);
         TextView reset = chip("Reset");
         reset.setOnClickListener(v -> {
+            pauseForEdit();
             sheet.setCellTransform(currentCell(), null);
             markDirty(); refreshArt(); showSection("play");
         });
@@ -2509,6 +2725,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         android.graphics.Bitmap bmp = renderer.getBitmap();
         if (bmp == null || bmp.isRecycled()) return;
         float toSource = renderer.sourceWidth() / (float) Math.max(1, bmp.getWidth());
+        pauseForEdit();
         final int ref = currentCell();
         float[] target = inkBox(bmp, ref);
         if (target == null) {
@@ -2544,6 +2761,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     /** Put THIS frame's alignment on every frame. One press, one undo step. */
     private void copyXfToAll() {
+        pauseForEdit();
         final int from = currentCell();
         SpriteSheet.CellXf src = sheet.cellTransform(from);
         int n = 0;
@@ -2628,6 +2846,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      * up in {@link #alignGestureEnded}, once, when the hand comes off.</p>
      */
     void nudgeCurrentCell(float ddx, float ddy) {
+        pauseForEdit();
         int cell = currentCell();
         SpriteSheet.CellXf t = sheet.cellTransform(cell);
         SpriteSheet.CellXf xf = t == null ? new SpriteSheet.CellXf() : t.copy();
@@ -2647,6 +2866,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      */
     void rotateCurrentCell(float degrees) {
         if (Math.abs(degrees) < 0.01f) return;
+        pauseForEdit();
         int cell = currentCell();
         SpriteSheet.CellXf t = sheet.cellTransform(cell);
         SpriteSheet.CellXf xf = t == null ? new SpriteSheet.CellXf() : t.copy();
@@ -2662,6 +2882,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** Pinch the current frame. */
     void scaleCurrentCell(float factor) {
         if (factor <= 0f || Math.abs(factor - 1f) < 1e-4f) return;
+        pauseForEdit();
         int cell = currentCell();
         SpriteSheet.CellXf t = sheet.cellTransform(cell);
         SpriteSheet.CellXf xf = t == null ? new SpriteSheet.CellXf() : t.copy();
@@ -2720,6 +2941,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      * how a slider ends up moving a drawing you stopped looking at three frames ago.</p>
      */
     private void editXf(@NonNull XfEdit edit) {
+        pauseForEdit();
         int cell = currentCell();
         SpriteSheet.CellXf t = sheet.cellTransform(cell);
         SpriteSheet.CellXf xf = t == null ? new SpriteSheet.CellXf() : t.copy();
@@ -2775,8 +2997,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         FlowLayout b = bodyOf(g);
         TextView add = ichip("plus", "this cell");
         add.setOnClickListener(v -> {
-            noteChange();
             labSeq.add(new int[]{currentCell(), 1});
+            noteChange();
             rebuildFilm();
             focusRoll(labSeq.size() - 1, true);
         });
@@ -2787,13 +3009,15 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         // of the other two buttons. One press, one undo step, and the toast says what happened.
         TextView playAll = chip("Play all");
         playAll.setOnClickListener(v -> {
-            noteChange();
+            newStep();
             labSeq.clear();
             for (int i = 0; i < sheet.cellCount(); i++) {
                 SpriteSheet.Cell m = sheet.cellAt(i);
                 if (m != null && !m.enabled) continue;
                 labSeq.add(new int[]{i, 1});
             }
+            labCur = 0;
+            noteChange();
             rebuildFilm();
             focusRoll(0, true);
             if (preview != null && !preview.isPlaying()) togglePlay();
@@ -2816,6 +3040,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     .setView(in)
                     .setPositiveButton(R.string.btn_set, (dl, w) -> {
                         rollName = in.getText().toString().trim();
+                        scheduleDraftSave();
                         showSection("play");
                     })
                     .setNegativeButton(R.string.btn_cancel, null)
@@ -2825,13 +3050,15 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
         TextView all = chip("Add all");
         all.setOnClickListener(v -> {
-            noteChange();
+            newStep();
             labSeq.clear();
             for (int i = 0; i < sheet.cellCount(); i++) {
                 SpriteSheet.Cell m = sheet.cellAt(i);
                 if (m != null && !m.enabled) continue;
                 labSeq.add(new int[]{i, 1});
             }
+            labCur = 0;
+            noteChange();
             rebuildFilm();
             focusRoll(0, true);
         });
@@ -2844,10 +3071,11 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         b.addView(holdDn);
         TextView clear = chip("Clear");
         clear.setOnClickListener(v -> {
-            noteChange();
+            newStep();
             labSeq.clear();
             labCur = 0;
             labHold = 0;
+            noteChange();
             rebuildFilm();
             // No roll left, so the grid selection is the current frame again. Point everything
             // at it rather than leaving the preview on a frame that no longer exists anywhere.
@@ -2863,8 +3091,10 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     private void bumpHold(int delta) {
         if (labSeq.isEmpty()) return;
+        pauseForEdit();
         int[] f = labSeq.get(Math.max(0, Math.min(labSeq.size() - 1, labCur)));
         f[1] = Math.max(1, Math.min(16, f[1] + delta));
+        noteChange();
         rebuildFilm();
         if (scrubBar != null) scrubBar.invalidate();
     }
@@ -2887,7 +3117,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     if (name.isEmpty()) name = "clip" + (sheet.getPresets().size() + 1);
                     SpriteSheet.Preset pr = new SpriteSheet.Preset(
                             java.util.UUID.randomUUID().toString(), name);
-                    pr.type = "loop";
+                    pr.type = labWrap;
                     pr.fps = sheet.getFps();
                     for (int[] f : labSeq) {
                         pr.frames.add(f[0]);
@@ -2977,7 +3207,6 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         java.util.List<SpriteSheet.Preset> all = sheet.getPresets();
         if (!commit || from < 0 || to < 0 || from == to
                 || from >= all.size() || to >= all.size()) return;
-        noteChange();
         all.add(to, all.remove(from));
         markDirty();
         showSection("clips");
@@ -3064,10 +3293,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             TextView load = ichip("layers", "Load into sequence");
             tintToggle(load, true, SpriteTheme.ACCENT_CLIPS);
             load.setOnClickListener(v -> {
-                noteChange();
+                newStep();
                 labSeq.clear();
                 labSeq.addAll(asRoll);
+                labCur = 0;
                 labWrap = pick.type == null ? "loop" : pick.type;
+                noteChange();
                 syncWrap();
                 pickedClip = null;
                 rebuildFilm();
@@ -3176,7 +3407,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         im.setOnClickListener(v -> sidecarImportLauncher.launch(new String[]{"application/json"}));
         b.addView(im);
         TextView relink = chip("Relink art");
-        relink.setOnClickListener(v -> imagePicker.launch(new String[]{"image/*"}));
+        relink.setOnClickListener(v -> pickPicture("image/*"));
         b.addView(relink);
         benchBody.addView(g);
 
@@ -3417,11 +3648,11 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.btn_rename, (dl, w) -> {
                     String n = in.getText().toString().trim();
                     if (n.isEmpty()) return;
-                    target.setName(n);
                     // The open sheet's name also lives in the top bar's field, which is what
                     // save() reads back — miss this and the rename is undone on the next save.
-                    if (target.getId().equals(sheet.getId())) nameField.setText(n);
-                    markDirty();
+                    if (target.getId().equals(sheet.getId())) { nameSheet(n); nameField.setText(n); }
+                    else target.setName(n);
+                    markDirtyQuiet();   // a name is saved, but it is not an undo step
                     showSection("out");
                 })
                 .setNegativeButton(R.string.btn_cancel, null)
@@ -3681,6 +3912,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             SpriteBaker.Result result = null;
             File written = null;
             boolean reduced = false;
+            boolean framesSaved = false;
             try {
                 // Bake from export-quality decodes, not the editor's preview-sized one (SP-03).
                 // Numbered frames hold one frame at a time, so they may use more of the free
@@ -3703,6 +3935,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 } else if (framesOnly) {
                     // Each export is its own new folder, published only when complete (SP-04).
                     SpriteBaker.Frames fr = SpriteBaker.writeFrames(sources, opt, assets, base);
+                    framesSaved = !fr.failed && fr.dir != null;
                     message = fr.failed
                             ? "Couldn't save the frames (is the phone full?). Nothing was changed."
                             : fr.dir == null ? "Nothing to write"
@@ -3734,6 +3967,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             final String msg = message;
             final SpriteBaker.Result baked = result;
             final File file = written;
+            final boolean framesDone = framesSaved;
             runOnUiThread(() -> {
                 // The Activity can be gone: Back during a bake finishes it, and a dialog or a
                 // save from here would either crash on a dead window or write this Activity's
@@ -3745,7 +3979,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 try { busy.dismiss(); } catch (RuntimeException ignored) { }
                 if (baked == null || file == null) {
                     if (baked != null) baked.bitmap.recycle();
-                    JoyToast.error(this, msg, Toast.LENGTH_LONG).show();
+                    if (framesDone) JoyToast.done(this, msg, Toast.LENGTH_LONG).show();
+                    else JoyToast.error(this, msg, Toast.LENGTH_LONG).show();
                     return;
                 }
                 // The model is only ever touched here, on the main thread.
@@ -4031,18 +4266,17 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         if (!remove && to < 0) return;
 
         if (remove) {
-            noteChange();
             labSeq.remove(from);
             if (labCur >= labSeq.size()) labCur = Math.max(0, labSeq.size() - 1);
         } else {
             // A gap index past the removal point shifts down by one once the frame is out.
             int dest = to > from ? to - 1 : to;
             if (dest < 0 || dest == from) return;
-            noteChange();
             int[] moved = labSeq.remove(from);
             labSeq.add(Math.min(dest, labSeq.size()), moved);
             labCur = Math.min(dest, labSeq.size() - 1);
         }
+        noteChange();
         rebuildFilm();
         focusRoll(labCur, "play".equals(labSection));
     }
@@ -4673,6 +4907,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
         /** Dragging is for feel; typing is for "exactly 12". Both reach the same setter. */
         private void askForValue() {
+            // These four belong to one frame: hold it still, so the number typed goes to the frame it was read from.
+            if ("x".equals(key) || "y".equals(key) || "scale".equals(key) || "rot".equals(key)) pauseForEdit();
             final EditText in = new EditText(SpriteSheetEditorActivity.this);
             in.setSingleLine(true);
             in.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
@@ -4961,9 +5197,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      */
     private void onCellTappedInLab(int index) {
         if (index < 0 || sheet == null) return;
-        noteChange();
         labSeq.add(new int[]{index, 1});
         labCur = labSeq.size() - 1;
+        noteChange();
         labSelected = index;
         gridView.setSelectedCell(index);
         gridView.setPlayingCell(index);
@@ -5179,6 +5415,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         roomChat.onDestroy();
+        endVideoBusy();
         super.onDestroy();
         if (handoffArrival != null) { handoffArrival.drop(); handoffArrival = null; }
         if (preview != null) preview.setPlaying(false);   // (SH1-a: opened with no project it closes before the preview is made)
@@ -5282,6 +5519,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         void setCursor(int cell) {
             cursor = Math.max(0, cell);
             invalidate();
+        }
+
+        /** Stop on the frame that is showing, and leave the panel alone ({@link #pauseForEdit}). */
+        void halt() {
+            playing = false;
+            removeCallbacks(tick);
         }
 
         void setPlaying(boolean p) {

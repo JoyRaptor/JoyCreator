@@ -155,10 +155,10 @@ shot cut_while_playing
 tap_text "=Pause" >/dev/null 2>&1 || key 62; settle 5
 shot cut_paused
 C1=$(count); cp /tmp/p.json "$OUT/project_cut.json"; echo "after a cut while playing: $C1"
-[ "${C1##* }" -gt "${C0##* }" ] 2>/dev/null; ok "a tap while it plays cuts the film (${C0##* } pieces, then ${C1##* })" $?
+[ "${C1##* }" -gt "${C0##* }" ] 2>/dev/null; CUT=$?; (exit $CUT); ok "a tap while it plays cuts the film (${C0##* } pieces, then ${C1##* })" $?
 is "the angles are untouched" "${C1%% *}" 2
 tap_text "=Undo" >/dev/null 2>&1; settle 5
-C2=$(count); is "one undo takes the cut back" "${C2##* }" "${C0##* }"
+C2=$(count); if [ $CUT = 0 ]; then is "one undo takes the cut back" "${C2##* }" "${C0##* }"; else say "FAIL undo not tried: there was no cut"; fi
 shot after_undo
 
 # ---- leaving the join screen ends everything ----

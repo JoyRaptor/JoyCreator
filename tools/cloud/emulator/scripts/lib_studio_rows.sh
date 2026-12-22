@@ -1,0 +1,134 @@
+# Helpers for the 12-22 Studio row checks (STU-8v, W1-P009, W1-P011, W1-P005). Source after lib_app.sh.
+# A project is made by the debug door from TEST films/sounds, its saved file edited on the PC, then reopened; every
+# verdict reads the saved project (the editor saves 3 s after an edit), not the screen.
+DOOR="$PKG/com.fadcam.ui.RoomDoorActivity"
+PROJ="files/faditor/projects"
+MEDIA="/sdcard/Android/data/$PKG/files"
+FAILS=0
+say() { echo "$1"; echo "$1" >> "$OUT/result.txt"; case "$1" in FAIL*) FAILS=$((FAILS + 1));; esac; }
+check() { if [ "$2" = 1 ]; then say "PASS $1"; else say "FAIL $1"; fi; }
+finish() {
+    adb logcat -d -s AndroidRuntime:E > "$OUT/logcat.txt"
+    grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" && say "FAIL a crash: see logcat.txt"
+    say "$([ "$FAILS" = 0 ] && echo "ALL PASS" || echo "$FAILS FAILED")"
+    exit "$([ "$FAILS" = 0 ] && echo 0 || echo 1)"
+}
+
+need_ffmpeg() { command -v ffmpeg >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null; }; }
+# film <name> <seconds> <tone Hz>: a TEST film with a running picture and a tone, pushed where the app can read it
+film() {
+    ffmpeg -v error -f lavfi -i "testsrc2=s=480x270:r=30:d=$2" -f lavfi -i "sine=f=$3:d=$2" -c:v libx264 -preset ultrafast \
+        -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart -y "/tmp/$1.mp4" && adb push "/tmp/$1.mp4" "$MEDIA/$1.mp4" >/dev/null
+}
+# sound <name> <seconds> <tone Hz>: a TEST sound file
+sound() {
+    ffmpeg -v error -f lavfi -i "sine=f=$3:d=$2" -c:a aac -b:a 96k -y "/tmp/$1.m4a" && adb push "/tmp/$1.m4a" "$MEDIA/$1.m4a" >/dev/null
+}
+
+pid_of() {
+    local d
+    for d in $(adb shell run-as "$PKG" ls "$PROJ" | tr -d '\r'); do
+        adb exec-out run-as "$PKG" cat "$PROJ/$d/project.json" 2>/dev/null | grep -q "\"TEST $1" && { echo "$d"; return; }
+    done
+}
+pj() { adb exec-out run-as "$PKG" cat "$PROJ/$PID/project.json" 2>/dev/null; }
+# make_project <name> <video list or ""> <audio list or "">: PID is set to the new project's id
+make_project() {
+    adb shell am force-stop "$PKG"; settle 2
+    local args=(-e room studio-new -e name "$1")
+    [ -n "$2" ] && args+=(-e video "$2")
+    [ -n "$3" ] && args+=(-e audio "$3")
+    adb shell am start -n "$DOOR" "${args[@]}" >/dev/null
+    settle 25
+    for l in "Got it" "Not now" "Skip"; do tap_text "=$l" >/dev/null 2>&1; done
+    key KEYCODE_BACK; settle 4
+    adb shell am force-stop "$PKG"; settle 2
+    PID=$(pid_of "$1")
+    [ -n "$PID" ]
+}
+# put_project <file.json>: write it as the project's saved file (editor closed)
+put_project() {
+    adb shell am force-stop "$PKG"; settle 1
+    adb push "$1" /data/local/tmp/TEST_rows.json >/dev/null
+    adb shell "run-as $PKG cp /data/local/tmp/TEST_rows.json $PROJ/$PID/project.json"
+}
+open_project() {
+    adb shell am force-stop "$PKG"; settle 2
+    adb shell am start -n "$DOOR" -e room studio -e project_id "$PID" >/dev/null
+    settle 15
+    for l in "Got it" "Not now"; do tap_text "=$l" >/dev/null 2>&1; done
+    dump; TL=$(python3 -c '
+import re, xml.etree.ElementTree as ET
+for n in ET.parse("/tmp/ui.xml").getroot().iter("node"):
+    if n.get("resource-id", "").endswith("editor_timeline_view"): print(*re.findall(r"\d+", n.get("bounds"))); break')
+    [ -n "$TL" ] && read -r TX0 TY0 TX1 TY1 <<<"$TL"
+    [ -n "$TL" ]
+}
+# seek <percent>: the playhead to that share of the film, from the overview strip (the timeline's top edge)
+seek() { tap $(( TX0 + (TX1 - TX0) * $1 / 100 )) $(( TY0 + (TY1 - TY0) * 4 / 100 )); settle 2; }
+# clock_ms: the transport clock (mm:ss) in ms, from a fresh dump; -1 when none
+clock_ms() {
+    dump; python3 - /tmp/ui.xml "$HERE_LIB" <<'PY'
+import re, sys
+sys.path.insert(0, sys.argv[2])
+import uia
+for n in uia.nodes(sys.argv[1]):
+    for t in (n["text"], n["desc"]):
+        m = re.fullmatch(r"(\d{1,2}):(\d{2})(?:\.(\d+))?", t.strip())
+        if m and n["cx"] < 300:
+            print(int(m.group(1)) * 60000 + int(m.group(2)) * 1000 + (int((m.group(3) + "00")[:3]) if m.group(3) else 0)); sys.exit()
+print(-1)
+PY
+}
+
+vt() { adb shell dumpsys activity top > /tmp/top.txt 2>/dev/null; [ -n "${1:-}" ] && cp /tmp/top.txt "$OUT/top_$1.txt"; true; }
+vbox() { python3 "$HERE_LIB/viewtree.py" /tmp/top.txt box "$1"; }
+drawer_up() { vt; [ -n "$(vbox ObjectDrawer)" ]; }
+idxy() { vt; vbox "$1" | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
+dtap() { adb shell "input tap $1 $2 & sleep 0.12; input tap $1 $2"; }
+# open_drawer [x y]: the selected object's drawer, by a double-tap (at x y, else the picture's middle), else a hold there
+open_drawer() {
+    drawer_up && return 0
+    local c="${1:-} ${2:-}"
+    [ -n "${1:-}" ] || c=$(idxy player_container)
+    [ -n "$c" ] || return 1
+    dtap $c; settle 5
+    drawer_up && return 0
+    set -- $c; hold "$1" "$2" 1100; settle 4
+    drawer_up
+}
+tab_xy() {
+    python3 - /tmp/ui.xml "$HERE_LIB" "$1" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[2])
+import uia
+for n in uia.nodes(sys.argv[1]):
+    if n["desc"] == sys.argv[3] and n["click"] and n["cy"] < 400 and n["b"][2] <= 1080 and n["b"][0] >= 0:
+        print(n["cx"], n["cy"]); break
+PY
+}
+# move_tab: tap the drawer's Move tab, swiping the tab strip along until it shows
+move_tab() {
+    local i xy
+    for i in 1 2 3 4 5; do
+        dump; xy=$(tab_xy Move)
+        [ -n "$xy" ] && { tap $xy; settle 2; return 0; }
+        xy=$(python3 - /tmp/ui.xml "$HERE_LIB" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[2])
+import uia
+tabs = [n for n in uia.nodes(sys.argv[1]) if n["click"] and n["desc"] and n["cy"] < 400]
+if len(tabs) >= 2:
+    a, b = tabs[-1], tabs[0]
+    print(a["cx"], a["cy"], b["cx"], a["cy"])
+PY
+)
+        [ -n "$xy" ] || break
+        set -- $xy; swipe "$1" "$2" "$3" "$4" 500; settle 2
+    done
+    return 1
+}
+# press <needle> <label>: a button by its description; a picture once its toast is up
+press() { tap_text "$1" >/dev/null 2>&1 || { say "FAIL no button '$1'"; return 1; }; settle 1; shot "$2"; settle 4; }
+# jq-like read of the saved project: field <python expression on p (the project)>
+field() { pj > /tmp/pj.json; python3 -c "import json; p = json.load(open('/tmp/pj.json')); tl = p['timeline']; print($1)" 2>/dev/null; }

@@ -691,6 +691,19 @@ public final class FleetBase implements FleetFinder.Listener {
         return out;
     }
 
+    /** This phone was asked for the last take and is not filming it, or filmed nothing: say so, before the show is over. */
+    public boolean missed(@NonNull Phone p) {
+        FleetStore.Take t = takes.isEmpty() ? null : takes.get(takes.size() - 1);
+        if (t == null) return false;
+        for (FleetStore.Angle a : t.angles) {
+            if (!a.phone.equals(p.id)) continue;
+            if (FleetStore.Angle.NONE.equals(a.state)) return true;
+            return t.filming && System.currentTimeMillis() - t.at > 8000L
+                    && ("ready".equals(p.state) || "finishing".equals(p.state));
+        }
+        return false;
+    }
+
     /** What the last take still waits for, by name: a phone that is not here any more. */
     @NonNull
     public List<String> stillAway() {

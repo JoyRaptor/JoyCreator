@@ -24,7 +24,9 @@ has "no space left on this phone" && r=1 || r=0; yes_no "a full phone: the messa
 calm "full: export"
 open_studio TEST-empty; tap_text tool_text >/dev/null 2>&1; settle 4
 for i in 1 2 3; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
-key 4; settle 2; in_studio || open_studio TEST-empty
+key 4; settle 2; dump >/dev/null   # Back puts the keyboard away; the title is one undo step once its drawer is closed
+has "Name this" && { tap 1036 37; settle 3; }
+see empty_title_closed
 tap_text btn_undo >/dev/null 2>&1; settle 3; see empty_undone
 has "Add a video, picture or sound" && r=1 || r=0; yes_no "undoing the only title brings the Add button back" $r
 grep -q "^F" "$RES" && echo "SOME FAILED" || echo "ALL PASS"

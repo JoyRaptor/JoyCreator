@@ -87,7 +87,7 @@ PY
     tabs_named > /tmp/tabs.txt; mapfile -t NAMES < /tmp/tabs.txt
     say "INFO $kind tabs: ${NAMES[*]}"
     for t in "${NAMES[@]}"; do
-        case "$t" in Move|Mute|"Start here"|"End here"|"Split at playhead") continue;;     # buttons, not tabs esac
+        case "$t" in Move|Mute|"Start here"|"End here"|"Split at playhead") continue;; esac     # buttons, not tabs
         open_tab "$t" || continue
         drag_look "${kind}_$(echo "$t" | tr -cd 'A-Za-z')"
     done

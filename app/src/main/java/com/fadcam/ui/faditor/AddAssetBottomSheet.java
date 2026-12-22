@@ -50,6 +50,9 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
         /** Called when the user selects audio. */
         void onAudioSelected();
 
+        /** GEN-1: a tone or noise of its own on a sound lane. */
+        default void onToneSelected() { }
+
         /**
          * Called when the user picks "Add image as new layer" — imports a still
          * image onto a brand-new floating layer track above the master (the
@@ -230,6 +233,12 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
         root.addView(createOptionRow(
                 getString(R.string.faditor_add_asset_audio), "music_note",
                 () -> { if (callback != null) callback.onAudioSelected(); }));
+
+        // GEN-1: a sound the app makes itself, beside picking one
+        root.addView(createOptionRow(
+                getString(R.string.gen1_add_row), "show_chart",
+                () -> { if (callback != null) callback.onToneSelected(); },
+                getString(R.string.gen1_add_hover)));
 
         // B5.U — record voiceover against playback (punch-in). Add is where
         // people go to add things; NO new carousel tool (27 already too many).

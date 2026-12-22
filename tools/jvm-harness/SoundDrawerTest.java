@@ -37,9 +37,9 @@ public class SoundDrawerTest {
     public static void main(String[] args) throws Exception {
         // C1: the owner's four families, then VOX-1's older clean-ups last
         Family[] fam = Family.values();
-        check(fam.length == 5 && fam[0] == Family.CLEAN_UP && fam[1] == Family.TONE
-                && fam[2] == Family.SPACE && fam[3] == Family.CHARACTER && fam[4] == Family.OLDER,
-                "picker families: Clean up, Tone, Space, Character, Older clean-ups");
+        check(fam.length == 6 && fam[0] == Family.CLEAN_UP && fam[1] == Family.TONE
+                && fam[2] == Family.SPACE && fam[3] == Family.CHARACTER && fam[4] == Family.MAKE && fam[5] == Family.OLDER,
+                "picker families: Clean up, Tone, Space, Character, Make a sound, Older clean-ups");
         // VOX-1: named by the problem they fix, Do it all first
         List<Entry> clean = SoundEffectCatalog.family(Family.CLEAN_UP);
         String[] want = {"voice_all", "voice_noise", "voice_wind", "voice_echo", "voice_room", "voice_mic", "normalize", "voice_cleanup"};

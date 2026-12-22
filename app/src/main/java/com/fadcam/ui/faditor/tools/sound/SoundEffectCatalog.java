@@ -72,7 +72,7 @@ public final class SoundEffectCatalog {
             new Entry("voice_mic", Family.CLEAN_UP, Kind.BAKE, VOICE_MIC),
             new Entry("normalize", Family.CLEAN_UP, Kind.BAKE, CHAIN_LOUDNORM),
             new Entry("voice_cleanup", Family.CLEAN_UP, Kind.VOICE, null),
-            new Entry("eq", Family.TONE, Kind.COMING, null),
+            new Entry("eq", Family.TONE, Kind.LIVE, "eq"),
             new Entry("low_high_cut", Family.TONE, Kind.COMING, null),
             new Entry("compressor", Family.TONE, Kind.COMING, null),
             new Entry("de_ess", Family.TONE, Kind.COMING, null),

@@ -157,7 +157,17 @@ final class Pile {
         t.setTranslationX(Math.max(SheetKit.dp(c, 8), left));
         t.setTranslationY(Math.max(SheetKit.dp(c, 8), y - at[1] - h / 2f));
         chip = t;
-        root.postDelayed(hideChip, CHIP_MS);
+        root.postDelayed(hideChip, chipMs(c));
+    }
+
+    /** Four seconds, or as long as the phone's own "time to take action" setting asks for. */
+    private static long chipMs(@NonNull Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 29) return CHIP_MS;
+        android.view.accessibility.AccessibilityManager am =
+                (android.view.accessibility.AccessibilityManager) c.getSystemService(Context.ACCESSIBILITY_SERVICE);
+        return am == null ? CHIP_MS : am.getRecommendedTimeoutMillis((int) CHIP_MS,
+                android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS
+                        | android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT);
     }
 
     private void dropChip() {

@@ -24,11 +24,18 @@ PY
 put_project "$OUT/1_set.json"
 open_project || { say "FAIL no timeline"; shot no_timeline; finish; }
 picture_box
+# the PiP sits small in the picture's top right (its default place); its own box is measured, not the whole picture
+QX=$(( PX0 + (PX1 - PX0) * 75 / 100 )); QY=$(( PY0 + (PY1 - PY0) * 22 / 100 ))
+FX0=$PX0; FY0=$PY0; FX1=$PX1; FY1=$PY1
+PX0=$(( FX0 + (FX1 - FX0) * 58 / 100 )); PX1=$(( FX0 + (FX1 - FX0) * 88 / 100 ))
+PY0=$(( FY0 + (FY1 - FY0) * 8 / 100 )); PY1=$(( FY0 + (FY1 - FY0) * 36 / 100 ))
 seek 30
 B0=$(share_red "$(shot key_before | sed 's/^shot \(.*\) (.*/\1/')")
 say "INFO red share before the key: $B0 per thousand (picture box $PX0 $PY0 $PX1 $PY1)"
-tap $PX $PY; settle 2
-open_drawer $PX $PY || { say "FAIL the PiP's drawer did not open"; shot no_pip_drawer; finish; }
+tap $(( (TX0 + TX1) / 2 )) $(( TY0 + (TY1 - TY0) * 45 / 100 )); settle 2     # the PiP's tape, under the playhead
+for k in 1 2; do tap_text "=Got it" >/dev/null 2>&1; settle 1; done
+shot pip_chosen
+open_drawer $QX $QY || { say "FAIL the PiP's drawer did not open"; shot no_pip_drawer; finish; }
 open_tab "Chroma key" || open_tab "Key" || { say "FAIL no key tab"; dump no_key_tab; finish; }
 shot key_tab; dump key_tab
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -iE "key|colour|dark|bright" | head -10 > "$OUT/key_tab_controls.txt"
@@ -43,7 +50,7 @@ pj > "$OUT/2_bright.json"
 K1=$(python3 -c "import json; c = json.load(open('$OUT/2_bright.json'))['timeline']['overlayClips'][0]; import re; s = json.dumps(c); print(re.findall(r'\"keyEnabled\": (\w+)', s), re.findall(r'\"keyMode\": (\d+)', s))")
 say "INFO saved after Bright: $K1"
 check "W1-P005 Bright: the red film shows through the cut-out bright parts (red $B0 -> $B1 per thousand)" "$([ "$B1" -ge $(( B0 + 80 )) ] && echo 1)"
-open_drawer $PX $PY && open_tab "Chroma key"
+open_drawer $QX $QY && open_tab "Chroma key"
 tap_seen "=Dark" || say "FAIL no Dark chip"
 settle 4
 key KEYCODE_BACK; settle 3

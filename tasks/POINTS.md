@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 422 points**
+**Total open: 421 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 22 |
 | Play build | 7 |
 | Store and legal | 23 |
-| Wave 1 | 109 |
-| **Total** | **422** |
+| Wave 1 | 108 |
+| **Total** | **421** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 259.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 258.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -306,7 +306,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (109)
+## Wave 1 (108)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -342,7 +342,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P020 | Studio: Sound mixer: effects per object, routing, stems. Built: stems, groups engine, per-clip effect cards (AUD-1 Effects tab), groups UI (GROUP section on the Sound tab, 12-10); Note 9 check left | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P020 | worker |
 | W1-P022 | Studio: Same landing feel for trims and moves. Built 12-09 (purple landing seam on reorder drops and clip/object trim edges), cloud-tested; Note 9 check owed. Lanes move by menu only. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P022 | worker |
 | W1-P023 | Studio: AI-made slide object. Built 12-09 (import sheet "Place it as" > object on top, validated EditScript, one undo); Note 9 check owed. SlideDeck spec not built. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P023 | worker |
-| W1-P024 | Studio: Media browser pin. Built 12-09 (folder star + chips, file pin badges sort first), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P024 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
 | W1-P017 | Studio: Save as preset, everywhere. Built 12-09 (shared preset store + 'Saved looks' row; first on the text drawer's whole box look), cloud-tested; Note 9 check owed. Other drawers add theirs on the same row. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P017 | worker |
 | W1-P064 | JoyBrush: Joybot the brush maker. Built 12-10 (joybrush_brush_knobs / tune_brush / make_brush: tunes through the settings sheet's own sliders, makes new brushes into Supplies/Brushes, each tried with an offscreen trial stroke and refused if it draws nothing or breaks apart), cloud-tested; emulator joybot_jb_hands 83/0 (run 48484692134: tuned Ink, refused Flow 0, made and drew with a new brush); device check queued (pending-any 80). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P064 | worker |
@@ -942,3 +941,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 W1-P012 closed (-1): three titles boxed, Trim selected (end, 1 s) and Fade selected (in and out, 0.5 s) each hit all three and each came back with one Undo (cloud emulator 51064673204, project file read before and after, pictures looked at)
 - 2026-12-22 W1-P070 closed (-1): a question asked in project A's Joybot chat came back after the app was force-stopped, and project B's chat does not have it (cloud emulator 51064673204, pictures looked at)
 - 2026-12-22 store lane: SH2-d closed (-1), the Play bundle has no HIGH_SAMPLING_RATE_SENSORS and is version 1.0.0 (code 100); check_play_bundle.py failed the old bundle (run 51043714342) and passed the new one (51043750348). SH2-m closed (-1), the bundled What's New uses the final room names (UpdatesTest 79/6 before, 85/0 after). SH2-g 3 -> 2, seven draft screenshots (emulator run 51065047287). New and fixed (+1 -1): the Play build closed when the face library was missing (runs 51047063383 before, 51052747665 after). SH1-b stays 2. Totals re-added by script.
+- 2026-12-22 W1-P024 closed (-1): the folder star fills and gives a pinned-folder chip, and pinning the second file by its badge moves it first (cloud emulator 51070492687 and 51064673204, pictures looked at)

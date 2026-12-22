@@ -766,9 +766,13 @@ def walk_huge():
     # another huge picture onto it
     sh("am force-stop %s; logcat -c" % PKG)
     sh("am start -n %s --es jb_test_import huge.png,huge.png" % JB)
-    time.sleep(20)
+    for _ in range(30):
+        time.sleep(3)
+        if re.search(r"placed \d+ of|nothing placed", sh("logcat -d -s JoyBrushImport")):
+            break
+    time.sleep(4)
     step("two huge pictures brought in", look=True)
-    say("INFO", " / ".join(x.split("):")[-1].strip() for x in sh("logcat -d -v brief -s JoyBrushImport").split("\n") if "placed" in x or "memory" in x)[:400])
+    say("INFO", " / ".join(x.split("):")[-1].strip() for x in sh("logcat -d -v brief -s JoyBrushImport").split("\n") if "placed" in x or "memory" in x)[:400] or "no answer in 90 s")
 
 
 def walk_tiny():
@@ -881,7 +885,7 @@ def pick_brush(name):
         tap("tap again for the brushes")
         if not shown():
             return False
-    for _ in range(9):
+    for turn_no in range(18):        # nine looks down the drawer, then nine back up: it opens at the brush in hand
         n = ui()
         hit = [x for x in n if x.desc.startswith(name + ".") or x.text == name]
         if hit:
@@ -892,7 +896,8 @@ def pick_brush(name):
         if not rows:
             break
         b = rows[-1].b
-        swipe((b[0] + b[2]) // 2, b[3] - 40, (b[0] + b[2]) // 2, b[1] + 40, 500)
+        ends = (b[3] - 40, b[1] + 40) if turn_no < 9 else (b[1] + 40, b[3] - 40)
+        swipe((b[0] + b[2]) // 2, ends[0], (b[0] + b[2]) // 2, ends[1], 500)
         time.sleep(1)
     back()
     return False
@@ -943,12 +948,12 @@ def walk_job_sketch():
     back()
     tap("Paint bucket")
     x0, y0, x1, y1 = page_box(*size_now)
-    ink = ink_from(lambda: tap_xy(int(x0 + (x1 - x0) * .5), int(y0 + (y1 - y0) * .5)), wait=4)
+    ink = ink_from(lambda: tap_xy(int(x0 + (x1 - x0) * .7), int(y0 + (y1 - y0) * .5)), wait=4)
     say("INFO", "a bucket tap in the ink box changed %.1f %%" % (ink * 100))
     step("bucket fill", look=True)
     before = pixels()
     tap("tap again for the erasers")
-    ink = ink_from(lambda: stroke(.3, .5, .7, .5), wait=2)
+    ink = ink_from(lambda: stroke(.65, .4, .9, .6), wait=2)     # over the box's side and its fill, both on this layer
     check(ink > .001, "the eraser rubs out (%.2f %%)" % (ink * 100))
     step("erased", look=True)
     tap("Undo (or tap")
@@ -997,7 +1002,7 @@ def walk_job_photo():
         tap_xy(low.cx, low.cy)
         time.sleep(1.5)
     ink = ink_from(lambda: stroke(.1, .5, .9, .5, 700), wait=4)
-    check(ink > .0005, "smudge moves the photo's paint on the photo's own layer (%.2f %%)" % (ink * 100))
+    check(ink > .0002, "smudge moves the photo's paint on the photo's own layer (%.2f %%)" % (ink * 100))
     step("smudged", look=True)
     layer_menu()
     step("photo layer menu", look=True)

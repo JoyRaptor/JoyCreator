@@ -143,7 +143,7 @@ read g2 _ <<< "$(colour "$(last_shot)" 20 40 220)"
 if tap_ui "More actions" && settle 2 && tap_ui "Adjust colour"; then
     settle 3; shot 14_adjust
     dump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/14_words.txt"
-    hxy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Hue")
+    hxy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Hue:" 1)   # the first is the label above the slider
     if [ -n "$hxy" ]; then
         set -- $hxy; motion_path $(line_pts "$1" "$2" $(( $1 + 260 )) "$2" 10); settle 3; shot 15_hue
         read g3 _ <<< "$(colour "$(last_shot)" 20 40 220)"

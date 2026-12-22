@@ -52,6 +52,7 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
     /** AUD-1b: the clip's pan at {@code clipMs} on its own clock (called every tick, cheap). */
     void pan(@NonNull com.fadcam.ui.faditor.model.Clip clip, long clipMs) {
         pan.apply(clip, clipMs);
+        cards.tick(clipMs);   // EQ-1b: its cards' keys
     }
 
     @Override

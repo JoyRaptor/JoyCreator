@@ -679,7 +679,8 @@ public final class PreviewHandlesOverlay extends View {
                     // inside the box, which was EATING the second tap of a double-tap —
                     // the type editor became unreachable from the preview on a selected
                     // object. Pair clean in-box taps here and forward the double-tap.
-                    long now = android.os.SystemClock.uptimeMillis();
+                    // (when the finger lifted, not when a busy app got to it: that dropped quick pairs)
+                    long now = e.getEventTime();
                     int slopPx = android.view.ViewConfiguration.get(getContext())
                             .getScaledTouchSlop();
                     boolean nearLastTap = now - lastInBoxTapUpMs <= 320

@@ -3,7 +3,7 @@
 #   2 rename to nothing / to a taken name / to one with a slash; Back out of each
 #   3 kill the app in the middle of a trash and of a rename: the file is in exactly one place
 #   4 the folder renamed away while the app is open, then put back: the app says so, and nothing is judged deleted
-#   5 mash: 150 random taps and Backs on each screen, rotating as it goes
+# The mashing is edges_mash.sh (time limit).
 # Each check writes PASS/FAIL/LOOK in result.txt. Emulator only (rotates, kills). Sourced by run.sh.
 . "$HERE_LIB/lib_app.sh"
 RES="$OUT/result.txt"; : > "$RES"
@@ -87,20 +87,6 @@ after=$(adb shell "run-as $PKG ls files/faditor/projects" | tr -d '\r' | wc -l)
 seen "TEST one" && say "PASS folder back: its files are listed again" || say "FAIL folder back: TEST one is not listed"
 calm "folder gone and back"
 
-# 5 ---------------------------------------------------------------------------
-mash() { # mash <name>: random taps, holds and Backs, turning the screen now and then; the same seed every run
-    adb shell "RANDOM=$2; i=0; while [ \$i -lt 150 ]; do r=\$((RANDOM % 20)); x=\$((RANDOM % 1080)); y=\$((70 + RANDOM % 1960)); if [ \$r = 0 ]; then input keyevent 4; elif [ \$r = 1 ]; then input swipe \$x \$y \$x \$y 700; elif [ \$r = 2 ]; then input swipe \$x \$y \$((RANDOM % 1080)) \$((70 + RANDOM % 1960)) 120; elif [ \$r = 3 ]; then settings put system user_rotation \$((RANDOM % 2)); else input tap \$x \$y; fi; i=\$((i + 1)); done" >/dev/null 2>&1
-    adb shell settings put system user_rotation 0; settle 2; shot "mash_$1"; echo "after mash $1: $(front)"; calm "mashing the $1"
-    adb shell am force-stop "$PKG"; settle 1; launch_app; settle 8
-}
-ADB_TIMEOUT=240
-adb shell settings put system accelerometer_rotation 0
-adb shell am force-stop "$PKG"; launch_app; settle 8; mash lobby 11
-overlay library; mash library 22
-overlay trash; mash trash 33
-overlay settings; mash settings 44
-overlay library; tap_text "TEST one" >/dev/null 2>&1; settle 4; mash player 55
-adb shell am start -n "$PKG/com.fadcam.joyfolder.studio.SpaceActivity" >/dev/null; settle 5; mash space 66
 adb logcat -d -b crash > "$OUT/crash-buffer.txt"
 adb logcat -d | grep -E "ANR in $PKG" | head -5 | tee "$OUT/anr.txt"; [ -s "$OUT/anr.txt" ] && say "FAIL the app froze (anr.txt)"
 cat "$RES"

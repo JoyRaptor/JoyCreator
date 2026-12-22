@@ -317,7 +317,7 @@ final class CleanUpPreview {
             ab.setTooltipText(ctx.getString(R.string.vox3_switch_hover));
             LinearLayout row = new LinearLayout(ctx);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.addView(art(ctx, R.drawable.ic_fx_before_after));
+            row.addView(art(ctx, com.fadcam.studiokit.R.drawable.ic_fx_before_after));
             row.addView(ab, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -353,7 +353,7 @@ final class CleanUpPreview {
     @NonNull
     private static View renderingNote(@NonNull Context ctx) {
         boolean moves = android.animation.ValueAnimator.areAnimatorsEnabled();
-        android.widget.ImageView at = art(ctx, moves ? R.drawable.ic_fx_rendering_anim : R.drawable.ic_fx_rendering);
+        android.widget.ImageView at = art(ctx, moves ? com.fadcam.studiokit.R.drawable.ic_fx_rendering_anim : com.fadcam.studiokit.R.drawable.ic_fx_rendering);
         if (at.getDrawable() instanceof android.graphics.drawable.Animatable) ((android.graphics.drawable.Animatable) at.getDrawable()).start();
         LinearLayout row = new LinearLayout(ctx);
         row.setGravity(Gravity.CENTER_VERTICAL);

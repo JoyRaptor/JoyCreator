@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import com.fadcam.FLog;
 
 import java.io.File;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import cc.joycreator.remote.LivePieces;
 import cc.joycreator.remote.Watchers;
@@ -19,6 +20,8 @@ import cc.joycreator.remote.Watchers;
 public final class RemoteStreamManager {
 
     private static final String TAG = "RemoteStreamManager";
+
+    private static final long ASK_AGAIN_MS = 2000L;
 
     /** What becomes of a take that is being watched. */
     public enum StreamingMode {
@@ -35,7 +38,8 @@ public final class RemoteStreamManager {
     private volatile Context context;
     private volatile boolean streamingEnabled, recording, paused;
     private volatile StreamingMode mode = StreamingMode.STREAM_AND_SAVE;
-    private volatile long since;
+    private volatile long since, askedAt;
+    private final AtomicBoolean wholeAsk = new AtomicBoolean();
 
     private RemoteStreamManager() {}
 
@@ -80,7 +84,20 @@ public final class RemoteStreamManager {
         return mode;
     }
 
+    /** Somebody asked for the list: if they would have nothing to begin with, ask the recorder for a whole picture. */
+    public void watched() {
+        long now = SystemClock.elapsedRealtime();
+        if (now - askedAt < ASK_AGAIN_MS || !pieces.lacksWholePicture()) return;
+        askedAt = now;
+        wholeAsk.set(true);
+    }
+
     // ---- the recorders ----
+
+    /** The recorder's encoder looks here for every picture: true once each time a browser needs a whole one. */
+    public boolean takeWholePictureAsk() {
+        return streamingEnabled && wholeAsk.getAndSet(false);
+    }
 
     public void startRecording(@NonNull File file) {
         startRecordingSaf();

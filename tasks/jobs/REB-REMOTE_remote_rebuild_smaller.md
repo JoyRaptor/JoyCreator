@@ -158,3 +158,26 @@ tracks). Design page: [UI-Remote-fleet-and-second-camera-options](../design/UI-R
   sound. The angle tiles play side by side on top; tap one while it plays to cut to it. A "Cut" lane below collects
   the cuts, with the sound running under it. One undo per cut. The originals are never trimmed: re-cut any time.
 - **The switcher belongs to Studio, not the Remote screen.** It shows whenever the project holds a multi-angle take.
+
+## 12-22 Old Remote against new (the owner's bar: clearly better, nothing lost)
+**What the old one did well:** the address was in plain sight with Copy beside it; the numbers (battery, storage, memory,
+clients) were all on one screen; the picture quality could be chosen on the phone.
+**What was clumsy:** two screens of rows for one job; developer rows (endpoints, segments); four rows that opened a sheet
+to say one number; the pairing code sat below the fold; the player came from the internet, so a Wi-Fi without internet
+showed no picture; the lock could be switched off for good.
+
+| Job | Old | New |
+|---|---|---|
+| Turn Remote on and read the address and the code | 1 tap, then a scroll down to the code | 1 tap, all on the first screen |
+| See how full the phone is | read three tiles | one ring, three arcs |
+| See who is watching | tap Clients (counted strangers too) | a line on the card and in the notice, nothing to tap |
+| Turn it off from another app | open the app, find Remote, tap | Turn off in the notice |
+| Shut every browser out | scroll, Log out all; the old code still let them back in | New code: every browser out, old code dead |
+| Start filming from the browser | menu, then record | one tap on the round button |
+| Change camera from the browser | menu, camera section, pick | one tap on its icon |
+| Film on two phones | not possible | let it join, tick, one record button (REM-fleet) |
+
+**Kept:** picture, record, pause, torch, zoom, camera change, quality, find my phone, password, status details, battery and
+storage warnings. **Cut by the owner's picks (12-10):** focus, exposure and mirror in the browser, endpoint and segment
+sheets. **Also gone, because they were unsafe or no page used them:** a browser choosing "watch only" (the take was then
+not saved), the auto-lock timer, the alarm's sound files.

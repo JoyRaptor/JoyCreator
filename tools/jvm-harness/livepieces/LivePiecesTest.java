@@ -57,6 +57,25 @@ public class LivePiecesTest {
         p.clear();
         check(p.list() == null && p.header() == null && p.piece(1) == null, "Remote off leaves nothing behind");
 
+        // A piece is two tracks: sound, where every sample stands alone, and the picture.
+        byte[] keyed = piece(0x01010000, 0x02000000), changes = piece(0x01010000, 0x01010000);
+        p.newTake(b(3));
+        p.add(1, keyed, 2000);
+        p.add(2, changes, 2000);
+        check(p.piece(1).whole && !p.piece(2).whole, "a whole picture is found, wherever it is in the piece");
+        l = p.list();
+        check(l.contains("#EXT-X-JOY-WHOLE\n#EXTINF:2.000,\n/seg-1.m4s") && l.indexOf("WHOLE") == l.lastIndexOf("WHOLE"), "and marked");
+        check(!p.lacksWholePicture(), "someone can still begin");
+        p.add(3, changes, 2000);
+        check(p.lacksWholePicture(), "nobody can begin near now: ask for a whole picture");
+        p.add(4, keyed, 2000);
+        check(!p.lacksWholePicture(), "it came");
+        p.clear();
+        check(!p.lacksWholePicture(), "nothing to ask for when nothing is filmed");
+        p.newTake(b(4));
+        p.add(1, java.util.Arrays.copyOf(keyed, 70), 2000);
+        check(p.piece(1) != null, "a broken piece does no harm");
+
         Watchers w = new Watchers();
         check(w.now(0) == 0, "nobody");
         w.gave("a", 100, 1000);
@@ -67,6 +86,33 @@ public class LivePiecesTest {
         check(w.now(60000) == 0, "then the other");
         w.reset();
         check(w.bytes() == 0, "a fresh start");
+    }
+
+    static byte[] piece(int... pictureFlags) {
+        byte[] sound = box("traf", box("tfhd", ints(0x20000, 1)), box("trun", ints(0x701, 2, 99, 1024, 512, 0x02000000, 1024, 512, 0x02000000)));
+        int[] v = new int[3 + pictureFlags.length * 3];
+        v[0] = 0x01000701;
+        v[1] = pictureFlags.length;
+        for (int i = 0; i < pictureFlags.length; i++) { v[3 + i * 3] = 3000; v[4 + i * 3] = 900; v[5 + i * 3] = pictureFlags[i]; }
+        byte[] picture = box("traf", box("tfhd", ints(0x20000, 2)), box("trun", ints(v)));
+        return join(box("moof", box("mfhd", ints(0, 1)), sound, picture), box("mdat", new byte[40]));
+    }
+
+    static byte[] ints(int... v) {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(v.length * 4);
+        for (int i : v) b.putInt(i);
+        return b.array();
+    }
+
+    static byte[] join(byte[]... parts) {
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        for (byte[] p : parts) o.write(p, 0, p.length);
+        return o.toByteArray();
+    }
+
+    static byte[] box(String name, byte[]... parts) {
+        byte[] in = join(parts);
+        return join(ints(in.length + 8), name.getBytes(java.nio.charset.StandardCharsets.US_ASCII), in);
     }
 
     static String header(String list) {

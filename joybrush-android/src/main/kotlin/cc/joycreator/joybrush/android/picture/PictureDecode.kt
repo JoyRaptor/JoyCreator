@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
+import android.util.Log
 
 /**
  * A picture from the phone, read the way a person expects to see it: turned the right way up (a phone photo stores its
@@ -18,8 +19,12 @@ object PictureDecode {
 
     /** Null when the link cannot be read as a picture. Throws only OutOfMemoryError (the caller says so in words). */
     fun decode(resolver: ContentResolver, uri: Uri, maxSide: Int): Bitmap? {
-        val raw = try { if (Build.VERSION.SDK_INT >= 28) viaDecoder(resolver, uri, maxSide) else viaFactory(resolver, uri, maxSide) }
-            catch (e: OutOfMemoryError) { throw e } catch (_: Exception) { null } ?: return null
+        // JBO-5: the decoder can fail on a picture far bigger than asked for (it may read it whole first); the older reader
+        // skips pixels as it reads, so it gets a second try before the person is told no.
+        val first = if (Build.VERSION.SDK_INT >= 28) try { viaDecoder(resolver, uri, maxSide) }
+            catch (e: Throwable) { if (e !is Exception && e !is OutOfMemoryError) throw e; Log.w("JoyBrushImport", "picture not decoded, trying the smaller reader: $e"); null } else null
+        val raw = first ?: try { viaFactory(resolver, uri, maxSide) }
+            catch (e: OutOfMemoryError) { throw e } catch (e: Exception) { Log.w("JoyBrushImport", "picture not read: $e"); null } ?: return null
         val plain = if (raw.config == Bitmap.Config.ARGB_8888) raw
             else raw.copy(Bitmap.Config.ARGB_8888, false).also { raw.recycle() }
         val long = maxOf(plain.width, plain.height)

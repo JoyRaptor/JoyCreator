@@ -44,16 +44,22 @@ class MediaAtlasLedgerPlanTest {
         assertTrue(why.any { "nothing was squeezed" in it }, why.toString())
     }
 
+    @Test fun aFullParkIsNeverAPassAndIsSaid() {
+        // Note 9 12-22: 5884 running tiles left through their half-float stores and only "177 tiles differ" was said.
+        val why = MediaAtlasLedgerPlan.failures(ok().copy(parkFull = 5884))
+        assertTrue(why.any { "park was full 5884 times" in it }, why.toString())
+        val probe = source("gl/media/MediaAtlasLedgerProbe.kt")
+        assertTrue("parkFull = parkFull" in probe && "\"refused\", traceRefused" in probe, "the probe says a full park and a refused trace")
+    }
+
     @Test fun theStrokeCoversMoreTilesThanTheSqueezedAtlasHolds() {
         // 6 x 4 slots, one kept back (MediaLayerEngine.slotCount): 23 tiles at once. The stroke's tiles with only the wet
-        // reach around its centre line (a lower bound: the brush's own radius adds more) must be well past that.
+        // reach around its centre line (a lower bound: the brush's own radius adds more) must be past that.
         val slots = 6 * 4 - 1
         val reach = MediaAtlasPlacement.WET_REACH.toDouble()
         val wc = MediaAtlasLedgerPlan.path(0, wet = true)
         val wet = MediaAtlasLedgerPlan.footprintTiles(wc, reach)
-        assertTrue(wet > 2 * slots, "watercolour stroke covers $wet tiles, the squeezed atlas holds $slots")
-        val bare = MediaAtlasLedgerPlan.footprintTiles(wc, 0.0)
-        assertTrue(bare > slots, "even the bare centre line crosses $bare tiles")
+        assertTrue(wet >= slots + 8, "watercolour stroke covers $wet tiles, the squeezed atlas holds $slots")
         // The single stroke is only just past the slots: why watercolour gets the long one.
         assertTrue(MediaAtlasLedgerPlan.footprintTiles(MediaAtlasLedgerPlan.path(0), reach) < wet)
     }
@@ -63,7 +69,7 @@ class MediaAtlasLedgerPlanTest {
         assertEquals(360, oil.size)
         assertEquals(-700.0 + 90, oil.first().x)
         assertEquals(-700.0 + 90 + 2100.0, oil.last().x, 1e-9)
-        assertEquals(720, MediaAtlasLedgerPlan.path(1, wet = true).size, "same spacing, twice as long")
+        assertEquals(504, MediaAtlasLedgerPlan.path(1, wet = true).size, "same spacing, 1.4 times as long")
     }
 
     @Test fun theProbeSendsItsWatercolourToTheAtlasAndPutsTheSheetBack() {

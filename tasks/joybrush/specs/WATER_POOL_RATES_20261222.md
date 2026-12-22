@@ -1,7 +1,12 @@
 # Still pools step less often (WATER_SPEED step 3, ATL-e) — design, 2026-12-22 (jb-paint)
 
-Status: built as an owner trial, **off by default** (⋯ "Standing water: Every frame / Paused when still (trial)",
-bench `jb_pool_rates`). Today's look stays the default.
+Status: **measured, no gain, not offered (2026-12-22).** Built and off; bench only (`jb_pool_rates`). It was briefly in the
+⋯ menu as "Standing water"; the row was taken out because the setting did nothing a person could see or feel.
+
+Note 9, four well-spaced Wash bands, on / off / on / off (queue `1272-jbpaint-pools`, 8ad982048): pools sat out only 0 to
+0.13 of the step jobs, once 0.61, and that frame was slower (80 ms against 67). A fresh wash is rarely "still" while
+another one is being painted, and when it is, holding it exactly costs as much as it saves. Worth another look only if
+the measurement of stillness or the hold gets much cheaper.
 
 ## The idea
 
@@ -51,6 +56,6 @@ since the last measurement wakes it, as does any block of it running or spreadin
 ## Where
 
 Core `WaterCull.schedule` (pools, stillness, waking, the blocks newly paused) and `WaterCull.parts(..., skip)`; engine
-`MediaLayerEngine.poolRates` / `holdStillRects`; the sheet's ⋯ row. Tests: core `WaterPoolRatesTest` (pools never split,
+`MediaLayerEngine.poolRates` / `holdStillRects`. Tests: core `WaterPoolRatesTest` (pools never split,
 a square shared with running water wakes a pool, newly paused blocks reported once, wetting wakes); the Note 9 check
 compares a page of several washes with it on and off (speed, and pictures after settling).

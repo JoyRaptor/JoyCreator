@@ -695,12 +695,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * then, as for the paper-fibres switch), so a wash still wet is never dried early. Watercolour in the tiles (the sheet off)
      * takes it when its engine is next made.
      */
-    /**
-     * The owner's standing-water switch (the ⋯ menu, ATL-e step 3 2026-12-22, a trial): still pools on the wet sheet step on
-     * one frame in three, whole and held exactly, while running water keeps every step
-     * (tasks/joybrush/specs/WATER_POOL_RATES_20261222.md). The sheet reads it every frame.
-     */
-    fun setMediaPoolRates(on: Boolean) { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.poolRatesDefault = on }
+    fun setMediaQuickTilt(on: Boolean) {
+        val e = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine
+        if (e.quickTiltDefault == on) return
+        e.quickTiltDefault = on   // nothing let go here: releasing would dry a wash still wet
+    }
 
     /**
      * The owner's drip-detail switch (the ⋯ menu, W1-MEDa 2026-12-22, a trial): while a wash's water runs down a tilted page it
@@ -708,12 +707,6 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * CoarseRun). The sheet reads it every frame.
      */
     fun setMediaCoarseRun(on: Boolean) { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseRunDefault = on }
-
-    fun setMediaQuickTilt(on: Boolean) {
-        val e = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine
-        if (e.quickTiltDefault == on) return
-        e.quickTiltDefault = on   // nothing let go here: releasing would dry a wash still wet
-    }
 
     /**
      * The owner's watercolour switch (the ⋯ menu, 2026-11-10): wet watercolour on the wet sheet (WetSheet,

@@ -11,7 +11,9 @@ proj TEST-empty '{}'
 yes_no() { if [ "$2" = 1 ]; then say "PASS $1"; else say "FAIL $1"; fi; }
 open_studio TEST-missing; key 4; settle 2; in_studio || open_studio TEST-missing
 see missing_open
-tap_text btn_export >/dev/null 2>&1; settle 3; tap_text "Export Now" >/dev/null 2>&1; shot missing_at_once; settle 2; see missing_after
+tap_text btn_export >/dev/null 2>&1; settle 3
+for i in 1 2 3; do has "Export Now" || break; tap_text "Export Now" >/dev/null 2>&1; [ $i = 1 ] && shot missing_at_once; settle 2; done   # a tap can be lost
+see missing_after
 has "Media Catalog" && r=1 || r=0; yes_no "a missing file: the relink window opens and stays" $r
 calm "missing: export"
 open_studio TEST-full; tap_text btn_export >/dev/null 2>&1; settle 3
@@ -24,9 +26,9 @@ has "no space left on this phone" && r=1 || r=0; yes_no "a full phone: the messa
 calm "full: export"
 open_studio TEST-empty; tap_text tool_text >/dev/null 2>&1; settle 4
 for i in 1 2 3; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
-key 4; settle 2; dump >/dev/null   # Back puts the keyboard away; the title is one undo step once its drawer is closed
-has "Name this" && { tap 1036 37; settle 3; }
-see empty_title_closed
-tap_text btn_undo >/dev/null 2>&1; settle 3; see empty_undone
+key 4; settle 2; tap 1033 38; settle 3   # keyboard away, then the drawer's x (its blinking cursor keeps the screen from being read)
+adb shell rm -f /sdcard/ui.xml; see empty_title_closed
+has "Enter text" && r=1 || r=0; yes_no "the title is there with its drawer closed" $r
+adb shell rm -f /sdcard/ui.xml; tap_text btn_undo >/dev/null 2>&1; settle 3; adb shell rm -f /sdcard/ui.xml; see empty_undone
 has "Add a video, picture or sound" && r=1 || r=0; yes_no "undoing the only title brings the Add button back" $r
 grep -q "^F" "$RES" && echo "SOME FAILED" || echo "ALL PASS"

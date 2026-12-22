@@ -31,22 +31,45 @@
 # Welcome to Joy Creator beta
 ## Your work lives in your Joy Creator folder
 - Everything you make is kept in one folder you choose, and removing the app never loses it
-- Recordings and exports land there with readable names
-- Share to Joy Creator from any app
+- Library shows every drawing, video, recording and export in one place, with moving previews
+- Back up the whole folder to an SD card, a USB drive or your cloud drive, and send a project to another phone as one file
 
 ---
 
 ## JoyBrush
-- As many drawings as you like, with pictures in the Lobby
+- Pencil, oil and watercolour that feel like the real thing, with pressure and tilt from a stylus
+- Layers, frames and animation; bring in photos, bend and liquify paint, export at full size
 
 ---
 
 ## Studio
-- Big files from elsewhere are linked; Copy, Move or Leave them whenever you like. A yellow dot shows what's outside your folder
-- One Trash for projects, drawings and files, with Undo right after deleting a project
-- Space (Settings → Storage Location) shows what takes room and frees some up
+- A timeline with several tracks: trim, keyframes, masks, green screen, speed, titles, effects and transitions
+- Captions from speech that runs entirely on your phone, and a voice-over in one tap
+
+---
+
+## MusicScape
+- Looks that move with your music, and a lab to build your own from parts
+- Put one in a video, or float it over other apps while music plays
+
+---
+
+## TitleScreen
+- Film-poster title looks such as chrome, gold, neon and fire, drawn live on your own words
+
+---
+
+## Avatar Studio and SpriteLab
+- Turn your own drawing into a character and perform it with your face, your voice or a joystick
+- Cut sprite sheets into frames and build animations
+
+---
+
+## Capture
+- Record with the camera, or record your screen with your face in a floating bubble
 
 ---
 
 ## Joybot
-- Replies as he types, works with any OpenAI-compatible service, and keeps your key encrypted
+- Ask how to do anything, or ask him to do it; every change is a step you can undo
+- Uses your own key from the AI service you like, kept encrypted on your phone

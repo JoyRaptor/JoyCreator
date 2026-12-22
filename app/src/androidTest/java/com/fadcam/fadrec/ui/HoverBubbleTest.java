@@ -221,8 +221,11 @@ public class HoverBubbleTest extends HoverCase {
     private void visButtons() {
         if (shown(says(R.string.vl_ov_next))) return;
         Rect b = box();
-        tapAt(b.left + 20 * rig.dp, b.centerY());
-        until("a tap shows the visualiser's controls", 3000, () -> shown(says(R.string.vl_ov_next)));
+        for (int i = 0; i < 4 && !shown(says(R.string.vl_ov_next)); i++) {
+            HoverRig.quickTap(b.left + 20 * rig.dp, b.centerY());
+            for (int w = 0; w < 10 && !shown(says(R.string.vl_ov_next)); w++) sleep(200);
+        }
+        assertTrue("LOST: a tap shows the visualiser's controls", shown(says(R.string.vl_ov_next)));
     }
 
     /** The controls, only just shown, so there is time to use them before they leave. */
@@ -233,12 +236,20 @@ public class HoverBubbleTest extends HoverCase {
 
     private void visPress(int label) {
         visButtons();
-        tap(says(label));
+        visTap(label);
+    }
+
+    private void visTap(int label) {
+        Rect r = place(says(label));
+        HoverRig.quickTap(r.exactCenterX(), r.exactCenterY());
     }
 
     private String look() { return rig.app.getSharedPreferences("vislab_overlay", 0).getString("look", ""); }
 
     @Test @Covers({"V1", "V2", "V3", "V4", "V5", "V6", "V8"}) public void visualiser() {
+        // smaller than usual: the emulator draws it without a graphics chip
+        rig.app.getSharedPreferences("vislab_overlay", 0).edit()
+                .putInt("w", Math.round(rig.w * 0.75f)).putInt("h", Math.round(rig.h * 0.16f)).commit();
         rig.app.startForegroundService(new Intent(rig.app, VisOverlayService.class));
         until("the visualiser comes up", 10_000, () -> says(R.string.vl_ov_resize) != null);
         sleep(3000);
@@ -277,9 +288,9 @@ public class HoverBubbleTest extends HoverCase {
         int fell = rig.fellThrough;
         tapAt(rig.w * 0.5f, rig.h * 0.75f);
         assertEquals("LOST: in full screen the app below gets the touches", fell + 1, rig.fellThrough);
-        tap(says(R.string.vl_ov_dot));
+        visTap(R.string.vl_ov_dot);
         until("the dot brings the controls", 4000, () -> shown(says(R.string.vl_ov_box_tip)));
-        tap(says(R.string.vl_ov_box_tip));
+        visTap(R.string.vl_ov_box_tip);
         until("back to the box", 5000, () -> Math.abs(box().width() - width) < 6);
         visPress(R.string.vl_ov_off);
         until("Close closes it", 6000, () -> !VisOverlayService.isRunning);

@@ -134,7 +134,7 @@ with tempfile.TemporaryDirectory() as tmp:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("package " + name.rsplit(".", 1)[0] + ";\n" + body, encoding="utf8")
         files.append(str(f))
-    app = [A / n for n in ("BakedAudioCache.java", "VoiceCleanBake.java", "VoiceCleanChains.java", "DfnDsp.java",
+    app = [A / n for n in ("BakedAudioCache.java", "CleanSpan.java", "VoiceCleanBake.java", "VoiceCleanChains.java", "DfnDsp.java",
                            "DfnModel.java", "OrtDfnModel.java", "DeepFilterNet.java", "VoiceRoomNotches.java",
                            "RoomEcho.java", "EchoModel.java", "OrtEchoModel.java")]
     app += [ROOT / "app/src/main/java/com/fadcam/ui/faditor/waveform/Fft.java",

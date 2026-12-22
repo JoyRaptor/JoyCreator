@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 305 points**
+**Total open: 307 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 51 |
+| FadCam freedom | 53 |
 | Library/files/safety | 13 |
 | App-wide UI | 21 |
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 36 |
-| **Total** | **305** |
+| **Total** | **307** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 140.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 144.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -194,7 +194,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (51)
+## FadCam freedom (53)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -204,7 +204,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | CAP-OVL | The floating screen-recording overlay (owner's favourite early feature) back within reach: an Overlay pill beside New in the Lobby's Capture room starts and stops it; its record button now records with no classic Capture home (built 12-16, emulator 7/7 run 49732570225, base 0 takes run 49732570031). Left: a phone check of the real "Display over other apps" page and the capture prompt, one take saved | 1 | [STATE](STATE.md#shared-feature-map--read-before-building-or-writing-help) | worker |
-| REC-start | A take that fails to start is thrown away in silence: RecordingService announces "started" before the camera is open, none of openCamera()'s exits says it stopped or clears the saved flag, and a picture engine that needs over 1.5 s (GLRecordingPipeline) leaves a 0-byte file in the Library; one one-second take was called "Recording saved" over 0 bytes. Capture's own half is done (it notices and says nothing was recorded, 12-22). Left: one way out in the recorder that says stopped, removes an empty take and uses plain words. Emulator 51099762634, 51121247559 (6 of 12 takes empty; far slower than a phone, so how often it happens on one is not known) | 2 | check `capture_edges` | free1-ui1 |
+| REC-head | A take cut off before its first two seconds of film are on the disk (app killed, storage suddenly full) leaves a 1,160-byte file with no film, and a full phone still calls it saved: only a file of exactly 0 bytes is removed (seen on the emulator, 51177966553, 12-22) | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
+| HOV-fix | The floating recorder's faults in [HOVER_WIDGET_CONTRACT.md](HOVER_WIDGET_CONTRACT.md) that people hit: 17 unreadable boxes, 14 and 15 Close cut off, 8 and 9 the tab cannot close the menu, 13, 2, 3, 11, 6 (1 and 16 mended 12-22) | 3 | same | free1-ui1 |
 | REC-kill | A take when things go wrong around it. **Killed app: survives (Note 9, 12-22, `capture-killed-take-note9`): stopped about 42 s in, 40.9 s plays at 30 pictures a second; a 1.5 s take and a 10 s take are whole too.** Turning, locking and a call hold on the emulator. Left: another app really taking the camera (the phone's camera app was opened and recording carried on, but the log shows no camera loss), and a phone filling up mid-take (`capture_edges` full_phone, once starts are reliable: REC-start) | 1 | `tools/phone-queue/entries` | worker |
 | REC-dbl | Recorder double start (owner Note 20 can hit it): while a take is STARTING, the camera-opened callback and a preview surface change each posted startRecording; two sessions, the second closed the first, every take on the Z Fold 4 came out 0.0 s (queue 287). Fix: TakeStartGate, once per take (claude/rec-double-start; JVM fail-first 1/6 -> 6/6); owed: emulator, Fold re-walk, Note 9 safety | 0 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -956,3 +957,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 UX-GRP: the three pieces every direction needs became build rows UX-GRP-a (+10), UX-GRP-b (+3), UX-GRP-c (+2); the owner's picks row stays at 2. Net +15
 - 2026-12-22 UX-GRP-a, -b and -c built, landed (9bfb8d172; Studio suite 414 passed, move checks 6,080) and walked on the emulator: a 10 -> 1, b closed (-3), c 2 -> 1; what is left is on the Note 9. Net -13
 - 2026-12-22 jb-lines: selections, lines and layers pushed to their edges: thirteen faults found and fixed fail-first (JBL-1 to 13 in the JoyBrush roadmap; landed 7c82fe216, engine, kit and app suites green). No row was open and none is left by them: 0
+- 2026-12-22 REC-start closed (-2): a slow start gets ten seconds instead of losing the take; a camera that will not open, a Start pressed too soon and a Start that crosses the end of the last take all end with "stopped", no empty file, no crash and no stuck button. Each test failed on the recorder before it (emulator 51186330609, 7/7 on the landing version). The floating recorder's list and its 44 emulator tests are in; four things broken on purpose were all caught. New rows: REC-head +1, HOV-fix +3

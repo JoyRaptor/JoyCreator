@@ -83,6 +83,19 @@ public class LiveJobsTest {
         check("progress or pause on a job that never started is ignored", z.lead(0) == null);
         check("elapsed text", LiveJobs.elapsed(65000).equals("1:05") && LiveJobs.elapsed(3725000).equals("1:02:05") && LiveJobs.elapsed(-5).equals("0:00"));
 
+        // 12-22: "Recording saved" is only ever said about a recording that exists
+        LiveJobs r = new LiveJobs();
+        r.start(Kind.RECORDING, 0); r.stopped(Kind.RECORDING, true, 1000);
+        check("a take that filmed is saved", r.lead(1001).state == LiveJobs.State.DONE);
+        r.notKept(Kind.RECORDING);
+        check("an empty one stops being called saved", r.lead(1002) == null);
+        r.start(Kind.RECORDING, 2000); r.stopped(Kind.RECORDING, false, 3000);
+        check("a take that never began is not saved", r.lead(3001) == null);
+        r.start(Kind.RECORDING, 4000); r.stopped(Kind.RECORDING, true, 5000); r.stopped(Kind.RECORDING, false, 5100);
+        check("a second Stop leaves a saved take saved", r.lead(5101).state == LiveJobs.State.DONE);
+        r.start(Kind.RECORDING, 6000); r.notKept(Kind.RECORDING);
+        check("the next take is left alone", r.isLive(Kind.RECORDING));
+
         System.out.println(bad == 0 ? "ALL PASS" : bad + " FAILED");
         System.exit(bad == 0 ? 0 : 1);
     }

@@ -32,9 +32,9 @@ open_drawer $PX $PY || { say "FAIL the PiP's drawer did not open"; shot no_pip_d
 open_tab "Chroma key" || open_tab "Key" || { say "FAIL no key tab"; dump no_key_tab; finish; }
 shot key_tab; dump key_tab
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -iE "key|colour|dark|bright" | head -10 > "$OUT/key_tab_controls.txt"
-tap_text "Key out a colour" >/dev/null 2>&1 || say "FAIL no key switch"
+tap_seen "Key out a colour" || say "FAIL no key switch"
 settle 2
-tap_text "=Bright" >/dev/null 2>&1 || say "FAIL no Bright chip"
+tap_seen "=Bright" || say "FAIL no Bright chip"
 settle 4
 shot key_bright_drawer
 key KEYCODE_BACK; settle 3
@@ -44,7 +44,7 @@ K1=$(python3 -c "import json; c = json.load(open('$OUT/2_bright.json'))['timelin
 say "INFO saved after Bright: $K1"
 check "W1-P005 Bright: the red film shows through the cut-out bright parts (red $B0 -> $B1 per thousand)" "$([ "$B1" -ge $(( B0 + 80 )) ] && echo 1)"
 open_drawer $PX $PY && open_tab "Chroma key"
-tap_text "=Dark" >/dev/null 2>&1 || say "FAIL no Dark chip"
+tap_seen "=Dark" || say "FAIL no Dark chip"
 settle 4
 key KEYCODE_BACK; settle 3
 B2=$(share_red "$(shot key_dark | sed 's/^shot \(.*\) (.*/\1/')")

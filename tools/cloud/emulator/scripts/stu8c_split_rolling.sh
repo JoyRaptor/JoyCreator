@@ -16,7 +16,7 @@ seek 20
 tap $(( (TX0 + TX1) / 2 )) $(( TY0 + (TY1 - TY0) * 40 / 100 )); settle 2
 dump ready
 PLAY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "btn_play_pause" | head -1)
-SPLIT=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Split" | head -1)
+SPLIT=$(tool_xy tool_split)
 [ -n "$PLAY" ] && [ -n "$SPLIT" ] || { say "FAIL Play ($PLAY) or Split ($SPLIT) is not on screen"; shot no_buttons; finish; }
 adb logcat -c
 tap $PLAY; settle 5

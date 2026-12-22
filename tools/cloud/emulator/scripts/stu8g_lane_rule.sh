@@ -59,7 +59,7 @@ choose 80
 Y=$(( PY0 + (PY1 - PY0) * 80 / 100 ))
 open_drawer $PX $Y || { say "FAIL the title's drawer did not open"; shot no_drawer; finish; }
 move_tab || { say "FAIL no Move tab"; finish; }
-for b in Down Up; do     # (the arrows left CCC on top) n=$b; case $b in Up) B="Up, in front";; *) B="Down, behind";; esac
+for b in Down Up; do n=$b; case $b in Up) B="Up, in front";; *) B="Down, behind";; esac
     L0=$(lanes)
     settle 3; dump "before_hop_$n"
     press "$B" "hop_$n"

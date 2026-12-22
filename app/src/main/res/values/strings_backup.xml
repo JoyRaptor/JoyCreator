@@ -22,6 +22,7 @@
     <string name="backup_progress">%1$s of %2$s. Keep this screen open.</string>
     <string name="backup_done_title">Backed up</string>
     <string name="backup_done">Files: %1$d (%2$s), in “%3$s”.</string>
+    <string name="backup_no_room">There is no room left. Make some room and try again.</string>
     <string name="backup_failed_title">The backup did not finish</string>
     <string name="backup_failed">Nothing in your folder changed. The unfinished backup file was removed. %1$s</string>
     <string name="backup_cancelled">The backup was stopped. Nothing in your folder changed.</string>

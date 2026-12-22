@@ -509,7 +509,10 @@ public class BackupActivity extends AppCompatActivity {
         return Formatter.formatShortFileSize(this, bytes);
     }
 
-    private static String why(Exception e) {
+    private String why(Exception e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {   // said "write failed" on a full phone (edge hunt 12-22)
+            if (String.valueOf(t.getMessage()).contains("ENOSPC")) return getString(R.string.backup_no_room);
+        }
         String m = e == null ? null : e.getMessage();
         return cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(m == null ? "" : m);
     }

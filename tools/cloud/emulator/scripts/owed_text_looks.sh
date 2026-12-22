@@ -16,6 +16,6 @@ shot p017_looks; listing p017_looks 90
 if has "Saved looks"; then
     pass "P017 the text drawer has a Saved looks row"
     tap_text "Save look" >/dev/null 2>&1; settle 3; shot p017_name
-    adb shell input text TESTlook; settle 2; tap_text "=Keep" >/dev/null 2>&1; settle 3; shot p017_saved
+    adb shell input text TESTlook; settle 8; shot p017_typed; tap 946 1416; settle 6; shot p017_saved; listing p017_saved 90
     has "TESTlook" && pass "P017 the saved look is a chip" || fail "P017 no chip after Keep"
 else fail "P017 no Saved looks row"; fi

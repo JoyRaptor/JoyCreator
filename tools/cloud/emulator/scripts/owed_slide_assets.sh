@@ -1,6 +1,17 @@
 # W1-P023 (AI slide placed as an object on top, one undo) and W1-P024 (asset browser folder star, pinned file first).
 . "$HERE_LIB/lib_owed.sh"
-printf '<!DOCTYPE html><html><body style="margin:0;background:#c0f"><h1 style="color:#fff;font-size:120px">TEST SLIDE</h1></body></html>' > /tmp/owed_slide.html
+cat > /tmp/owed_slide.html <<'HTML'
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;background:transparent;}#stage{width:1080px;height:1920px;display:flex;align-items:center;justify-content:center;}
+#label{font-size:140px;color:#ff2bd6;font-weight:800;}</style></head><body>
+<div id="stage"><div id="label">TEST SLIDE</div></div>
+<script src="gsap.min.js"></script>
+<script src="faditor_runtime.js"></script>
+<script>const tl = gsap.timeline({ paused: true });
+tl.from("#label", { opacity: 0, duration: 0.3 }).to("#label", { duration: 2.7 });
+Faditor.register(tl, 3000);</script>
+</body></html>
+HTML
 make_test_png /tmp/owed_pin.png
 adb push /tmp/owed_slide.html /sdcard/Download/owed_slide.html >/dev/null
 adb shell mkdir -p /sdcard/Download/OwedAssets

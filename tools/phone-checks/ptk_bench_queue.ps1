@@ -27,6 +27,7 @@ $bench = "/sdcard/Android/data/$pkg/files/ptk/bench.txt"
 & $ph shell-write am start -n "$pkg/com.fadcam.ui.player.edit.QuickEditBenchActivity" | Out-Null
 $done = $false
 $shots = @{}
+$gone = 0
 for ($i = 0; $i -lt 50 * 60; $i += 5) {
     Start-Sleep 5
     $txt = (& $ph adb shell cat $bench 2>$null | Out-String)
@@ -39,12 +40,15 @@ for ($i = 0; $i -lt 50 * 60; $i += 5) {
         Add-Result "INFO screenshot shot-$n.png"
     }
     if ($txt -match 'PTKBENCH DONE') { $done = $true; break }
+    # the app died: say so now instead of holding the phone for the full wait (three misses in a row, not one slow read)
+    if ("$(& $ph adb shell pidof $pkg 2>$null)".Trim()) { $gone = 0 } else { $gone++ }
+    if ($gone -ge 3) { Add-Result "FAIL the app died after $i s"; break }
     if ($i % 60 -eq 0) { Temp-Line "+${i}s $((($txt -split "`n") | Where-Object { $_ -match '^(PASS|FAIL)' }).Count) lines" }
 }
 $txt = (& $ph adb shell cat $bench 2>$null | Out-String)
 $txt | Out-File (Join-Path $Out "bench.txt") -Encoding utf8
 foreach ($l in ($txt -split "`r?`n")) { if ($l -match '^(PASS|FAIL|INFO)') { Add-Result $l } }
-if (-not $done) { Add-Result "FAIL the bench did not finish in 50 min" }
+if (-not $done) { Add-Result "FAIL the bench did not finish" }
 (& $ph adb logcat -d -s PTKBENCH:* QuickEditRunner:* PlayerEdits:* PlayerActivity:* PlayerHolder:I EditStackStore:* LibraryEditCopies:* MediaProbe:* VoiceCleanBake:* VoiceCleanFile:* DeepFilterNet:* RoomEcho:* ffmpeg-kit:* | Out-String) | Out-File (Join-Path $Out "log.txt") -Encoding utf8
 $crash = (& $ph adb logcat -d -b crash | Out-String)
 if ($crash -match 'FATAL EXCEPTION[\s\S]*com\.fadcam') { Add-Result "FAIL a crash was logged"; $crash | Out-File (Join-Path $Out "crash.txt") } else { Add-Result "PASS no crash" }

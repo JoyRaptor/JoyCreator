@@ -12,6 +12,7 @@ import com.fadcam.ui.player.edit.SteadyPath;
 import com.fadcam.ui.player.edit.FacePath;
 import com.fadcam.ui.player.edit.AutoFix;
 import com.fadcam.ui.player.edit.CaptionCues;
+import com.fadcam.ui.player.edit.FaceBlur;
 import com.fadcam.ui.player.edit.EditStack;
 import com.fadcam.ui.player.edit.LiveLook;
 
@@ -45,6 +46,7 @@ public final class QuickEditTest {
         liveLook();
         autoFix();
         captions();
+        blurFaces();
         System.out.println("QuickEditTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -444,6 +446,52 @@ public final class QuickEditTest {
         eq(QuickEditWords.match("put subtitles on it"), QuickEdits.CAPTIONS, "\"subtitles\" finds it");
     }
 
+    static void blurFaces() {
+        // PTK-18: faces found in each frame become up to four blur windows that follow them, hold through a missed frame
+        // and hide when a face has really gone
+        List<FaceBlur.Frame> fr = new ArrayList<>();
+        double fps = 30;
+        for (int i = 0; i < 150; i++) {
+            double t = i / fps;
+            List<double[]> b = new ArrayList<>();
+            double ax = 200 + i * 2;                              // face A walks right
+            if (i % 10 != 5) b.add(new double[]{ax, 200, ax + 120, 340});   // one missed look in ten
+            if (i < 60) b.add(new double[]{900, 300, 1000, 420});            // face B leaves after 2 s
+            fr.add(new FaceBlur.Frame(t, b));
+        }
+        FaceBlur.Plan p = FaceBlur.plan(fr, 1280, 720);
+        eq(p.faces(), 2, "two faces, two blur windows");
+        int a = p.xy[0][0][0] < p.xy[1][0][0] ? 0 : 1, bb = 1 - a;
+        boolean held = true, follows = true, inside = true;
+        for (int i = 0; i < 150; i++) {
+            held &= p.xy[a][i][2] == 1;
+            double cx = p.xy[a][i][0] + p.size[a] / 2.0;
+            follows &= Math.abs(cx - (260 + i * 2)) < 6;
+            for (int k = 0; k < 2; k++)
+                inside &= p.xy[k][i][0] >= 0 && p.xy[k][i][1] >= 0 && p.xy[k][i][0] + p.size[k] <= 1280 && p.xy[k][i][1] + p.size[k] <= 720;
+        }
+        check(held, "a missed look never uncovers the face");
+        check(follows, "the window follows the walking face");
+        check(inside, "windows stay inside the picture");
+        check(p.size[a] >= 140 * 1.3 && p.size[a] % 2 == 0, "the window is bigger than the face, and even: " + p.size[a]);
+        check(p.xy[bb][59][2] == 1 && p.xy[bb][59 + 10][2] == 1 && p.xy[bb][59 + 30][2] == 0, "a face that left stays covered a moment, then the window hides");
+        String cmds = FaceBlur.commands(p, 1280);
+        check(cmds.startsWith("0.0000 ") && cmds.contains("crop@fb0 x ") && cmds.contains("overlay@fo1 x 1282"), "sendcmd lines move the windows and park a hidden one off the picture");
+        check(cmds.split("\n").length < 150 * 2, "a line only when something moved: " + cmds.split("\n").length);
+        String vf = FaceBlur.filter("C:/x/cmds.txt", p, 0.8);
+        check(vf.startsWith("sendcmd=f=C\\\\:/x/cmds.txt,split=3[fbm][fbc0][fbc1];") && vf.contains("crop@fb0=w=" + p.size[0]) && vf.contains("boxblur=")
+                && vf.contains("overlay@fo1=") && !vf.endsWith("]"), "one filter: split, crop and blur each face, overlay back: " + vf);
+        check(FaceBlur.plan(new ArrayList<>(), 1280, 720).faces() == 0, "no faces, nothing to blur");
+        List<FaceBlur.Frame> many = new ArrayList<>();
+        List<double[]> six = new ArrayList<>();
+        for (int k = 0; k < 6; k++) six.add(new double[]{k * 200 + 10, 100, k * 200 + 90, 180});
+        many.add(new FaceBlur.Frame(0, six));
+        eq(FaceBlur.plan(many, 1280, 720).faces(), FaceBlur.MAX_FACES, "at most four faces are blurred (the biggest)");
+        check(QuickEdits.byId(QuickEdits.BLUR_FACES) != null && QuickEdits.byId(QuickEdits.BLUR_FACES).needsPicture, "Blur faces is a picture tool");
+        eq(QuickEditWords.match("blur the faces"), QuickEdits.BLUR_FACES, "\"blur the faces\" finds it");
+        eq(QuickEditWords.match("hide their faces"), QuickEdits.BLUR_FACES, "\"hide their faces\" finds it");
+    }
+
     /** {@code n} pixels around (r, g, b), each varied by up to +-spread (a seeded pattern, not random). */
     static byte[] frame(int n, int r, int g, int b, int spread) {
         byte[] out = new byte[n * 3];
@@ -499,6 +547,7 @@ public final class QuickEditTest {
     static void near(double got, double want, double tol, String what) { check(Math.abs(got - want) <= tol, what + " (got " + got + ", want " + want + ")"); }
 
     static void eq(String got, String want, String what) { check(want.equals(got), what + " (got \"" + got + "\", want \"" + want + "\")"); }
+    static void eq(int got, int want, String what) { check(want == got, what + " (got " + got + ", want " + want + ")"); }
 
     static void check(boolean ok, String what) {
         if (ok) passed++;

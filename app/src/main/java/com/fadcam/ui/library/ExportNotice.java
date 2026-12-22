@@ -66,10 +66,20 @@ public final class ExportNotice {
                                  @NonNull LibraryItem card) {
         FLog.d(TAG, "notice for " + card.key + " (" + card.uri + ")");
         JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind)
-                .action(a.getString(card.isImage() ? R.string.library_export_look : R.string.library_export_watch),
+                .action(a.getString(word(card)),
                         () -> watch(a, card))
                 .action2(a.getString(R.string.library_export_show), () -> showInLibrary(a, card))
                 .show();
+    }
+
+    /** The first button's word (JBO-12). */
+    private static int word(@NonNull LibraryItem card) {
+        switch (card.exportVerb()) {
+            case LOOK: return R.string.library_export_look;
+            case WATCH: return R.string.library_export_watch;
+            case PLAY: return R.string.library_export_play;
+            default: return R.string.library_export_open;
+        }
     }
 
     static void watch(@NonNull Activity a, @NonNull LibraryItem card) {

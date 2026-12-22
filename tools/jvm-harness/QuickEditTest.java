@@ -47,6 +47,7 @@ public final class QuickEditTest {
         autoFix();
         captions();
         blurFaces();
+        evenAndMute();
         System.out.println("QuickEditTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -490,6 +491,25 @@ public final class QuickEditTest {
         check(QuickEdits.byId(QuickEdits.BLUR_FACES) != null && QuickEdits.byId(QuickEdits.BLUR_FACES).needsPicture, "Blur faces is a picture tool");
         eq(QuickEditWords.match("blur the faces"), QuickEdits.BLUR_FACES, "\"blur the faces\" finds it");
         eq(QuickEditWords.match("hide their faces"), QuickEdits.BLUR_FACES, "\"hide their faces\" finds it");
+    }
+
+    static void evenAndMute() {
+        // PTK-16: quiet words come up to meet the loud ones, then Studio's loudness pass sets the level; mute drops the sound
+        MediaFacts v = new MediaFacts(10_000, 1280, 720, 30, true, true, 5_000_000, "aac", 6_000_000, "mp4");
+        String muted = String.join(" ", EditRecipe.plan(QuickEdits.byId(QuickEdits.MUTE), new HashMap<>(), 0, v, "in.mp4", "out.mp4").tries.get(0));
+        check(muted.contains("-map 0:v:0") && muted.contains("-an") && muted.contains("-c copy"), "Mute copies the picture and drops the sound: " + muted);
+        refused(() -> EditRecipe.plan(QuickEdits.byId(QuickEdits.MUTE), new HashMap<>(), 0,
+                new MediaFacts(10_000, 1280, 720, 30, true, false, 5_000_000, null, 6_000_000, "mp4"), "in.mp4", "out.mp4"), "no sound", "a video with no sound says so");
+        check(!QuickEdits.byId(QuickEdits.MUTE).forSound, "Mute is not offered on a sound file");
+        check(QuickEdits.byId(QuickEdits.EVEN_SOUND).forSound, "Even out the sound works on a sound file too");
+        String even = String.join(" ", EditRecipe.evenSound("in.mp4", "out.flac", 0.6).tries.get(0));
+        check(even.contains("dynaudnorm=") && even.contains("-vn") && even.contains("flac"), "the levelled sound is lossless, sound only: " + even);
+        check(EditRecipe.evenGain(0.2) < EditRecipe.evenGain(1.0) && EditRecipe.evenGain(1.0) <= 12, "how much sets how far quiet words may come up");
+        eq(QuickEditWords.match("even out the loudness"), QuickEdits.EVEN_SOUND, "\"even out the loudness\" finds it");
+        eq(QuickEditWords.match("it is too quiet"), QuickEdits.EVEN_SOUND, "\"too quiet\" finds it");
+        eq(QuickEditWords.match("remove the sound"), QuickEdits.MUTE, "\"remove the sound\" finds mute");
+        eq(QuickEditWords.match("remove the silences"), QuickEdits.SILENCES, "silences still mean silences");
+        eq(QuickEditWords.match("remove the quiet bits"), QuickEdits.SILENCES, "quiet bits still mean silences");
     }
 
     /** {@code n} pixels around (r, g, b), each varied by up to +-spread (a seeded pattern, not random). */

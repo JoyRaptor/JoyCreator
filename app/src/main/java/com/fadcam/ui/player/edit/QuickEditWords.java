@@ -26,6 +26,11 @@ public final class QuickEditWords {
                 "follow me", "keep my face in")) return has(t, "square", "1:1") ? QuickEdits.FOLLOW_SQUARE : QuickEdits.FOLLOW_TALL;
         if (has(t, "blur the face", "blur face", "blur their face", "blur his face", "blur her face", "blur my face",
                 "hide the face", "hide their face", "hide his face", "hide her face", "faces blurred", "anonymi")) return QuickEdits.BLUR_FACES;
+        // "mute" alone may mean how it PLAYS (the player's own sound button): only clear asks take the sound out
+        if (has(t, "remove the sound", "take out the sound", "take the sound out", "delete the sound", "strip the sound", "remove the audio",
+                "delete the audio", "strip the audio", "mute the video", "mute the clip", "no sound on it")) return QuickEdits.MUTE;
+        if (has(t, "even out", "loudness", "too quiet", "too loud", "make it louder", "normalise", "normalize", "same volume", "same loudness"))
+            return QuickEdits.EVEN_SOUND;
         if (has(t, "caption", "subtitle", "write what i say", "words on screen", "text of what")) return QuickEdits.CAPTIONS;
         if (has(t, "auto fix", "autofix", "auto-fix", "fix the colo", "fix the light", "too dark", "brighten", "make it brighter",
                 "colour cast", "color cast", "too blue", "too orange", "too yellow", "white balance", "fix the exposure")) return QuickEdits.AUTO_FIX;

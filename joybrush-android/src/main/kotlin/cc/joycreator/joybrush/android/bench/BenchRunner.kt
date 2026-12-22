@@ -656,6 +656,18 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var benchLeaveMemo: cc.joycreator.joybrush.androidkit.io.JbArchive.SaveMemo? = null
     private var benchWholeCheck = false
 
+    /** [home]'s folder opened again with every folder call counted and timed into [spent] (name -> [calls, ns]). */
+    private fun timedFolder(home: com.fadcam.joyfolder.JoyFolder, spent: java.util.concurrent.ConcurrentHashMap<String, LongArray>): com.fadcam.joyfolder.JoyFolder {
+        val real = home.fs
+        val clocked = java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(com.fadcam.joyfolder.JoyFs::class.java)) { _, m, args ->
+            val t = System.nanoTime()
+            try { m.invoke(real, *(args ?: emptyArray())) }
+            catch (e: java.lang.reflect.InvocationTargetException) { throw e.cause ?: e }
+            finally { spent.getOrPut(m.name) { LongArray(2) }.let { it[0]++; it[1] += System.nanoTime() - t } }
+        } as com.fadcam.joyfolder.JoyFs
+        return com.fadcam.joyfolder.JoyFolder.open(clocked)
+    }
+
     private fun benchBrushImport(path: String) {
         System.gc()
         val h0 = benchHeapMb()
@@ -672,7 +684,9 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 val outcome = cc.joycreator.joybrush.androidkit.BrushFileImport.run(file.name, bytes)
                 val t1 = android.os.SystemClock.elapsedRealtime()
                 Log.i(TAG, "then: brushimport stage: ${outcome.brushes.size} brushes converted in ${t1 - t0} ms; heap ${benchHeapMb()} MB, peak ${peak.get()}")
-                val jf = com.fadcam.joyfolder.android.JoyFolderHome.open(canvas.context)
+                // BR-slow: the same folder behind a clock, so the log says which folder calls take the time.
+                val spent = java.util.concurrent.ConcurrentHashMap<String, LongArray>()
+                val jf = com.fadcam.joyfolder.android.JoyFolderHome.open(canvas.context)?.let { home -> timedFolder(home, spent) }
                 var wrote = 0; var removed = 0
                 if (jf != null) {
                     val added = cc.joycreator.joybrush.android.library.SuppliesBrushes.addCounted(jf, outcome.brushes)
@@ -680,6 +694,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                     for (rel in added.written) if (jf.fs.delete(rel)) removed++   // nothing of this run stays in the folder
                 }
                 val t2 = android.os.SystemClock.elapsedRealtime()
+                Log.i(TAG, "then: brushimport folder calls: " + spent.entries.sortedByDescending { it.value[1] }.joinToString { "${it.key} ${it.value[0]}x ${it.value[1] / 1_000_000} ms" })
                 "brushimport: ${file.length() shr 20} MB, ${outcome.brushes.size} brushes read in ${t1 - t0} ms; " +
                     (if (jf == null) "no Joy folder, nothing written" else "$wrote written and $removed removed in ${t2 - t1} ms") +
                     "; heap $h0 -> peak ${peak.get()} MB of ${Runtime.getRuntime().maxMemory() shr 20}" + (if (outcome.brushes.isEmpty()) "; ${outcome.sentence}" else "")

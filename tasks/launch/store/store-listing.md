@@ -5,9 +5,10 @@ Draft of 2026-12-18 (store-and-legal side session). Built from the owner-voiced 
 Library and Back up added. **Nothing uploaded.** When approved, the three text blocks go into
 `fastlane/metadata/android/en-US/title.txt`, `short_description.txt` and `full_description.txt`.
 
-**Check before upload:** the app on the phone must already show the names MusicScape and TitleScreen (the rename
-was in progress on 12-18; on `df73aef74` the app's own words still say VisLab and TextLab). Play rejects a listing
-that promises what the app does not show. The owner reads every claim once against his phone; only features with
+**Names (SH2-m, closed 12-22):** the app says MusicScape and TitleScreen since NAME-1 (`173a63d13`), which also
+renamed the 12-06 text in `fastlane/`; the bundled What's New (`app/src/main/assets/changelog/main.md`) now names every
+room by its final name (`tools/jvm-harness/run-updates.sh` checks it). Play rejects a listing that promises what the
+app does not show. The owner reads every claim once against his phone; only features with
 phone proof in `tasks/STATE.md` are named.
 
 Character counts were measured by script (Play's limits: title 30, short 80, full 4,000, what's new 500).

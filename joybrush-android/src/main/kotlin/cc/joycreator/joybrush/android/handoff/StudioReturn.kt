@@ -21,12 +21,6 @@ object StudioReturn {
     const val EXTRA_ITEM = "joybrush_board_return_item"
 
     /**
-     * Whether the paper goes under the picture sent to Studio: as the export setting says, except when it goes back in
-     * place of the picture layer [item]. That layer keeps its see-through parts; paper made it a solid block over the video.
-     */
-    fun withPaper(exportSetting: Boolean, item: String?): Boolean = exportSetting && item.isNullOrEmpty()
-
-    /**
      * File thread. Makes the drawing from [png] (Studio's composed frame, or one picture layer's own picture with
      * [itemId]) and returns the intent that opens it, or null with nothing left behind (no drawing folder, a picture
      * that cannot be read, a full disk).

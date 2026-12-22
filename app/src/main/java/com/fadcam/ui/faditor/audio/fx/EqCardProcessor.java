@@ -56,7 +56,18 @@ public final class EqCardProcessor extends BaseAudioProcessor {
         return b;
     }
 
-    void setCard(AudioFxCard card) { set(EqBand.all(card), card.get("linear") > 0.5f, card.live); }
+    void setCard(AudioFxCard card) { keyed = null; set(EqBand.all(card), card.get("linear") > 0.5f, card.live); }
+
+    // keys: the card, the clip's clock where the next sample falls, and how far one sample moves it
+    private AudioFxCard keyed;
+    private double keyMs, keyPerFrame;
+
+    /** For a card with keys, before every buffer. */
+    void clock(AudioFxCard card, double clipMs, double msPerFrame) {
+        keyed = card;
+        keyMs = clipMs;
+        keyPerFrame = msPerFrame;
+    }
 
     void set(EqBand[] bands, boolean linear, EqLive live) {
         this.target = bands;
@@ -187,10 +198,11 @@ public final class EqCardProcessor extends BaseAudioProcessor {
 
     private void natural(ShortBuffer in, int frames, ShortBuffer o, EqLive l) {
         double k = 1 - Math.exp(-BLOCK / (0.012 * rate));   // about 12 ms to follow a finger
-        EqBand[] t = target;
+        EqBand[] t = keyed != null ? EqBand.all(keyed, keyMs) : target;
         if (now == null) now = new Cascade(t, channels, rate);
         short[] s = new short[channels];
         for (int f = 0; f < frames; ) {
+            if (keyed != null && phase == 0) t = EqBand.all(keyed, keyMs + f * keyPerFrame);
             if (old == null && now.differs(t)) { old = now; now = new Cascade(t, channels, rate); fadeLeft = KIND_FADE; }
             if (phase == 0) now.glide(t, k);
             boolean idle = now.idle() && old == null;
@@ -284,7 +296,10 @@ public final class EqCardProcessor extends BaseAudioProcessor {
         for (int f = 0; f < frames; f++) {
             for (int ch = 0; ch < channels; ch++) pend[ch][fill] = in.get() / 32768f;
             owed++;
-            if (++fill == HOP) convolve(o, l);
+            if (++fill == HOP) {
+                if (keyed != null) target = EqBand.all(keyed, keyMs + (f - DELAY - HOP / 2) * keyPerFrame);
+                convolve(o, l);
+            }
         }
     }
 

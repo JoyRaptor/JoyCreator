@@ -114,7 +114,6 @@ class BrushDrawerView(
     private val kindViews = HashMap<BrushShelf.Kind, TextView>()
     private var shown: BrushShelf.Kind = shelves.firstOrNull { it.first == startKind }?.first ?: BrushShelf.Kind.ALL
     private val strokeScroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false }
-    private val maxH = if (tall) Int.MAX_VALUE else (resources.displayMetrics.heightPixels * 0.45f).roundToInt()
 
     /** The look the pictures are drawn in: the drawer ink, and the eraser strip tinted with it. */
     private val previewStyle = swap?.let {
@@ -174,11 +173,17 @@ class BrushDrawerView(
         }
         // Tall shelves scroll rather than push the drawer off the screen.
         kindScroll.layoutParams.height = LayoutParams.WRAP_CONTENT
-        doOnLayout {
-            if (height > maxH) layoutParams = layoutParams.apply { height = maxH }
-        }
         if (marks != null && swap == null && marks.mine().any { id -> all.any { it.id == id } }) showMine()
         else showShelf(shown)
+    }
+
+    /** Never over 45% of the screen (JBO-1: capped as it is measured, so the first layout is already right, and a turned phone counts). */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (tall) { super.onMeasure(widthMeasureSpec, heightMeasureSpec); return }
+        val most = (resources.displayMetrics.heightPixels * 0.45f).roundToInt()
+        val room = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) most
+            else minOf(most, MeasureSpec.getSize(heightMeasureSpec))
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST))
     }
 
     /** TAB-1 K10: starred brushes always on top, then the latest picks. */
@@ -242,7 +247,7 @@ class BrushDrawerView(
     /** The pictures of the rows that are on screen (and one row beyond), asked for from the top. */
     private fun askVisible() {
         val source = previews ?: return
-        val viewport = if (tall) strokeScroll.height else minOf(strokeScroll.height, maxH)
+        val viewport = strokeScroll.height
         if (viewport <= 0) return
         val reach = kit.dpi(ROW_DP)
         val top = strokeScroll.scrollY - reach

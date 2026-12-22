@@ -4553,7 +4553,7 @@ class JoyBrushActivity : Activity() {
         toast("Preparing picture…")
         saves.request(SaveReason.EXPLICIT, SaveDest.Png(
             Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
-            PngTarget(doc.id, page, null, cc.joycreator.joybrush.android.handoff.StudioReturn.withPaper(paper, studioItem), layered = false, toStudio = true)))
+            PngTarget(doc.id, page, null, cc.joycreator.joybrush.android.handoff.StudioPaper.under(paper, studioItem), layered = false, toStudio = true)))
         return null
     }
 

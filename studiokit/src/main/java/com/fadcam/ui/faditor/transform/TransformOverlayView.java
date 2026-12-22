@@ -909,6 +909,8 @@ public class TransformOverlayView extends View {
     public void setOnBodyTap(@Nullable Runnable r) { onBodyTap = r; }
 
     private long lastBodyTapUpMs;
+    /** When the finger did what is being handled now (MotionEvent time, the uptime clock). */
+    private long touchTimeMs;
     /**
      * Where the first tap lifted, view-local px. Pairing is time AND distance: a tap, a
      * drag, then a tap must not pair into a double-tap (TEXT_REPAIR_PASS, 2026-09-23).
@@ -2285,6 +2287,7 @@ public class TransformOverlayView extends View {
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(@NonNull MotionEvent e) {
+        touchTimeMs = e.getEventTime();
         // A stream this surface is holding or has handed on is routed BEFORE the host check: the
         // selection can change under it (a replayed tap selects another object), and the rest
         // of the stream still has to arrive where its DOWN went. Calls that come back while we
@@ -2538,7 +2541,8 @@ public class TransformOverlayView extends View {
             // the double-tap; a single tap runs onBodyTap when one is installed. downX/downY is
             // the DOWN point, but an unmoved tap lifted within slop of it, so it stands in
             // for the UP point without threading the MotionEvent through (TEXT_REPAIR_PASS).
-            long nowMs = SystemClock.uptimeMillis();
+            // (when the finger lifted, not when a busy app got to it: that dropped quick pairs)
+            long nowMs = touchTimeMs;
             int slopPx = android.view.ViewConfiguration.get(getContext())
                     .getScaledTouchSlop();
             boolean nearLastTap = nowMs - lastBodyTapUpMs <= DOUBLE_TAP_MS

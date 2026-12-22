@@ -10,6 +10,7 @@ import cc.joycreator.joybrush.android.chrome.JbIcon
 import cc.joycreator.joybrush.android.chrome.Popovers
 import cc.joycreator.joybrush.androidkit.JbCanvasView
 import cc.joycreator.joybrush.androidkit.select.SelectionHost
+import cc.joycreator.joybrush.core.select.SelectionLine
 import cc.joycreator.joybrush.core.select.SelectionState
 import cc.joycreator.joybrush.core.shape.Pt
 import org.junit.After
@@ -44,6 +45,7 @@ class SelectPixelMenuTest {
         val popovers: Popovers,
         val controller: SelectController,
         val allowAdjustColour: MutableBox<Boolean>,
+        val host: SelectionHost,
     )
 
     private class MutableBox<T>(var value: T)
@@ -85,7 +87,7 @@ class SelectPixelMenuTest {
         layout(root)
         val row = descendants(root).filterIsInstance<SelectRowView>().single()
         controllers += controller
-        return Fixture(root, row, popovers, controller, capability)
+        return Fixture(root, row, popovers, controller, capability, host)
     }
 
     // Trace to lines (4c, 11-28): paint always has a real action, "Make editable lines", so its More is always offered.
@@ -144,6 +146,29 @@ class SelectPixelMenuTest {
         assertTrue(f.popovers.isOpen)
         layout(f.root)
         assertFalse(descendants(f.root).filterIsInstance<TextView>().any { it.text.toString() == "Paste" })
+    }
+
+    /** 12-22: nothing on screen said a selection can bend; only the hidden ring round a held corner had it. */
+    @Test fun moreTurnsTheBendNetOnAndOff() {
+        val f = fixture(canAdjustColour = false)
+        val tool = f.controller.tool
+        val lines = f.host.activeLines().map { SelectionLine(it.address, it.geometry) }
+        tool.state.loop(listOf(Pt(0.0, 0.0), Pt(200.0, 0.0), Pt(200.0, 100.0), Pt(0.0, 100.0)),
+            lines, lines, SelectionState.Reading(take = SelectionState.Take.LINES), adding = false)
+        tool.reread(SelectionState.Reading(take = SelectionState.Take.LINES))
+        layout(f.root)
+        assertTrue(tool.selection is SelectionState.Lines)
+        val box = descendants(f.root).filterIsInstance<com.fadcam.ui.faditor.transform.TransformOverlayView>().single()
+        fun tapBend(words: String) {
+            assertTrue(descendants(f.row).single { it.contentDescription == "More actions for the selected lines" }.performClick())
+            layout(f.root)
+            assertTrue(descendants(f.root).filterIsInstance<TextView>().single { it.text.toString() == words }.performClick())
+        }
+        assertFalse(box.isBendVisible)
+        tapBend("Bend")
+        assertTrue(box.isBendVisible)
+        tapBend("Bend: on")
+        assertFalse(box.isBendVisible)
     }
 
     private fun layout(root: View) {

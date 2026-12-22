@@ -3883,7 +3883,14 @@ public final class ChatPane extends android.content.ContextWrapper {
         voice.hush();
         endHandsFree();
         JoybotAgent.cancel(chatKey);   // this chat's requests only
-        addBotMessage("Stopped.");
+        // Nothing of the answer yet: his waiting bubble becomes "Stopped.", or it would say "Thinking…" for good above it.
+        String last = null;
+        synchronized (messageLog) {
+            String[] m = messageLog.isEmpty() ? null : messageLog.get(messageLog.size() - 1);
+            if (m != null && "bot".equals(m[0])) last = m[1];
+        }
+        if ("Thinking…".equals(last) || "Looking…".equals(last)) updateLastBotMessage("Stopped.");
+        else addBotMessage("Stopped.");
         actor.setMood(JoybotView.Mood.IDLE);
         setBusy(false);
         refreshIdeas(false);

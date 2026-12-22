@@ -21,6 +21,7 @@ J
 ask "$Q"; settle 10; tap_text "=Stop" >/dev/null 2>&1 || tap_text "Stop" >/dev/null 2>&1; settle 4; shot stopped; vdump; cp /tmp/ui.xml "$OUT/ui_stopped.xml"
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/stopped_controls.txt"
 grep -q '"Send"' /tmp/ui.xml && res "PASS stop: Send is back after Stop" || res "LOOK stop: no Send button in the dump"
+grep -q "Stopped\." /tmp/ui.xml && ! grep -q "Thinking" /tmp/ui.xml && res "PASS stop: he says Stopped, and no bubble still says Thinking" || res "FAIL stop: a bubble still says Thinking"
 settle 60; vdump; grep -q "Not wanted" /tmp/ui.xml && res "FAIL stop: the stopped answer came anyway" || res "PASS stop: the stopped answer stayed away"
 shot after_stop
 adb logcat -d -b crash 2>/dev/null | grep -aq "$PKG" && res "FAIL a crash (logcat)" || res "PASS no crash"

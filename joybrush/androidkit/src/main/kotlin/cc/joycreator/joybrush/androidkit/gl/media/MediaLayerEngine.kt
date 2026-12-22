@@ -1070,13 +1070,48 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     }
 
     /** Lets loaded water run again over [rect] (window px): a reopened wet drawing, or a new stroke into sleeping water. */
-    fun resumeWater(rect: FloatArray) {
+    fun resumeWater(rect: FloatArray, idleSeconds: Double = 0.0) {
         ensureWet()
         MediaWaterJobs.event("R")
-        wetRect = union(wetRect, rect); paintRect = union(paintRect, rect); wetIdle = 0.0
+        wetRect = union(wetRect, rect); paintRect = union(paintRect, rect); wetIdle = idleSeconds
         forgetCull()           // loaded water is not measured yet: everything is drawn until it is
         dabsSinceGrow = true   // not grown for its water yet: the next job grows it
     }
+
+    /**
+     * W1-MEDa (trial): this engine takes [src]'s whole state, both laid over the same window (same size and place): the paint,
+     * the paper bake, the ground and the look exactly; the water onto this engine's own grid (going coarse each cell the mean
+     * of its 2 x 2 pixels, a linear blit at exact centres as [loadStoreTile] does; going fine each cell's value on its pixels,
+     * so no water or pigment is made or lost). The levelling flux starts again, as after an undo ([stopWater]); the drying
+     * clock carries on where [src]'s was.
+     */
+    fun takeState(src: MediaLayerEngine) {
+        require(src.w == w && src.h == h) { "the two engines are laid over different windows" }
+        src.finishWaterJob()
+        stopWater()
+        for (store in listOf("p0", "p1", "paper")) {
+            val t = src.current(store) ?: continue
+            for (dst in loadTargets(store)) blit(t, 0, 0, w, h, dst, 0, 0, w, h)
+        }
+        if (src.groundTex != 0 && groundTex != 0) blit(src.groundTex, 0, 0, w, h, groundTex, 0, 0, w, h)
+        blit(src.lookTexture(), 0, 0, w, h, lookTexture(), 0, 0, w, h)
+        val water = src.wet?.get(src.wc)
+        val rect = src.wetRect
+        if (water != null && rect != null) {
+            val a = src.wf; val b = wf
+            val filter = if (b > a) GLES30.GL_LINEAR else GLES30.GL_NEAREST
+            for ((store, t) in listOf("w0" to water.w0, "w1" to water.w1))
+                for (dst in loadTargets(store)) blit(t, 0, 0, w / a, h / a, dst, 0, 0, w / b, h / b, filter)
+            resumeWater(rect, src.wetIdle)
+        }
+        regrids++
+    }
+
+    /** Times this engine took another's state ([takeState]): the bench's count of grid changes. */
+    var regrids = 0L; private set
+
+    /** At the last measurement, water somewhere ran faster than a settling pool (WaterCull.moving). */
+    val waterMoving: Boolean get() = cull?.moving == true
 
     fun beginStroke() { strokeRect = null }
     fun endStroke(): FloatArray? = strokeRect.also { strokeRect = null }
@@ -2614,6 +2649,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var quickTiltDefault = false
         /** What new engines take for [poolRates] (ATL-e step 3 trial; ⋯ "Standing water", bench `jb_pool_rates`). Off by default. */
         @Volatile @JvmStatic var poolRatesDefault = false
+        /** W1-MEDa trial (owner's ⋯ "Running water detail"): a wash's running water moves onto 2 x 2 cells until it settles. */
+        @Volatile @JvmStatic var coarseRunDefault = false
         /**
          * P034: how readily oil hairs pick up the colour of the layer's own pixels they cross (ink, stamp paint, set paint),
          * times the brush's `mix`. 1 = on (the owner's wish: "picking up bits of colour from beneath"), 0 = as before 12-09.

@@ -222,6 +222,7 @@ private const val PREF_FAST_WATER = "joybrush.fastWater"
 private const val PREF_FAST_PAINT = "joybrush.fastPaint"
 private const val PREF_QUICK_TILT = "joybrush.quickTilt"
 private const val PREF_POOL_RATES = "joybrush.poolRates"
+private const val PREF_COARSE_RUN = "joybrush.coarseRun"
 private const val PREF_WATER_SPEED = "joybrush.waterSpeed"
 /** Wet watercolour on the wet sheet (WET_SHEET_20261110.md) or in the layer's tiles (the old way, one tap away). */
 private const val PREF_WET_SHEET = "joybrush.wetSheet"
@@ -740,6 +741,7 @@ class JoyBrushActivity : Activity() {
         canvas.setMediaFastPaint(prefs.getBoolean(PREF_FAST_PAINT, false))
         canvas.setMediaQuickTilt(prefs.getBoolean(PREF_QUICK_TILT, false))
         canvas.setMediaPoolRates(prefs.getBoolean(PREF_POOL_RATES, false))
+        canvas.setMediaCoarseRun(prefs.getBoolean(PREF_COARSE_RUN, false))
         cc.joycreator.joybrush.androidkit.gl.media.WetSheet.flowSpeed = prefs.getFloat(PREF_WATER_SPEED, 1f).toDouble()
         canvas.setWetSheet(prefs.getBoolean(PREF_WET_SHEET, DEFAULT_WET_SHEET))
         applyWashTaste()
@@ -2012,6 +2014,15 @@ class JoyBrushActivity : Activity() {
                 else "Every wash keeps moving on every frame. Tap to try resting still pools while drips and new strokes run") {
                 prefs.edit().putBoolean(PREF_POOL_RATES, !poolRates).apply()
                 canvas.setMediaPoolRates(!poolRates)
+                popovers.close(); moreMenu(anchor)
+            })
+            // Running water detail (W1-MEDa 2026-12-22, a trial; owner 12-16: parked, wants to see it live): drips on 2 x 2 cells.
+            val coarseRun = prefs.getBoolean(PREF_COARSE_RUN, false)
+            box.addView(menuRow(if (coarseRun) "Drip detail: Coarse while running (trial)" else "Drip detail: Full",
+                if (coarseRun) "While a wash runs down a tilted page its water moves on cells twice as big, so drips keep up; full detail comes back when it settles or you paint. Drip edges are softer. Tap for full"
+                else "Drips run in full detail. Tap to try coarser running water: faster drips with softer edges, full detail again once they settle") {
+                prefs.edit().putBoolean(PREF_COARSE_RUN, !coarseRun).apply()
+                canvas.setMediaCoarseRun(!coarseRun)
                 popovers.close(); moreMenu(anchor)
             })
         }

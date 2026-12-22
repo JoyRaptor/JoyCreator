@@ -5,6 +5,7 @@ import cc.joycreator.joybrush.androidkit.gl.GlPaintEngine
 import cc.joycreator.joybrush.androidkit.gl.GraphicsMemoryException
 import cc.joycreator.joybrush.androidkit.gl.ShaderLibrary
 import cc.joycreator.joybrush.core.layers.LayerBudget
+import cc.joycreator.joybrush.core.media.CoarseRun
 import cc.joycreator.joybrush.core.media.DOC_PX_PER_MM
 import cc.joycreator.joybrush.core.media.DabBatch
 import cc.joycreator.joybrush.core.media.WaterCull
@@ -48,6 +49,16 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     class View(val zoom: Float, val centreX: Double, val centreY: Double, val screenW: Int, val screenH: Int, val rotation: Float = 0f)
 
     private var engine: MediaLayerEngine? = null
+    // W1-MEDa trial ("coarse while running"): while the wash's water runs down a tilted page the sheet may be held by an engine
+    // with coarse water ([coarseEngine]); the full-detail engine waits awake in [fineHeld] and takes the state back ([fineGrid])
+    // before the brush, a flat page, calm water, or anything but a frame touches the sheet (history, print, settle, carry).
+    private val coarseRun = CoarseRun()
+    private var coarseEngine: MediaLayerEngine? = null
+    private var fineHeld: MediaLayerEngine? = null
+    private var coarseSeq = -1
+    private var coarseSeqOf: MediaLayerEngine? = null
+    /** The phone had no graphics memory for the coarse engine: the trial rests until the sheet is laid again. */
+    private var coarseRefused = false
     private var grid = WetSheetMath.Grid(0, 0)
 
     /** The layer whose wet watercolour this holds, or null. */
@@ -111,6 +122,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
      */
     fun begin(layer: String, plane: String?, docX: Double, docY: Double, view: View, paper: MediaPaperGl, look: MediaLook,
               availBytes: Long, thresholdBytes: Long): String? {
+        fineGrid()
         val same = layer == layerId && plane == this.plane
         val turned = abs(sin(view.rotation.toDouble())) > 0.7071
         val long = ownLongCells ?: longCells
@@ -329,7 +341,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     fun strokeEnded() = history.strokeEnded()
 
     /** The stroke [begin] started is given up: the sheet is as it was before it, and no step is made. */
-    fun strokeCancelled() = history.strokeCancelled()
+    fun strokeCancelled() { fineGrid(); history.strokeCancelled() }
 
     /**
      * One drawn frame: this frame's dabs ([batch], document px, or null), then as many water steps as the clock's pace wants
@@ -341,6 +353,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     private var paceMs = 0f
     private var paceSteps = 0
     fun frame(batch: DabBatch?, paper: MediaPaperGl, base: WetConstants, slope: FloatArray, look: MediaLook, realMs: Float, still: Boolean): Boolean {
+        engine?.let { cur -> if (holding && !cur.asleep) coarseGate(cur, batch, slope) }
         val e = engine ?: return false
         if (!holding || e.asleep) return false
         val input = batch?.takeIf { it.count > 0 }
@@ -379,7 +392,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
                 dryReadings = if (e.waterPhase == WaterCull.DRY && input == null && !e.inputPending) dryReadings + 1 else 0
             }
             if (++sinceReading >= READING_FRAMES && e.requestWaterActivity()) sinceReading = 0
-            if (dryReadings >= 2 && e.wetActive) {
+            if (dryReadings >= 2 && e.wetActive && fineHeld == null) {
                 dryReadings = 0
                 e.dryNow(paper, DOC_PX_PER_MM)
                 e.takeDirty(); e.takeDirtyStores()
@@ -414,6 +427,62 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     private var dryReadings = 0
     /** Frames since the brush last put water down, counted down from 12: the water is not treated as resting until 0. */
     private var lively = 0
+
+    /** W1-MEDa: the grid the sheet should be on this frame ([CoarseRun]), and the move when it differs. */
+    private fun coarseGate(cur: MediaLayerEngine, batch: DabBatch?, slope: FloatArray) {
+        val seq = cur.activitySeq
+        val fresh = coarseSeqOf === cur && seq != coarseSeq
+        coarseSeq = seq; coarseSeqOf = cur
+        val brush = (batch?.count ?: 0) > 0 || lively > 0
+        val want = coarseRun.frame(MediaLayerEngine.coarseRunDefault && !coarseRefused, brush, CoarseRun.tilted(slope), fresh, cur.waterMoving)
+        if (want && fineHeld == null && cur.wetActive) toCoarse() else if (!want) fineGrid()
+    }
+
+    /** The sheet's state onto the coarse engine; the full-detail one waits awake. False (and the trial rests) without memory. */
+    private fun toCoarse(): Boolean {
+        val e = engine ?: return false
+        val madeAt = System.nanoTime()
+        val c = coarseEngine ?: run {
+            val m = MediaLayerEngine(shaders, atlasMode = false, coarseWater = true, fibres = false)
+            try { m.init(grid.w, grid.h, 0f, 0f, 1f) } catch (x: GraphicsMemoryException) {
+                android.util.Log.w(TAG, "coarse water: no graphics memory for its engine (${x.message}); the trial rests")
+                runCatching { m.release() }; coarseRefused = true; return false
+            }
+            m.lookPaintOnly = true; m.cullWater = true; m.capInput = true; m.rimCells = WetSheetMath.RIM_CELLS
+            m.prewarmSheet()
+            m.also { coarseEngine = it }
+        }
+        if (c.asleep) try { c.wake() } catch (x: GraphicsMemoryException) {
+            android.util.Log.w(TAG, "coarse water: no graphics memory to wake its engine (${x.message}); the trial rests")
+            coarseRefused = true; return false
+        }
+        c.moveTo(originX, originY, (1.0 / cell).toFloat())
+        c.worldScale = WetSheetMath.worldScale(cell)
+        c.wetGran = gran
+        c.takeState(e)
+        dropFbos()
+        fineHeld = e; engine = c
+        history.changed()
+        coarseSeqOf = null
+        android.util.Log.i(TAG, "coarse water: the running wash moved onto 2 x 2 cells in ${(System.nanoTime() - madeAt) / 1_000_000} ms")
+        return true
+    }
+
+    /** Back to full detail when the coarse engine holds the sheet: the full-detail engine takes the state back, the coarse one sleeps. */
+    private fun fineGrid() {
+        val f = fineHeld ?: return
+        val c = engine ?: return
+        f.takeState(c)
+        dropFbos()
+        engine = f; fineHeld = null
+        c.stopWater(); c.sleep()
+        history.changed()
+        coarseSeqOf = null
+        android.util.Log.i(TAG, "coarse water: back to full detail")
+    }
+
+    /** Grid changes so far, both ways (bench). */
+    val regrids: Long get() = listOfNotNull(engine, fineHeld, coarseEngine).sumOf { it.regrids }
 
     /** The ground and the look brought up to date (cheap when nothing is stale). */
     private fun refresh(paper: MediaPaperGl, look: MediaLook) {
@@ -472,6 +541,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
      * Only when all of it is dry ([dry]); [settle] dries first. Returns the tiles written (0 when it held nothing to see).
      */
     fun print(paper: MediaPaperGl, look: MediaLook): Int {
+        fineGrid()
         val e = engine ?: return 0
         if (!holding || e.wetActive || !paint.localHistory) return 0
         val printBegan = System.nanoTime()
@@ -496,6 +566,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
      * inside holds the wash, as it would be had it dried where it lies; the wash on the screen keeps running.
      */
     fun <T> stamped(paper: MediaPaperGl, look: MediaLook, body: () -> T): T {
+        fineGrid()
         val e = engine
         if (e == null || !holding || e.asleep || settling || !paint.localHistory) return body()
         lookStale = union(lookStale, content)
@@ -511,6 +582,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
      * else writes the layer, before a save, when the sheet is needed elsewhere. True when it held something.
      */
     fun settle(paper: MediaPaperGl, look: MediaLook): Boolean {
+        fineGrid()
         val e = engine ?: return false
         if (!holding || settling) return false
         if (!paint.localHistory || paint.strokeInProgress || paint.mediaStrokeInProgress) {
@@ -533,6 +605,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
 
     /** Bench only: the water dries where it lies and NOTHING is printed, so a screenshot of the dry sheet can be compared with its print. */
     fun dryOnly(paper: MediaPaperGl) {
+        fineGrid()
         val e = engine ?: return
         if (!holding || !e.wetActive) return
         e.dryNow(paper, DOC_PX_PER_MM)
@@ -947,7 +1020,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     }
 
     /** The undo log undid or redid a step carrying a sheet mark ([GlPaintEngine.onSheetHistory]). */
-    fun historyMoved(mark: Long, forward: Boolean) = history.moved(mark, forward)
+    fun historyMoved(mark: Long, forward: Boolean): Boolean { fineGrid(); return history.moved(mark, forward) }
 
     /** [GlPaintEngine.sheetUndoBlocked]: asked before the log moves; everything that could fail is done in it ([History.ready]). */
     fun undoBlocked(mark: Long): Boolean = !history.ready(mark, forward = false)
@@ -969,7 +1042,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     }
 
     /** The paper textures the sheet's engine reads: not to be collected while it does (GlPaintEngine.registerPaperTextureBorrower). */
-    fun borrowedPaper(): Set<Int> = engine?.borrowedPaperTextureHandles().orEmpty()
+    fun borrowedPaper(): Set<Int> = listOfNotNull(engine, fineHeld, coarseEngine).flatMap { it.borrowedPaperTextureHandles() }.toSet()
 
     /** Bytes of graphics memory the sheet's engine holds now, by its own count (bench). */
     fun memoryReport(): String? = engine?.takeIf { !it.asleep }?.memoryReport()
@@ -1002,9 +1075,11 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     }
 
     private fun releaseEngine() {
+        fineGrid()
         dropFbos()
         engine?.release()
         engine = null
+        coarseEngine?.release(); coarseEngine = null; coarseRun.reset(); coarseRefused = false
     }
 
     /** The canvas closing or another drawing opening: everything goes, unprinted paint too (the caller settled first if it wanted it). */
@@ -1018,7 +1093,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     /** The context these GL names came from is gone: forget them without deleting. */
     fun forget() {
         history.clear(deleteTextures = false)
-        engine = null; warm = null
+        engine = null; warm = null; coarseEngine = null; fineHeld = null; coarseRun.reset(); coarseSeqOf = null
         lookFbo = 0; lookFboTex = 0; groundFbo = 0; groundFboTex = 0; linearTex = 0
         layerId = null; holding = false; content = null; lookStale = null; lastWet = null
     }

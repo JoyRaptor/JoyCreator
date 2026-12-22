@@ -60,6 +60,7 @@ public final class PhoneCamera {
     private int w, h;
     private volatile byte[] lastLook;
     private volatile long lastLookAt;
+    private boolean stopAsked;
 
     public PhoneCamera(@NonNull Context c, @NonNull TextureView view, @NonNull Listener listener) {
         app = c.getApplicationContext();
@@ -119,6 +120,7 @@ public final class PhoneCamera {
                     Object s = i.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
                     state = s instanceof RecordingState ? (RecordingState) s : RecordingState.NONE;
                     previewOn = i.getBooleanExtra(Constants.EXTRA_PREVIEW_ONLY_ACTIVE, false);
+                    main.postDelayed(PhoneCamera.this::sync, 1200L);
                     break;
                 }
                 case Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED:
@@ -167,6 +169,7 @@ public final class PhoneCamera {
     public void close() {
         wanted = false;
         main.removeCallbacksAndMessages(null);
+        stopAsked = false;
         if (previewOn || previewAskedAt > 0) {
             if (!filming() && serviceRunning()) {
                 send(new Intent(app, RecordingService.class).setAction(Constants.INTENT_ACTION_STOP_PREVIEW_ONLY));
@@ -210,21 +213,37 @@ public final class PhoneCamera {
         i.putExtra("SURFACE", surface != null && surface.isValid() ? surface : null);
         if (!send(i)) return false;
         state = RecordingState.STARTING;
-        // A start the recorder never answers must not leave this phone "filming" for ever.
+        // The recorder can say "started" and then fail without a word: do not go on believing it.
         main.postDelayed(() -> {
-            if (state == RecordingState.STARTING && serviceRunning()) {
-                send(new Intent(app, RecordingService.class).setAction(Constants.BROADCAST_ON_RECORDING_STATE_REQUEST));
-            } else if (state == RecordingState.STARTING) {
-                state = RecordingState.NONE;
-                listener.onCameraChanged();
-            }
+            if (!stopAsked) askTruth();
         }, 8000L);
         listener.onCameraChanged();
         return true;
     }
 
     public void stop() {
-        if (filming()) send(new Intent(app, RecordingService.class).setAction(Constants.INTENT_ACTION_STOP_RECORDING));
+        if (!filming()) return;
+        send(new Intent(app, RecordingService.class).setAction(Constants.INTENT_ACTION_STOP_RECORDING));
+        if (stopAsked) return;
+        stopAsked = true;
+        // A recorder with no take running answers a Stop with silence. Not asked sooner: a question that lands
+        // while a take is being put away would end the recorder under it.
+        main.postDelayed(() -> {
+            stopAsked = false;
+            askTruth();
+        }, 5000L);
+    }
+
+    /** Is it still filming? Only when we think so; the answer comes as a state callback. */
+    private void askTruth() {
+        if (!filming()) return;
+        if (serviceRunning()) {
+            send(new Intent(app, RecordingService.class).setAction(Constants.BROADCAST_ON_RECORDING_STATE_REQUEST));
+        } else {
+            state = RecordingState.NONE;
+            listener.onCameraChanged();
+            sync();
+        }
     }
 
     /** The lens was switched and the idle picture stopped with it: start it on the new one. */

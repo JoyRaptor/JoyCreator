@@ -152,4 +152,78 @@ class StrokeEraserToolTest {
         assertEquals(1, rig.ui.notes.count { it.startsWith("This eraser takes away whole lines") })
         assertTrue(rig.canvas.submitted.isEmpty())
     }
+
+    private val part = cc.joycreator.joybrush.core.vector.InkEraseMode.PARTIAL
+
+    /** Line a cut in two by an earlier stroke: a runs x 10..28, a~2 runs x 60..98, both at y 10. */
+    private fun cutBefore() = Rig(mapOf(planeP to listOf(
+        lineRecord("a", 1, y = 10f).let { r -> r.copy(samples = r.samples.take(10)) }, lineRecord("a~2", 2, x0 = 60f, y = 10f)),
+        planeQ to emptyList()))
+
+    @Test fun aLineCutBeforeCanBeShortenedWithoutDoublingItsOtherHalf() {
+        val rig = cutBefore()
+        stroke(tool(rig, mode = part), 27f, 0f, 27f, 20f)
+        val edit = rig.canvas.submitted.single().first as LineEdit.Split
+        assertTrue("the other half was drawn a second time: " + edit.cuts.map { c -> c.pieces.map { it.id } }, edit.cuts.isEmpty())
+        assertEquals(listOf("a"), edit.after.map { it.address.recordId })
+        assertTrue(edit.removed.isEmpty())
+    }
+
+    @Test fun aLineCutBeforeCanBeRubbedOutCompletely() {
+        val rig = cutBefore()
+        stroke(tool(rig, mode = part), 8f, 10f, 32f, 10f)
+        val edit = rig.canvas.submitted.singleOrNull()?.first as LineEdit.Split?
+        assertEquals("rubbing out what is left of a cut line did nothing", listOf("a"), edit?.removed?.map { it.recordId })
+        assertTrue(edit!!.after.isEmpty() && edit.cuts.isEmpty())
+    }
+
+    @Test fun aLineCutBeforeCanBeCutAgain() {
+        val rig = cutBefore()
+        stroke(tool(rig, mode = part), 19f, 0f, 19f, 20f)
+        val cut = (rig.canvas.submitted.single().first as LineEdit.Split).cuts.single()
+        assertEquals("a", cut.address.recordId)
+        assertEquals("only its own two pieces", 2, cut.pieces.size)
+        assertTrue(cut.pieces.all { p -> p.samples.all { it.x < 30f } })
+    }
+
+    /** One line of a brush that stamps a picture ("p", y 30) beside an ordinary one ("a", y 10). */
+    private fun withPictureBrush(): Rig {
+        val names = listOf("tips/one.png")
+        val picture = frozenInk.copy(id = "lb-p", tip = frozenInk.tip.copy(sampled = cc.joycreator.joybrush.core.brush.SampledTipSpec(names)))
+        val rig = Rig(mapOf(planeP to listOf(lineRecord("a", 1, y = 10f), lineRecord("p", 2, y = 30f, brushId = "lb-p")), planeQ to emptyList()),
+            mapOf("lb-1" to frozenInk, "lb-p" to picture))
+        val mask = cc.joycreator.joybrush.core.brush.ImageMask.fromR8(2, 2, byteArrayOf(-1, -1, -1, -1))
+        rig.canvas.tips = cc.joycreator.joybrush.core.brush.StampTipResources(cc.joycreator.joybrush.core.brush.SampledTipSet(names, listOf(mask)))
+        assertEquals("Select sees both lines", listOf("a", "p"), rig.host.activeLines().map { it.id })
+        return rig
+    }
+
+    @Test fun partOfALineWorksOnPictureBrushesAndOnTheLinesBesideThem() {
+        for ((y, id) in listOf(10f to "a", 30f to "p")) {
+            val rig = withPictureBrush()
+            stroke(tool(rig, mode = part), 47f, y - 6f, 47f, y + 6f)
+            val edit = rig.canvas.submitted.singleOrNull()?.first as LineEdit.Split?
+            assertEquals("the eraser did nothing to $id", listOf(id), edit?.after?.map { it.address.recordId })
+        }
+    }
+
+    @Test fun aPictureBrushLineCanBeSliced() {
+        val rig = withPictureBrush()
+        stroke(tool(rig, mode = cc.joycreator.joybrush.core.vector.InkEraseMode.SLICE), 28f, 24f, 28f, 36f)
+        val edit = rig.canvas.submitted.singleOrNull()?.first as LineEdit.Split?
+        assertEquals("the slice did nothing", listOf("p"), edit?.cuts?.map { it.address.recordId })
+    }
+
+    @Test fun rubbingPartOfAFilledShapeSaysWhyNothingHappens() {
+        val fill = testBrush("lb-f", engine = "fill")
+        val shape = lineRecord("f", 1, brushId = "lb-f").let { r -> r.copy(samples = r.samples.mapIndexed { i, s ->
+            val t = i * 2 * Math.PI / 20; s.copy(x = (60 + 30 * Math.cos(t)).toFloat(), y = (60 + 30 * Math.sin(t)).toFloat()) }) }
+        val rig = Rig(mapOf(planeP to listOf(shape), planeQ to emptyList()), mapOf("lb-f" to fill))
+        assertEquals("the shape is there to pick", 1, rig.host.activeLines().size)
+        stroke(tool(rig, mode = part), 50f, 60f, 70f, 60f)
+        assertTrue(rig.canvas.submitted.isEmpty())
+        assertEquals("nothing was said", 1, rig.ui.notes.count { "filled shape" in it })
+        stroke(tool(rig, mode = part), 200f, 200f, 220f, 200f)
+        assertEquals("said only when a shape was rubbed", 1, rig.ui.notes.count { "filled shape" in it })
+    }
 }

@@ -5,8 +5,7 @@ through_intro; settle 3
 pick_assets
 P=TEST-push
 seed_project $P "TEST push" "$(pick_timeline 0 pile)"
-open_studio $P
-timeline_box; find_film
+park $P
 START="ABCD s=6200 t2=3500 t3=6500 u1=3500"
 undo() { tap_text btn_undo >/dev/null 2>&1; settle 3; }
 
@@ -20,11 +19,15 @@ l, t, r, b = map(int, sys.argv[1:5])
 im = Image.open("/tmp/tab.png").convert("RGB"); px = im.load()
 mid = (l + r) // 2
 sat = lambda p: max(p) - min(p) > 80 and max(p) > 150
-best = None
-for y in range(t, min(t + 200, im.height)):
-    run = [x for x in range(mid - 110, mid + 111) if sat(px[x, y])]
-    if len(run) > 60:
-        best = (y, max(run)); break
+best = None; tall = 0
+for y in range(t, min(t + 220, im.height)):
+    run = [x for x in range(mid - 104, mid + 105) if sat(px[x, y])]
+    # the chip stands alone round the middle; the mini-map's blocks run on past it
+    if len(run) > 40 and not sat(px[mid - 120, y]) and not sat(px[mid + 120, y]) and min(run) > mid - 100 and max(run) < mid + 100:
+        tall += 1
+        if tall == 1: first = (y, max(run))
+        if tall == 16: best = first; break
+    else: tall = 0
 if best: print("TAB_X=%d; TAB_Y=%d; echo 'chip top %d right %d'" % (best[1] + 48, best[0] + 20, best[0], best[1]))
 else: print("TAB_X=; TAB_Y=; echo 'no time chip found'")
 PY
@@ -32,7 +35,7 @@ PY
 }
 
 # 1. the playhead in B: C, D, THREE and the sound slide; B, TWO and UNDER stay
-tap "$X_B" "$FILM_Y"; settle 3; key 4; settle 1; timeline_box; find_tab; shot tab
+timeline_box; find_tab; shot tab
 [ -n "${TAB_X:-}" ] || { fail "the push tab was not found"; exit 1; }
 tap "$TAB_X" "$TAB_Y"; sleep 0.5; shot tab_tapped; settle 4
 check "a tap moves nothing" "$(state $P)" "$START"
@@ -56,16 +59,15 @@ adb shell input swipe "$TAB_X" "$TAB_Y" "$TAB_X" "$TAB_Y" 1500; settle 2
 check "resting on the tab moves nothing" "$(state $P)" "$START"
 
 # 2. the pile: two titles on top of each other, over the film
-timeline_box; find_film; tap "$X_B" "$FILM_Y"; settle 3; key 4; settle 2
 read -r VL VT VR VB <<< "$(bounds player_container)"; echo "picture: $VL $VT $VR $VB"
 CX=$(((VL + VR) / 2)); TY=$((VT + (VB - VT) * 30 / 100))
 tap $CX $TY; sleep 1; shot pile_chip; listing pile_chip 80 | grep -i "here" || fail "no chip on a pile"
 tap_text "3 here" >/dev/null; settle 1; shot pile_open; listing pile_open 80 | grep -iE "TWO|UNDER|clip|picture|^B" || true
-tap_text "=TWO" >/dev/null; settle 2; shot pile_chosen_two; key 4; settle 1
-tap $CX $TY; sleep 1; tap_text "3 here" >/dev/null; settle 1; tap_text "=UNDER" >/dev/null; settle 2; shot pile_chosen_under; key 4; settle 1
+tap_text "=TWO" >/dev/null; settle 2; shot pile_chosen_two; back $P
+tap $CX $TY; sleep 1; tap_text "3 here" >/dev/null; settle 1; tap_text "=UNDER" >/dev/null; settle 2; shot pile_chosen_under; back $P
 # a single thing over the film brings no chip
 tap_text btn_select_mode >/dev/null; settle 1; tap $CX $TY; sleep 1; shot pile_while_picking
 tap_text "3 here" >/dev/null; settle 1; tap_text "=TWO" >/dev/null; settle 1; shot pile_picking_open; echo "picked: $(picked)"
-key 4; settle 1; key 4; settle 1
+back $P; [ -n "$(picked)" ] && back $P
 no_crash
 echo "script done"

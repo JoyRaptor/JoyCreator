@@ -21859,6 +21859,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             undoManager.recordAction(new EditActions.LambdaAction("Trim audio clip",
                                     () -> com.fadcam.ui.faditor.model.ItemOpsBind.restore(ac, sAfter),
                                     () -> com.fadcam.ui.faditor.model.ItemOpsBind.restore(ac, sBefore)));
+                            sayIfPastCleanUp(ac);
                         } else {
                             maybeRecordTrackOnlyChange(trackChange);
                         }
@@ -23525,7 +23526,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         android.widget.TextView bleep = wordScrubDrawer.findViewById(R.id.word_scrub_bleep);
         if (bleep != null) {
-            bleep.setText(com.fadcam.ui.faditor.tools.sound.SoundIcon.only(this, R.drawable.ic_fx_bleep, 22));   // VOX-3f: the picked icon
+            bleep.setText(com.fadcam.ui.faditor.tools.sound.SoundIcon.only(this, com.fadcam.studiokit.R.drawable.ic_fx_bleep, 22));   // VOX-3f: the picked icon
             bleep.setOnClickListener(v -> toggleBleepWord());
         }
 
@@ -35129,7 +35130,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
         syncTimelineOverlays();
         if (editorTimeline != null) editorTimeline.invalidate();
         scheduleAutoSave();
+        if (sayIfPastCleanUp(ac)) return;
         JoyToast.done(this, R.string.faditor_kf_range_set, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    /** A cleaned sound clip was made wider than what was cleaned: it is silent there until the rest is cleaned. */
+    private boolean sayIfPastCleanUp(@NonNull AudioClip ac) {
+        com.fadcam.ui.faditor.tools.sound.CleanUpTarget t = com.fadcam.ui.faditor.tools.sound.CleanUpTarget.of(ac);
+        if (t == null || t.outgrown() == null) return false;
+        JoyToast.warn(this, R.string.vox_outgrown_toast, android.widget.Toast.LENGTH_LONG).show();
+        return true;
     }
 
 
@@ -53509,6 +53519,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // On a clip that is already a bake, Fix processes what the clip plays now (the bake),
         // and the revert target stays the true original (see the swap below). The bake keeps
         // the source's clock, so in/out and cut spans stay true (BakedAudioCache "Timing").
+        // A little past each edge of an untouched recording, as the sound drawer does (CleanSpan).
+        if (!target.isBakedSource()) {
+            endMs = com.fadcam.ui.faditor.audio.CleanSpan.to(endMs, target.getSourceDurationMs());
+            startMs = com.fadcam.ui.faditor.audio.CleanSpan.from(startMs);
+        }
         java.io.File projectDir = projectStorage.projectDir(project.getId());
         com.fadcam.ui.faditor.audio.BakedAudioCache cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(this);
         // Progress dialog (honest, not instant — §6.2 baked)

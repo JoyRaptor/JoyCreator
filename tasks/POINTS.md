@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 417 points**
+**Total open: 416 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 22 |
 | Play build | 7 |
 | Store and legal | 23 |
-| Wave 1 | 108 |
-| **Total** | **417** |
+| Wave 1 | 107 |
+| **Total** | **416** |
 
 **Owner (needs the owner): 164 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 255.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 254.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -304,7 +304,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (108)
+## Wave 1 (107)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -339,7 +339,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P019 | Studio: True surround sound export. Export 5.1 surround sound, not just stereo. (emulator proof done 12-10; Note 9 listen left, queue 67) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P019 | worker |
 | W1-P020 | Studio: Sound mixer: effects per object, routing, stems. Built: stems, groups engine, per-clip effect cards (AUD-1 Effects tab), groups UI (GROUP section on the Sound tab, 12-10); Note 9 check left | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P020 | worker |
 | W1-P022 | Studio: Same landing feel for trims and moves. Built 12-09 (purple landing seam on reorder drops and clip/object trim edges), cloud-tested; Note 9 check owed. Lanes move by menu only. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P022 | worker |
-| W1-P023 | Studio: AI-made slide object. Built 12-09 (import sheet "Place it as" > object on top, validated EditScript, one undo); Note 9 check owed. SlideDeck spec not built. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P023 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
 | W1-P017 | Studio: Save as preset, everywhere. Built 12-09 (shared preset store + 'Saved looks' row; first on the text drawer's whole box look), cloud-tested; Note 9 check owed. Other drawers add theirs on the same row. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P017 | worker |
 | W1-P064 | JoyBrush: Joybot the brush maker. Built 12-10 (joybrush_brush_knobs / tune_brush / make_brush: tunes through the settings sheet's own sliders, makes new brushes into Supplies/Brushes, each tried with an offscreen trial stroke and refused if it draws nothing or breaks apart), cloud-tested; emulator joybot_jb_hands 83/0 (run 48484692134: tuned Ink, refused Flow 0, made and drew with a new brush); device check queued (pending-any 80). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P064 | worker |
@@ -943,3 +942,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 BOT1-f closed (-1): `add_media` over the computer bridge put a picture from Assets on top in its own lane, and one Undo took it off (cloud emulator 51068584713, `bot1f_add_media.sh` 4/4, pictures looked at)
 - 2026-12-22 BOT3-c closed (-2): JoyBrush's guard on the real canvas with a pretend AI service, no key: a person's new layer mid-answer held Joybot's next step, he re-read and carried on; closing the chat without touching anything held nothing (cloud emulator 51073868607, `bot3c_jb_guard.sh` 9/9). Break test with JoyBrush's guard off: the step went in, 3 of 9 failed (51074626088)
 - 2026-12-22 JBR-c 2 → 1, now `owner`: layer options close with a tick, no cross (757527cfc); the control run on the Note 9 failed on the missing tick, the fixed build passed (tick and outside tap both keep a typed name, Undo restores it; queue jblines-jbrc-ctl2-note9, jblines-jbrc-fix2-note9). Left: the owner's real S Pen water stroke and real tilt
+- 2026-12-22 W1-P023 closed (-1): an imported slide lands as an object, draws, and one undo removes it (cloud emulator 51078120928 and 51080831377, project file and picture looked at)

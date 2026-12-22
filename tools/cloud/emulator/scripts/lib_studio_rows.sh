@@ -170,7 +170,25 @@ PY
     done
     return 1
 }
-tool_tap() { local xy; xy=$(tool_xy "$1") || return 1; echo "tool $1 at $xy"; tap $xy; }
+# (and that bar stays up for some seconds and takes the tap itself: wait it out)
+tool_tap() { local xy; xy=$(tool_xy "$1") || return 1; echo "tool $1 at $xy"; sleep 6; tap $xy; }
+# wake_picture: the emulator draws in software. While a title's or visualiser's drawer bakes its preview tiles (13-59 s each
+# there) every window's next buffer times out ("dequeueBuffer failed, error = -110", the status bar's too) and the editor's
+# picture then stays as it was, though the app goes on (run 51073233757). So: wait until no tile was made for 75 s (at most
+# 6 min), then Home and back, which gives the editor a new surface; the drawer and its tab stay open.
+wake_picture() {
+    local n last=-1 quiet=0 i
+    for i in $(seq 1 36); do
+        n=$(adb logcat -d | grep -cE "preview .* made in")
+        if [ "$n" = "$last" ]; then quiet=$((quiet + 10)); else quiet=0; last=$n; fi
+        [ $quiet -ge 75 ] && break
+        sleep 10
+    done
+    echo "wake_picture: $n tiles made, quiet for $quiet s"
+    adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+    key KEYCODE_HOME; settle 3
+    adb shell am start -n "$PKG/com.fadcam.ui.faditor.FaditorEditorActivity" -f 0x20000 >/dev/null; settle 6
+}
 # press <needle> <label>: a button by its description; a picture once its toast is up
 press() { tap_seen "$1" >/dev/null 2>&1 || { say "FAIL no button '$1'"; return 1; }; settle 1; shot "$2"; settle 4; }
 # jq-like read of the saved project: field <python expression on p (the project)>

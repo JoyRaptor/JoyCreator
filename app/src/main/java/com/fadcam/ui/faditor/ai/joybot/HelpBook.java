@@ -123,7 +123,7 @@ public final class HelpBook {
                             + "It makes a new copy: Undo or the card's x puts your original back. It can't remove other people "
                             + "talking, music or echo. For everything in one go, tap Do it all.",
                     "studio", null),
-            new Topic("voice_wind", "windy|wind noise|wind in my|wind on my|wind on the mic|wind from my|remove wind|remove the wind"
+            new Topic("voice_wind", "windy|remove wind noise|wind noise|wind in my|wind on my|wind on the mic|wind from my|remove wind|remove the wind"
                     + "|rid of the wind|rid of wind|recorded outside|filmed outside|outdoor recording",
                     "Open the clip's Effects tab and tap Windy outside under Clean up. It cuts the low rumble first, then the "
                             + "speech model takes the rushing sound away and keeps the voice, then it evens the loudness. You "
@@ -154,7 +154,7 @@ public final class HelpBook {
                             + "never recorded.",
                     "studio", null),
             // EQ-1, GEN-1 (12-22): the sound cards that shape and make sound.
-            new Topic("sound_eq", "equaliz|equalis| eq |eq card|an eq|the eq|more bass|less bass|more treble|less treble|muddy voice"
+            new Topic("sound_eq", "equaliz|sounds muddy|equalis| eq |eq card|an eq|the eq|more bass|less bass|more treble|less treble|muddy voice"
                     + "|voice is muddy|shape the tone|spectrum",
                     "Select the clip, open its Effects tab and add EQ. Low sounds are on the left, high on the right: drag a "
                             + "point up for more of that part, down for less, and pinch to make it wider or narrower. "
@@ -1810,12 +1810,12 @@ public final class HelpBook {
                     "In the Library, hold it and tap Share, then pick the app. Too big to send? Open the video, tap "
                             + "the scissors beside me and pick Shrink to send. (If Location in video files is on in Settings, "
                             + "the video says where it was filmed.)",
-                    "library", null),
+                    "library", "player_share"),
             new Topic("rename_file", "rename a video|rename+video|rename+recording|rename a file|rename+file|rename+drawing|"
                     + "change+name+video|change the name of",
                     "In the Library, hold it, tap Rename and type the new name. Everything that uses it follows, and "
                             + "one Undo takes it back.",
-                    "library", null),
+                    "library", "player_rename"),
             new Topic("to_gallery", "my gallery|phone's gallery|to the gallery|in gallery|save to gallery|camera roll|photos app|"
                     + "google photos",
                     "In the Library, hold the video and tap Save to gallery: a copy goes where your gallery app can "
@@ -1864,7 +1864,7 @@ public final class HelpBook {
                             + "them; “Edited · see original” at the top left flips between the two. Undo in my row takes back "
                             + "the last one, and Back to original takes off all of them. Save as new video makes a real file "
                             + "beside the original.",
-                    "library", null),
+                    "library", "player_undo"),
             new Topic("player_words", "captions+player|title+player|music+player|blur+player|auto fix|fix+dark|caption|add+title|"
                     + "add+music",
                     "Open the video from the Library and tap me. Captions, title, blur… has Captions, Title or logo "
@@ -1895,42 +1895,42 @@ public final class HelpBook {
                     "Tap Canvas in the tool strip and pick 9:16 Portrait. A wide video then sits in the middle with "
                             + "black bars; to fill the screen, tap Crop and drag the box to the part you want. Undo puts it "
                             + "back.",
-                    "studio", null),
+                    "studio", null, "canvas"),
             new Topic("studio_music", "music behind|music under|add music|put music|background music|add a song|song+video|put+song|"
                     + "my own music|music+video",
                     "Move the playhead to where the music should start, tap Add in the tool strip, then Audio, and "
                             + "pick the song. It lands on its own lane. Select it and tap Sound to make it quieter or louder.",
-                    "studio", null),
+                    "studio", null, "add_asset"),
             new Topic("studio_duck", "quieter when|music quieter|music+quieter|music+talk|lower the music|duck|music too loud|"
                     + "music is too loud|hear my voice over",
                     "Select the music and tap Sound to turn it down everywhere. To turn it down only while you talk: "
                             + "hold the music lane's name on the timeline, tap Duck under… and pick the lane your voice is on. "
                             + "If your voice is inside the video, select the video and tap Extract audio first, so it has a "
                             + "lane.",
-                    "studio", null),
+                    "studio", null, "mute"),
             new Topic("studio_cut_mistake", "mess up|messed up|cut out the part|cut out a part|cut+mistake|remove+mistake|cut+part|"
                     + "remove a part|take out a part|cut out the bit",
                     "Stop where the bad part starts and tap Split; stop where it ends and tap Split again. Select "
                             + "the piece between and tap Delete: the gap closes up. Or open Transcript and strike the words "
                             + "you don't want. The Undo arrow, left of Play, brings it back.",
-                    "studio", null),
+                    "studio", null, "split"),
             new Topic("studio_join", "join two|join+video|two videos together|put+videos+together|combine+video|merge+video|"
                     + "stick+together|another clip after",
                     "Tap Add in the tool strip, then Video clip, tap the videos in the order you want them, then "
                             + "Add. They line up one after another. For a soft change between two, tap Transitions and pick "
                             + "Crossfade.",
-                    "studio", null),
+                    "studio", null, "add_asset"),
             new Topic("studio_colours", "colours look better|colors look better|colour+better|color+better|brighter|too dark|lighting|"
                     + "colour correct|color correct|contrast|saturation|look warmer|more colourful|more colorful",
                     "Select the clip and tap Filter in the tool strip. Pick a look, or slide Exposure, Contrast, "
                             + "Saturation, Temperature and more. To grade everything at once, tap Add, then FX Adjustment "
                             + "Layer.",
-                    "studio", null),
+                    "studio", null, "filter"),
             new Topic("studio_fade", "fade in|fade out|fade+out|fade to black|fade the music|fade+music|fade+sound|fade a clip",
                     "Sound: open the clip's drawer and slide Fade in and Fade out. Pictures and titles: drag the "
                             + "little knob at the start or end of its bar on the timeline. Between two video clips: tap "
                             + "Transitions, then Crossfade or Fade Black.",
-                    "studio", null),
+                    "studio", null, "transitions"),
             new Topic("studio_blur_face", "blur a face|blur+face|hide a face|hide+face|blur something|blur+out|pixelate|censor a face|"
                     + "blur+number plate|blur part",
                     "Quickest: open the video from the Library, tap the scissors beside me, then Blur faces. The "
@@ -1961,29 +1961,29 @@ public final class HelpBook {
                             + "and pick that video. Double-tap it, open its Chroma key tab, turn on Key out a colour, tap Pick "
                             + "from video and tap the colour, then slide Tolerance until it's gone. I can't cut a person out "
                             + "of an ordinary background; a Mask can hide the edges.",
-                    "studio", null),
+                    "studio", null, "add_asset"),
             new Topic("studio_reverse", "reverse|backward|rewind a video|play+back to front",
                     "There is no reverse yet. The nearest: select the clip, tap Loop, pick Ping-pong and extend it. "
                             + "It plays forward, then backward (for clips up to 30 seconds), and the export does the same.",
-                    "studio", null),
+                    "studio", null, "loop"),
             new Topic("studio_freeze", "freeze frame|freeze+frame|freeze the picture|freeze+video|pause on a frame|hold a frame|"
                     + "hold the last frame|still frame",
                     "Stop on the frame you want and tap Split. Select the piece before the cut, tap Loop and pick "
                             + "Still, then extend it: its last frame holds for as long as you make it.",
-                    "studio", null),
+                    "studio", null, "loop"),
             new Topic("studio_no_sound", "no sound|can't hear|cant hear|no audio|sound is gone|sound+gone|sound not working|sound+missing|"
                     + "silent video|video is silent",
                     "Select the clip and look at the Sound tool: if it says Muted, tap it and tap the speaker, and "
                             + "raise the bar. For a video overlay or a sound, double-tap it and check Mute at the top. A lane "
                             + "has its own speaker too. While you record a voiceover, playback is muted unless headphones are "
                             + "in. Then check the phone's own volume.",
-                    "studio", null),
+                    "studio", null, "mute"),
             new Topic("studio_overlay", "video on top|video over|video on top of|two videos at once|side by side|picture in picture|"
                     + "picture-in-picture|pip|small video|split screen",
                     "Tap Add, then Video overlay (PiP), and pick the second video. It lands on top as its own layer: "
                             + "drag it to place it, pull a corner to size it, and double-tap it for its drawer. Its own sound "
                             + "is on; Mute, in the drawer, turns it off.",
-                    "studio", null),
+                    "studio", null, "add_asset"),
             new Topic("studio_hide_lock", "hide a layer|hide+layer|lock a layer|lock+layer|lock+clip|stop it moving|hide+clip|hide+picture",
                     "Double-tap the picture, title, overlay, sprite or visualizer. In the round buttons at the top "
                             + "of its drawer, Hide (the eye) takes it out of the picture without deleting it, and Lock (the "
@@ -2005,7 +2005,7 @@ public final class HelpBook {
                             + "and hold it for its settings. To empty a whole layer, tap the layer, tap it again, then Clear "
                             + "layer. Undo brings anything back.",
                     "joybrush", null),
-            new Topic("joybrush_add_layer", "add a layer|add+layer|new layer|another layer|make a layer",
+            new Topic("joybrush_add_layer", "add a layer|add+layer|new layer|add another layer|make a layer",
                     "In JoyBrush, tap the Layers button at the top right, then the + at the top of the column: a new "
                             + "layer lands above the one you're on. Tap a layer to draw on it; tap it again for its options.",
                     "joybrush", null),
@@ -2083,7 +2083,7 @@ public final class HelpBook {
                             + "or camera. If it doesn't, no part is marked as the mouth: in Set up tap the mouth drawing, tap "
                             + "What is this? and pick Mouth. In the Studio, tap the character, then Lip sync to the voice.",
                     "avatar", null),
-            new Topic("title_cool", "cool title|nice title|fancy title|movie title|title look|make a title|make+title|fancy words|"
+            new Topic("title_cool", "cool title|nice title|fancy title|movie title|title look|make a cool title|fancy words|"
                     + "fancy text|3d text|metal text|gold text|fire text|neon text",
                     "Open TitleScreen from the lobby, pick a look from the row of pictures, and type your words. The "
                             + "sliders below change it, and + Pieces adds fire, rust, glass or lightning. Then tap Send to "
@@ -2094,20 +2094,20 @@ public final class HelpBook {
                     "Move the playhead to where the words should appear, tap Text in the tool strip and type. Drag "
                             + "the words to place them. The Look row in the drawer dresses them like a film title. For the "
                             + "words you speak, use Transcript, then Captions.",
-                    "studio", null),
+                    "studio", null, "text"),
             new Topic("music_video", "music video|video for my song|video from a song|lyric video|video to music",
                     "In the lobby tap Project, then Start from a template, and pick Music visualiser: add a cover "
                             + "picture, your song and its name, and it builds a video that moves to the music. Or in "
                             + "MusicScape tap A song, pick a look and tap Send to Studio. Add your own clips on top, then "
                             + "Export.",
                     "vislab", null),
-            new Topic("vislab_export", "export+vislab|save+vislab|vislab+video|vislab as a video|look as a video|record+vislab|"
+            new Topic("vislab_export", "this look on|look on+video|export+vislab|save+vislab|vislab+video|vislab as a video|look as a video|record+vislab|"
                     + "visualizer+video|visualiser+video|export this look|export",
                     "MusicScape has no export of its own. Tap A song and pick your song, choose a look, then tap "
                             + "Send to Studio at the top. The Studio opens with the look on your music; tap its Export icon, "
                             + "then Export Now.",
                     "vislab", null),
-            new Topic("vislab_song", "my own song|my song|own music|play my song|choose a song|pick a song|different song|"
+            new Topic("vislab_song", "my own song|use my song|own music|play my song|choose a song|pick a song|different song|"
                     + "change the song|change+song|change the music",
                     "In MusicScape, tap A song and pick one from your phone (MIDI and .mod files too), or Microphone "
                             + "to follow the sound in the room.",

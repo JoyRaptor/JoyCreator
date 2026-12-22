@@ -24,7 +24,7 @@ public final class QuickEditWords {
                 "keep my eyes still", "keep my eyes in the same", "lock on my face", "lock onto my face")) return QuickEdits.LOCK_EYES;
         if (has(t, "follow my face", "follow the face", "follows my face", "follows the face", "track my face", "face follow",
                 "follow me", "keep my face in")) return has(t, "square", "1:1") ? QuickEdits.FOLLOW_SQUARE : QuickEdits.FOLLOW_TALL;
-        if (has(t, "blur the face", "blur face", "blur their face", "blur his face", "blur her face", "blur my face",
+        if (has(t, "blur the face", "blur a face", "blur faces", "hide a face", "blur face", "blur their face", "blur his face", "blur her face", "blur my face",
                 "hide the face", "hide their face", "hide his face", "hide her face", "faces blurred", "anonymi")) return QuickEdits.BLUR_FACES;
         if (has(t, "visualizer", "visualiser", "musicscape", "music scape", "vislab", "music look", "lights that move")) return QuickEdits.SOUND_LOOK;
         if (has(t, "add music", "add some music", "music under", "background music", "put music", "add a song", "put a song", "soundtrack")) return QuickEdits.MUSIC;
@@ -44,7 +44,7 @@ public final class QuickEditWords {
         if (has(t, "punchy", "vivid", "pop the colo", "more colourful", "more colorful", "saturat")) return QuickEdits.LOOK_PUNCHY;
         if (has(t, "faded", "fade the colo", "washed out", "muted")) return QuickEdits.LOOK_FADED;
         if (has(t, "clean my voice", "clean up my voice", "clean the voice", "clean voice", "clean the sound", "clean up the sound",
-                "background noise", "remove noise", "noise", "echo", "hum ", "sound better", "voice better")) return QuickEdits.CLEAN_VOICE;
+                "background noise", "the wind", " windy", "remove noise", "noise", "echo", "hum ", "sound better", "voice better")) return QuickEdits.CLEAN_VOICE;
         if (has(t, "silence", "silent", "pauses", "dead air", "quiet bits", "quiet parts")) return QuickEdits.SILENCES;
         if (has(t, "before here", "before this", "delete the start", "cut the start", "trim the start", "remove the start", "everything before")) return QuickEdits.CUT_BEFORE;
         if (has(t, "after here", "after this", "delete the end", "cut the end", "trim the end", "remove the end", "everything after")) return QuickEdits.CUT_AFTER;
@@ -63,9 +63,9 @@ public final class QuickEditWords {
         if (has(t, " gif ", "a gif", "gif")) return QuickEdits.GIF;
         if (has(t, "boomerang", "loop")) return QuickEdits.LOOP;
         if (has(t, "time lapse", "timelapse", "time-lapse")) return QuickEdits.TIMELAPSE;
-        if (has(t, "slow mo", "slow motion", "slowmo", "slow it down")) return QuickEdits.SLOW;
+        if (has(t, "slow mo", "slow motion", "slowmo", "slow it down", "slow down a video", "slow down the video", "slow this down", "slow down my video")) return QuickEdits.SLOW;
         // "faster" or "speed" alone may mean how it PLAYS (the player's own speed buttons): only clear asks make a copy
-        if (has(t, "make it 2x", "make it twice as fast", "twice as fast", "double speed copy", "speed up the video", "make it faster")) return QuickEdits.FAST;
+        if (has(t, "make it 2x", "make it twice as fast", "twice as fast", "double speed copy", "speed up the video", "speed up a video", "speed up my video", "make it faster")) return QuickEdits.FAST;
         if (has(t, "change the speed of the video", "speed copy", "change its speed")) return "group:" + GROUP_SPEED;
         if (has(t, "sound tools", "work on the sound", "change the sound", "fix the sound")) return "group:" + GROUP_SOUND;
         if (has(t, "a look", "colour grade", "color grade", "filter", "grade it", "looks")) return "group:" + GROUP_LOOKS;

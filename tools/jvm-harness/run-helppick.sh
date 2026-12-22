@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HelpPickTest + HelpActionsTest (BOT2-b): Joybot's instructions carry only the help that fits the question,
+# HelpPickTest + HelpQuestionsTest + HelpActionsTest (BOT2-b): Joybot's instructions carry only the help that fits the question,
 # and help_topic reads any other topic. Pure Java, no Gradle: javac finds what the tests need on the sourcepath.
 #
 # Usage:  bash tools/jvm-harness/run-helppick.sh            # the checks
@@ -16,12 +16,14 @@ ANDROID_JAR=$(ls -d "$SDK"/platforms/android-*/android.jar 2>/dev/null | sort -V
 OUT=tools/jvm-harness/out-helppick
 rm -rf "$OUT"; mkdir -p "$OUT"
 javac -nowarn -encoding UTF-8 -Xprefer:source -cp "$ANDROID_JAR" -d "$OUT" -sourcepath "$SRC" \
-  tools/jvm-harness/HelpPickTest.java tools/jvm-harness/HelpActionsTest.java || exit 1
+  tools/jvm-harness/HelpPickTest.java tools/jvm-harness/HelpActionsTest.java tools/jvm-harness/HelpQuestionsTest.java || exit 1
 
 if [ "${1:-}" = "--old" ]; then
   java -Dhelp.old=true -cp "$OUT" HelpPickTest
   exit $?
 fi
 java -cp "$OUT" HelpPickTest || exit 1
+echo
+java -cp "$OUT" HelpQuestionsTest || exit 1
 echo
 java -cp "$OUT" com.fadcam.ui.faditor.ai.actions.HelpActionsTest

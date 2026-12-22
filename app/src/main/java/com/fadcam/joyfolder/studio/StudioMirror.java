@@ -347,6 +347,7 @@ public final class StudioMirror {
     static synchronized Result mirror(Context context, String projectId, Progress progress, boolean forceMedia)
             throws IOException {
         Result res = new Result();
+        final long began = android.os.SystemClock.elapsedRealtime();
         JoyFolder jf = JoyFolderHome.open(context);
         SafJoyFs saf = JoyFolderHome.fsOf(jf);
         if (jf == null) return res;
@@ -366,7 +367,7 @@ public final class StudioMirror {
         final java.util.Set<String> outside = new java.util.LinkedHashSet<>();
         final java.util.concurrent.atomic.AtomicReference<Map<String, String>> known =
                 new java.util.concurrent.atomic.AtomicReference<>();
-        rewrite(root, value -> {
+        rewrite(root, com.fadcam.joyfolder.ProjectRefs.once(value -> {
             Uri uri = parse(value);
             // Already in the folder (a restored project): keep it as a folder path.
             if (saf != null && uri != null && "content".equals(uri.getScheme())) {
@@ -400,7 +401,7 @@ public final class StudioMirror {
             String place = ProjectLocals.placeOf(projectDir, value, src.file != null ? src.file.getPath() : null);
             if (place != null) locals.put(rel, place);
             return JOY + rel;
-        });
+        }));
         JsonObject block = new JsonObject();
         block.addProperty("version", 1);
         if (!locals.isEmpty()) {
@@ -433,6 +434,9 @@ public final class StudioMirror {
         // The copy is in the folder. A media file that could not be copied is a problem of its own
         // (res.problems), tried again with every later save; the project itself is no longer owed.
         noteDone(context.getApplicationContext(), projectId);
+        // JF-MIR: a slow one left no trace in the owner's log (12-21)
+        Log.i(TAG, "folder copy of " + projectId + " took " + (android.os.SystemClock.elapsedRealtime() - began) + " ms ("
+                + files.size() + " files in the folder, " + res.filesCopied + " copied, " + bytes.length / 1024 + " KB)");
         return res;
     }
 
@@ -839,7 +843,7 @@ public final class StudioMirror {
             }
             // The project's folder exists before its files are looked at: some go back inside it.
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
-            rewrite(root, value -> {
+            rewrite(root, com.fadcam.joyfolder.ProjectRefs.once(value -> {
                 if (!value.startsWith(JOY)) return value;
                 String rel = value.substring(JOY.length());
                 String now = jf.index.find(jf.fs, rel, fps.get(rel));
@@ -850,7 +854,7 @@ public final class StudioMirror {
                 }
                 Uri doc = now == null ? null : saf.documentUri(now);
                 return doc == null ? value : doc.toString();   // a missing file shows in the relink screen
-            });
+            }));
             JsonObject sidecars = root.has("joyFolder") && root.get("joyFolder").isJsonObject()
                     && root.getAsJsonObject("joyFolder").has("sidecars")
                     && root.getAsJsonObject("joyFolder").get("sidecars").isJsonObject()
@@ -907,7 +911,7 @@ public final class StudioMirror {
             final boolean[] scanned = {false};
             final boolean[] changed = {false};
             JsonObject root = JsonParser.parseString(text).getAsJsonObject();
-            rewrite(root, value -> {
+            rewrite(root, com.fadcam.joyfolder.ProjectRefs.once(value -> {
                 Uri u = parse(value);
                 String rel = saf.relOf(u);
                 if (rel == null && !before.isEmpty() && (rel = relInFolderBefore(u, before)) != null) {
@@ -929,7 +933,7 @@ public final class StudioMirror {
                 if (doc == null) return value;   // truly gone: the relink screen takes it from here
                 changed[0] = true;
                 return doc.toString();
-            });
+            }));
             if (!changed[0]) return false;
             File tmp = new File(projectJson.getParentFile(), projectJson.getName() + ".heal.tmp");
             try (FileOutputStream out = new FileOutputStream(tmp)) {
@@ -1565,48 +1569,12 @@ public final class StudioMirror {
 
     // ── helpers ──────────────────────────────────────────────────────────
 
-    interface Rewriter {
-        String apply(String value) throws IOException;
-    }
-
     /** Visit every string in the JSON that looks like a file reference, replacing it in place. */
-    static void rewrite(JsonElement el, Rewriter fn) throws IOException {
-        if (el == null || el.isJsonNull()) return;
-        if (el.isJsonObject()) {
-            JsonObject o = el.getAsJsonObject();
-            for (Map.Entry<String, JsonElement> e : new ArrayList<>(o.entrySet())) {
-                JsonElement v = e.getValue();
-                if (v.isJsonPrimitive() && v.getAsJsonPrimitive().isString()) {
-                    String s = v.getAsString();
-                    if (looksLikeReference(s)) {
-                        String r = fn.apply(s);
-                        if (!r.equals(s)) o.add(e.getKey(), new JsonPrimitive(r));
-                    }
-                } else {
-                    rewrite(v, fn);
-                }
-            }
-        } else if (el.isJsonArray()) {
-            JsonArray a = el.getAsJsonArray();
-            for (int i = 0; i < a.size(); i++) {
-                JsonElement v = a.get(i);
-                if (v.isJsonPrimitive() && v.getAsJsonPrimitive().isString()) {
-                    String s = v.getAsString();
-                    if (looksLikeReference(s)) {
-                        String r = fn.apply(s);
-                        if (!r.equals(s)) a.set(i, new JsonPrimitive(r));
-                    }
-                } else {
-                    rewrite(v, fn);
-                }
-            }
-        }
+    static void rewrite(JsonElement el, com.fadcam.joyfolder.ProjectRefs.Rewriter fn) throws IOException {
+        com.fadcam.joyfolder.ProjectRefs.rewrite(el, fn);
     }
 
-    static boolean looksLikeReference(String s) {
-        return s.startsWith("project://") || s.startsWith("file://") || s.startsWith("content://")
-                || s.startsWith(JOY) || (s.startsWith("/") && s.length() > 1 && s.indexOf('/', 1) > 0 && !s.contains("\n"));
-    }
+    static boolean looksLikeReference(String s) { return com.fadcam.joyfolder.ProjectRefs.looksLikeReference(s); }
 
     private static Uri parse(String s) {
         try {

@@ -73,3 +73,10 @@ look-ups for 60 brushes). It is now listed once and new files are written by nam
   78 MB of 512. What is left is Android's own time to create or delete one file.
 - A real import shows "Bringing in brushes: N of 500" with a Stop button; Stop took back all 403 written (screenshots seen).
   Taking them back took about 47 s with nothing on screen, so it now says how many are left (tests only, not seen on a phone).
+
+**Clean "before", same day** (500 new brushes, build without the fix): 500 written and removed in 367 s, of which removing
+was 73 s, so **0.59 s a brush to write**, against 0.11 s after. The "0.6 s a brush" first given was right after all; the
+"0.29 s" correction above counted repeats as writes.
+
+**PP-c re-run** with the late-brush fix in the build: passed (7 layers is this phone's limit at 4096 x 4096, watercolour
+and fill worked, 29 picture tiles, saved, opened and saved again with 0 different).

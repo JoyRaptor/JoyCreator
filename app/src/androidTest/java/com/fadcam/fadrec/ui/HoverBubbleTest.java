@@ -91,7 +91,13 @@ public class HoverBubbleTest extends HoverCase {
         buttons();
         rig.shot("61_webcam_buttons");
         until("the buttons leave by themselves", 12_000, () -> !shown(byId(R.id.webcamControls)));
+        // at its smallest today's Close is cut off (fault 14): make it bigger again first
+        h = bubble();
+        drag(h.exactCenterX(), h.exactCenterY(), h.exactCenterX(), h.exactCenterY() + 30 * rig.dp);
+        h = place(byId(R.id.webcamResizeHandle));
+        drag(h.exactCenterX(), h.exactCenterY(), h.exactCenterX() + 90 * rig.dp, h.exactCenterY() + 90 * rig.dp);
         Rect was = bubble();
+        assertTrue("LOST: the corner handle makes it bigger", was.width() >= 150 * rig.dp);
         press(R.id.btnWebcamClose);
         until("Close closes it", 6000, () -> !FloatingWebcamService.isRunning && byId(R.id.webcamRoot) == null);
         webcam();
@@ -232,14 +238,15 @@ public class HoverBubbleTest extends HoverCase {
         sleep(3000);
         rig.shot("70_visualiser");
         Rect r = box();
-        drag(r.left + 20 * rig.dp, r.exactCenterY(), r.left + 20 * rig.dp, r.exactCenterY() - rig.h * 0.2f);
+        drag(r.left + 20 * rig.dp, r.exactCenterY(), r.left + 20 * rig.dp, r.exactCenterY() + rig.h * 0.2f);
         Rect m = box();
         assertTrue("LOST: it drags: " + r + " > " + m, Math.abs(m.top - r.top) > rig.h * 0.1f);
         visButtons();
-        rig.shot("71_visualiser_controls");
         boolean mic = HoverMenuTest.textShown(rig.app.getString(R.string.vl_ov_hear_mic));
         boolean none = HoverMenuTest.textShown(rig.app.getString(R.string.vl_ov_hear_none));
         assertTrue("LOST: it says what it hears", mic || none);
+        rig.shot("71_visualiser_controls");
+        visButtons();
         Rect h = place(says(R.string.vl_ov_resize));
         drag(h.exactCenterX(), h.exactCenterY(), h.exactCenterX() - rig.w * 0.2f, h.exactCenterY() + rig.h * 0.05f);
         assertTrue("LOST: the corner sizes it", m.width() - box().width() > rig.w * 0.1f);

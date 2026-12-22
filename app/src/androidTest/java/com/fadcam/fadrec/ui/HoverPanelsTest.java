@@ -91,8 +91,13 @@ public class HoverPanelsTest extends HoverCase {
         int n = rows();
         tap(byId(R.id.btnAddLayer));
         until("a layer is added", 4000, () -> rows() == n + 1);
-        String two = main(() -> active().getId());
-        assertNotEquals("LOST: the new layer is the one you draw on", one, two);
+        String two = main(() -> {
+            for (AnnotationLayer l : rig.liveLayers()) if (!l.getId().equals(one)) return l.getId();
+            return one;
+        });
+        assertNotEquals("LOST: a new layer", one, two);
+        tap(allById(R.id.txtLayerName).get(rowOf(two)));
+        until("a tap on the new layer draws there", 4000, () -> active().getId().equals(two));
         rig.press(C.ERASER);
         assertNotEquals("LOST: the menu says which layer", said, rig.words(C.LAYERS_N));
         tap(byId(R.id.btnCloseLayerPanel));

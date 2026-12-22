@@ -156,7 +156,7 @@ rebuild may add, and may do a thing in fewer touches; the old widget stays selec
 ## Faults it has today (none is a promise)
 
 A rebuild fixes these. Nothing here is changed before the tests above exist. 1 to 7 were read in the code and are not proved;
-8 to 11 were seen on the emulator on 12-22.
+8 to 14 were seen on the emulator on 12-22.
 
 1. A layer's see-through is applied twice, so 50% looks like 25%.
 2. Adding text or a shape cannot be undone; neither can moving, sizing or turning a thing.
@@ -169,3 +169,6 @@ A rebuild fixes these. Nothing here is changed before the tests above exist. 1 t
 9. With the tab in the middle, the open menu covers the tab completely, so there is nothing to close it with.
 10. The full menu cannot be dragged by its body; only the compact bar can.
 11. The Snap guides switch says Off at first while the guides are on, so the first tap does nothing you can see.
+12. Words aligned left or right with a background: the background sits beside the words, not behind them.
+13. A shape picked with Select does not move when you drag it, though words do. Holding a finger on the shape while drawing does move it.
+14. At its smallest size the webcam bubble cuts off its own Close button.

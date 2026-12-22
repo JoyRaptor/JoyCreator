@@ -253,6 +253,7 @@ final class RestPose implements PoseRenderer {
 
     @Override
     public RectF bounds(CharacterDoc.Node n) {
+        if (n == null) return null;                                            // (the part in hand went with an Undo or another character: Fit then frames the whole one)
         RectF out = new RectF();
         boolean[] any = {false};
         grow(n, out, any);

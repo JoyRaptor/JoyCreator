@@ -188,19 +188,6 @@ public final class RoomMenu {
                 MenuShelf.CARD_W_DP, MenuShelf.CARD_H_DP, v -> { d.dismiss(); createSheet(c, host); }));
         java.util.Set<String> mineNames = new java.util.HashSet<>();
         for (CharacterStore.Entry e : mine) mineNames.add(e.name.trim().toLowerCase(java.util.Locale.ROOT));
-        for (cc.joycreator.avatar.file.StarterSet.Entry e : cc.joycreator.avatar.file.CharacterAssets.set(c).characters()) {
-            final String[] b = {cc.joycreator.avatar.file.CharacterAssets.name(c, e), e.asset};
-            if (mineNames.contains(b[0].toLowerCase(java.util.Locale.ROOT))) continue;     // (Topps once: the user's copy wins)
-            boolean open = nowPath == null && b[0].equals(nowName);
-            row.addView(MenuShelf.character(c, b[0], caption(c, open, nowUnsaved, true), open, c.getString(R.string.avatar_hover_open_one, b[0]),
-                    "asset:" + b[1], () -> {
-                        try {
-                            return cc.joycreator.avatar.file.CharacterAssets.load(c, b[1]);
-                        } catch (Exception ex) {
-                            return null;
-                        }
-                    }, true, v -> { d.dismiss(); host.openBuiltIn(b[1]); }));
-        }
         for (CharacterStore.Entry e : mine) {
             boolean open = nowPath != null && nowPath.equals(e.path);
             View cardView = MenuShelf.character(c, e.name, caption(c, open, nowUnsaved, false), open, c.getString(R.string.avatar_hover_open_one, e.name),
@@ -242,6 +229,20 @@ public final class RoomMenu {
                         d.dismiss();
                         if (it.project != null) host.openClassicProject(it.project, it.rig); else host.openClassic(it.dir);
                     }));
+        }
+        // the ones that come with the app stand after the person's own (as in the scene's picker): with six of them, their own were off the edge
+        for (cc.joycreator.avatar.file.StarterSet.Entry e : cc.joycreator.avatar.file.CharacterAssets.set(c).characters()) {
+            final String[] b = {cc.joycreator.avatar.file.CharacterAssets.name(c, e), e.asset};
+            if (mineNames.contains(b[0].toLowerCase(java.util.Locale.ROOT))) continue;     // (Topps once: the user's copy wins)
+            boolean open = nowPath == null && b[0].equals(nowName);
+            row.addView(MenuShelf.character(c, b[0], caption(c, open, nowUnsaved, true), open, c.getString(R.string.avatar_hover_open_one, b[0]),
+                    "asset:" + b[1], () -> {
+                        try {
+                            return cc.joycreator.avatar.file.CharacterAssets.load(c, b[1]);
+                        } catch (Exception ex) {
+                            return null;
+                        }
+                    }, true, v -> { d.dismiss(); host.openBuiltIn(b[1]); }));
         }
         scroll.addView(row);
         box.addView(scroll);

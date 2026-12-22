@@ -10,8 +10,8 @@ adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 15
 through_intro; settle 3
 choose_folder || echo "choose_folder stopped early"
 settle 4
-JCF=$(adb shell "find /sdcard/Documents/JoyCreatorTest -maxdepth 2 -type d" 2>/dev/null | tr -d '\r' | grep -i "joy creator" | head -1)
-[ -n "$JCF" ] || { shot no_folder; res "FAIL setup: no Joy Creator folder"; exit 0; }
+JCF=/sdcard/Documents/JoyCreatorTest     # the folder picked IS the Joy Creator folder; Assets at its top is found by name
+adb shell "ls -a $JCF" | tr -d '\r' | grep -q "^\.joy" || { adb shell "ls -la $JCF"; echo "note: no .joy* file in the folder yet"; }
 adb shell am force-stop "$PKG"; settle 2
 adb shell "mkdir -p '$JCF/Assets'"
 adb push "$A/sheet.png" "$JCF/Assets/emu_star_picture.png" >/dev/null

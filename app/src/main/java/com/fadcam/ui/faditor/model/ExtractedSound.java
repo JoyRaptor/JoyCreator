@@ -13,7 +13,11 @@ import androidx.annotation.Nullable;
  * clip's level, volume curve (its fades are part of it), pan, channels and pan curve. Owner-facing bug 12-22: it used to
  * land at 0:00 at the source's full length and 1x, out of sync, while the clip itself was muted.
  *
- * <p>Not carried, because a sound clip has no place for them: cut-out silences inside the clip and a clip's loop.
+ * <p>Cut-out silences and struck words ({@code removedSpans}) come along too. While the sound sits under its clip the
+ * two sets of cuts give the same jumps ({@link CutJumps} merges them; the whole program jumps together, so the sound
+ * never ran long); carried on the sound, they still leave its silences out after the sound is moved away.
+ *
+ * <p>Not carried, because a sound clip has no place for it: a clip's loop.
  */
 public final class ExtractedSound {
 
@@ -42,6 +46,9 @@ public final class ExtractedSound {
         sound.setPan(clip.getPan());
         sound.setChannelMode(clip.getChannelMode());
         if (!clip.getPanKeys().isEmpty()) sound.setPanKeys(clip.getPanKeys());
+        java.util.List<long[]> cuts = new java.util.ArrayList<>();
+        for (long[] c : clip.getRemovedSpans()) cuts.add(new long[]{c[0], c[1]});
+        sound.setRemovedSpans(cuts);
         sound.setLabel(label);
         if (waveform != null) sound.setWaveform(waveform);
         return sound;

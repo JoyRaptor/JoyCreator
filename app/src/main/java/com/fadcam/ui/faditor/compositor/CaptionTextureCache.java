@@ -412,7 +412,12 @@ public final class CaptionTextureCache {
                     w += (k>0?space:0) + widthOf(tp, ln.get(k), isBold(boldList, piece + k), baseFace, boldFace);
                 }
                 float x = (bmpW - w) / 2f;
+                final float lineX = x;
+                final int first = piece;
+                float[] off = com.fadcam.ui.faditor.transcript.TextOrder.wordOffsets(ln.size(), k -> ln.get(k),
+                        k -> widthOf(tp, ln.get(k), isBold(boldList, first + k), baseFace, boldFace), space);
                 for (int k=0;k<ln.size();k++) {
+                    if (off != null) x = lineX + off[k];
                     String word = ln.get(k);
                     boolean bold = isBold(boldList, piece++);
                     float ww = widthOf(tp, word, bold, baseFace, boldFace);

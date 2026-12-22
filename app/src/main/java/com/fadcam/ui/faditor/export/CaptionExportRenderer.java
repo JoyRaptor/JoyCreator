@@ -529,7 +529,12 @@ public class CaptionExportRenderer {
             if (justify == 1) x = cx - boxW / 2f;
             else if (justify == 2) x = cx + boxW / 2f - w;
             else x = cx - w / 2f;
+            final float lineX = x;
+            final int cut = ellipsisWordIdx;
+            float[] off = com.fadcam.ui.faditor.transcript.TextOrder.wordOffsets(ln.size(), k -> displayWord(ln.get(k), cut),
+                    k -> widthOf(displayWord(ln.get(k), cut), boldAt(ln.get(k))), space);
             for (int k = 0; k < ln.size(); k++) {
+                if (off != null) x = lineX + off[k];
                 int wi = ln.get(k);
                 String word = displayWord(wi, ellipsisWordIdx);
                 boolean b = boldAt(wi);
@@ -668,7 +673,12 @@ public class CaptionExportRenderer {
             if (justify == 1) x = cx - boxW / 2f;
             else if (justify == 2) x = cx + boxW / 2f - w;
             else x = cx - w / 2f;
+                final float lineX = x;
+                final int first = unitPos;
+                float[] off = com.fadcam.ui.faditor.transcript.TextOrder.wordOffsets(ln.size(), k -> ln.get(k),
+                        k -> widthOf(ln.get(k), pieceBold(boldList, first + k)), space);
                 for (int k = 0; k < ln.size(); k++) {
+                    if (off != null) x = lineX + off[k];
                     String word = ln.get(k);
                     boolean b = pieceBold(boldList, unitPos);
                     float ww = widthOf(word, b);
@@ -827,10 +837,11 @@ public class CaptionExportRenderer {
                 && animGran == com.fadcam.ui.faditor.transcript.CaptionAnimator
                         .Granularity.LETTER) {
             float gx = x;
-            for (int i = 0; i < word.length(); i++) {
-                String ch = word.substring(i, i + 1);
+            // Letters as a reader counts them (an emoji is one, joined Arabic stays joined), from the left.
+            for (int[] u : com.fadcam.ui.faditor.transcript.TextOrder.lettersOf(word)) {
+                String ch = word.substring(u[0], u[1]);
                 float cw = textPaint.measureText(ch);
-                int uidx = unitIndex(wordPos, i);
+                int uidx = unitIndex(wordPos, u[0]);
                 drawUnit(ch, gx, baseY, cw, color, fontPx, unitProgress(uidx),
                         active, emphasisValue, uidx);
                 gx += cw;

@@ -165,7 +165,6 @@
         <!-- EVD-d / EVD-a: a new drawing's page size, or a drawing made from a photo; only its pop-up shows. -->
         <activity android:name="cc.joycreator.joybrush.android.picture.NewDrawingActivity"
             android:theme="@style/Theme.JoyCreator.SeeThrough"
-            android:excludeFromRecents="true"
             android:exported="false" />
         <activity android:name="cc.joycreator.joybrush.android.JoyBrushActivity"
             android:theme="@style/Theme.FadCam.FaditorEditor"

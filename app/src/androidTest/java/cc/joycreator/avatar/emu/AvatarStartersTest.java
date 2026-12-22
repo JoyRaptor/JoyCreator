@@ -73,6 +73,7 @@ public class AvatarStartersTest {
 
             // the walk: a body with hair, a face, its hair, its colours
             walk(a, "10", "puddle", "nan-face", "hair-pink", "sea");
+            check(eyeWhite("puddle") > 20, "Puddle's little picture has her eyes on it, in front of her face (" + eyeWhite("puddle") + " white pixels)");
             walk(a, "20", "bramble", "otis-face", "hair-blonde", "moss");
             walk(a, "30", "stripes", "mae-face", "hair-natural", "plum");
             walk(a, "40", "topps", "pixel-face", null, "sunny");               // (a robot has no hair: its question is not asked)
@@ -185,5 +186,18 @@ public class AvatarStartersTest {
             }
         }
         throw new NoSuchFieldException(name);
+    }
+
+    /** How many white pixels the walk's little picture of a body has: on Puddle only her eyes are white. */
+    private static int eyeWhite(String id) throws Exception {
+        java.lang.reflect.Field f = Class.forName("cc.joycreator.avatar.ui.GuidedWalkView").getDeclaredField("THUMBS");
+        f.setAccessible(true);
+        android.graphics.Bitmap b = (android.graphics.Bitmap) ((android.util.LruCache<?, ?>) f.get(null)).snapshot().get(id);
+        int n = 0;
+        if (b != null) for (int y = 0; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) {
+            int c = b.getPixel(x, y);
+            if ((c >>> 24) > 200 && (c >> 16 & 255) > 225 && (c >> 8 & 255) > 225 && (c & 255) > 225) n++;
+        }
+        return n;
     }
 }

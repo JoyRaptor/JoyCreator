@@ -1,7 +1,8 @@
 # Starter bodies and faces (AVA-i2)
 
-Design round, 2026-12-22. **Nothing here is in the app.** These are the drawings the Avatar room's walk-through
-(`StarterSet` / `GuidedWalkView`) could offer someone making a first character, waiting on the owner's picks.
+**In the app since 2026-12-22**, as extras: the owner's own characters come first (`assets/avatar/mine/README.txt`).
+These are the drawings the Avatar room's walk-through (`StarterSet` / `GuidedWalkView`) offers someone making a first
+character, and the built-in characters on the Menu's shelf.
 
 - **Bodies (4):** Puddle (small, raincoat), Stripes (tall, jumper and scarf), Bolt (tin robot), Bramble (furry monster).
 - **Faces (6):** Juno (child), Mae (adult), Otis (adult, beard and hat), Nan (grandparent), Pixel (robot), Bramble (monster).
@@ -19,6 +20,7 @@ demo character is. No PSDs, no pictures in the repo.
 | `st-faces.js` | How a head is built (six angles) and the six faces |
 | `st-bodies.js` | The four bodies and their exact limb pins |
 | `st-rig.js` | Layers -> a moving character (the pilot's `AL.autoRig`), plus the walk-through's picks: `useBody`, `useFace`, `recolour`, ported line for line from `StarterOps.java` |
+| `export.mjs` | Paints and rigs them in a headless browser and writes the app's files (below) |
 | `page/` | The review page. `node art/starters/page/serve.mjs` serves it; `--list <file>` prints the files to publish |
 
 They need `tools/avatarlab/al-{format,model,solve,gl,autorig,walk,inputs}.js`, used as they are.
@@ -38,16 +40,19 @@ They need `tools/avatarlab/al-{format,model,solve,gl,autorig,walk,inputs}.js`, u
 - **Joints:** a shoulder's round end has no outline and sits inside the torso in the torso's colour; a hip's round
   end is behind the torso. One soft shade per part, inside that part. No cast shadows.
 - **Colours:** skin parts carry `noTone`, so the walk-through's hue turn leaves skin alone. Robot and monster turn all over.
+- **Hair**, brows and beards carry `hair: "#rrggbb"`, the colour they were painted in: the clothes' colours leave them
+  alone, and the walk's Hair step dyes them (`StarterOps.dye`). Something else drawn on the hair (a tie) keeps its colour.
 - **Swinging parts:** braid, hoops, hat bobble, hair puffs, antenna, scarf end, tail.
 
-## To put them in the app (not done)
+## How they get into the app
 
-1. Export each as `assets/avatar/<id>.character.json` (the pilot's "save for the phone"). A face is a character's head
-   set, so the six faces need six files: four bodies wearing their own face, plus Otis and Nan on any body.
-2. List them in `StarterSet.java` and add `avatar_starter_<id>` names.
-3. `StarterOps.useFace` keeps the old head's buttons; shared ids (above) stop a second "Smile" appearing.
-4. Run `FirstRunWalkTest` and look at them on a phone.
+`node art/starters/export.mjs` writes six files to `app/src/main/assets/avatar/starters/`: the four bodies wearing their
+own face (Juno, Mae, Pixel, Bramble), and Otis's and Nan's faces on a body of the set. Run it again after changing a
+drawing: the same drawings give the same bytes. What the app offers, and in which order, is the list
+`app/src/main/assets/avatar/characters.json`; a name in the person's language is `avatar_starter_<id>` in
+`strings_avatar_door.xml` (the list's own name is used until there is one).
 
-## Not checked
+Buttons have the same ids on every starter (`st-smile`...), so a new face never brings a second "Smile".
 
-Posed with the pilot's solver in a desktop browser only: not in the Java rig, not in the app, not on a phone.
+Checks: `tools/jvm-harness/run-avatar-firstrun.sh` (every face on every body, the default, hair, saving) and the emulator
+test `AvatarStartersTest`, which pictures each of them. Not yet seen on a phone.

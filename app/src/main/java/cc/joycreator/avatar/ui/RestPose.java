@@ -141,9 +141,14 @@ final class RestPose implements PoseRenderer {
             }
             case "mirror":
                 break; // an angle that is another one flipped: the solver's job
-            default:
-                for (CharacterDoc.Node k : n.kids) drawNode(c, k);
+            default:                                                           // (the first in the list is in front, as on the stage: the last is drawn first)
+                for (int i = n.kids.size() - 1; i >= 0; i--) if (!restingLid(n.kids.get(i))) drawNode(c, n.kids.get(i));
         }
+    }
+
+    /** An eyelid waits outside its eye and only shows inside it (the stage cuts it there): standing still, the eye is drawn without it. */
+    private static boolean restingLid(CharacterDoc.Node n) {
+        return "lidU".equals(n.role) || "lidL".equals(n.role);
     }
 
     /** "Try this drawing": the drawing the person chose to look at for a set, kept only while they look. */

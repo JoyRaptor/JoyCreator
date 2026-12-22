@@ -26,6 +26,11 @@ joybot_row() {   # <row>: opens Joybot's menu and taps a row; slides the menu if
     return 1
 }
 
+# a Joy Creator folder: the Avatar room keeps characters in it, and a fresh emulator has none
+adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
+through_intro; settle 3
+choose_folder || echo "choose_folder stopped early"
+
 echo "== 1. P027"
 for f in TEST_p027_project.json TEST_p027_pic.png; do adb push "$HERE_LIB/assets/p027/$f" "/data/local/tmp/$f" >/dev/null; done
 D=files/faditor/projects/$ID
@@ -51,6 +56,25 @@ if tap_text "Paint in JoyBrush" && wait_front JoyBrushActivity; then
         settle 8; shot p027_back; AFTER=$(pic); echo "after: $AFTER"
         if [ "${AFTER%% *}" != none ] && [ "${AFTER%% *}" != "${BEFORE%% *}" ]; then pass "P027 the picture is now the painting"; else fail "P027 the picture's file is '$AFTER'"; fi
         if [ "${AFTER#* }" = "${BEFORE#* }" ]; then pass "P027 same spot and size, still one picture"; else fail "P027 place moved: '$BEFORE' then '$AFTER'"; fi
+        # the seeded picture is see-through between its stars: the painting must be too, not a block of paper over the video
+        REL=${AFTER%% *}; REL=${REL#project://}
+        adb exec-out run-as "$PKG" cat "$D/$REL" > "$OUT/p027_returned.png"
+        python3 - "$OUT/p027_returned.png" <<'PY' && pass "P027 the painting is still see-through" || fail "P027 the painting came back as a solid block"
+import struct, sys, zlib
+b = open(sys.argv[1], "rb").read()
+if b[:4] != b"\x89PNG": print("not a PNG:", b[:4]); sys.exit(1)
+w, h, depth, kind = struct.unpack(">IIBB", b[16:26])
+print("returned picture", w, h, "colour type", kind)
+if kind != 6: sys.exit(1)
+data, i = b"", 8
+while i < len(b):
+    n = struct.unpack(">I", b[i:i + 4])[0]
+    if b[i + 4:i + 8] == b"IDAT": data += b[i + 8:i + 8 + n]
+    i += 12 + n
+row = zlib.decompress(data)[:5]   # the first row's filter byte, then its first pixel: no neighbours, so any filter leaves it as is
+print("top-left pixel", list(row[1:5]))
+sys.exit(0 if row[4] == 0 else 1)
+PY
         tap_text "=Undo"; settle 5; UNDONE=$(pic); echo "after one undo: $UNDONE"; shot p027_undone
         if [ "$UNDONE" = "$BEFORE" ]; then pass "P027 one Undo puts the old picture back"; else fail "P027 after one Undo: '$UNDONE'"; fi
     else fail "P027 Back to Studio did not return to Studio: $(front)"; listing p027_noreturn 40; shot p027_noreturn; fi

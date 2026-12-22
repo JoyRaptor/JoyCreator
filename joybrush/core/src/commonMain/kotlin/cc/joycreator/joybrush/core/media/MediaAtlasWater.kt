@@ -52,6 +52,14 @@ class MediaAtlasWater(val quietMs: Long = 2000) {
 
     fun state(key: Long): State? = tiles[key]?.state
 
+    /**
+     * Loading [key]'s stored water sets water running again ([MediaLayerEngine.resumeWater]): water met for the first time, or
+     * after everything stopped. Not a tile of the water already [running] that only left for want of room: it is inside the
+     * water's rectangle, and starting it again widened that to whole tiles and set the drying clock back to zero, in a small
+     * atlas and not in a roomy one (L2, 12-22).
+     */
+    fun startsAgain(key: Long, running: Boolean): Boolean = !running || key !in tiles
+
     /** Where the water lies in [key] (layer px, x0 y0 x1 y1, half-open), or null when it holds none. */
     fun extent(key: Long): IntArray? = tiles[key]?.takeIf { holdsWater(key) }?.let { it.ext ?: rectOf(key) }
 

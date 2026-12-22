@@ -61,6 +61,7 @@ STUDIO_SUITES="$STUDIO_SUITES snapshotfail" # STU-8j: "could not read your proje
 STUDIO_SUITES="$STUDIO_SUITES avatar-hoverlabels" # HOV-b: the Avatar stage handles tell a hovering pen what they do (StageHoverLabelsTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES finishsteps" # STU-8k: each step after the encoder has its own line; done is told before the prune (own line)
 STUDIO_SUITES="$STUDIO_SUITES deepfilternet" # VOX-1 voice clean-up: DeepFilterNet3 port, hum finder, chains (own line)
+STUDIO_SUITES="$STUDIO_SUITES eqcard eqscale" # EQ-1: curve drawn = curve heard, no clicks, Linear phase in step; the graph's places and colours (own line)
 STUDIO_SUITES="$STUDIO_SUITES previewtape" # VOX-3c/d: a clean-up preview's tapes share one scale; run-time maths (own line)
 STUDIO_SUITES="$STUDIO_SUITES roomecho" # VOX-2 Remove room echo: LocalVQE mask on the 48 kHz voice (own line)
 STUDIO_SUITES="$STUDIO_SUITES pushslide" # STU-1m: Push and Wipe slide in place beside the older squeeze; old projects keep it (own line)

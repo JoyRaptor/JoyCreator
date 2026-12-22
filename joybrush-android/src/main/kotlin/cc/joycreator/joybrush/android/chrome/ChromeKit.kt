@@ -90,6 +90,20 @@ class ChromeKit(val context: Context) {
         ViewCompat.setTooltipText(v, text)
     }
 
+    /**
+     * The ✓ that closes a LIVE panel (UI-JBRAND X/Cancel/Done): its changes are already made, so there is no Cancel and never an
+     * ✕; Undo still takes them back. Top right of the panel, room colour, a full touch target. [label] says what closes.
+     */
+    fun doneTick(label: String, onDone: () -> Unit): android.widget.TextView = android.widget.TextView(context).apply {
+        text = "✓"; textSize = 16f
+        gravity = android.view.Gravity.CENTER
+        setTextColor(p.roomEnd)
+        minHeight = dpi(TOUCH_DP); minWidth = dpi(TOUCH_DP)
+        setPadding(dpi(12f), 0, dpi(12f), 0)
+        label(this, label)
+        setOnClickListener { onDone() }
+    }
+
     /** The selected ring (a state colour is always a ring, never a fill): 1.5 dp of cyan around [r]. */
     fun drawSelected(c: Canvas, cx: Float, cy: Float, r: Float, paint: Paint) {
         paint.style = Paint.Style.FILL

@@ -650,7 +650,7 @@ public final class HelpBook {
                     + "|luma key|black see through|black see-through|white see through|white see-through"
                     + "|remove the black|remove black background|remove the white|remove white background"
                     + "|key out black|key out white|key out the dark|key out the bright",
-                    "Double-tap a picture or video overlay, open its Chroma key tab, turn on Key out a colour, then "
+                    "Double-tap a picture or video overlay, open its Green screen tab, turn on Key out a colour, then "
                             + "pick Colour (green screen), Dark (black turns see-through) or Bright (white turns see-through). "
                             + "Adjust Tolerance, Edge softness and Choke / spread until the edges look clean.",
                     "studio", null),

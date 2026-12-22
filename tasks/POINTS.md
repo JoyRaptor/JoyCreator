@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 444 points**
+**Total open: 443 points**
 
 | Wing | Points |
 |---|---|
@@ -30,15 +30,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 31 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
-| Library/files/safety | 19 |
+| Library/files/safety | 18 |
 | App-wide UI | 24 |
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **444** |
+| **Total** | **443** |
 
-**Owner (needs the owner): 135 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 309.
+**Owner (needs the owner): 139 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 304.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -236,13 +236,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (19)
+## Library/files/safety (18)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | JF-MIR | Joy folder mirror cost: on the owner's Note 20 (12-21) each mirror of a project holding a 1.8 GB raw recording ran 5-73 s while a voice clean-up baked (cause not found from the log: no StudioMirror lines). The pile-up is fixed (at most one mirror waits per project; 60 had queued behind auto-saves, waits of 9 minutes); the per-run cost is the Joy folder lane's | 2 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | worker |
 | SAFE-a | The work-loss report's owed phone checks still left: SpriteLab (1) sidecar import + Undo / Home and kill, (2) two removed sheets' Put back chips, (3) a full phone's "Couldn't save" choice, (4) a new sheet picture on Home; VisLab (6) a part saved with the folder away. Damaged drawing and TextLab done 12-17 | 2 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
-| FILE-b | Roots still outside the folder: old FadCam recordings bring-forward (owner call), Avatar scene drops, settings files; the two moved roots seen on a device (JoyBrush working copies done 12-17) | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
 | BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
@@ -935,3 +935,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 PTK-12..19 and PTK-p closed (-36, the player toolkit is built out): eyes lock, face-follow crops, auto fix, music looks, sound tools, captions, blur faces, titles. Note 9: `ptk-steer-words-looks-a29472dcc` 72 passed / 2 failed, the failed music check re-measured in `ptk-talk-efbb38123` 11/0; the other failure is Studio's own voice cleaner losing its loudness reading now and then (reported, not PTK's file). Steady it (PTK-11, closed 12-18) had only cropped on the phone; fixed and measured now. PTK-o (owner try) stays (worker)
 - 2026-12-22 jb-paint: WC-f closed (pigment blow-up fix proven in the lab, peak 519,100 -> 39.9 over the same run): -1. Totals re-added by script.
 - 2026-12-22 icons lane: ICON-b (5 icons) and VOX-3f (16 icons) drawn three ways each, as vector drawables with SVG sources and one options page; both rows now wait on the owner's picks (worker to owner, points unchanged). Net 0
+- 2026-12-22 FILE-b (front door + files): Avatar scene drops kept in the Joy Creator folder (118ad9ddc, run-scenedrops 16/16, fail-first); settings files decided to stay in the app: 2 -> 1 (left: owner's bring-forward call, device look of the moved roots)

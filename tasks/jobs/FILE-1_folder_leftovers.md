@@ -203,3 +203,19 @@ and voiceovers beside its `.joyproject`). Real work lost on uninstall is only th
 made with the folder away, then the folder back, was not driven), a caption style saved on a phone and seen as a file (slider
 edits write only the per-clip `customdraft_` copy, which is not mirrored, so the folder write happens on Save only), and the Android glue (`syncCaptionStyles`, the store hooks) beyond the
 cloud compile.
+
+## 12-22 FILE-b: Avatar scene drops and the settings files (front door + files)
+- [x] **Scene drops are work.** Send to Studio from a scene keeps the scene text in `files/avatar_scene_drops/<hash>.scene.json`
+  and the project's characters point at it (`scenefile:<path>#<cast id>`, `CharacterLoader.sceneRef`). `StudioMirror` copies
+  only refs that look like files (`file://`, `/...`, `project://`, `content://`), so this one stayed app-private and an
+  uninstall lost the cast. `SceneDropCopy` (landed 118ad9ddc) keeps each drop in `.joycreator/scene-drops/` (hash-named, so a
+  name match is the same text), on `StudioScene.stash` and at each `SuppliesFolderCopy.sync`; `CharacterLoader` restores it at
+  the path the project names when the app's copy is gone, so no project needs rewriting. Test `bash tools/jvm-harness/run-scenedrops.sh`
+  16/16; it does not compile without the class and fails with `restore` or the catch-up broken.
+- [x] **Settings files stay in the app (decided):** `faditor_export` holds the last-export record and the pending loudness
+  pick; `faditor_ui` / `faditor_prefs` only toast counters; `shortcuts_prefs` + `files/shortcut_icons` matter only while the
+  launcher shortcuts exist, which an uninstall removes; `joy_bridge` holds the computer pairing code, a secret that must not
+  sit in a shared folder. None is work.
+- [ ] Owner call: bring old FadCam recordings forward (GB-size, needs consent; Space and the Library already offer Bring in).
+- [ ] Device look: a scene sent to Studio, the app's drop deleted, the project reopened with its cast (and the 12-09 roots).
+

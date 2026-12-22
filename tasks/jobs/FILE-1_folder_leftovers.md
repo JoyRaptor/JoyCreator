@@ -219,3 +219,21 @@ cloud compile.
 - [ ] Owner call: bring old FadCam recordings forward (GB-size, needs consent; Space and the Library already offer Bring in).
 - [ ] Device look: a scene sent to Studio, the app's drop deleted, the project reopened with its cast (and the 12-09 roots).
 
+## Edge hunt, 2026-12-22
+
+Closed (fail-first; **E** = shown in the app on the emulator, `edges_worksafe`, old build fails and new build passes; **H** = host
+test; **C** = read in the code only):
+
+- **E** Share "Move into my folder" of a video that was already in the folder deleted the only copy (`MoveRule`).
+- **E** The folder renamed and picked again, or another folder chosen: projects kept pointing into the old one (`StudioMirror.followFolder`).
+- **E** A document's words typed while the folder was away, or during a save, were lost on Back (kept in the app, saved at the next open).
+- **E** Undo after leaving the Library closed the app.
+- **E** A rename that changed only capitals failed and left "Name (1)".
+- **H** Restore skipped changed files, and restored copies were never listed (BAK-1).
+- **H** A drawing wrote over another drawing of the same name after a change of folder.
+- **C** Deleting a project trusted a folder copy that was gone.
+- **C** Undo of a trashed in-app recording put it in Downloads, and one a project used could be trashed without a word.
+- **C** The player stayed dead after an error, and after the video being watched was renamed.
+- **C** The Move list and Earlier versions arriving after their screen closed; a double tap opening two screens.
+
+Left: EDGE-a, EDGE-b, EDGE-c in POINTS.

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 351 points**
+**Total open: 355 points**
 
 | Wing | Points |
 |---|---|
@@ -30,15 +30,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 23 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
-| Library/files/safety | 15 |
+| Library/files/safety | 19 |
 | App-wide UI | 19 |
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 49 |
-| **Total** | **351** |
+| **Total** | **355** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 182.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 192.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -233,7 +233,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (15)
+## Library/files/safety (19)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -241,6 +241,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
 | BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
+| EDGE-a | Rename or move a clip while an export is reading it: never tried (edge hunt 12-22) | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| EDGE-b | A backup file with a damaged spot: what comes before it is restored and listed, what comes after is not. Read on past the damage, or say how much could not be read | 2 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
+| EDGE-c | An export of a raw recording cut in a folder picked through Documents: fails without 836afba47 and is prepared with it (emulator 51093481209 / 51093409333), but the emulator has no FFmpeg, so a finished file has to be seen on a phone | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | HYG3-a | Lane rulings on what is left. 12-17 pass (inventory first, nothing unique lost; list in the HYG-3 card): 20 landed, clean worktrees idle 45 h+ removed (92 to 71, branches kept), 551 landed local branches deleted (1,192 to 641; names and SHAs kept in the orchestrator notes), 6 idle local-only STU-8 branches pushed to `backup/`. Left for their lanes: 61 landed branches git keeps because their remote copy moved on, 7 worktrees with a change (5 are only a missing `FadCam.wiki` gitlink), 5 pushed-unmerged and 6 backed-up STU-8 worktrees (likely landed another way), 4 on D: git will not read (safe.directory), 12 locked, 6 BOARD-named | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
@@ -937,3 +940,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 W1-P022 closed (-1): the purple landing line shows on a title trim, on a clip trim (was hidden under the handle, fixed cc5b7c3e6) and on a reorder drop (cloud emulator 51080912054 and 51092776316, pictures looked at)
 - 2026-12-22 icons lane: owner picked ICON-b and VOX-3f; the 21 drawables (three redrawn from his notes) and a moving Rendering icon are in studiokit; ICON-b's five wired on the lobby floor and the Settings hub and seen on the emulator (51094801281): 3 -> 1, the Note 9 look left. VOX-3f stays 1 (the sound drawer wiring is the studio-voice lane's). -2 Both rows go from owner to worker, so the owner count drops 4. Totals re-added by script.
 - 2026-12-22 SAFE-a closed (-1): a VisLab part saved with the folder away waits in the app and comes into the folder at the next start (Note 9 1310 and 1311; it does not move in the same run of the app, by design)
+- 2026-12-22 edge hunt (front door + files): sixteen ways to lose work or crash found in the Lobby, Library, player, Trash, documents and backup, closed fail-first (the list is in FILE-1). In the app on the cloud emulator (`edges_worksafe`) five of them fail on the old build (51101995854) and pass on the new one (51101934288); the rest are host tests or read in the code. Old notes about moved files follow the Documents fix (da989367c). New rows for what is left: EDGE-a, EDGE-b, EDGE-c (+4)

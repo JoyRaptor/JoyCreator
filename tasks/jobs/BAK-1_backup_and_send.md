@@ -58,3 +58,6 @@ project send, `.joybrush`/`.joy` not opened from Open with.
   code as the `.joy` one but was not run with a drawing. Two-device folder sync is left to the person's own sync apps.
 - **Follow-up seen:** `tools/settingshub-tests/run.sh` fails on main before this change (`settingshub_joybot_language`
   lives in `strings_joybot_language.xml`, the test reads only `strings_settings_hub.xml`).
+- **12-22, edge hunt:** restore no longer skips a file that was changed after the backup: the backup's copy comes in beside
+  it. A restored copy (and "Bring back an earlier copy") gets a new id inside, or the Library never listed it (`NewWork`).
+  A damaged backup lists what landed before the damage. `run-folderbackup.sh` 42/42, 10 fail with the old rule. Left: EDGE-b.

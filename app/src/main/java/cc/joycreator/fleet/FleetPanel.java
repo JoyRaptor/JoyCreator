@@ -165,11 +165,13 @@ public final class FleetPanel extends LinearLayout implements FleetBase.Listener
         record.setRecording(filming);
         record.setEnabled(filming || ready > 0);
         record.setAlpha(filming || ready > 0 ? 1f : 0.4f);
-        note.setText(filming ? clock(System.currentTimeMillis() - base.filmingSince()) : ready == 0 ? text(R.string.fleet_none_ticked)
+        String line = (filming ? clock(System.currentTimeMillis() - base.filmingSince()) : ready == 0 ? text(R.string.fleet_none_ticked)
                 : getResources().getQuantityString(R.plurals.fleet_films_on, ready, ready));
+        if (!line.contentEquals(note.getText())) note.setText(line);
         List<String> left = base.stillAway();
         away.setVisibility(left.isEmpty() ? GONE : VISIBLE);
-        if (!left.isEmpty()) away.setText(getContext().getString(R.string.fleet_away_note, String.join(", ", left)));
+        String who = left.isEmpty() ? "" : getContext().getString(R.string.fleet_away_note, String.join(", ", left));
+        if (!who.contentEquals(away.getText())) away.setText(who);
         studio.setVisibility(!filming && base.anglesForStudio() != null ? VISIBLE : GONE);
     }
 

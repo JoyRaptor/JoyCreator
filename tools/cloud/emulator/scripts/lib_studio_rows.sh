@@ -170,3 +170,21 @@ picture_box() {
     if [ "$h" -gt $(( c3 - c1 )) ]; then h=$(( c3 - c1 )); w=$(( h * a / b )); fi
     PX0=$(( PX - w / 2 )); PX1=$(( PX + w / 2 )); PY0=$(( PY - h / 2 )); PY1=$(( PY + h / 2 ))
 }
+# picture_seen <png>: where the film is really drawn in a screenshot. The drawer shifts the picture down without moving
+# player_container's layout box (run 51054193998: box said 486, the film was drawn from 668). Needs picture_box first
+# (for the width/height) and a testsrc2 film, whose second bar (a quarter of the way across... 1/6 to 2/6) is green.
+picture_seen() {
+    local h=$(( PY1 - PY0 )) x=$(( PX0 + (PX1 - PX0) * 25 / 100 )) top
+    ffmpeg -v error -i "$1" -vf "crop=1:ih:$x:0" -f rawvideo -pix_fmt rgb24 -y /tmp/col.rgb || return 1
+    top=$(python3 -c "
+d = open('/tmp/col.rgb', 'rb').read()
+g = [d[i + 1] > 150 and d[i] < 110 and d[i + 2] < 110 for i in range(0, len(d), 3)]
+run = 0
+for y, v in enumerate(g):
+    run = run + 1 if v else 0
+    if run == 120: print(y - 119); break")
+    [ -n "$top" ] || return 1
+    PY0=$top; PY1=$(( top + h )); PY=$(( top + h / 2 ))
+}
+# same_as_last: 1 when the newest two screenshots are byte-identical (the screen did not redraw)
+same_as_last() { local a b; a=$(ls "$OUT"/*.png | sort | tail -1); b=$(ls "$OUT"/*.png | sort | tail -2 | head -1); [ "$a" != "$b" ] && cmp -s "$a" "$b"; }

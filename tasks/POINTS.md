@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 348 points**
+**Total open: 351 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 48 |
+| FadCam freedom | 51 |
 | Library/files/safety | 17 |
 | App-wide UI | 19 |
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 47 |
-| **Total** | **348** |
+| **Total** | **351** |
 
 **Owner (needs the owner): 160 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 188.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 191.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -204,7 +204,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (48)
+## FadCam freedom (51)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -214,6 +214,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | CAP-OVL | The floating screen-recording overlay (owner's favourite early feature) back within reach: an Overlay pill beside New in the Lobby's Capture room starts and stops it; its record button now records with no classic Capture home (built 12-16, emulator 7/7 run 49732570225, base 0 takes run 49732570031). Left: a phone check of the real "Display over other apps" page and the capture prompt, one take saved | 1 | [STATE](STATE.md#shared-feature-map--read-before-building-or-writing-help) | worker |
+| REC-start | A take that fails to start is thrown away in silence: RecordingService announces "started" before the camera is open, none of openCamera()'s exits says it stopped or clears the saved flag, and a picture engine that needs over 1.5 s (GLRecordingPipeline) leaves a 0-byte file in the Library; one one-second take was called "Recording saved" over 0 bytes. Capture's own half is done (it notices and says nothing was recorded, 12-22). Left: one way out in the recorder that says stopped, removes an empty take and uses plain words. Emulator 51099762634, 51121247559 (6 of 12 takes empty; far slower than a phone, so how often it happens on one is not known) | 2 | check `capture_edges` | free1-ui1 |
+| REC-kill | Does a take survive the app being killed? Never proven. One killed about 8 s in kept no footage on the emulator (51125093612), which films about 2 pictures a second, so it cannot judge. Left: Note 9 entry `capture-killed-take-note9` (killed, one second, another camera app); then a phone filling up mid-take | 1 | `tools/phone-queue/entries` | worker |
 | REC-dbl | Recorder double start (owner Note 20 can hit it): while a take is STARTING, the camera-opened callback and a preview surface change each posted startRecording; two sessions, the second closed the first, every take on the Z Fold 4 came out 0.0 s (queue 287). Fix: TakeStartGate, once per take (claude/rec-double-start; JVM fail-first 1/6 -> 6/6); owed: emulator, Fold re-walk, Note 9 safety | 0 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Old-folder move to the Play app (section 4: side-load build saves into the folder, the Play app picks the same folder; Note 9 against a copy). No-folder names proven 12-11 (emulator 48875413561 PASS, planted FadCam_ 48876087736 FAIL) | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
@@ -947,3 +949,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 jb-checks: FULL-1: Home and Back ask while a full phone cannot save (no points yet: not seen on a screen)
 - 2026-12-22 AVA-i2 closed (-3): the four drawn bodies and six faces are in the app as extras behind Topps; the owner's own characters stand first, and the default is a file he drops in, not code (steps in AVA-1). Hair keeps its own colour. Emulator: AvatarStartersTest and five Avatar classes pass, host 103 of 103; not looked at on a phone
 - 2026-12-22 jb-tools: JoyBrush walked from the outside on the emulator (sketch, photo, awkward cases, a toddler mashing): eight faults found and fixed (JBO-1 to 4, 6, 7, 9, 10 in the JoyBrush roadmap). No row was open and none is left by them: 0
+- 2026-12-22 Joybot and Capture edge hunt (+3: REC-start 2, REC-kill 1): words typed while Joybot answers are no longer lost (the test sent "and a" of nine words, now all), an answer growing along one line no longer runs under Copy and Report (`joybot_bubble` 90 -> 113 px), Capture goes back to Start when the camera never opened. Emulator only, not on a phone

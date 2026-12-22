@@ -16851,7 +16851,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 copyMarkerExportRegions(requestedRegions);
         final boolean namedRegionExport = namedRegions != null;
         if (project.getTimeline().hasNothing()) {
-            JoyToast.selectFirst(this, R.string.studio_empty_export, Toast.LENGTH_LONG).show();
+            JoyToast.selectFirst(this, R.string.studio_export_nothing_to_export, Toast.LENGTH_LONG).show();
             return;
         }
         // A running export no longer refuses the next one: the service queues it (5753f292).
@@ -17477,6 +17477,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             JoyToast.error(this,
                     getString(R.string.studio_export_missing_media, countMissingMedia()),
                     Toast.LENGTH_LONG).show();
+            showRelinkCatalog();   // the line above goes by; this stays, and is where they are relinked
             return;
         }
         startOutOfProcessExport(false, Long.valueOf(frameTimeMs), frameJpeg);
@@ -17594,6 +17595,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             JoyToast.error(this,
                     getString(R.string.studio_export_missing_media, countMissingMedia()),
                     Toast.LENGTH_LONG).show();
+            showRelinkCatalog();   // the line above goes by; this stays, and is where they are relinked
             return;
         }
 
@@ -17618,6 +17620,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** Each queued job owns a distinct file even when a named batch shares identical project JSON. */
     @Nullable
     private String writeExportSnapshotFile(@Nullable String preparedJson) {
+        lastSnapshotNoRoom = false;
         if (project == null) return null;
         try {
             com.fadcam.ui.faditor.project.ProjectStorage storage =
@@ -17656,12 +17659,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return out.getAbsolutePath();
         } catch (Exception e) {
             FLog.e(TAG, "writeExportSnapshotFile failed", e);
+            for (Throwable t = e; t != null; t = t.getCause()) {
+                if (String.valueOf(t).contains("ENOSPC")) lastSnapshotNoRoom = true;
+            }
             return null;
         }
     }
 
     /** STU-8j: why the last snapshot did not read back, or null; the failure dialog names it. */
     @Nullable private String lastSnapshotReadBackError;
+    /** The last snapshot could not be written because the phone is full. */
+    private boolean lastSnapshotNoRoom;
 
     /** The snapshot file read back the way ExportService reads it: null when it parses to a project, else why not. */
     @Nullable
@@ -17870,6 +17878,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         com.fadcam.ui.faditor.export.SnapshotFailurePolicy.CLASS_UNREADABLE);
                 return;
             }
+            if (lastSnapshotNoRoom) {   // said only "could not snapshot the project" (edge hunt 12-22)
+                if (!queued) reacquirePreviewIfReleased();
+                exportUiOnError(getString(R.string.studio_export_full_phone), java.io.IOException.class.getName());
+                return;
+            }
             JoyToast.error(this,
                     getString(R.string.faditor_export_error, "could not snapshot the project"),
                     Toast.LENGTH_LONG).show();
@@ -17934,7 +17947,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // silently queue only an arbitrary prefix of the requested regions.
             for (com.fadcam.ui.faditor.markers.RegionExportPlan.Job job : plan.getJobs()) {
                 String snapshotPath = writeExportSnapshotFile(json);
-                if (snapshotPath == null) throw new java.io.IOException("could not snapshot the regions");
+                if (snapshotPath == null) throw new java.io.IOException(lastSnapshotNoRoom
+                        ? getString(R.string.studio_export_full_phone) : "could not snapshot the regions");
                 snapshotPaths.add(snapshotPath);
                 android.content.Intent intent = new android.content.Intent(this, ExportService.class);
                 intent.setAction(ExportService.ACTION_START_EXPORT);
@@ -18013,7 +18027,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Every snapshot first: a storage failure must not queue only some of the stems.
             for (com.fadcam.ui.faditor.export.StemPlan.Stem stem : stems) {
                 String snapshotPath = writeExportSnapshotFile(json);
-                if (snapshotPath == null) throw new java.io.IOException("could not snapshot the stems");
+                if (snapshotPath == null) throw new java.io.IOException(lastSnapshotNoRoom
+                        ? getString(R.string.studio_export_full_phone) : "could not snapshot the stems");
                 snapshotPaths.add(snapshotPath);
                 android.content.Intent intent = new android.content.Intent(this, ExportService.class);
                 intent.setAction(ExportService.ACTION_START_EXPORT);

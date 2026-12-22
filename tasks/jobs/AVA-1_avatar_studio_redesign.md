@@ -991,3 +991,24 @@ Not fixed here.
   Note 9 queue 1223-ava-m-b-note9 (df330b425) every check PASS; `AvatarKeyVideoTest` Note 9 PASS (1220).
 - Moved to the owner (need his face or finger): FACE1-a/b/c/d, FACE2-c, SHR-a/b. AVA-i2 is art only (picker landed 12-10).
 - Known leftover: the Note 9 run 1220 (before the AVA-l wait fix) may have left one "New character" in the Note 9's JoyTest folder.
+
+## Edge hunt 12-22 (Avatar, SpriteLab, MusicScape, TitleScreen)
+
+Failed first on the old code, on the emulator; except TitleScreen: the old room crashed at the first case (a late look file),
+so its other cases were found by reading and are only seen passing on the new code.
+
+- **Avatar Studio:** an edit made while the first save was being written could go to a second file. A scene's character was
+  saved as a new file. Changing character while recording lost the pass. Back in the pin wizard left dead buttons. A save
+  that failed was silent. Two system questions shared a number, so one's answer went to the other. A rename left the old
+  file. A new scene showed the last one's pictures. Running out of memory while saving closed the room. A refused microphone
+  said nothing. Android closing the room behind a picker lost the character or the scene. A scene left right after a change
+  lost it. Fit on a character with a missing part crashed (mash). A take's voice jumped back when a frame stalled.
+- **SpriteLab:** many roll actions had no Undo or took several; a drag or a name while playing hit the wrong frames; 100000
+  in a grid box froze it; a full phone or unreadable picture went unnoticed; an unsaved roll was gone; Save during a video
+  import closed the room; two quick taps opened two share sheets.
+- **MusicScape / TitleScreen:** a look made or changed before a slow folder was read was lost or doubled; a broken song left
+  silence; the brand colours shown were not the ones in use; TitleScreen crashed when a look file arrived late, and on 300
+  joined letters; Arabic, Hebrew and emoji were drawn wrong; two quick taps on Send to Studio stood two question cards on each other.
+- **Not proven:** Back on Android 13 and up. The rooms were skipped there by a manifest setting; it is now the documented
+  other way, but the Android 13 emulator could not carry the rooms (`back_rooms.sh`). One look on such a phone settles it:
+  MusicScape, Edit, Back: the drawer closes and the room stays.

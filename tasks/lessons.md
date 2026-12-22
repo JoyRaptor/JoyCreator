@@ -1456,3 +1456,9 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
 - 2026-12-18 (Note 9 encoder): `h264_mediacodec` is refused at configure ("MediaCodec configure failed") unless it is
   fed `-pix_fmt nv12` with a key-frame interval (`-g <fps>`); `yuv420p` is refused outright. Without them every copy
   silently fell back to MPEG-4. Studio's reverse cache had found the same for HEVC.
+- 2026-12-22 (edge hunt): three ways a check lied. (1) A test that only fails "under load" was a real fault: a take's voice
+  jumped back whenever a frame stalled, because the room asked the player before the clock followed it. The pure test had the
+  order right, so it passed. Rule: a test that fails twice is a finding until the log says otherwise, and a pure rule's test
+  also checks the order the app calls it in. (2) A `FAIL` on the old code is not proof either: the emulator was dying. Look at
+  the picture before writing "fails first". (3) `git pull --rebase ...; git push` pushed from a stopped rebase again (only
+  proven commits went, by luck). Every step is joined with &&, the push too.

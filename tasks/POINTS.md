@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 320 points**
+**Total open: 319 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 41 |
-| JoyBrush | 61 |
+| JoyBrush | 60 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 42 |
-| **Total** | **320** |
+| **Total** | **319** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 157.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -85,7 +85,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | EQ-1b | Keys on EQ, echo, reverb and tone cards: **built 12-22**: Studio diamond and carets, one key holds the whole card, pitch and width travel by ratio; sample-exact on sound lanes and in export; cuts and trims keep keys on their sound; key marks on the timeline (lanes, layers, film clips), a bleeped word as a bar. EqCardTest 29/0, SoundLayerTest 26/0. The film and picture-in-picture preview follow the playhead's tick (as pan does), export is exact. Left: the phone proof in a real project (queue 1278) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | GEN-1 | Sound generators: **built 12-22**: Tone card (six waves; keyed pitch, volume, cover), cards lit by their sound, carried by a handle to reorder, a tone on its own lane from Add, Bleep on a word, and **adjustment layers for sound**: a layer's Sound tab holds EQ, reverb and echo for all the sound beneath it (film, sound lanes, picture-in-picture on lanes below), live in the preview and in the export. ToneCardTest 23/0, SoundLayerTest 26/0 (within 3 of 32768 of the same cards on the mix). Not on a layer: Tone (it would be made once per sound beneath). Sound groups stay as they were. Left: the phone proof in a real project, preview against export (queue 1271) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
-## JoyBrush (61)
+## JoyBrush (60)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -110,7 +110,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BUI-d | Rest of the card: items 1, 4, 7 seen; **item 6 closed 12-17**: the "pattern has to be set" refusal is in no source file or commit, every importer names its tip pictures, and the 47-brush Note 9 sweep (12-09) met no refusal. **Item 2 built 12-17:** the hover outline now shows the brush's largest mark (pressure, speed, tilt and jitter swept through its own curves; `HoverReach`, failing first), with a Look-sheet setting for the smallest. Left: the owner looks at it with the S Pen (adb cannot hover) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | IMP-b | One real Procreate file brought in by the owner. The reader now follows Procreate's saved-file layout (it was wrong before: files written that way were refused, or a brush came in named "$archiver") and files written that way come in on the Note 9, but Procreate's own setting names and scales can only be checked with a file Procreate exported. **Needed from the owner:** in Procreate, Brush Library, swipe left on any brush, Share, save the `.brush` to Drive (or share a whole set as `.brushset`) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
-| IMP-d | Pack brushes on the phone (shelf, choose, paint) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | JBR-a | Owner look at JoyBrush on brand, and the Look-sheet calls | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
 | JBR-b | Look-sheet trims from his calls | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | JBR-c | Owner, S Pen in hand: draw a watercolour stroke and watch the drop by the tilt pad go down and refill; then tilt the phone and watch the puck follow. (Layer options tick done 12-22, 757527cfc) | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
@@ -959,3 +958,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 stu-bake: "Could not measure the loudness" (found by player-toolkit; Studio and player) opened and closed: +2, -2. FFmpeg's measurement was read from a callback that could still be waiting for it; now from the session, which waits. A measurement that truly fails, or a silent clip, keeps the finished clean-up at its own level and says so. VoiceLoudnessTest 10/0 (0/5 before). Net 0
 - 2026-12-22 stu-bake: Studio sound combined with joy-creator again (5e70038ef), every row kept from both sides, totals recounted from the rows. Net 0
 - 2026-12-22 stu-bake: Studio sound landed on joy-creator (0ed8e9919; full suite 411/0). Opened and closed on the way: a tone, echo, room or EQ started over at every speed nudge in the preview (a click); a cleaned sound clip dragged wider was silent there (5 s spare each side, Clean the rest); x on one clean-up stopped them all; files left by a killed clean-up stayed for good; a trimmed video was previewed from the file's start; raw errors for a missing file, no sound and a full phone; uneven times in clean-ups of a trimmed piece; the word drawer over the title bar and the transcript's buttons. AUD-late new. Net +2
+- 2026-12-22 jb-tools IMP-d closed (-1): a pack's brush read on the Note 9 (12-22), then chosen from the shelf and painted on the emulator (run 51188979728, 4/0). It sits on the shelf of its kind (Paint), not Imported. Known limit seen on the way: a tip texture that is the pack's own picture is not drawn (only the four built-in ones are; no importer makes one). JoyBrush seen from the outside: fourteen faults fixed in all (JBO-15, 16 since the last line). Total 319

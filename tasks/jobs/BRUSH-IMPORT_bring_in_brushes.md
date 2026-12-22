@@ -149,3 +149,4 @@ vanishes. Shots in the queue's results folder. IMP-d is still open: no pack brus
 - BIM: "Remove these 3" on the Note 9: readable, one tap took back all three.
 - IMP-d still open: the pack brush was read by the app (folder brushes log) but no run has yet picked it from the shelf and painted. Runs 1 and 2 stopped in the test script (it closed the drawer itself); run 3, `jbtools-rows3-n9`, waits for the Note 9 to be plugged in.
 - `input motionevent` draws nothing on the Note 9 (Android 10): draw over the Joybot bridge or with a bench instead.
+- **IMP-d closed 12-22:** a pack's own-format brush is listed on the shelf of its kind (here Paint), is chosen and paints (emulator run 51188979728; read from the pack on the Note 9 the same day). A pack brush with its own tip-texture picture paints without that texture: only the four built-in textures are supported.

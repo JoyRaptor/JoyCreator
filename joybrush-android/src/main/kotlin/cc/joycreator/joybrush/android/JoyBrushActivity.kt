@@ -5356,16 +5356,26 @@ class JoyBrushActivity : Activity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    private fun hidePhoneBars() {
+        val bars = WindowInsetsControllerCompat(window, window.decorView)
+        bars.hide(WindowInsetsCompat.Type.systemBars())
+        bars.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
+
+    /** JBO-2: a pop-up, the keyboard or another screen brings the phone's bars back; without this they stayed and pushed the controls down. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hidePhoneBars()
+    }
+
     /**
      * The canvas is deliberately full-bleed; only the overlay layer steps aside of the cutout and
      * the (transient) system bars, so no button ever lands under the punch-hole.
      */
     private fun goFullScreen(overlays: View) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val bars = WindowInsetsControllerCompat(window, window.decorView)
-        bars.hide(WindowInsetsCompat.Type.systemBars())
-        bars.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        hidePhoneBars()
 
         ViewCompat.setOnApplyWindowInsetsListener(overlays) { view, insets ->
             val safe = insets.getInsets(

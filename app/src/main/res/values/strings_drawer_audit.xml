@@ -92,6 +92,7 @@
     <string name="vox3_apply">Apply to the whole clip</string>
     <string name="vox3_apply_hover">Clean up the whole clip (it keeps going if you leave the app)</string>
     <string name="vox3_what_noise">noise removal</string>
+    <string name="vox3_what_wind">wind removal</string>
     <string name="vox3_what_echo">echo removal</string>
     <string name="vox3_what_room">hum &amp; ring cut</string>
     <string name="vox3_what_mic">mic polish</string>

@@ -2245,6 +2245,7 @@ public final class LayerRowRenderer {
         // C4 §1: consolidated property-keyframe diamonds (green, below the row midline) —
         // drawn AFTER the white frame-swap diamonds so both stay distinct on a sprite row.
         drawItemKeyframeDiamonds(canvas, item, x0, x1, top, bottom, centerY, timeToX, ghosted);
+        drawSoundKeys(canvas, item, x0, x1, top, bottom, timeToX, ghosted);
         // SPEC_20260915_PUPPET_UI §01 — a puppet's performance, on the same tape and BELOW the
         // ordinary diamonds so a rigged image that also has position keys still reads.
         drawPuppetMarks(canvas, item, x0, x1, top, bottom, centerY, timeToX, ghosted);
@@ -2723,6 +2724,46 @@ public final class LayerRowRenderer {
             spriteDiamondPath.rewind();
             KeyframeGlyph.silhouetteFor(b.easing, dx, cy, r, spriteDiamondPath);
             // §4 white 1px stroke behind fill — independent of fill colour so amber on amber and green on green both read
+            canvas.drawPath(spriteDiamondPath, kfDiamondStrokePaint);
+            canvas.drawPath(spriteDiamondPath, kfDiamondPaint);
+        }
+    }
+
+    /** EQ-1b: the item's sound cards' keys, as the same diamonds; a bleeped word as a bar over it. */
+    private void drawSoundKeys(@NonNull Canvas canvas, @NonNull TimedItem item, float x0, float x1, float top, float bottom,
+                               @NonNull TimeToX timeToX, boolean ghosted) {
+        com.fadcam.ui.faditor.audio.fx.AudioFxStack s;
+        long from = item.getTimelineStartMs();
+        if (item.getAudioClip() != null) s = item.getAudioClip().getAudioFx();
+        else if (item.getAdjustment() != null) {
+            s = item.getAdjustment().getAudioFx();
+            from = item.getAdjustment().soundKeysFromMs();
+        } else s = item.getClip() != null && item.getClip().isOverlayClip() ? item.getClip().getAudioFx() : null;
+        drawSoundKeys(canvas, s, from, x0, x1, top, bottom, timeToX, ghosted);
+    }
+
+    /** The same for a film clip, whose tape the timeline draws itself. */
+    public void drawSoundKeys(@NonNull Canvas canvas, @Nullable com.fadcam.ui.faditor.audio.fx.AudioFxStack s, long fromMs,
+                              float x0, float x1, float top, float bottom, @NonNull TimeToX timeToX, boolean ghosted) {
+        if (s == null || !s.hasKeys()) return;
+        com.fadcam.ui.faditor.audio.fx.SoundKeyMarks marks = com.fadcam.ui.faditor.audio.fx.SoundKeyMarks.of(s);
+        float r = 3.5f * density, cy = bottom - r - 2f * density;
+        kfDiamondPaint.setStyle(Paint.Style.FILL);
+        kfDiamondPaint.setColor(ghosted ? Studio.alpha(Studio.INK, 0x66) : Studio.alpha(Studio.INK, 0xE6));
+        for (long[] b : marks.bleeps) {
+            float a = Math.max(x0 + 2f, timeToX.map(fromMs + b[0])), z = Math.min(x1 - 2f, timeToX.map(fromMs + b[1]));
+            if (z - a < 1f) continue;
+            canvas.drawRoundRect(a, top + 3f * density, z, top + 6f * density, 1.5f * density, 1.5f * density, kfDiamondPaint);
+        }
+        kfDiamondStrokePaint.setStyle(Paint.Style.STROKE);
+        kfDiamondStrokePaint.setColor(Studio.INK);
+        kfDiamondStrokePaint.setStrokeWidth(1f * density);
+        kfDiamondPaint.setColor(ghosted ? Studio.alpha(Studio.GO, 0x66) : Studio.alpha(Studio.GO, 0xE6));
+        for (long t : marks.keys) {
+            float dx = timeToX.map(fromMs + t);
+            if (dx < x0 + 3f || dx > x1 - 3f) continue;
+            spriteDiamondPath.rewind();
+            KeyframeGlyph.silhouetteFor(Easing.LINEAR, dx, cy, r, spriteDiamondPath);
             canvas.drawPath(spriteDiamondPath, kfDiamondStrokePaint);
             canvas.drawPath(spriteDiamondPath, kfDiamondPaint);
         }

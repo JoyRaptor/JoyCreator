@@ -443,7 +443,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
         val e = engine ?: return false
         val madeAt = System.nanoTime(); val flow = e.waterFlow
         val c = coarseEngine ?: run {
-            val m = MediaLayerEngine(shaders, atlasMode = false, coarseWater = true, fibres = false)
+            val m = MediaLayerEngine(shaders, atlasMode = false, coarseWater = true, fibres = e.fibres)
             try { m.init(grid.w, grid.h, 0f, 0f, 1f) } catch (x: GraphicsMemoryException) {
                 android.util.Log.w(TAG, "coarse water: no graphics memory for its engine (${x.message}); the trial rests")
                 runCatching { m.release() }; coarseRefused = true; return false

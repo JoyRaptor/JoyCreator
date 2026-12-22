@@ -274,7 +274,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     fun compileNext(): Boolean {
         val spec = programTable.getOrNull(programs.size) ?: return false
         val defs = (if (atlasMode) listOf("JB_ATLAS") + spec.atlasDefs else emptyList()) + (if (coarseWater && spec.wet) listOf("JB_WET_COARSE") else emptyList()) +
-            (if (fibres && (spec.wet || spec.fibre) && !atlasMode && !coarseWater) listOf("JB_WET_FIBRES") else emptyList()) + spec.defs +
+            (if (fibres && (spec.wet || spec.fibre) && !atlasMode) listOf("JB_WET_FIBRES") else emptyList()) + spec.defs +
             (if (quickTilt && (spec.frag == "jb_wet_bead.frag" || spec.frag == "jb_wet_flux.frag")) listOf("JB_BEAD_SLOPE") else emptyList())
         val made = MediaProgram(shaders, "media/${spec.vert}", "media/${spec.frag}", spec.label, if (spec.plain && atlasMode) defs + "JB_PLAIN_TARGET" else defs,
             if (atlasMode && !atlasBroken) spec.ownReach else -1, spec.ownDefine, clipAware = spec.clip && atlasMode)

@@ -265,12 +265,21 @@ public final class StudioSoundOnlyTest {
                 }
                 head[0] = v.getPlayheadPositionMs();
             });
-            Thread.sleep(800);
+            // read again once the screen has settled: the touch alone would miss a playhead that jumps back
+            Thread.sleep(3000);
+            long[] later = new long[1];
+            String[] clock = new String[1];
+            onMain(() -> {
+                later[0] = ((EditorTimelineView) field(a, "editorTimeline")).getPlayheadPositionMs();
+                clock[0] = String.valueOf(((android.widget.TextView) a.findViewById(R.id.time_current)).getText());
+            });
             shot(p, "2-jumped");
-            MotionEmu.log("P014e coloured: over a sound " + share[0] + ", over nothing " + share[1] + "; the touch at 75% went to " + head[0]);
+            MotionEmu.log("P014e coloured: over a sound " + share[0] + ", over nothing " + share[1] + "; the touch at 75% went to " + head[0] + ", 3 s later " + later[0] + ", the clock says " + clock[0]);
             assertTrue("a sound shows on the map: " + share[0], share[0] > 0.8f);
             assertTrue("and the silence between them does not: " + share[1], share[1] < 0.2f);
             assertTrue("a touch at three quarters goes to 15 s: " + head[0], Math.abs(head[0] - 15_000) < 300);
+            assertTrue("and stays there: " + later[0], Math.abs(later[0] - 15_000) < 300);
+            assertTrue("the clock follows: " + clock[0], clock[0].startsWith("00:15") || clock[0].startsWith("00:14"));
         }
     }
 

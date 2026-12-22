@@ -52,6 +52,9 @@ final class Mash {
     private static final String[] WORDS = {"", " ", "0", "-1", "99999999999", "a/b:c*?\"<>|", "\uD83D\uDE00\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67", "\u05E9\u05DC\u05D5\u05DD \u0645\u0631\u062D\u0628\u0627",
             "The very long name of a thing somebody made on a Tuesday afternoon and did not want to shorten for any reason at all", "%s %1$d", "..", "1.5", "NaN", "Zip"};
 
+    /** The face camera's engine is an ARM library this x86 emulator cannot run (libndk_translation aborts the app). */
+    private static final String FACE_CAMERA = "with your own face";
+
     private final String room;
     private final Intent open;
     private final Random rnd;
@@ -104,6 +107,9 @@ final class Mash {
             }
         };
         ins().addMonitor(wall);
+        // half the pixels, the same layout: the emulator draws in software, and at full size the whole system answered too late (an ANR that is not ours)
+        shell("wm size " + half("wm size"));
+        shell("wm density " + half("wm density"));
         launch();
         long end = SystemClock.uptimeMillis() + (long) (minutes * 60_000);
         int n = 0;
@@ -131,6 +137,23 @@ final class Mash {
         }
         Log.i(TAG, "mash " + room + ": " + n + " steps, " + found.size() + " findings, " + doors[0] + " doors, " + slow + " slow");
         return null;
+    }
+
+    /** The screen's own size ("540x1140") or density halved. */
+    private static String half(String ask) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Physical [a-z]+: (\\d+)(?:x(\\d+))?").matcher(shell(ask));
+        if (!m.find()) return "reset";
+        return Integer.parseInt(m.group(1)) / 2 + (m.group(2) == null ? "" : "x" + Integer.parseInt(m.group(2)) / 2);
+    }
+
+    private static String shell(String cmd) {
+        StringBuilder b = new StringBuilder();
+        try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(ins().getUiAutomation().executeShellCommand(cmd))) {
+            for (int c; (c = in.read()) >= 0; ) b.append((char) c);
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "mash: " + cmd, e);
+        }
+        return b.toString();
     }
 
     private void launch() {
@@ -182,6 +205,7 @@ final class Mash {
         if (!on[0]) return;
         float x = box.left + 1 + rnd.nextFloat() * Math.max(1, box.width() - 2), y = box.top + 1 + rnd.nextFloat() * Math.max(1, box.height() - 2);
         String what = name(v) + " @" + (int) x + "," + (int) y;
+        if (what.contains(FACE_CAMERA)) return;
         if (v instanceof EditText && r < 700) {
             String w = WORDS[rnd.nextInt(WORDS.length)];
             note(n + " TYPE \"" + w + "\" in " + what);
@@ -327,7 +351,7 @@ final class Mash {
                 boolean cut = last >= 0 && l.getEllipsisCount(last) > 0;
                 boolean low = l.getHeight() > t.getHeight() - t.getCompoundPaddingTop() - t.getCompoundPaddingBottom() + 3 * dp;
                 boolean wide = false;
-                for (int i = 0; i <= last; i++) if (l.getLineWidth(i) > t.getWidth() - t.getCompoundPaddingLeft() - t.getCompoundPaddingRight() + 3 * dp && t.getEllipsize() == null) wide = true;
+                for (int i = 0; i <= last; i++) if (l.getLineMax(i) > t.getWidth() - t.getCompoundPaddingLeft() - t.getCompoundPaddingRight() + 3 * dp && t.getEllipsize() == null) wide = true;
                 if (cut) wrong.add(new String[]{"cut " + s, "SHORTENED " + quote(s) + " " + path(v) + " " + r.toShortString()});
                 else if (low || wide) wrong.add(new String[]{"clip " + s, "CLIPPED   " + quote(s) + (low ? " (too tall)" : " (too wide)") + " " + path(v) + " " + r.toShortString()});
             }

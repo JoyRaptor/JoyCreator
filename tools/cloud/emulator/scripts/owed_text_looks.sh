@@ -18,8 +18,15 @@ if has "Saved looks"; then
     tap_text "Save look" >/dev/null 2>&1; settle 3; shot p017_name
     adb shell input text qz; settle 20; shot p017_typed; if adb shell dumpsys input_method | grep -q "mInputShown=true"; then tap 946 1416; else tap 946 1974; fi; settle 8; shot p017_saved
     # saving rebuilds the drawer folded: open it again and look for the chip
-    tap 540 440; settle 8
-    for i in 1 2 3 4; do has "qz" && break; swipe 540 900 540 500 500; settle 2; done
+    # for the picture: shut the drawer and open it again the way it was opened the first time
+    tap 1035 39; settle 6
+    adb shell "input tap 540 1043 & sleep 0.12; input tap 540 1043"; settle 3
+    tap_text "=Got it" >/dev/null 2>&1; settle 1
+    has "Saved looks" || { adb shell "input tap 540 1043 & sleep 0.12; input tap 540 1043"; settle 5; }
+    has "Saved looks" || { tap_text "=MORE" >/dev/null 2>&1 || tap_text "MORE" >/dev/null 2>&1 || tap 540 440; settle 4; }
+    key 4; settle 2    # the keyboard, so the drawer can be scrolled
+    has "Saved looks" || { shot p017_more; listing p017_more 90; }
+    for i in 1 2 3 4 5 6; do has "Saved looks" && break; swipe 540 900 540 420 500; settle 2; done
     shot p017_chip; listing p017_saved 90
     has "qz" && pass "P017 the saved look is a chip" || fail "P017 no chip after Keep"
 else fail "P017 no Saved looks row"; fi

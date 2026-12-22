@@ -71,7 +71,7 @@ vdump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/chat_controls.txt"
 FIELD=$(python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
 for n in ET.parse("/tmp/ui.xml").iter("node"):
-    if n.get("class") == "android.widget.EditText":
+    if (n.get("resource-id") or "").endswith("chat_input"):
         a = list(map(int, re.findall(r"\d+", n.get("bounds")))); print((a[0] + a[2]) // 2, (a[1] + a[3]) // 2); break
 PY
 )

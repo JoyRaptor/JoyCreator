@@ -1,5 +1,6 @@
 import com.fadcam.ui.faditor.audio.AudioSilenceCut;
 import com.fadcam.ui.faditor.audio.Ducker;
+import com.fadcam.ui.faditor.audio.QuietTogether;
 import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
@@ -14,7 +15,9 @@ import com.fadcam.ui.faditor.transcript.TranscriptWord;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** See run-soundcut.sh. A 10 s voice at 1 s on the timeline; its gaps 2-3 s and 6-8 s (source) are cut. */
 public class SoundCutTest {
@@ -52,6 +55,83 @@ public class SoundCutTest {
         tl.removeAudioClip(voice);
         tl.insertAudioClips(0, pieces);
         return SoundCutRipple.close(tl, voice, pieces);
+    }
+
+    /** What is heard at a timeline moment: the source ms of the piece of {@code of} playing there, or -1. */
+    static long sourceAt(List<AudioClip> of, long t) {
+        for (AudioClip a : of) if (t >= a.getOffsetMs() && t < a.getEndOnTimelineMs()) return a.timelineToSourceMs(t);
+        return -1;
+    }
+
+    static QuietTogether.Plan together(Object... clipThenKeep) {
+        Map<AudioClip, List<long[]>> m = new LinkedHashMap<>();
+        for (int i = 0; i < clipThenKeep.length; i += 2) {
+            @SuppressWarnings("unchecked") List<long[]> k = (List<long[]>) clipThenKeep[i + 1];
+            m.put((AudioClip) clipThenKeep[i], k);
+        }
+        return QuietTogether.plan(voice, KEEP, m);
+    }
+
+    static void playingTogether() {
+        // A second microphone, started 1 s before the voice (voice at 1 s: gaps at 3-4 s and 7-9 s of the timeline).
+        project();
+        AudioClip mic = sound(0, 12_000, "g");
+        eq(QuietTogether.across(voice, KEEP, Arrays.asList(voice, mic, sound(20_000, 500, "x"))).size(), 1, "only the mic plays across a gap");
+        // It is quiet 2.5-4.5 s and 6.5-9.5 s: both gaps go, in both sounds, and they stay in step after them.
+        QuietTogether.Plan p = together(mic, Arrays.asList(new long[]{0, 2500}, new long[]{4500, 6500}, new long[]{9500, 12_000}));
+        eq(p.gaps, 2, "both are quiet in both gaps");
+        eq(p.savedMs, 3000, "3 s go");
+        List<AudioClip> v = p.cuts.get(voice), g = p.cuts.get(mic);
+        check(g != null && g.size() == 3, "the mic is cut too");
+        for (long t = 1000; t < 8000; t += 250) eq(sourceAt(g, t) - sourceAt(v, t), 1000, "in step at " + t + " ms");
+        eq(g.get(2).getEndOnTimelineMs(), 9000, "the mic ends 3 s earlier");
+        // It speaks 7.5-8 s, inside the second gap: only the quiet parts long enough go, its words stay.
+        p = together(mic, Arrays.asList(new long[]{0, 2500}, new long[]{4500, 6500}, new long[]{7500, 8000}, new long[]{9500, 12_000}));
+        eq(p.gaps, 3, "the gap is cut around the words said in it");
+        eq(p.savedMs, 1000 + 500 + 1000, "and the words stay");
+        long said = 0;
+        for (AudioClip a : p.cuts.get(mic)) said += Math.max(0, Math.min(a.getOutPointMs(), 8000) - Math.max(a.getInPointMs(), 7500));
+        eq(said, 500, "all of them");
+        // It speaks through the whole second gap.
+        p = together(mic, Arrays.asList(new long[]{0, 2500}, new long[]{4500, 12_000}));
+        eq(p.gaps, 1, "a gap somebody talks through is left");
+        eq(p.kept, 1, "and counted, to be said");
+        // Music under it all: no gaps of its own, so it neither stops the cut nor is cut.
+        AudioClip song = sound(0, 60_000, "m");
+        p = together(song, Arrays.asList(new long[]{0, 60_000}));
+        eq(p.gaps, 2, "music under it does not stop the cut");
+        eq(p.cuts.size(), 1, "and is not cut");
+        // A short sound put in a gap stays, with the time it needs.
+        AudioClip ding = sound(7500, 500, "s");
+        p = together(ding, Arrays.asList(new long[]{0, 500}));
+        eq(p.savedMs, 1000 + 500 + 1000, "a sound put in a gap keeps its place");
+        // Muted: heard by nobody, so it stops nothing, and is still kept in step.
+        mic.setMuted(true);
+        p = together(mic, Arrays.asList(new long[]{0, 2500}, new long[]{4500, 12_000}));
+        eq(p.gaps, 2, "a muted recording stops nothing");
+        check(p.cuts.containsKey(mic), "and is cut with it, to be right when it is heard again");
+        // Undo is exact: the originals were not touched.
+        eq(voice.getOffsetMs() + voice.getInPointMs(), 1000, "the voice itself is untouched");
+        eq(voice.getOutPointMs(), 10_000, "to its end");
+        eq(mic.getOutPointMs(), 12_000, "and the mic");
+
+        // In the timeline: a title after the talk, and both rows closed up by the same rule.
+        project();
+        mic = sound(0, 12_000, "g");
+        tl.addAudioClip(mic, false);
+        TextOverlayItem t = text(11_500, 12_000);
+        tl.addTextOverlay(t);
+        p = together(mic, Arrays.asList(new long[]{0, 2500}, new long[]{4500, 6500}, new long[]{9500, 12_000}));
+        List<AudioClip> in = new ArrayList<>();
+        for (Map.Entry<AudioClip, List<AudioClip>> e : p.cuts.entrySet()) {
+            int at = tl.getAudioClips().indexOf(e.getKey());
+            tl.removeAudioClip(e.getKey());
+            tl.insertAudioClips(at, e.getValue());
+            in.addAll(e.getValue());
+        }
+        SoundCutRipple.close(tl, voice, p.cuts.get(voice), in);
+        eq(t.getStartMs(), 8500, "the title follows");
+        eq(p.cuts.get(mic).get(1).getOffsetMs(), 3000, "the mic's pieces are not moved a second time");
     }
 
     static float gain(List<? extends VolumeKeyframe> k, long ms) {
@@ -190,6 +270,18 @@ public class SoundCutTest {
         check(struck("um over the the lake uh yes").equals(Arrays.asList("um", "the", "uh")), "ums and a stumble go");
         check(struck("and the um the lake").equals(Arrays.asList("um", "the")), "a stumble around an um goes");
         eq(struck("we saw it. It was big").size(), 0, "the same word across a full stop is two sentences");
+
+        eq(struck("I like it and it sounds like rain and she was like no").size(), 0, "a like that means something stays");
+        check(struck("it was, like, huge").equals(Arrays.asList("like,")), "a like between commas goes");
+        check(struck("Like, I went").equals(Arrays.asList("Like,")), "and one before a comma at the start");
+        eq(struck("things people like, such as tea").size(), 0, "but not a verb before a comma");
+        check(struck("I like like it").equals(Arrays.asList("like")), "a stumbled like loses one");
+        Transcript seen = new Transcript();
+        seen.words.add(new TranscriptWord("um", 0, 100));
+        eq(seen.findFillers().size(), 1, "finding tells what would go");
+        check(!seen.words.get(0).struck, "and takes nothing out");
+
+        playingTogether();
 
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

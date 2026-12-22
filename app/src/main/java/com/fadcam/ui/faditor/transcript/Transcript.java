@@ -30,7 +30,7 @@ public class Transcript {
     private static final java.util.Set<String> FILLERS = new java.util.HashSet<>(
             java.util.Arrays.asList(
                     "um", "uh", "umm", "uhh", "erm", "er", "ah", "hmm",
-                    "like", "mmm", "uhm"));
+                    "mmm", "uhm"));
 
     public boolean isEmpty() {
         return words.isEmpty();
@@ -191,25 +191,42 @@ public class Transcript {
     private static final java.util.Set<String> STUMBLES = new java.util.HashSet<>(
             java.util.Arrays.asList(
                     "the", "an", "and", "but", "or", "if", "of", "to", "at", "for", "from", "with", "as",
-                    "we", "he", "she", "it", "they", "you", "my", "your", "his", "our", "their", "its",
+                    "like", "we", "he", "she", "it", "they", "you", "my", "your", "his", "our", "their", "its",
                     "im", "ive", "ill", "youre", "were", "theyre", "dont", "was", "are"));
 
-    /** Auto-strike common filler words and stumbles: a little word said twice in a row in one sentence. */
-    public int strikeFillers() {
-        int count = 0;
+    /**
+     * The words that are only filler, by index, struck ones left out: hesitations (um, uh), stumbles (a little word said
+     * twice in a row in one sentence), and "like" where it stands on its own between commas ("it was, like, huge";
+     * "Like, I went"). Any other "like" can mean something ("I like it", "sounds like rain", "she was like"), so it
+     * stays (W1-P014g).
+     */
+    @NonNull
+    public List<Integer> findFillers() {
+        List<Integer> out = new ArrayList<>();
         String prevKept = null;
-        for (TranscriptWord w : words) {
+        boolean apart = true;   // the word before ends a phrase (comma, full stop), is a hesitation, or there is none
+        for (int i = 0; i < words.size(); i++) {
+            TranscriptWord w = words.get(i);
             String norm = w.text.toLowerCase().replaceAll("[^a-z]", "");
             boolean filler = FILLERS.contains(norm);
             boolean repeat = prevKept != null && prevKept.equals(norm) && STUMBLES.contains(norm);
-            if (filler || repeat) {
-                if (!w.struck) count++;
-                w.struck = true;
+            boolean endsPhrase = w.text.matches(".*[,;.!?]\\W*$");
+            boolean asideLike = norm.equals("like") && apart && endsPhrase;
+            apart = endsPhrase || filler;
+            if (filler || repeat || asideLike) {
+                if (!w.struck) out.add(i);
             } else if (!w.struck) {
                 prevKept = w.text.matches(".*[.!?]\\W*$") ? null : norm;   // a new sentence may start with the same word
             }
         }
-        return count;
+        return out;
+    }
+
+    /** Strike every word {@link #findFillers} finds; how many. */
+    public int strikeFillers() {
+        List<Integer> found = findFillers();
+        for (int i : found) words.get(i).struck = true;
+        return found.size();
     }
 
     /**

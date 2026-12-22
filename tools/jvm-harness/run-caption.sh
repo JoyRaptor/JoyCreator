@@ -28,7 +28,7 @@ ARGS=$(mktemp); RUNARGS=$(mktemp)
   echo '-sourcepath "tools/jvm-harness/stubs;app/src/main/java;studiokit/src/main/java"'; } > "$ARGS"
 printf -- '-cp "%s;%s"\n' "$OUT" "$GSON" > "$RUNARGS"
 
-javac @"$ARGS" tools/jvm-harness/GraphemeUnitsTest.java || exit 1
+javac @"$ARGS" tools/jvm-harness/GraphemeUnitsTest.java tools/jvm-harness/TextOrderTest.java || exit 1
 
 # Positive control on the COMPILE itself: an empty out dir means the command never ran, which a
 # grep for "error:" would report as success. run-matte.sh was bitten by exactly this.
@@ -37,4 +37,5 @@ javac @"$ARGS" tools/jvm-harness/GraphemeUnitsTest.java || exit 1
 # -Dfile.encoding=UTF-8: the assertions carry emoji and combining marks, and on a Windows JVM
 # defaulting to windows-1252 the source literals survive (javac was told UTF-8) but the console
 # print of a failure would be mojibake — which is a miserable way to read a surrogate-pair bug.
-java -Dfile.encoding=UTF-8 @"$RUNARGS" GraphemeUnitsTest
+java -Dfile.encoding=UTF-8 @"$RUNARGS" GraphemeUnitsTest || exit 1
+java -Dfile.encoding=UTF-8 @"$RUNARGS" TextOrderTest

@@ -39,6 +39,7 @@
     <string name="fleet_none_ticked">Tick a phone to film with</string>
     <string name="fleet_state_away">Not here</string>
     <string name="fleet_state_filming">Filming</string>
+    <string name="fleet_state_missed">Did not film. Try again.</string>
     <string name="fleet_state_finishing">Finishing</string>
     <string name="fleet_state_camera">Camera not allowed there</string>
     <string name="fleet_state_dual">Pick one camera</string>

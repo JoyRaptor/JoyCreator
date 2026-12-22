@@ -181,6 +181,7 @@ public final class FleetPanel extends LinearLayout implements FleetBase.Listener
         if ("filming".equals(p.state)) return text(R.string.fleet_state_filming);
         if ("camera".equals(p.cannot)) return text(R.string.fleet_state_camera);
         if ("dual".equals(p.cannot)) return text(R.string.fleet_state_dual);
+        if (base.missed(p)) return text(R.string.fleet_state_missed);
         if ("finishing".equals(p.state)) return text(R.string.fleet_state_finishing);
         if (p.arriving >= 100) return text(R.string.fleet_state_home);
         if (p.arriving >= 0) return getContext().getString(R.string.fleet_state_arriving, p.arriving);

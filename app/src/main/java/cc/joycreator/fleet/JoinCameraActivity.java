@@ -238,7 +238,10 @@ public class JoinCameraActivity extends AppCompatActivity implements PhoneCamera
             if (question != null) question.dismiss();
             question = null;
             picture.setAlpha(a == null ? 1f : 0.12f);      // the number must read clearly over any picture
-            if (a != null) question = askOwner(a);
+            // The card's glass is a still of the screen as it opens: let the dimmed picture be drawn first.
+            if (a != null) picture.postDelayed(() -> {
+                if (asked == a && question == null && !isFinishing() && !isDestroyed()) question = askOwner(a);
+            }, 120L);
         }
     }
 

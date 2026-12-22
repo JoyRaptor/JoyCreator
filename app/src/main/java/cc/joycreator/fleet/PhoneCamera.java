@@ -116,6 +116,11 @@ public final class PhoneCamera {
                     state = RecordingState.NONE;
                     main.postDelayed(PhoneCamera.this::sync, 1200L);
                     break;
+                case Constants.ACTION_RECORDING_FAILED:      // it says "started" first, and never "stopped"
+                    state = RecordingState.NONE;
+                    previewOn = false;
+                    main.postDelayed(PhoneCamera.this::sync, 1200L);
+                    break;
                 case Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK: {
                     Object s = i.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
                     state = s instanceof RecordingState ? (RecordingState) s : RecordingState.NONE;
@@ -147,6 +152,7 @@ public final class PhoneCamera {
             f.addAction(Constants.BROADCAST_ON_RECORDING_RESUMED);
             f.addAction(Constants.BROADCAST_ON_RECORDING_PAUSED);
             f.addAction(Constants.BROADCAST_ON_RECORDING_STOPPED);
+            f.addAction(Constants.ACTION_RECORDING_FAILED);
             f.addAction(Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK);
             f.addAction(Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED);
             f.addAction(Constants.BROADCAST_ON_PREVIEW_ONLY_STOPPED);

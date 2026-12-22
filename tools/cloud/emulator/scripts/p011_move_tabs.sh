@@ -32,7 +32,7 @@ PY
     en() { if [ "$kind" = viz ]; then field "tl['waveformOverlays'][0].get('endMs', -1)"; else field "(lambda a: a.get('startMs', 0) + a.get('durationMs', 0))(tl['adjustmentLayers'][0])"; fi; }
     seek 25
     # its row, under the playhead: a hold there opens the drawer
-    for f in 31 25 37 20 45; do
+    for f in 45 40 50; do     # not higher: a tap on the ruler makes a bookmark
         k=$(( TY0 + (TY1 - TY0) * f / 100 ))
         tap $(( (TX0 + TX1) / 2 )) $k; settle 2
         tap_text "=Got it" >/dev/null 2>&1; settle 1

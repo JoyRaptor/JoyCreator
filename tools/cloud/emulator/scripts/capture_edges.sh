@@ -37,6 +37,9 @@ for p in CAMERA RECORD_AUDIO; do adb shell pm revoke "$PKG" "android.permission.
 adb shell dumpsys package "$PKG" | grep -E "permission.(CAMERA|RECORD_AUDIO): granted"
 through_intro; settle 3
 
+# the app's own words, kept from start to end (logcat -c below only empties the phone's buffer)
+adb logcat -v time 2>/dev/null | grep --line-buffered -aE "RecordingService|Capture|CameraService|GLRecording|FATAL|AndroidRuntime.*(fadcam|Exception)" > "$OUT/recorder_log.txt" &
+
 # 1. Refused permissions, twice, then Record anyway
 open_capture; shot refused_first; dump refused_first
 tap_text "Not now" >/dev/null 2>&1; settle 2
@@ -61,6 +64,8 @@ see "Hide the picture" && { tap_text "Hide the picture" >/dev/null 2>&1; settle 
 shot ready; dump ready; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/controls.txt"
 REC=$(place "Start recording"); [ -n "$REC" ] || { res "FAIL setup: no record button"; exit 0; }
 echo "record button at $REC"
+# a plain take first: when this one fails, nothing below means anything
+n=$(ntakes); tap $REC; settle 10; shot plain_take; tap $REC; leaves plain "$n"
 
 # 2. A one-second take
 n=$(ntakes); tap $REC; settle 2; tap $REC; leaves one_second "$n"; shot one_second

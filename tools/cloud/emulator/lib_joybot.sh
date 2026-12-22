@@ -6,7 +6,8 @@ SRV=""
 stop_srv() { [ -n "$SRV" ] && kill "$SRV" 2>/dev/null; SRV=""; }
 trap stop_srv EXIT
 serve() {   # serve <name>: the turns come on stdin
-    stop_srv; W="$OUT/$1"; mkdir -p "$W"; cat > "$W/turns.json"
+    [ -n "$SRV" ] && { kill "$SRV" 2>/dev/null; wait "$SRV" 2>/dev/null; }; SRV=""   # gone before the next one listens
+    W="$OUT/$1"; mkdir -p "$W"; cat > "$W/turns.json"
     python3 "$HERE_LIB/pretend_ai.py" 18080 "$W/turns.json" "$W" > "$W/service.txt" 2>&1 & SRV=$!
     sleep 1; adb reverse tcp:18080 tcp:18080 >/dev/null
 }

@@ -55,6 +55,14 @@ public final class CaptureRuleTest {
         // hint count
         check(CaptureRule.showHint(0) && CaptureRule.showHint(2), "the hint shows the first three times");
         check(!CaptureRule.showHint(3) && !CaptureRule.showHint(99), "then it stops");
+        // a take on screen that the recorder is not making
+        check(CaptureRule.askRecorder(true, false, false, 4000), "recording on screen, no recorder: ask");
+        check(CaptureRule.askRecorder(true, true, false, 4000), "a take whose recorder died: ask");
+        check(!CaptureRule.askRecorder(true, false, false, 1000), "just asked for: give it a moment");
+        check(CaptureRule.askRecorder(true, false, true, 9000), "a recorder that never started its clock: ask");
+        check(!CaptureRule.askRecorder(true, true, true, 60000), "a healthy take is left alone");
+        check(!CaptureRule.askRecorder(false, false, false, 60000), "nothing on screen: nothing to ask");
+
         // waiting for motion or sound
         check(CaptureRule.waiting(true, true, true), "a triggered take held paused is waiting");
         check(!CaptureRule.waiting(false, true, true), "an Always take paused by hand is not waiting");

@@ -63,7 +63,6 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     static final String PREF_HINTS = "capture_ui_hints_shown";
     private static final long TICK_MS = 1000L;
     private static final long HINT_MS = 5000L;
-    private static final long START_CHECK_MS = 8000L;
     private static final long PREVIEW_AFTER_TAKE_MS = 700L;
     private static final String TAG = "CaptureFragment";
     private static final long PREVIEW_RETRY_MS = 6000L;
@@ -99,6 +98,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     /** A preview start was sent and not yet answered (keeps the ticker from sending it again). */
     private boolean previewAsked;
     private long previewAskedAt;
+    private long aliveCheckedAt;   // when a take on screen was last checked against the recorder
     /** The torch look last painted (null: not yet). */
     @Nullable private Boolean torchPainted;
     private boolean wasLive;
@@ -792,9 +792,17 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         Context c = getContext();
         if (c == null || root == null) return;
         long now = SystemClock.elapsedRealtime();
-        if (camera.state == RecordingState.STARTING && now - camera.startAskedAt > START_CHECK_MS) {
+        long since = now - camera.startAskedAt;
+        boolean check = camera.live() && now - aliveCheckedAt > CaptureRule.ALIVE_CHECK_MS;
+        if (check) aliveCheckedAt = now;
+        if (check && CaptureRule.askRecorder(true, camera.startedAt > 0L, CaptureCamera.serviceRunning(c), since)) {
+            boolean began = camera.startedAt > 0L;
             camera.startAskedAt = now;
             camera.query(c);
+            if (!camera.live()) {
+                JoyToast.warn(c, began ? R.string.capture_ui_take_ended : R.string.capture_ui_take_never_began,
+                        Toast.LENGTH_LONG).show();
+            }
         }
         boolean scr = mode == Mode.SCREEN;
         boolean live = scr ? screen.live() : camera.live();

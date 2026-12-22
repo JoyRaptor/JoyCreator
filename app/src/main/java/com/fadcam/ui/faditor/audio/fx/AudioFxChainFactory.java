@@ -80,6 +80,11 @@ public final class AudioFxChainFactory {
         if (s != null && s.hasActive()) out.add(new AudioFxCardChain(s));
     }
 
+    /** EQ-1b: this piece starts part-way into the clip: its cards' keys are read from there, as its volume curve is. */
+    public static void startCardsAt(@NonNull List<AudioProcessor> chain, long clipLocalMs) {
+        for (AudioProcessor p : chain) if (p instanceof AudioFxCardChain) ((AudioFxCardChain) p).setStartMs(clipLocalMs);
+    }
+
     /**
      * EVERYTHING a clip's sound passes before its volume and fades, in the one order every path
      * uses (design ruling 12-10, SPEC_AUDIO_DRAWER_20261209): voice clean-up (where the clip

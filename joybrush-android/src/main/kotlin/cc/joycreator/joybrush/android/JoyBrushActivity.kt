@@ -420,7 +420,7 @@ class JoyBrushActivity : Activity() {
     private var catalogBrushes: List<BrushPreset>? = null
     /** BRUSH-IMPORT: brushes the person brought in, kept in their folder's Supplies/Brushes. */
     private val brushImports = cc.joycreator.joybrush.android.library.BrushImportFlow(this,
-        changed = { rebuildBrushList(); restoreImportedTool(); applyTool() }, say = { toast(it) },
+        changed = { rebuildBrushList(); restoreImportedTool(); applyLateTool() }, say = { toast(it) },
         offer = { text, button, run -> cc.joycreator.joybrush.android.chrome.JbPopups.note(this, text, action = button, onAction = Runnable(run)) })
     /**
      * The tools as saved when the screen opened, kept until the folder's brushes are in: a tool holding one of them
@@ -1459,7 +1459,7 @@ class JoyBrushActivity : Activity() {
             val wanted = restored.presetFrom(tunedBrushes())
             fun restore() {
                 tools = restored; catalogToolsPending = false; pendingCatalogTools = null
-                applyTool()
+                applyLateTool()
             }
             if (wanted != null && controller.isFamily(wanted)) controller.select(wanted) { restore() }
             else restore()
@@ -1481,6 +1481,12 @@ class JoyBrushActivity : Activity() {
             else popovers.close()
         }
     }
+
+    /**
+     * The brush in hand again after brushes that load late arrive. Never during a bench: the run has put its own brush on the
+     * canvas by then, and with many brush files in the folder the saved one took its place (Note 9 12-22: a Wash run painted ink).
+     */
+    private fun applyLateTool() { if (!benchMode) applyTool() }
 
     private fun applyTool() {
         val tuned = tunedBrushes()

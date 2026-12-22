@@ -102,6 +102,26 @@ float absorbAt(ivec2 q) {
 #endif
 }
 
+#ifdef JB_WET_FIBRES
+// The paper's fluid map and how far a cell lies on a fibre: baked per pixel, so a coarse cell takes the mean of its four.
+vec4 fluidAt(ivec2 q) {
+#ifdef JB_WET_COARSE
+    return 0.25 * (jb_fetch(u_fluidBake, q * 2) + jb_fetch(u_fluidBake, q * 2 + ivec2(1, 0))
+                 + jb_fetch(u_fluidBake, q * 2 + ivec2(0, 1)) + jb_fetch(u_fluidBake, q * 2 + ivec2(1, 1)));
+#else
+    return jb_fetch(u_fluidBake, q);
+#endif
+}
+float fibreAt(ivec2 q) {
+#ifdef JB_WET_COARSE
+    return 0.25 * (jb_fetch(u_waterBake, q * 2).g + jb_fetch(u_waterBake, q * 2 + ivec2(1, 0)).g
+                 + jb_fetch(u_waterBake, q * 2 + ivec2(0, 1)).g + jb_fetch(u_waterBake, q * 2 + ivec2(1, 1)).g);
+#else
+    return jb_fetch(u_waterBake, q).g;
+#endif
+}
+#endif
+
 float H(ivec2 q, out float w, out float s) {
     vec4 a = wf(u_w0, q);
     w = a.r; s = a.g;
@@ -328,7 +348,7 @@ void main() {
     // It leaves as running water does (o_run, signed along x and y): moved the same step, never kept to the next. On
     // each axis the side that draws harder takes it.
     if (u_bleed > 0.0) {
-        vec4 fl = jb_fetch(u_fluidBake, c);
+        vec4 fl = fluidAt(c);
         // A paper with no fluid map bakes G = B = 0: no grain (a real map says "none" as 0.5, 0.5).
         vec2 grain = (fl.g == 0.0 && fl.b == 0.0) ? vec2(0.0) : fl.gb * 2.0 - 1.0;
         if (u_fibreForceOn > 0.5) grain = vec2(u_fibreForceC, u_fibreForceS);
@@ -344,7 +364,7 @@ void main() {
                 float wn = an.r;
                 float cap = an.b < 0.0 ? u_bleedFilmMm : u_bleedThinMm;
                 if (wn >= w || wn >= cap) continue;
-                float carry = mix(u_bleedFelt, 1.0, jb_fetch(u_waterBake, q).g);
+                float carry = mix(u_bleedFelt, 1.0, fibreAt(q));
                 // Never more than a share of the difference in a step: the paper drawing cannot end up wetter than the edge.
                 float share = min(u_bleedShare, u_bleed * u_dt * 2.0 * absorbAt(q) * carry * (axis == 0 ? 1.0 + grain.x : 1.0 - grain.x));
                 float t = share * (w - wn) * (1.0 - smoothstep(0.5 * cap, cap, wn));

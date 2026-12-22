@@ -103,6 +103,23 @@ float jb_capNoise(vec2 p) {
 #endif
 
 #ifdef JB_WET_FIBRES
+// The paper's fluid map and how far a cell lies on a fibre: baked per pixel, so a coarse cell takes the mean of its four.
+vec4 fluidAt(ivec2 q) {
+#ifdef JB_WET_COARSE
+    return 0.25 * (jb_fetch(u_fluidBake, q * 2) + jb_fetch(u_fluidBake, q * 2 + ivec2(1, 0))
+                 + jb_fetch(u_fluidBake, q * 2 + ivec2(0, 1)) + jb_fetch(u_fluidBake, q * 2 + ivec2(1, 1)));
+#else
+    return jb_fetch(u_fluidBake, q);
+#endif
+}
+float fibreAt(ivec2 q) {
+#ifdef JB_WET_COARSE
+    return 0.25 * (jb_fetch(u_waterBake, q * 2).g + jb_fetch(u_waterBake, q * 2 + ivec2(1, 0)).g
+                 + jb_fetch(u_waterBake, q * 2 + ivec2(0, 1)).g + jb_fetch(u_waterBake, q * 2 + ivec2(1, 1)).g);
+#else
+    return jb_fetch(u_waterBake, q).g;
+#endif
+}
 // How far a cell's water (its W0) is film: water IN the paper's surface rather than standing on it, which follows the
 // fibres' rules below. Two kinds are: water the paper drew in beyond a wet edge (MARKED by a negative wet age: see "the
 // mark" in main) while it is thinner than u_bleedFilmMm; and any water thinner than u_bleedThinMm, such as the faint rim
@@ -185,7 +202,7 @@ void main() {
 #ifdef JB_WET_FIBRES
         // Through the bleed's film colour spreads only along a fibre, both cells on it (never faster than the step allows):
         // the fine dark threads a stroke's edge sends out along the fibres that cross it.
-        float along = jb_fetch(u_waterBake, c).g * min(u_bleedMingle, 0.24 / max(u_mingle * u_dt, 1.0e-6));
+        float along = fibreAt(c) * min(u_bleedMingle, 0.24 / max(u_mingle * u_dt, 1.0e-6));
         float filmHere = jb_film(a);
 #endif
         for (int i = 0; i < 4; i++) {
@@ -194,7 +211,7 @@ void main() {
             vec4 aq = wf(u_w0, q);
             float wq = aq.r;
             if (wq > u_minMm) mingle += (wf(u_w1, q) / wq - c0) * min(a.r, wq)
-                * mix(1.0, along * jb_fetch(u_waterBake, q).g, max(filmHere, jb_film(aq)));
+                * mix(1.0, along * fibreAt(q), max(filmHere, jb_film(aq)));
 #else
             float wq = wf(u_w0, q).r;
             if (wq > u_minMm) mingle += (wf(u_w1, q) / wq - c0) * min(a.r, wq);
@@ -323,7 +340,7 @@ void main() {
     // before it is full, and takes it faster. A paper with no fluid map bakes G = B = 0 and A = 1: left as the sheet's.
     float capMm = u_capMm;
     {
-        vec4 fl = jb_fetch(u_fluidBake, c);
+        vec4 fl = fluidAt(c);
         if (!(fl.g == 0.0 && fl.b == 0.0)) capMm = u_capMm * mix(1.0, clamp(fl.a * 2.0, 0.4, 1.8), u_pore);
     }
     float soak = min(w, u_absorb * u_dt * (1.0 - s) * capMm);
@@ -359,6 +376,9 @@ void main() {
     // --- settle, lift, dry out: each of the cell's four pixels by its own paper and paint (jb_wetChild, the very function
     // jb_wet_paint.frag applies to them), the water changed by their mean.
     float edge = 1.0 + rimWater * (u_edgeDep * (1.0 - wetN) + u_edgeDep * 0.5 * smoothstep(0.06, 0.01, w));
+#ifdef JB_WET_FIBRES
+    edge *= mix(1.0, u_bleedCarry, film);   // the film keeps its pigment as it travels (as the full-detail settling below)
+#endif
     vec4 mid0 = pig;
     vec4 mid1 = vec4(w, edge, stainFrac, u_useInput > 0.5 ? 1.0 : 0.0);
     vec4 dep = vec4(0.0), lifted = vec4(0.0);
@@ -371,7 +391,15 @@ void main() {
         }
     }
     // What settled left the water (the stain already did, above); what lifted joined it. Dried out: none is left.
+#ifdef JB_WET_FIBRES
+    // A trace the paper is still drawing in stays (its pigment is down); the bleed's last trace leaves the paper damp.
+    if (w <= u_minMm) {
+        pig = vec4(0.0);
+        if (inRun <= 0.0) { if (bled) { s = min(1.0, s + w / capMm); age = 0.0; } w = 0.0; }
+    }
+#else
     if (w <= u_minMm) { pig = vec4(0.0); w = 0.0; }
+#endif
     else pig = pig - (0.25 * dep - stain) + 0.25 * lifted;
 #else
     // --- settle (into the valleys first) or dry out

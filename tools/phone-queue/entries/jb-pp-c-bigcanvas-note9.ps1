@@ -4,14 +4,14 @@ param([string]$Out)
 # PP-c (jb-checks, 12-22): a 4096 x 4096 drawing of 8 layers with ink, watercolour and fill, then saved and opened again (bench only).
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\jbchecks-ppc-f5257c3d6.apk"
+$Apk = "C:\Temp\phone-queue\apk\jbchecks-meas-8c6612b74.apk"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $res = Join-Path $Out "result.txt"
 function Add-Result([string]$l) { Add-Content -LiteralPath $res -Value $l }
 $inst = & $ph install $Apk 2>&1 | Out-String
 if ($inst -notmatch "Success|skipped") { Add-Result "FAIL install: $inst"; exit 0 }
-Add-Result "PASS install f5257c3d6"
+Add-Result "PASS install 8c6612b74"
 function Temp-Now { $b = & $ph adb shell "dumpsys battery | grep temperature" 2>&1 | Out-String; return ($b -replace '[^0-9]', '') }
 function Read-Log { return (& $ph adb logcat -d -s JoyBrushPerf 2>&1 | Out-String) }
 try {

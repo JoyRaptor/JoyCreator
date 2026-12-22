@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 346 points**
+**Total open: 345 points**
 
 | Wing | Points |
 |---|---|
@@ -30,15 +30,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 23 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 51 |
-| Library/files/safety | 17 |
+| Library/files/safety | 16 |
 | App-wide UI | 19 |
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 42 |
-| **Total** | **346** |
+| **Total** | **345** |
 
 **Owner (needs the owner): 161 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 191.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 184.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -234,7 +234,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (17)
+## Library/files/safety (16)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -243,7 +243,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
 | BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | EDGE-a | Rename or move a clip while an export is reading it: **built 12-22**, the Library refuses with "An export is using your clips" until it is done (compiles, not tried). Left: seen once on a phone during a real export | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
-| EDGE-c | An export of a raw recording cut in a folder picked through Documents: fails without 836afba47 and is prepared with it (emulator 51093481209 / 51093409333), but the emulator has no FFmpeg, so a finished file has to be seen on a phone | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | HYG3-a | Lane rulings on what is left. 12-17 pass (inventory first, nothing unique lost; list in the HYG-3 card): 20 landed, clean worktrees idle 45 h+ removed (92 to 71, branches kept), 551 landed local branches deleted (1,192 to 641; names and SHAs kept in the orchestrator notes), 6 idle local-only STU-8 branches pushed to `backup/`. Left for their lanes: 61 landed branches git keeps because their remote copy moved on, 7 worktrees with a change (5 are only a missing `FadCam.wiki` gitlink), 5 pushed-unmerged and 6 backed-up STU-8 worktrees (likely landed another way), 4 on D: git will not read (safe.directory), 12 locked, 6 BOARD-named | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
@@ -948,3 +947,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 jb-checks: FULL-1 closed (-1): the "Not saved" note and Stay / Leave anyway on Home and Back seen on a full emulator (51131624023). Recent apps loses nothing; marks drawn while full are still gone if the app is killed or opened afresh before room is freed
 - 2026-12-22 jb-lines: W1-P026, P026c, P027, P028 and P029 closed (-5). P027: a small Studio picture opened tiny in a corner and a see-through one came back on a solid white block; both fixed (d2a54f61a, b889231c7, 6ae4fd939), then Note 9 jblines-p027d all pass (same spot and size, one Undo). P026c: the room's bars covered the pin bar, fixed (39a6363c9), Note 9 jblines-looks5 pass. P026: the drawing's boards were all called "Image", so the character board could not tell them apart; and a mouth or face board replaced the whole picture, so the body vanished while it showed, while the body held the other boards' drawings all the time; fixed (`BoardNames`, `PuppetLook`, `PuppetPictures`; old build fails the walk 51134357185, fixed build passes 51134360066; emulator, not a phone). P028: PNG, JPEG and WebP chips seen on the Note 9. P029: the 12-09 pictures were of the home screen; six matching copies now seen for ink, dashes, sable, fill, dry and foliage (emulator 51093460181 and the Note 9, jblines-p029e)
 - 2026-12-22 jb-lines: L6 2 -> 1, now `owner` (Note 20), and L6-b added (+2). 31 Unibrush modes timed on the Note 9 at 120 px with the bench checking the brush in hand (it could draw with the person's saved brush under another name, fixed 44d0c77d5; per-brush timings from before 12-22 may be of the wrong brush, so the old "29 of 32 at 30 a second" is withdrawn). Ribbon, Nib and Flat are slow. Stipple, Sparkle, Hatch and Foliage only look slow: a frame is drawn when a stamp falls due, and theirs are far apart
+- 2026-12-22 EDGE-c closed (-1): a recorder-style film behind a Documents-shortcut link, cut to start at 5.5 s, exports to a finished 2 s file that starts on the right frame (Note 9, queue 1332; no picker used: the app had the link alone, without the permission picking the folder gives)

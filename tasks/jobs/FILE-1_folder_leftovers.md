@@ -236,7 +236,7 @@ test; **C** = read in the code only):
 - **C** The player stayed dead after an error, and after the video being watched was renamed.
 - **C** The Move list and Earlier versions arriving after their screen closed; a double tap opening two screens.
 
-EDGE-b closed (BAK-1). Left: EDGE-a (built, to be seen on a phone) and EDGE-c in POINTS.
+EDGE-b closed (BAK-1). EDGE-c closed on the Note 9 (queue 1332). Left: EDGE-a (built, to be seen on a phone).
 
 Looks, same day (emulator `edges_looks` 51109065099, pictures looked at): on Android 10 the Library's and Settings' bottom bars
 floated a navigation bar too high with the list showing under them (`KeyboardLift`); the Backup sheet's Close could not be

@@ -44,7 +44,8 @@ leaves() {
     if [ "$n" -gt "$2" ]; then
         local f; f=$(adb shell "find $CAM -type f -name '*.mp4' -exec stat -c '%Y %n' {} +" | tr -d '\r' | sort -rn | head -1 | cut -d' ' -f2-)
         adb pull "$f" "$OUT/takes/$1.mp4" >/dev/null 2>&1
-        ffprobe -v error "$OUT/takes/$1.mp4" >/dev/null 2>&1 && res "PASS $1: the take plays" || res "FAIL $1: the take does not open"
+        # no ffprobe on the runner: then only the size is reported, and the take is measured on the PC afterwards
+        command -v ffprobe >/dev/null && { ffprobe -v error "$OUT/takes/$1.mp4" >/dev/null 2>&1 && res "PASS $1: the take plays" || res "FAIL $1: the take does not open"; }
         res "TAKE $1: $((n - $2)) new, $(stat -c %s "$OUT/takes/$1.mp4" 2>/dev/null) bytes, $(basename "$f")"
     else res "FAIL $1: the take left no file"; fi
 }

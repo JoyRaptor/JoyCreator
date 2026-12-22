@@ -155,7 +155,13 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     private boolean isDestroyed() { return destroyed || act.isDestroyed(); }
 
-    private void startActivityForResult(@NonNull Intent i, int requestCode) { act.startActivityForResult(i, requestCode); }
+    private void startActivityForResult(@NonNull Intent i, int requestCode) {
+        try {
+            act.startActivityForResult(i, requestCode);
+        } catch (android.content.ActivityNotFoundException e) {   // a phone with its file picker switched off
+            addBotMessage("This phone has nothing that can do that. If the Files app is turned off, turn it on and try again.");
+        }
+    }
 
     private void requestPermissions(@NonNull String[] permissions, int requestCode) {
         androidx.core.app.ActivityCompat.requestPermissions(act, permissions, requestCode);

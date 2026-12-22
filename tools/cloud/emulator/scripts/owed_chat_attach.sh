@@ -1,6 +1,7 @@
 # W1-P071: a video and a sound attached in Joybot's chat.
 . "$HERE_LIB/lib_owed.sh"
 through_intro; settle 3
+adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 10   # run.sh turns the picker off
 python3 - <<'PY'
 import math, struct, wave
 w = wave.open("/tmp/owedtone.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)

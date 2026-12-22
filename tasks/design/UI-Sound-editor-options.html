@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editing sound on a phone</title>
+<meta name="claude:search" content="A mix-and-match options page for editing voice recordings in a phone studio app. A working, silent mock at phone size shows a coloured waveform, its words, lanes and a row of thumb buttons; three directions and nine swappable parts change how it behaves; eight jobs count the touches against today and the best rival app; a line of picks can be copied.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* phone mock on the left, swappable parts on the right; one column on a phone */
+:root{color-scheme:dark;--g:#050507;--p:#111114;--r:#1c1c22;--l:#2c2c35;--ink:#ececf0;--dim:#b4b4be;--faint:#85858f;--cy:#22d3ee;--live:#f43f8e;--warn:#fbbf24;--bad:#fa3d5d;--ctl:rgba(255,255,255,.1);--s1:#ffb0d8;--s2:#b9a5ff;--dis:"Archivo","Arial Narrow",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--g);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+.w{max-width:1120px;margin:0 auto;padding:18px 16px}
+h1{font:800 clamp(28px,5vw,40px)/1.05 var(--dis);margin:0 0 6px;text-wrap:balance}
+h2{font:800 24px/1.1 var(--dis);margin:36px 0 10px;text-wrap:balance}
+p{margin:6px 0;max-width:68ch;color:var(--dim)}p b,li b{color:var(--ink)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.c{min-height:44px;padding:0 14px;border-radius:99px;background:var(--ctl);font-weight:600;font-size:14px;color:var(--dim)}
+.c.on{background:var(--cy);color:var(--g)}
+.two{display:grid;grid-template-columns:minmax(0,412px) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:861px){#lf{position:sticky;top:12px}}
+#ph{background:#000;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px var(--l);user-select:none;-webkit-user-select:none;position:relative;margin-inline:auto;width:100%;max-width:412px}
+#jobs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#jobs .c{flex:none}
+@media(max-width:600px){#ph{margin-inline:-16px;width:calc(100% + 32px);max-width:none;border-radius:0}#jobs{margin-inline:-16px;padding-inline:16px}}
+#say{min-height:52px;padding:7px 14px;font-size:14px;line-height:19px;font-weight:500;color:var(--dim);background:#0b0b0e}#say b{color:var(--ink)}
+canvas{display:block;width:100%;touch-action:none}
+#top{position:relative;background:#08080b;overflow:hidden}
+#ws{position:relative;height:40px;overflow:hidden;touch-action:none;background:#08080b}
+#ws span{position:absolute;top:6px;height:28px;line-height:28px;font-size:14px;font-weight:500;white-space:nowrap;padding:0 2px;border-radius:5px;border-top:2px solid var(--s1)}
+#ws span.b,#wp span.b{border-color:var(--s2)}
+#wp{height:236px;padding:12px 14px;overflow:hidden;touch-action:none;font-size:17px;line-height:31px;background:#0b0b0e}
+#wp span{display:inline-block;padding:0 3px;border-radius:5px;line-height:25px;border-bottom:2px solid transparent}
+#wp span.g{font-size:12px;color:var(--faint);padding:0 5px}
+#wp i{font-style:normal;font-size:12px;font-weight:700;color:var(--s1);display:inline-block;padding-right:5px}#wp i.b{color:var(--s2)}
+.um{color:var(--warn)}.k{background:var(--cy);color:var(--g)!important}.x{text-decoration:line-through;color:#66666f!important}.at{border-color:var(--live)!important}
+#tr{display:flex;align-items:center;gap:2px;padding:3px 10px;background:var(--p)}#tr .sp{flex:1}
+#tm{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;padding:0 8px}#tm small{color:var(--faint);font-weight:500;font-size:13px}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--dim);position:relative}
+.ib svg,.ba svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib:disabled{opacity:.35}.ib small{position:absolute;bottom:0;right:3px;font-size:11px}
+#ba{display:flex;align-items:center;gap:2px;height:66px;padding:0 6px;background:var(--p);overflow-x:auto;scrollbar-width:none}
+.ba{height:54px;min-width:58px;padding:0 5px;border-radius:12px;display:grid;place-items:center;align-content:center;gap:1px;font-size:12px;font-weight:600;color:var(--dim);flex:none}
+.ba.on{background:var(--cy);color:var(--g)}
+.n{font-size:13px;font-weight:600;color:var(--faint);padding:0 6px;flex:none;font-variant-numeric:tabular-nums}
+#ty{position:absolute;left:8px;right:8px;bottom:74px;background:rgba(22,22,27,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;padding:8px 12px 12px;z-index:20;font-size:15px}
+#ty h4{font:700 16px/1.2 var(--dis);margin:6px 0;display:flex;align-items:center;justify-content:space-between}
+.tk{display:flex;width:100%;min-height:44px;align-items:center;gap:10px;text-align:left;font-weight:500}
+.tk u{width:22px;height:22px;border-radius:6px;border:2px solid var(--faint);flex:none;display:grid;place-items:center;text-decoration:none}
+.tk.on u{background:var(--cy);border-color:var(--cy)}.tk u svg{width:16px;height:16px;fill:none;stroke:transparent;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.tk.on u svg{stroke:var(--g)}
+.tk small{display:block;color:var(--dim);font-size:13px;line-height:1.3}
+.go{width:100%;min-height:48px;border-radius:99px;background:#35f6bf;color:var(--g);font-weight:700;margin-top:8px}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.half .go{margin:0}.go.q{background:var(--ctl);color:var(--ink)}
+.sl{display:grid;grid-template-columns:62px 1fr 56px;align-items:center;gap:8px;min-height:44px;font-weight:600}.sl input{width:100%;accent-color:var(--cy);height:30px}.sl span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+#lob{height:560px;padding:22px 18px;background:#08080b}#lob h3{font:800 24px/1.1 var(--dis);margin:0 0 14px}
+#lob .nw{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#lob .nw button{height:76px;border-radius:14px;background:var(--r);font-weight:600;color:var(--dim)}#lob .nw .hot{color:#d6ff5e}
+#rec{width:128px;height:128px;border-radius:50%;background:var(--live);color:#fff;font-weight:700;font-size:18px;display:block;margin:92px auto 26px}
+#cnt{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;margin:12px 0 2px;font-size:14px;color:var(--dim)}
+#cnt strong{font:800 30px/1 var(--dis);color:var(--ink)}#cnt .win strong{color:var(--cy)}
+ol{margin:6px 0 10px;padding-left:22px}li{margin:4px 0;color:var(--dim)}ul{padding-left:20px;max-width:72ch}
+.pt{border-top:1px solid var(--l);padding:12px 0}.pt h3{font:700 16px/1.2 var(--dis);margin:0 0 8px}
+.op{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:12px;background:var(--r);margin:6px 0;min-height:44px;font-size:14px;line-height:1.4;color:var(--dim)}
+.op b{display:block;color:var(--ink);font-size:15px}.op.on{background:var(--cy);color:#06323a}.op.on b{color:var(--g)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 4px;border-bottom:1px solid var(--l);text-align:center;font-weight:500;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--dim);vertical-align:bottom}td:last-child{background:rgba(34,211,238,.14);font-weight:700}
+@media(max-width:600px){table{font-size:14px}th{line-height:1.2}th,td{padding:8px 2px}}
+.ft{position:fixed;inset:auto 0 0;background:#111114;border-top:1px solid var(--l);z-index:50}
+.ft div{max-width:1120px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}.ft span{flex:1;font-weight:600;font-size:14px}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>Editing sound on a phone</h1>
+<p>A recording of two people, with a lorry going past, ums, and long gaps. Pick a job and do it with your thumb. The sketch is silent: it shows the touches and the picture, not the sound.</p>
+<div class="row" id="dirs"></div>
+<p id="dl"></p>
+<div class="two">
+<div id="lf">
+  <div class="row" id="jobs"></div>
+  <div id="ph">
+    <div id="say"></div>
+    <div id="lob"></div>
+    <div id="ed">
+      <div id="top"><canvas id="cu"></canvas><div id="ws"></div><div id="wp"></div></div>
+      <div id="tr"></div>
+      <canvas id="tl"></canvas>
+      <canvas id="mm"></canvas>
+      <div id="ba"></div>
+      <div id="ty"></div>
+    </div>
+  </div>
+  <div id="cnt"></div>
+  <ol id="flow"></ol>
+  <div class="row"><button class="c" id="again">Start this job again</button></div>
+</div>
+<div id="parts"></div>
+</div>
+
+<h2>How many touches each job takes</h2>
+<p>A tap, a hold or a drag is one. Scrolling is not counted. Smaller is better.</p>
+<table id="tab"></table>
+<p>A dash means it cannot be done today, or no phone app explains it. Today's numbers come from reading our code. Two voices means two people in one recording; when each has their own, today's Even out works, at about 4 touches each. The rivals' numbers come from written instructions, some of them old, and not from using them:</p>
+<ul>
+<li><b>Ferrite</b> (iPhone and iPad only) is the one to beat: start, cutting a middle, and music. Its cut takes two fingers and is off until you switch it on. Its 6 for music does not include adding the song.</li>
+<li><b>Riverside</b>: gaps and sending. Its 2 takes out pauses, not ums. Its page could not be opened, so this is from a search excerpt.</li>
+<li><b>Lexis</b>: one bad bit, from a third-party guide. <b>Voice Memos</b>: tidying, and that is only one cut.</li>
+</ul>
+
+<h2>What is in the way today</h2>
+<ul>
+<li><b>The words are hidden when there is no video.</b> The panel lives inside the picture, and the picture is put away. So cutting by words, taking out ums, and the new bleep cannot be reached.</li>
+<li><b>Cutting gaps in a sound pushes everything else out of step.</b> Only that one sound closes up.</li>
+<li><b>You cannot pick a stretch of time.</b> Taking out a middle is two splits, a delete and a drag.</li>
+<li><b>Clean-up is all or nothing</b> for a sound, and a piece must be half a second or longer.</li>
+<li><b>Music ducks under one piece of voice.</b> Once the voice has been cut up, the rest is ignored. Moving the voice later does not update it.</li>
+<li><b>The little map is empty without a video.</b></li>
+</ul>
+
+<h2>What I would build, and why</h2>
+<p><b>The mix.</b> It adds one new idea: <b>a stretch</b>, a piece of time you have picked. However you pick it, the same buttons come up under your thumb. Everything else is made of what you have: effect cards, the words, and picking and moving from the page before this one.</p>
+<ul>
+<li><b>The empty picture becomes a close-up.</b> The wave around the pink line, big enough to touch, with the words written under it. You see the whole talk below and the detail above, with no zooming back and forth. I found no other phone editor with one.</li>
+<li><b>A cut is a seam, not a loss.</b> Tap the seam and the piece comes back, today or next month.</li>
+<li><b>Cuts carry everything along.</b> Pictures and titles after the cut slide with it. Gaps only count when everyone is quiet, so nobody gets cut off.</li>
+<li><b>A card can cover just a stretch.</b> Clean, quiet or bleep one bit. It is the same card as for a whole sound, and it shows as a bar under the wave.</li>
+<li><b>Music steps back by itself.</b> A card on the music that keeps listening, so moving or cutting the voice never breaks it.</li>
+<li><b>One Tidy list</b> for the days when you just want it done.</li>
+</ul>
+
+<h2>Where it could let you down</h2>
+<ul>
+<li><b>Ums are a guess.</b> The speech engine drops many of them without telling us, so some will be missed. "Over the, over the" said twice on purpose looks like a mistake too. That is why every find is a mark you can tap off first.</li>
+<li><b>A volume for each person</b> needs to know who is talking. At first that means names you put on the words. Doing it by itself needs another speech model on the phone, and I have not tested one.</li>
+<li><b>Hold and sweep</b> is the same hold as on the picking page. If you turn it down there, take B2 here.</li>
+<li><b>Your thumb covers the wave</b> while sweeping. The edges jump to the nearest quiet spot, and the mark button (B2) never covers anything.</li>
+<li><b>Cleaning a stretch</b> can sound like a different room at its edges. It needs a short melt at both ends, and your ears on real recordings.</li>
+<li><b>Two people talking over each other</b> cannot be pulled apart. Nothing here does that.</li>
+<li><b>The close-up takes the picture's place.</b> In a project with video the picture has to stay, so there it would be a button, not always on.</li>
+</ul>
+
+<h2>What it costs</h2>
+<p>In the usual points: 28 for the whole mix. The first four lines are 12 and fit the 13 set aside. Each line works alone, in this order.</p>
+<ul id="cost"></ul>
+</div>
+<div class="ft"><div><span id="picks"></span><button class="c on" id="copy">Copy picks</button></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const ic=p=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const I={tidy:ic('<path d="M5 19L15 9M13 7l4 4M18 3v4M16 5h4M6 5v3M4.500 6.500h3M19 15v3M17.500 16.500h3"/>'),gaps:ic('<path d="M3 9v6M6 6v12M9 10v4M15 10v4M18 6v12M21 9v6M12 4v3M12 17v3"/>'),voices:ic('<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M2.500 19c0-7 11-7 11 0M15 14.500c4-1 6.500 1 6.500 4.500"/>'),music:ic('<circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V6l10-2v12"/>'),send:ic('<path d="M12 15V4M8 8l4-4 4 4M5 13v7h14v-7"/>'),cut:ic('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 18M8.500 16L20 6"/>'),clean:ic('<path d="M4 20l7-7M11 13l2-2 3 3-2 2zM17 4v5M14.500 6.500h5M7 4v3M5.500 5.500h3"/>'),quiet:ic('<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>'),bleep:ic('<path d="M2 12h3c2 0 1-6 3.500-6S10 18 12.500 18 14 6 16.500 6 17 12 19 12h3"/>'),x:ic('<path d="M6 6l12 12M18 6L6 18"/>'),undo:ic('<path d="M8 5L4 9l4 4M4 9h10a6 6 0 010 12h-3"/>'),play:ic('<path d="M8 5l11 7-11 7z" fill="currentColor"/>'),stop:ic('<path d="M8 5v14M16 5v14"/>'),mark:ic('<path d="M7 3v18M7 5h11l-3 3.500L18 12H7"/>'),ends:ic('<path d="M4 5v14M20 5v14M8 12h8M10.500 9.500L8 12l2.500 2.500M13.500 9.500L16 12l-2.500 2.500"/>'),close:ic('<path d="M3 12h7M7 9l3 3-3 3M21 12h-7M17 9l-3 3 3 3"/>'),split:ic('<path d="M12 3v18M3 8h5v8H3M21 8h-5v8h5"/>'),tick:ic('<path d="M5 12l5 5 9-10"/>')};
+/* the recording: words, ums (~), gaps (_), who is talking (>) */
+const TXT='_1.6 Hello and welcome back to the shed _.25 ~um today we are building a kite _1.5 >1 And I ~uh brought the good string _1.7 >0 You always say that _.4 last time it snapped _1.3 ~um =over =the over the lake >1 _.4 That was the old one _.3 ~uh this is a new old one _1.9 >0 Right _.3 we start with two sticks and some paper _1.2 and ~um tape >1 _.4 Lots of tape _1.5';
+const WD=[],GP=[];let q=0,sp=0;
+TXT.split(' ').forEach(k=>{if(k[0]==='>'){sp=+k[1];return}if(k[0]==='_'){const d=+k.slice(1);GP.push({s:q,e:q+d,long:d>1});q+=d;return}
+ const um=k[0]==='~',rp=k[0]==='=',t=k.replace(/^[~=]/,''),d=um?.5:.13+t.length*.062;WD.push({t,s:q,e:q+d,sp,um,rp});q+=d+.05});
+const DUR=q,wi=t=>WD.find(w=>w.t===t);
+const LOR=[WD.find(w=>w.t==='start').s-.15,WD.find(w=>w.t==='sticks').e+.1];
+const HZ=100,V=[],N=[],SP=[];let rs=7;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
+for(let i=0;i<=DUR*HZ;i++){const t=i/HZ,w=WD.find(w=>t>=w.s&&t<w.e);let a=0;if(w){const u=(t-w.s)/(w.e-w.s),n=Math.max(1,Math.round(w.t.length/2.6));a=(w.um?.55:.62+.3*Math.abs(Math.sin(w.s*7)))*Math.pow(Math.sin(Math.PI*u),.45)*(.6+.4*Math.abs(Math.cos(Math.PI*n*u)))*(.8+.2*rnd());if(w.sp)a*=.42}
+ V.push(a);SP.push(w?w.sp:0);let n=.05+.03*rnd();if(t>LOR[0]&&t<LOR[1])n+=.5*Math.sin(Math.PI*(t-LOR[0])/(LOR[1]-LOR[0]))*(.7+.3*rnd());N.push(n)}
+const FIND=[...GP.filter(g=>g.long).slice(1,-1).map(g=>({s:g.s+.15,e:g.e-.15,k:'gap'})),...WD.filter(w=>w.um).map(w=>({s:w.s,e:w.e+.05,k:'um'})),...[WD.filter(w=>w.rp)].map(a=>({s:a[0].s,e:a[1].e+.05,k:'twice'}))].sort((a,b)=>a.s-b.s);
+const ENDS=[{s:0,e:GP[0].e-.12,k:'end'},{s:GP[GP.length-1].s+.2,e:DUR,k:'end'}];
+
+const PARTS=[
+['A','In place of the empty picture',['A close-up of the wave','Big around the pink line. The whole talk stays below.'],['The words','The talk as a page you can read and rub out.'],['Nothing','The lanes get all the room, as today.'],['A close-up with its words','The words sit right under the sound that made them.']],
+['B','Picking a stretch',['Hold and sweep','On the wave. The edges jump to the nearest quiet.'],['A mark button','Tap where it starts, move, tap where it ends. Nothing under your finger.'],['Sweep the words','Slide across the words like a highlighter.'],['All three','They make the same stretch, so use whichever is nearest.']],
+['C','After you cut',['It closes up, and everything after comes along',''],['It asks each time','Close up, or leave it quiet.'],['It leaves a quiet hole','Then a Close up button.']],
+['D','Ums and gaps',['One at a time','It takes you to each: Keep or Cut.'],['All marked at once','Tap any you want to keep, then cut the rest.'],['From the words','The ums light up in the words. Gaps are left alone.']],
+['E','Cleaning one bad bit',['A card on just that bit','It shows as a bar under the wave. The sound stays in one piece.'],['Split it off first','The bit becomes its own piece, then gets a card.']],
+['F','Two voices',['Even out by itself','Quiet moments come up to meet the loud ones.'],['A volume for each person','Needs names on the words.'],['Both','']],
+['G','Music under talking',['A card that keeps listening','On as soon as you add music. Move the voice and it follows.'],['Volume points, drawn once','As today. Easy to bend by hand; does not follow.']],
+['H','Sending just the sound',['By what it is for','For a friend, for a podcast, to keep.'],['By file type','Type, then loudness, then send.']],
+['I','The whole tidy',['One list','Everything a voice note needs, ticked for you.'],['Each tool by itself','']]];
+const PRE=[['1. Close-up','A1 B1 C1 D2 E1 F1 G1 H1 I2','The wave is the thing you touch. Quick cuts, by eye.'],['2. Words','A2 B3 C1 D3 E1 F2 G1 H1 I2','Edit the talk like a page of writing.'],['3. Step by step','A3 B2 C2 D1 E2 F1 G2 H2 I1','Closest to today. Big buttons, one question at a time.'],['My mix (recommended)','A4 B4 C1 D2 E1 F3 G1 H1 I1','A close-up you can read, one tidy list, and cuts you can always take back.']];
+const JOBS=[['Start from sound','From the front door, begin a new recording.','4','1'],['Tidy a voice note','Clean it, even it out, trim the ends, close the long gaps.','6','9'],['Ums and gaps','Take out the ums and the long gaps, but keep one gap you like.','–','2'],['One bad bit','A lorry goes past near "we start with two sticks". Clean only that.','9','6'],['Cut a middle','Take out "You always say that".','7','2'],['Two voices','The guest is much quieter. Fix it.','–','–'],['Music under it','Add music that steps back when somebody talks.','6','6'],['Send the sound','Send it off as a podcast file.','2','3']];
+const COST=[['Make sound-only projects whole: words shown, a real little map with each lane in its own colour, pieces as short as you like, soft joins',3],['A Sound door in New: record or open',1],['Picking a stretch; cuts that carry everything and leave a seam to tap',5],['Ums and gaps marked on the wave, counted only when everyone is quiet',3],['The close-up with its words',3],['Clean, quiet and bleep for a stretch',3],['Music that steps back, as a card',3],['Sending: MP3 and WAV as well, by what it is for, with loudness measured on the whole mix',3],['Two voices: even out, and a volume for each named person',2],['The Tidy list',2],['Later, if wanted: tell voices apart by itself 5, chapters 2',0]];
+let P={},job=0,T=0,cuts,cards,bands,st,mk,find,fx,tray,music,gain,hist,n,done,msg,sent,play=0,ask,lob,mel,seam,hs=0,opt;
+const setP=s=>s.split(' ').forEach(x=>P[x[0]]=+x[1]),line=()=>PARTS.map(p=>p[0]+P[p[0]]).join(' ');
+const words=()=>P.A===2||P.A===4;
+/* time: s = in the recording, p = after the cuts */
+const pt=t=>{let o=t;cuts.forEach(c=>{if(c.closed&&t>c.s)o-=Math.min(t,c.e)-c.s});return o};
+const sr=p=>{let t=p;cuts.filter(c=>c.closed).sort((a,b)=>a.s-b.s).forEach(c=>{if(t>c.s+1e-6)t+=c.e-c.s});return Math.min(DUR,t)};
+const LEN=()=>pt(DUR),inC=t=>cuts.find(c=>t>=c.s-.001&&t<c.e-.001);
+const snap=()=>hist.push(JSON.stringify([cuts,cards,bands,music,gain]));
+const back=()=>{[cuts,cards,bands,music,gain]=JSON.parse(hist.pop())};
+const f1=x=>x.toFixed(1);
+function scene(){
+ cuts=[];cards=[];bands=[];st=null;mk=null;find=null;fx=0;tray='';music=null;gain=[1,1];hist=[];n=0;done=0;msg='';sent=0;play=0;ask=null;seam=null;lob=job===0?1:0;
+ opt={type:'',loud:'',t:[1,1,1,1,0]};
+ T=[2,2,6,(LOR[0]+LOR[1])/2,wi('You').s+.5,wi('And').s+.6,8,8][job];
+}
+/* drawing */
+const COL=['#ff4d42','#57a8ff','#35f6bf','#f5d442'];
+function lev(i){
+ const t=i/HZ;let v=V[i]||0,nz=N[i]||0,b=0;if(cards.includes('clean'))nz*=.08;
+ bands.forEach(x=>{if(t>=x.s&&t<x.e){if(x.k==='clean')nz*=.08;if(x.k==='quiet')v=nz=0;if(x.k==='bleep'){v=nz=0;b=.55}}});
+ const c=inC(t);if(c&&!c.closed)v=nz=0;
+ v*=gain[SP[i]]*(cards.includes('even')&&SP[i]?2.1:1);return[Math.min(1,v),nz,b]}
+function fit(c,h){const w=c.clientWidth||412,r=Math.min(3,devicePixelRatio||1);if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r);c.style.height=h+'px'}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return[g,w]}
+function wave(g,w,S,y,h){
+ const mid=y+h*.6,U=h*.56,D=h*.37,x0=w/2,L=LEN();
+ for(let x=0;x<w;x+=2){const p=T+(x-x0)/S;if(p<0||p>L)continue;const a=Math.floor(sr(p)*HZ),z=Math.max(a,Math.floor(sr(Math.min(L,p+2/S))*HZ));let m=[0,0,0];for(let i=a;i<=Math.min(z,a+40);i++){const l=lev(i);for(let k=0;k<3;k++)m[k]=Math.max(m[k],l[k])}
+  const[v,nz,b]=m,sib=.35+.3*Math.abs(Math.sin(a*.21)),bar=(c,o,yy,hh)=>{g.globalAlpha=o;g.fillStyle=c;g.fillRect(x,yy,1.6,hh)};
+  bar(COL[1],1,mid-Math.max(1,v*U),Math.max(1,v*U));bar(COL[2],.75,mid-(v*.55+nz*.3)*U,(v*.55+nz*.3)*U);
+  bar(COL[0],1,mid,Math.min(1,v*.45+nz*1.5)*D);bar(COL[3],.8,mid,(v*sib+nz*.4)*D);if(b)bar('#fff',.9,mid-b*U*.6,b*U*.6+b*D*.6)}
+ g.globalAlpha=1}
+const box=(g,x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+const zone=()=>find?FIND.filter(f=>find.k[f.k]&&(find.one===undefined||f===find.l[find.one])):[];
+function over(g,w,S,y,h,big){
+ const X=t=>w/2+(pt(t)-T)*S;
+ zone().forEach(f=>{const on=!find.keep.has(f),x=X(f.s),z=X(f.e);if(z<0||x>w)return;g.fillStyle=on?'rgba(251,191,36,.3)':'rgba(255,255,255,.08)';g.fillRect(x,y,z-x,h);const c=(x+z)/2;g.fillStyle=on?'#fbbf24':'#4a4a57';box(g,c-11,y+2,22,20,7);g.fillStyle=on?'#050507':'#ececf0';g.font='700 11px "IBM Plex Sans",system-ui,sans-serif';g.textAlign='center';g.fillText(on?f.k==='gap'?'—':f.k==='um'?'um':'×2':'✓',c,y+16)});
+ bands.forEach((b,i)=>{const x=X(b.s),z=X(b.e);g.fillStyle=b.k==='clean'?'#35f6bf':b.k==='bleep'?'#fff':'#85858f';box(g,x,y+h-9,z-x,7,3);if(b.own){g.fillStyle='#08080b';g.fillRect(x-1.5,y,3,h);g.fillRect(z-1.5,y,3,h)}if(z-x>40){g.font='600 11px "IBM Plex Sans",system-ui,sans-serif';g.textAlign='left';g.fillStyle='#ececf0';g.fillText(b.k==='own'?'':b.k[0].toUpperCase()+b.k.slice(1),x+4,y+h-13)}});
+ cuts.forEach(c=>{const x=X(c.s);if(x<-20||x>w+20)return;if(c.closed){g.fillStyle='#08080b';g.fillRect(x-1.5,y,3,h);g.fillStyle='#ececf0';g.beginPath();g.arc(x,y+h-8,big?7:5,0,7);g.fill();g.strokeStyle='#050507';g.lineWidth=1.8;g.beginPath();g.moveTo(x-3,y+h-8);g.lineTo(x+3,y+h-8);g.moveTo(x,y+h-11);g.lineTo(x,y+h-5);g.stroke()}
+  else{g.strokeStyle='#4a4a57';g.setLineDash([4,4]);g.lineWidth=1.5;g.strokeRect(x,y+4,X(c.e)-x,h-8);g.setLineDash([])}});
+ if(mk!==null){g.fillStyle='rgba(34,211,238,.25)';const x=X(mk);g.fillRect(Math.min(x,w/2),y,Math.abs(w/2-x),h);g.fillStyle='#22d3ee';g.fillRect(x-1,y,3,h)}
+ if(st){const x=X(st.s),z=X(st.e);g.fillStyle='rgba(34,211,238,.24)';g.fillRect(x,y,z-x,h);g.fillStyle='#22d3ee';[x,z].forEach((v,i)=>{g.fillRect(v-1.5,y,3,h);box(g,v-(big?8:6)+(i?(big?4:3):(big?-4:-3)),y+h/2-(big?20:13),big?16:12,big?40:26,6)})}}
+const S1=24,S2=112;let TLH=190,VY=78,VH=100;
+function draw(){
+ $('lob').style.display=lob?'':'none';$('ed').style.display=lob?'none':'';$('ed').style.position='relative';
+ $('say').innerHTML=msg||JOBS[job][1];tally();
+ if(lob){$('lob').innerHTML=lob===1?'<h3>New</h3><div class="nw"><button>Video</button><button>Drawing</button><button class="hot" data-b="snd">Sound</button></div>':'<h3>New sound</h3><button id="rec" data-b="rec">Record</button><button class="go q" data-b="open">Bring in a sound</button>';return}
+ T=Math.max(0,Math.min(LEN(),T));
+ const A=P.A;$('cu').style.display=A===1||A===4?'':'none';$('ws').style.display=A===4?'':'none';$('wp').style.display=A===2?'':'none';$('top').style.display=A===3?'none':'';
+ if(A===1||A===4){const h=A===1?236:196,[g,w]=fit($('cu'),h);wave(g,w,S2,0,h);over(g,w,S2,0,h,1);g.fillStyle='#f43f8e';g.fillRect(w/2-1,0,2,h)}
+ const cur=sr(T),state=w=>[w.sp?'b':'',w.um||w.rp?'um':'',inC((w.s+w.e)/2)?'x':'',st&&w.s>=st.s-.06&&w.e<=st.e+.06?'k':''].join(' ');
+ if(A===4){const W=$('ph').clientWidth;$('ws').innerHTML=WD.map((w,i)=>{const c=inC((w.s+w.e)/2);if(c&&c.closed)return'';const x=W/2+(pt(w.s)-T)*S2;return x<-90||x>W+10?'':`<span class="${state(w)}" data-w="${i}" style="left:${x}px;min-width:${(w.e-w.s)*S2-3}px">${w.t}</span>`}).join('')}
+ if(A===2){let h='',s=-1;[...WD.map((w,i)=>({t:w.s,h:`<span data-w="${i}" class="${state(w)} ${cur>=w.s&&cur<w.e?'at':''}">${w.t}</span> `,sp:w.sp})),...GP.filter(g=>g.long).map(g=>({t:g.s-.01,h:inC((g.s+g.e)/2)?'':`<span class="g">${f1(g.e-g.s)} s</span> `}))].sort((a,b)=>a.t-b.t).forEach(o=>{if(o.sp!==undefined&&o.sp!==s){s=o.sp;h+=`<i class="${s?'b':''}">${s?'GUEST':'YOU'}</i>`}h+=o.h});$('wp').innerHTML=h}
+ $('tr').innerHTML=`<button class="ib" data-b="play" title="Play" aria-label="Play">${play?I.stop:I.play}</button><span id="tm">0:${f1(T).padStart(4,'0')} <small>of 0:${f1(LEN()).padStart(4,'0')}</small></span><span class="sp"></span><button class="ib" data-b="undo" title="Undo" aria-label="Undo" ${hist.length?'':'disabled'}>${I.undo}<small>${hist.length}</small></button>`;
+ VH=A===3?200:100;VY=66;TLH=VY+VH+8+(music?52:10);
+ {const[g,w]=fit($('tl'),TLH),X=t=>w/2+(pt(t)-T)*S1;g.fillStyle='#08080b';g.fillRect(0,0,w,TLH);g.fillStyle='#0d0d11';g.fillRect(0,0,w,26);g.font='500 11px "IBM Plex Sans",system-ui,sans-serif';g.textAlign='center';g.fillStyle='#85858f';for(let t=0;t<=LEN()+1;t+=5)g.fillText(t+'s',w/2+(t-T)*S1,17);
+  const pic=(s,d,c,nm)=>{const x=X(s);g.fillStyle=c;box(g,x,32,d*S1,28,6);g.fillStyle='#08080b';g.font='600 12px "IBM Plex Sans",system-ui,sans-serif';g.textAlign='left';g.save();g.beginPath();g.rect(x,32,d*S1-4,28);g.clip();g.fillText(nm,x+9,50);g.restore()};
+  pic(wi('building').s,3,'#4bb8fb','Kite photo');pic(wi('Right').s,4,'#4bb8fb','Sticks photo');
+  g.fillStyle='#14160c';box(g,X(0),VY,LEN()*S1,VH,8);wave(g,w,S1,VY,VH);over(g,w,S1,VY,VH);
+  if(cards.length){g.font='600 11px "IBM Plex Sans",system-ui,sans-serif';g.textAlign='left';let x=Math.max(6,X(0)+6);cards.forEach(c=>{const t=c==='clean'?'Clean voice':'Even',z=g.measureText(t).width+16;g.fillStyle='rgba(8,8,11,.8)';box(g,x,VY+4,z,19,6);g.fillStyle='#35f6bf';g.fillText(t,x+8,VY+17);x+=z+5})}
+  if(music){const y=VY+VH+8,x=X(0),L=LEN()*S1;g.fillStyle='#1d1508';box(g,x,y,L,44,8);for(let i=Math.max(0,x);i<Math.min(w,x+L);i+=2){const p=T+(i-w/2)/S1,s=sr(p),t=talk(s);const a=(music.duck?1-.72*t:1)*(.55+.4*Math.abs(Math.sin(p*5.200))*Math.abs(Math.cos(p*1.300)));g.fillStyle='#ffb648';g.fillRect(i,y+22-a*17,1.500,a*34)}
+   if(music.duck){g.strokeStyle='#fff';g.lineWidth=1.600;g.beginPath();for(let i=0;i<w;i+=3){const p=T+(i-w/2)/S1;if(p<0||p>LEN())continue;const yy=y+8+26*talk(sr(p));g.lineTo(i,yy)}g.stroke()}g.font='600 11px "IBM Plex Sans",system-ui,sans-serif';g.textAlign='left';g.fillStyle='#ffe3b3';g.fillText(music.duck===2?'Music · volume points':music.duck?'Music · steps back':'Music',Math.max(8,x+8),y+12)}
+  g.fillStyle='#f43f8e';g.fillRect(w/2-1,0,2,TLH)}
+ {const[g,w]=fit($('mm'),34),L=LEN(),k=(w-16)/L;g.fillStyle='#0d0d11';g.fillRect(0,0,w,34);for(let x=0;x<w-16;x+=2){const a=Math.floor(sr(x/k)*HZ);let v=0;for(let i=a;i<a+Math.ceil(HZ*2/k)&&i<V.length;i+=2)v=Math.max(v,lev(i)[0]);g.fillStyle='#d6ff5e';g.fillRect(8+x,18-v*9,1.500,Math.max(1,v*13))}
+  g.fillStyle='#4bb8fb';[['building',3],['Right',4]].forEach(o=>g.fillRect(8+pt(wi(o[0]).s)*k,4,o[1]*k,3));if(music){g.fillStyle='#ffb648';g.fillRect(8,28,L*k,3)}
+  const vw=w/S1*k;g.strokeStyle='#ececf0';g.lineWidth=1.500;g.strokeRect(Math.max(1,8+T*k-vw/2),1.500,Math.min(vw,w-2),31);g.fillStyle='#f43f8e';g.fillRect(8+T*k-1,0,2,34)}
+ $('ba').innerHTML=bar();$('ty').style.display=tray||find||ask?'':'none';if(!hs)$('ty').innerHTML=panel();
+}
+const talk=s=>{let m=0;for(let d=-.35;d<=.35;d+=.07){const i=Math.round((s+d)*HZ);if((V[i]||0)>.05&&!inC(s+d))m+=1}return Math.min(1,m/5)};
+const B=(k,i,t,on)=>`<button class="ba ${on?'on':''}" data-b="${k}" title="${t}" aria-label="${t}">${I[i]}${t}</button>`;
+function bar(){
+ if(st)return`<span class="n">${f1(st.e-st.s)} s</span>`+B('cut','cut','Cut')+(P.E===2&&!st.own?B('own','split','Split off'):B('clean','clean','Clean'))+B('quiet','quiet','Quiet')+B('bleep','bleep','Bleep')+B('x','x','Done');
+ if(P.C===3&&cuts.some(c=>!c.closed))return B('shut','close','Close up',1)+B('x2','x','Leave it');
+ return(P.B===2||P.B===4?B('mark','mark',mk===null?'Mark':'Mark end',mk!==null):'')+(P.I===1?B('tidy','tidy','Tidy',tray==='tidy'):B('cleanall','clean','Clean',cards.includes('clean'))+B('ends','ends','Ends'))+B('gaps','gaps',P.D===3?'Ums':'Ums, gaps',!!find)+B('voices','voices','Voices',tray==='voices')+B('music','music','Music',tray==='music')+B('send','send','Send',tray==='send')}
+const tk=(k,on,t,s)=>`<button class="tk ${on?'on':''}" data-b="${k}" aria-pressed="${!!on}"><u>${I.tick}</u><span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
+const hd=t=>`<h4>${t}<button class="ib" data-b="shutt" title="Close" aria-label="Close">${I.x}</button></h4>`;
+function panel(){
+ if(ask)return`<div class="half"><button class="go" data-b="a1">Close up</button><button class="go q" data-b="a2">Leave it quiet</button></div>`;
+ if(find){const z=zone(),c=z.filter(f=>!find.keep.has(f)),sv=c.reduce((a,f)=>a+f.e-f.s,0);
+  if(find.one!==undefined){const f=find.l[find.one];return hd(`${find.one+1} of ${find.l.length}: ${f.k==='gap'?f1(f.e-f.s)+' s of quiet':f.k==='um'?'an um':'said twice'}`)+`<div class="half"><button class="go q" data-b="keep1">Keep</button><button class="go" data-b="cut1">Cut</button></div>`}
+  const m=k=>FIND.filter(f=>f.k===k).length;
+  return hd('Tap a mark to keep it')+(P.D===3?'':`<div class="row" style="margin:0"><button class="c ${find.k.gap?'on':''}" data-b="k-gap">${m('gap')} gaps</button><button class="c ${find.k.um?'on':''}" data-b="k-um">${m('um')} ums</button><button class="c ${find.k.twice?'on':''}" data-b="k-twice">${m('twice')} said twice</button></div>`)+`<button class="go" data-b="cutall">Cut ${c.length}, ${f1(sv)} s shorter</button>`}
+ if(tray==='tidy')return hd('Tidy this up')+['Clean the voice|Noise, echo and hum','Even out loud and quiet','Trim the quiet ends',`Close ${FIND.filter(f=>f.k==='gap').length} long gaps`,`Take out ${FIND.filter(f=>f.k==='um').length} ums|A guess, so it starts off`].map((x,i)=>tk('t-'+i,opt.t[i],...x.split('|'))).join('')+'<button class="go" data-b="dotidy">Do it</button>';
+ if(tray==='voices')return hd('Two voices')+(P.F!==2?tk('even',cards.includes('even'),'Even out by itself','The guest is about 7 dB quieter'):'')+(P.F!==1?['You','Guest'].map((x,i)=>`<label class="sl"><span style="color:var(--s${i+1})">${x}</span><input type="range" id="gn${i}" min="0.300" max="3" step="0.050" value="${gain[i]}" aria-label="${x} volume"><span id="gv${i}">${db(i)}</span></label>`).join(''):'');
+ if(tray==='music')return hd(music?'Music':'Pick the music')+(music?(P.G===1?tk('duck',music.duck,'Steps back when somebody talks'):`<button class="go" data-b="duck2">Step back under the voice</button>`):['Porch guitar','Slow morning'].map((x,i)=>`<button class="tk" data-b="song">${x}</button>`).join(''));
+ if(tray==='send'){if(P.H===1)return hd('Send the sound')+[['For a friend','Small M4A'],['For a podcast','MP3, evened to podcast loudness (−16 LUFS)'],['To keep','WAV, nothing lost']].map((x,i)=>`<button class="tk" data-b="to-${i}"><span><b>${x[0]}</b><small>${x[1]}</small></span></button>`).join('');
+  const seg=(k,a)=>`<div class="row" style="margin:6px 0">${a.map(x=>`<button class="c ${opt[k]===x?'on':''}" data-b="${k}-${x}">${x}</button>`).join('')}</div>`;return hd('Send the sound')+seg('type',['M4A','MP3','WAV'])+seg('loud',['As it is','Podcast'])+'<button class="go" data-b="dosend">Send</button>'}
+ return''}
+const db=i=>{const d=20*Math.log10(gain[i]);return(d>=0?'+':'−')+Math.abs(d).toFixed(0)+' dB'};
+/* what the picks take */
+function flow(j,p=P){
+ const pick=t=>p.B===2?['Tap Mark where it starts','Move, then tap Mark end']:p.B===3?[`Slide across the words ${t}`]:p.B===4&&p.A===4?[`Hold and sweep across ${t}, on the wave or the words`]:[`Hold and sweep across ${t}`];
+ if(j===0)return['Tap Sound','Tap Record'];
+ if(j===1)return p.I===1?['Tap Tidy','Tap Do it']:['Tap Clean','Tap Ends','Tap Voices',p.F===2?'Drag the guest up':'Tick Even out','Tap '+(p.D===3?'Ums':'Ums, gaps'),...(p.D===3?['Tap Cut (gaps stay)']:p.D===1?['Keep or Cut, once for each']:['Tap Cut'])];
+ if(j===2)return p.D===1?['Tap Ums, gaps',...FIND.map((f,i)=>i?'Tap Cut':'Tap Keep on the one you like')]:p.D===3?['Tap Ums','Tap Cut','For the gaps, cut each one yourself']:['Tap Ums, gaps','Tap the mark of the gap you like','Tap Cut'];
+ if(j===3)return[...pick('the lorry'),...(p.E===2?['Tap Split off']:[]),'Tap Clean'];
+ if(j===4)return[...pick('“You always say that”'),'Tap Cut',...(p.C===2?['Tap Close up']:p.C===3?['Tap Close up']:[])];
+ if(j===5)return['Tap Voices',p.F===2?'Drag the guest up':'Tick Even out by itself'];
+ if(j===6)return['Tap Music','Tap a song',...(p.G===2?['Tap Step back under the voice']:[])];
+ return p.H===1?['Tap Send','Tap For a podcast']:['Tap Send','Tap MP3','Tap Podcast','Tap Send']}
+const fl=(j,p)=>flow(j,p).length-(p.D===3&&j===2?1:0)+(p.D===3&&(j===2||j===1&&p.I===2)?'*':'');
+function tally(){$('cnt').innerHTML=`<span>You <strong>${done||n}</strong></span><span class="win">With these picks <strong>${fl(job,P)}</strong></span><span>Today <strong>${JOBS[job][2]}</strong></span><span>Rival <strong>${JOBS[job][3]}</strong></span>`;const F=flow(job);$('flow').innerHTML=(F.length>6?[F[0],F[1],`Tap Cut for the other ${F.length-2}`]:F).map(x=>`<li>${x}</li>`).join('')}
+const has=(s,e,k)=>cuts.some(c=>c.s<=s+.25&&c.e>=e-.25&&(!k||c.closed));
+function check(){
+ const gaps=FIND.filter(f=>f.k==='gap'),ums=FIND.filter(f=>f.k==='um'),cg=gaps.filter(f=>has(f.s,f.e)).length,cu=ums.filter(f=>has(f.s,f.e)).length;let ok=false;
+ if(job===0)ok=!lob;
+ if(job===1)ok=cards.includes('clean')&&(cards.includes('even')||gain[1]>1.500)&&has(ENDS[0].s,ENDS[0].e)&&(P.D===3&&P.I===2?cu:cg)>0;
+ if(job===2)ok=!find&&(P.D===3?cu===ums.length:cu>=ums.length-1&&cg===gaps.length-1);
+ if(job===3)ok=bands.some(b=>b.k==='clean'&&b.s<LOR[0]+.5&&b.e>LOR[1]-.5&&b.e-b.s<5);
+ if(job===4)ok=has(wi('You').s,WD.find(w=>w.t==='that'&&w.s>wi('You').s).e,1);
+ if(job===5)ok=cards.includes('even')||gain[1]/gain[0]>1.600;
+ if(job===6)ok=music&&music.duck;
+ if(job===7)ok=sent;
+ if(ok&&!done){done=n;const t=JOBS[job][2],r=JOBS[job][3];msg=`<b>Done in ${n}.</b> Today ${t==='–'?'it cannot be done here':'it takes '+t}. ${r==='–'?'No phone app explains how.':'Best rival: '+r+'.'}`}}
+/* edits */
+const quiet=t=>{let b=t,d=.28;WD.forEach(w=>[w.s-.03,w.e+.03].forEach(v=>{if(Math.abs(v-t)<d){d=Math.abs(v-t);b=v}}));return Math.max(0,Math.min(DUR,b))};
+function cut(l,closed=true){l.forEach(c=>{const o=cuts.filter(z=>z.s<c.e&&z.e>c.s);const s=Math.min(c.s,...o.map(z=>z.s)),e=Math.max(c.e,...o.map(z=>z.e));cuts=cuts.filter(z=>!o.includes(z));cuts.push({s,e,closed})})}
+function doCut(){const at=st.s;snap();cut([{s:st.s,e:st.e}],P.C===1);const d=st.e-st.s;st=null;T=pt(at);ask=P.C===2?1:null;msg=P.C===1?`<b>Cut ${f1(d)} s.</b> The photos after it came along. Tap the + on the seam to put it back.`:P.C===2?'Close the gap, or leave it quiet?':'It is quiet there now.'}
+function tray0(t){tray=tray===t?'':t;find=null;st=null;mk=null}
+function act(k){
+ if(k==='snd'){lob=2;return}if(k==='rec'||k==='open'){lob=0;msg='Recording straight onto its own lane.';return}
+ if(k==='play'){play=play?0:1;n--;if(play)tick();return}
+ if(k==='undo'){if(hist.length)back();st=null;ask=null;msg='Undone.';return}
+ if(k==='x'){st=null;msg='';return}
+ if(k==='shutt'){tray='';find=null;return}
+ if(k==='mark'){tray='';find=null;if(mk===null){mk=quiet(sr(T));msg='Marked. Move or play to where it ends.'}else{let a=mk,b=quiet(sr(T));mk=null;if(Math.abs(a-b)<.1){msg='That was the same spot.';return}st={s:Math.min(a,b),e:Math.max(a,b)};msg='Picked. Now choose what to do with it.'}return}
+ if(k==='cut')return doCut();
+ if(k==='a1'){cuts[cuts.length-1].closed=true;ask=null;msg='<b>Closed up.</b> The photos after it came along.';return}if(k==='a2'){ask=null;return}
+ if(k==='shut'){cuts.forEach(c=>c.closed=true);msg='<b>Closed up.</b>';return}if(k==='x2'){cuts.filter(c=>!c.closed).forEach(c=>{cuts.splice(cuts.indexOf(c),1);bands.push({s:c.s,e:c.e,k:'quiet'})});return}
+ if(k==='own'){snap();bands.push({s:st.s,e:st.e,k:'own',own:1});st.own=1;msg='Its own piece now. Give it a card.';return}
+ if(['clean','quiet','bleep'].includes(k)){if(!st.own)snap();const own=st.own;bands=bands.filter(b=>!(b.s<st.e&&b.e>st.s));bands.push({s:st.s,e:st.e,k,own});st=null;msg=k==='clean'?'<b>Only that bit is cleaned.</b> The bar under the wave is its card.':k==='quiet'?'Quiet there. The time stays.':'Bleeped.';return}
+ if(k==='cleanall'){snap();cards.includes('clean')?cards.splice(cards.indexOf('clean'),1):cards.push('clean');msg='The whole voice is cleaned. The original is kept.';return}
+ if(k==='ends'){snap();cut(ENDS);T=0;msg='The quiet ends are gone.';return}
+ if(k==='gaps'){if(find){find=null;return}tray='';st=null;mk=null;const kk=P.D===3?{um:1}:{gap:1,um:1,twice:0};if(P.D===1)kk.twice=1;find={k:kk,keep:new Set,l:FIND};if(P.D===1){find.one=0;snap();T=pt((FIND[0].s+FIND[0].e)/2)}else T=pt(FIND[P.D===3?0:1].s);msg=P.D===1?'Keep this one, or cut it?':'Everything yellow will go. <b>Tap a yellow mark to keep it.</b>';return}
+ if(k.startsWith('k-')){const z=k.slice(2);find.k[z]=find.k[z]?0:1;return}
+ if(k==='keep1'||k==='cut1'){const f=find.l[find.one];if(k==='cut1')cut([f]);find.one++;if(find.one>=find.l.length){find=null;msg='That was the last one.';return}const g=find.l[find.one];T=pt((g.s+g.e)/2);return}
+ if(k==='cutall'){const c=zone().filter(f=>!find.keep.has(f));if(!c.length)return;const at=sr(T);snap();cut(c);find=null;T=pt(at);msg=`<b>${c.length} cut.</b> Tap a + to put one back. One Undo brings them all back.`;return}
+ if(['tidy','voices','music','send'].includes(k)){tray0(k);return}
+ if(k.startsWith('t-')){opt.t[+k[2]]^=1;return}
+ if(k==='dotidy'){snap();const o=opt.t;cards=[];if(o[0])cards.push('clean');if(o[1])cards.push('even');if(o[2])cut(ENDS);if(o[3])cut(FIND.filter(f=>f.k==='gap'));if(o[4])cut(FIND.filter(f=>f.k==='um'));tray='';msg='<b>Tidied.</b> Every cut is a seam you can tap; the cards can come off.';return}
+ if(k==='even'){snap();cards.includes('even')?cards.splice(cards.indexOf('even'),1):cards.push('even');msg='The guest comes up to meet you.';return}
+ if(k==='song'){snap();music={duck:P.G===1?1:0};if(P.G===1){tray='music';msg='<b>Added.</b> It already steps back when somebody talks.'}return}
+ if(k==='duck'){snap();music.duck^=1;return}if(k==='duck2'){snap();music.duck=2;tray='';msg='Volume points drawn. They stay put if you cut the voice later.';return}
+ if(k.startsWith('to-')){sent=job===7&&k!=='to-1'?0:1;tray='';msg=sent?'On its way (not really).':'That works too. The job asks for the podcast one.';return}
+ if(k.startsWith('type-')||k.startsWith('loud-')){const[a,b]=k.split('-');opt[a]=b;return}
+ if(k==='dosend'){sent=opt.type==='MP3'&&opt.loud==='Podcast'?1:0;if(!sent){msg='The job asks for MP3 and Podcast.';return}tray='';msg='On its way (not really).'}
+}
+let lt=0;function tick(t){if(!play)return;if(t&&lt)T+=Math.min(.1,(t-lt)/1000);lt=t||0;if(T>=LEN()){play=0}if(!D)draw();if(play)requestAnimationFrame(tick)}
+/* touch */
+let D=null;
+const atx=(id,x)=>{const r=$(id).getBoundingClientRect(),S=id==='tl'?S1:S2;return sr(Math.max(0,T+(x-r.left-r.width/2)/S))};
+function down(e,id){
+ if(D||lob)return;try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}play=0;const r=$(id).getBoundingClientRect(),S=id==='tl'?S1:S2;
+ D={id,p:e.pointerId,x:e.clientX,y:e.clientY,T,S,m:'wait',t:id==='mm'?0:atx(id==='ws'?'cu':id,e.clientX),dy:e.clientY-r.top};
+ if(id==='mm'){D.m='map';return go2(e)}
+ if(id==='wp'){const w=e.target.closest('[data-w]');D.m='words';D.a=w?+w.dataset.w:-1;D.w=D.a;return}
+ if(st){const y=id!=='tl'||(D.dy>VY&&D.dy<VY+VH);const X=t=>r.left+r.width/2+(pt(t)-T)*S;['s','e'].forEach(k=>{if(y&&Math.abs(X(st[k])-e.clientX)<24)D.h=k});if(D.h){D.m='edge';return}}
+ D.hold=setTimeout(()=>{if(!D||D.m!=='wait')return;const wv=id==='tl'?D.dy>VY&&D.dy<VY+VH:true;if(!wv||(id==='ws'?P.B!==3&&P.B!==4:P.B!==1&&P.B!==4)||find)return;D.m='sweep';tray='';mk=null;const z=wordAt(D.t);st=z?{s:Math.max(0,z.s-.03),e:z.e+.03}:{s:D.t,e:D.t+.05};D.t0=D.t;msg='Sweep to where it ends.';draw()},320);
+}
+const wordAt=t=>WD.find(w=>t>=w.s-.03&&t<w.e+.03&&!inC(t));
+const go2=e=>{const r=$('mm').getBoundingClientRect();T=Math.max(0,Math.min(LEN(),(e.clientX-r.left-8)/(r.width-16)*LEN()));draw()};
+function move(e){
+ if(!D||e.pointerId!==D.p)return;const dx=e.clientX-D.x;
+ if(D.m==='map')return go2(e);
+ if(D.m==='words'){const el=document.elementFromPoint(e.clientX,e.clientY),w=el&&el.closest('#wp [data-w]');if(w&&D.a<0)D.a=+w.dataset.w;if(w){D.w=+w.dataset.w;if(D.w!==D.a||Math.abs(dx)>8){if(P.B>2){wst();D.mv=1;draw()}}}return}
+ if(D.m==='wait'&&Math.hypot(dx,e.clientY-D.y)>8){clearTimeout(D.hold);D.m='scrub'}
+ if(D.m==='scrub'){T=Math.max(0,Math.min(LEN(),D.T-dx/D.S));return draw()}
+ if(D.m==='sweep'||D.m==='edge'){const t=atx(D.id==='ws'?'cu':D.id,e.clientX);if(D.m==='edge'){st[D.h]=D.h==='s'?Math.min(st.e-.05,t):Math.max(st.s+.05,t)}else st={s:Math.min(D.t0,t),e:Math.max(D.t0,t,Math.min(D.t0,t)+.05)};msg=`<b>${f1(st.e-st.s)} s</b> picked`;draw()}}
+const wst=()=>{const a=Math.min(D.a,D.w),b=Math.max(D.a,D.w);if(a<0)return;st={s:Math.max(0,WD[a].s-.03),e:WD[b].e+.03};find=null;tray='';msg='Picked. Now choose what to do with it.'};
+function up(e){
+ if(!D||e.pointerId!==D.p)return;clearTimeout(D.hold);const d=D;D=null;if(d.m==='map'||d.m==='scrub'||e.type==='pointercancel')return draw();
+ if(d.m==='words'){if(d.a>=0){n++;const c=inC((WD[d.a].s+WD[d.a].e)/2);if(find&&!d.mv){const f=zone().find(f=>f.s<WD[d.a].e&&f.e>WD[d.a].s);if(f)find.keep.has(f)?find.keep.delete(f):find.keep.add(f)}else if(c&&!d.mv){snap();cuts.splice(cuts.indexOf(c),1);st=null;msg='<b>Put back.</b>'}else if(!d.mv&&P.B>2){D=d;wst();D=null;T=pt(WD[d.a].s)}else if(!d.mv){n--;T=pt(WD[d.a].s)}}else st=null;check();return draw()}
+ if(d.m==='sweep'||d.m==='edge'){n++;let s=quiet(st.s),x=quiet(st.e);if(x-s<.08){s=st.s;x=st.e}st={s,e:x,own:st.own};msg='Picked. The edges jumped to the quiet spots. Pull a handle to change it.';check();return draw()}
+ /* a tap */
+ const w=$(d.id==='ws'?'cu':d.id).clientWidth,px=d.x-$(d.id==='ws'?'cu':d.id).getBoundingClientRect().left,X=t=>w/2+(pt(t)-T)*d.S;
+ if(find&&find.one===undefined){const f=zone().map(f=>[Math.abs((X(f.s)+X(f.e))/2-px)-(X(f.e)-X(f.s))/2,f]).sort((a,b)=>a[0]-b[0])[0];if(f&&f[0]<16){n++;find.keep.has(f[1])?find.keep.delete(f[1]):find.keep.add(f[1]);msg=find.keep.has(f[1])?'<b>Keeping that one.</b>':'That one goes too.';check();return draw()}}
+ const c=cuts.filter(c=>c.closed).map(c=>[Math.abs(X(c.s)-px),c]).sort((a,b)=>a[0]-b[0])[0];
+ if(c&&c[0]<18&&!st&&!find&&(d.id!=='tl'||d.dy>VY)){n++;snap();cuts.splice(cuts.indexOf(c[1]),1);msg=`<b>${f1(c[1].e-c[1].s)} s put back.</b>`;return draw()}
+ if(d.id==='ws'&&P.B>2){const z=wordAt(d.t);if(z){n++;st={s:Math.max(0,z.s-.03),e:z.e+.03};msg='Picked. Sweep for more, or choose what to do.';return draw()}}
+ if(st){st=null;msg=''}else T=Math.max(0,Math.min(LEN(),T+(px-w/2)/d.S));draw()}
+['cu','ws','wp','tl','mm'].forEach(i=>{const z=$(i);z.addEventListener('pointerdown',e=>down(e,i));z.addEventListener('pointermove',move);z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up)});
+$('ph').addEventListener('contextmenu',e=>e.preventDefault());
+$('ph').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;n++;act(b.dataset.b);check();draw()});
+/* while a volume slider is held the wave redraws and the slider is left alone */
+$('ty').addEventListener('input',e=>{const i=+e.target.id.slice(2);if(!hs){hs=1;snap()}gain[i]=+e.target.value;$('gv'+i).textContent=db(i);draw()});
+$('ty').addEventListener('change',()=>{hs=0;n++;check();draw()});
+/* page */
+function page(){
+ const L=line(),m=PRE.find(p=>p[1]===L);
+ $('dirs').innerHTML=PRE.map((p,i)=>`<button class="c ${p[1]===L?'on':''}" data-p="${i}">${p[0]}</button>`).join('');$('dl').textContent=m?m[2]:'Your own mix.';
+ const jx=$('jobs').scrollLeft;$('jobs').innerHTML=JOBS.map((j,i)=>`<button class="c ${i===job?'on':''}" data-j="${i}">${j[0]}</button>`).join('');$('jobs').scrollLeft=jx;const on=$('jobs').querySelector('.on'),jr=$('jobs').getBoundingClientRect(),or=on.getBoundingClientRect();if(or.right>jr.right-16||or.left<jr.left+16)$('jobs').scrollLeft+=or.left-jr.left-60;
+ $('parts').innerHTML=PARTS.map(p=>`<div class="pt"><h3>${p[1]}</h3>${p.slice(2).map((o,i)=>`<button class="op ${P[p[0]]===i+1?'on':''}" data-o="${p[0]}${i+1}"><b>${p[0]}${i+1}. ${o[0]}</b>${o[1]}</button>`).join('')}</div>`).join('');
+ $('picks').textContent=L;
+ const C=PRE.map(p=>{const z={};p[1].split(' ').forEach(x=>z[x[0]]=+x[1]);return JOBS.map((_,j)=>fl(j,z))});
+ $('tab').innerHTML='<tr><th>Job</th><th>Today</th><th>Best rival</th><th>1 Close-up</th><th>2 Words</th><th>3 Steps</th><th>My mix</th></tr>'+JOBS.map((j,i)=>`<tr><td>${j[0]}</td><td>${j[2]}</td><td>${j[3]}</td>${C.map(c=>`<td>${c[i]}</td>`).join('')}</tr>`).join('')+'<tr><td colspan="7" style="text-align:left;background:none;font-weight:500;color:var(--dim)">* Ums only. The long gaps stay, or are cut by hand.</td></tr>'}
+$('cost').innerHTML=COST.map(c=>`<li>${c[0]}${c[1]?`: <b>${c[1]}</b>`:''}</li>`).join('');
+const go=()=>{scene();page();draw()};
+document.querySelector('.w').addEventListener('click',e=>{const p=e.target.closest('[data-p]'),j=e.target.closest('[data-j]'),o=e.target.closest('[data-o]');
+ if(p){setP(PRE[p.dataset.p][1]);go()}else if(j){job=+j.dataset.j;go()}
+ else if(o){const k=o.dataset.o[0];P[k]=+o.dataset.o[1];if(k==='A'&&!words()){if(P.B===3)P.B=1;if(P.D===3)P.D=2}if((k==='B'&&P.B===3||k==='D'&&P.D===3)&&!words())P.A=4;go()}});
+$('again').onclick=go;
+$('copy').onclick=()=>{const t='W1-P014 picks: '+line();navigator.clipboard.writeText(t).then(()=>{$('copy').textContent='Copied'},()=>{$('picks').textContent=t;$('copy').textContent='Copy it by hand'});setTimeout(()=>{$('copy').textContent='Copy picks'},2500)};
+setP(PRE[3][1]);job=2;go();document.fonts&&document.fonts.ready.then(()=>draw());
+const ro=new ResizeObserver(()=>{if(!D)draw()});ro.observe($('ph'));
+}
+</script>
+</body>
+</html>

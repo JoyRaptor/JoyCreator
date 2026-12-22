@@ -475,8 +475,9 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             // bigcanvas (PP-c): a 4096 x 4096 drawing of 8 layers (an ink stroke on each), a watercolour stroke and a fill,
             // each step timed with the heap; follow with `savefile` for the save and reopen of it.
             "bigcanvas" -> { delay = 60_000L; benchBigCanvas() }
-            // manylayers <n>: a phone-page drawing of n layers, every tile of every layer painted; follow with `savefile`.
-            "manylayers" -> { val n = arg.toIntOrNull() ?: 30; delay = 10_000L + 3_000L * n; benchManyLayers(n) }
+            // manylayers <n> [brush]: a phone-page drawing of n layers, a zigzag through every tile of each; follow with `savefile`.
+            // Ink makes editable lines (no picture tiles are saved); joybrush.softair paints pixels.
+            "manylayers" -> { val n = arg.substringBefore(' ').toIntOrNull() ?: 30; delay = 10_000L + 3_000L * n; benchManyLayers(n, arg.substringAfter(' ', "joybrush.ink").trim()) }
             // brushimport <path to a brush file> (PP-d): the import the app runs, then the brushes written into Supplies and
             // deleted again, with the heap's peak.
             "brushimport" -> benchBrushImport(arg)
@@ -749,10 +750,10 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         }
     }
 
-    private fun benchManyLayers(n: Int) {
+    private fun benchManyLayers(n: Int, brush: String) {
         val all = BrushLibrary.builtIn()
-        val ink = all.firstOrNull { it.id.equals("joybrush.ink", true) }
-        if (ink == null) { Log.w(TAG, "then: manylayers: the ink brush is missing"); return }
+        val ink = all.firstOrNull { it.id.equals(brush, true) }
+        if (ink == null) { Log.w(TAG, "then: manylayers: no brush $brush"); return }
         val w = 1080
         val h = 2220
         val t0 = android.os.SystemClock.elapsedRealtime()

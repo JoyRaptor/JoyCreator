@@ -98,9 +98,9 @@ public class HoverPanelsTest extends HoverCase {
         assertNotEquals("LOST: a new layer", one, two);
         tap(allById(R.id.txtLayerName).get(rowOf(two)));
         until("a tap on the new layer draws there", 4000, () -> active().getId().equals(two));
+        tap(byId(R.id.btnCloseLayerPanel));     // it would lie over the eraser
         rig.press(C.ERASER);
         assertNotEquals("LOST: the menu says which layer", said, rig.words(C.LAYERS_N));
-        tap(byId(R.id.btnCloseLayerPanel));
         rig.stroke(0.45f, 0.10f, 0.45f, 0.14f);
         assertTrue("LOST: the eraser leaves other layers alone", rig.colourAt(RED, 0.45f, 0.12f));
 
@@ -116,10 +116,10 @@ public class HoverPanelsTest extends HoverCase {
 
         tap(allById(R.id.btnLock).get(rowOf(one)));
         assertTrue("LOST: a layer locks", active().isLocked());
+        tap(byId(R.id.btnCloseLayerPanel));
         rig.press(C.PEN);
         String locked = rig.words(C.LAYERS_N);
         int things = rig.things().size();
-        tap(byId(R.id.btnCloseLayerPanel));
         rig.stroke(0.15f, 0.16f, 0.75f, 0.16f);
         assertEquals("LOST: nothing draws on a locked layer", things, rig.things().size());
         assertTrue("LOST: the menu shows the lock: " + locked, locked.length() > 2);

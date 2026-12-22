@@ -76,9 +76,19 @@ public final class StudioVizSliderUndoTest {
             Thread.sleep(2500);
             shot(dir, "1-viz-drawer");
 
+            // the lane's sliders (Opacity, Softness, Gain...) are the ones built with the one-step drag; they sit under MORE
+            final String gain = a.getString(R.string.studio_viz_gain);
             FineSeekBar[] bar = new FineSeekBar[1];
-            onMain(() -> bar[0] = firstShownBar(a.findViewById(R.id.visualizer_drawer)));
-            assertNotNull("the visualiser drawer shows a slider", bar[0]);
+            onMain(() -> bar[0] = barLabelled(a.getWindow().getDecorView(), gain));
+            if (bar[0] == null) {
+                onMain(() -> { View more = byText(a.getWindow().getDecorView(), "MORE"); if (more != null) clickUp(more); });
+                Thread.sleep(1500);
+                onMain(() -> bar[0] = barLabelled(a.getWindow().getDecorView(), gain));
+            }
+            shot(dir, "1b-lane-sliders");
+            assertNotNull("the visualiser drawer shows the lane's '" + gain + "' slider", bar[0]);
+            onMain(() -> bar[0].requestRectangleOnScreen(new android.graphics.Rect(0, 0, bar[0].getWidth(), bar[0].getHeight()), true));
+            Thread.sleep(800);
 
             String[] before = new String[1];
             int[] n = new int[1];
@@ -121,17 +131,47 @@ public final class StudioVizSliderUndoTest {
         onMain(() -> bar.dispatchTouchEvent(MotionEvent.obtain(t0, te, MotionEvent.ACTION_UP, x1, y, 0)));
     }
 
-    private static FineSeekBar firstShownBar(View v) {
-        if (v == null) return null;
-        if (v instanceof FineSeekBar && v.isShown() && v.getWidth() > 0) return (FineSeekBar) v;
+    /** The slider in the same cell as a label reading {@code label} (VizDrawerGrid.slider: label, bar, readout). */
+    private static FineSeekBar barLabelled(View v, String label) {
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
+            boolean labelled = false;
+            FineSeekBar bar = null;
             for (int i = 0; i < g.getChildCount(); i++) {
-                FineSeekBar hit = firstShownBar(g.getChildAt(i));
+                View c = g.getChildAt(i);
+                if (c instanceof android.widget.TextView && label.contentEquals(((android.widget.TextView) c).getText())) labelled = true;
+                if (c instanceof FineSeekBar && c.isShown() && c.getWidth() > 0) bar = (FineSeekBar) c;
+            }
+            if (labelled && bar != null) return bar;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                FineSeekBar hit = barLabelled(g.getChildAt(i), label);
                 if (hit != null) return hit;
             }
         }
         return null;
+    }
+
+    /** A shown view whose text starts with {@code words} (case ignored). */
+    private static View byText(View v, String words) {
+        if (v instanceof android.widget.TextView && v.isShown()) {
+            CharSequence t = ((android.widget.TextView) v).getText();
+            if (t != null && t.toString().trim().toUpperCase().startsWith(words)) return v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View hit = byText(g.getChildAt(i), words);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    /** Click the view or the nearest parent that takes clicks. */
+    private static void clickUp(View v) {
+        for (View x = v; x != null; x = x.getParent() instanceof View ? (View) x.getParent() : null) {
+            if (x.hasOnClickListeners()) { x.performClick(); return; }
+        }
     }
 
     private static String style(FaditorEditorActivity a) {

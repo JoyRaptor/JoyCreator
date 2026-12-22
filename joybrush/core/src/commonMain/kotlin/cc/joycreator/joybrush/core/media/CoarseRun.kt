@@ -19,9 +19,8 @@ class CoarseRun {
     var coarse = false
         private set
     private var calm = 0
-    /** The last trip ended because the water had calmed: the next one needs [AGAIN_READINGS] running measurements, not one. */
+    /** The last trip ended because the water had calmed: the next one needs water faster than [AGAIN_FLOW]. */
     private var settled = false
-    private var running = 0
 
     /**
      * One frame. [on]: the trial setting. [brush]: the pen is down or put water down in the last frames. [tilted]: the page
@@ -33,24 +32,23 @@ class CoarseRun {
         if (reading) {
             if (coarse) {
                 if (flow > STOP_FLOW) calm = 0
-                else if (++calm >= CALM_READINGS) { calm = 0; coarse = false; settled = true; running = 0 }
-            } else if (flow > START_FLOW) {
-                if (++running >= (if (settled) AGAIN_READINGS else 1)) { coarse = true; calm = 0 }
-            } else running = 0
+                else if (++calm >= CALM_READINGS) { calm = 0; coarse = false; settled = true }
+            } else if (flow > (if (settled) AGAIN_FLOW else START_FLOW)) { coarse = true; calm = 0 }
         }
         return coarse
     }
 
-    fun reset() { coarse = false; calm = 0; settled = false; running = 0 }
+    fun reset() { coarse = false; calm = 0; settled = false }
 
     companion object {
         /** Calm measurements in a row before the water comes back to full detail. */
         const val CALM_READINGS = 2
         /**
-         * Running measurements in a row before settled water goes coarse again. Its levelling starts afresh on the full grid and
-         * reads 1.9 mm/s for a moment, so it went straight back, three trips in 3 s (Note 9, 12-22).
+         * Settled water goes coarse again only when it runs faster than this, mm/s. Its levelling starts afresh on the full grid
+         * and reads 1-2 mm/s for half a second or more, so it went straight back, three trips in 3 s (Note 9, 12-22, twice:
+         * waiting for four such readings did not stop it). A drip that runs reads 50 and more.
          */
-        const val AGAIN_READINGS = 4
+        const val AGAIN_FLOW = 10f
         /** Water faster than this goes coarse; coarse water comes back below the lower one (a settling pool: 0.2-0.4 mm/s). */
         const val START_FLOW = WaterCull.STILL_FLOW
         const val STOP_FLOW = 0.5f

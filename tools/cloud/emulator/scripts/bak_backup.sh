@@ -51,7 +51,8 @@ shot restored; list restored
 B=$(adb shell ls $F | tr -d '\r' | grep 'TEST_bak_older (backup')
 echo "beside: $B"
 [ -n "$B" ] && [ "$(adb shell cat "'$F/$B'" | tr -d '\r')" = "backup copy of older" ] && pass "3 the backup's newer copy came back beside it" || fail "3 nothing beside"
-[ "$(adb shell ls $F | tr -d '\r' | grep -c '(backup')" = "1" ] && pass "3 nothing else copied beside" || fail "3 extra copies beside"
+adb shell ls $F | tr -d '\r' | grep -q 'TEST_bak_newer (backup' && pass "3 a note changed since: the backup's comes back beside it (12-22)" || fail "3 the backup's copy of a changed note was skipped"
+[ "$(adb shell ls $F | tr -d '\r' | grep -c '(backup')" = "2" ] && pass "3 nothing else copied beside" || fail "3 extra copies beside"
 
 echo "######## 4: send a project as one .joy and open it again"
 key KEYCODE_BACK; settle 1; adb shell am force-stop "$PKG"; settle 2   # the Restored card closed first

@@ -70,6 +70,8 @@ public final class AudioClipPreviewPlayer {
     /** The drift lock's last rate nudge (1 = none); the clip's own speed is applied on top. */
     private float trim = 1f;
     @NonNull private final PreviewStreamClock streamClock = new PreviewStreamClock();
+    /** Debug builds' sound proof only: a last processor that writes down what this lane plays. Null in every other run. */
+    @Nullable public static volatile java.util.function.Function<AudioClip, AudioProcessor> debugTail;
 
     public AudioClipPreviewPlayer(@NonNull Context context,
                                   @NonNull AudioClip clip,
@@ -81,6 +83,13 @@ public final class AudioClipPreviewPlayer {
         this.projectSampleRate = projectSampleRate;
         this.fxBypassedSnapshot = fxBypassedSnapshot;
         this.applyVoiceChain = applyVoiceChain;
+    }
+
+    @NonNull
+    private static AudioProcessor[] withTail(@NonNull java.util.List<AudioProcessor> chain, @Nullable AudioProcessor tail) {
+        java.util.List<AudioProcessor> all = new java.util.ArrayList<>(chain);
+        if (tail != null) all.add(tail);
+        return all.toArray(new AudioProcessor[0]);
     }
 
     /** Async prepare — mirrors MediaPlayer.prepareAsync(). Safe to call twice. */
@@ -111,6 +120,8 @@ public final class AudioClipPreviewPlayer {
                 }
             }
 
+            final java.util.function.Function<AudioClip, AudioProcessor> tail = debugTail;
+            final AudioProcessor recorder = tail == null ? null : tail.apply(clip);
             androidx.media3.exoplayer.DefaultRenderersFactory rf =
                     new androidx.media3.exoplayer.DefaultRenderersFactory(context) {
                         @Override
@@ -123,7 +134,7 @@ public final class AudioClipPreviewPlayer {
                     AudioSink sink = new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(ctx)
                                     .setEnableFloatOutput(enableFloatOutput)
                                     .setEnableAudioTrackPlaybackParams(false)
-                                    .setAudioProcessors(chain.toArray(new AudioProcessor[0]))
+                                    .setAudioProcessors(withTail(chain, recorder))
                                     .build();
                             // Watches buffer times so the fade keeps its place across a
                             // flush (lead W1; see PreviewStreamClock).

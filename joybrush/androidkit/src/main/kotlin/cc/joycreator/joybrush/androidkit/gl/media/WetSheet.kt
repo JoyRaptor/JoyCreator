@@ -1020,7 +1020,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     }
 
     /** The undo log undid or redid a step carrying a sheet mark ([GlPaintEngine.onSheetHistory]). */
-    fun historyMoved(mark: Long, forward: Boolean): Boolean { fineGrid(); return history.moved(mark, forward) }
+    fun historyMoved(mark: Long, forward: Boolean) { fineGrid(); history.moved(mark, forward) }
 
     /** [GlPaintEngine.sheetUndoBlocked]: asked before the log moves; everything that could fail is done in it ([History.ready]). */
     fun undoBlocked(mark: Long): Boolean = !history.ready(mark, forward = false)

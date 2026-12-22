@@ -57,8 +57,8 @@ class CoarseRunWiringTest {
     }
 
     /**
-     * The fibres' own water (the bleed's film, marked by a negative wet age) must keep its rules on the coarse grid: taken for
-     * open water it carried the wash uphill as a grey smear over dry paper (Note 9, 12-22).
+     * The fibres' own water (the bleed's film, marked by a negative wet age) must keep its rules on the coarse grid, or the
+     * bleed runs as open water there.
      */
     @Test fun theCoarseWaterKeepsThePapersFibres() {
         assertTrue("coarseWater = true, fibres = e.fibres)" in sheet)
@@ -72,10 +72,22 @@ class CoarseRunWiringTest {
         assertTrue("edge *= mix(1.0, u_bleedCarry, film);" in src("joybrush/shaders/media/jb_wet_update.frag"))
     }
 
+    /**
+     * The sheet's lean look reads the water at the pixel's own cell. Built without the coarse switch it read the half-size water
+     * at full-size addresses: the wash drawn half as far from the corner, the grey ghost (Note 9, 12-22).
+     */
+    @Test fun theSheetsLookKnowsTheCoarseGrid() {
+        assertTrue("if (coarseWater) listOf(\"JB_LOOK_SHEET\", \"JB_WET_COARSE\") else listOf(\"JB_LOOK_SHEET\")" in engine)
+        val lines = src("joybrush/shaders/media/jb_media_render.frag").substringAfter("#ifdef JB_LOOK_SHEET").substringBefore("vec4 p0 = jb_bilinearL(").lines()
+        // Every read of the water or the waiting input at a pixel's own address is in the half the coarse build leaves out.
+        for ((i, l) in lines.withIndex()) if (Regex("texelFetch\\(u_(w0|w1|in[AB][01])").containsMatchIn(l))
+            assertTrue(lines.take(i).last { it.startsWith("#") } == "#else", "read at full-size addresses on the coarse grid: $l")
+    }
+
     @Test fun theMoveKeepsThePaintExactlyAndTheWater() {
         val take = body("fun takeState(", engine)
         assertTrue("for (store in listOf(\"p0\", \"p1\", \"paper\"))" in take && "blit(t, 0, 0, w, h, dst, 0, 0, w, h)" in take, "paint copied 1:1")
-        // The water is drawn across, never blitted at another size: that landed 128 cells off on the Note 9 (12-22).
+        // The water is drawn across cell by cell (jb_wet_regrid.frag), not left to a driver's filtering of 32-bit floats.
         assertTrue("regrid(water.w0, water.w1, src.wf)" in take && "GL_LINEAR" !in take && "/ b" !in take, "no scaled blit")
         assertTrue("resumeWater(rect, src.wetIdle)" in take, "the drying clock carries on")
         assertFalse("wetIdle = 0.0\n" in body("fun resumeWater(", engine), "resumeWater keeps the clock it is given")

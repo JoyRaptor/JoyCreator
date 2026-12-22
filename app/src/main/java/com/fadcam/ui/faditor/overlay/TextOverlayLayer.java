@@ -2174,7 +2174,8 @@ public class TextOverlayLayer extends FrameLayout {
                         manipulating = null;
                         if (callback != null) {
                             if (!moved) {
-                                long now = android.os.SystemClock.uptimeMillis();
+                                // (when the finger lifted, not when a busy app got to it: that dropped quick pairs)
+                                long now = e.getEventTime();
                                 int slopPx = android.view.ViewConfiguration.get(getContext())
                                         .getScaledTouchSlop();
                                 boolean nearLastTap = o == lastTapOverlay

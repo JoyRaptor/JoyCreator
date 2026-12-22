@@ -43,7 +43,7 @@ public final class FacePinsLayer implements StageView.LandmarkLayer {
     }
 
     /** The pilot's face pin colours, one a pin, in turn. */
-    public static final int[] COLORS = {0xFF22D3EE, 0xFFF472B6, 0xFFFACC15, 0xFF4ADE80, Studio.GUIDE, 0xFFFB923C, 0xFF60A5FA, 0xFFF87171};
+    public static final int[] COLORS = {Studio.ARMED, 0xFFF472B6, 0xFFFACC15, 0xFF4ADE80, Studio.GUIDE, 0xFFFB923C, 0xFF60A5FA, 0xFFF87171};
 
     public static int colorOf(int i) {
         return COLORS[((i % COLORS.length) + COLORS.length) % COLORS.length];

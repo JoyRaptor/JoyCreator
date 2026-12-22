@@ -83,8 +83,7 @@ public final class ActFromVideoSheet {
             root.addView(ticks);
             for (Acting.Listen l : Acting.Listen.values()) {
                 if (ch.sound && l != Acting.Listen.LIPS) continue;
-                CheckBox box = new CheckBox(c);
-                SheetKit.styleCheckbox(box);
+                CheckBox box = SheetKit.tickBox(c);      // STY-b: the one tick box (cyan fill, tick cut out)
                 box.setText(labelOf(l));
                 box.setTextColor(Studio.INK);
                 SheetKit.label(box, c.getString(hoverOf(l, ch.sound)));
@@ -142,8 +141,7 @@ public final class ActFromVideoSheet {
         }
 
         root.addView(SheetKit.divider(c));
-        CheckBox keep = new CheckBox(c);
-        SheetKit.styleCheckbox(keep);
+        CheckBox keep = SheetKit.tickBox(c);      // STY-b: the one tick box (cyan fill, tick cut out)
         keep.setText(R.string.ava_act_keep);
         keep.setTextColor(Studio.INK);
         keep.setChecked(plan.keepAsDriver);

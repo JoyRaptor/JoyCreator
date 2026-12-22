@@ -62,7 +62,7 @@ public final class PinsLayer implements StageView.LandmarkLayer {
     }
 
     /** The pilot's pin colours: where it turns, and what it holds. */
-    private static final int YELLOW = 0xFFFACC15, BLUE = 0xFF60A5FA, GREEN = 0xFF34D399, AMBER = 0xFFFBBF24, CYAN = 0xFF22D3EE;
+    private static final int YELLOW = 0xFFFACC15, BLUE = 0xFF60A5FA, GREEN = 0xFF34D399, AMBER = 0xFFFBBF24, CYAN = Studio.ARMED;
 
     private final Host host;
 

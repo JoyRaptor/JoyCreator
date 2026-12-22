@@ -17,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.faditor.tools.ObjectDrawer;
 import com.fadcam.ui.type.Type;
 import com.fadcam.ui.faditor.waveform.TapeWaveformRenderer;
 import com.fadcam.ui.faditor.waveform.TapeWaveformStyle;
@@ -167,7 +168,7 @@ final class PreviewTapeView extends View {
         paint.setTextAlign(Paint.Align.LEFT);
         paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 10,
                 getResources().getDisplayMetrics()));
-        paint.setColor(PairSwitch.mix(Studio.DRAWER_LABEL, Studio.ARMED, mix));
+        paint.setColor(PairSwitch.mix(Studio.DRAWER_LABEL, ObjectDrawer.Kit.accent(), mix));
         c.drawText(s, dp(10), dp(14), paint);
     }
 

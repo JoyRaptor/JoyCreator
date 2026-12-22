@@ -182,6 +182,10 @@ public class SpriteLabSafeTest {
         call(a, "confirmRemoveSheet", SpriteSheet.class, c);
         Emu.tapText("=Remove", 8000);
         Emu.sleep(1500);
+        if (Emu.find("Put \u201cTEST B\u201d back", 1500) == null) {   // the chips sit in the folded Sheets in this project
+            Emu.tapText("Sheets in this project", 4000);
+            Emu.sleep(1200);
+        }
         boolean chipB = Emu.find("Put \u201cTEST B\u201d back", 4000) != null, chipC = Emu.find("Put \u201cTEST C\u201d back", 4000) != null;
         check(live.getSpriteSheets().size() == 1, "(2) both sheets left the list (" + live.getSpriteSheets().size() + " left)");
         check(chipB && chipC, "(2) both Put back chips show (TEST B " + chipB + ", TEST C " + chipC + ")");

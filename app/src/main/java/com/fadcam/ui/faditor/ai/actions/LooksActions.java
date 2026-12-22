@@ -88,12 +88,12 @@ final class LooksActions {
                 .build(), LooksActions::setBlend);
 
         r.add(ActionSpec.of("set_chroma_key", "Key out a colour")
-                .help("Chroma key: makes one colour (usually green) see-through on a floating video, a picture"
+                .help("Green screen (chroma key): makes one colour (usually green) see-through on a floating video, a picture"
                         + " or an adjustment layer. Send on=true to turn it on. Tolerance is how close a colour"
                         + " must be to the key colour; softness is the soft edge of the cut; spill chokes"
                         + " (negative) or spreads (positive) it.")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
-                .where("Studio › tap a floating video or picture › Chroma key")
+                .where("Studio › tap a floating video or picture › Green screen")
                 .id("layer", "layer", true, LAYER_HELP)
                 .flag("on", false, "Turn the key on (true) or off (false)")
                 .color("color", false, "Key colour, e.g. #00FF00 for green")
@@ -179,7 +179,7 @@ final class LooksActions {
     @NonNull
     private static ActionResult setKey(@NonNull StudioCtx ctx, @NonNull Args a) throws ActionError {
         if (!a.has("on") && !a.has("color") && !a.has("mode") && !a.has("tolerance") && !a.has("softness") && !a.has("spill")) {
-            throw new ActionError("Say what to change on the chroma key: on, color, tolerance, softness or spill.");
+            throw new ActionError("Say what to change on the green screen: on, color, tolerance, softness or spill.");
         }
         String ref = a.str("layer");
         if (ref == null) throw new ActionError("Which floating video, picture or layer? Give its id or name.");
@@ -195,7 +195,7 @@ final class LooksActions {
         if (a.has("softness")) spec.keyFuzziness = a.num("softness").floatValue();
         if (a.has("spill")) spec.keyOffset = a.num("spill").floatValue();
         storeSpec(t, spec);
-        return ActionResult.changed("The chroma key on " + words(t) + " is "
+        return ActionResult.changed("The green screen on " + words(t) + " is "
                 + (spec.keyEnabled ? "on" : "off") + ".", Collections.singletonList(idOf(t)));
     }
 

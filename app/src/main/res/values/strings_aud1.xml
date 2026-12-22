@@ -72,7 +72,7 @@
     <string name="eq1_ab_hover">Before plays the sound without the EQ, just as loud, so only the tone changes</string>
     <string name="eq1_spectrum">Live spectrum</string>
     <string name="eq1_spectrum_hover">Show the sound that is playing behind the curve</string>
-    <string name="eq1_linear">Linear phase</string>
+    <string name="eq1_linear">Keep the timing exact</string>
     <string name="eq1_linear_hover">Changes the tone without shifting anything in time. Best for music; leave it off for voices</string>
     <string name="eq1_no_keys">The same all the way through. Tap the diamond to make it change over time</string>
     <string name="eq1_one_key">1 key. Move the playhead and change something for the next</string>

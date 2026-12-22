@@ -31,7 +31,7 @@ tap $(( (TX0 + TX1) / 2 )) $(( TY0 + (TY1 - TY0) * 45 / 100 )); settle 2     # t
 for k in 1 2; do tap_text "=Got it" >/dev/null 2>&1; settle 1; done
 shot pip_chosen
 open_drawer $QX $QY || { say "FAIL the PiP's drawer did not open"; shot no_pip_drawer; finish; }
-open_tab "Chroma key" || open_tab "Key" || { say "FAIL no key tab"; dump no_key_tab; finish; }
+open_tab "Green screen" || open_tab "Chroma key" || open_tab "Key" || { say "FAIL no key tab"; dump no_key_tab; finish; }
 settle 2
 # measured with the drawer open (it moves the picture down): the PiP's own box inside the picture as it is now
 pip_box() {

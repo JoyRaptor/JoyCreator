@@ -28,5 +28,7 @@ fault "header address never changes" LivePieces.java 's/take++;//'
 fault "kept for ever" LivePieces.java 's/while (pieces.size() > KEEP) pieces.removeFirst();//'
 fault "listed from the oldest" LivePieces.java 's/Math.max(0, newest.size() - LISTED), newest.size()/0, Math.min(LISTED, newest.size())/'
 fault "pieces nothing can play" LivePieces.java 's/if (header == null || data == null) return;//'
+fault "every piece called whole" LivePieces.java 's/        return false;/        return true;/'
+fault "never asks" LivePieces.java 's/return i > 0;/return false;/'
 fault "gone watchers stay" Watchers.java 's/nowMs - t > GONE_MS/false/'
 exit $(( REAL != 0 || bad != 0 ))

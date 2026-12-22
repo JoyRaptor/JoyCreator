@@ -6,9 +6,13 @@ const is = (got, want, what) => {
     if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.log('FAIL: ' + what + ': ' + JSON.stringify(got)); }
 };
 const list = '#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:41\n#EXT-X-MAP:URI="/init.mp4?take=3"\n'
-    + '#EXTINF:2.000,\n/seg-41.m4s\n#EXTINF:2.000,\n/seg-42.m4s\n';
-is(L.readList(list), { header: '/init.mp4?take=3', first: 41, pieces: ['/seg-41.m4s', '/seg-42.m4s'] }, 'the list is read');
-is(L.readList(''), { header: null, first: 0, pieces: [] }, 'an empty list');
+    + '#EXTINF:2.000,\n/seg-41.m4s\n#EXT-X-JOY-WHOLE\n#EXTINF:2.000,\n/seg-42.m4s\n';
+is(L.readList(list), { header: '/init.mp4?take=3', first: 41, pieces: ['/seg-41.m4s', '/seg-42.m4s'], whole: [false, true] }, 'the list is read');
+is(L.readList(''), { header: null, first: 0, pieces: [], whole: [] }, 'an empty list');
+is(L.startAt([true, true, true, true]), 2, 'begins two pieces behind now');
+is(L.startAt([true, false, false, false]), 0, 'goes back to the last whole picture');
+is(L.startAt([false, false, false, true]), 3, 'or takes a brand new one');
+is(L.startAt([false, false]), -1, 'waits when there is none');
 
 is(L.jumpTo(0, [[100, 104]]), 100, 'starts at the first piece, whatever its time');
 is(L.jumpTo(101, [[100, 104]]), null, 'playing: left alone');

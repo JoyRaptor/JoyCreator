@@ -895,10 +895,14 @@ def pick_brush(name, shelf="All"):
             tap(shelf + " brushes", n)
             time.sleep(2)
             break
-        side = [x for x in n if "Scroll" in x.cls and x.b[3] - x.b[1] > 200]
+        rows = [x for x in n if "Scroll" in x.cls and x.b[3] - x.b[1] > 200]
+        if not rows:
+            break
+        list_ = max(rows, key=lambda x: x.b[2] - x.b[0])
+        side = [x for x in rows if x is not list_ and x.b[2] <= list_.b[0] + 40 and abs(x.b[3] - list_.b[3]) < 200]   # the shelf names, not the tool strip
         if not side:
             break
-        b = min(side, key=lambda x: x.b[0]).b
+        b = side[0].b
         swipe((b[0] + b[2]) // 2, b[3] - 60, (b[0] + b[2]) // 2, b[1] + 60, 400)
         time.sleep(1)
     for turn_no in range(18):        # nine looks down the drawer, then nine back up: it opens at the brush in hand

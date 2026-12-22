@@ -432,7 +432,9 @@ def bleep():
          + swash([(7.0, 9.8), (12, 9.2), (17.6, 9.6)], 4.6, tail=0.62))
     return [('A', 'Blacked out', 'A speech bubble with the word inside blacked out', a),
             ('B', 'Block in the sound', 'Sound bars with a solid block where the word was', b),
-            ('C', 'Brushed out', 'A speech bubble with the word inside painted over in one brush stroke', c)]
+            ('C', 'Brushed out', 'A speech bubble with the word inside painted over in one brush stroke', c),
+            ('D', 'Cartoon swearing', 'A crooked, jagged speech bubble with a lightning tail, shouting $#!', bleep_redraw('$')),
+            ('E', 'Cartoon swearing, at sign', 'The same bubble shouting @#!', bleep_redraw('@'))]
 
 
 def before_after():
@@ -449,7 +451,8 @@ def before_after():
          + S('M21.2 15.6H16.6M18.8 13.2L16.4 15.6L18.8 18', 1.9))
     return [('A', 'Half and half', 'A disc split down the middle: specks on one side, solid on the other', a),
             ('B', 'Rough | clean', 'Grainy sound on the left of a line, clean sound on the right', b),
-            ('C', 'Ear, this way and that', 'An ear with two arrows: listen one way, then the other', c)]
+            ('C', 'Ear, this way and that', 'An ear with two arrows: listen one way, then the other', c),
+            ('D', 'A, ear, B', 'An ear with the letter A on one side and B on the other', before_after_redraw())]
 
 
 def rendering():
@@ -463,7 +466,8 @@ def rendering():
     c = swash(arc_pts(12, 12, 8.0, -150, 150, n=17), 5.2, kind='grow', tail=0.9)
     return [('A', 'Hourglass', 'An hourglass with the sand run through', a),
             ('B', 'Filling in', 'Sound bars filling in from the left: three done, two still hollow', b),
-            ('C', 'Brushed spinner', 'A brush stroke chasing its tail round a circle', c)]
+            ('C', 'Brushed spinner', 'A brush stroke chasing its tail round a circle', c),
+            ('D', 'Pieces into film', 'A star, a note and a dot pressed into one strip of film', rendering_redraw())]
 
 
 # ---------- ICON-b ----------
@@ -528,6 +532,81 @@ def trash():
             ('C', 'Bin inside a turn-back arrow', 'A small bin ringed by a turn-back arrow', c)]
 
 
+
+# ---------- the owner's three redraws (12-22, after his picks) ----------
+
+BURST = [(2.6, 5.0), (6.2, 3.2), (8.4, 4.6), (12.4, 2.4), (14.6, 4.0), (19.0, 2.6), (21.8, 4.4),
+         (20.6, 8.2), (22.2, 11.0), (20.4, 14.6), (16.6, 15.6), (14.0, 14.6), (10.6, 16.2),
+         (8.8, 15.4), (8.0, 18.0), (9.8, 18.2), (5.2, 22.2), (6.6, 19.0), (4.8, 18.8), (5.6, 15.8),
+         (2.2, 15.0), (3.4, 11.2), (1.8, 8.4)]
+
+
+def swear(first):
+    """Cartoon swearing, drawn as shapes: first sign, then # and !."""
+    w = 1.3
+    if first == '@':
+        one = S(arc(6.9, 9.7, 2.55, 20, 330), w, cut=True) + C(6.9, 9.7, 0.95, cut=True) + S('M7.8 9.7H9.3', w, cut=True)
+    else:
+        one = (S('M8.7 7.9C8.7 6.3 5.3 6.2 5.3 8.1C5.3 9.9 8.7 9.5 8.7 11.4C8.7 13.1 5.2 13 5.2 11.5', w, cut=True)
+               + S('M7 5.7V13.7', 1.1, cut=True))
+    hash_ = S('M11.9 6.5L11.2 12.9M14.3 6.5L13.6 12.9M10.2 8.5H15.4M9.9 10.9H15.1', w, cut=True)
+    bang = P('M17.3 6.1H19.3L18.8 10.7H17.8Z', cut=True, soft=0.3) + C(18.3, 12.5, 1.05, cut=True)
+    return G(one + hash_ + bang, 'rotate(-5 12 9.6)')
+
+
+def bleep_redraw(first='@'):
+    return tri(BURST, soft=0.5) + swear(first)
+
+
+EAR = ('M4.6 9.6A5.6 5.6 0 0 1 15.8 9.6C15.8 12.4 14.2 13.3 13.3 14.6C12.4 15.9 12.5 17.3 11.4 18.5A3.2 3.2 0 0 1 6.0 17.2',
+       'M7.6 9.9A2.6 2.6 0 0 1 12.8 9.9C12.8 11.2 11.8 11.7 11.1 12.7')
+
+
+def before_after_redraw():
+    ear = G(S(EAR[0], 2.9) + S(EAR[1], 2.4), 'translate(7 6.07) scale(0.52)')
+    a = S('M2.4 16.6L4.7 7.4L7 16.6M3.4 13.5H6', 1.6)
+    b = S('M17.6 7.4V16.6M17.6 7.4H19A2.1 2.1 0 0 1 19 11.6H17.6M19 11.6A2.5 2.5 0 0 1 19 16.6H17.6', 1.6)
+    return a + ear + b
+
+
+# Rendering: loose pieces on the left, a press, one strip of film out of the right. The same parts make the still
+# and the moving one (build.py), so they cannot drift apart.
+FILM_X0, FILM_X1, FILM_Y0, FILM_Y1, FILM_STEP = 12.1, 22.5, 6.0, 18.0, 5.2
+GATE = (9.9, 3.6, 2.3, 16.8, 1.15)
+PIECES = [  # name, centre, body
+    ('star', (4.1, 6.3), sparkle(4.1, 6.3, 2.7)),
+    ('dot', (7.3, 10.7), C(7.3, 10.7, 1.4)),
+    ('note', (4.4, 16.4), G(R(-1.8, -1.35, 3.6, 2.7, 1.35), 'translate(3.5 18.3) rotate(-20)')
+     + S('M4.75 17.9V13.1', 1.4, cap='butt') + S('M4.75 13.4L6.9 14.9', 1.7)),
+]
+
+
+def film(x0, x1):
+    """A strip of film from x0 to x1: frames with a row of sprocket holes above and below."""
+    out = R(x0, FILM_Y0, x1 - x0, FILM_Y1 - FILM_Y0, 0)
+
+    def hole(x, y, w, h, r):
+        a, b = max(x, x0), min(x + w, x1)
+        return R(a, y, b - a, h, r, cut=True) if b - a > 0.2 else ''
+    x = FILM_X0 + 0.75
+    while x > x0:
+        x -= FILM_STEP
+    while x < x1:
+        out += hole(x, 9.5, 3.7, 5.0, 0.7)
+        for hx in (x + 0.3, x + 0.3 + FILM_STEP / 2):
+            out += hole(hx, 7.15, 1.35, 1.25, 0.35) + hole(hx, 15.6, 1.35, 1.25, 0.35)
+        x += FILM_STEP
+    return out
+
+
+def gate():
+    return R(*GATE)
+
+
+def rendering_redraw():
+    return ''.join(body for _, _, body in PIECES) + film(FILM_X0, FILM_X1) + gate()
+
+
 ICONS = [
     # (id, group, name, drawable stem, where it is used, options)
     ('setup', 'nav', 'Setup', 'ic_nav_setup', 'Lobby floor word; opens all settings', setup()),
@@ -553,8 +632,15 @@ ICONS = [
     ('rendering', 'fx', 'Rendering', 'ic_fx_rendering', 'A card while its preview or clean-up is being made', rendering()),
 ]
 
-# The artist's own recommendation for each icon (the page marks it "my pick" and starts from it).
+# The artist's own recommendation for each icon, as shown to the owner on 12-22.
 REC = dict(setup='A', remote='A', detect='A', space='A', trash='B',
            noise='A', wind='A', room_echo='C', hum='A', mic='A', all='A', loud='B',
            eq='A', tone='B', echo='A', reverb='A', bleep='A', speed='A', fade='B',
            before_after='C', rendering='C')
+
+# The owner's picks (12-22). D is a redraw from his notes: Bleep (cartoon swearing in a jagged bubble), Before / After
+# ("A (ear) B") and Rendering (pieces pressed into film; it also has a moving version, ic_fx_rendering_anim).
+PICKS = dict(setup='A', remote='A', detect='B', space='A', trash='B',
+             noise='A', wind='A', room_echo='C', hum='A', mic='A', all='A', loud='A',
+             eq='B', tone='A', echo='A', reverb='A', bleep='D', speed='A', fade='B',
+             before_after='D', rendering='D')

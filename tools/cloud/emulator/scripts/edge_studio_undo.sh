@@ -10,7 +10,8 @@ saved() { key 3; settle 3; count "$1"; adb shell am start -n "$PKG/com.fadcam.ui
 
 echo "######## undo and redo"
 proj TEST-undo "$THREE"; adb logcat -c; C0=0; open_studio TEST-undo
-adb shell input swipe 950 2105 80 2105 300; settle 1; adb shell input swipe 950 2105 80 2105 300; settle 3; see undo_bar
+for s in 1 2 3 4 5 6; do has "=Duplicate" && break; adb shell input swipe 800 2105 450 2105 800; settle 2; done; see undo_bar
+has "=Duplicate" || say "walk: never found Duplicate"
 for i in $(seq 1 12); do tap_text "=Duplicate"; settle 2; done
 see undo_before; echo "clips after 12 duplicates: $(saved TEST-undo)"
 see undo_reopened
@@ -25,7 +26,7 @@ echo "######## a second export while one runs"
 proj TEST-two '{"clips":[c("long",90000,0)]}'; adb logcat -c; C0=0; open_studio TEST-two
 exps() { adb shell 'find /sdcard/Documents/JoyCreatorTest -name "*.mp4" -exec stat -c "%s %n" {} \;' | grep TEST; }
 go() { tap_text btn_export >/dev/null 2>&1 || tap 953 47; settle 3; see "$1_sheet"; tap_text "Export Now" >/dev/null 2>&1; settle 4; see "$1_after"; }
-go first; key 4; settle 4; go second; calm "a second export while one runs"; echo "exports:"; exps
+go first; has "=Export Now" && { echo "first tap did not start it; tapping again"; tap_text "=Export Now"; settle 5; }; see first_running; key 4; settle 4; go second; calm "a second export while one runs"; echo "exports:"; exps
 tap_text "=Cancel" >/dev/null 2>&1; settle 3; see two_cancelled
 
 echo "######## rotate in the middle of a drag"

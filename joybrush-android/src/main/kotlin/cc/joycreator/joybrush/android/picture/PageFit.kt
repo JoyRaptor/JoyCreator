@@ -13,4 +13,14 @@ object PageFit {
         if (pageW <= 0 || pageH <= 0 || viewW <= 0 || viewH <= 0) return false
         return pageW > viewW || pageH > viewH || pageW < viewW * SMALL || pageH < viewH * SMALL
     }
+
+    /** The view a fit left the page in. */
+    data class Held(val zoom: Float, val panX: Float, val panY: Float)
+
+    /**
+     * JBO-6: whether the page is fitted again when the screen changes size (the phone turned): only when a fit placed it and
+     * nobody has moved it since. Without it a photo fitted upright lay half off the bottom of the screen sideways.
+     */
+    fun again(held: Held?, zoom: Float, panX: Float, panY: Float, rotation: Float): Boolean =
+        held != null && rotation == 0f && held == Held(zoom, panX, panY)
 }

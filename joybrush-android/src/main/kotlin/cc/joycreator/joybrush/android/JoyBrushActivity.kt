@@ -1201,6 +1201,7 @@ class JoyBrushActivity : Activity() {
         strip.swatch.setOnTouchListener(ColourPillTouch())
         strip.edge = placement.edge
         overlays.addView(strip, FrameLayout.LayoutParams(WRAP, WRAP))
+        canvas.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) ui.post { fitPageAgain() } }
         overlays.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
             if (bottom - top != oldBottom - oldTop) overlays.post { placeStrip() }
         }
@@ -4088,7 +4089,22 @@ class JoyBrushActivity : Activity() {
         if (!cc.joycreator.joybrush.android.picture.PageFit.wanted(pw, ph, w, h)) return
         val v = canvas.view
         if (v.zoom != 1f || v.panX != 0f || v.panY != 0f || v.rotation != 0f) return
-        v.fit(0f, 0f, pw.toFloat(), ph.toFloat(), w, h)
+        fitPage(w, h)
+    }
+
+    /** JBO-6: how the last fit left the view; while nobody has moved it, the phone turning fits the page again. */
+    private var fittedView: cc.joycreator.joybrush.android.picture.PageFit.Held? = null
+
+    private fun fitPageAgain() {
+        val w = canvas.width; val h = canvas.height; val v = canvas.view
+        if (w <= 0 || h <= 0 || canvas.pageWidth <= 0 || destroyed) return
+        if (cc.joycreator.joybrush.android.picture.PageFit.again(fittedView, v.zoom, v.panX, v.panY, v.rotation)) fitPage(w, h)
+    }
+
+    private fun fitPage(w: Int, h: Int) {
+        val v = canvas.view
+        v.fit(0f, 0f, canvas.pageWidth.toFloat(), canvas.pageHeight.toFloat(), w, h)
+        fittedView = cc.joycreator.joybrush.android.picture.PageFit.Held(v.zoom, v.panX, v.panY)
         canvas.requestRender()
         canvas.onViewMoved?.invoke()
     }

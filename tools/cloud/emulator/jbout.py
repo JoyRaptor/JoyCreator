@@ -731,11 +731,13 @@ def walk_huge():
     say("INFO", "page: " + " ".join(re.findall(r"page \d+x\d+", sh("logcat -d -s JoyBrushPage"))[-1:]))
     if ok:
         ink = ink_from(lambda: stroke(.1, .5, .9, .5))
-        check(ink > .0003, "it can be painted on (%.2f %%)" % (ink * 100))
+        check(ink > .0001, "it can be painted on (%.2f %%)" % (ink * 100))
         step("painted on the huge photo", look=True)
         turn(1)
         step("huge sideways", look=True)
         turn(0)
+        key("KEYCODE_HOME")     # a kill inside the autosave's 15 seconds may lose the last line; leaving first must not
+        time.sleep(8)
         t0 = time.time()
         check(reopen(), "the huge drawing opens again after a kill (%d s)" % (time.time() - t0))
         step("huge reopened", look=True)

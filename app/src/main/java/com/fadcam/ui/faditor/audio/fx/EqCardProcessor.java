@@ -182,7 +182,7 @@ public final class EqCardProcessor extends BaseAudioProcessor {
         ShortBuffer in = input.order(ByteOrder.nativeOrder()).asShortBuffer();
         int frames = bytes / (2 * channels);
         EqLive l = live;
-        if (l != null && l.watched()) { l.rate = rate; l.fed = System.nanoTime(); } else l = null;
+        if (l != null && l.watched()) { if (l.mine(this)) { l.rate = rate; l.fed = System.nanoTime(); } } else l = null;
         ByteBuffer out = replaceOutputBuffer(bytes + (linear || held > 0 ? (held + HOP) * 2 * channels : 0));
         out.order(ByteOrder.nativeOrder());
         ShortBuffer o = out.asShortBuffer();
@@ -265,7 +265,7 @@ public final class EqCardProcessor extends BaseAudioProcessor {
     }
 
     private void measure(EqLive l, float dry, float wet) {
-        l.feed(dry, wet);
+        if (l.mine(this)) l.feed(dry, wet);
         double k = 1.0 / (rate * 1.5);
         inPower += (dry * dry - inPower) * k;
         outPower += (wet * wet - outPower) * k;

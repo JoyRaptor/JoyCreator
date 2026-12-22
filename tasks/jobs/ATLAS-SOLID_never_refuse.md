@@ -955,4 +955,6 @@ between the steps, so `loadingDrawing` stays true until the last one). Not start
 ## 2026-12-22 ATL-e step 3 landed as a trial, off (jb-paint)
 
 Still pools step one frame in three, whole, and are held exactly in between, so no line can form between two rates inside one pool:
-[design](../joybrush/specs/WATER_POOL_RATES_20261222.md). ⋯ "Standing water", bench `jb_pool_rates`. Owed: Note 9 `1261-jbpaint-pools`, then the owner's try.
+[design](../joybrush/specs/WATER_POOL_RATES_20261222.md). Bench `jb_pool_rates`.
+**Measured the same day: no gain** (Note 9 `1272-jbpaint-pools`: still pools sat out 0-13 % of the step jobs, once 61 % and that frame was
+slower). The ⋯ row came out again; the code stays off, bench only. Step 1 ("Running water: Quick") still waits for the owner's try.

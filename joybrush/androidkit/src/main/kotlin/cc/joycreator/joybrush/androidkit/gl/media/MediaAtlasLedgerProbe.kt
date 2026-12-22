@@ -28,7 +28,7 @@ internal object MediaAtlasLedgerProbe {
     private const val SAMPLES_PER_FRAME = 5
     /** Frames the water may run on after the last stroke; the same in both runs. */
     private const val DRY_FRAMES = 600
-    private const val ROOM_MB = 600L
+    private const val ROOM_MB = 1200L
     private const val ROOM_WAIT_S = 40
     /** L2: frames traced from the first tile that leaves the squeezed atlas. */
     private const val TRACE_FRAMES = 90
@@ -71,6 +71,8 @@ internal object MediaAtlasLedgerProbe {
             MediaAtlasLeave.reset()
             MediaWaterJobs.take()
             val squeezed = paint(paper, presets, memory, tight, against = roomy.raw, diff = pixels)
+            val parkFull = MediaAtlasLeave.parkFull   // before the traced runs add theirs
+            val leavings = MediaAtlasLeave.json()
             val squeezedJobs = MediaWaterJobs.take()
             MediaWaterJobs.on = false
             // L2: where do they first part? The two runs again, every water job finished in its own frame (so no pacing), from
@@ -78,11 +80,12 @@ internal object MediaAtlasLedgerProbe {
             if (squeezed.firstEviction >= 0 && roomy.refused == null && squeezed.refused == null) {
                 val trace = MediaAtlasTrace(maxOf(1, squeezed.firstEviction - 1), squeezed.firstEviction + TRACE_FRAMES)
                 MediaAtlasPark.units = 0
-                paint(paper, presets, memory, null, trace = trace)
+                val tracedRoomy = paint(paper, presets, memory, null, trace = trace)
                 MediaAtlasPark.units = parkUnits
-                paint(paper, presets, memory, tight, trace = trace, traceSqueezed = true)
+                val tracedTight = paint(paper, presets, memory, tight, trace = trace, traceSqueezed = true)
+                val traceRefused = tracedRoomy.refused ?: tracedTight.refused   // nothing compared then says nothing
                 report.put("trace", JSONObject().put("firstEviction", squeezed.firstEviction).put("frames", TRACE_FRAMES).put("tilePlanesCompared", trace.compared)
-                    .put("firstDiffFrame", trace.firstDiffFrame).put("firstDiff", org.json.JSONArray(trace.firstDiff))
+                    .put("refused", traceRefused ?: JSONObject.NULL).put("firstDiffFrame", trace.firstDiffFrame).put("firstDiff", org.json.JSONArray(trace.firstDiff))
                     .put("movedAwayTiles", trace.movedAwayTiles).put("movedAway", org.json.JSONArray(trace.movedAway)))
             }
             // L2: do the two runs start the same water jobs at the same moments, with the same steps and rectangles?
@@ -95,7 +98,7 @@ internal object MediaAtlasLedgerProbe {
                 .put("firstDiffering", firstJobDiff ?: JSONObject.NULL)
                 .put("around", firstJobDiff?.let { i -> JSONObject().put("roomy", roomyJobs.subList(maxOf(0, i - 4), minOf(roomyJobs.size, i + 4)).joinToString(" "))
                     .put("squeezed", squeezedJobs.subList(maxOf(0, i - 4), minOf(squeezedJobs.size, i + 4)).joinToString(" ")) } ?: JSONObject.NULL))
-            report.put("pixelDiff", pixels.json()).put("leavings", MediaAtlasLeave.json())
+            report.put("pixelDiff", pixels.json()).put("leavings", leavings)
             fun side(r: Run) = JSONObject().put("tiles", r.tiles.size).put("frames", r.frames).put("parkedTotal", r.parked)
                 .put("admissionMisses", r.misses).put("blocksRun", r.blocks).put("evictions", r.evictions).put("water", r.wet).put("slots", r.slots).put("refused", r.refused ?: JSONObject.NULL)
             report.put("roomy", side(roomy)).put("squeezed", side(squeezed))
@@ -121,7 +124,7 @@ internal object MediaAtlasLedgerProbe {
             val failures = MediaAtlasLedgerPlan.failures(MediaAtlasLedgerPlan.Outcome(
                 roomyRefused = roomy.refused, squeezedRefused = squeezed.refused, unexplained = unexplained.size, paintedLookTiles = painted,
                 squeezedAtlas = squeezed.atlasMade, evictions = squeezed.evictions, parked = squeezed.parked, wet = squeezed.wet,
-                roomyFrames = roomy.frames, squeezedFrames = squeezed.frames, glOk = glError == GLES30.GL_NO_ERROR))
+                roomyFrames = roomy.frames, squeezedFrames = squeezed.frames, glOk = glError == GLES30.GL_NO_ERROR, parkFull = parkFull))
             val pass = failures.isEmpty()
             report.put("squeezedNothing", squeezed.evictions + squeezed.parked == 0)
                 .put("failReasons", if (pass) JSONObject.NULL else failures.joinToString("; "))

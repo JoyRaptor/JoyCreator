@@ -1667,7 +1667,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     }
 
     /**
-     * ATL-e step 3, a trial (⋯ "Standing water"; bench `jb_pool_rates`): still pools step on one frame in [poolEvery]. Off by
+     * ATL-e step 3, off and bench only (`jb_pool_rates`; no faster on the Note 9, 12-22): still pools step on one frame in [poolEvery]. Off by
      * default: today's water. Window engines with [cullWater] only (the wet sheet).
      */
     var poolRates = poolRatesDefault
@@ -2654,7 +2654,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var fastPaintDefault = false
         /** What new engines take for [quickTilt] (ATL-e step 1 trial; bench `jb_quick_tilt`). Off by default. */
         @Volatile @JvmStatic var quickTiltDefault = false
-        /** What new engines take for [poolRates] (ATL-e step 3 trial; ⋯ "Standing water", bench `jb_pool_rates`). Off by default. */
+        /** What new engines take for [poolRates] (ATL-e step 3; bench `jb_pool_rates` only). Off by default. */
         @Volatile @JvmStatic var poolRatesDefault = false
         /** W1-MEDa trial (owner's ⋯ "Running water detail"): a wash's running water moves onto 2 x 2 cells until it settles. */
         @Volatile @JvmStatic var coarseRunDefault = false

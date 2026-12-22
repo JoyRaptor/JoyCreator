@@ -178,7 +178,7 @@ public final class SoundEffectsTab {
     }
 
     /** The cards as text; an EQ's own graph follows its points itself, so they are left out (no redraw under a finger). */
-    private static String cardsShown(@NonNull AudioFxStack fx) {
+    static String cardsShown(@NonNull AudioFxStack fx) {
         StringBuilder b = new StringBuilder();
         for (AudioFxCard c : fx.cards())
             b.append(AudioFxTypes.EQ.equals(c.id) ? c.id + c.slot + c.enabled + c.get("linear") : c.toJson().toString()).append(';');

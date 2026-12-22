@@ -640,7 +640,8 @@ public class MasterPlaybackEngine {
                                         ? new UiSyncAudioProcessor(
                                                 com.fadcam.ui.faditor.audio.fx.FxChain.createVoiceChain(48000))
                                         : null,
-                                cards, spinePan.processor());
+                                cards, spinePan.processor(), new com.fadcam.ui.faditor.audio.fx.SoundLayerChain(
+                                        com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::beneathAll, com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::playhead));
                 return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)

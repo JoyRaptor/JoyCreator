@@ -193,7 +193,7 @@ public class SoundDrawerTest {
                 "video sound: the PiP export and the repeat export pan");
         String mpe = read("app/src/main/java/com/fadcam/ui/faditor/compositor/MasterPlaybackEngine.java");
         String acr = read("app/src/main/java/com/fadcam/ui/faditor/compositor/AudioCardRenderersFactory.java");
-        check(mpe.contains("cards, spinePan.processor())") && acr.contains("previewSinkChain(voice, cards, pan.processor())")
+        check(mpe.contains("cards, spinePan.processor(),") && acr.contains("previewSinkChain(voice, cards, pan.processor(),")
                 && fea2.contains("playerManager.refreshAudioPan();   // AUD-1b"),
                 "video sound: the film and PiP preview players pan, following the playhead");
 

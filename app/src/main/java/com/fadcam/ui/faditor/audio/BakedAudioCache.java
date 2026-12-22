@@ -203,6 +203,8 @@ public class BakedAudioCache {
         @NonNull public final String chain;
         /** How long a voice clean-up took to make, without waiting its turn; 0 when it was already there. */
         public long workMs;
+        /** False when its loudness could not be measured: cleaned, but at the level it was. */
+        public boolean levelled = true;
 
         Result(@NonNull Uri originalSourceUri, @NonNull File bakedFile,
                @NonNull String key, @NonNull String chain) {
@@ -376,11 +378,12 @@ public class BakedAudioCache {
         long writtenMs = request.endMs;
         if (VoiceCleanChains.handles(request.chain) && request.previewFromMs >= 0) {
             // VOX-3b: a preview is seconds long; no foreground service, no "stopped" note.
-            VoiceCleanBake.start(context, input, request, tmp, progress, (error, found, workMs) -> {
+            VoiceCleanBake.start(context, input, request, tmp, progress, (error, found, levelled, workMs) -> {
                 File before = beforeTmp(tmp);
                 if (error == null && tmp.exists() && validAudio(tmp, writtenEndMs(request)) && before.isFile()
                         && before.renameTo(previewBefore(out)) && commit(tmp, out)) {
                     Result made = result(request, out);
+                    made.levelled = levelled;
                     made.workMs = workMs;
                     callback.onComplete(made, null);
                 } else {
@@ -402,20 +405,24 @@ public class BakedAudioCache {
                 if (hooks != null) hooks.progress(f);
                 if (progress != null) progress.onProgress(f);
             };
-            VoiceCleanBake.start(context, input, request, tmp, shown, (error, found, workMs) -> {
+            VoiceCleanBake.start(context, input, request, tmp, shown, (error, found, levelled, workMs) -> {
                 running.delete();
                 if (hooks != null) hooks.end();
+                // One that could not be levelled is kept under a name of its own, so asking again measures again
+                // instead of being handed this one as if it were done.
+                File made = levelled ? out : new File(out.getParentFile(), "unlevelled-" + out.getName());
                 if (error == null && tmp.exists() && tmp.length() >= MIN_VALID_BAKE_BYTES
-                        && validAudio(tmp, request.endMs) && commit(tmp, out)) {
-                    FLog.i(TAG, "Bake OK: " + out.getName() + (found != null ? " (" + found + ")" : ""));
-                    callback.onComplete(result(request, out), null);
+                        && validAudio(tmp, request.endMs) && commit(tmp, made)) {
+                    FLog.i(TAG, "Bake OK: " + made.getName() + (found != null ? " (" + found + ")" : ""));
+                    Result r = result(request, made);
+                    r.levelled = levelled;
+                    callback.onComplete(r, null);
                 } else {
                     FLog.e(TAG, "voice clean-up failed: " + (error != null ? error : "no valid file"));
                     fail(callback, tmp, plainVoiceError(error));
                 }
             });
         } else if (CHAIN_LOUDNORM.equals(request.chain)) {
-            StringBuilder logs = new StringBuilder();
             String measureCmd = measureCommand(input, request);
             FLog.d(TAG, "async loudnorm pass1: ffmpeg " + measureCmd);
             FFmpegKit.executeAsync(measureCmd, s1 -> {
@@ -424,10 +431,12 @@ public class BakedAudioCache {
                             + s1.getReturnCode());
                     return;
                 }
-                Measured m = parseMeasured(logs.toString());
-                if (m == null) {
-                    fail(callback, tmp,
-                            "loudnorm pass1 produced no measurable JSON block");
+                // the session's own text: it waits for what FFmpeg's thread is still handing over (12-22)
+                Measured m = parseMeasured(s1.getAllLogsAsString());
+                if (m == null || !m.usable()) {
+                    FLog.w(TAG, "loudnorm pass1: " + (m == null ? "no measurement" : m.asApplyParams()));
+                    fail(callback, tmp, m == null ? "its loudness could not be measured, so the clip was left as it was. Try again."
+                            : "there is no sound in it to even out, so the clip was left as it was.");
                     return;
                 }
                 String applyInput = inputForAnotherPass(input, request.sourceUri);
@@ -439,8 +448,7 @@ public class BakedAudioCache {
                         "loudnorm=" + m.asApplyParams(), tmp);
                 FLog.d(TAG, "async loudnorm pass2: ffmpeg " + applyCmd);
                 runPassAsync(request, out, tmp, applyCmd, progress, callback, 0.5f, writtenMs);
-            }, log -> collect(logs, log.getMessage()),
-                    stats -> report(progress, stats, 0f, 0.5f, spanMs));
+            }, null, stats -> report(progress, stats, 0f, 0.5f, spanMs));
         } else {
             String cmd = bakeCommand(input, request, singlePassChain(request.chain), tmp);
             runPassAsync(request, out, tmp, cmd, progress, callback, 0f, writtenMs);
@@ -738,10 +746,6 @@ public class BakedAudioCache {
                 : Math.min(1f, base + passFraction * weight));
     }
 
-    private static void collect(@NonNull StringBuilder logs, @Nullable String line) {
-        if (line != null) logs.append(line).append('\n');
-    }
-
     @NonNull
     private static String tail(@Nullable String s) {
         if (s == null) return "(none)";
@@ -778,6 +782,21 @@ public class BakedAudioCache {
         }
         /** Pass-2 parameter string: measured values + linear mode (gain-only correction). */
         @NonNull
+        /** Numbers the second pass takes: silence measures "-inf", which it refuses. */
+        boolean usable() {
+            return within(inputI, -99, 0) && within(inputTp, -99, 99) && within(inputLra, 0, 99)
+                    && within(inputThresh, -99, 0) && within(targetOffset, -99, 99);
+        }
+
+        private static boolean within(String v, double lo, double hi) {
+            try {
+                double d = Double.parseDouble(v);
+                return d >= lo && d <= hi;
+            } catch (NumberFormatException e) {
+                return false;   // "-inf", "nan"
+            }
+        }
+
         String asApplyParams() {
             return "measured_I=" + inputI + ":measured_TP=" + inputTp
                     + ":measured_LRA=" + inputLra + ":measured_thresh=" + inputThresh
@@ -788,7 +807,7 @@ public class BakedAudioCache {
 
     /**
      * Values kept as STRINGS on purpose: loudnorm emits {@code "-inf"} for silence, which
-     * has no finite double form and must round-trip verbatim into pass 2.
+     * has no finite double form: pass 2 refuses it ({@link Measured#usable}).
      */
     @Nullable
     static Measured parseMeasured(@NonNull String logs) {

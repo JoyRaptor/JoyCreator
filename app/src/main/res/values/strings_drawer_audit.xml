@@ -100,6 +100,7 @@
     <string name="vox3_bar_start">Starting…</string>
     <string name="vox3_bar_pct">%1$d%%</string>
     <string name="vox3_bar_left">%1$d%%, about %2$s left</string>
+    <string name="vox_not_levelled">It is cleaned up. Its loudness could not be measured, so that was left as it is.</string>
     <string name="vox3_cancel">Cancel</string>
     <string name="vox3_cancel_hover">Close the preview and leave the clip as it is</string>
     <string name="vox3_apply">Apply to the whole clip</string>

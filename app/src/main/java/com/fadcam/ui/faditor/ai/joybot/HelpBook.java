@@ -270,10 +270,10 @@ public final class HelpBook {
                     "The undo arrow is in the Studio's top bar; hold it to see the history. Everything I do is "
                             + "one undo step — or just tell me “undo that”.", "studio", null),
             new Topic("sprites", "sprite|spritelab|sprite sheet|walk cycle|character animation",
-                    "SpriteLab cuts a sprite sheet into named cells and animations. Open it from the lobby, or "
+                    "Sprite Lab cuts a sprite sheet into named cells and animations. Open it from the lobby, or "
                             + "tap Sprites in the Studio's tool strip to place one on your video.", "spritelab", null, "sprites"),
             new Topic("joybrush", "joybrush|joy brush|draw|paint|sketch|illustrat|brush",
-                    "JoyBrush is the painting and animation wing. Open it from the lobby's Joy Brush room, "
+                    "JoyBrush is the painting and animation wing. Open it from the lobby's JoyBrush room, "
                             + "and your drawings open from its library.", "joybrush", null),
             new Topic("avatar", "avatar|puppet|vtuber|face track|lip sync"
                     + "|how does avatar studio work|how do i use avatar studio|avatar studio walkthrough",
@@ -589,7 +589,7 @@ public final class HelpBook {
                             + "Then drag the sprite on the preview.", "studio", null, "sprites"),
             new Topic("joybrush_open", "open a drawing|open my drawing|my drawings|drawing library|saved drawing"
                             + "|open joy brush|open joybrush",
-                    "Open Joy Brush from the lobby, then tap a drawing in its library to open it. Your drawings also sit "
+                    "Open JoyBrush from the lobby, then tap a drawing in its library to open it. Your drawings also sit "
                             + "in your Joy Creator folder, with thumbnails.", "joybrush", null),
             new Topic("record_screen", "screen recording|record my screen|record the screen|record a screen|record my phone",
                     "Open Capture from the lobby, pick Screen beside Camera and Mic, then start. Stop it from the "
@@ -611,7 +611,7 @@ public final class HelpBook {
                     "library", null),
             new Topic("trash_restore", "restore a|restore something|restore my|restore|put back|bring back"
                             + "|recently deleted|get back|undo delete|undo a delete",
-                    "Open Settings → Recently deleted. Pick what you want back and tap restore.",
+                    "Open Settings → Trash. Pick what you want back and tap restore.",
                     "setup", null),
             new Topic("chroma", "green screen|greenscreen|chroma|blue screen|key out|remove the green"
                     + "|luma key|black see through|black see-through|white see through|white see-through"
@@ -816,7 +816,7 @@ public final class HelpBook {
                     "setup", null),
             new Topic("settings_tips", "camera tips|tips carousel|tips in settings|the tips row|tips row",
                     "In Settings, under About and help, the Tips row opens 11 tips about Joy Creator: your folder, "
-                            + "Recently deleted, Library search, sharing in, Joybot, TitleScreen, packs, Space, Settings "
+                            + "Trash, Library search, sharing in, Joybot, TitleScreen, packs, Space, Settings "
                             + "search and MusicScape. Settings search finds it too.",
                     "setup", null),
             new Topic("remote_lan", "remote control|remote camera|watch my phone camera|control the phone camera|lan remote"
@@ -887,7 +887,7 @@ public final class HelpBook {
                     "In the Library, hold anything for its options: Open, Save to gallery, Open in Studio, Share, "
                             + "Details (videos) and Move to Trash (tap it twice). Choose several, at the top, lets you "
                             + "pick many: the bar at the bottom saves them to the gallery, opens one video in the "
-                            + "Studio or moves them to Trash. Recently deleted brings things back.",
+                            + "Studio or moves them to Trash, where you can put them back.",
                     "library", null),
             new Topic("vislab_words_look", "words in a look|textlab look in vislab|my words in a look|title look in vislab"
                     + "|chrome words in vislab|poster words in vislab",
@@ -1067,7 +1067,7 @@ public final class HelpBook {
             new Topic("send_to_studio", "send to studio|send my drawing to studio|send a board|open in spritelab"
                     + "|send this to studio|export to another place|use my drawing in a video",
                     "In JoyBrush, a board's Export sheet has Send to Studio (animation or picture board) or Open in "
-                            + "SpriteLab (sprite board). For the whole drawing: Joybot → Files → Export…, pick Whole drawing "
+                            + "Sprite Lab (sprite board). For the whole drawing: Joybot → Files → Export…, pick Whole drawing "
                             + "and Flat picture, then Send to Studio. It arrives as a new project, or a new layer in one you "
                             + "pick.", "joybrush", null),
             new Topic("paint_on_frame", "paint on a frame|draw on a frame|draw on my video|paint on this frame"
@@ -1313,7 +1313,7 @@ public final class HelpBook {
             new Topic("joybot_beside", "chat beside|beside my work|joybot side panel|side panel|floating card|chat on a wide screen"
                     + "|chat covers|keep working while joybot|keep editing while|move the chat",
                     "On a tablet or sideways phone my chat can stand beside your work as a see-through panel, and in "
-                            + "the lobby, Studio, Library, SpriteLab, MusicScape and TitleScreen you can keep working. In ⚙, “The chat "
+                            + "the lobby, Studio, Library, Sprite Lab, MusicScape and TitleScreen you can keep working. In ⚙, “The chat "
                             + "on a wide screen” picks Side panel or Floating card. Back or my button closes it.",
                     null, null),
             new Topic("joybot_record", "ask joybot to record|joybot record|can you record my screen|can you start recording"
@@ -1596,7 +1596,7 @@ public final class HelpBook {
                     + "|what is in a pack|what is in my pack|see my packs|see my joy packs",
                     "In the Library tap Sort, view and more (the sliders button), then Joy packs: your packs, each with "
                             + "its version, what it holds (like 3 fonts) and its size, and its cover picture when it has one. "
-                            + "Remove moves one to Recently deleted, with Put back right there. To update, tap Update from a "
+                            + "Remove moves one to Trash, with Put back right there. To update, tap Update from a "
                             + "file, pick the newer .joypack and tap Update; the same button adds a new pack too. With no "
                             + "packs yet, the page says how to get one.",
                     "library", null),

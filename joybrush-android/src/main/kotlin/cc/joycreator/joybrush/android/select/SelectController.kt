@@ -659,7 +659,7 @@ class SelectController(
         if (preset == null || cc.joycreator.joybrush.androidkit.lines.LineAdmission.lineRefusal(preset, false, 0f, 1f, false, false) != null) {
             report("Pick a brush that can make editable lines, then try again.", false); return
         }
-        host.toast("Tracing...")
+        host.toast("Tracing…")
         canvas.readSelectedPixels(mask) { image, ox, oy ->
             if (image == null) { report("There was no paint to trace there.", false); return@readSelectedPixels }
             Thread {

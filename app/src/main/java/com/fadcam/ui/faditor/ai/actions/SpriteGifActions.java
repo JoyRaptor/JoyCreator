@@ -22,12 +22,12 @@ final class SpriteGifActions {
 
     static void register(@NonNull ActionRegistry<StudioCtx> r) {
         r.add(ActionSpec.of("sprite_to_gif", "Save a sprite animation as a GIF")
-                .help("Makes a moving GIF of one of a sprite sheet's animations, drawn exactly as SpriteLab's \"Send as GIF\""
+                .help("Makes a moving GIF of one of a sprite sheet's animations, drawn exactly as Sprite Lab's \"Send as GIF\""
                         + " draws it (slicing, background key, alignment; see-through stays see-through), and keeps it in the"
                         + " Library. animation: a saved animation by name, or the sheet's cell words (\"walk\", \"blink x2, smile\")."
                         + " Nothing in the project changes. Then share_item sends it on.")
                 .wing("STUDIO", FAMILY).effect(Effect.READ)
-                .where("SpriteLab › an animation › Send as GIF")
+                .where("Sprite Lab › an animation › Send as GIF")
                 .id("sheet", "sprite sheet", true, "Which sprite sheet: its id, or its name")
                 .text("animation", true, "A saved animation on that sheet, or its cell words")
                 .text("name", false, "The GIF's name (default: the animation's name)")

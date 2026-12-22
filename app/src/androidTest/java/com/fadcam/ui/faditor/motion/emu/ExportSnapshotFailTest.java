@@ -61,7 +61,7 @@ public class ExportSnapshotFailTest {
 
             // Every window (the dialog is its own), as the avatar emulator tests read dialogs
             String shown = "";
-            for (int i = 0; i < 40 && !shown.contains("Export failed"); i++) {
+            for (int i = 0; i < 40 && !shown.contains("Couldn't export"); i++) {
                 Thread.sleep(1000);
                 shown = screenText();
             }
@@ -70,7 +70,7 @@ public class ExportSnapshotFailTest {
             MotionEmu.log("export-snapshot-fail dialog: " + shown.replace("\n", " | "));
             String report = "";
             try {
-                assertTrue("the editor shows \"Export failed\" (got: " + shown + ")", shown.contains("Export failed"));
+                assertTrue("the editor shows \"Couldn't export\" (got: " + shown + ")", shown.contains("Couldn't export"));
                 assertTrue("it names the cause in plain words (got: " + shown + ")",
                         shown.contains("could not read your project"));
                 assertTrue("it offers Retry (got: " + shown + ")", hasLine(shown, "Retry"));

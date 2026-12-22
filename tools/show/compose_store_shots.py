@@ -21,14 +21,14 @@ FONT = os.path.join(os.path.dirname(__file__), "..", "..", "app", "src", "main",
 # room -> (caption, gradient start, gradient end); order = the store order in STORE_SHOTS.md
 SHOTS = {
     "studio":      ("Cut video on a timeline", "#35f6bf", "#97fe8b"),
-    "joybrush":    ("Paint with real brushes", "#ff8a3d", "#ffcf4a"),
+    "joybrush":    ("Pencil, oil and watercolour", "#ff8a3d", "#ffcf4a"),
     "musicscape":  ("Music visuals that move with your song", "#5c43fd", "#35c4f6"),
     "captions":    ("Captions made on your phone", "#4397fd", "#55e0f9"),
     "titlescreen": ("Titles that look like film posters", "#fa3d5d", "#ff008c"),
     "avatar":      ("Turn a drawing into a character", "#cc27ff", "#8c3dfa"),
     "capture":     ("Record your screen, face on top", "#fa3d5d", "#ff6f3d"),
-    "joybot":      ("Ask Joybot to do the job", "#cc27ff", "#5c43fd"),
-    "library":     ("Everything you make, in one place", "#4397fd", "#35f6bf"),
+    "joybot":      ("Ask Joybot how, any time", "#cc27ff", "#5c43fd"),
+    "library":     ("Your work, in one place", "#4397fd", "#35f6bf"),
     "lobby":       ("One studio, every room", "#ff008c", "#cc27ff"),
 }
 

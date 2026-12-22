@@ -24,11 +24,11 @@
 
     <!-- CropPickerBottomSheet -->
     <string name="studio_sheet_crop_original">Original</string>
-    <string name="studio_sheet_crop_free">Free Crop</string>
+    <string name="studio_sheet_crop_free">Free crop</string>
 
     <!-- FaditorSettingsBottomSheet -->
     <string name="studio_sheet_settings_waveform_title">Waveform visualizer</string>
-    <string name="studio_sheet_settings_waveform_desc">Customize the audio waveform look and when clips are analyzed.</string>
+    <string name="studio_sheet_settings_waveform_desc">Customise the audio waveform look and when clips are analysed.</string>
     <string name="studio_sheet_settings_selfcontained_title">Make project self-contained</string>
     <string name="studio_sheet_settings_selfcontained_desc">Copy every video, image and audio file this project uses into the project itself, so it keeps working if the originals are moved or deleted. Originals are never changed or removed.</string>
 
@@ -53,8 +53,8 @@
     <string name="studio_sheet_filter_look_mono">Mono</string>
 
     <!-- FlipPickerBottomSheet -->
-    <string name="studio_sheet_flip_horizontal">Flip Horizontal</string>
-    <string name="studio_sheet_flip_vertical">Flip Vertical</string>
+    <string name="studio_sheet_flip_horizontal">Flip horizontal</string>
+    <string name="studio_sheet_flip_vertical">Flip vertical</string>
 
     <!-- FaditorEditorActivity: neutral button + project file actions -->
     <string name="studio_sheet_more">More…</string>
@@ -93,10 +93,10 @@
     <string name="studio_sheet_gather_failed">Couldn\'t finish gathering: %1$s. Nothing was lost.</string>
 
     <!-- FaditorEditorActivity: consolidate project -->
-    <string name="studio_sheet_consolidate_ask">Consolidate will copy %1$d file(s), %2$s%3$s%4$s. Originals stay. Continue?</string>
+    <string name="studio_sheet_consolidate_ask">Consolidate will copy files (%1$d), %2$s%3$s%4$s. Originals stay. Continue?</string>
     <string name="studio_sheet_consolidate_deduped">" (%1$d deduped)"</string>
     <string name="studio_sheet_consolidate_inside_dash">" — %1$d already inside"</string>
     <string name="studio_sheet_consolidate_nothing">Project is already consolidated — nothing to copy.%1$s</string>
     <string name="studio_sheet_consolidate_inside_paren">" (%1$d already inside)"</string>
-    <string name="studio_sheet_consolidate_done">Consolidated %1$d file(s)%2$s — now portable</string>
+    <string name="studio_sheet_consolidate_done">Consolidated files: %1$d%2$s — now portable</string>
 </resources>

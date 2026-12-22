@@ -475,8 +475,8 @@ public class ShareInActivity extends AppCompatActivity {
             } else if (s.copiedInstead) {
                 sb.append("   Large file: the app that shared it only lends it, so it was copied instead of linked.\n");
             } else if (s.home == ShareInRoute.Home.DRAWING && s.drawingFile == null) {
-                sb.append("   Kept in your folder, but Joy Brush did not add it to its list: it is the same drawing as one you"
-                        + " already have, or not a drawing Joy Brush can read.\n");
+                sb.append("   Kept in your folder, but JoyBrush did not add it to its list: it is the same drawing as one you"
+                        + " already have, or not a drawing JoyBrush can read.\n");
             } else if (s.home == ShareInRoute.Home.LOOK && openLookIn(s) == null) {
                 sb.append("   A look: find it in your Library under Supplies.\n");
             }
@@ -498,7 +498,7 @@ public class ShareInActivity extends AppCompatActivity {
         if (saved.size() == 1) {
             final Saved only = saved.get(0);
             final com.fadcam.ui.library.LibraryItem item = libraryItemOf(only);
-            final String room = only.home == ShareInRoute.Home.DRAWING ? "Joy Brush"
+            final String room = only.home == ShareInRoute.Home.DRAWING ? "JoyBrush"
                     : only.home == ShareInRoute.Home.DOCUMENT ? "" : openLookIn(only);
             if (item != null && room != null) {
                 openOffered = true;

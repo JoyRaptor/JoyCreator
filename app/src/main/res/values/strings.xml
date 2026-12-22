@@ -32,9 +32,9 @@
     <string name="capture_mode_screen">Screen</string>
     <string name="capture_mode_mic">Mic</string>
     <string name="app_icon_description">Choose an icon and name for your app. This will change how it appears on your home screen.</string>
-    <string name="check_for_updates">Check for Updates</string>
+    <string name="check_for_updates">Check for updates</string>
     <string name="accessibility_thumbnail_progress">%1$d%% watched</string>
-    <string name="fadsec_info">Joy Creator is free and open-source. For more information, click on \'view source code\' below.</string>
+    <string name="fadsec_info">Joy Creator is free and open-source. For more information, tap \'View source code\' below.</string>
 
 
     <string name="app_description">
@@ -44,11 +44,11 @@
     </string>
 
 
-    <string name="view_source_code">View Source Code</string>
+    <string name="view_source_code">View source code</string>
     <string name="contact">Contact</string>
     <string name="send_email">Send email</string>
     <string name="website_title">Website</string>
-    <string name="privacy_information">Privacy Information</string>
+    <string name="privacy_information">Privacy information</string>
     <string name="copyright_info">Licensed under GPL-3.0</string>
     <string-array name="video_resolutions_keys">
         <item>7680x4320</item>        <!-- 8K -->
@@ -129,7 +129,7 @@
     <string name="floating_controls_permission_title">Overlay Permission Required</string>
     <string name="floating_controls_permission_message">The floating quick menu appears as an overlay on top of other apps, providing instant access to recording controls from anywhere.\n\nTo enable this feature, you need to grant \"Display over other apps\" permission in the next screen.</string>
     <string name="floating_controls_permission_grant">Grant Permission</string>
-    <string name="floating_menu_title">Quick Menu</string>
+    <string name="floating_menu_title">Quick menu</string>
     <string name="floating_menu_start">Start Recording</string>
     <string name="floating_menu_start_short">Start</string>
     <string name="webcam_overlay">Webcam overlay</string>
@@ -145,11 +145,11 @@
     <string name="floating_menu_annotations">Annotations</string>
     <string name="recording_controls">Recording Controls</string>
     <string name="annotations">Annotations</string>
-    <string name="annotation_tools">Annotation Tools</string>
-    <string name="enable_annotations">Enable Annotations</string>
-    <string name="snap_guides">Snap Guides</string>
-    <string name="add_text">Add Text</string>
-    <string name="add_shape">Add Shape</string>
+    <string name="annotation_tools">Annotation tools</string>
+    <string name="enable_annotations">Enable annotations</string>
+    <string name="snap_guides">Snap guides</string>
+    <string name="add_text">Add text</string>
+    <string name="add_shape">Add shape</string>
     <string name="fadrec_ready_to_record">Ready to capture screen</string>
     <string name="fadrec_recording_flash">Recording!</string>
     <string name="fadrec_ready_to_record_subtitle">Tap to begin</string>
@@ -173,16 +173,16 @@
     <string name="video_recording_paused">Recording paused</string>
     <string name="video_recording_resumed">Recording resumed</string>
     <string name="current_camera">Current camera</string>
-    <string name="recording_controls_title">AF · Exposure · Zoom</string>
-    <string name="mainpage_camera_front">Front Camera</string>
-    <string name="mainpage_camera_back">Back Camera</string>
+    <string name="recording_controls_title">Focus · Exposure · Zoom</string>
+    <string name="mainpage_camera_front">Front camera</string>
+    <string name="mainpage_camera_back">Back camera</string>
     <string name="storage_available_space">Available space</string>
     <string name="recording_estimated_time">Estimated time</string>
     <string name="recording_time_left">Time left</string>
     <string name="recording_elapsed_time">Elapsed time</string>
     <string name="recording_remaining_time">Remaining time</string>
-    <string name="home_elapsed_customize_title">Elapsed Time</string>
-    <string name="home_elapsed_customize_helper">Customize the elapsed timer display, alignment, size, font, accent, and background.</string>
+    <string name="home_elapsed_customize_title">Elapsed time</string>
+    <string name="home_elapsed_customize_helper">Customise the elapsed timer display, alignment, size, font, accent, and background.</string>
     <string name="home_elapsed_display_option">Display format</string>
     <string name="home_elapsed_display_option_desc">Switch between compact inline elapsed time and a digital clock format</string>
     <string name="home_elapsed_display_helper">Choose how the elapsed timer is shown on the card.</string>
@@ -193,8 +193,8 @@
     <string name="home_elapsed_alignment_option">Alignment</string>
     <string name="home_elapsed_alignment_option_desc">Choose how the elapsed content is positioned inside its card</string>
     <string name="home_elapsed_alignment_helper">Pick the alignment for the elapsed timer.</string>
-    <string name="home_elapsed_align_center">Centered (Default)</string>
-    <string name="home_elapsed_align_center_desc">Keep the elapsed timer centered</string>
+    <string name="home_elapsed_align_center">Centred (Default)</string>
+    <string name="home_elapsed_align_center_desc">Keep the elapsed timer centred</string>
     <string name="home_elapsed_align_left">Left aligned</string>
     <string name="home_elapsed_align_left_desc">Anchor the elapsed timer to the start</string>
     <string name="home_elapsed_size_option">Size</string>
@@ -231,8 +231,8 @@
     <string name="home_elapsed_background_white_desc">Use a clean white card background with dark text for the timer</string>
     <string name="home_elapsed_background_transparent">Transparent</string>
     <string name="home_elapsed_background_transparent_desc">Keep the elapsed timer card visually light and open</string>
-    <string name="home_storage_customize_title">Storage Display</string>
-    <string name="home_storage_customize_helper">Customize the storage indicator style and total-storage visibility.</string>
+    <string name="home_storage_customize_title">Storage display</string>
+    <string name="home_storage_customize_helper">Customise the storage indicator style and total-storage visibility.</string>
     <string name="home_storage_indicator_option">Indicator style</string>
     <string name="home_storage_indicator_option_desc">Choose how available storage is visualized in the icon slot</string>
     <string name="home_storage_indicator_helper">Pick the style used to visualize available storage.</string>
@@ -250,21 +250,21 @@
     <string name="home_storage_total_show_desc">Display the slash and total-capacity value inline</string>
     <string name="home_storage_total_hide">Hide total storage</string>
     <string name="home_storage_total_hide_desc">Keep only the available-space value visible</string>
-    <string name="home_time_left_color_title">Time Left Color</string>
-    <string name="home_time_left_color_helper">Choose the accent color for the time-left row. Red is the default.</string>
-    <string name="home_time_left_color_choice_desc">Accent color %1$s</string>
-    <string name="home_clock_customize_title">Clock Appearance</string>
-    <string name="home_clock_customize_helper">Change the clock display, color, and hour format.</string>
+    <string name="home_time_left_color_title">Time left colour</string>
+    <string name="home_time_left_color_helper">Choose the accent colour for the time-left row. Red is the default.</string>
+    <string name="home_time_left_color_choice_desc">Accent colour %1$s</string>
+    <string name="home_clock_customize_title">Clock appearance</string>
+    <string name="home_clock_customize_helper">Change the clock display, colour, and hour format.</string>
     <string name="home_clock_display_option">Clock display</string>
     <string name="home_clock_display_option_desc">Choose which date and time lines appear in the clock card</string>
     <string name="home_clock_display_helper">Pick the layout used by the clock card.</string>
     <string name="home_clock_display_timeonly_desc">Show only the main time line</string>
     <string name="home_clock_display_english_desc">Show time with the English date line</string>
     <string name="home_clock_display_islamic_desc">Show time with English and Islamic calendar lines</string>
-    <string name="home_clock_color_option">Clock color</string>
-    <string name="home_clock_color_option_desc">Choose the accent/background color used by the clock card</string>
-    <string name="home_clock_color_helper">Choose a clock card color from the Home palette.</string>
-    <string name="home_clock_color_choice_desc">Clock color %1$s</string>
+    <string name="home_clock_color_option">Clock colour</string>
+    <string name="home_clock_color_option_desc">Choose the accent/background colour used by the clock card</string>
+    <string name="home_clock_color_helper">Choose a clock card colour from the Home palette.</string>
+    <string name="home_clock_color_choice_desc">Clock colour %1$s</string>
     <string name="home_clock_hour_format_option">Hour format</string>
     <string name="home_clock_hour_format_option_desc">Choose whether the clock shows 12-hour or 24-hour time</string>
     <string name="home_clock_hour_format_helper">Pick the hour format used by the Home clock.</string>
@@ -276,33 +276,33 @@
     <string name="mainpage_recording_to_sd">Recording to SD card</string>
     <string name="tips_title">Tips</string>
     <string name="tips_subtitle">Helpful usage tips</string>
-    <string name="whats_new_title">What\'s New</string>
+    <string name="whats_new_title">What\'s new</string>
     <string name="whats_new_subtitle">See latest features and updates</string>
-    <string name="home_menu">Home Menu</string>
+    <string name="home_menu">Home menu</string>
     <string name="home_sidebar_title">Home</string>
-    <string name="home_options_title">Home Options</string>
+    <string name="home_options_title">Home options</string>
     <string name="help_section">Help</string>
     <string name="display_settings_title">Display</string>
     <string name="back">Back</string>
     <string name="front">Front</string>
     <string name="video_menu_del">Delete</string>
-    <string name="video_menu_save">Save to Gallery</string>
+    <string name="video_menu_save">Save to gallery</string>
     <string name="video_menu_save_helper_downloads_fadcam">Video will be saved to Downloads/Joy Creator</string>
-    <string name="video_menu_save_copy_or_move_title">Save to Gallery</string>
-    <string name="video_menu_save_copy">Copy to Gallery</string>
+    <string name="video_menu_save_copy_or_move_title">Save to gallery</string>
+    <string name="video_menu_save_copy">Copy to gallery</string>
     <string name="video_menu_save_copy_desc">Create a copy in Downloads/Joy Creator (original file kept)</string>
-    <string name="video_menu_save_move">Move to Gallery</string>
+    <string name="video_menu_save_move">Move to gallery</string>
     <string name="video_menu_save_move_desc">Move file to Downloads/Joy Creator (saves storage space)</string>
     <string name="video_menu_save_longpress_helper">Long press "Save to Gallery" to choose between copy or move</string>
     <string name="watch_video_saved_toast">Saved to Downloads/Joy Creator</string>
     <string name="watch_delete_confirm_title">Move to Trash?</string>
-    <string name="watch_delete_confirm_msg">"%s" will be moved to trash.</string>
+    <string name="watch_delete_confirm_msg">"%s" will be moved to Trash.</string>
     <string name="watch_delete_confirm_action">Move to Trash</string>
-    <string name="watch_perm_delete_title">Permanently Delete?</string>
+    <string name="watch_perm_delete_title">Permanently delete?</string>
     <string name="watch_perm_delete_msg">"%s" will be permanently deleted and cannot be recovered.</string>
-    <string name="watch_perm_delete_action">Delete Forever</string>
-    <string name="watch_perm_delete_all_title">Delete All?</string>
-    <string name="watch_perm_delete_all_msg">All %d item(s) in trash will be permanently deleted and cannot be recovered.</string>
+    <string name="watch_perm_delete_action">Delete forever</string>
+    <string name="watch_perm_delete_all_title">Delete all?</string>
+    <string name="watch_perm_delete_all_msg">Everything in Trash (%d) will be permanently deleted and cannot be recovered.</string>
 
     <!-- File Operation Completion Messages -->
     <string name="file_operation_copied_to_gallery">%1$s copied to Gallery</string>
@@ -314,8 +314,8 @@
     <!-- Background Operation Progress Messages -->
     <string name="background_delete_progress">Deleting %1$s in background…</string>
     <string name="background_restore_progress">Restoring %1$s in background…</string>
-    <string name="records_delete_notification_channel_name">Deletion Progress</string>
-    <string name="records_delete_notification_channel_desc">Progress and results for background deletion in Records.</string>
+    <string name="records_delete_notification_channel_name">Deletion progress</string>
+    <string name="records_delete_notification_channel_desc">Progress and results for background deletion in the Library.</string>
     <string name="records_delete_notification_title">Deleting recordings</string>
     <string name="records_delete_notification_progress_text">%1$d of %2$d complete • %3$s</string>
     <string name="records_delete_notification_summary_text">Deleted %1$d • Failed %2$d</string>
@@ -324,7 +324,7 @@
     <string name="records_save_notification_summary_text_export">Exported %1$d • Failed %2$d</string>
     <string name="records_delete_notification_complete_success">Deletion complete</string>
     <string name="records_delete_notification_complete_partial">Deletion finished with issues</string>
-    <string name="records_delete_notification_complete_failed">Deletion failed</string>
+    <string name="records_delete_notification_complete_failed">Couldn\'t delete</string>
     <string name="records_delete_notification_cancelled">Deletion cancelled</string>
     <string name="records_delete_notification_cancel">Cancel</string>
     <string name="records_save_notification_title_copy">Saving to gallery</string>
@@ -334,9 +334,9 @@
     <string name="records_save_notification_complete_success_move">Move complete</string>
     <string name="records_save_notification_complete_success_export">Export complete</string>
     <string name="records_save_notification_complete_partial">Save finished with issues</string>
-    <string name="records_save_notification_complete_failed">Save failed</string>
+    <string name="records_save_notification_complete_failed">Couldn\'t save</string>
     <string name="records_save_notification_cancelled">Save cancelled</string>
-    <string name="records_delete_error_invalid_item">Could not delete one of the selected items.</string>
+    <string name="records_delete_error_invalid_item">Couldn\'t delete one of the selected items.</string>
     <string name="records_delete_error_failed_item">Could not delete %1$s.</string>
     <string name="records_save_error_failed_item">Couldn\'t save %1$s.</string>
     <string name="records_save_error_create_destination">Couldn\'t create destination folder.</string>
@@ -347,10 +347,10 @@
     <string name="records_delete_header_action_cancel">Cancel</string>
     <string name="records_delete_header_done_success">Deletion complete</string>
     <string name="records_delete_header_done_partial">Deletion finished with issues</string>
-    <string name="records_delete_header_done_failed">Deletion failed</string>
-    <string name="records_delete_header_done_body_success">%1$d item(s) removed.</string>
+    <string name="records_delete_header_done_failed">Couldn\'t delete</string>
+    <string name="records_delete_header_done_body_success">%1$d removed.</string>
     <string name="records_delete_header_done_body_partial">%1$d removed • %2$d failed.</string>
-    <string name="records_delete_header_done_body_failed">%1$d item(s) failed.</string>
+    <string name="records_delete_header_done_body_failed">%1$d couldn\'t be deleted.</string>
     <string name="records_delete_header_preparing">Preparing deletion…</string>
     <string name="records_save_header_preparing_copy">Preparing save…</string>
     <string name="records_save_header_preparing_move">Preparing move…</string>
@@ -358,8 +358,8 @@
     <string name="records_delete_header_working">Working…</string>
     <string name="records_delete_header_finishing">Finishing…</string>
     <string name="records_delete_header_dismiss_hint">Tap OK to dismiss</string>
-    <string name="records_delete_header_eta_seconds">ETA %1$ds</string>
-    <string name="records_delete_header_eta_minutes">ETA %1$dm %2$02ds</string>
+    <string name="records_delete_header_eta_seconds">%1$ds left</string>
+    <string name="records_delete_header_eta_minutes">%1$dm %2$02ds left</string>
     <string name="records_delete_header_summary">%1$d of %2$d complete • %3$d failed</string>
     <string name="records_delete_header_running_summary">%1$d done • %2$d failed</string>
     <string name="records_delete_header_issue_prefix">Issue: %1$s</string>
@@ -367,12 +367,12 @@
     <string name="records_save_header_done_success_move">Move complete</string>
     <string name="records_save_header_done_success_export">Export complete</string>
     <string name="records_save_header_done_partial">Save finished with issues</string>
-    <string name="records_save_header_done_failed">Save failed</string>
-    <string name="records_save_header_done_body_success_copy">%1$d item(s) saved to gallery.</string>
-    <string name="records_save_header_done_body_success_move">%1$d item(s) moved to gallery.</string>
-    <string name="records_save_header_done_body_success_export">%1$d item(s) exported.</string>
+    <string name="records_save_header_done_failed">Couldn\'t save</string>
+    <string name="records_save_header_done_body_success_copy">Saved to gallery: %1$d.</string>
+    <string name="records_save_header_done_body_success_move">Moved to gallery: %1$d.</string>
+    <string name="records_save_header_done_body_success_export">Exported: %1$d.</string>
     <string name="records_save_header_done_body_partial">%1$d done • %2$d failed.</string>
-    <string name="records_save_header_done_body_failed">%1$d item(s) failed.</string>
+    <string name="records_save_header_done_body_failed">%1$d couldn\'t be saved.</string>
     <plurals name="records_delete_header_running_title">
         <item quantity="one">Deleting %d item</item>
         <item quantity="other">Deleting %d items</item>
@@ -402,17 +402,17 @@
     <string name="video_menu_copy_filename">Copy Filename</string>
 
     <!-- Video Info Strings -->
-    <string name="video_info_file_name">File Name</string>
-    <string name="video_info_file_size">File Size</string>
-    <string name="video_info_file_path">File Path</string>
-    <string name="video_info_last_modified">Last Modified</string>
+    <string name="video_info_file_name">File name</string>
+    <string name="video_info_file_size">File size</string>
+    <string name="video_info_file_path">File path</string>
+    <string name="video_info_last_modified">Last modified</string>
     <string name="video_info_duration">Duration</string>
     <string name="video_info_resolution">Resolution</string>
-    <string name="video_info_fps">Frame Rate</string>
-    <string name="video_info_codec">Codec</string>
+    <string name="video_info_fps">Frame rate</string>
+    <string name="video_info_codec">Format</string>
     <string name="video_info_bitrate">Bitrate</string>
     <string name="video_info_geotag">Location</string>
-    <string name="video_info_copy_clipboard">Copy to Clipboard</string>
+    <string name="video_info_copy_clipboard">Copy to clipboard</string>
     <string name="video_info_copy_subtitle">Copy video information</string>
     <string name="video_info_unknown">Unknown</string>
     <string name="video_info_no_location">No location data</string>
@@ -421,20 +421,20 @@
     <string name="video_menu_mark_unviewed">Mark as Unviewed</string>
     <string name="video_menu_upload_youtube">Upload to YouTube</string>
     <string name="video_menu_upload_drive">Upload to  Google Drive</string>
-    <string name="video_menu_open_with">Open with...</string>
+    <string name="video_menu_open_with">Open with…</string>
     <string name="chooser_open_with">Open with</string>
-    <string name="image_viewer_title">Photo Viewer</string>
+    <string name="image_viewer_title">Photo viewer</string>
     <string name="media_type_photo">Photo</string>
     <string name="media_type_photo_back">Back</string>
     <string name="media_type_photo_selfie">Selfie</string>
     <string name="media_type_photo_fadrec">Screen</string>
     <string name="photo_capture_saved">Photo saved</string>
-    <string name="photo_capture_failed">Could not capture photo</string>
+    <string name="photo_capture_failed">Couldn\'t take the photo. Try again.</string>
     <string name="photo_capture_preview_unavailable">Preview is not available</string>
     <string name="video_menu_upload_faddrive">Upload to FadDrive</string>
     <string name="toast_no_youtube_app">YouTube app not found</string>
     <string name="toast_no_drive_app">Google Drive app not found</string>
-    <string name="records_title">Recordings</string>
+    <string name="records_title">Library</string>
     <string name="records_filter_all">All</string>
     <string name="records_filter_camera">Joy Creator</string>
     <string name="records_filter_dual">Dual</string>
@@ -463,7 +463,7 @@
     <string name="records_filter_helper_screen">Screen recordings</string>
     <string name="records_filter_helper_faditor">Edited/Exported videos (Studio)</string>
     <string name="records_filter_helper_faditor_all">All Studio outputs and related files.</string>
-    <string name="records_filter_helper_faditor_converted">Converted fragmented MP4 into standard seekable MP4 for external players.</string>
+    <string name="records_filter_helper_faditor_converted">Converted to standard MP4 so other players can skip around in it.</string>
     <string name="records_filter_helper_faditor_merge">Merged multiple clips into one output video.</string>
     <string name="records_filter_helper_stream">Saved stream recordings</string>
     <string name="records_filter_helper_shot_all">Captured photos and screenshots</string>
@@ -473,50 +473,50 @@
     <string name="records_location_format">Location: %1$s/%2$s</string>
     <string name="records_batch_select_all">Select all</string>
     <string name="records_batch_deselect_all">Deselect all</string>
-    <string name="records_batch_save">Save to Gallery</string>
-    <string name="records_batch_faditor">Studio Automations</string>
+    <string name="records_batch_save">Save to gallery</string>
+    <string name="records_batch_faditor">Studio actions</string>
     <string name="records_batch_delete">Delete</string>
     <string name="records_batch_coming_soon">This batch action will be added next.</string>
     <string name="records_batch_select_items_first">Select one or more videos first.</string>
-    <string name="records_batch_actions_title">Batch Actions</string>
+    <string name="records_batch_actions_title">Batch actions</string>
     <string name="records_batch_fab_label">Batch</string>
     <string name="records_batch_select_all_desc">Select or clear all videos in the current filter.</string>
     <string name="records_batch_save_desc">Copy, move, or export selected videos to another folder.</string>
-    <string name="records_batch_faditor_desc">Run background automations without opening the Studio tab.</string>
+    <string name="records_batch_faditor_desc">Run Studio actions in the background without opening Studio.</string>
     <string name="records_batch_delete_desc">Move selected videos to Trash.</string>
-    <string name="records_batch_save_queued">%1$d save task(s) added to queue.</string>
+    <string name="records_batch_save_queued">Added to the queue: %1$d.</string>
     <string name="records_batch_faditor_first_only">Opened first video. %1$d selected; multi-edit queue coming next.</string>
     <string name="records_batch_save_copy_helper">Keeps originals; saves copies to %1$s.</string>
     <string name="records_batch_save_move_helper">Moves selected videos to %1$s and removes originals after successful save.</string>
-    <string name="records_batch_save_custom_location">Export to New Location</string>
+    <string name="records_batch_save_custom_location">Export to a new folder</string>
     <string name="records_batch_save_custom_location_desc">Pick one folder for all selected videos in this run.</string>
     <string name="records_batch_custom_export_started">Exporting %1$d videos to selected folder…</string>
-    <string name="records_batch_custom_export_invalid_folder">Selected folder is not writable.</string>
+    <string name="records_batch_custom_export_invalid_folder">Couldn\'t save to that folder. Pick another folder.</string>
     <string name="records_batch_custom_export_done">Export finished. Success: %1$d • Failed: %2$d</string>
-    <string name="records_batch_faditor_sheet_title">Batch Studio Actions</string>
+    <string name="records_batch_faditor_sheet_title">Batch Studio actions</string>
     <string name="records_batch_faditor_export_standard">Export to Standard MP4</string>
-    <string name="records_batch_faditor_export_standard_desc">Converts fragmented MP4 to seekable standard MP4 for external players.</string>
-    <string name="records_batch_faditor_merge">Merge Selected Videos</string>
+    <string name="records_batch_faditor_export_standard_desc">Converts to standard MP4 so other players can skip around in it.</string>
+    <string name="records_batch_faditor_merge">Merge selected videos</string>
     <string name="records_batch_faditor_merge_desc">Combines selected clips into one video in background.</string>
-    <string name="records_batch_faditor_queued">%1$d batch item(s) queued in background.</string>
+    <string name="records_batch_faditor_queued">Queued in the background: %1$d.</string>
     <string name="records_batch_completed">Batch operation completed.</string>
-    <string name="records_batch_notif_channel_name">Batch Media Actions</string>
-    <string name="records_batch_notif_channel_desc">Progress and results for Records batch save and Studio automation tasks.</string>
+    <string name="records_batch_notif_channel_name">Batch media actions</string>
+    <string name="records_batch_notif_channel_desc">Progress and results for Library batch save and Studio automation tasks.</string>
     <string name="records_batch_starting">Preparing batch operation…</string>
     <string name="records_batch_progress_item">Processing %1$d of %2$d</string>
     <string name="records_batch_progress_counts">Completed %1$d • Skipped %2$d • Failed %3$d</string>
     <string name="records_batch_summary">Batch completed. Done: %1$d • Skipped: %2$d • Failed: %3$d</string>
     <string name="records_batch_export_done_title">Standard MP4 Export Finished</string>
-    <string name="records_batch_merge_done_title">Batch Merge Finished</string>
+    <string name="records_batch_merge_done_title">Batch merge finished</string>
     <string name="records_hide_thumbnails_row_title">Hide</string>
     <string name="nav_home">Home</string>
-    <string name="nav_records">Records</string>
+    <string name="nav_records">Library</string>
     <string name="nav_settings">Settings</string>
     <string name="nav_about">About</string>
     <string name="nav_remote">Remote</string>
     <string name="nav_faditor_mini">Studio</string>
     <string name="nav_lab">Detect</string>
-    <string name="setting_cam_title">Camera Selection</string>
+    <string name="setting_cam_title">Camera selection</string>
     <string name="note_cam_sele">Select camera \n(Default: Back)</string>
     <string name="button_settings_cam_back">Back</string>
     <string name="button_settings_cam_front">Front</string>
@@ -525,55 +525,55 @@
     <string name="dual_recording_started">Dual camera recording started</string>
     <string name="dual_recording_stopped">Dual camera recording stopped</string>
     <string name="dual_cameras_swapped">Cameras swapped</string>
-    <string name="dual_camera_error">Dual camera error: %s</string>
+    <string name="dual_camera_error">Couldn\'t use both cameras: %s</string>
     <string name="dual_camera_not_supported_toast">Dual camera not supported on this device</string>
     <string name="dual_not_at_once">This phone can\'t use its front and back cameras at the same time. Choose Back or Front camera.</string>
     <string name="watch_recording_hardware_not_supported">This device does not have required camera/microphone hardware for video recording.</string>
-    <string name="dual_camera_pip_settings">Dual Camera PiP Settings</string>
+    <string name="dual_camera_pip_settings">Dual camera PiP settings</string>
 
     <!-- Dual Camera Settings Fragment -->
     <string name="dual_cam_section_layout">Layout</string>
     <string name="dual_cam_section_appearance">Appearance</string>
-    <string name="dual_cam_pip_position_title">PiP Position</string>
+    <string name="dual_cam_pip_position_title">PiP position</string>
     <string name="dual_cam_pip_position_helper">Choose which corner the secondary camera (PiP) overlay is placed in.</string>
-    <string name="dual_cam_pip_size_title">PiP Size</string>
+    <string name="dual_cam_pip_size_title">PiP size</string>
     <string name="dual_cam_pip_size_helper">Controls how large the PiP overlay is relative to the full output width.</string>
-    <string name="dual_cam_primary_camera_title">Primary Camera</string>
+    <string name="dual_cam_primary_camera_title">Primary camera</string>
     <string name="dual_cam_primary_camera_helper">Select which camera fills the full frame. The other camera will appear as the PiP overlay.</string>
-    <string name="dual_cam_show_border_title">PiP Border</string>
+    <string name="dual_cam_show_border_title">PiP border</string>
     <string name="dual_cam_show_border_helper">Show a thin border around the PiP overlay to visually separate it from the background.</string>
-    <string name="dual_cam_round_corners_title">Rounded Corners</string>
+    <string name="dual_cam_round_corners_title">Rounded corners</string>
     <string name="dual_cam_round_corners_helper">Apply rounded corners to the PiP overlay for a modern look.</string>
-    <string name="dual_cam_pip_margin_title">PiP Margin</string>
+    <string name="dual_cam_pip_margin_title">PiP margin</string>
     <string name="dual_cam_pip_margin_hint">0 – 48 dp</string>
     <string name="dual_cam_layout_helper">Configure the position, size and primary camera for the Picture-in-Picture overlay during dual camera recording.</string>
     <string name="dual_cam_appearance_helper">Customise the visual appearance of the PiP overlay including border, corners and spacing.</string>
 
     <!-- Dual Camera – Preview section -->
     <string name="dual_cam_section_preview">Preview</string>
-    <string name="dual_cam_preview_primary">Main Camera</string>
+    <string name="dual_cam_preview_primary">Main camera</string>
     <string name="dual_cam_preview_pip">PiP</string>
     <string name="dual_cam_preview_helper">This is how the PiP mode will look like in landscape mode for example.</string>
 
     <!-- Dual Camera – Compatibility banner -->
     <string name="dual_cam_banner_checking">Checking device compatibility…</string>
-    <string name="dual_cam_banner_supported">Both cameras detected, but concurrent support is not confirmed. Tap for details.</string>
+    <string name="dual_cam_banner_supported">Both cameras detected, but your phone hasn\'t confirmed it can use them at once. Tap for details.</string>
     <string name="dual_cam_banner_supported_confirmed">Dual camera is fully supported and confirmed by your device.</string>
     <string name="dual_cam_banner_unsupported">Dual camera is not supported on this device.</string>
     <string name="dual_cam_banner_tap_details">Details</string>
 
     <!-- Dual Camera – Info bottom sheet content -->
-    <string name="dual_cam_info_title">Device Compatibility</string>
+    <string name="dual_cam_info_title">Device compatibility</string>
     <string name="dual_cam_info_device_label">Device</string>
     <string name="dual_cam_info_processor_label">Processor</string>
-    <string name="dual_cam_info_android_label">Android Version</string>
-    <string name="dual_cam_info_api_label">API Level</string>
-    <string name="dual_cam_info_concurrent_label">Concurrent Camera API</string>
+    <string name="dual_cam_info_android_label">Android version</string>
+    <string name="dual_cam_info_api_label">API level</string>
+    <string name="dual_cam_info_concurrent_label">Both cameras at once</string>
     <string name="dual_cam_info_concurrent_yes">Confirmed ✓</string>
     <string name="dual_cam_info_concurrent_no">Not confirmed</string>
     <string name="dual_cam_info_status_label">Status</string>
     <string name="dual_cam_info_supported_status">✓ Your device supports dual camera recording.</string>
-    <string name="dual_cam_info_supported_unconfirmed">⚠ Your device has both cameras, but concurrent support is not confirmed. It may or may not work.</string>
+    <string name="dual_cam_info_supported_unconfirmed">⚠ Your device has both cameras, but using them at once is not confirmed. It may or may not work.</string>
     <string name="dual_cam_info_unsupported_status">✗ Your device does not support dual camera recording.</string>
     <string name="dual_cam_info_why_unsupported">Why is dual camera not supported?</string>
     <string name="dual_cam_info_unsupported_explanation">Dual camera recording requires your device to operate both front and back cameras simultaneously. This is a hardware capability that depends on your device\'s processor and camera hardware. Most flagship phones from 2020 onwards support this feature. Mid-range and older devices typically do not.\n\nThis is NOT a bug — it\'s a hardware limitation of your device.</string>
@@ -581,21 +581,21 @@
     <string name="dual_cam_info_devices_explanation">Devices with Qualcomm Snapdragon 855 or newer, Google Tensor, Samsung Exynos 990 or newer, and MediaTek Dimensity 1000 or newer typically support concurrent camera access.</string>
 
     <!-- Dual Camera row in Video Settings -->
-    <string name="dual_cam_settings_row_title">Dual Camera Settings</string>
+    <string name="dual_cam_settings_row_title">Dual camera settings</string>
     <string name="dual_cam_settings_row_subtitle">Configure PiP layout and appearance</string>
 
-    <string name="setting_quailty_title">Video Quality</string>
-    <string name="setting_framerate_title">Video Framerate</string>
-    <string name="setting_zoom_ratio_title">Zoom Ratio</string>
+    <string name="setting_quailty_title">Video quality</string>
+    <string name="setting_framerate_title">Frame rate</string>
+    <string name="setting_zoom_ratio_title">Zoom ratio</string>
     <string name="zoom_not_available_toast">Zoom not available</string>
-    <string name="zoom_slider_title">Zoom Ratio</string>
+    <string name="zoom_slider_title">Zoom ratio</string>
     <string name="zoom_slider_helper">Adjust zoom level for recording. For ultra-wide lens recordings, use the 0.5x option to record with the ultra-wide field of view.</string>
     <string name="icon_zoom_in_ligature">zoom_in</string>
     <string name="note_quailty">Choose quality\n(Default: HD)</string>
     <string name="note_framerate">Choose framerate\n(Default: %1$d)</string>
     <string name="note_zoom_ratio">Choose zoom ratio\n(Default: %1$.1fx - no zoom)</string>
-    <string name="setting_codec_title">Video Codec</string>
-    <string name="note_codec">Choose codec\n(Default: %1$s)\nTip: With H.265 (HEVC), you can use about half the bitrate of H.264 for the same quality. Example: For FHD, use 8 Mbps instead of 16 Mbps.</string>
+    <string name="setting_codec_title">Video format</string>
+    <string name="note_codec">Choose the format\n(Default: %1$s)\nTip: H.265 (HEVC) gives the same quality as H.264 at about half the bitrate. Example: for FHD, use 8 Mbps instead of 16 Mbps.</string>
     <string name="setting_watermark">Watermark</string>
     <string name="note_watermark">Select watermark option\n(Default: Timestamp with Joy Creator)</string>
     <string name="note_watermark_extra">For a speedy save, pick \'No Watermark\'. Adding a watermark? It\'s worth the wait, just a little longer to process!</string>
@@ -605,12 +605,12 @@
     <string name="setting_location_embed_title">Embed Location in Videos</string>
     <string name="note_location_embed">Add GPS coordinates to video metadata (geotags). \nRequires GPS enabled \n(Default: Disabled)</string>
     <string name="note_location_embed_extra">Adds location data directly to video files, which can be used by gallery/map apps to show where videos were taken.</string>
-    <string name="button_setting_review">Write a Review 🌟</string>
+    <string name="button_setting_review">Write a review 🌟</string>
     <string name="dialog_clock_title">Choose Clock Display</string>
-    <string name="dialog_clock_timeonly">Time Only</string>
-    <string name="dialog_clock_englishtime">English Date with time</string>
+    <string name="dialog_clock_timeonly">Time only</string>
+    <string name="dialog_clock_englishtime">English date with time</string>
     <string name="dialog_clock_Islamic_calendar">ØªØ§Ø±ÙŠØ® Ø§Ù„ØªÙ‚ÙˆÙŠÙ… Ø§Ù„Ø¥Ø³Ù„Ø§Ù…ÙŠ</string>
-    <string name="ui_preview_area">Preview Area</string>
+    <string name="ui_preview_area">Preview area</string>
     <string name="preview_area_title">Preview Area</string>
     <string name="preview_state_enable">Enable</string>
     <string name="preview_state_disable">Disable</string>
@@ -618,7 +618,7 @@
     <string name="preview_disabled">Preview disabled</string>
     <string name="ae_lock_title">AE Lock</string>
     <string name="ae_lock_helper">When enabled, auto-exposure is held at the current brightness so the camera won\'t re-adjust exposure while recording. Use the Exposure tile to make manual exposure adjustments.</string>
-    <string name="ae_lock_switch_label">Lock AE</string>
+    <string name="ae_lock_switch_label">Lock exposure</string>
     <string name="exposure_title">Exposure Compensation (EV)</string>
     <string-array name="easter_eggs_array">
         <item>Oh, hi there! I was hoping you\'d come say hello. </item>
@@ -679,10 +679,10 @@
     <string name="settings_title">Settings</string>
     <string name="array_watermark_time_fadcam">Time with Joy Creator</string>
     <string name="array_watermark_timeonly">Timestamp</string>
-    <string name="array_watermark_nomark">No Watermark</string>
+    <string name="array_watermark_nomark">No watermark</string>
     <string name="watermark_preview_funny">For Real? :( \n    ＞﹏＜</string>
-    <string name="toast_video_not_found">Error: Video not found</string>
-    <string name="quick_speed_title">Quick Speed</string>
+    <string name="toast_video_not_found">Couldn\'t find that video.</string>
+    <string name="quick_speed_title">Quick speed</string>
     <string name="quick_speed_option_default">2x (Default)</string>
     <string name="quick_speed_option_1_25">1.25x</string>
     <string name="quick_speed_option_1_5">1.5x</string>
@@ -691,10 +691,10 @@
     <string name="quick_speed_option_2_5">2.5x</string>
     <string name="quick_speed_option_custom">Custom</string>
     <string name="toast_video_save_fail">Failed to save video</string>
-    <string name="rename_video_title">Rename Video</string>
+    <string name="rename_video_title">Rename video</string>
     <string name="rename_video_hint">Enter new name</string>
     <string name="toast_rename_name_empty">Name cannot be empty</string>
-    <string name="toast_rename_failed">Failed to rename video</string>
+    <string name="toast_rename_failed">Couldn\'t rename the video.</string>
     <string name="toast_rename_success">Video renamed successfully</string>
     <string name="toast_rename_bad_video">Invalid position or video list is null</string>
     <string name="toast_rename_with_copy">Renamed to %1$s (duplicate name)</string>
@@ -716,62 +716,62 @@
     <string name="dialog_del_title">Delete Forever?</string>
     <string name="dialog_del_notice">Are you sure you want to delete this video?</string>
     <!-- Preferences Backup -->
-    <string name="prefs_backup_title">Preferences Backup</string>
-    <string name="prefs_export_label">Export Preferences</string>
-    <string name="prefs_export_subtitle">Save all settings to JSON</string>
-    <string name="prefs_import_label">Import Preferences</string>
-    <string name="prefs_import_subtitle">Load settings from JSON</string>
-    <string name="prefs_reset_label">Reset All Preferences</string>
+    <string name="prefs_backup_title">Preferences backup</string>
+    <string name="prefs_export_label">Export preferences</string>
+    <string name="prefs_export_subtitle">Save all settings to a file</string>
+    <string name="prefs_import_label">Import preferences</string>
+    <string name="prefs_import_subtitle">Load settings from a file</string>
+    <string name="prefs_reset_label">Reset all preferences</string>
     <string name="prefs_reset_subtitle">Factory defaults (type DELETE)</string>
     <string name="prefs_export_success">Export completed</string>
-    <string name="prefs_export_failed">Export failed</string>
+    <string name="prefs_export_failed">Couldn\'t export your preferences.</string>
     <string name="prefs_import_success">Import completed</string>
-    <string name="prefs_import_failed">Import failed</string>
+    <string name="prefs_import_failed">Couldn\'t import your preferences.</string>
     <string name="prefs_reset_done">All preferences reset</string>
-    <string name="prefs_reset_failed">Reset failed</string>
+    <string name="prefs_reset_failed">Couldn\'t reset your preferences.</string>
     <string name="prefs_reset_type_delete">Type DELETE (all caps) to confirm reset</string>
     <string name="prefs_reset_not_matched">Input did not match DELETE</string>
-    <string name="prefs_preview_label">Preview JSON</string>
+    <string name="prefs_preview_label">Preview file</string>
     <string name="prefs_preview_subtitle">Open &amp; view a preferences file</string>
-    <string name="prefs_preview_none">No JSON loaded yet</string>
+    <string name="prefs_preview_none">No file loaded yet</string>
     <string name="universal_confirm">Confirm</string>
     <string name="universal_close">Close</string>
     <string name="dialog_del_confirm">Delete</string>
     <string name="dialog_multi_video_del_title">Delete selected videos?</string>
-    <string name="dialog_multi_video_del_note">Are you absolutely, positively sure you want to nuke these video(s) out of existence? </string>
+    <string name="dialog_multi_video_del_note">Are you sure you want to delete these videos?</string>
     <string name="dialog_multi_video_del_yes">Delete</string>
-    <string name="dialog_multi_video_del_no">Remove selected recording(s)</string>
-    <string name="setting_language_title">App\'s Language</string>
+    <string name="dialog_multi_video_del_no">Delete the selected videos</string>
+    <string name="setting_language_title">App\'s language</string>
     <string name="note_language">Select from dropdown.\n(Default: English)</string>
-    <string name="location_permission_title">Location Permission</string>
+    <string name="location_permission_title">Location permission</string>
     <string name="location_permission_description">This app needs location permission to add location data to videos. Please grant the permission.</string>
     <string name="location_permission_denied">Location permission denied. Location features will be disabled.</string>
     <string name="camera_permission_denied">Camera permission denied.</string>
-    <string name="up_to_date">Up To Date</string>
+    <string name="up_to_date">Up to date</string>
     <string name="up_to_date_description">You are already using the latest version.</string>
     <string name="up_to_date_loading">Checking for updates…</string>
-    <string name="update_available_title">New Version Available</string>
+    <string name="update_available_title">New version available</string>
     <string name="visit_fdroid">Visit F-Droid</string>
     <string name="visit_github">Visit GitHub</string>
     <!-- Settings titles and row labels (to remove hardcoded texts) -->
-    <string name="settings_video_title">Video Recording</string>
-    <string name="settings_audio_title">Audio Settings</string>
+    <string name="settings_video_title">Video recording</string>
+    <string name="settings_audio_title">Audio settings</string>
     <string name="settings_watermark_title">Watermark</string>
     <string name="settings_advanced_title">Advanced</string>
     <string name="row_camera_title">Camera</string>
     <string name="row_lens_title">Lens</string>
     <string name="row_resolution_title">Resolution</string>
-    <string name="row_frame_rate_title">Frame Rate</string>
-    <string name="row_codec_title">Codec</string>
+    <string name="row_frame_rate_title">Frame rate</string>
+    <string name="row_codec_title">Format</string>
     <string name="row_bitrate_title">Bitrate</string>
-    <string name="row_zoom_ratio_title">Zoom Ratio</string>
-    <string name="row_video_splitting_title">Video Splitting</string>
+    <string name="row_zoom_ratio_title">Zoom ratio</string>
+    <string name="row_video_splitting_title">Video splitting</string>
     <string name="row_orientation_title">Orientation</string>
-    <string name="row_record_audio_title">Record Audio</string>
-    <string name="row_input_source_title">Input Source</string>
-    <string name="row_noise_suppression_title">Noise Suppression</string>
-    <string name="settings_location_watermark_title">Location Watermark</string>
-    <string name="delete_all_videos_title">Delete All Videos</string>
+    <string name="row_record_audio_title">Record audio</string>
+    <string name="row_input_source_title">Input source</string>
+    <string name="row_noise_suppression_title">Noise suppression</string>
+    <string name="settings_location_watermark_title">Location watermark</string>
+    <string name="delete_all_videos_title">Delete all videos</string>
     <string name="delete_all_videos_description">Are you sure you want to delete all videos?</string>
     <string name="delete_single_video_subtitle">Remove this recording</string>
     <string name="switched_front_camera">Switched to front camera</string>
@@ -779,50 +779,50 @@
     <string name="notification_video_recording">Video recording</string>
     <string name="notification_video_recording_progress_description">Recording is in progress</string>
     <string name="notification_video_recording_paused_description">Recording is paused</string>
-    <string name="torch_options_title">Torch Options</string>
+    <string name="torch_options_title">Torch options</string>
     <string name="torch_select_source">Select Torch Source:</string>
-    <string name="torch_back">Back Torch</string>
-    <string name="torch_front">Front Torch</string>
+    <string name="torch_back">Back torch</string>
+    <string name="torch_front">Front torch</string>
     <string name="torch_apply">Apply</string>
     <string name="torch_cancel">Cancel</string>
     <string name="torch_recording_note">Cannot change torch while recording</string>
-    <string name="torch_both">Both Torches</string>
-    <string name="setting_debug_title">Debug Logging</string>
+    <string name="torch_both">Both torches</string>
+    <string name="setting_debug_title">Debug logging</string>
     <string name="note_debug">Enable debug log file generation \n(Default: Disabled)</string>
     <string name="note_debug_detailed">When enabled, Joy Creator writes a debug log HTML file (JoyCreator_debug.html) into the public Downloads/Joy Creator/ folder. Share this file when reporting issues. Turn off to stop future writes.\nNote: Debug logging may add performance overhead during recording — keep it off unless you are troubleshooting.</string>
     <string name="note_debug_extra">When enabled, a debug log file will be created in the Downloads/Joy Creator folder. This can help diagnose app issues.</string>
     <!-- Watermark unified strings -->
     <string name="watermark_preview_heading">Preview</string>
     <string name="watermark_options_heading">Options</string>
-    <string name="watermark_style_row_title">Watermark Style</string>
+    <string name="watermark_style_row_title">Watermark style</string>
     <string name="watermark_preview_sample_fadcam">Captured by Joy Creator - %1$s</string>
     <string name="watermark_preview_sample_timeonly">%1$s</string>
     <string name="watermark_style_time_fadcam_label">Time with Joy Creator</string>
     <string name="watermark_style_timeonly_label">Timestamp</string>
-    <string name="watermark_style_badge_label">Brand Label Only</string>
-    <string name="watermark_style_none_label">No Watermark</string>
+    <string name="watermark_style_badge_label">Brand label only</string>
+    <string name="watermark_style_none_label">No watermark</string>
     <string name="helper_watermark_preview">This is how the watermark will appear at the top-left of your recorded video.</string>
     <string name="helper_location_watermark_option">Toggle adding your device location as an overlay. Requires location permission.</string>
-    <string name="location_format_title">Location Format</string>
-    <string name="location_format_coordinates">Coordinates Only</string>
-    <string name="location_format_address">Full Address</string>
-    <string name="location_update_interval_title">Location Update Frequency</string>
+    <string name="location_format_title">Location format</string>
+    <string name="location_format_coordinates">Coordinates only</string>
+    <string name="location_format_address">Full address</string>
+    <string name="location_update_interval_title">Location update frequency</string>
     <string name="location_update_interval_helper">How often to update location data in the watermark. Longer intervals use less battery.</string>
-    <string name="helper_location_format">Choose how location appears in the watermark: exact coordinates, or full address via reverse geocoding (zoom=18, building-level precision).</string>
-    <string name="location_watermark_sheet_title">Location Overlay</string>
-    <string name="location_watermark_switch_label">Location Overlay</string>
+    <string name="helper_location_format">Choose how location appears in the watermark: exact coordinates, or the full street address.</string>
+    <string name="location_watermark_sheet_title">Location overlay</string>
+    <string name="location_watermark_switch_label">Location overlay</string>
     <string name="helper_location_overlay_short">Adds approximate coordinates under the watermark.</string>
     <string name="helper_theme_option">Select a theme. Applies instantly.</string>
     <string name="helper_language_option">Choose the app language.</string>
     <string name="watermark_disabled_message" translatable="false">Watermark disabled (no watermark will appear in recordings).</string>
-    <string name="watermark_custom_text_title">Custom Watermark Text</string>
+    <string name="watermark_custom_text_title">Custom watermark text</string>
     <string name="watermark_custom_text_hint">Enter custom text</string>
     <string name="watermark_custom_text_empty">Not set</string>
     <string name="helper_watermark_custom_text">Add a custom line of text that will appear below the timestamp and location (if enabled) in your watermark.\n\nExamples: ABC-1234 (dashcam), Camera #3, Conference Hall A</string>
     <string name="helper_app_icon_option" translatable="false">Select an alternative launcher icon.</string>
     <!-- End watermark unified strings -->
     <string name="torch_shortcut_short_label">Torch</string>
-    <string name="torch_shortcut_long_label">Toggle Torch</string>
+    <string name="torch_shortcut_long_label">Toggle torch</string>
     <string name="torch_shortcut_disabled">Torch toggle is currently unavailable</string>
     <string name="widgets_helper_text">Pin quick actions to your home screen for instant access.</string>
     <string name="widgets_pin_unsupported">Pinning widgets is not supported by your launcher.</string>
@@ -830,15 +830,15 @@
     <string name="widgets_pin_fallback">If no prompt appears, long‑press your Home screen, open Widgets, and drag the Joy Creator Clock widget.</string>
 
     <!-- Widget Customization -->
-    <string name="widget_customize_title">Customize Clock Widget</string>
-    <string name="widget_customize_description">Customize how your clock widget displays time and date</string>
-    <string name="widget_time_format_title">Time Format</string>
-    <string name="widget_show_date_title">Show Date</string>
-    <string name="widget_date_format_title">Date Format</string>
-    <string name="widget_black_background_title">Black Background</string>
-    <string name="widget_arabic_date_title">Arabic Date</string>
-    <string name="widget_arabic_date_format_title">Arabic Date Format</string>
-    <string name="widget_branding_title">Joy Creator Branding</string>
+    <string name="widget_customize_title">Customise clock widget</string>
+    <string name="widget_customize_description">Customise how your clock widget displays time and date</string>
+    <string name="widget_time_format_title">Time format</string>
+    <string name="widget_show_date_title">Show date</string>
+    <string name="widget_date_format_title">Date format</string>
+    <string name="widget_black_background_title">Black background</string>
+    <string name="widget_arabic_date_title">Arabic date</string>
+    <string name="widget_arabic_date_format_title">Arabic date format</string>
+    <string name="widget_branding_title">Joy Creator branding</string>
 
     <!-- Widget Option Descriptions -->
     <string name="widget_time_format_12h">12-hour (3:30 PM)</string>
@@ -852,7 +852,7 @@
     <string name="widget_branding_requires_background">Requires Black Background</string>
 
     <!-- Arabic Date Format Options -->
-    <string name="arabic_date_format_title">Arabic Date Format</string>
+    <string name="arabic_date_format_title">Arabic date format</string>
     <string name="arabic_date_format_description">Choose how to display the Islamic date</string>
     <string name="arabic_date_full_arabic">Full Arabic</string>
     <string name="arabic_date_month_arabic_numbers_english">Arabic Month, English Numbers</string>
@@ -868,25 +868,25 @@
     <string name="shortcuts_helper_text">Add shortcuts from above. They also work with automation apps (e.g., MacroDroid) to trigger actions like mapping volume buttons.</string>
     <string name="shortcuts_add_to_home">Add to Home screen</string>
     <string name="shortcuts_sheet_helper">Your launcher will prompt for placement.</string>
-    <string name="shortcuts_and_widgets">Shortcuts &amp; Widgets</string>
-    <string name="video_player_settings_title">Video Player Settings</string>
+    <string name="shortcuts_and_widgets">Shortcuts &amp; widgets</string>
+    <string name="video_player_settings_title">Video player settings</string>
     <string name="video_player_settings_helper">Playback Speed changes the normal speed of video playback. Quick Speed is a temporary boost applied only while you press and hold on the video. You can change these settings here or directly from the Video Player screen.</string>
-    <string name="video_player_settings_subtitle">Playback &amp; Quick Speed</string>
-    <string name="playback_speed_label">Playback Speed</string>
-    <string name="playback_speed_title">Playback Speed</string>
+    <string name="video_player_settings_subtitle">Playback &amp; quick speed</string>
+    <string name="playback_speed_label">Playback speed</string>
+    <string name="playback_speed_title">Playback speed</string>
     <string name="playback_speed_subtitle">Change playback speed for this video</string>
     <string name="toast_default_playback_speed_set">Default playback speed set to %1$s</string>
     <string name="mute_playback_title">Mute playback</string>
     <string name="mute_playback_subtitle">Play videos with sound off</string>
     <string name="mute_playback_helper">When enabled, videos will play muted by default. You can toggle this here or from the Video Player screen.</string>
     <string name="mute_playback_helper_picker">When enabled, videos will play muted by default.</string>
-    <string name="audio_waveform_title">Audio Waveform</string>
+    <string name="audio_waveform_title">Audio waveform</string>
     <string name="audio_waveform_subtitle">Show audio visualization on progress bar</string>
-    <string name="waveform_helper_text">Controls whether the audio waveform visualization appears on the progress bar during video playback.</string>
-    <string name="waveform_switch_label">Enable Audio Waveform</string>
+    <string name="waveform_helper_text">Controls whether the audio waveform visualisation appears on the progress bar during video playback.</string>
+    <string name="waveform_switch_label">Enable audio waveform</string>
     <string name="mute_on_toast">Playback muted</string>
     <string name="mute_off_toast">Playback unmuted</string>
-    <string name="records_hide_thumbnails_title">Hide Thumbnails</string>
+    <string name="records_hide_thumbnails_title">Hide thumbnails</string>
     <string name="records_hide_thumbnails_subtitle">Show a minimal list without thumbnails</string>
     <string name="video_player_settings_helper_player">You can change these options here or from the Settings tab as well.</string>
     <string name="playback_controls_heading">Playback controls</string>
@@ -895,11 +895,11 @@
     <string name="controls_hide_delay_subtitle">%1$ds</string>
     <string name="controls_hide_delay_helper">Choose how many seconds the player controls remain visible before auto-hiding. Set Off to keep controls visible.</string>
     <string name="sound_heading">Audio during playback</string>
-    <string name="seek_amount_title">Seek Amount</string>
+    <string name="seek_amount_title">Seek amount</string>
     <string name="seek_amount_subtitle">%1$ds</string>
     <string name="seek_amount_helper">Select how many seconds the rewind/forward buttons and double-tap should seek.</string>
     <string name="seek_amount_custom">Custom</string>
-    <string name="seek_amount_custom_title">Custom Seek Seconds</string>
+    <string name="seek_amount_custom_title">Custom seek seconds</string>
     <string name="seek_amount_custom_low_hint">Enter a value between 1 and 300 seconds</string>
     <string name="seek_amount_custom_high_hint">Large seek values may skip too far</string>
     <!-- Focused helpers for pickers -->
@@ -908,11 +908,11 @@
     <string name="quick_speed_helper">Quick Speed applies only while you press and hold during playback.</string>
 
     <!-- Auto Focus and Tap-to-Focus strings -->
-    <string name="af_mode_title">Auto Focus Mode</string>
-    <string name="af_continuous_title">Continuous Auto Focus</string>
+    <string name="af_mode_title">Auto focus mode</string>
+    <string name="af_continuous_title">Continuous auto focus</string>
     <string name="af_continuous_description">Camera continuously adjusts focus automatically. Tap preview for manual focus.</string>
     <!-- Single AF option removed to simplify UX; kept Continuous and Locked options -->
-    <string name="af_manual_title">Locked Focus</string>
+    <string name="af_manual_title">Locked focus</string>
     <string name="af_manual_description">Focus is locked. Tap the preview to focus manually.</string>
     <string name="tap_to_focus_help">Tap anywhere on the camera preview to focus</string>
     <string name="tap_to_focus_instruction">Tap on preview to focus</string>
@@ -938,7 +938,7 @@
     <string name="timer_seconds_short">%1$ds</string>
     <string name="timer_minutes_short">%1$dm</string>
     <string name="timer_hours_short">%1$dh</string>
-    <string name="timer_custom_label">Custom...</string>
+    <string name="timer_custom_label">Custom…</string>
     <string name="timer_custom_title">Custom background timer</string>
     <string name="number_input_default_helper">Enter a number and press OK to save.</string>
     <string name="number_input_ok_helper">Looks good — press OK to save.</string>
@@ -950,7 +950,7 @@
     <string name="timer_custom_calc_format">Will stop playback after %1$s (%2$.2f hours)</string>
     <string name="timer_disabled_hint">Background playback is disabled — enable "Play in background" to use the timer.</string>
     <!-- Shortcuts customization UI -->
-    <string name="shortcuts_customize_title">Customize</string>
+    <string name="shortcuts_customize_title">Customise</string>
     <string name="shortcuts_customize_subtitle">Name and icon</string>
     <string name="shortcuts_customize_dialog_title">Rename shortcut</string>
     <string name="shortcuts_customize_dialog_save">Save</string>
@@ -973,9 +973,9 @@
     <string name="shortcut_purpose_torch">This shortcut toggles the torch.</string>
     <string name="shortcut_purpose_photo">This shortcut captures a back camera photo and saves it in your Joy Creator folder.</string>
     <string name="shortcut_purpose_photo_front">This shortcut captures a front camera photo and saves it in your Joy Creator folder.</string>
-    <string name="shortcut_purpose_screenshot">This shortcut captures a screen shot and saves it to Joy Creator location (Enable the Accessibility permission from Settings > Privacy > Accessibility).</string>
+    <string name="shortcut_purpose_screenshot">This shortcut captures a screenshot and saves it to your Joy Creator folder (enable the Accessibility permission from Settings > Privacy > Accessibility).</string>
     <!-- Widget sheet action labels (avoid hardcoded) -->
-    <string name="widget_customize_action_label">Customize</string>
+    <string name="widget_customize_action_label">Customise</string>
     <string name="widget_customize_action_subtitle">Time, date, theme options</string>
     <!-- Torch Error Messages -->
     <string-array name="torch_error_messages">
@@ -985,10 +985,10 @@
         <item>Fix delayed... Developer hit a mental breakpoint lol 🧠</item>
         <item>Patch coming soon™... Developer is debugging life 🐛</item>
     </string-array>
-    <string name="more_options">More Options</string>
-    <string name="records_options_title">Records Options</string>
-    <string name="setting_theme_title">App Theme</string>
-    <string name="settings_option_theme">Choose Theme</string>
+    <string name="more_options">More options</string>
+    <string name="records_options_title">Library options</string>
+    <string name="setting_theme_title">App theme</string>
+    <string name="settings_option_theme">Choose theme</string>
     <string name="settings_theme_changed">Theme changed. Applying changes...</string>
     <string name="note_theme">Choose your preferred app theme</string>
     <!-- Below are the start and stop shortcut texts for the shortcuts that appears when we press on app icon   -->
@@ -1002,11 +1002,11 @@
     <string name="shortcut_take_photo_front">Selfie</string>
     <string name="shortcut_take_screenshot">Screenshot</string>
     <string name="screenshot_capture_saved">Screenshot saved</string>
-    <string name="screenshot_capture_failed">Could not capture screenshot</string>
+    <string name="screenshot_capture_failed">Couldn\'t take the screenshot. Try again.</string>
     <string name="screenshot_capture_system_saved">Screenshot captured by system. Saved in system screenshots.</string>
     <string name="screenshot_accessibility_enable_needed">Enable Joy Creator in Accessibility to use this shortcut without recording prompt.</string>
     <string name="screenshot_accessibility_service_desc">Captures a screenshot for the screenshot shortcut and saves it in your Joy Creator folder.</string>
-    <string name="shortcuts_video_category">Video Recording</string>
+    <string name="shortcuts_video_category">Video recording</string>
     <string name="shortcuts_picture_category">Picture</string>
     <string name="preview_quick_actions_title">Preview quick actions</string>
     <string name="preview_quick_actions_sub">Show Photo and Fullscreen icons even when recording is idle.</string>
@@ -1024,7 +1024,7 @@
         ]]>
     </string>
     <string name="recording_already_active">Recording is already in progress or paused.</string>
-    <string name="setting_back_lens_title">Back Camera Lens</string>
+    <string name="setting_back_lens_title">Back camera lens</string>
     <string name="setting_back_lens_note">Select specific lens if available e.g. Wide Angle Lens\n(Default: Main (0))</string>
     <string name="setting_back_lens_info_single">Main lens only</string>
     <string name="setting_back_lens_info_single_v2">Only main back camera detected</string>
@@ -1057,7 +1057,7 @@
     <string name="stream_network_label">Network</string>
     <string name="stream_storage_label">Storage</string>
     <string name="stream_memory_label">Memory</string>
-    <string name="stream_data_sent_label">Data Sent</string>
+    <string name="stream_data_sent_label">Data sent</string>
     <string name="stream_server_url_label">Server URL</string>
     <string name="stream_server_room_label">Server Room</string>
     <string name="stream_stream_quality_label">Stream Quality</string>
@@ -1085,7 +1085,7 @@
     <string name="faditor_exporting_percent">Exporting… %1$d%%</string>
     <string name="faditor_export_preparing">Preparing export…</string>
     <string name="faditor_export_compositing">Compositing video…</string>
-    <string name="faditor_export_finalizing">Finalizing…</string>
+    <string name="faditor_export_finalizing">Finalising…</string>
     <string name="faditor_export_finishing_cannot_stop">Almost done: finishing the file so it is not left half-written</string>
     <string name="faditor_export_notes_left_out">Left out of this film: %1$s (the export could not add it)</string>
     <string name="faditor_export_notes_simpler">Drawn in a simpler way: %1$s (the look you chose was not available)</string>
@@ -1102,21 +1102,21 @@
     <string name="faditor_font_import">Import font…</string>
     <string name="faditor_font_row_selected">%1$s (selected)</string>
     <string name="faditor_export_success">Video exported successfully</string>
-    <string name="faditor_export_error">Export failed: %1$s</string>
+    <string name="faditor_export_error">Couldn\'t export: %1$s</string>
     <string name="faditor_export_in_progress">Export already in progress</string>
-    <string name="faditor_remuxing">Optimizing for preview…</string>
-    <string name="faditor_remuxing_percent">Optimizing… %1$ds processed</string>
+    <string name="faditor_remuxing">Optimising for preview…</string>
+    <string name="faditor_remuxing_percent">Optimising… %1$ds processed</string>
     <string name="faditor_error_no_video">No video selected</string>
-    <string name="faditor_error_picker">Could not open file picker</string>
+    <string name="faditor_error_picker">Couldn\'t open the file list</string>
     <string name="faditor_tool_speed">1x</string>
     <string name="faditor_tool_muted">Muted</string>
     <string name="faditor_tool_sound">Sound</string>
-    <string name="faditor_speed_title">Playback Speed</string>
+    <string name="faditor_speed_title">Playback speed</string>
     <string name="faditor_speed_reset">Reset to 1x</string>
     <string name="faditor_volume_title">Volume</string>
     <string name="faditor_volume_warning">Above 100%% may degrade audio quality</string>
-    <string name="faditor_volume_mute">Mute Audio</string>
-    <string name="faditor_volume_unmute">Unmute Audio</string>
+    <string name="faditor_volume_mute">Mute audio</string>
+    <string name="faditor_volume_unmute">Unmute audio</string>
     <string name="faditor_tool_volume">Volume</string>
     <string name="faditor_tool_opacity">Opacity</string>
     <string name="faditor_tool_rotate">Rotate</string>
@@ -1131,7 +1131,7 @@
     <string name="faditor_audio_extract_current_desc">Extract the audio track from the current video</string>
     <string name="faditor_audio_extracting">Extracting audio…</string>
     <string name="faditor_audio_extracted">Audio extracted and added to timeline</string>
-    <string name="faditor_audio_extract_failed">Could not extract audio</string>
+    <string name="faditor_audio_extract_failed">Couldn\'t extract the audio</string>
     <string name="faditor_audio_added">Audio added to timeline</string>
     <string name="faditor_audio_no_track">No audio track found in this video</string>
     <string name="faditor_tool_split">Split</string>
@@ -1184,7 +1184,7 @@
     <string name="sprite_editor_cell_prefix">Cell</string>
     <string name="sprite_editor_save">Save</string>
     <string name="sprite_editor_saved">Sprite sheet saved</string>
-    <string name="sprite_editor_save_failed">Save failed — try again</string>
+    <string name="sprite_editor_save_failed">Couldn\'t save. Try again.</string>
     <string name="sprite_editor_import_failed">Couldn\'t import that image</string>
     <string name="sprite_gif_too_big">That GIF has too many or too large frames for one sheet, so only its first frame is used</string>
     <string name="sprite_editor_play">▶</string>
@@ -1195,15 +1195,15 @@
     <string name="sprite_editor_auto_failed">No clear grid found — set it with the steppers</string>
     <string name="sprite_editor_key">Key</string>
     <string name="sprite_editor_key_clear">Key ✕</string>
-    <string name="sprite_editor_key_pick_hint">Tap the background color to key out</string>
+    <string name="sprite_editor_key_pick_hint">Tap the background colour to key out</string>
     <string name="sprite_editor_key_cleared">Background key cleared</string>
     <string name="sprite_editor_onion">Onion</string>
     <string name="sprite_editor_import_sidecar">⇩ .json</string>
-    <string name="sprite_editor_sidecar_imported">Slicing metadata applied from sidecar</string>
-    <string name="sprite_editor_sidecar_import_failed">Couldn\'t read the sidecar file</string>
+    <string name="sprite_editor_sidecar_imported">Slicing details loaded from the file next to the sheet</string>
+    <string name="sprite_editor_sidecar_import_failed">Couldn\'t read the slicing file next to the sheet</string>
     <string name="sprite_editor_export_sidecar">⇪ .json</string>
-    <string name="sprite_editor_sidecar_saved">Sidecar saved next to the sheet image</string>
-    <string name="sprite_editor_sidecar_failed">Couldn\'t write the sidecar file</string>
+    <string name="sprite_editor_sidecar_saved">Slicing file saved next to the sheet image</string>
+    <string name="sprite_editor_sidecar_failed">Couldn\'t save the slicing file</string>
     <string name="sprite_sheet_picker_title">Sprite sheets</string>
     <string name="sprite_sheet_picker_new">+ New sprite sheet</string>
     <string name="sprite_sheet_picker_avatars">🎭 Avatar Studio…</string>
@@ -1224,7 +1224,7 @@
     <string name="avatar_studio_name_hint">Avatar name</string>
     <string name="avatar_studio_save">Save</string>
     <string name="avatar_studio_saved">Avatar saved</string>
-    <string name="avatar_studio_save_failed">Save failed — try again</string>
+    <string name="avatar_studio_save_failed">Couldn\'t save. Try again.</string>
     <string name="avatar_studio_no_project">No project found — open the editor first</string>
     <string name="avatar_studio_add_part">+ Part</string>
     <string name="avatar_studio_pick_sheet">Sprite sheet for the new part</string>
@@ -1275,18 +1275,18 @@
     <string name="faditor_tool_transitions">Transitions</string>
     <string name="faditor_transitions">Transitions</string>
     <string name="faditor_transition_crossfade">Crossfade</string>
-    <string name="faditor_transition_black">Fade Black</string>
-    <string name="faditor_transition_white">Fade White</string>
+    <string name="faditor_transition_black">Fade to black</string>
+    <string name="faditor_transition_white">Fade to white</string>
     <string name="faditor_transition_wipe">Wipe</string>
     <string name="faditor_transition_radial">Radial</string>
-    <string name="faditor_transition_mirror">Mirror Wipe</string>
+    <string name="faditor_transition_mirror">Mirror wipe</string>
     <string name="faditor_transition_push">Push</string>
     <string name="faditor_transition_glitch">Glitch</string>
-    <string name="faditor_transition_tv_channel">TV Channel</string>
+    <string name="faditor_transition_tv_channel">TV channel</string>
     <string name="faditor_transition_added">Transition added at the nearest seam</string>
     <string name="faditor_transition_removed">Transition removed</string>
-    <string name="faditor_gl_transition_pick_title">Choose GL effect</string>
-    <string name="faditor_visualizer_style_title">Visualizer style</string>
+    <string name="faditor_gl_transition_pick_title">Choose an effect</string>
+    <string name="faditor_visualizer_style_title">Visualiser style</string>
     <string name="faditor_transition_duration_title">Transition duration</string>
     <string name="faditor_transition_type_title">Transition type</string>
     <string name="faditor_transition_remove">Remove</string>
@@ -1301,8 +1301,8 @@
     <string name="studio_transition_squeeze">Squeeze</string>
     <string name="studio_transition_slide_hint">Slide: both pictures keep their size; a wipe shows the new picture where it stands</string>
     <string name="studio_transition_squeeze_hint">Squeeze: the picture is squeezed into the moving strip (the older look)</string>
-    <string name="faditor_filter_title">Filters &amp; Color</string>
-    <string name="faditor_filter_lut">Look (LUT)</string>
+    <string name="faditor_filter_title">Filters &amp; colour</string>
+    <string name="faditor_filter_lut">Look</string>
     <string name="faditor_filter_lut_none">None</string>
     <string name="faditor_filter_reset">Reset all</string>
     <string name="faditor_filter_copy_all">Copy look to all clips</string>
@@ -1312,7 +1312,7 @@
     <string name="faditor_filter_preset_applied">Preset \"%s\" applied</string>
     <string name="faditor_tool_filter">Filter</string>
     <string name="faditor_tool_move">Move</string>
-    <string name="faditor_move_drawer_title">Move Clip</string>
+    <string name="faditor_move_drawer_title">Move clip</string>
     <string name="faditor_move_layer_up">Move up</string>
     <string name="faditor_move_layer_down">Move down</string>
     <string name="faditor_move_to_time_hint">Timestamp (00:00:00.000) or frames</string>
@@ -1332,7 +1332,7 @@
     <string name="faditor_silence_title">Remove silence</string>
     <string name="faditor_silence_desc">Automatically cut quiet gaps and dead air from this clip.</string>
     <string name="faditor_silence_sensitivity">Sensitivity</string>
-    <string name="faditor_silence_analyzing">Analyzing audio…</string>
+    <string name="faditor_silence_analyzing">Analysing audio…</string>
     <string name="faditor_silence_none">No silent gaps found</string>
     <string name="faditor_silence_image">This clip has no audio to analyze</string>
     <string name="faditor_silence_result">Removed %1$d gaps · saved %2$.1fs</string>
@@ -1347,7 +1347,7 @@
     <string name="faditor_relink_replace_title">Replace this video?</string>
     <string name="faditor_relink_replace_msg">Pick a different file for this clip. All your edits (trim, cuts, captions) are kept.</string>
     <string name="faditor_relink_replace">Replace video</string>
-    <string name="faditor_relink_catalog_title">Media Catalog</string>
+    <string name="faditor_relink_catalog_title">Media catalog</string>
     <string name="faditor_relink_repaired">%1$d of %2$d repaired — tap any ✗ to relink</string>
     <string name="faditor_relink_all_ok">All media files are accessible ✓</string>
     <string name="faditor_relink_all">↻ Relink All Missing</string>
@@ -1365,7 +1365,7 @@
     <string name="faditor_relink_btn">Media catalog</string>
 
     <!-- Asset Browser -->
-    <string name="faditor_asset_browser">Asset browser</string>
+    <string name="faditor_asset_browser">Media browser</string>
     <string name="faditor_asset_browser_title">Pinned Folder</string>
     <string name="faditor_asset_browser_pin_dir">Choose folder</string>
     <string name="faditor_asset_browser_change_dir">Change folder</string>
@@ -1380,7 +1380,7 @@
     <string name="faditor_asset_browser_rename_title">Rename file</string>
     <string name="faditor_asset_browser_rename_hint">New name (keep extension)</string>
     <string name="faditor_asset_browser_rename_success">Renamed to %1$s</string>
-    <string name="faditor_asset_browser_rename_error">Could not rename file</string>
+    <string name="faditor_asset_browser_rename_error">Couldn\'t rename the file</string>
     <string name="faditor_asset_browser_delete_title">Remove from history?</string>
     <string name="faditor_asset_browser_delete_msg">Remove this folder from your pinned history? Files from this folder that are in use will remain in the project.</string>
     <string name="faditor_asset_browser_delete_blocked">Cannot remove: files from this folder are in use.</string>
@@ -1398,7 +1398,7 @@
     <string name="faditor_kf_section">Animation (keyframes)</string>
     <string name="faditor_kf_status">%1$d keyframe(s)</string>
     <string name="faditor_kf_hint_start">Position the overlay, then tap ◆ to start animating it.</string>
-    <string name="faditor_kf_hint_armed">%1$d keyframe(s). Now just move the playhead and drag the overlay — keyframes are added automatically.</string>
+    <string name="faditor_kf_hint_armed">Keyframes: %1$d. Now just move the playhead and drag the overlay — keyframes are added automatically.</string>
     <string name="faditor_kf_add">◆ Add keyframe</string>
     <string name="faditor_kf_added">Keyframe added at playhead</string>
     <string name="faditor_kf_clear">Clear</string>
@@ -1414,8 +1414,8 @@
     <!-- Transitions drawer: pull-down-for-more-rows affordance (reveals the GL-effects row). -->
     <string name="faditor_transitions_more_effects">⌄  More effects</string>
     <string name="faditor_transitions_fewer_effects">⌃  Fewer effects</string>
-    <string name="faditor_clean_audio_label">Clean Audio v2</string>
-    <string name="faditor_clean_audio_desc">Denoises, smooths dynamics, and uses two-pass loudness correction with true-peak limiting. Adds extra export time.</string>
+    <string name="faditor_clean_audio_label">Clean audio</string>
+    <string name="faditor_clean_audio_desc">Reduces background noise, evens out loud and quiet parts and levels the volume (two passes, with a limit so it never clips). Adds extra export time.</string>
     <string name="export_surround_51">5.1 surround sound</string>
     <string name="export_surround_51_hint">Writes six-channel 5.1 sound instead of stereo. Stereo sounds play from the front left and right speakers, mono sounds from the centre; 5.1 sounds keep their channels.</string>
     <string name="faditor_transcript">Transcript</string>
@@ -1423,7 +1423,7 @@
     <string name="faditor_captions_need_transcript">Transcribe this clip first, then add captions</string>
     <string name="faditor_captions_done">Done</string>
     <string name="faditor_transcript_clean">Clean fillers</string>
-    <string name="faditor_transcript_apply">Commit</string>
+    <string name="faditor_transcript_apply">Apply</string>
     <string name="faditor_transcript_committed">Edits locked in — export will apply them</string>
     <string name="faditor_transcript_search">Search transcript</string>
     <string name="faditor_transcript_break">Toggle line break after highlighted word</string>
@@ -1455,10 +1455,10 @@
     <string name="faditor_transcript_offer_dont_show">Don\'t show this again</string>
     <string name="faditor_transcript_image">This clip has no audio to transcribe</string>
     <string name="faditor_transcript_empty">No speech detected</string>
-    <string name="faditor_transcript_error">Transcription failed: %1$s</string>
+    <string name="faditor_transcript_error">Couldn\'t transcribe: %1$s</string>
     <string name="faditor_transcript_cleaned">Struck %1$d filler words</string>
     <string name="faditor_transcript_no_edits">Nothing struck out yet — long-press words to remove them</string>
-    <string name="faditor_add_asset_title">Add Asset</string>
+    <string name="faditor_add_asset_title">Add media</string>
     <string name="faditor_blank_clip_length">Black clip length</string>
     <string name="faditor_motion_start_here">Animation starts here</string>
     <string name="faditor_motion_span_whole">Animation spans the whole object</string>
@@ -1474,21 +1474,21 @@
     <string name="faditor_pip_added">Video overlay placed — drag it on the preview</string>
     <string name="faditor_audio_import_added">Audio added to the timeline</string>
     <string name="faditor_audio_import_error">Couldn\'t read that audio file</string>
-    <string name="faditor_asset_added">Asset added to timeline</string>
-    <string name="faditor_asset_error">Could not add asset</string>
+    <string name="faditor_asset_added">Added to the timeline</string>
+    <string name="faditor_asset_error">Couldn\'t add that file</string>
     <string name="faditor_split_success">Segment split into two</string>
     <!-- Undo-history label for the AI assistant's work when it did not describe itself. -->
     <string name="faditor_undo_ai_edits">AI edits</string>
     <string name="faditor_split_error">Cannot split here — too close to edge</string>
     <string name="faditor_heal_success">Gap healed non-destructively</string>
-    <string name="faditor_heal_error">Cannot heal here - too close to edge</string>
+    <string name="faditor_heal_error">Can\'t heal here — too close to the edge</string>
     <string name="faditor_heal_title">Heal gap around playhead?</string>
     <string name="faditor_heal_msg">Remove %1$s around the playhead as a non-destructive cut. You can undo it.</string>
     <string name="faditor_delete_last_segment">Cannot delete the only segment</string>
     <string name="faditor_delete_last_segments">Cannot delete the only segment</string>
     <string name="faditor_segment_deleted">Segment deleted</string>
     <string name="faditor_segment_duplicated">Segment duplicated</string>
-    <string name="faditor_crop_title">Crop Aspect Ratio</string>
+    <string name="faditor_crop_title">Crop aspect ratio</string>
     <string name="faditor_crop_custom_ratio_title">Custom ratio (W:H)</string>
     <string name="faditor_canvas_custom_res_title">Custom resolution (W×H)</string>
     <string name="faditor_settings_safe_zone_title">9:16 safe-zone guide</string>
@@ -1497,8 +1497,8 @@
     <string name="faditor_crop_applied">Crop applied</string>
     <string name="faditor_crop_cancelled">Crop cancelled</string>
     <string name="faditor_crop_reset">Crop reset</string>
-    <string name="faditor_crop_snap_on">Center snap on</string>
-    <string name="faditor_crop_snap_off">Center snap off</string>
+    <string name="faditor_crop_snap_on">Centre snap on</string>
+    <string name="faditor_crop_snap_off">Centre snap off</string>
     <string name="faditor_crop_auto_applied">Auto crop applied</string>
     <string name="faditor_crop_no_black_bars">No black bars found; using aspect crop</string>
     <string name="faditor_crop_error">Select a video clip to crop</string>
@@ -1514,7 +1514,7 @@
     <string name="faditor_export_done">Done</string>
     <string name="faditor_export_back">Back</string>
     <string name="faditor_export_eta">Estimated time: %s</string>
-    <string name="faditor_export_complete_title">Export Complete</string>
+    <string name="faditor_export_complete_title">Export complete</string>
     <string name="faditor_export_complete_summary">Your video is saved in your Joy Creator folder. Find it in the Library.</string>
     <string name="faditor_export_complete_summary_audio">Your audio is saved in your Joy Creator folder. Find it in the Library.</string>
 
@@ -1522,24 +1522,24 @@
     <string name="faditor_reverse_long_loop_later">Reverse for long loops is coming later — this loop plays its tail forward for now.</string>
 
     <!-- Export confirmation bottom sheet -->
-    <string name="faditor_export_confirm_title">Export Video</string>
-    <string name="faditor_export_confirm_action">Export Now</string>
+    <string name="faditor_export_confirm_title">Export video</string>
+    <string name="faditor_export_confirm_action">Export now</string>
     <string name="faditor_export_confirm_subtitle">Export will continue in background</string>
-    <string name="faditor_export_confirm_helper">%1$s • %2$d clip(s)%3$s\nExport runs as a background service — you can close the app and it will keep exporting.</string>
+    <string name="faditor_export_confirm_helper">%1$s • Clips: %2$d%3$s\nThe export keeps going in the background, so you can leave the app.</string>
     <string name="faditor_export_filename_label">File name</string>
 
     <!-- Export notification -->
-    <string name="faditor_export_notif_channel">Studio Export</string>
+    <string name="faditor_export_notif_channel">Studio export</string>
     <string name="faditor_export_notif_channel_desc">Notifications for ongoing video exports</string>
     <string name="faditor_export_notif_title">Exporting video…</string>
-    <string name="faditor_export_notif_error_title">Export Failed</string>
+    <string name="faditor_export_notif_error_title">Couldn\'t export</string>
 
     <!-- Export dock (Faditor Mini tab) -->
     <string name="faditor_export_progress">Exporting…</string>
-    <string name="faditor_export_completed">Export Complete</string>
+    <string name="faditor_export_completed">Export complete</string>
     <string name="faditor_export_result_play">Play the video you just exported</string>
-    <string name="faditor_export_result_open_records">Tap to play · View in Recordings</string>
-    <string name="faditor_export_cancelled">Export Cancelled</string>
+    <string name="faditor_export_result_open_records">Tap to play · View in Library</string>
+    <string name="faditor_export_cancelled">Export cancelled</string>
     <string name="faditor_export_no_room">There is not enough free space on this phone for this export. Free up about %1$s (delete old exports or videos you no longer need) and try again. Your project is safe.</string>
     <string name="faditor_export_prepare_failed">The export could not get ready, most likely because the phone ran short of memory or space. Close other apps, free up some space and try again. Your project is safe.</string>
     <string name="faditor_export_snapshot_unreadable">The export could not start because it could not read your project. Please try again. Your project is safe.</string>
@@ -1549,24 +1549,24 @@
     <string name="faditor_export_step_clean">Cleaning the sound (%1$d of %2$d)</string>
     <string name="faditor_export_step_save">Saving to your folder</string>
     <string name="faditor_export_copy_failed_title">Export finished, but not in your folder</string>
-    <string name="faditor_export_copy_failed_summary">Copying to your chosen folder did not work (the phone may be full). Your video %1$s is safe inside Joy Creator: find it in the Library.</string>
+    <string name="faditor_export_copy_failed_summary">Couldn\'t copy to your chosen folder (the phone may be full). Your video %1$s is safe inside Joy Creator: find it in the Library.</string>
     <string name="faditor_export_copy_failed_toast">Your video is finished, but it could not be copied to your chosen folder (the phone may be full). It is safe inside Joy Creator: find it in the Library.</string>
-    <string name="faditor_export_failed">Export Failed</string>
-    <string name="export_eta_seconds">ETA %d s</string>
-    <string name="export_eta_minutes">ETA %d m</string>
-    <string name="export_eta_hours">ETA %d h</string>
+    <string name="faditor_export_failed">Couldn\'t export</string>
+    <string name="export_eta_seconds">%d s left</string>
+    <string name="export_eta_minutes">%d m left</string>
+    <string name="export_eta_hours">%d h left</string>
     <string name="export_complete">Complete</string>
     <string name="export_file_size">%s</string>
     <string name="export_error_hint">Tap to dismiss</string>
-    <string name="export_status">Export Status</string>
+    <string name="export_status">Export status</string>
 
     <!-- Export info on export screen -->
-    <string name="faditor_export_info">%1$s • %2$d clip(s)%3$s • H.264 + AAC</string>
+    <string name="faditor_export_info">%1$s • Clips: %2$d%3$s • H.264 + AAC</string>
     <string name="faditor_flip_title">Flip</string>
     <string name="faditor_home_tagline">Lightweight video editor</string>
     <string name="faditor_new_project">New Project</string>
-    <string name="faditor_start_project">Start New Project</string>
-    <string name="faditor_recent_projects">Recent Projects</string>
+    <string name="faditor_start_project">Start new project</string>
+    <string name="faditor_recent_projects">Recent projects</string>
     <string name="faditor_capabilities_title">What You Can Do</string>
     <string name="faditor_feature_trim">Precision Trim</string>
     <string name="faditor_feature_trim_desc">Cut your videos to the exact frame you want</string>
@@ -1581,7 +1581,7 @@
     <string name="faditor_select_items">Select items</string>
     <string name="faditor_selected_count">%1$d selected</string>
     <string name="faditor_delete_projects_title">Delete projects?</string>
-    <string name="faditor_delete_projects_message">Delete %1$d project(s)? This cannot be undone.</string>
+    <string name="faditor_delete_projects_message">Delete the selected projects (%1$d)? This can\'t be undone.</string>
     <string name="faditor_delete_confirm">Delete</string>
     <string name="faditor_version_info">Studio · Phase 1 · Trim + Export</string>
 
@@ -1593,15 +1593,15 @@
     <string name="faditor_info_how_title">How it works</string>
     <string name="faditor_info_how_desc">Pick any video from your device or your Joy Creator recordings. Trim it frame-by-frame using the timeline, then export. All processing happens locally on your device — nothing is uploaded.\n\nYour editing progress is auto-saved every few seconds and whenever you leave the editor, so no work is lost if the app closes unexpectedly.</string>
     <string name="faditor_info_convert_title">Smart conversion</string>
-    <string name="faditor_info_convert_desc">Joy Creator records in a crash-safe format called fragmented MP4 (fMP4). Unlike a standard MP4 which has one finalized container, fMP4 writes video in small independent chunks. This means your footage stays intact even if the app crashes or recording stops suddenly.\n\nHowever, external video players, gallery apps, and file managers will not be able to seek, scrub, or display the correct duration of these files. This is not a bug — it is a deliberate design trade-off for reliability.\n\nIf you plan to store your videos outside Joy Creator — on Google Drive, a computer, or any other location — you must convert them first. Otherwise the files will be unusable for normal playback.\n\nTo convert: simply open the video here in Studio and tap Export. The converted standard MP4 will appear in your Records tab, ready to save to your gallery or share anywhere. The process is instant and lossless — no re-encoding or quality loss.</string>
+    <string name="faditor_info_convert_desc">Joy Creator saves recordings in small pieces, so your footage stays intact even if the app crashes or the recording stops suddenly.\n\nOther video players, gallery apps and file managers may not be able to skip around in these files, or may show the wrong length. That is the price of the safety, not a fault.\n\nIf you want to keep a video outside Joy Creator (Google Drive, a computer, anywhere else), convert it first, or it may not play properly there.\n\nTo convert: open the video here in Studio and tap Export. The converted video appears in your Library, ready to save to your gallery or share.</string>
     <string name="faditor_info_export_title">Exported files</string>
-    <string name="faditor_info_export_desc">Exported videos are saved to your active storage location (the same one configured in Settings) named after the project (or \"JoyCreator_\" and the time when it has no name). They appear in the Records tab alongside your original recordings.</string>
+    <string name="faditor_info_export_desc">Exported videos are saved to your active storage location (the same one configured in Settings) named after the project (or \"JoyCreator_\" and the time when it has no name). They appear in the Library alongside your original recordings.</string>
     <string name="faditor_info_temp_title">Temporary files and cache</string>
-    <string name="faditor_info_temp_desc">When you load an fMP4 video for editing, Studio detects if the file needs \"remuxing\" — a fast conversion that adds seeking markers without re-encoding. Remuxed files are cached on your device so they can be reused if you edit the same video again, saving time and processing.\n\nYou can see the cache size for each project listed next to its modified date. If your device storage is running low, you can delete unused projects to clear their cached remuxed files.\n\nThese temporary cache files are automatically cleaned up when you delete a project from this tab.</string>
+    <string name="faditor_info_temp_desc">When you open a recording to edit it, Studio may first make a prepared copy, so you can skip around in it smoothly. The copy is kept on your phone, so opening the same video again is quicker.\n\nThe size of the copies is shown beside each project\'s date. If your phone is running low on space, delete projects you no longer need.\n\nDeleting a project deletes its prepared copies too.</string>
     <string name="faditor_info_projects_title">Recent projects</string>
-    <string name="faditor_info_projects_desc">All your editing sessions are shown for quick access. Each project is stored as a small JSON file on your device containing the video URI, trim points, and timestamps — no copies of your videos are made. Projects are auto-saved every few seconds, so your progress is never lost.\n\nYou can delete projects you no longer need using the multi-select checklist icon. Deleting a project only removes the editing session data; your original video files remain untouched.</string>
-    <string name="faditor_your_recordings">Your Recordings</string>
-    <string name="faditor_browse_device">Browse Device</string>
+    <string name="faditor_info_projects_desc">Everything you are editing is listed here. A project is a small file that remembers which videos you used and what you did to them. It does not copy your videos. Projects save themselves every few seconds.\n\nTo delete projects you no longer need, tap the checklist icon and choose them. Your original videos are not touched.</string>
+    <string name="faditor_your_recordings">Your recordings</string>
+    <string name="faditor_browse_device">Browse device</string>
     <string name="faditor_no_recordings">No recordings found yet. Start recording with Joy Creator to see your videos here.</string>
     <string name="faditor_video_count">%1$d video(s)</string>
     <string name="faditor_fadcam_source">Joy Creator</string>
@@ -1610,7 +1610,7 @@
     <string name="faditor_scanning">Scanning recordings…</string>
     <string name="faditor_source_chooser_desc">Choose a video from your gallery or pick one from your Joy Creator recordings</string>
     <string name="faditor_recordings_helper">Videos recorded with Joy Creator from your active storage location</string>
-    <string name="setting_audio_title">Audio Recording</string>
+    <string name="setting_audio_title">Audio recording</string>
     <string name="note_audio">Enable or disable audio recording for videos.\n(Default: Enabled)</string>
     <string name="button_audio_settings">Audio Settings</string>
     <string name="dialog_audio_settings_title">Audio Settings</string>
@@ -1681,13 +1681,13 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="universal_disable">Disable</string>
 
     <!-- Strings for RecordsFragment - Delete Action -->
-    <string name="delete_video_dialog_title">Delete Video?</string>
+    <string name="delete_video_dialog_title">Delete video?</string>
     <string name="delete_video_dialog_message">Are you sure you want to delete %1$s?</string>
     <string name="delete_video_progress">Deleting %1$s...</string>
     <string name="delete_video_success_toast">\'%1$s\' deleted.</string>
     <string name="delete_video_fail_toast">Failed to delete \'%1$s\'.</string>
     <string name="delete_video_cancelled_toast">Deletion cancelled.</string>
-    <string name="delete_video_error_null_toast">Error: Cannot delete null item.</string>
+    <string name="delete_video_error_null_toast">Couldn\'t delete this video. Try again.</string>
 
     <!-- Strings for RecordsFragment - Batch Delete Action -->
     <string name="delete_videos_success_toast">All %1$d videos deleted.</string>
@@ -1695,24 +1695,24 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="delete_videos_log">Deleting %1$d selected videos…</string>
 
     <!-- Strings for TrashFragment -->
-    <string name="trash_auto_deleted_toast">%1$d old item(s) auto-deleted.</string>
+    <string name="trash_auto_deleted_toast">Old items deleted automatically: %1$d</string>
     <string name="trash_empty_toast_message">No items to delete.</string>
     <string name="trash_emptied_toast">All items deleted.</string>
-    <string name="trash_items_deleted_toast">%1$d item(s) deleted permanently.</string>
+    <string name="trash_items_deleted_toast">Items deleted permanently: %1$d</string>
     <!-- Auto-delete (Trash) -->
     <string name="auto_delete_immediate">Immediate</string>
     <string name="trash_auto_delete_info_immediate">Items are deleted immediately.</string>
-    <string name="trash_error_deleting_items_toast">Error deleting items.</string>
+    <string name="trash_error_deleting_items_toast">Couldn\'t delete the items. Try again.</string>
     <string name="trash_dialog_empty_all_title">Delete All Items?</string>
     <string name="trash_button_empty_all_action">Delete All</string>
 
     <!-- General -->
     <string name="universal_deleted">Deleted</string>
-    <string name="universal_delete_failed">Delete failed</string>
+    <string name="universal_delete_failed">Couldn\'t delete</string>
     <!-- Fix Start for this file (strings.xml) -->
     <!-- For TrashFragment Dialogs -->
     <string name="dialog_permanently_delete_title">Delete Permanently?</string>
-    <string name="dialog_permanently_delete_message">Are you sure you want to permanently delete %1$d selected item(s)? This action cannot be undone.</string>
+    <string name="dialog_permanently_delete_message">Permanently delete the selected items (%1$d)? This can\'t be undone.</string>
     <string name="dialog_empty_all_trash_message">Are you sure you want to permanently delete all items? This action cannot be undone.</string>
 
     <!-- Universal button texts -->
@@ -1724,10 +1724,10 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="trash_no_items_selected_toast">No items selected.</string>
     <string name="trash_dialog_restore_title">Restore Selected?</string>
     <string name="trash_dialog_restore_message">Restore %1$d item(s) to the public Downloads/Joy Creator/ folder?</string>
-    <string name="trash_restore_success_toast">%1$d item(s) restored.</string>
-    <string name="trash_restore_fail_toast">Error restoring items. Some files might not have been restored or gallery might not be updated. Check app permissions for storage.</string>
+    <string name="trash_restore_success_toast">Items restored: %1$d</string>
+    <string name="trash_restore_fail_toast">Couldn\'t restore some items. Some files may not be back, or the gallery may not be updated. Check the app\'s storage permission.</string>
     <string name="trash_restore_cancelled_toast">Restore cancelled.</string>
-    <string name="trash_fragment_title_text">Recently Deleted</string>
+    <string name="trash_fragment_title_text">Trash</string>
 
     <!-- Fix Start: Cloak Recents strings -->
     <string name="setting_cloak_recents_title">Block Screenshots &amp; Hide in Recents</string>
@@ -1756,8 +1756,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
         <item quantity="one">Items are automatically deleted after %1$d hour.</item>
         <item quantity="other">Items are automatically deleted after %1$d hours.</item>
     </plurals>
-    <string name="trash_auto_delete_info_manual">Items in trash are never deleted, delete the
-    videos manually.</string>
+    <string name="trash_auto_delete_info_manual">Items in Trash are never deleted automatically. Delete them yourself.</string>
     <plurals name="trash_item_remaining_days">
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>
@@ -1862,16 +1861,16 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="applock_pin_removed">PIN successfully removed</string>
     <!-- Enhanced Tab Lock UX strings -->
     <string name="applock_set_pin_enable">Set PIN &amp; Enable</string>
-    <string name="applock_helper_create">Create protection for the Records tab using a 4‑digit PIN, password, or fingerprint. It will auto‑lock when the app goes to background.</string>
+    <string name="applock_helper_create">Create protection for the Library tab using a 4‑digit PIN, password, or fingerprint. It will auto‑lock when the app goes to background.</string>
     <string name="applock_helper_manage_disabled">Tab Lock PIN is set. Toggle it on to require the PIN when returning to the app.</string>
-    <string name="applock_helper_enabled">Tab Lock is active. You will need the PIN when opening the Records tab after leaving the app.</string>
+    <string name="applock_helper_enabled">Tab Lock is active. You will need the PIN when opening the Library tab after leaving the app.</string>
 
     <!-- App Lock Verification Messages -->
     <string name="applock_verify_to_enable">Verify PIN to Enable Tab Lock</string>
     <string name="applock_verify_to_disable">Verify PIN to Disable Tab Lock</string>
     <string name="applock_verify_to_change">Verify Current PIN</string>
     <string name="applock_verify_to_remove">Verify PIN to Remove</string>
-    <string name="applock_verification_canceled">Verification canceled</string>
+    <string name="applock_verification_canceled">Verification cancelled</string>
 
     <string name="version_format">v%s</string>
 
@@ -1977,7 +1976,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="digital_forensics_scope_both_helper">Best for full coverage: people plus non-person objects.</string>
     <string name="digital_forensics_scope_people_helper">Store only person detections to reduce storage and focus on human activity.</string>
     <string name="digital_forensics_scope_objects_helper">Store only non-person detections (vehicles, pets, objects).</string>
-    <string name="digital_forensics_scope_picker_helper">Choose what should be persisted as snapshots. This affects database rows and saved snapshot frames.</string>
+    <string name="digital_forensics_scope_picker_helper">Choose what is saved as snapshots. This affects the snapshots you keep.</string>
     <string name="digital_forensics_motion_lab_dependency">Motion Lab is currently disabled. Smart Detection depends on Motion Lab analysis. Enable Motion Lab first to capture detection events.</string>
 
     <string name="digital_forensics_person_helper">Records events when a person is detected in motion sessions. Best option for home room monitoring and entry-point logs.</string>
@@ -2044,13 +2043,13 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_source_label">Source: %1$s</string>
     <string name="forensics_gallery_title">Snapshot Gallery</string>
     <string name="forensics_gallery_selected_count">%1$d selected</string>
-    <string name="forensics_gallery_deleted_toast">%1$d moved to trash • %2$d removed</string>
+    <string name="forensics_gallery_deleted_toast">%1$d moved to Trash • %2$d removed</string>
     <plurals name="forensics_gallery_selected_count_plural">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
-    <string name="forensics_delete_selected_title">Delete %1$d selected snapshot item(s)?</string>
-    <string name="forensics_delete_selected_helper">Selected snapshots will be moved to Trash and can be restored from Recently Deleted.</string>
+    <string name="forensics_delete_selected_title">Delete the selected snapshots (%1$d)?</string>
+    <string name="forensics_delete_selected_helper">Selected snapshots go to Trash. You can put them back from there.</string>
     <string name="forensics_filter_with_count">%1$s (%2$d)</string>
     <string name="forensics_grid_option">Grid Layout</string>
     <string name="forensics_grid_helper">Pick how many columns to show in gallery.</string>
@@ -2073,7 +2072,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_gallery_empty_subtitle_no_data">AI-detected frames from your recordings will appear here</string>
     <string name="forensics_gallery_empty_subtitle_filtered">No snapshots match this filter</string>
     <string name="forensics_export_action">Export snapshot package</string>
-    <string name="forensics_export_subtitle">Creates JSON metadata + snapshots package from saved snapshots.</string>
+    <string name="forensics_export_subtitle">Saves your snapshots together with a details file.</string>
     <string name="forensics_export_source_warning">Source video links are included for traceability. If media is moved or deleted from original location, playback links may fail and snapshots remain as the primary record.</string>
     <string name="forensics_export_done">Snapshot export saved to: %1$s</string>
     <string name="forensics_export_running">Building snapshot export…</string>
@@ -2090,7 +2089,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_section_actions">Actions</string>
     <string name="forensics_section_appearance">Appearance</string>
     <string name="forensics_clip_style_title">Binder Clip Style</string>
-    <string name="forensics_clip_style_helper">Choose clip color for gallery cards.</string>
+    <string name="forensics_clip_style_helper">Choose clip colour for gallery cards.</string>
     <string name="forensics_clip_black">Black clip</string>
     <string name="forensics_clip_red">Red clip</string>
     <string name="forensics_tape_style_title">Tape Style</string>
@@ -2110,7 +2109,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="settings_watermark_subtitle">Overlay branding mode</string>
     <string name="prefs_import_export_title">Import / Export</string>
     <string name="prefs_import_export_subtitle">Backup, restore, reset</string>
-    <string name="about_version_update_licenses">Version, update, licenses</string>
+    <string name="about_version_update_licenses">Version, update, licences</string>
     <string name="share_feedback">Share feedback</string>
     <string name="shortcuts_pin_to_home">Pin Start/Stop/Torch to Home</string>
     <string name="storage_location_internal">Internal App Storage (Default, Private)</string>
@@ -2130,7 +2129,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="storage_value_none">(None)</string>
     <string name="storage_value_selected_folder">Selected Folder</string>
     <string name="storage_helper_current_custom_prefix">Current custom folder:</string>
-    <string name="storage_helper_current_custom_uri_prefix">URI:</string>
+    <string name="storage_helper_current_custom_uri_prefix">Path:</string>
     <string name="storage_icon_description">Storage Icon</string>
     <string name="location_icon_description">Location Icon</string>
     <string name="location_embedding_icon_description">Location Embedding Icon</string>
@@ -2276,20 +2275,20 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="fix_video_menu_title">Fix Video (Repair Playback)</string>
     <string name="fix_video_repairing">Repairing… This may take a few seconds.</string>
     <string name="fix_video_success">Video repaired! Saved as: %1$s</string>
-    <string name="fix_video_fail">Repair failed. See logs for details.</string>
-    <string name="fix_video_invalid">Invalid video file.</string>
-    <string name="fix_video_file_not_exist">File does not exist.</string>
-    <string name="fix_video_fixed_exists">FIXED_ file already exists.</string>
+    <string name="fix_video_fail">Couldn\'t repair the video. The original is unchanged.</string>
+    <string name="fix_video_invalid">Couldn\'t repair: this isn\'t a usable video file.</string>
+    <string name="fix_video_file_not_exist">Couldn\'t find that file.</string>
+    <string name="fix_video_fixed_exists">A repaired copy of this video already exists.</string>
     <string name="fix_video_internal_only">Repair only supported for internal or accessible files.</string>
-    <string name="fix_video_saf_copy_fail">Failed to copy SAF video for repair.</string>
-    <string name="fix_video_saf_write_fail">Cannot write repaired file to SAF folder. Saved in app storage.</string>
+    <string name="fix_video_saf_copy_fail">Couldn\'t copy the video to repair it.</string>
+    <string name="fix_video_saf_write_fail">Couldn\'t save the repaired video to your folder. It is saved in app storage instead.</string>
     <string name="fix_video_saf_success">Video repaired! Saved as: %1$s.</string>
     <string name="fix_video_saf_export">Export or share the repaired file from app storage if needed.</string>
 
     <!-- Debug Log Tools -->
     <string name="debug_log_tools_title">Debug Log</string>
     <string name="debug_log_tools_subtitle">Preview, search, share or delete JoyCreator_debug.html</string>
-    <string name="debug_log_tools_helper">Shows the debug log file (JoyCreator_debug.html). Enabling debug logging may add performance overhead—don’t enable it unless you’re facing a bug and need to share the log. Use the search box to filter.</string>
+    <string name="debug_log_tools_helper">Shows the debug log file (JoyCreator_debug.html). Enabling debug logging may slow the app down—don’t enable it unless you’re facing a bug and need to share the log. Use the search box to filter.</string>
     <string name="debug_log_share_title">Share Debug Log</string>
     <string name="debug_log_share_subtitle">Open the system share sheet</string>
     <string name="debug_log_delete_title">Delete Debug Log</string>
@@ -2298,8 +2297,8 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="debug_log_open_subtitle">View in a browser or HTML viewer</string>
     <string name="debug_log_search_hint">Search log…</string>
     <string name="debug_log_empty">No debug log yet</string>
-    <string name="debug_log_share_fail">Share failed</string>
-    <string name="debug_log_open_fail">Open failed</string>
+    <string name="debug_log_share_fail">Couldn\'t share the log</string>
+    <string name="debug_log_open_fail">Couldn\'t open the log</string>
 
     <!-- Scroll navigation -->
     <string name="scroll_to_top">Scroll to top</string>
@@ -2312,12 +2311,12 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="restore_destination_internal">Internal Storage</string>
     <string name="restore_destination_internal_desc">App\'s private storage</string>
     <string name="restore_destination_original">Original Location</string>
-    <string name="restore_destination_original_desc">Restore to original SAF location</string>
+    <string name="restore_destination_original_desc">Restore to the folder it came from</string>
     <string name="restore_confirm_title">Confirm Restore</string>
     <string name="restore_confirm_message">Restore %1$d item(s) to %2$s?</string>
     <string name="restore_progress_title">Restoring Files</string>
     <string name="restore_success_message">Successfully restored %1$d item(s) to %2$s</string>
-    <string name="restore_error_message">Failed to restore some items</string>
+    <string name="restore_error_message">Couldn\'t restore some items</string>
     <string name="restore_cancelled">Restore cancelled</string>
     <string name="restore_confirm_button">Restore</string>
 
@@ -2347,20 +2346,20 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <!-- Video Player Info Bottom Sheet -->
     <string name="player_info_title">About the Video Player</string>
     <string name="player_info_content"><![CDATA[
-<b>Fragmented MP4 Format</b><br/><br/>
-Joy Creator uses a fragmented MP4 format for recordings. This means videos are saved in small segments instead of one complete file. The benefit is that if something goes wrong during recording, you only lose the last few seconds instead of the entire video.<br/><br/>
-If the last few seconds of your video appear frozen or stale, don\'t worry — it\'s not a bug! When you stop recording, the current fragment may still complete its cycle (~3 seconds), which can leave a brief stale frame at the end.<br/><br/>
+<b>How recordings are saved</b><br/><br/>
+Joy Creator saves videos in small pieces instead of one complete file. The benefit is that if something goes wrong during recording, you only lose the last few seconds instead of the entire video.<br/><br/>
+If the last few seconds of your video appear frozen, don\'t worry — it\'s not a bug! When you stop recording, the current fragment may still complete its cycle (~3 seconds), which can leave a brief frozen frame at the end.<br/><br/>
 <b>Player Limitations</b><br/><br/>
 The built-in video player has some Android system limitations. You may notice the progress bar or waveform appearing slightly snappy — this is normal behavior and not a bug.<br/><br/>
 For the smoothest playback experience, you can use an external player like VLC. That said, the integrated player works well for everyday use!
     ]]></string>
 
     <!-- Codec Compatibility Strings -->
-    <string name="codec_hevc_incompatible_title">H.265 Codec Not Supported for Live Streaming</string>
-    <string name="codec_hevc_incompatible_message">📡 Live streaming via HLS requires H.264 codec.\n\nH.265 is not compatible with browser players.\n\nWould you like to switch to H.264 and start recording?</string>
+    <string name="codec_hevc_incompatible_title">Live streaming can\'t use H.265</string>
+    <string name="codec_hevc_incompatible_message">📡 Live streaming needs H.264, because most browsers can\'t play H.265.\n\nH.264 works everywhere.\n\nSwitch to H.264 and start recording?</string>
     <string name="codec_switch_and_record">Switch to H.264 &amp; Record</string>
     <string name="codec_switch_cancelled">Codec switch cancelled</string>
-    <string name="codec_switched_to_h264">✓ Codec switched to H.264. Starting recording...</string>
+    <string name="codec_switched_to_h264">✓ Switched to H.264. Starting recording…</string>
     <string name="codec_go_to_settings">Go to Settings</string>
     
     <!-- Live Streaming Tab Strings -->
@@ -2432,23 +2431,23 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="remote_security_password_hint">Enter new password</string>
     <string name="remote_security_auto_lock">Auto-Lock Timeout</string>
     <string name="remote_security_auto_lock_desc">Automatically lock after inactivity</string>
-    <string name="remote_security_logout_all">Logout All Sessions</string>
+    <string name="remote_security_logout_all">Log out of all sessions</string>
     <string name="remote_security_logout_all_desc">Revoke all active remote sessions</string>
     <string name="remote_security_password_required">Password must be 4-32 characters</string>
     <string name="remote_security_password_set">Password updated successfully</string>
     <string name="remote_security_password_empty">Please enter a password</string>
     <string name="remote_security_sessions_cleared">All sessions logged out</string>
     <string name="remote_security_no_active_sessions">No active sessions</string>
-    <string name="remote_security_enable_first">Enable authentication first</string>
+    <string name="remote_security_enable_first">Turn on the lock first</string>
     
     <!-- Auto-Lock -->
     <string name="remote_security_auto_lock_never">Never</string>
     
-    <string name="stream_notes_wifi">• Clients must be on the same WiFi network to access the stream</string>
+    <string name="stream_notes_wifi">• Other devices must be on the same Wi-Fi network to watch</string>
     <string name="stream_notes_quality">• Stream quality (LOW/MEDIUM/HIGH/ULTRA) controls FPS cap and bitrate to prevent network issues</string>
     <string name="stream_notes_resolution">• Stream orientation and resolution are taken from your normal recording settings (Video Settings → Resolution &amp; Orientation). Adjust those if you want to change stream dimensions</string>
     <string name="stream_notes_cellular">⚠️ Wi-Fi only: phone networks block incoming connections, so the viewer and this phone must be on the same Wi-Fi.</string>
-    <string name="stream_notes_android14_screen">⚠ Android 14+: System restriction prevents recording when screen is off. Workarounds: (1) Enable "Black Screen Mode" in Settings → Security, or (2) Disable screen lock (no PIN/password/fingerprint). Both allow seamless remote recording</string>
+    <string name="stream_notes_android14_screen">⚠ Android 14+: System restriction prevents recording when screen is off. Workarounds: (1) Enable \"Privacy Black Screen\" in Settings → Security, or (2) Disable screen lock (no PIN/password/fingerprint). Both allow seamless remote recording</string>
     
     <!-- Joy Creator Cloud / Remote Streaming -->
     
@@ -2500,7 +2499,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="motion_lab_sensitivity">Sensitivity</string>
     <string name="motion_lab_sensitivity_hint">Think of this like a motion \"hearing\" knob. Higher reacts to smaller movement (like a hand near the edge). Lower ignores tiny movement. Keep the default 80 for most rooms.</string>
     <string name="motion_lab_analysis_fps">Analysis FPS</string>
-    <string name="motion_lab_analysis_helper">How often AI checks the scene every second. More checks react faster, but also use more battery and can heat the phone. For EfficientDet multi-class detection, keep around 6 fps for daily use (5-8 is the reliable zone).</string>
+    <string name="motion_lab_analysis_helper">How often AI checks the scene every second. More checks react faster, but use more battery and can warm the phone. Around 6 a second suits daily use (5 to 8 works well).</string>
     <string name="motion_lab_analysis_2_desc">Power saving, slower response.</string>
     <string name="motion_lab_analysis_3_desc">Balanced default.</string>
     <string name="motion_lab_analysis_5_desc">Faster response, more CPU.</string>
@@ -2581,7 +2580,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="watch_settings_audio">Audio</string>
     <string name="watch_settings_video">Video</string>
     <string name="watch_settings_security">Security</string>
-    <string name="watch_records_title">Recordings</string>
+    <string name="watch_records_title">Library</string>
     <string name="watch_records_empty">No recordings yet</string>
     <string name="watch_audio_on">Mic On</string>
     <string name="watch_audio_muted">Muted</string>
@@ -2592,11 +2591,11 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="watch_fullscreen_desc">Fullscreen</string>
     <string name="watch_fadshot_label">Shot</string>
     <string name="watch_fadshot_desc">Take photo</string>
-    <string name="watch_trash_title">Recently Deleted</string>
-    <string name="watch_trash_empty">Nothing deleted</string>
+    <string name="watch_trash_title">Trash</string>
+    <string name="watch_trash_empty">Trash is empty</string>
     <string name="watch_trash_delete_all">Delete All</string>
     <string name="watch_trash_delete_one">Delete permanently</string>
-    <string name="video_moved_to_trash">Video moved to trash</string>
+    <string name="video_moved_to_trash">Video moved to Trash</string>
     <string name="watch_fullscreen_hint">Camera is recording</string>
     <string name="watch_fullscreen_not_recording">Not recording</string>
 
@@ -2637,9 +2636,9 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="watermark_noise_on">On — Ambient sound level from microphone</string>
     <string name="watermark_weather_title">Weather</string>
     <string name="watermark_weather_off">Off</string>
-    <string name="watermark_weather_on">On — Weather from Open-Meteo API (requires internet)</string>
+    <string name="watermark_weather_on">On — Weather from Open-Meteo (needs internet)</string>
     <string name="watermark_network_warning_title">Network Warning</string>
-    <string name="watermark_network_warning_message">This feature requires network requests which could potentially be traced. Disable if you need full anonymity. Continue?</string>
+    <string name="watermark_network_warning_message">This feature goes online, and that could be traced. Leave it off if you need to stay anonymous. Continue?</string>
     <string name="watermark_network_warning_enable">Enable</string>
     <string name="watermark_audio_permission_required">Microphone permission required for noise monitoring</string>
     <string name="watermark_gps_disabled_warning">⚠ GPS is off — enable device location for this feature to work</string>
@@ -2723,7 +2722,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="button_gallery">Browse Gallery</string>
     <string name="button_share">Share</string>
     <string name="qr_result_scanned_label">Scanned</string>
-    <string name="qr_info_banner_text">Scanned codes are saved to Records tab automatically</string>
+    <string name="qr_info_banner_text">Scanned codes are saved to Library automatically</string>
 
     <!-- Pattern Descriptions -->
     <string name="pattern_steady_desc">Continuous steady light for normal flashlight use</string>
@@ -2754,7 +2753,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="torch_timer_custom_hours_example">e.g., 2 for 2 hours</string>
     <string name="torch_timer_custom_apply">Apply</string>
     <string name="torch_timer_custom_error_positive">Duration must be greater than 0</string>
-    <string name="torch_timer_custom_error_invalid">Invalid number</string>
+    <string name="torch_timer_custom_error_invalid">Enter a number</string>
     <string name="torch_timer_custom_duration">Custom Duration</string>
     <string name="torch_custom_unit_seconds">Seconds</string>
     <string name="torch_custom_unit_minutes">Minutes</string>
@@ -2803,9 +2802,9 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="qr_scanner_hint">Point camera at QR or barcode</string>
     <string name="qr_scanner_camera_permission_required">Camera permission required</string>
     <string name="qr_scanner_copied">Copied to clipboard</string>
-    <string name="qr_scanner_could_not_load">Could not load image</string>
+    <string name="qr_scanner_could_not_load">Couldn\'t load the image</string>
     <string name="qr_scanner_no_barcode">No barcode found in image</string>
-    <string name="qr_scanner_failed_process">Failed to process image</string>
+    <string name="qr_scanner_failed_process">Couldn\'t read the image</string>
     <string name="mini_app_pedometer_title">Pedometer</string>
     <string name="mini_app_pedometer_desc">Step counter using built-in step sensor</string>
     <string name="mini_app_metal_detector_title">Metal Detector</string>
@@ -2951,17 +2950,17 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="battery_rate_per_hour">Rate: ~%.1f%% per hour</string>
     <string name="battery_hours_remaining">~%.1f hours remaining</string>
     <string name="battery_hours_plus_remaining">~%dh+ remaining</string>
-    <string name="battery_unable_to_calculate">Unable to calculate</string>
-    <string name="battery_unable_to_parse">Unable to parse battery info</string>
+    <string name="battery_unable_to_calculate">Couldn\'t calculate</string>
+    <string name="battery_unable_to_parse">Couldn\'t read the battery info</string>
     <string name="battery_enter_percentage">Please enter a percentage</string>
     <string name="battery_percentage_range">Percentage must be between 5 and 100</string>
-    <string name="battery_invalid_number">Invalid number</string>
+    <string name="battery_invalid_number">Enter a number</string>
     <string name="battery_enter_mah">Please enter battery capacity in mAh</string>
     <string name="battery_mah_range">Capacity must be between 1000 and 10000 mAh</string>
     <string name="battery_threshold_set">Battery warning threshold set to %d%%</string>
-    <string name="battery_failed_threshold">Failed to set threshold: %s</string>
+    <string name="battery_failed_threshold">Couldn\'t set the threshold: %s</string>
     <string name="battery_capacity_set">Battery capacity set to %d mAh</string>
-    <string name="battery_failed_capacity">Failed to set capacity: %s</string>
+    <string name="battery_failed_capacity">Couldn\'t set the capacity: %s</string>
     <string name="battery_current_threshold">Current threshold: %d%%</string>
     <string name="battery_current_capacity">Current capacity: %d mAh</string>
     <string name="battery_estimate_per_hour">\u2022 Per-hour consumption: ~%.1f%%</string>
@@ -2991,7 +2990,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
 
     <!-- Settings titles -->
     <string name="settings_behavior_title">Behavior</string>
-    <string name="settings_onboarding_title">Onboarding</string>
+    <string name="settings_onboarding_title">Show the welcome screens again</string>
     <string name="settings_auto_update_check">Auto Update Check</string>
     <string name="settings_location_privacy_title">Location &amp; Privacy</string>
     <string name="settings_embed_location_metadata">Embed Location Metadata</string>
@@ -3006,7 +3005,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="setting_coordinates_only">Coordinates Only</string>
 
     <!-- About fragment -->
-    <string name="about_update_failed">Failed to check for updates. Please try again later.</string>
+    <string name="about_update_failed">Couldn\'t check for updates. Try again later.</string>
     <string name="about_beta_available">\n\nBeta v%s available</string>
     <string name="about_dialog_error">Error</string>
     <string name="about_dialog_ok">OK</string>
@@ -3057,7 +3056,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="annotation_erase">Erase</string>
     <string name="annotation_text">Text</string>
     <string name="annotation_shape">Shape</string>
-    <string name="annotation_colors">Colors</string>
+    <string name="annotation_colors">Colours</string>
     <string name="annotation_stroke_size">Stroke Size</string>
     <string name="annotation_board">Board</string>
     <string name="annotation_board_none">None</string>
@@ -3074,17 +3073,17 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="shape_picker_star">Star</string>
     <string name="shape_picker_line">Line</string>
     <string name="shape_picker_fill_shape">Fill Shape</string>
-    <string name="shape_picker_color">🎨 Shape Color</string>
+    <string name="shape_picker_color">🎨 Shape Colour</string>
     <string name="shape_picker_tip">💡 Tip: After selecting, drag on canvas to create the shape</string>
     <string name="shape_picker_got_it">Got it!</string>
 
     <!-- Text editor dialog -->
     <string name="text_editor_title">✏️ Add Text</string>
     <string name="text_editor_content_label">Text Content</string>
-    <string name="text_editor_hint">Type your text here...</string>
+    <string name="text_editor_hint">Type your text here…</string>
     <string name="text_editor_font_size">Font Size</string>
     <string name="text_editor_style">🎨 Text Style</string>
-    <string name="text_editor_color">🎨 Text Color</string>
+    <string name="text_editor_color">🎨 Text Colour</string>
     <string name="text_editor_cancel">Cancel</string>
     <string name="text_editor_add_text">✓ Add Text</string>
 
@@ -3159,18 +3158,18 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="records_saf_warning">You selected a SAF custom directory — external file managers may not see recordings. To make them visible, switch storage mode back to \'Internal\'.</string>
 
     <!-- RecordsFragment -->
-    <string name="records_processing">Processing...</string>
+    <string name="records_processing">Processing…</string>
     <string name="records_processing_complete">Processing complete</string>
     <string name="records_processing_failed">Processing failed</string>
     <string name="records_delete_error">Failed to delete recording</string>
     <string name="records_export_success">Exported successfully</string>
-    <string name="records_export_failed">Export failed</string>
+    <string name="records_export_failed">Couldn\'t export</string>
     <string name="records_no_files">No recordings found</string>
     <string name="records_confirm_delete">Delete this recording?</string>
 
     <!-- TrashFragment -->
-    <string name="trash_cannot_open">Cannot open file</string>
-    <string name="trash_file_not_found">File not found in trash</string>
+    <string name="trash_cannot_open">Couldn\'t open the file</string>
+    <string name="trash_file_not_found">Couldn\'t find that file in Trash</string>
     <string name="trash_restored">File restored from trash</string>
     <string name="trash_deleted">File permanently deleted</string>
     <string name="trash_empty">Trash is empty</string>
@@ -3179,7 +3178,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="press_back_again_exit">Press back again to exit</string>
 
     <!-- NetworkHealthBottomSheet -->
-    <string name="network_testing">Testing...</string>
+    <string name="network_testing">Testing…</string>
     <string name="network_test_now">Test Now</string>
     <string name="network_not_tested">Not tested</string>
     <string name="network_unknown">Unknown</string>
@@ -3207,55 +3206,55 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="screen_rec_failed_create_custom">Failed to create file in custom location</string>
 
     <!-- RecordsAdapter -->
-    <string name="records_error_video_info">Error displaying video info.</string>
-    <string name="records_cannot_open_editor">Could not open editor</string>
-    <string name="records_cannot_share">Could not share video: %s</string>
-    <string name="records_cannot_open_video">Could not open video: %s</string>
+    <string name="records_error_video_info">Couldn\'t show the video info.</string>
+    <string name="records_cannot_open_editor">Couldn\'t open the editor</string>
+    <string name="records_cannot_share">Couldn\'t share the video: %s</string>
+    <string name="records_cannot_open_video">Couldn\'t open the video: %s</string>
 
     <!-- RecordsFragment -->
     <string name="records_export_label">Export</string>
     <string name="records_export_custom_label">Export Custom</string>
     <string name="records_merge_label">Merge</string>
     <string name="records_batch_operation">Batch Operation</string>
-    <string name="records_error_opening_media">Error opening media</string>
+    <string name="records_error_opening_media">Couldn\'t open it</string>
     <string name="records_no_videos_delete">No videos to delete.</string>
     <string name="records_no_videos_trash">No videos to move to trash.</string>
 
     <!-- TrashFragment -->
-    <string name="trash_cannot_access_dir">Cannot access trash directory.</string>
-    <string name="trash_error_opening">Error opening file.</string>
+    <string name="trash_cannot_access_dir">Couldn\'t open Trash.</string>
+    <string name="trash_error_opening">Couldn\'t open the file.</string>
 
     <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
-    <string name="export_destination_none">No export destination specified</string>
-    <string name="generic_delete_failed">Delete failed</string>
-    <string name="generic_save_failed">Save failed</string>
+    <string name="export_destination_none">Choose where to export first</string>
+    <string name="generic_delete_failed">Couldn\'t delete</string>
+    <string name="generic_save_failed">Couldn\'t save</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Export failed</string>
+    <string name="forensics_export_failed">Couldn\'t export</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Live preview is available only for Front/Back camera</string>
-    <string name="toast_camera_permission_denied">Camera permission denied for service</string>
+    <string name="toast_camera_permission_denied">Camera permission is off. Allow it in Settings to record.</string>
     <string name="toast_camera_not_responding">Camera service not responding. Try again.</string>
-    <string name="toast_camera_not_found">Failed to find selected camera</string>
-    <string name="toast_camera_unavailable">Camera repeatedly unavailable (Reason: %s). Stopping.</string>
-    <string name="toast_camera_access_error">Camera access error: %s</string>
-    <string name="toast_invalid_camera_config">Invalid camera configuration.</string>
+    <string name="toast_camera_not_found">Couldn\'t find the camera you chose</string>
+    <string name="toast_camera_unavailable">Couldn\'t use the camera (%s). Recording stopped.</string>
+    <string name="toast_camera_access_error">Couldn\'t use the camera: %s</string>
+    <string name="toast_invalid_camera_config">Couldn\'t set up the camera with these settings.</string>
     <string name="toast_unexpected_camera_error">Unexpected camera error.</string>
-    <string name="toast_failed_camera_details">Failed to access camera details.</string>
-    <string name="toast_invalid_camera_setup">Invalid camera setup.</string>
-    <string name="toast_critical_camera_error">Critical camera system error.</string>
-    <string name="toast_processing_error">Error processing video recording</string>
+    <string name="toast_failed_camera_details">Couldn\'t read the camera\'s details.</string>
+    <string name="toast_invalid_camera_setup">Couldn\'t set up the camera.</string>
+    <string name="toast_critical_camera_error">Couldn\'t keep the camera going. Close other camera apps and try again.</string>
+    <string name="toast_processing_error">Couldn\'t finish the recording</string>
     <string name="toast_notification_permission">Notification permission needed</string>
-    <string name="toast_create_recording_dir_error">Error creating recording directory</string>
-    <string name="toast_create_storage_dir_error">Error creating internal storage directory</string>
+    <string name="toast_create_recording_dir_error">Couldn\'t create the recording folder</string>
+    <string name="toast_create_storage_dir_error">Couldn\'t create the app\'s storage folder</string>
     <string name="toast_permissions_required">Permissions required for recording</string>
     <string name="toast_failed_open_file">Failed to open file for writing</string>
     <string name="record_no_room_to_start">There is not enough room on this phone to record. Free up some space and try again.</string>
     <string name="record_stopped_low_space">The phone is almost full, so the recording stopped. Everything recorded so far is saved.</string>
     <string name="record_stopped_write_problem">The recording could not be saved any more, so it stopped. Everything recorded up to then is kept.</string>
-    <string name="toast_cannot_write_custom_dir">Cannot write to selected custom directory</string>
-    <string name="toast_failed_create_file">Failed to create file for writing</string>
+    <string name="toast_cannot_write_custom_dir">Couldn\'t save to the folder you chose</string>
+    <string name="toast_failed_create_file">Couldn\'t create the file to save into</string>
     <!-- M12: spine <-> layer move (reliable button path) -->
     <string name="faditor_m12_select_clip_first">Select a clip on the main track first</string>
     <string name="faditor_m12_select_object_first">Select an object on a layer first</string>
@@ -3276,8 +3275,8 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="faditor_mask_action">Mask</string>
     <string name="faditor_mask_title">Mask</string>
     <string name="faditor_mask_remove">Remove</string>
-    <string name="faditor_mask_x">Center X</string>
-    <string name="faditor_mask_y">Center Y</string>
+    <string name="faditor_mask_x">Centre X</string>
+    <string name="faditor_mask_y">Centre Y</string>
     <string name="faditor_mask_w">Width</string>
     <string name="faditor_mask_h">Height</string>
     <string name="faditor_mask_round">Roundness</string>
@@ -3315,7 +3314,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="faditor_image_inert_mask">Not applied to image overlays yet — your shape is saved, but it won\'t affect the preview or the export.</string>
     <string name="faditor_image_inert_key">Not applied to image overlays yet — your key is saved, but it won\'t affect the preview or the export.</string>
     <string name="faditor_image_inert_fx">Not applied to image overlays yet — your effects are saved, but they won\'t affect the preview or the export.</string>
-    <string name="faditor_image_fx_export_note">Blur and other effects that need their own pass are skipped — on export as well as here.</string>
+    <string name="faditor_image_fx_export_note">Effects like blur that can\'t be applied to an image are skipped — on export as well as here.</string>
     <string name="faditor_image_mask_export_note">Masks on an image are applied when you export. The preview shows the whole image, unless the image also carries an effect, a chroma key or a blend mode — then it is masked here too.</string>
     <string name="faditor_blend_normal">Normal</string>
     <string name="faditor_blend_multiply">Multiply</string>
@@ -3323,12 +3322,12 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="faditor_blend_overlay">Overlay</string>
     <string name="faditor_blend_add">Add</string>
     <string name="faditor_blend_difference">Difference</string>
-    <string name="faditor_blend_color">Color</string>
+    <string name="faditor_blend_color">Colour</string>
     <!-- The rest of the Photoshop/W3C blend set (2026-09-04). -->
     <string name="faditor_blend_darken">Darken</string>
     <string name="faditor_blend_lighten">Lighten</string>
-    <string name="faditor_blend_color_dodge">Color Dodge</string>
-    <string name="faditor_blend_color_burn">Color Burn</string>
+    <string name="faditor_blend_color_dodge">Colour Dodge</string>
+    <string name="faditor_blend_color_burn">Colour Burn</string>
     <string name="faditor_blend_linear_burn">Linear Burn</string>
     <string name="faditor_blend_hard_light">Hard Light</string>
     <string name="faditor_blend_soft_light">Soft Light</string>
@@ -3339,8 +3338,8 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="faditor_blend_exclusion">Exclusion</string>
     <string name="faditor_blend_subtract">Subtract</string>
     <string name="faditor_blend_divide">Divide</string>
-    <string name="faditor_blend_darker_color">Darker Color</string>
-    <string name="faditor_blend_lighter_color">Lighter Color</string>
+    <string name="faditor_blend_darker_color">Darker Colour</string>
+    <string name="faditor_blend_lighter_color">Lighter Colour</string>
     <string name="faditor_blend_hue">Hue</string>
     <string name="faditor_blend_saturation">Saturation</string>
     <string name="faditor_blend_luminosity">Luminosity</string>
@@ -3350,15 +3349,15 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="faditor_blend_group_lighten">Lighten</string>
     <string name="faditor_blend_group_contrast">Contrast</string>
     <string name="faditor_blend_group_comparative">Comparative</string>
-    <string name="faditor_blend_group_color">Color</string>
+    <string name="faditor_blend_group_color">Colour</string>
     <!-- 4A: orphaned layer anchors when a clip is deleted -->
     <string name="faditor_orphan_title">Objects on this clip</string>
-    <string name="faditor_orphan_body">%1$d layer object(s) start on the clip you deleted. Keep them and attach them to the next clip, or delete them too?</string>
+    <string name="faditor_orphan_body">Some layer objects (%1$d) start on the clip you deleted. Keep them and attach them to the next clip, or delete them too?</string>
     <string name="faditor_orphan_keep">Keep them</string>
     <string name="faditor_orphan_delete">Delete them</string>
     <string name="faditor_orphan_remember">Remember my choice</string>
     <string name="faditor_orphan_undo">Delete layer objects</string>
-    <string name="faditor_orphan_removed">Removed %1$d layer object(s)</string>
+    <string name="faditor_orphan_removed">Layer objects removed: %1$d</string>
     <string name="faditor_settings_orphan_title">Objects on a deleted clip</string>
     <string name="faditor_settings_orphan_desc">What happens to layer objects when you delete the clip they sit on. Currently: %1$s</string>
     <string name="faditor_settings_orphan_ask">Always ask</string>
@@ -3386,7 +3385,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="lobby_room_avatar">Avatar</string>
     <string name="lobby_room_viz">MusicScape</string>
     <string name="lobby_room_textlab">TitleScreen</string>
-    <string name="lobby_room_joybrush">Joy Brush</string>
+    <string name="lobby_room_joybrush">JoyBrush</string>
     <!-- JoyRaptor: "it is unclear to the user how to start a NEW project if theres
          already a history project being shown." The hero's only control was Carry on, so
          the screen's most prominent offer was always to continue something. -->
@@ -3465,7 +3464,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="desc_search_prev">Previous search result</string>
     <string name="desc_search_next">Next search result</string>
     <string name="desc_crop_auto">Auto-crop black bars</string>
-    <string name="desc_crop_snap_center">Snap crop to center</string>
+    <string name="desc_crop_snap_center">Snap crop to centre</string>
     <string name="desc_volume_keyframe">Volume keyframes on or off</string>
     <string name="desc_volume_mute">Mute or unmute the selected audio</string>
     <string name="desc_opacity_keyframe">Opacity keyframes on or off</string>
@@ -3477,13 +3476,13 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="desc_move_go">Move the clip to the typed position</string>
     <string name="desc_word_earlier">Move the word one frame earlier</string>
     <string name="desc_word_later">Move the word one frame later</string>
-    <string name="desc_word_center">Center on this word</string>
+    <string name="desc_word_center">Centre on this word</string>
     <string name="desc_hide_captions_clip">Hide captions for this clip only</string>
     <string name="desc_insert_playhead">Insert the selected asset at the playhead</string>
     <string name="desc_layer_colour">Set the layer colour</string>
-    <string name="desc_visualizer_save">Save this visualizer style</string>
-    <string name="desc_visualizer_export">Export this visualizer style to a file</string>
-    <string name="desc_visualizer_import">Import a visualizer style from a file</string>
+    <string name="desc_visualizer_save">Save this visualiser style</string>
+    <string name="desc_visualizer_export">Export this visualiser style to a file</string>
+    <string name="desc_visualizer_import">Import a visualiser style from a file</string>
     <string name="desc_wave_justify">Vertical alignment</string>
     <string name="desc_wave_data_mode">Data mode</string>
     <string name="desc_wave_mirror">Mirror horizontally</string>

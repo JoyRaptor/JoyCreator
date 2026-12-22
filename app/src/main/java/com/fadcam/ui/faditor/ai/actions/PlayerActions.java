@@ -69,7 +69,7 @@ final class PlayerActions {
 
         r.add(ActionSpec.of("player_save_frame", "Save the frame on screen")
                 .help("Saves the exact frame at the playhead, full size, as a PNG (or JPG) beside the video in the Library,"
-                        + " named with the video and the moment (\"Trip @ 01m23.456s.png\"). Undo puts it in Recently deleted.")
+                        + " named with the video and the moment (\"Trip @ 01m23.456s.png\"). Undo puts it in Trash.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Save this frame (camera button), or Joybot")
                 .choice("as", false, "png (default, lossless) or jpg (smaller)", java.util.Arrays.asList("png", "jpg"))
                 .build(), (c, a) -> {
@@ -81,7 +81,7 @@ final class PlayerActions {
         r.add(ActionSpec.of("player_save_sound", "Save the video's sound as its own file")
                 .help("Saves the sound of the video that is playing as M4A (default: the video's own sound copied as it is"
                         + " when it can be, no quality lost) or MP3, beside the video in the Library (\"Trip - sound.m4a\")."
-                        + " Undo puts it in Recently deleted.")
+                        + " Undo puts it in Trash.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Save the sound (note button), the Library's long-press sheet, or Joybot")
                 .choice("as", false, "m4a (default) or mp3", java.util.Arrays.asList("m4a", "mp3"))
                 .build(), (c, a) -> {
@@ -99,9 +99,9 @@ final class PlayerActions {
                     return ActionResult.unchanged(r0.said);
                 });
 
-        r.add(ActionSpec.of("player_trash", "Move the video to Recently deleted")
-                .help("Asks the person on the player screen, then moves the video that is playing to Recently deleted"
-                        + " and closes the player. They can bring it back from Recently deleted or with Undo.")
+        r.add(ActionSpec.of("player_trash", "Move the video to Trash")
+                .help("Asks the person on the player screen, then moves the video that is playing to Trash"
+                        + " and closes the player. They can bring it back from Trash or with Undo.")
                 .wing("APP", FAMILY).effect(Effect.DESTRUCTIVE).where("the video player › Joybot › Delete")
                 .build(), (c, a) -> {
                     PlayerHands.Result r0 = onMain(() -> video().askToTrash());

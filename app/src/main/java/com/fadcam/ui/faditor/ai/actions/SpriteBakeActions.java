@@ -28,13 +28,13 @@ final class SpriteBakeActions {
 
     static void register(@NonNull ActionRegistry<StudioCtx> r) {
         r.add(ActionSpec.of("bake_sprite_sheet", "Bake a sprite sheet into a clean new one")
-                .help("Flattens a sprite sheet into a NEW sheet in this project, as SpriteLab's Bake does: the background"
+                .help("Flattens a sprite sheet into a NEW sheet in this project, as Sprite Lab's Bake does: the background"
                         + " colour key becomes see-through, each cell's nudges and alignment are drawn in, hidden cells are"
                         + " left out, and its animations come across. Use it before sending a sheet to another app or after"
                         + " keying out a background. fit: \"art\" (default: each cell sized to the drawing), \"cell\" (keep"
                         + " the cell size) or \"fill\" (fill each cell, cropping what does not fit). The original stays as it is.")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
-                .where("SpriteLab › Bake")
+                .where("Sprite Lab › Bake")
                 .id("sheet", "sprite sheet", true, "Which sprite sheet: its id, or its name")
                 .choice("fit", false, "How each frame is sized into its baked cell", java.util.Arrays.asList("art", "cell", "fill"))
                 .number("columns", false, "Cells per row in the baked sheet (1 to 64, default 8)", 1.0, 64.0)

@@ -49,12 +49,12 @@ adb logcat -c
 shot lobby; texts lobby 30 > "$OUT/lobby.txt"
 hold_text "lobby_banner" 1300 >/dev/null 2>&1
 settle 4
-if ! has "Recently deleted"; then
+if ! has "=Trash"; then
     # the chrome row sits over the banner; hold the upper-left corner where the wordmark is
     hold 150 160 1300; settle 4
 fi
 shot door_logo; texts door_logo 60 > "$OUT/door_logo.txt"
-if has "=Recently deleted" || has "Close Recently deleted"; then say "PASS the Lobby logo hold opens Recently deleted"; else say "FAIL the Lobby logo hold did not open Recently deleted"; fi
+if has "=Trash" || has "Close Trash"; then say "PASS the Lobby logo hold opens Recently deleted"; else say "FAIL the Lobby logo hold did not open Recently deleted"; fi
 if has "old_rec" && has "keep_rec"; then say "PASS both old-format recordings list"; else say "FAIL a seeded recording is not listed"; fi
 
 # ── 2: the header (trash2_count; the screen draws it in capitals, run 48645624699: "2 ITEMS · 22 B") ──
@@ -68,7 +68,7 @@ esac
 # ── 3: no classic door left ──
 tap_text "Select, empty and more" >/dev/null 2>&1
 settle 3; shot options; texts options 40 > "$OUT/options.txt"
-if has "Delete for good after" || has "Use the old Trash code"; then
+if has "Delete for good after" || has "Use the old Trash"; then
     if has "Classic trash"; then say "PASS Options keeps the Classic trash row (old screen selectable)"; else say "FAIL the Classic trash row is gone"; fi
 else
     say "LOOK the Options sheet did not open (see options.txt)"

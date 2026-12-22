@@ -22,7 +22,7 @@
     <string name="ptk_version_edited_hint">Plays with your edits. Tap to see the original</string>
     <string name="ptk_version_original_hint">Plays the original. Tap to see your edits</string>
     <string name="ptk_your_edits">your edits</string>
-    <string name="ptk_clear_cache_done">Edit cache cleared (%1$s). Your edits are kept and come back when you play them.</string>
+    <string name="ptk_clear_cache_done">Saved edit previews cleared (%1$s). Your edits are kept and come back when you play them.</string>
     <string name="ptk_save_new">Save as new video</string>
     <string name="ptk_sharing_edited">Sharing it with your edits.</string>
 </resources>

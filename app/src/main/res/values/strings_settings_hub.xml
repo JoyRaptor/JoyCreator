@@ -79,7 +79,7 @@
     <string name="settingshub_space">Space</string>
     <string name="settingshub_space_desc">See what takes room on your phone, and free some up</string>
     <string name="settingshub_space_names">free up, storage, cache, disk, full, size, clean, room, memory</string>
-    <string name="settingshub_recently_deleted">Recently deleted</string>
+    <string name="settingshub_recently_deleted">Trash</string>
     <string name="settingshub_recently_deleted_desc">Put back recordings and projects you deleted</string>
     <string name="settingshub_recently_deleted_names">trash, bin, recycle, restore, undelete, deleted, undo</string>
 
@@ -113,7 +113,7 @@
 
     <!-- Recording -->
     <string name="settingshub_camera_video">Camera video</string>
-    <string name="settingshub_camera_video_desc">Resolution, frame rate, bitrate, codec and camera</string>
+    <string name="settingshub_camera_video_desc">Resolution, frame rate, video quality and camera</string>
     <string name="settingshub_camera_video_names">camera, video, resolution, fps, frame rate, bitrate, codec, quality, zoom, orientation, lens, 4k, 1080p, hd, front, back, dual</string>
     <string name="settingshub_audio">Audio</string>
     <string name="settingshub_audio_desc">Record sound, microphone source and noise suppression</string>

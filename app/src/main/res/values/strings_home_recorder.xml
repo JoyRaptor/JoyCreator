@@ -17,6 +17,6 @@
     <!-- Hover labels for icon-only controls. -->
     <string name="home_rec_mirror">Mirror front camera</string>
     <string name="home_rec_sound_source">Sound source</string>
-    <string name="home_rec_live_viz">Live visualizer (hold to change style)</string>
+    <string name="home_rec_live_viz">Live visualiser (hold to change style)</string>
     <string name="home_rec_dismiss_gps">Dismiss location warning</string>
 </resources>

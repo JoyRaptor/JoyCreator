@@ -17,9 +17,9 @@
     <string name="space_close_project_first">Close the project you have open first, then clear this.</string>
     <string name="space_freed">Freed %1$s.</string>
     <string name="space_move_title">Move “%1$s” to Trash?</string>
-    <string name="space_move_message">No project uses it. You can put it back from Settings → Recently deleted.</string>
+    <string name="space_move_message">No project uses it. You can put it back from Settings → Trash.</string>
     <string name="space_unused_title">Files no project uses</string>
     <string name="space_none_ticked">No files were ticked.</string>
     <string name="trash_hold_to_select">Press and hold to select it, then Restore.</string>
-    <string name="trash_cannot_locate">Cannot locate file.</string>
+    <string name="trash_cannot_locate">Couldn\'t find that file.</string>
 </resources>

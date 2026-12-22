@@ -491,7 +491,7 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
         }
 
         holder[0] = StudioDialog.builder(requireContext()).kind(DialogKind.PICKER_GRID)
-                .setTitle(BAND_LABELS[band] + " color")
+                .setTitle(BAND_LABELS[band] + " colour")
                 .setView(grid)
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();

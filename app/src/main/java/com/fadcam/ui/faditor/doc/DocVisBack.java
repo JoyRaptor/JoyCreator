@@ -79,7 +79,7 @@ public final class DocVisBack {
         Bitmap b = StudioVis.get(c).renderBlocking(StudioVis.exportKey(id(itemId)), json,
                 heard != null ? heard.uri : null, heard != null ? heard.sourceMs : timelineMs, timelineMs, w, h, AS_MADE,
                 null, cancelled);
-        if (b == null) say("MusicScape look " + d.visLook + " could not be drawn in the export: the document shows its words over the video");
+        if (b == null) say("MusicScape look " + d.visLook + " couldn't be drawn in the export: the document shows its words over the video");
         return b;
     }
 

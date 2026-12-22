@@ -71,8 +71,8 @@ public final class AudioClipPreviewPlayer {
     private float trim = 1f;
     @NonNull private final PreviewStreamClock streamClock = new PreviewStreamClock();
     @Nullable private com.fadcam.ui.faditor.audio.fx.SoundLayerChain soundLayers;
-    /** Debug builds' sound proof only: a last processor that writes down what this lane plays. Null in every other run. */
-    @Nullable public static volatile java.util.function.Function<AudioClip, AudioProcessor> debugTail;
+    /** Debug builds' sound proof only: a last processor that writes down what this lane plays, and where on the clip. Null in every other run. */
+    @Nullable public static volatile java.util.function.BiFunction<AudioClip, PreviewStreamClock, AudioProcessor> debugTail;
 
     public AudioClipPreviewPlayer(@NonNull Context context,
                                   @NonNull AudioClip clip,
@@ -121,8 +121,8 @@ public final class AudioClipPreviewPlayer {
                 }
             }
 
-            final java.util.function.Function<AudioClip, AudioProcessor> tail = debugTail;
-            final AudioProcessor recorder = tail == null ? null : tail.apply(clip);
+            final java.util.function.BiFunction<AudioClip, PreviewStreamClock, AudioProcessor> tail = debugTail;
+            final AudioProcessor recorder = tail == null ? null : tail.apply(clip, streamClock);
             // GEN-1: the adjustment layers above, last, on what this lane plays
             soundLayers = new com.fadcam.ui.faditor.audio.fx.SoundLayerChain(com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::beneathAll, null);
             soundLayers.place(clip.getOffsetMs(), clip.getSpeed(), streamClock);

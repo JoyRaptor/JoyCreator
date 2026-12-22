@@ -123,7 +123,9 @@ if CUT:
 ok("the second clip is muted", c[1].get("audioMuted") is True)
 PY
     sed "s/^/$name: /" "$OUT/${name}_judge.txt" | while read -r l; do say "$(echo "$l" | sed -E 's/^([^:]*): (PASS|FAIL|INFO) /\2 \1: /')"; done
-    # one Undo, in the same visit: the sound goes, the clip's sound comes back
+    # the first sound in a project asks once when to analyse waveforms: answered, then one Undo in the same visit
+    tap_seen "=Lazily" >/dev/null && settle 2
+    shot "${name}_before_undo"
     tap_seen "btn_undo" || say "FAIL $name: no Undo button"
     settle 6
     shot "${name}_undone"

@@ -239,3 +239,8 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
   recording, starts over on the next open when killed, and a cut-short one is refused. Tests: `run-fmp4open.sh` (20 pass; old
   classes fail 9 of the first 12), emulator `fmp4_long_open` (old build 50556352151 fails, fixed 50557293547 passes). The
   emulator has no FFmpeg library, so the real copy is proven only by the queued device entry `10-stu4-fmp4-long-open`.
+- 2026-12-22 STU-1s (found by code reading): Extract audio made the sound as `new AudioClip(file, length)` and nothing
+  else, so it played from 0:00, the whole source, at 1x, while its clip was muted. Now `ExtractedSound.make` copies the
+  clip's place (read when the work finishes), trim, speed, level before muting, volume curve with its fades, pan and pan
+  curve; a clip deleted meanwhile gets no sound. Not carried (no place for them on a sound): cut-out silences, loops.
+  Test `run-extractsound.sh` (old making: 12 of 14 fail). Landed with the Studio suite 406/406; not tried by hand.

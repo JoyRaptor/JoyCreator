@@ -130,7 +130,7 @@ public class AvatarJoybotReachTest {
         try {
             // avatar_characters
             String list = run("avatar_characters", new JSONObject());
-            check(list.contains("Built in: Topps, Pip") && list.contains("On the stage: Topps"),
+            check(list.contains("Built in: Topps, ") && list.contains(", Pip.") && list.contains("On the stage: Topps"),
                     "avatar_characters lists Topps and Pip as built in and says Topps is on the stage", list);
 
             // avatar_open

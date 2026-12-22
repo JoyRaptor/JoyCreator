@@ -5,6 +5,7 @@ import android.net.Uri;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.ui.faditor.audio.CleanSpan;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.AudioParams;
 import com.fadcam.ui.faditor.model.Clip;
@@ -56,6 +57,10 @@ public abstract class CleanUpTarget {
 
     public long playsToMs() { return bakeEndMs(); }
 
+    /** The copy that plays, when the clip has since been dragged wider than it: silent past it. Null when it covers the clip. */
+    @Nullable
+    public CleanSpan outgrown() { return null; }
+
     /** Plays {@code copy} from now on, named {@code kind}, On; an Off copy is replaced. */
     public abstract void apply(@NonNull File copy, @NonNull String kind);
 
@@ -94,8 +99,15 @@ public abstract class CleanUpTarget {
         @NonNull @Override public Uri original() {
             return c.isBakedSource() && c.getBakedFromUri() != null ? Uri.parse(c.getBakedFromUri()) : c.getSourceUri();
         }
-        @Override public long bakeStartMs() { return c.getInPointMs(); }
-        @Override public long bakeEndMs() { return c.getOutPointMs(); }
+        // a little past each edge, so moving an edge a little later still has clean sound under it
+        @Override public long bakeStartMs() { return CleanSpan.from(c.getInPointMs()); }
+        @Override public long bakeEndMs() { return CleanSpan.to(c.getOutPointMs(), c.getSourceDurationMs()); }
+        @Override public long playsFromMs() { return c.getInPointMs(); }
+        @Override public long playsToMs() { return c.getOutPointMs(); }
+        @Nullable @Override public CleanSpan outgrown() {
+            CleanSpan s = c.isBakedSource() ? CleanSpan.of(c.getBakedFromFile()) : null;
+            return s != null && s.misses(c.getInPointMs(), c.getOutPointMs()) ? s : null;
+        }
         @Override public boolean swapsSource() { return true; }
 
         @Override

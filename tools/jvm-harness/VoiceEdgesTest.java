@@ -93,6 +93,16 @@ public final class VoiceEdgesTest {
             check("48000 Hz, 0 jumps".equals(clock), "a piece cut from the middle, " + chain + ", has an even clock (" + clock + ")");
         }
 
+        // a cleaned piece dragged wider: its copy's own name says how far the clean sound goes
+        BakedAudioCache.Result piece = cache.bakeSync(project, new BakedAudioCache.Request(Uri.fromFile(talk), CleanSpan.from(8000), CleanSpan.to(10000, 20000), VoiceCleanChains.WIND), null, err);
+        CleanSpan span = CleanSpan.of(piece.bakedFile.getPath());
+        check(span != null && span.startMs == 3000 && span.endMs == 15000 && span.chain.equals(VoiceCleanChains.WIND), "a piece of 8 to 10 s is cleaned from 3 to 15 s");
+        float[] wide = VoicePreviewTest.decode(piece.bakedFile);
+        check(loud(wide, 13.2, 14.8) > 0.0005 && loud(wide, 0.2, 2.8) == 0, "there is sound in the spare part, none before it");
+        check(!span.misses(8000, 10000) && !span.misses(3000, 15000) && span.misses(2000, 10000) && span.misses(8000, 16000), "dragged a little it still covers the clip; past that it says so");
+        check(CleanSpan.from(1000) == 0 && CleanSpan.to(19000, 20000) == 20000 && CleanSpan.to(19000, 0) == 19000, "never past the recording's own ends");
+        check(CleanSpan.of("/x/voice-v3-0123.m4a") == null && CleanSpan.of(null) == null, "a copy whose name does not say is left alone");
+
         // very short, stereo, 5.1
         for (int ms : new int[]{200, 1000}) {
             BakedAudioCache.Result r = cache.bakeSync(project, new BakedAudioCache.Request(Uri.fromFile(talk), 5000, 5000 + ms, VoiceCleanChains.ALL), null, err);
@@ -108,6 +118,13 @@ public final class VoiceEdgesTest {
         String[] left = cacheDir.list((x, n) -> n.startsWith("vox-"));
         check(left == null || left.length == 0, "nothing is left in the cache afterwards");
         VoicePreviewTest.finish();
+    }
+
+    static double loud(float[] x, double from, double to) {
+        double e = 0;
+        int a = (int) (from * 48000), b = Math.min(x.length, (int) (to * 48000));
+        for (int i = a; i < b; i++) e += x[i] * x[i];
+        return b <= a ? 0 : Math.sqrt(e / (b - a));
     }
 
     static boolean plain(String s) {

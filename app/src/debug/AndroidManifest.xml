@@ -102,6 +102,13 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <!-- Lip sync: saves small TEST projects made from a flash-and-clap film; tools/sync_proof_measure.py reads their exports
+             (SyncProofActivity): adb shell am start -n com.fadcam.beta/com.fadcam.ui.faditor.SyncProofActivity -e dir (path) -->
+        <activity
+            android:name="com.fadcam.ui.faditor.SyncProofActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
         <!-- The sound drawer's Effects tab on its own, driving itself and saving pictures of each step (no project, nothing
              of the user's): adb shell am start -n com.fadcam.beta/com.fadcam.ui.faditor.tools.sound.SoundFxLookActivity
              -e look preview -e wav <abs path the app can read>; logcat SOUNDLOOK, files/soundlook/ -->

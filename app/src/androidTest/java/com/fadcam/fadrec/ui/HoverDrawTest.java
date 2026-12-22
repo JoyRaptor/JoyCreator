@@ -104,6 +104,7 @@ public class HoverDrawTest extends HoverCase {
         until("the palette opens", 8000, () -> grid() != null && grid().isShown());
         assertTrue("LOST: 24 colours: " + grid().getChildCount(), grid().getChildCount() >= 24);
         rig.shot("23_palette");
+        rig.readable("the palette");
         tap(grid().getChildAt(5));
         sleep(1000);
         rig.stroke(0.2f, 0.2f, 0.7f, 0.2f);

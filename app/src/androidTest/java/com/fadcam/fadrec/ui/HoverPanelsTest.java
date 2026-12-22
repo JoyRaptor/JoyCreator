@@ -184,6 +184,7 @@ public class HoverPanelsTest extends HoverCase {
         main(() -> { ((EditText) byIdHere(R.id.inputName)).setText(to); return null; });
         rig.shot("43_rename");
         sleep(1500);        // the keyboard comes up in its own time and moves the box
+        rig.readable("the rename box");
         tap(byId(android.R.id.button1));
     }
 
@@ -278,6 +279,7 @@ public class HoverPanelsTest extends HoverCase {
             ((EditText) byIdHere(R.id.etProjectDescription)).setText("Circles");
             return null;
         });
+        rig.readable("the project name box");
         rig.shot("50_project_name");
         tap(byId(android.R.id.button1));
         until("the folder follows the name", 6000, () -> new File(drawings(), "TEST_lesson").isDirectory());
@@ -313,6 +315,7 @@ public class HoverPanelsTest extends HoverCase {
         list();
         tap(allById(R.id.btnDeleteProject).get(1));
         until("it asks before deleting", 5000, () -> shown(byId(android.R.id.button1)));
+        rig.readable("the delete question");
         rig.shot("53_delete_question");
         assertEquals("nothing is gone before the yes", 2, saved().length);
         tap(byId(android.R.id.button1));
@@ -321,6 +324,7 @@ public class HoverPanelsTest extends HoverCase {
         if (!shown(byId(R.id.btnDeleteAll))) list();
         tap(byId(R.id.btnDeleteAll));
         until("it asks before deleting all", 5000, () -> shown(byId(android.R.id.button1)));
+        rig.readable("the delete all question");
         String old = saved()[0].getName();
         tap(byId(android.R.id.button1));
         until("all gone and a fresh one started", 8000, () -> saved().length <= 1 && rig.things().isEmpty()

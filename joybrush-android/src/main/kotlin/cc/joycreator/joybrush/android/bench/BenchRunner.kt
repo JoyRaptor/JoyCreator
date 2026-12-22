@@ -676,7 +676,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     }
 
     private fun benchBigCanvas() {
-        val all = cc.joycreator.joybrush.core.brush.BrushLibrary.builtIn()
+        val all = BrushLibrary.builtIn()
         fun brush(name: String) = all.firstOrNull { it.id.equals(name, true) } ?: all.firstOrNull { it.name.equals(name, true) }
         val ink = brush("joybrush.ink"); val wet = brush("media:wet:Round")
         if (ink == null || wet == null) { Log.w(TAG, "then: bigcanvas: a brush is missing"); return }

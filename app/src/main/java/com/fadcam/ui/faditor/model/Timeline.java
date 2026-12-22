@@ -343,6 +343,14 @@ public class Timeline {
         return clips.isEmpty();
     }
 
+    /** Nothing in the project at all: no film, sound, title, picture, sprite, visualiser or adjustment. */
+    public boolean hasNothing() {
+        return clips.isEmpty() && getAudioClips().isEmpty() && getOverlayClips().isEmpty()
+                && getTextOverlays().isEmpty() && getSpriteOverlays().isEmpty()
+                && getWaveformOverlays().isEmpty() && getAdjustmentLayers().isEmpty()
+                && getPathItems().isEmpty();
+    }
+
     /**
      * Total duration of the timeline in milliseconds.
      * This is the maximum of the video track duration and the furthest audio clip end.

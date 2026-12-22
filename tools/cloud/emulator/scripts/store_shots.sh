@@ -10,9 +10,10 @@
 RES="$OUT/result.txt"; : > "$RES"
 say() { echo "$1" | tee -a "$RES"; }
 DOOR="$PKG/com.fadcam.ui.RoomDoorActivity"
-door() { adb shell am start -W -n "$DOOR" -e room "$@" >/dev/null 2>&1; }
+door() { adb shell am force-stop "$PKG"; settle 3; adb shell am start -W -n "$DOOR" -e room "$@" >/dev/null 2>&1; }
+crash_offer_off() { find_ui "Send this crash report" | grep -q . && { tap_text "=Not now" >/dev/null 2>&1; settle 2; }; }
 top() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | sed 's/.*{//; s/}.*//'; }
-calm() { local g; for g in "Got it" "Not now" "Skip" "Close" "Maybe later" "No thanks" "Later"; do tap_text "=$g" >/dev/null 2>&1 && settle 2; done; }
+calm() { crash_offer_off; local g; for g in "Got it" "Not now" "Skip" "Close" "Maybe later" "No thanks" "Later"; do tap_text "=$g" >/dev/null 2>&1 && settle 2; done; }
 snap() {   # snap <n> <room> <activity word>
     settle "${4:-10}"; calm; settle 2
     shot "store_$1_$2"
@@ -33,8 +34,6 @@ dm() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev
 dm enter; dm clock -e hhmm 1200; dm battery -e level 100 -e plugged false; dm network -e wifi show -e level 4 -e mobile hide
 dm notifications -e visible false
 
-# 1 lobby
-adb shell am force-stop "$PKG"; launch_app; snap 1 lobby MainActivity 12
 
 # 2 Studio: three made-up clips shared in as a new project
 adb shell mkdir -p /sdcard/Movies
@@ -62,9 +61,19 @@ for u in $(echo "$ids" | cut -d, -f2- | tr ',' ' '); do
     settle 6; tap_text "Add to" >/dev/null 2>&1; settle 10; calm
     find_ui "Transcribe this video" | grep -q . && { key 4; settle 2; }
 done
+# rewind: drag the timeline right so the first (colour) clip sits under the playhead
+find_ui "editor_timeline_view" >/dev/null; TL=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "editor_timeline_view" | head -1)
+if [ -n "$TL" ]; then set -- $TL; for k in 1 2 3; do swipe 150 "$2" 1000 "$2" 300; settle 1; done; fi
 snap 2 studio FaditorEditorActivity 6
 
-# 3 captions: Transcript > Fast timing on the selected (last) clip, the voice clip
+# 3 captions: Transcript > Fast timing on the voice clip (the last one: drag the timeline back left onto it)
+if [ -n "$TL" ]; then set -- $TL; for k in 1 2 3; do swipe 1000 "$2" 150 "$2" 300; settle 1; done; tap "$1" "$2"; settle 2; fi
+for k in 1 2 3 4 5; do   # Transcript sits past Split/Delete in the clip tool row
+    find_ui "tool_transcript" | grep -q . && break
+    RY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "tool_split" | awk '{print $2}' | head -1)
+    [ -z "$RY" ] && break
+    swipe 900 "$RY" 150 "$RY" 400; settle 2
+done
 tap_text "tool_transcript" >/dev/null 2>&1; settle 3
 find_ui "transcript_model_fast" | grep -q . || { tap_text "editor_timeline_view" >/dev/null 2>&1; settle 2; tap_text "tool_transcript" >/dev/null 2>&1; settle 3; }
 tap_text "transcript_model_fast" >/dev/null 2>&1 || tap_text "Fast timing" >/dev/null 2>&1
@@ -91,6 +100,7 @@ snap 7 joybrush JoyBrush 3
 door capture;     snap 8 capture MainActivity 12
 door joybot-chat; snap 9 joybot ChatAssistantActivity 10
 door library;     snap 10 library MainActivity 12
+adb shell am force-stop "$PKG"; launch_app; snap 1 lobby MainActivity 14
 
 dm exit
 grep -q '^FAIL' "$RES" && say "RESULT FAIL" || say "RESULT PASS"

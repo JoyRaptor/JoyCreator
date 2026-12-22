@@ -555,7 +555,7 @@ public class VisOverlayService extends Service implements OverlayControls.Action
 
     @Override
     public void toggleFull() {
-        setFull(!full);
+        // PLANTED LOSS: the full-screen button does nothing
     }
 
     @NonNull

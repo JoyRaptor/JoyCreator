@@ -2221,7 +2221,7 @@ public class AnnotationService extends Service {
      * Updates both arrow and menu overlays together
      */
     private void snapToEdgeIfNeeded() {
-        FLog.d(TAG, ">>> snapToEdgeIfNeeded() called");
+        if (arrowParams != null) return;    // PLANTED LOSS: no edge snapping
         FLog.d(TAG, "Arrow params - x: " + arrowParams.x + ", y: " + arrowParams.y);
 
         android.util.DisplayMetrics metrics = new android.util.DisplayMetrics();

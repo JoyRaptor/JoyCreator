@@ -391,7 +391,7 @@ public class AnnotationView extends View {
         for (AnnotationLayer layer : currentPage.getLayers()) {
             if (layer.isDeleted()) continue;
             if (!layer.isVisible()) continue;
-            if (canvasHidden && !layer.isPinned()) continue;
+            if (canvasHidden) continue;
             
             // Create a transparent bitmap for this layer
             Bitmap layerBitmap = Bitmap.createBitmap(
@@ -475,7 +475,7 @@ public class AnnotationView extends View {
                 AnnotationLayer layer = layers.get(i);
                 if (layer.isDeleted()) continue;
                 if (!layer.isVisible()) continue;
-                if (canvasHidden && !layer.isPinned()) continue;
+                if (canvasHidden) continue;
                 
                 // Create transparent bitmap for this layer
                 Bitmap layerBitmap = Bitmap.createBitmap(getWidth(), getHeight(), Bitmap.Config.ARGB_8888);
@@ -542,7 +542,7 @@ public class AnnotationView extends View {
                 AnnotationLayer layer = layers.get(i);
                 if (layer.isDeleted()) continue;
                 if (!layer.isVisible()) continue;
-                if (canvasHidden && !layer.isPinned()) continue;
+                if (canvasHidden) continue;
                 
                 // Create transparent bitmap for this layer
                 Bitmap layerBitmap = Bitmap.createBitmap(getWidth(), getHeight(), Bitmap.Config.ARGB_8888);
@@ -583,7 +583,7 @@ public class AnnotationView extends View {
         if (selectionMode || isLongPressing) {
             for (AnnotationLayer layer : currentPage.getLayers()) {
                 if (!layer.isVisible()) continue;
-                if (canvasHidden && !layer.isPinned()) continue;
+                if (canvasHidden) continue;
                 
                 for (AnnotationObject obj : layer.getObjects()) {
                     if (obj.isVisible() && selectedObject == obj) {

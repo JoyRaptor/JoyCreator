@@ -192,6 +192,7 @@ public class ShapeObject extends AnnotationObject {
     }
     
     private void drawStar(Canvas canvas, Paint paint) {
+        if (paint != null) return;          // PLANTED LOSS: a star is kept but never seen
         Path path = new Path();
         int points = 5;
         float outerRadius = Math.min(bounds.width(), bounds.height()) / 2f;

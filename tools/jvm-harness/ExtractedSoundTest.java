@@ -84,6 +84,39 @@ public class ExtractedSoundTest {
         AudioClip u = make(first, 0, 0, 1f, false);
         check("unknown file length: the clip's source length is used", u.getSourceDurationMs() == 8_000 && u.getOutPointMs() == 8_000);
 
+        // Silences cut out of a sped-up second clip: Studio jumps the whole program over them, every lane together.
+        Timeline t2 = new Timeline();
+        Clip a2 = new Clip((Uri) null, 6_000);
+        Clip cut = new Clip((Uri) null, 40_000);
+        cut.setInPointMs(5_000);
+        cut.setOutPointMs(35_000);
+        cut.setSpeedMultiplier(1.5f);
+        List<long[]> spans = new ArrayList<>();
+        spans.add(new long[]{10_000, 13_000});
+        spans.add(new long[]{20_000, 26_000});
+        cut.setRemovedSpans(spans);
+        t2.addClip(a2);
+        t2.addClip(cut);
+        com.fadcam.ui.faditor.model.CutJumps videoOnly = com.fadcam.ui.faditor.model.CutJumps.of(t2);
+        AudioClip cs = make(cut, t2.getClipStartMs(t2.indexOfClip(cut)), 40_000, 1f, false);
+        t2.addAudioClip(cs);
+        cut.setRemovedSpans(new ArrayList<>());
+        com.fadcam.ui.faditor.model.CutJumps soundOnly = com.fadcam.ui.faditor.model.CutJumps.of(t2);
+        boolean same = videoOnly.count() == 2 && soundOnly.count() == 2;
+        for (int i = 0; same && i < 2; i++) {
+            same = Math.abs(videoOnly.startMs(i) - soundOnly.startMs(i)) <= 1 && Math.abs(videoOnly.endMs(i) - soundOnly.endMs(i)) <= 1;
+        }
+        check("cut-out silences: the sound's own cuts give the clip's jumps (" + videoOnly.count() + " and " + soundOnly.count() + ")", same);
+        boolean inStep = true;
+        for (long t = cs.getOffsetMs(); t < cs.getEndOnTimelineMs(); t += 250) {
+            long clipLocal = t - cs.getOffsetMs();
+            long videoSrc = cut.getInPointMs() + Math.round(clipLocal * 1.5);
+            if (Math.abs(cs.timelineToSourceMs(t) - videoSrc) > 1) { inStep = false; break; }
+        }
+        check("cut-out silences: at every moment either side of the jumps the sound plays the clip's second", inStep);
+        check("cut-out silences: the sound ends with its clip, got " + cs.getEndOnTimelineMs() + " vs "
+                + (t2.getClipStartMs(1) + cut.getTrimmedDurationMs()), cs.getEndOnTimelineMs() == t2.getClipStartMs(1) + cut.getTrimmedDurationMs());
+
         System.out.println(failed == 0 ? "ALL PASS" : failed + " FAILED");
         System.exit(failed == 0 ? 0 : 1);
     }

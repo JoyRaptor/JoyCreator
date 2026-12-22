@@ -84,6 +84,11 @@ try {
     Invoke-Phone shell-write am start -W -n "$Pkg/com.fadcam.ui.RoomDoorActivity" -e room joybrush | Out-File (Join-Path $Out "start.txt")
     Start-Sleep 9
     if ((Get-Focus) -notmatch 'JoyBrushActivity') { Add-Result "FAIL JoyBrush did not open"; return }
+    # An earlier unexpected close asks to send a report: keep what was in the record, answer "Not now" (nothing is sent).
+    $cr = Invoke-Phone adb shell "dumpsys dropbox --print data_app_crash 2>/dev/null | grep -A14 'Process: com.fadcam' | tail -60"
+    Set-Content -LiteralPath (Join-Path $Out "earlier-crash.txt") -Value $cr
+    $x0 = Get-Dump "d0.xml"
+    if ($x0 -match 'Send this crash report') { $nn = Find-Attr $x0 "text" "Not now"; if ($nn) { Invoke-Phone tap $nn[0] $nn[1] | Out-Null; Start-Sleep 3; Add-Result "INFO the crash-report box was up (earlier-crash.txt); answered Not now" } }
     $open1 = Invoke-Phone adb logcat -d -v time "JoyBrush:W" "*:S"
     if ($open1 -match 'not opened') { Add-Result "FAIL the drawing did not open: $((($open1 -split "`n") | Where-Object { $_ -match 'not opened' } | Select-Object -First 1))"; Invoke-Phone shot (Join-Path $Out "01_unopened.png") | Out-Null; return }
     Add-Result "PASS the sandbox sketch (with document boards) opened"

@@ -67,13 +67,18 @@ if ($focus -match "com\.google|gms|permissioncontroller|systemui") { Add-Result 
 Invoke-Phone key KEYCODE_HOME | Out-Null
 Start-Sleep 2
 $inst = Invoke-Phone install $Apk
-if ($inst -match 'Success') { Add-Result "PASS install" } else { Add-Result "FAIL install"; exit 0 }
+if ($inst -match 'Success') { Add-Result "PASS install" } else { Add-Result "FAIL install: $inst"; exit 0 }
 $pinnedNow = $false
 try {
     Invoke-Phone adb logcat -c | Out-Null
     Invoke-Phone shell-write am start -W -n "$Pkg/com.fadcam.ui.RoomDoorActivity" -e room joybrush | Out-Null
     Start-Sleep 9
     if ((Get-Focus) -notmatch 'JoyBrushActivity') { Add-Result "FAIL JoyBrush did not open"; return }
+    # An earlier unexpected close asks to send a report: keep what was in the record, answer "Not now" (nothing is sent).
+    $cr = Invoke-Phone adb shell "dumpsys dropbox --print data_app_crash 2>/dev/null | grep -A14 'Process: com.fadcam' | tail -60"
+    Set-Content -LiteralPath (Join-Path $Out "earlier-crash.txt") -Value $cr
+    $x0 = Get-Dump "d0.xml"
+    if ($x0 -match 'Send this crash report') { $nn = Find-Attr $x0 "text" "Not now"; if ($nn) { Invoke-Phone tap $nn[0] $nn[1] | Out-Null; Start-Sleep 3; Add-Result "INFO the crash-report box was up (earlier-crash.txt); answered Not now" } }
     function Open-Menu {
         $x = Get-Dump "dm.xml"
         $j = Find-Attr $x "content-desc" "Joybot"

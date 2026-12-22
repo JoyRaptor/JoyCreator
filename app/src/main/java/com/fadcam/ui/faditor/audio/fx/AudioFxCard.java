@@ -113,6 +113,16 @@ public final class AudioFxCard {
         keys.put(Math.max(0, ms), v);
     }
 
+    /** A key at exactly {@code ms} with these values, the rest as they are heard there. */
+    public void putKey(long ms, @NonNull Map<String, Float> over) {
+        addKey(ms);
+        Map<String, Float> k = keys.get(Math.max(0, ms));
+        if (k != null) k.putAll(over);
+    }
+
+    /** Take a key away and leave nothing behind (the bleeps, whose card is silent at rest). */
+    void dropKey(long ms) { keys.remove(ms); }
+
     /** Take a key away. The last one leaves its setting behind on the card, so the sound does not jump. */
     public void removeKey(long ms) {
         Map<String, Float> v = keys.remove(ms);

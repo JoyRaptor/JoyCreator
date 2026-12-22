@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 351 points**
+**Total open: 350 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 62 |
-| JoyBrush | 62 |
+| JoyBrush | 61 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 47 |
-| **Total** | **351** |
+| **Total** | **350** |
 
 **Owner (needs the owner): 160 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 191.
@@ -84,7 +84,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | EQ-1b | EQ keyframes (after EQ-1): Studio diamonds and carets, interpolation in log Hz / dB / log Q, fixed band list, per-64-sample smoothed coefficients (fail-first: a 20 Hz-20 kHz sweep has no clicks), Linear phase by crossfaded FIR blocks or Natural-only said plainly, graph follows the playhead | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | GEN-1 | Sound generators as effect cards (owner ruling 12-21, after EQ-1): Tone card (sine/square/triangle/saw, white/pink noise, keyframed pitch/volume/mix), stack order top to bottom with drag-reorder, cards light with their level, standalone sound object like a Solid, audio adjustment layers (replace the tag bus), transcript Bleep, echo/delay card if missing. Follow the visual generator cards and adjustment layers. Fail-first: stack-order maths, generator sample-exact at keyframes; Note 9 proof | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
-## JoyBrush (62)
+## JoyBrush (61)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -125,7 +125,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | PP | Device workload portfolio, what is left of PP: (a) a Note 9 re-baseline, **owner**: he has to lift "no new benchmark admission" (a run on 12-22 is measured, not adopted); (e) a Note 20 pass (**owner** phone); (f) a second GPU family (tablet or Fold not attached). Done 12-22: hardware identity in every probe log, big-canvas and brush-import workloads, a sustained-load run, the [index](joybrush/BENCH_PORTFOLIO_INDEX.md) | 3 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
-| FULL-1 | Full phone: Home and Back now ask "Stay / Leave anyway" while the drawing cannot be saved (tests 12-22); recent apps loses nothing (emulator). Left: see the question on a screen. Still lost: a kill while full, or leaving in the seconds before the first failed save | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
 | GOTO-a | Owner try: gradient fill (hold the paint bucket, Linear or Radial, drag across a photo or a shape). Built and emulator-proven 12-17 (jb_gradient run 50190234930) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
@@ -950,3 +949,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 AVA-i2 closed (-3): the four drawn bodies and six faces are in the app as extras behind Topps; the owner's own characters stand first, and the default is a file he drops in, not code (steps in AVA-1). Hair keeps its own colour. Emulator: AvatarStartersTest and five Avatar classes pass, host 103 of 103; not looked at on a phone
 - 2026-12-22 jb-tools: JoyBrush walked from the outside on the emulator (sketch, photo, awkward cases, a toddler mashing): eight faults found and fixed (JBO-1 to 4, 6, 7, 9, 10 in the JoyBrush roadmap). No row was open and none is left by them: 0
 - 2026-12-22 Joybot and Capture edge hunt (+3: REC-start 2, REC-kill 1): words typed while Joybot answers are no longer lost (the test sent "and a" of nine words, now all), an answer growing along one line no longer runs under Copy and Report (`joybot_bubble` 90 -> 113 px), Capture goes back to Start when the camera never opened. Emulator only, not on a phone
+- 2026-12-22 jb-checks: FULL-1 closed (-1): the "Not saved" note and Stay / Leave anyway on Home and Back seen on a full emulator (51131624023). Recent apps loses nothing; marks drawn while full are still gone if the app is killed or opened afresh before room is freed

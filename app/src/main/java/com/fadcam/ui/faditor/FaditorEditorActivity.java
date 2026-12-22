@@ -373,7 +373,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return size() > 100;
                 }
             };
-    /** Live, scrubbable WebView preview for AI-generated slide clips. */
+    /** Live, scrubbable WebView preview for AI-generated slide clips; null until the first slide ({@link #ensureSlidePreview}). */
+    @Nullable
     private com.fadcam.ui.faditor.slides.GeneratedSlideView slidePreview;
     /** Clip id whose HTML is currently loaded into {@link #slidePreview}. */
     private String loadedSlideClipId;
@@ -2236,7 +2237,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        final com.fadcam.ui.faditor.util.OpeningClock openClock = new com.fadcam.ui.faditor.util.OpeningClock();
         super.onCreate(savedInstanceState);
+        openClock.mark("super");
 
         // SPEC K flight recorder: gesture forensics that outlive logcat churn.
         com.fadcam.ui.faditor.transform.TransformDiag.init(getFilesDir());
@@ -2379,7 +2382,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
 
+        openClock.mark("launchers");
         setContentView(R.layout.activity_faditor_editor);
+        openClock.mark("layout");
+        openClock.reportAfterFirstFrame(getWindow().getDecorView());
         handoffArrival = cc.joycreator.handoff.HandoffArrival.attach(this, savedInstanceState);
         // TAB-1 K5: every small top drawer opening or closing is a layout pass; one listener places
         // them beside the picture on a wide window, so none of their seven open paths changes.
@@ -2466,7 +2472,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             FaditorProject loaded = openBackup
                     ? projectStorage.loadBackupOnly(projectId)
                     : projectStorage.load(projectId);
+            openClock.mark("project read");
             if (loaded != null) {                initViews();   // E2: any saved project opens, even one with nothing left in it
+                openClock.mark("views");
                 project = loaded;
                 warnIfProjectIsReadOnly(loaded);
                 warnIfItemsSkipped(loaded, projectId, openBackup);
@@ -2631,7 +2639,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 showRemuxProgress();
                 if (remuxProgressText != null) remuxProgressText.setText(
                         getString(R.string.studio_project_opening));
+                openClock.mark("checks");
                 continueLoadFromSavedProject();
+                openClock.mark("player and timeline");
                 FLog.d(TAG, "Editor opened saved project: " + projectId);
                 dropCharacterFromIntent();
                 dropSceneFromIntent();
@@ -3511,12 +3521,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
         waveformExtractor = new com.fadcam.ui.faditor.waveform.WaveformExtractor(this);
         cropOverlay = findViewById(R.id.crop_overlay);
         imagePreview = findViewById(R.id.image_preview);
-        slidePreview = findViewById(R.id.slide_preview);
-        if (slidePreview != null) {
-            // JoyRaptor 2026-07-16: double-tap the slide in the preview → its code
-            // editor (view / tweak / paste-replace the HTML, then re-render).
-            slidePreview.setOnDoubleTapListener(this::showSlideCodeSheetForCurrentSlide);
-        }
         canvasFrame = findViewById(R.id.canvas_frame);
         safeZoneOverlay = findViewById(R.id.safe_zone_overlay);
         // SPEC X: every preview-stack field above is now bound, so this is the first call that
@@ -14458,9 +14462,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * directly to the slide timeline. Works without any rendered MP4.
      */
     private void showSlidePreview(@NonNull Clip clip, long localMs) {
-        if (slidePreview == null) return;
         com.fadcam.ui.faditor.model.GeneratedSource gs = clip.getGeneratedSource();
-        if (gs == null) return;
+        if (gs == null || !ensureSlidePreview()) return;
         if (playerManager != null) playerManager.pause();
         playerView.setVisibility(View.INVISIBLE);
         if (imagePreview != null) imagePreview.setVisibility(View.GONE);
@@ -14484,6 +14487,27 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long sourceMs = clip.getInPointMs() + Math.max(0, localMs);
         slidePreview.seekTo(
                 com.fadcam.ui.faditor.slides.SlideRenderer.mapSourceToAnimMs(clip, sourceMs));
+    }
+
+    /**
+     * The slide's WebView, made when the first slide is shown. Making one starts the browser engine, on the main thread:
+     * in the layout it cost every project that at opening, slide or not (Note 9, 12-22). Sits right above the still
+     * picture's view and takes the size that one has.
+     */
+    private boolean ensureSlidePreview() {
+        if (slidePreview != null) return true;
+        if (imagePreview == null || !(imagePreview.getParent() instanceof ViewGroup)) return false;
+        ViewGroup stack = (ViewGroup) imagePreview.getParent();
+        slidePreview = new com.fadcam.ui.faditor.slides.GeneratedSlideView(this);
+        slidePreview.setVisibility(View.GONE);
+        // JoyRaptor 2026-07-16: double-tap the slide in the preview → its code
+        // editor (view / tweak / paste-replace the HTML, then re-render).
+        slidePreview.setOnDoubleTapListener(this::showSlideCodeSheetForCurrentSlide);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                imagePreview.getLayoutParams().width, imagePreview.getLayoutParams().height);
+        lp.gravity = android.view.Gravity.CENTER;
+        stack.addView(slidePreview, stack.indexOfChild(imagePreview) + 1, lp);
+        return true;
     }
 
     /** Hide the slide preview overlay and restore the video player. */

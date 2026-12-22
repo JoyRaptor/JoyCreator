@@ -22,7 +22,16 @@ ask() { adb shell "am start -n $PKG/com.fadcam.ui.RoomDoorActivity -e room joybo
 wait_file() { local i; for i in $(seq 1 "$2"); do [ -e "$1" ] && return 0; sleep 1; done; return 1; }
 # The screen in front, asked of the system: a screen dump fails while Joybot is moving and then shows the one before it.
 in_front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -q "$1"; }
-to_canvas() { local i; for i in 1 2 3 4; do in_front JoyBrushActivity && return 0; key KEYCODE_BACK; settle 2; done; in_front JoyBrushActivity; }
+# Back only while the chat is the one in front, then wait: on a slow machine a second Back would leave the app.
+to_canvas() {
+  local i
+  for i in $(seq 1 30); do
+    in_front JoyBrushActivity && return 0
+    in_front ChatAssistantActivity && key KEYCODE_BACK
+    sleep 2
+  done
+  in_front JoyBrushActivity
+}
 
 through_intro; settle 3
 # point Joybot at the pretend service, as "your own server" in his settings does

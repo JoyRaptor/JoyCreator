@@ -455,6 +455,9 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             // (never streamed: the graphics stop with the screen), the rest carried from the file. Logs the heap's peak while it runs.
             "saveleave" -> benchSaveLeave()
             "reopen" -> benchReopen()
+            // docexport <path to a .joybrush>: the first document board in it is exported as a PNG with and without its page under
+            // the paint (DOC-1h), and the two pictures are compared; the page's words must be what differs.
+            "docexport" -> benchDocExport(arg)
             // openwhole 1/0: the check after a leave-save reads the whole file into the heap (the old way) instead of as the app opens it.
             "openwhole" -> benchWholeCheck = arg == "1"
             // reopenline off/on: whether a drawing may grow past what the phone can open (ATL-j's line); off to measure past it.
@@ -632,6 +635,38 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     }
     private var benchLeaveMemo: cc.joycreator.joybrush.androidkit.io.JbArchive.SaveMemo? = null
     private var benchWholeCheck = false
+
+    private fun benchDocExport(path: String) {
+        Thread({
+            val msg = try {
+                val file = java.io.File(path)
+                val contents = cc.joycreator.joybrush.androidkit.io.JbArchive.openDeferringMedia(file)
+                val board = contents.doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.DOCUMENT }
+                    ?: throw IllegalStateException("no document board in ${file.name} (${contents.doc.boards.map { it.kind }})")
+                val req = cc.joycreator.joybrush.androidkit.io.BoardExportRequest(contents.doc.id, board.id, board.kind,
+                    cc.joycreator.joybrush.core.chrome.BoardExportLayout.Scope.BOARD, cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.PNG,
+                    null, null, null, emptyList(), emptyList(), false)
+                fun shot(withPage: Boolean): android.graphics.Bitmap {
+                    val page = if (withPage) cc.joycreator.joybrush.android.board.DocBoardPageExport.underlay(board) else null
+                    cc.joycreator.joybrush.androidkit.io.BoardExport.stage(contents, req, canvas.context.cacheDir, pageUnderlay = page).use { st ->
+                        return android.graphics.BitmapFactory.decodeFile(st.files.single().file.path)
+                    }
+                }
+                val a = shot(true); val b = shot(false)
+                val ia = IntArray(a.width * a.height); a.getPixels(ia, 0, a.width, 0, 0, a.width, a.height)
+                val ib = IntArray(b.width * b.height); b.getPixels(ib, 0, b.width, 0, 0, b.width, b.height)
+                var differ = 0; var inkOverPage = 0
+                if (a.width == b.width && a.height == b.height) for (i in ia.indices) {
+                    if (ia[i] != ib[i]) differ++
+                    // paint is above the page: a pixel the paint-only picture holds opaquely is the same in the picture with the page
+                    if ((ib[i] ushr 24) == 0xFF && ia[i] == ib[i]) inkOverPage++
+                }
+                "docexport: ${file.name}: board ${board.name} ${board.rect.w}x${board.rect.h}; picture with the page ${a.width}x${a.height}, without ${b.width}x${b.height}; " +
+                    "$differ pixels differ (the page), $inkOverPage opaque paint pixels unchanged by the page (paint stays on top)"
+            } catch (x: Throwable) { "docexport: failed ${x.javaClass.simpleName}: ${x.message}" }
+            ui.post { Log.i(TAG, "then: $msg") }
+        }, "bench-docexport").start()
+    }
 
     /** `reopen` (ATL-k): the file `saveleave` wrote is opened as the app opens a drawing (tiles left in the file) and put on the canvas. */
     private fun benchReopen() {

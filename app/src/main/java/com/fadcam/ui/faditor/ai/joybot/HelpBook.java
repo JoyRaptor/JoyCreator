@@ -148,6 +148,12 @@ public final class HelpBook {
                             + "points, like Voice is muddy. Before plays it without the EQ, just as loud, so you hear only "
                             + "the change. The diamond adds a key, so the tone can change over time.",
                     "studio", null),
+            new Topic("sound_layer", "all the sound|all my sound|every sound|whole mix|reverb on everything|eq on everything|adjustment layer sound"
+                    + "|sound on an adjustment layer|effect on all the audio",
+                    "Add an adjustment layer, open it, and go to its Sound tab. An EQ, Reverb or Echo there changes all the "
+                            + "sound beneath the layer, for as long as the layer lasts, so you can put a whole scene in a big "
+                            + "room or make it sound far away. Trim the layer to choose when. The diamond adds keys.",
+                    "studio", null),
             new Topic("sound_tone", "test tone|add a tone|make a tone|tone generator|white noise|pink noise|sine wave|add a beep|make a beep"
                     + "|make a buzz",
                     "Tap Add, then Tone or noise, for a sound of its own on the timeline. Or add Tone or noise in a clip's "

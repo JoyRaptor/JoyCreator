@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 318 points**
+**Total open: 320 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 39 |
+| Studio | 41 |
 | JoyBrush | 61 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 42 |
-| **Total** | **318** |
+| **Total** | **320** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 155.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 157.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (39)
+## Studio (41)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -79,9 +79,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-3c | One 4-band tape for the preview: **built 12-22**: Before and After on one scale (own-peak scaling hid the change), a sliding switch melts one into the other, slide along it to hear a moment again. PreviewTapeTest 11/0. Left: the phone look | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-3d | Run time before Apply, from the preview's own speed: **built 12-22** (PreviewTapeTest). Left: check the estimate against a real long run on a phone | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
-| VOX-3f | Final icons for the sound cards and the Before / After switch. **Owner picked 12-22; the 16 drawables are in studiokit** (`ic_fx_noise`, `ic_fx_wind`, `ic_fx_room_echo`, `ic_fx_hum`, `ic_fx_mic_polish`, `ic_fx_do_it_all`, `ic_fx_loudness`, `ic_fx_eq`, `ic_fx_tone`, `ic_fx_echo`, `ic_fx_reverb`, `ic_fx_bleep`, `ic_fx_speed`, `ic_fx_fade`, `ic_fx_before_after`, `ic_fx_rendering`); Bleep and Before / After are redraws from his notes (picture `tasks/design/icons-sound-setup/redraws-20261222.png`), not yet seen by him. `ic_fx_rendering` is now cut from his own sketch of 12-22 (the earlier moving `ic_fx_rendering_anim` is gone). **The Rendering animation traced from that sketch** (pieces into the curling mouth of a film strip; calm and lively timings, a still) is built in `tasks/design/icons-sound-setup/film/` and on the options page, **not in the app until he has seen it**. **Left:** the studio-voice lane swaps them in for the placeholder glyphs in the sound drawer (told 12-22), then a Note 9 look; once he picks a timing the Rendering animation goes on the export and rendering screens and has to be seen running on a device | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| VOX-3f | Final icons for the sound cards and the Before / After switch. **Owner picked 12-22; the 16 drawables are in studiokit** (`ic_fx_noise`, `ic_fx_wind`, `ic_fx_room_echo`, `ic_fx_hum`, `ic_fx_mic_polish`, `ic_fx_do_it_all`, `ic_fx_loudness`, `ic_fx_eq`, `ic_fx_tone`, `ic_fx_echo`, `ic_fx_reverb`, `ic_fx_bleep`, `ic_fx_speed`, `ic_fx_fade`, `ic_fx_before_after`, `ic_fx_rendering`); Bleep and Before / After are redraws from his notes (picture `tasks/design/icons-sound-setup/redraws-20261222.png`), not yet seen by him. `ic_fx_rendering` is now cut from his own sketch of 12-22 (the earlier moving `ic_fx_rendering_anim` is gone). **The Rendering animation traced from that sketch** (pieces into the curling mouth of a film strip; calm and lively timings, a still) is built in `tasks/design/icons-sound-setup/film/` and on the options page, **not in the app until he has seen it**. **Left:** the studio-voice lane swaps them in for the placeholder glyphs in the sound drawer (told 12-22), then a Note 9 look; once he picks a timing the Rendering animation goes on the export and rendering screens and has to be seen running on a device **Wired 12-22 (0ed8e9919)** at 20 dp: picker, cards, preview, Before / After, Bleep; the still Rendering icon until he has seen the moving one. Speed and Fade have no card to wear theirs. Left: a phone look | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| AUD-late | Exported sound sits 43 ms behind the picture: exactly the 2048 samples the phone's sound encoder puts in front, with nothing in the file telling a player to skip them (measured 12-22 on the Note 9: every second of the export of queue 1260, against the original recording). Not yet compared on other phones or an export from before the sound work | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | EQ-1 | Parametric EQ card: **built 12-22**: graph in the tape's colours, up to 8 points (hill, shelves, cuts), drag and pinch, readout over the finger, live spectrum before / after with peak ghost, hear one point, Before at After's loudness, starting points named by problem, Natural and Linear phase. EqCardTest: drawn = heard within 0.001 dB (Linear 0.024). Left: the phone look (queue 1261) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| EQ-1b | Keys on EQ, echo, reverb and tone cards: **built 12-22**: Studio diamond and carets, one key holds the whole card, pitch and width travel by ratio; sample-exact on sound lanes and in export; cuts and trims keep keys on their sound; key marks on the timeline (lanes, layers, film clips), a bleeped word as a bar. EqCardTest 29/0, SoundLayerTest 26/0. The film and picture-in-picture preview follow the playhead's tick (as pan does), export is exact. Left: the phone proof in a real project (queue 1271) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| EQ-1b | Keys on EQ, echo, reverb and tone cards: **built 12-22**: Studio diamond and carets, one key holds the whole card, pitch and width travel by ratio; sample-exact on sound lanes and in export; cuts and trims keep keys on their sound; key marks on the timeline (lanes, layers, film clips), a bleeped word as a bar. EqCardTest 29/0, SoundLayerTest 26/0. The film and picture-in-picture preview follow the playhead's tick (as pan does), export is exact. Left: the phone proof in a real project (queue 1278) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | GEN-1 | Sound generators: **built 12-22**: Tone card (six waves; keyed pitch, volume, cover), cards lit by their sound, carried by a handle to reorder, a tone on its own lane from Add, Bleep on a word, and **adjustment layers for sound**: a layer's Sound tab holds EQ, reverb and echo for all the sound beneath it (film, sound lanes, picture-in-picture on lanes below), live in the preview and in the export. ToneCardTest 23/0, SoundLayerTest 26/0 (within 3 of 32768 of the same cards on the mix). Not on a layer: Tone (it would be made once per sound beneath). Sound groups stay as they were. Left: the phone proof in a real project, preview against export (queue 1271) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
 ## JoyBrush (61)
@@ -957,3 +958,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 stu-bake: GEN-1 3 -> 1 (adjustment layers for sound built), EQ-1b 2 -> 1 (key marks on the timeline built). Net -3
 - 2026-12-22 stu-bake: "Could not measure the loudness" (found by player-toolkit; Studio and player) opened and closed: +2, -2. FFmpeg's measurement was read from a callback that could still be waiting for it; now from the session, which waits. A measurement that truly fails, or a silent clip, keeps the finished clean-up at its own level and says so. VoiceLoudnessTest 10/0 (0/5 before). Net 0
 - 2026-12-22 stu-bake: Studio sound combined with joy-creator again (5e70038ef), every row kept from both sides, totals recounted from the rows. Net 0
+- 2026-12-22 stu-bake: Studio sound landed on joy-creator (0ed8e9919; full suite 411/0). Opened and closed on the way: a tone, echo, room or EQ started over at every speed nudge in the preview (a click); a cleaned sound clip dragged wider was silent there (5 s spare each side, Clean the rest); x on one clean-up stopped them all; files left by a killed clean-up stayed for good; a trimmed video was previewed from the file's start; raw errors for a missing file, no sound and a full phone; uneven times in clean-ups of a trimmed piece; the word drawer over the title bar and the transcript's buttons. AUD-late new. Net +2

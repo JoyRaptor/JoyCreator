@@ -35070,6 +35070,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             spriteOverlayView.invalidate();
         }
         syncTimelineOverlays();
+        // Its selection box follows the drawer's sliders, as a visualiser's does (it stayed where the object was).
+        if (transformOverlay != null) transformOverlay.refresh();
     }
 
     /** Re-feed the sprite preview layer after add/remove (palette-delete parity). */
@@ -38659,6 +38661,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     playerManager != null && playerManager.isPlaying());
         }
         syncTimelineOverlays();
+        // Its selection box follows the drawer's sliders, as a visualiser's does (it stayed where the object was).
+        if (transformOverlay != null) transformOverlay.refresh();
     }
 
     // ── VISUALIZER (static transform) ────────────────────────────────────

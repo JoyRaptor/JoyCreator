@@ -464,8 +464,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             "savenow" -> life?.invoke("savenow") ?: Log.w(TAG, "then: savenow needs jb_bench_life")
             "recreate" -> { if (life != null) { life.invoke("recreate"); return } else Log.w(TAG, "then: recreate needs jb_bench_life") }
             "savefile" -> benchSaveFile()
-            "linecheck" -> { delay = 45_000L; benchLineCheck(arg) }
-            "lineopen" -> { delay = 90_000L; benchLineOpen(arg) }
+            "linecheck" -> { benchLineCheck(arg) { ui.postDelayed({ runThen(ops, onEnd) }, 1_000) }; return }
+            "lineopen" -> { benchLineOpen(arg) { ui.postDelayed({ runThen(ops, onEnd) }, 1_000) }; return }
             "savecarry" -> benchSaveCarry()
             // saveleave (ATL-b): the save the screen makes when it is LEFT: the tiles that changed since the last one are read now
             // (never streamed: the graphics stop with the screen), the rest carried from the file. Logs the heap's peak while it runs.
@@ -480,7 +480,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             // manylayers <n> [brush]: a phone-page drawing of n layers, a zigzag through every tile of each; follow with `savefile`.
             // Ink makes editable lines (no picture tiles are saved); joybrush.softair paints pixels.
             "manylayers" -> { val words = arg.split(' ').filter { it.isNotEmpty() }; val n = words.getOrNull(0)?.toIntOrNull() ?: 30
-                delay = 10_000L + 5_000L * n; benchManyLayers(n, words.getOrNull(1) ?: "joybrush.ink", words.getOrNull(2) ?: "") }
+                benchManyLayers(n, words.getOrNull(1) ?: "joybrush.ink", words.getOrNull(2) ?: "") { ui.postDelayed({ runThen(ops, onEnd) }, 2_000) }; return }
             "exportcheck" -> { delay = 20_000L; canvas.snapshotPicture({ c -> Thread {
                 val said = try { "nothing drawn: ${cc.joycreator.joybrush.androidkit.io.ExportPicture.paintedBounds(cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(c)) == null}" }
                     catch (e: Throwable) { "failed: $e" }
@@ -616,8 +616,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     }
 
     /** Saves the drawing on screen the way Save a copy does, to the cache as [name], and says what it holds. */
-    private fun benchLineCheck(name: String) {
-        fun say(m: String) = ui.post { Log.i(TAG, "then: linecheck $name: $m") }
+    private fun benchLineCheck(name: String, done: () -> Unit) {
+        fun say(m: String) = ui.post { Log.i(TAG, "then: linecheck $name: $m"); done() }
         val file = java.io.File(canvas.context.cacheDir, "$name.joybrush")
         canvas.snapshot({ a ->
             Thread {
@@ -631,8 +631,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     }
 
     /** Opens [name] from the cache as the app opens a drawing, puts it on the canvas, and says what the canvas then holds. */
-    private fun benchLineOpen(name: String) {
-        fun say(m: String) = ui.post { Log.i(TAG, "then: lineopen $name: $m") }
+    private fun benchLineOpen(name: String, done: () -> Unit) {
+        fun say(m: String) = ui.post { Log.i(TAG, "then: lineopen $name: $m"); if (!m.startsWith("file holds")) done() }
         val file = java.io.File(canvas.context.cacheDir, "$name.joybrush")
         Thread {
             try {
@@ -811,10 +811,10 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     }
 
     /** [lines]: "" none; "oneline" one ink line on the top layer; "lines" one on every layer (editable lines on paint). */
-    private fun benchManyLayers(n: Int, brush: String, lines: String) {
+    private fun benchManyLayers(n: Int, brush: String, lines: String, done: () -> Unit) {
         val all = BrushLibrary.builtIn()
         val ink = all.firstOrNull { it.id.equals(brush, true) }
-        if (ink == null) { Log.w(TAG, "then: manylayers: no brush $brush"); return }
+        if (ink == null) { Log.w(TAG, "then: manylayers: no brush $brush"); done(); return }
         val w = 1080
         val h = 2220
         val t0 = android.os.SystemClock.elapsedRealtime()
@@ -828,8 +828,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             var layer = 0
             var added = 1
             fun next() {
-                if (layer == n) { say("done: $added layers"); return }
-                if (layer > 0) { if (canvas.addLayer()) added++ else { say("layer ${layer + 1} refused; done: $added layers"); return } }
+                if (layer == n) { say("done: $added layers"); done(); return }
+                if (layer > 0) { if (canvas.addLayer()) added++ else { say("layer ${layer + 1} refused; done: $added layers"); done(); return } }
                 canvas.preset = ink
                 canvas.colorArgb = 0xFF000000.toInt() or (0x2050C0 + layer * 0x070503)
                 ui.postDelayed({

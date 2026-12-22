@@ -68,7 +68,7 @@ check "STU-8v text Start here at $CLOCK ms: its front went there ($S2), its end 
 
 # LINE UP: the chip names the nearest object; a tap goes to the next
 dump chip0; C0=$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "To " | head -1)
-tap_text "Lining up with" >/dev/null 2>&1 || tap_text "To " >/dev/null 2>&1; settle 2
+tap_seen "Lining up with" || tap_seen "To "; settle 2
 dump chip1; C1=$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "To " | head -1)
 say "INFO chip before: $C0 | after a tap: $C1"
 check "STU-8v the line-up chip names an object and a tap moves it to the next" "$([ -n "$C0" ] && [ -n "$C1" ] && [ "$C0" != "$C1" ] && echo 1)"

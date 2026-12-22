@@ -10,6 +10,24 @@ PROJ="files/faditor/projects"
 FAILS=0
 say() { echo "$1"; echo "$1" >> "$OUT/result.txt"; case "$1" in FAIL*) FAILS=$((FAILS + 1));; esac; }
 check() { if [ "$2" = 1 ]; then say "PASS $1"; else say "FAIL $1"; fi; }
+# tap_seen <needle>: tap the first match that is really on screen (a hidden view reports a zero box at 0,0: run
+# 51045441606 tapped the Back arrow that way and left the editor); returns 1 when none is
+tap_seen() {
+    local xy
+    dump
+    xy=$(python3 - /tmp/ui.xml "$HERE_LIB" "$1" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[2])
+import uia
+for n in uia.match(uia.nodes(sys.argv[1]), sys.argv[3]):
+    x0, y0, x1, y1 = n["b"]
+    if x1 - x0 > 4 and y1 - y0 > 4 and y0 > 60:
+        print(n["cx"], n["cy"]); break
+PY
+)
+    [ -n "$xy" ] || return 1
+    echo "tap '$1' at $xy"; tap $xy
+}
 
 command -v ffmpeg >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null; }
 DIR="/sdcard/Android/data/$PKG/files"
@@ -80,7 +98,7 @@ for n in ET.parse("/tmp/ui.xml").getroot().iter("node"):
     tap $(( X0 + (X1 - X0) * 80 / 100 )) $(( Y0 + (Y1 - Y0) * 4 / 100 )); settle 3
     tap $(( (X0 + X1) / 2 )) $(( Y0 + (Y1 - Y0) * 40 / 100 )); settle 3
     shot "${name}_second_chosen"
-    tap_text "Extract audio" >/dev/null 2>&1 || tap_text "tool_audio" >/dev/null 2>&1 || { say "FAIL $name: no Extract audio button"; dump "${name}_no_button"; return; }
+    tap_seen "Extract audio" || tap_seen "tool_audio" || { say "FAIL $name: no Extract audio button"; dump "${name}_no_button"; return; }
     settle 12
     shot "${name}_extracted"
     pj "$id" > "$OUT/${name}_2_extracted.json"       # saved by the editor 3 s after the edit
@@ -106,7 +124,7 @@ ok("the second clip is muted", c[1].get("audioMuted") is True)
 PY
     sed "s/^/$name: /" "$OUT/${name}_judge.txt" | while read -r l; do say "$(echo "$l" | sed -E 's/^([^:]*): (PASS|FAIL|INFO) /\2 \1: /')"; done
     # one Undo, in the same visit: the sound goes, the clip's sound comes back
-    tap_text "btn_undo" >/dev/null 2>&1 || say "FAIL $name: no Undo button"
+    tap_seen "btn_undo" || say "FAIL $name: no Undo button"
     settle 6
     shot "${name}_undone"
     pj "$id" > "$OUT/${name}_3_undone.json"

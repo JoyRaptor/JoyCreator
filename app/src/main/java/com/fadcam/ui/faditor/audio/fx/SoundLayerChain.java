@@ -98,6 +98,7 @@ public final class SoundLayerChain extends BaseAudioProcessor {
         startMs = timelineMs;
         sourceRate = rate > 0 ? rate : 1f;
         streamClock = clock;
+        resync = clock != null;
     }
 
     @Override protected AudioFormat onConfigure(AudioFormat f) {
@@ -107,6 +108,7 @@ public final class SoundLayerChain extends BaseAudioProcessor {
         }
         format = f;
         shown = null;
+        if (streamClock != null) startOver();   // a flush may not follow as a fresh start
         return f;
     }
 
@@ -194,6 +196,12 @@ public final class SoundLayerChain extends BaseAudioProcessor {
     }
 
     @Override protected void onFlush() {
+        com.fadcam.ui.faditor.export.VolumeAudioProcessor.StreamClock clock = streamClock;
+        if (clock != null && clock.carriesOn()) return;   // a speed nudge, not a seek: an echo goes on ringing
+        startOver();
+    }
+
+    private void startOver() {
         frames = 0;
         originMs = 0;
         resync = streamClock != null;
@@ -205,7 +213,7 @@ public final class SoundLayerChain extends BaseAudioProcessor {
     }
 
     @Override protected void onReset() {
-        onFlush();
+        startOver();
         live = new ArrayList<>();
         shown = null;
     }

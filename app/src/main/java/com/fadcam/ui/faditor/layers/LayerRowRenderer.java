@@ -3280,6 +3280,33 @@ public final class LayerRowRenderer {
         }
     }
 
+    /** The object's own small picture, as its block on the timeline shows it, for a list (the pile). */
+    public void drawThumb(@NonNull Canvas canvas, @NonNull TimedItem item, float w, float h) {
+        float scroll = lastHScrollOffsetPx, width = lastWidthPx, art = lastArtRightPx;
+        // The previews keep clear of the scrolled left edge and its header: here nothing is scrolled.
+        lastHScrollOffsetPx = -HEADER_WIDTH_DP * density;
+        lastWidthPx = w + HEADER_WIDTH_DP * density;
+        com.fadcam.ui.faditor.model.Clip clip = item.getClip();
+        TrackKind kind = payloadKindOf(item, TrackKind.VIDEO);
+        if (item.getTextOverlay() != null && !item.getTextOverlay().isImage()) {
+            canvas.save();
+            float left = kindBadgeVisible(0f, 200f * density, TrackKind.TEXT) ? KIND_BADGE_LABEL_INSET_DP * density : 2f * density;
+            canvas.translate((w - h) / 2f + 2f * density - left, 0f);
+            drawTextSample(canvas, item.getTextOverlay(), 0f, 200f * density, 0f, h, TrackKind.TEXT);
+            canvas.restore();
+        } else if (clip != null && clip.isImageClip() && imagePreviewProvider != null && clip.getSourceUri() != null) {
+            android.graphics.Bitmap bmp = imagePreviewProvider.get(clip.getSourceUri().toString(), (int) h);
+            if (bmp != null) drawPinnedThumb(canvas, bmp, 0f, w, 0f, h);
+        } else if (item.getWaveform() != null || item.getAdjustment() != null) {
+            drawKindBadge(canvas, (w - KIND_BADGE_WIDTH_DP * density) / 2f, h / 2f, kind);
+        } else {
+            drawItemPreviews(canvas, item, 0f, w, 0f, h, ms -> ms <= item.getTimelineStartMs() ? 0f : w, kind);
+        }
+        lastHScrollOffsetPx = scroll;
+        lastWidthPx = width;
+        lastArtRightPx = art;
+    }
+
     private final Paint textSamplePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     private final Paint textSampleGround = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint.FontMetrics textSampleMetrics = new Paint.FontMetrics();

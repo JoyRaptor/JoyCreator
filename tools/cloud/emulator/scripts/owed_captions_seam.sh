@@ -21,13 +21,14 @@ PY
     echo "first word at ${X:-none} ${Y:-none}"
     echo "words before: $(word0)"
     hold "${X:-200}" "${Y:-1400}" 900; settle 5; if has "Got it"; then tap_text "Got it"; settle 2; fi; shot cap_word_editor
-    has "Bold in captions" || { tap 55 82; settle 5; shot cap_edit_word; }
-    if has "Bold in captions"; then
-        echo "VERDICT PASS P016 the word editor offers Bold in captions"
-        tap_text "Bold in captions"; settle 4; shot cap_bold_on
-        adb shell input keyevent 4; settle 6; shot cap_after
-        echo "words after: $(word0)"
-    else echo "VERDICT FAIL P016 no Bold in captions in the word editor"; fi
+    if has word_sync_b; then
+        tap_text word_sync_b; settle 6; shot cap_bold_on
+        echo "words after B: $(word0)"
+        word0 | grep -q "('this', True)" && echo "VERDICT PASS P016 B makes the word bold in captions" || echo "VERDICT FAIL P016 B did not bold the word"
+        tap_text word_scrub_close; settle 4; shot cap_after
+        tap_text btn_undo; settle 6; shot cap_undone
+        echo "words after undo: $(word0)"
+    else echo "VERDICT FAIL P016 no B in the word drawer"; fi
 else echo "VERDICT FAIL P016 no transcript tool"; fi
 
 # two clips on the spine, so one can be trimmed and one carried past the other
@@ -44,10 +45,10 @@ clips() { saved | python3 -c 'import json,sys; print([(c["id"][-6:], c["inPointM
 fresh 0; shot seam_open
 adb shell input tap 700 1934; settle 5; shot seam_selected
 echo "clips before: $(clips)"
-# trim the first clip's end (about 2.5 s in), and look while the finger is down
-read -r X <<< "$(echo 780)"
-adb shell input swipe 818 1934 700 1934 12000 >/dev/null 2>&1 & drag=$!; sleep 7; shot seam_trimming; wait $drag; settle 6; shot seam_trimmed
+# trim the first clip's end and look while the finger is still down
+touch() { adb shell input motionevent "$1" "$2" "$3" >/dev/null 2>&1; }
+touch DOWN 805 1934; for x in 770 735 700 680; do touch MOVE $x 1934; done; settle 3; shot seam_trimming; touch UP 680 1934; settle 8; shot seam_trimmed
 echo "clips after trim: $(clips)"
 # carry the second clip in front of the first
-adb shell input draganddrop 950 1934 330 1934 12000 >/dev/null 2>&1 & drag=$!; sleep 9; shot seam_carrying; wait $drag; settle 6; shot seam_dropped
+touch DOWN 900 1934; settle 2; for x in 800 650 500 420 360; do touch MOVE $x 1934; done; settle 3; shot seam_carrying; touch UP 360 1934; settle 8; shot seam_dropped
 echo "clips after drop: $(clips)"

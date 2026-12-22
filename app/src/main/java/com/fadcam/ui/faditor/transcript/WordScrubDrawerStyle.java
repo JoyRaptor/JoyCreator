@@ -20,8 +20,8 @@ import com.fadcam.ui.faditor.tools.ObjectDrawer;
  * in with the rest ... keep things around the same size." So nothing here changes what a
  * control does or how big it is: the panel takes the see-through drawer fill with rounded bottom
  * corners, its chips take {@link ObjectDrawer.Kit}'s on/off face in the caption colour, and the
- * icons take the drawer ink ramp. B / U / I are hidden: all three only ever said "isn't built
- * yet", and a control that cannot do anything is worse than no control.
+ * icons take the drawer ink ramp. U / I are hidden: they only ever said "isn't built yet", and a
+ * control that cannot do anything is worse than no control. B is the word's "bold in captions".
  */
 public final class WordScrubDrawerStyle {
 
@@ -61,7 +61,10 @@ public final class WordScrubDrawerStyle {
         chip(drawer, R.id.word_sync_ripple, R.string.word_drawer_ripple);
         chip(drawer, R.id.word_sync_snap, R.string.word_drawer_snap);
 
-        for (int id : new int[]{R.id.word_sync_b, R.id.word_sync_u, R.id.word_sync_i}) {
+        chip(drawer, R.id.word_sync_b, R.string.studio_word_bold_in_captions);
+        View b = drawer.findViewById(R.id.word_sync_b);
+        if (b != null) b.setAlpha(1f);
+        for (int id : new int[]{R.id.word_sync_u, R.id.word_sync_i}) {
             View v = drawer.findViewById(id);
             if (v != null) v.setVisibility(View.GONE);
         }
@@ -93,6 +96,12 @@ public final class WordScrubDrawerStyle {
             snap.setText(R.string.word_drawer_snap);
             ObjectDrawer.Kit.setChipOn(snap, snapOn, ACCENT);
         }
+    }
+
+    /** Whether the drawer's word is bold in its caption. */
+    public static void bold(@NonNull View drawer, boolean on) {
+        TextView b = drawer.findViewById(R.id.word_sync_b);
+        if (b != null) ObjectDrawer.Kit.setChipOn(b, on, ACCENT);
     }
 
     private static void icon(@NonNull View drawer, int id, int tint, int label) {

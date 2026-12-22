@@ -23439,6 +23439,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (w != null) {
             long absMs = wordAbsoluteStart(wordScrubCurrentIndex);
             wordScrubTimestamp.setText(formatTsMs(absMs));
+            com.fadcam.ui.faditor.transcript.WordScrubDrawerStyle.bold(wordScrubDrawer, w.bold);
         }
     }
 
@@ -23604,8 +23605,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             View ttLow = wordScrubDrawer.findViewById(R.id.word_sync_tt_low);
             if (ttLow != null) ttLow.setOnClickListener(v -> applyWordSyncCase("tt"));
             View b = wordScrubDrawer.findViewById(R.id.word_sync_b);
-            if (b != null) com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(b, getString(R.string.studio_hover_bold));
-            if (b != null) b.setOnClickListener(v -> showWordSyncToast("Bold, underline and italic need per-word styling, which isn't built yet."));
+            if (b != null) b.setOnClickListener(v -> toggleWordSyncBold());
             View u = wordScrubDrawer.findViewById(R.id.word_sync_u);
             if (u != null) com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(u, getString(R.string.studio_hover_underline));
             if (u != null) u.setOnClickListener(v -> showWordSyncToast("Bold, underline and italic need per-word styling, which isn't built yet."));
@@ -24275,6 +24275,30 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 wordEditBlockMode,
                 wordSyncMode != null ? wordSyncMode.getRippleMode().name() : null,
                 wordSyncMode != null && wordSyncMode.isSnapEnabled());
+        com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView != null
+                ? transcriptView.getWord(wordScrubCurrentIndex) : null;
+        com.fadcam.ui.faditor.transcript.WordScrubDrawerStyle.bold(wordScrubDrawer, w != null && w.bold);
+    }
+
+    /** W1-P016: the drawer's word bold in its caption (or plain again), one undo step. */
+    private void toggleWordSyncBold() {
+        com.fadcam.ui.faditor.transcript.Transcript t = getWordSyncTranscript();
+        int idx = wordScrubCurrentIndex;
+        if (t == null || idx < 0 || idx >= t.words.size()) return;
+        com.fadcam.ui.faditor.transcript.TranscriptWord before = t.words.get(idx);
+        com.fadcam.ui.faditor.transcript.TranscriptWord after = new com.fadcam.ui.faditor.transcript.TranscriptWord(
+                before.text, before.startMs, before.endMs, before.struck, before.forceLineBreakAfter, !before.bold);
+        java.util.function.Consumer<com.fadcam.ui.faditor.transcript.TranscriptWord> put = word -> {
+            t.words.set(idx, word);
+            transcriptView.invalidate();
+            syncTimelineTranscript();
+            refreshCaptionsAfterTranscriptEdit(false);
+            restyleWordDrawerState();
+            scheduleAutoSave();
+        };
+        put.accept(after);
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_word_bold_in_captions),
+                () -> put.accept(after), () -> put.accept(before)));
     }
 
     private void cycleWordSyncRipple() {

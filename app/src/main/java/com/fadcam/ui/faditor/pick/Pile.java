@@ -44,7 +44,7 @@ final class Pile {
     }
 
     private static final long CHIP_MS = 4000L;
-    private static final int ROW_DP = 48, WIDTH_DP = 232;
+    private static final int WIDTH_DP = 232;
 
     private final FrameLayout root, preview;
     private final PicturePickLayer.Source picture;
@@ -227,7 +227,9 @@ final class Pile {
         SheetKit.label(all, c.getString(R.string.pile_close));
         all.setOnClickListener(v -> close());
         int w = SheetKit.dp(c, WIDTH_DP);
-        int h = Math.min(Math.round(root.getHeight() * 0.6f), n * SheetKit.dp(c, ROW_DP + 4) + SheetKit.dp(c, 12));
+        // Its own height, so nothing scrolls until there is more than fits.
+        rows.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+        int h = Math.min(Math.round(root.getHeight() * 0.6f), rows.getMeasuredHeight());
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, Gravity.TOP | Gravity.START);
         int side = SheetKit.dp(c, 8);
         lp.leftMargin = Math.max(side, Math.min(Math.round(x), root.getWidth() - w - side));

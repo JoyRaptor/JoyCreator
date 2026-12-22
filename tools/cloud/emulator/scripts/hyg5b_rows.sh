@@ -39,6 +39,10 @@ tap_text "Add automatically" >/dev/null 2>&1; settle 5   # its title says "Add t
 adb shell dumpsys appwidget > "$OUT/appwidget.txt"
 sed -n '/^Widgets/,/^Hosts/p' "$OUT/appwidget.txt" | grep -q ClockWidgetProvider && say "PASS 2 the clock widget is on the home screen" || say "FAIL 2 no clock widget was placed"
 key 3; settle 3; shot clock_home; swipe 900 1200 200 1200 200; settle 2; shot clock_home2; listing clock_home2 30
+# It keeps the right time with the app stopped, over two minutes (its picture used to be redrawn by an alarm)
+adb shell am force-stop "$PKG"; sleep 130; dump clock_later; shot clock_later
+W=$(sed 's/<node/\n<node/g' /tmp/ui.xml | grep 'id/clock_time"' | sed -n 's/.* text="\([^"]*\)".*/\1/p'); N=$(adb shell date +%-I:%M | tr -d '\r')
+[ -n "$W" ] && [ "$W" = "$N" ] && say "PASS 2 the widget shows the time now ($W)" || say "FAIL 2 the widget shows '$W', the phone says $N"
 adb shell date
 
 echo "######## 4: Dope sheet"
@@ -54,7 +58,8 @@ adb shell "run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/dope.json $
 open_studio TEST-dope; shot dope_studio; tap 540 760; settle 4; shot dope_selected; listing dope_selected 90
 has "Dope sheet" || { tap 181 2130;   # Sprites, second on the bar once a sprite is chosen
  settle 4; shot dope_palette; listing dope_palette 90; }
-if has "Dope sheet"; then tap_text "Dope sheet" >/dev/null 2>&1; settle 4; shot dope_open; listing dope_open 60; echo "LOOK 4 dope_open: the Dope sheet was tapped"; else say "FAIL 4 no Dope sheet button"; fi
+tap 949 2178; settle 4; shot dope_open; listing dope_open 90   # the layers mark; the reading gives it no place, so by position (picture 16 of run 51192959702)
+adb shell dumpsys activity activities | grep -iE "ResumedActivity" | grep -q FaditorEditorActivity && echo "LOOK 4 dope_open" || say "FAIL 4 the tap left the editor"
 
 echo "######## 3: slides by copy and paste"
 cat > /tmp/TEST_slide.md <<'HTML'

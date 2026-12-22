@@ -61,6 +61,8 @@ if wait_front JoyFolderSetupActivity 10; then
         tap_text "=ALLOW" >/dev/null 2>&1; settle 6
         page folder_chosen
         adb shell dumpsys activity permissions | grep -q "JoyCreatorTest" && say "PASS the app holds access to the chosen folder" || say "FAIL no access to the chosen folder is held"
+        # picked through the picker's Documents shortcut, the id is "home:", and the card once said "SD card" (run 51076448670)
+        grep -q "Phone storage / Documents / JoyCreatorTest" /tmp/ui.xml && say "PASS the folder card names the phone's own storage" || say "FAIL the folder card says: $(grep -o 'text="[^"]*JoyCreatorTest[^"]*"' /tmp/ui.xml | head -1)"
         if is_front JoyFolderSetupActivity; then tap_text "Start creating" >/dev/null 2>&1; settle 5; fi
     else
         say "FAIL the folder button did not open the picker ($(front))"

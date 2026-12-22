@@ -146,17 +146,19 @@ public final class QuickEditFfmpegTest {
             heard.add(new CaptionCues.Word("from", 0.7, 0.9));
             heard.add(new CaptionCues.Word("the", 0.95, 1.05));
             heard.add(new CaptionCues.Word("bench.", 1.1, 3.5));
-            File assFile = new File(dir, "lines, Joy's.ass");   // a comma and a quote in the name, a colon in the drive: all escaped
-            Files.write(assFile.toPath(), CaptionCues.ass(CaptionCues.of(heard), 640, 360, "Ubuntu").getBytes(StandardCharsets.UTF_8));
-            File fonts = new File(dir, "fonts");
-            fonts.mkdirs();
-            Files.copy(new File("app/src/main/assets/ubuntu_regular.ttf").toPath(), new File(fonts, "ubuntu_regular.ttf").toPath());
+            File lines = new File(dir, "lines, Joy's");       // a comma and a quote in the folder's name
+            lines.mkdirs();
+            sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black@0:s=640x108,format=rgba", "-frames:v", "1", new File(lines, "clear.png").getPath());
+            sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black@0:s=640x108,format=rgba,drawbox=x=220:y=50:w=200:h=20:color=white@1:t=fill:replace=1", "-frames:v", "1", new File(lines, "line-0.png").getPath());
+            File cueList = new File(lines, "list.txt");
+            Files.write(cueList.toPath(), CaptionCues.list(CaptionCues.of(heard), 4).getBytes(StandardCharsets.UTF_8));
             File capped = out("captions", "mp4");
-            runPlan(EditRecipe.captions(probe(plain), plain.getPath(), capped.getPath(), assFile.getPath(), fonts.getPath()), "captions");
+            runPlan(EditRecipe.captions(probe(plain), plain.getPath(), capped.getPath(), cueList.getPath()), "captions");
             double[] band = bands(capped, 2.0);
             double[] was = bands(plain, 2.0);
             check(band[2] > 300 && was[2] == 0 && Math.abs(band[0] - was[0]) < 3,
                     String.format(java.util.Locale.ROOT, "Captions burn white words into the bottom band only (%.0f white pixels there, none before; top %.0f -> %.0f)", band[2], was[0], band[0]));
+            check(bands(capped, 0.1)[2] == 0 && bands(capped, 3.95)[2] == 0, "and only while they are said");
             len(capped, 4.0, "Captions keep the length");
             if (System.getenv("PTK_KEEP") != null) Files.copy(capped.toPath(), new File(System.getenv("PTK_KEEP"), "captions.mp4").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             // PTK-16: 3 s of a far-off voice level then 3 s loud: the gap between them closes; Mute leaves only the picture
@@ -194,16 +196,15 @@ public final class QuickEditFfmpegTest {
             // PTK-19 Title or logo: words and a green logo over the start, gone afterwards
             File logo = new File(dir, "logo.png");
             sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x00ff00:s=200x100", "-frames:v", "1", logo.getPath());
-            File tass = new File(dir, "title.ass");
-            Files.write(tass.toPath(), TitleCard.ass("Our day out", 640, 360, 2, true, "Ubuntu").getBytes(StandardCharsets.UTF_8));
+            File said = new File(dir, "words.png");
+            sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black@0:s=640x360,format=rgba,drawbox=x=220:y=240:w=200:h=20:color=white@1:t=fill:replace=1", "-frames:v", "1", said.getPath());
             File titled = out("title", "mp4");
-            runPlan(EditRecipe.title(probe(plain), plain.getPath(), logo.getPath(), titled.getPath(), tass.getPath(), fonts.getPath(), 2), "title");
+            runPlan(EditRecipe.title(probe(plain), plain.getPath(), logo.getPath(), titled.getPath(), said.getPath(), 2), "title");
             int[] g1 = greenWhite(titled, 1.0), g3 = greenWhite(titled, 3.0);
             check(g1[0] > 3000 && g1[1] > 300 && g3[0] == 0 && g3[1] == 0, "the title card shows its logo and words, then goes (" + g1[0] + " green, " + g1[1] + " white; after: " + g3[0] + ", " + g3[1] + ")");
             len(titled, 4.0, "the title keeps the length");
             File words = out("title2", "mp4");
-            Files.write(tass.toPath(), TitleCard.ass("Our day out", 640, 360, 2, false, "Ubuntu").getBytes(StandardCharsets.UTF_8));
-            runPlan(EditRecipe.title(probe(plain), plain.getPath(), null, words.getPath(), tass.getPath(), fonts.getPath(), 2), "title, words only");
+            runPlan(EditRecipe.title(probe(plain), plain.getPath(), null, words.getPath(), said.getPath(), 2), "title, words only");
             check(greenWhite(words, 1.0)[1] > 300 && greenWhite(words, 1.0)[0] == 0, "words alone work too");
             keep(titled, "title.mp4");
             // PTK-15: a look (left half black, right half blue light) over an HD-tagged picture: only the lit half changes
@@ -356,7 +357,12 @@ public final class QuickEditFfmpegTest {
     static File out(String tool, String ext) { return new File(dir, tool + "-" + System.nanoTime() + "." + ext); }
 
     /** The runner's rule: each try in turn, the first that works wins. */
+    /** Filters the app's own FFmpeg (6.0, checked in its libavfilter.so 12-22) lacks though a PC's has them: captions passed here and failed on the phone. */
+    static final java.util.regex.Pattern NOT_ON_THE_PHONE = java.util.regex.Pattern.compile("(^|[,;\\]])(subtitles|ass)=");
+
     static void runPlan(EditRecipe.Plan p, String what) throws Exception {
+        for (List<String> a : p.tries) for (String x : a)
+            if (NOT_ON_THE_PHONE.matcher(x).find()) check(false, what + ": uses a filter the phone's FFmpeg does not have: " + x);
         List<String> errors = new ArrayList<>();
         for (List<String> a : p.tries) {
             List<String> cmd = new ArrayList<>();

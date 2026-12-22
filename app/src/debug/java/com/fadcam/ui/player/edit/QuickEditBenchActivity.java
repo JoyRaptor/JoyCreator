@@ -339,11 +339,13 @@ public final class QuickEditBenchActivity extends Activity {
                 } else {
                     boolean tall = QuickEdits.FOLLOW_TALL.equals(id);
                     double aspect = rf == null ? 0 : (double) rf.width / rf.height;
-                    check(rf != null && Math.abs(aspect - (tall ? 9.0 / 16 : 1.0)) < 0.03 && w1[2] > 0.9 && w1[3] > 0.15 && w1[4] < 0.85,
+                    check(rf != null && Math.abs(aspect - (tall ? 9.0 / 16 : 1.0)) < 0.03 && w1[2] > 0.9 && w1[3] > 0.15 && w1[4] < 0.85
+                                    && w1[0] < w0[0] * fsrc.width / rf.width * 0.8,   // a still crop would only magnify the wander
                             (tall ? "follow face 9:16" : "follow face 1:1") + " keeps the face in its crop: " + got);
                 }
                 job(QuickEditRunner::undo, face);
             }
+            steadyCalms(stray, work, made);
             // PTK-18: once blurred, the app's own face model must not find the face any more
             QuickEdit bl = QuickEdits.byId(QuickEdits.BLUR_FACES);
             Result br = edit(face, bl, values(bl));
@@ -454,6 +456,40 @@ public final class QuickEditBenchActivity extends Activity {
             line(String.format(Locale.ROOT, "PTKBENCH %d passed, %d failed", pass, fail));
             line("PTKBENCH DONE");
         }
+    }
+
+    /** Steady it on a still picture shaken on purpose: its frames must change far less than before (a version that merely exists proves nothing). */
+    private void steadyCalms(LibraryItem stray, File work, List<LibraryItem> made) throws Exception {
+        File still = new File(work, "still.png"), shaky = new File(work, "shaky.mp4");
+        boolean ok = ff("-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720", "-frames:v", "1", still.getPath());
+        for (String enc : EditRecipe.ENCODERS) {
+            String[] vf = enc.contains("/") ? enc.split("/") : new String[]{enc, "yuv420p"};
+            if (ok && ff("-y", "-loop", "1", "-framerate", "30", "-i", still.getPath(), "-f", "lavfi", "-i", "sine=f=300:d=5", "-vf",
+                    "crop=1180:664:50+40*sin(2*PI*t*3)+15*sin(2*PI*t*7.3):28+25*sin(2*PI*t*4.1),scale=1280:720", "-t", "5", "-c:v", vf[0],
+                    "-b:v", "8M", "-g", "30", "-pix_fmt", vf[1], "-c:a", "aac", shaky.getPath())) break;
+        }
+        LibraryItem item = shaky.length() > 0 ? LibraryEditCopies.save(this, stray, shaky, "TESTPTK shaky.mp4") : null;
+        if (item == null) { check(false, "a shaky clip could be made"); return; }
+        made.add(item);
+        String key = LibraryEditCopies.keyOf(item);
+        forget(key);
+        QuickEdit st = QuickEdits.byId(QuickEdits.STEADY);
+        Result r = edit(item, st, values(st));
+        double was = restless(MediaProbe.input(this, Uri.parse(item.uri))), is = r.version == null ? -1 : restless(r.version.getPath());
+        check(r.changed && is >= 0 && is < was * 0.6, String.format(Locale.ROOT, "steady it calms a shaken picture in %.1f s: frame-to-frame change %.2f -> %.2f", r.ms / 1000.0, was, is));
+        forget(key);
+    }
+
+    /** How much each frame differs from the one before, 0..255, on average (-1: it could not be read). */
+    private double restless(String input) throws java.io.IOException {
+        File raw = new File(getCacheDir(), "ptkbench/restless.gray");
+        raw.delete();
+        if (!ff("-y", "-i", input, "-t", "4", "-vf", "scale=320:180", "-f", "rawvideo", "-pix_fmt", "gray", raw.getPath())) return -1;
+        byte[] b = java.nio.file.Files.readAllBytes(raw.toPath());
+        long sum = 0;
+        int one = 320 * 180;
+        for (int i = one; i < b.length; i++) sum += Math.abs((b[i] & 0xff) - (b[i - one] & 0xff));
+        return b.length <= one ? -1 : sum / (double) (b.length - one);
     }
 
     /** Section 11: music under the talking clip, a title with a logo, a MusicScape look, a TitleScreen title. */

@@ -101,6 +101,15 @@ public final class EditRecipe {
                         + FrameMath.even(h * z) + ",crop=" + w + ":" + h;
                 return encode(f, in, out, null, vf, null, w, h);
             }
+            case QuickEdits.MUTE: {
+                if (!f.hasAudio) throw new Refused("There's no sound in it to take out.");
+                List<String> a = start(in, Collections.emptyList());
+                a.addAll(Arrays.asList("-map", "0:v:0", "-an", "-c", "copy", "-map_metadata", "0"));
+                a.addAll(tail(out, "mp4"));
+                return new Plan(Collections.singletonList(a), "mp4");
+            }
+            case QuickEdits.EVEN_SOUND:
+                throw new IllegalStateException("Even out the sound is two passes: see EditRecipe.evenSound");
             case QuickEdits.STEADY:
                 throw new IllegalStateException("Steady it needs the tracked path first: see EditRecipe.steady");
             case QuickEdits.BLUR_FACES:
@@ -173,6 +182,20 @@ public final class EditRecipe {
     /** Blur faces, once the faces are found ({@link FaceBlur}): each window blurred where its face is. */
     public static Plan blurFaces(MediaFacts f, String in, String out, String cmdFile, FaceBlur.Plan p, double strength) {
         return encode(f, in, out, null, FaceBlur.filter(cmdFile, p, strength), null, f.width, f.height);
+    }
+
+    /** How many times louder a quiet moment may become, for "how much" 0..1. */
+    public static double evenGain(double amount) { return 2 + 8 * Math.max(0, Math.min(1, amount)); }
+
+    /**
+     * Even out the sound, first half: quiet stretches come up to meet the loud ones, kept lossless (FLAC). Studio's
+     * LoudnessAnalyzer then sets the overall level.
+     */
+    public static Plan evenSound(String in, String outFlac, double amount) {
+        List<String> a = start(in, Collections.emptyList());
+        a.addAll(Arrays.asList("-map", "0:a:0", "-vn", "-af", String.format(Locale.ROOT, "dynaudnorm=f=200:g=9:p=0.9:m=%.1f", evenGain(amount)),
+                "-ar", "48000", "-c:a", "flac", outFlac));
+        return new Plan(Collections.singletonList(a), "flac");
     }
 
     /** Captions, once the words are heard ({@link CaptionCues}): the subtitle file burnt on in the app's font. */

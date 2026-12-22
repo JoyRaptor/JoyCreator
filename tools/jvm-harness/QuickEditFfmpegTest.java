@@ -156,6 +156,18 @@ public final class QuickEditFfmpegTest {
                     String.format(java.util.Locale.ROOT, "Captions burn white words into the bottom band only (%.0f white pixels there, none before; top %.0f -> %.0f)", band[2], was[0], band[0]));
             len(capped, 4.0, "Captions keep the length");
             if (System.getenv("PTK_KEEP") != null) Files.copy(capped.toPath(), new File(System.getenv("PTK_KEEP"), "captions.mp4").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            // PTK-16: 3 s of a far-off voice level then 3 s loud: the gap between them closes; Mute leaves only the picture
+            File uneven = new File(dir, "uneven.mp4");
+            sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=320x180:r=30:d=6", "-f", "lavfi", "-i",
+                    "sine=f=300:d=6,volume='if(lt(t,3),0.25,2.5)':eval=frame", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", uneven.getPath());
+            File even = out("even", "flac");
+            runPlan(EditRecipe.evenSound(uneven.getPath(), even.getPath(), 1.0), "even out");
+            double gap0 = level(uneven, 3.7, 1.5) - level(uneven, 0.7, 1.5), gap1 = level(even, 3.7, 1.5) - level(even, 0.7, 1.5);
+            check(gap0 > 15 && gap1 < gap0 * 0.55, String.format(java.util.Locale.ROOT, "Even out closes the gap between quiet and loud (%.1f dB -> %.1f dB)", gap0, gap1));
+            File quietOne = out("mute", "mp4");
+            runPlan(EditRecipe.plan(QuickEdits.byId(QuickEdits.MUTE), new java.util.HashMap<>(), 0, probe(uneven), uneven.getPath(), quietOne.getPath()), "mute");
+            check(probe(quietOne).hasVideo && !probe(quietOne).hasAudio, "Mute leaves the picture and no sound at all");
+            len(quietOne, 6.0, "Mute keeps the length");
             // PTK-18 Blur faces: a window that walks across a detailed picture is blurred where it is, the rest untouched
             File busy = new File(dir, "busy.mp4");
             sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=640x360:r=30:d=3,noise=alls=70", "-c:v", "libx264", "-pix_fmt", "yuv420p", busy.getPath());
@@ -229,6 +241,17 @@ public final class QuickEditFfmpegTest {
         int n = 0;
         for (int r = 0; r < h; r++) for (int c = 1; c < w; c++) { d += Math.abs((g[r * w + c] & 0xff) - (g[r * w + c - 1] & 0xff)); n++; }
         return new double[]{d / n};
+    }
+
+    /** Average level (RMS, dB) of a stretch of sound. */
+    static double level(File clip, double from, double len) throws Exception {
+        File raw = new File(dir, "lvl-" + System.nanoTime() + ".s16");
+        sh("ffmpeg", "-v", "error", "-y", "-ss", String.valueOf(from), "-t", String.valueOf(len), "-i", clip.getPath(), "-vn", "-ac", "1",
+                "-ar", "16000", "-f", "s16le", raw.getPath());
+        byte[] b = Files.readAllBytes(raw.toPath());
+        double e = 0;
+        for (int i = 0; i + 1 < b.length; i += 2) { double s = (short) ((b[i] & 0xff) | b[i + 1] << 8) / 32768.0; e += s * s; }
+        return 10 * Math.log10(e / Math.max(1, b.length / 2) + 1e-12);
     }
 
     static File out(String tool, String ext) { return new File(dir, tool + "-" + System.nanoTime() + "." + ext); }

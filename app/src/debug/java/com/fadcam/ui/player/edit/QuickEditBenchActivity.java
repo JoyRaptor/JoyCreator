@@ -547,7 +547,8 @@ public final class QuickEditBenchActivity extends Activity {
         if (!f.hasVideo) return "no picture";
         String len = expectLength(e, f, src);
         if (len != null) return len;
-        boolean silent = gif || QuickEdits.LOOP.equals(e.id) || QuickEdits.TIMELAPSE.equals(e.id);
+        boolean silent = gif || QuickEdits.LOOP.equals(e.id) || QuickEdits.TIMELAPSE.equals(e.id) || QuickEdits.MUTE.equals(e.id);
+        if (QuickEdits.MUTE.equals(e.id) && f.hasAudio) return "still has sound";
         if (!silent && !f.hasAudio) return "lost its sound";
         int w = f.width, h = f.height;
         switch (e.id) {

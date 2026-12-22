@@ -223,12 +223,13 @@ public final class EditRecipe {
         return new Plan(Collections.singletonList(a), ext);
     }
 
-    /** Title or logo over the first {@code seconds} ({@link TitleCard}); {@code logo} or {@code assFile} may be null, not both. */
-    public static Plan title(MediaFacts f, String in, String logo, String out, String assFile, String fontsDir, double seconds) {
+    /** Title or logo over the first {@code seconds} ({@link TitleCard}): a logo, the words as a picture, or both. */
+    public static Plan title(MediaFacts f, String in, String logo, String out, String words, double seconds) {
         double s = Math.min(seconds, f.seconds());
-        int w = FrameMath.even(f.width), h = FrameMath.even(f.height);
-        return drawn(f, in, logo == null ? Collections.emptyList() : logoInput(logo, s), out,
-                TitleCard.filter(assFile, fontsDir, w, h, s, logo != null));
+        List<String> more = new ArrayList<>();
+        if (logo != null) more.addAll(logoInput(logo, s));
+        if (words != null) more.addAll(logoInput(words, s));
+        return drawn(f, in, more, out, TitleCard.filter(FrameMath.even(f.width), FrameMath.even(f.height), s, logo != null, words != null, false));
     }
 
     private static List<String> logoInput(String logo, double s) {
@@ -245,7 +246,7 @@ public final class EditRecipe {
         double s = Math.min(seconds, f.seconds());
         List<String> more = new ArrayList<>(logo == null ? Collections.emptyList() : logoInput(logo, s));
         more.addAll(pictures(frames, w, h, fps));
-        return drawn(f, in, more, out, TitleCard.filter(null, null, FrameMath.even(f.width), FrameMath.even(f.height), s, logo != null, true));
+        return drawn(f, in, more, out, TitleCard.filter(FrameMath.even(f.width), FrameMath.even(f.height), s, logo != null, true, true));
     }
 
     /** A MusicScape look over the whole clip ({@link LookOver}): {@code frames} are its w x h pictures. */
@@ -273,10 +274,10 @@ public final class EditRecipe {
         return new Plan(tries, "mp4");
     }
 
-    /** Captions, once the words are heard ({@link CaptionCues}): the subtitle file burnt on in the app's font. */
-    public static Plan captions(MediaFacts f, String in, String out, String assFile, String fontsDir) {
-        String vf = "subtitles=filename=" + filterPath(assFile) + ":fontsdir=" + filterPath(fontsDir);
-        return encode(f, in, out, null, vf, null, f.width, f.height);
+    /** Captions, once the words are heard ({@link CaptionCues}): the timed list of line pictures laid along the bottom. */
+    public static Plan captions(MediaFacts f, String in, String out, String list) {
+        return drawn(f, in, Arrays.asList("-f", "concat", "-safe", "0", "-i", list), out,
+                "[1:v]format=rgba[lines];[0:v:0][lines]overlay=x=0:y=H-h:eof_action=pass[v]");
     }
 
     /**

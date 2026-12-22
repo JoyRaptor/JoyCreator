@@ -102,7 +102,7 @@ public final class SteadyPath {
             y = Math.max(0, Math.min(2 * marginY, y));
             b.append(String.format(Locale.ROOT, "%.4f rotate@st a %.5f, crop@st x %d, crop@st y %d;%n", t, c[i][2], x, y));
         }
-        return b.toString();
+        return Steer.both(b.toString());
     }
 
     /**

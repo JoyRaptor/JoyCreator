@@ -10,6 +10,18 @@ public final class EqLive {
     private static final long BEAT_NS = 600_000_000L;
 
     private volatile long beat;
+    /** The loudest moment the card let out since it was last asked (GEN-1: a card lights with its sound). */
+    private volatile float loudest;
+
+    void heard(float peak) { if (peak > loudest) loudest = peak; }
+
+    /** 0..1; asking starts the next stretch. */
+    public float takeLoudest() {
+        float v = loudest;
+        loudest = 0;
+        return v;
+    }
+
     /** Play the sound without the EQ, at the EQ's own loudness. */
     public volatile boolean before;
     /** Hear only this band's part of the sound; -1 = all of it. */

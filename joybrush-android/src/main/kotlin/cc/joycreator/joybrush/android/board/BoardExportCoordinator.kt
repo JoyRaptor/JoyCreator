@@ -54,6 +54,7 @@ class BoardExportCoordinator(private val activity: Activity,
             isChecked = doc.paper.includeInExport && !doc.paper.screenTransparent
             isEnabled = !doc.paper.screenTransparent
             contentDescription = "Include paper in exported images"
+            setPadding(paddingLeft, 0, dp(12), 0)   // the words ran into the backing's right edge
         }
         cc.joycreator.joybrush.android.chrome.ChromeKit(activity).surface(paper,12f)
         val container = FrameLayout(activity)

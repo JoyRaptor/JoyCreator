@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound and setup icon options</title>
+<meta name="claude:search" content="Icon options for Joy Creator: five lobby and settings icons and sixteen Studio sound effect icons, each drawn three ways. Pick one drawing per icon, see the picks in place at true phone size, and copy the list of picks as one line. Dark page with bold white cut-out icons, shown plain, in buttons, and cut out of solid cyan. An icon picker, mix-and-match sheet or icon comparison board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* WHO     the owner, an artist, choosing one drawing per icon
+   IDEA    every icon three ways; the picked set shown in place beside them, at the size it ships
+   PICTURE 1 px = 1 dp. Off = zinc on the old black. Chosen = solid cyan, icon cut out (the ICON-1 rule)
+   COLOUR  the app's own palette (studiokit Studio.java), named as it is there. Greys fade, colour guides
+   TYPE    Archivo + IBM Plex Sans + Plex Mono (the app's faces)
+   LAYOUT  sticky side: picks in place + the copy line. Main: one block per icon, three cards each */
+:root{color-scheme:dark;
+--ground:#000000;--surface:#0D0D10;--panel:#111114;--sunk:#16161B;--raised:#1C1C22;--pressed:#26262E;--line:#2C2C35;
+--ink:#E4E4E7;--ink-dim:#A1A1AA;--ink-faint:#71717A;--ink-off:#4B4B55;--drawer-ink:#F2F2F5;
+--armed:#22D3EE;--armed-light:#55E0F9;--audio:#4ADE80;--on-go:#050507;
+--display:Archivo,system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--ground);color:var(--ink)}
+body{font:15px/1.5 var(--body);display:grid;grid-template-columns:392px minmax(0,1fr);min-height:100vh}
+h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.01em;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+svg{display:block;fill:currentColor}
+:focus-visible{outline:2px solid var(--armed);outline-offset:2px}
+
+/* ---- side ---- */
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);z-index:5}
+.side .scroll{flex:1;overflow-y:auto;padding:18px 16px 14px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.side h1{font-size:24px;line-height:1.1}
+.hint{color:var(--ink-faint);font-size:13px;line-height:1.4;margin:6px 0 12px}
+.starts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.start{font:600 12px/1 var(--body);color:var(--ink-dim);background:var(--raised);border:0;border-radius:16px;min-height:32px;padding:0 12px;cursor:pointer}
+.start:hover{background:var(--pressed);color:var(--ink)}
+.tag{font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);margin:16px 0 7px}
+
+/* the picks in place: 1 px = 1 dp */
+.place{background:var(--ground);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.floor{display:flex;padding:0 4px}
+.floor span{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 2px;font:600 11.5px/1.2 var(--display);color:var(--ink-faint)}
+.floor svg{width:13px;height:13px;color:var(--ink-off)}
+.floor.lift svg{color:var(--ink-faint)}
+.srow{display:flex;align-items:center;gap:14px;min-height:56px;padding:10px 10px 10px 14px;border-top:1px solid var(--sunk)}
+.srow:first-child{border-top:0}
+.srow svg{width:24px;height:24px;color:var(--ink-dim);flex:none}
+.srow b{display:block;font:500 15px/1.25 var(--body);color:var(--ink)}
+.srow i{display:block;font:400 12px/1.3 var(--body);font-style:normal;color:var(--ink-faint)}
+.drawer{background:var(--panel);padding:10px 10px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{display:inline-flex;align-items:center;gap:5px;font:500 11px/1 var(--body);color:var(--ink-dim);background:var(--raised);border-radius:14px;height:28px;padding:0 10px 0 8px;white-space:nowrap}
+.chip svg{width:14px;height:14px}
+.chip.on{background:var(--armed);color:var(--on-go);font-weight:600}
+.card{display:flex;align-items:center;min-height:40px;padding:6px 8px;background:var(--sunk);border-radius:10px;margin-top:6px}
+.card .t{font:600 13px/1.2 var(--body);color:var(--drawer-ink);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .t small{display:block;font:400 11px/1.3 var(--body);color:var(--ink-faint)}
+.tile{flex:none;width:28px;height:28px;border-radius:8px;margin-right:9px;display:grid;place-items:center;background:var(--raised);border:1px solid var(--line);color:var(--ink-dim)}
+.tile svg{width:16px;height:16px}
+.tile.lit{border:0;background:linear-gradient(135deg,color-mix(in srgb,var(--audio) 65%,var(--ink)),var(--audio));color:var(--on-go)}
+.tile.big svg{width:20px;height:20px}
+.bake{display:block;height:3px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}
+.bake u{display:block;width:42%;height:100%;background:var(--audio)}
+.pair{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--ink-dim)}
+.pair>svg{width:20px;height:20px}
+.sw{display:flex;background:var(--raised);border-radius:15px;padding:2px;font:600 11px/1 var(--body)}
+.sw span{padding:8px 13px;border-radius:13px;color:var(--ink-faint)}
+.sw span.on{background:var(--armed);color:var(--on-go)}
+.sizes{display:flex;gap:6px;margin:8px 0 0}
+.sizes button{font:500 11px/1 var(--body);color:var(--ink-faint);background:none;border:1px solid var(--line);border-radius:12px;height:24px;padding:0 9px;cursor:pointer}
+.sizes button[aria-pressed="true"]{color:var(--ink);border-color:var(--ink-faint)}
+
+.foot{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--surface)}
+.foot code{display:block;max-height:74px;overflow:auto;font:500 11px/1.45 var(--mono);color:var(--armed-light);overflow-wrap:anywhere;margin-bottom:8px;user-select:all}
+.foot .fr{display:flex;gap:8px;align-items:center}
+.foot .n{flex:1;color:var(--ink-faint);font-size:12px;line-height:1.3}
+.copy{font:600 14px var(--body);color:var(--on-go);background:var(--armed);border:0;border-radius:20px;min-height:40px;padding:0 18px;cursor:pointer;white-space:nowrap}
+
+/* ---- main ---- */
+main{padding:24px 28px 80px}
+.lead{margin:0 0 6px;color:var(--ink-dim);font-size:14px;max-width:68ch}
+.lead b{color:var(--ink);font-weight:600}
+.band{font:800 20px/1.15 var(--display);margin:34px 0 4px;padding-top:18px;border-top:1px solid var(--line)}
+.band+p{margin:0 0 6px;color:var(--ink-faint);font-size:13px;max-width:70ch}
+.it{margin:22px 0 0;max-width:980px;scroll-margin-top:16px}
+.it h3{font-size:16px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.it h3 span{font:400 13px/1.3 var(--body);color:var(--ink-faint);letter-spacing:0}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:9px}
+.opt{position:relative;display:flex;flex-direction:column;gap:10px;text-align:left;background:var(--surface);border:1.5px solid var(--sunk);border-radius:14px;padding:12px 12px 11px;cursor:pointer}
+.opt:hover{background:var(--panel);border-color:var(--line)}
+.opt[aria-pressed="true"]{border-color:var(--armed);background:var(--panel)}
+.opt .top{display:flex;flex-direction:column;gap:12px}
+.opt .hero{width:72px;height:72px;flex:none;color:var(--ink)}
+.states{display:flex;gap:8px;align-items:center}
+.b40{width:40px;height:40px;border-radius:10px;background:var(--raised);display:grid;place-items:center;color:var(--ink-dim)}
+.b40 svg{width:24px;height:24px}
+.b40.on{background:var(--armed);color:var(--ground)}
+.bare{width:28px;height:28px;display:grid;place-items:center;color:var(--ink-faint)}
+.bare svg{width:13px;height:13px}
+.opt .tile{margin:0}
+.nm{font:700 14px/1.2 var(--display);color:var(--ink)}
+.nm em{font:500 10px/1 var(--mono);font-style:normal;color:var(--ink-faint);margin-right:7px}
+.wh{font-size:12.5px;line-height:1.35;color:var(--ink-faint);margin-top:3px}
+.mine{position:absolute;top:9px;right:9px;font:500 9px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim);border:1px solid var(--line);border-radius:5px;padding:3px 5px}
+.opt[aria-pressed="true"] .mine{color:var(--armed-light);border-color:var(--armed)}
+.note{display:block;width:100%;max-width:520px;margin-top:8px;font:13px var(--body);color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:10px;min-height:36px;padding:0 10px}
+.note::placeholder{color:var(--ink-off)}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0;color:var(--ink-faint);font-size:12.5px;align-items:center}
+.key span{display:inline-flex;align-items:center;gap:7px}
+
+@media (max-width:820px){
+ body{display:block}
+ .side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+ .side .scroll{overflow:visible}
+ .foot{position:sticky;bottom:0}
+ main{padding:20px 16px 60px}
+}
+@media (max-width:560px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:400px){.opts{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:no-preference){.opt,.start{transition:background .12s,border-color .12s}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" id="defs"></svg>
+
+<aside class="side">
+ <div class="scroll">
+  <h1>Sound and setup icons</h1>
+  <p class="hint">Twenty-one icons, each drawn three ways. Tap a drawing to pick it. Your picks show here at the size the phone draws them.</p>
+  <div class="starts" role="group" aria-label="Start from">
+   <button class="start" data-start="rec">My picks</button>
+   <button class="start" data-start="A">All A</button>
+   <button class="start" data-start="B">All B</button>
+   <button class="start" data-start="C">All C</button>
+  </div>
+
+  <div class="tag">Lobby floor</div>
+  <div class="place"><div class="floor" id="floor"></div></div>
+  <div class="tag">Settings rows</div>
+  <div class="place" id="rows"></div>
+  <div class="tag">Studio sound drawer</div>
+  <div class="place"><div class="drawer" id="drawer"></div></div>
+  <div class="sizes" role="group" aria-label="Icon size on the card tile">
+   <button id="s16" aria-pressed="true">16 dp (the code today)</button>
+   <button id="s20" aria-pressed="false">20 dp (what I would ask for)</button>
+  </div>
+ </div>
+ <div class="foot">
+  <code id="line"></code>
+  <div class="fr"><span class="n" id="said">Send me this line and I build the picked set.</span><button class="copy" id="copy">Copy my picks</button></div>
+ </div>
+</aside>
+
+<main>
+ <p class="lead"><b>Nothing in the app has changed.</b> These are drawings to choose from. Each is one flat shape with real holes, so it works as a zinc shape on black and as a hole cut from solid cyan.</p>
+ <p class="lead">For the sound icons the three ways mean the same thing each time: <b>A Things</b> is an everyday object, <b>B Wave</b> builds the picture from sound bars, <b>C Brush</b> is made with a loaded brush mark. Mix them freely.</p>
+ <div class="key" aria-label="What each small picture is">
+  <span><i class="b40"><svg viewBox="0 0 24 24"><use href="#k"/></svg></i>24 dp in a button</span>
+  <span><i class="b40 on"><svg viewBox="0 0 24 24"><use href="#k"/></svg></i>chosen</span>
+  <span><i class="tile"><svg viewBox="0 0 24 24"><use href="#k"/></svg></i>16 dp on a sound card</span>
+  <span><i class="tile lit"><svg viewBox="0 0 24 24"><use href="#k"/></svg></i>card switched on</span>
+  <span><i class="bare"><svg viewBox="0 0 24 24"><use href="#k"/></svg></i>13 dp, lobby floor</span>
+ </div>
+ <div id="list"></div>
+</main>
+
+<script>
+const DATA = /*ICONS*/[];
+const REC = /*REC*/{};
+const KEY = 'joy-icon-b-vox-3f-picks-v1';
+const byId = Object.fromEntries(DATA.map(i => [i.id, i]));
+let st = {picks: {}, notes: {}, big: false};
+
+function sym(id, k) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + id + '_' + k + '"/></svg>'; }
+function pick(id) { return st.picks[id] || REC[id]; }
+function opt(id) { const k = pick(id); return byId[id].opts.find(o => o.k === k); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
+
+function defs() {
+  let h = '';
+  for (const i of DATA) for (const o of i.opts) h += '<symbol id="' + i.id + '_' + o.k + '" viewBox="0 0 24 24"><path d="' + o.d + '"/></symbol>';
+  h += '<symbol id="k" viewBox="0 0 24 24"><path d="' + byId.eq.opts[0].d + '"/></symbol>';
+  document.getElementById('defs').innerHTML = h;
+}
+
+function list() {
+  let h = '', group = '';
+  for (const i of DATA) {
+    if (i.group !== group) {
+      group = i.group;
+      h += group === 'nav'
+        ? '<h2 class="band">Lobby and settings</h2><p>Setup, Remote and Detect sit beside the words on the lobby floor at 13 dp, so they are judged small. Space and Recently deleted are settings rows at 24 dp.</p>'
+        : '<h2 class="band">Studio sound</h2><p>One per clean-up and effect card, the Before / After switch, and a card that is still being made. On a card the icon is 16 dp on a 28 dp tile.</p>';
+    }
+    h += '<section class="it" id="' + i.id + '"><h3>' + esc(i.name) + ' <span>' + esc(i.where) + '</span></h3><div class="opts">';
+    for (const o of i.opts) {
+      const s = sym(i.id, o.k);
+      h += '<button class="opt" data-id="' + i.id + '" data-k="' + o.k + '" aria-pressed="false">'
+        + (REC[i.id] === o.k ? '<span class="mine">my pick</span>' : '')
+        + '<span class="top"><span class="hero">' + s + '</span><span class="states">'
+        + '<span class="b40">' + s + '</span><span class="b40 on">' + s + '</span>'
+        + (i.group === 'nav' ? '<span class="bare">' + s + '</span>' : '<span class="tile">' + s + '</span>')
+        + (i.group === 'nav' ? '' : '<span class="tile lit">' + s + '</span>')
+        + '</span></span>'
+        + '<span><span class="nm"><em>' + o.k + '</em>' + esc(o.title) + '</span><span class="wh" style="display:block">' + esc(o.what) + '</span></span></button>';
+    }
+    h += '</div><input class="note" id="note-' + i.id + '" data-id="' + i.id + '" placeholder="A note on ' + esc(i.name) + ' (optional)" aria-label="A note on ' + esc(i.name) + '"></section>';
+  }
+  document.getElementById('list').innerHTML = h;
+}
+
+function place() {
+  const fl = (id, word) => '<span>' + (id ? sym(id, pick(id)) : '') + word + '</span>';
+  document.getElementById('floor').innerHTML = fl('detect', 'Detect') + fl('remote', 'Remote') + fl('', 'Bits') + fl('', 'Packs') + fl('setup', 'Setup');
+  document.getElementById('rows').innerHTML =
+    '<div class="srow">' + sym('space', pick('space')) + '<span><b>Space</b><i>See what takes room on your phone, and free some up.</i></span></div>'
+    + '<div class="srow">' + sym('trash', pick('trash')) + '<span><b>Recently deleted</b><i>Put back recordings and projects you deleted</i></span></div>';
+  const chip = (id, on) => '<span class="chip' + (on ? ' on' : '') + '">' + sym(id, pick(id)) + esc(byId[id].name) + '</span>';
+  const big = st.big ? ' big' : '';
+  const card = (id, lit, sub, bake) => '<div class="card"><span class="tile' + (lit ? ' lit' : '') + big + '">' + sym(id, pick(id)) + '</span><span class="t">'
+    + esc(byId[id].name) + (sub ? '<small>' + sub + '</small>' : '') + (bake ? '<span class="bake"><u></u></span>' : '') + '</span></div>';
+  document.getElementById('drawer').innerHTML =
+    '<div class="chips">' + ['all', 'noise', 'wind', 'room_echo', 'hum', 'mic', 'loud'].map((id, n) => chip(id, n === 1)).join('') + '</div>'
+    + '<div class="chips">' + ['eq', 'tone', 'echo', 'reverb', 'bleep', 'speed', 'fade'].map(id => chip(id, false)).join('') + '</div>'
+    + card('noise', true) + card('rendering', true, 'Wind removal, 42%', true) + card('eq', true) + card('echo', false, 'Switched off') + card('reverb', true) + card('fade', true)
+    + '<div class="pair">' + sym('before_after', pick('before_after')) + '<span class="sw"><span>Before</span><span class="on">After</span></span></div>';
+  document.getElementById('s16').setAttribute('aria-pressed', String(!st.big));
+  document.getElementById('s20').setAttribute('aria-pressed', String(st.big));
+}
+
+function line() {
+  const part = g => DATA.filter(i => i.group === g).map(i => {
+    const o = opt(i.id), n = (st.notes[i.id] || '').trim();
+    return i.name + ' = ' + o.k + ' "' + o.title + '"' + (n ? ' (' + n + ')' : '');
+  }).join('; ');
+  return 'ICON-b picks: ' + part('nav') + '. VOX-3f picks: ' + part('fx') + '.';
+}
+
+function paint() {
+  for (const b of document.querySelectorAll('.opt')) b.setAttribute('aria-pressed', String(pick(b.dataset.id) === b.dataset.k));
+  place();
+  document.getElementById('line').textContent = line();
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+}
+
+function start(saved) {
+  try { if (!saved || !saved.picks) saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+  if (saved && saved.picks) st = {picks: saved.picks || {}, notes: saved.notes || {}, big: !!saved.big};
+  defs(); list();
+  for (const n of document.querySelectorAll('.note')) n.value = st.notes[n.dataset.id] || '';
+  paint();
+  document.addEventListener('click', e => {
+    const o = e.target.closest('.opt'), s = e.target.closest('.start');
+    if (o) { st.picks[o.dataset.id] = o.dataset.k; paint(); }
+    else if (s) { for (const i of DATA) st.picks[i.id] = s.dataset.start === 'rec' ? REC[i.id] : s.dataset.start; paint(); }
+    else if (e.target.id === 's16' || e.target.id === 's20') { st.big = e.target.id === 's20'; paint(); }
+    else if (e.target.id === 'copy') {
+      const said = document.getElementById('said'), text = line();
+      const done = ok => { said.textContent = ok ? 'Copied. Paste it to me.' : 'Could not copy here: select the line above and copy it.'; };
+      try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (err) { done(false); }
+    }
+  });
+  document.addEventListener('input', e => {
+    if (e.target.classList.contains('note')) { st.notes[e.target.dataset.id] = e.target.value; paint(); }
+  });
+  window.claude?.hot?.snapshot(() => st);
+}
+addEventListener('claude:export', e => e.detail.setRows('#list', DATA.map(i => ({Icon: i.name, Pick: opt(i.id).k + ' ' + opt(i.id).title, Note: st.notes[i.id] || ''}))));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

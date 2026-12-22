@@ -130,13 +130,24 @@ public class BakedAudioCache {
         public final long endMs;
         /** {@link #CHAIN_DENOISE}, {@link #CHAIN_LOUDNORM}, {@link #CHAIN_FIX} or a {@link VoiceCleanChains} bake. */
         @NonNull public final String chain;
+        /**
+         * VOX-3b: a preview, -1 for a real bake. The span starts {@link #PREVIEW_WARM_MS} before this source time so
+         * the voice model has settled (a cold start sounds different for its first seconds), and the written file is
+         * only {@code [previewFromMs, endMs]}, starting at 0: no alignment silence.
+         */
+        public final long previewFromMs;
 
         public Request(@NonNull Uri sourceUri, long startMs, long endMs,
                        @NonNull String chain) {
+            this(sourceUri, startMs, endMs, chain, -1);
+        }
+
+        private Request(@NonNull Uri sourceUri, long startMs, long endMs, @NonNull String chain, long previewFromMs) {
             this.sourceUri = sourceUri;
             this.startMs = startMs;
             this.endMs = endMs;
             this.chain = chain;
+            this.previewFromMs = previewFromMs;
             if (endMs <= startMs) {
                 throw new IllegalArgumentException("empty range: " + startMs + ".." + endMs);
             }
@@ -145,6 +156,39 @@ public class BakedAudioCache {
                 throw new IllegalArgumentException("unknown chain: " + chain);
             }
         }
+    }
+
+    /** How long a preview plays (VOX-3b). */
+    public static final long PREVIEW_MS = 5000;
+    /** How much sound before the preview the voice model hears first, so it starts settled. */
+    public static final long PREVIEW_WARM_MS = Long.getLong("voice.preview.warm", 10000L);
+
+    /**
+     * VOX-3b: about {@link #PREVIEW_MS} of a voice clean-up from source time {@code fromMs}, through the same code as the
+     * full bake. The caller keeps {@code fromMs} inside the clip; the preview is cut short at {@code sourceEndMs}.
+     */
+    @NonNull
+    public static Request preview(@NonNull Uri sourceUri, long fromMs, long sourceEndMs, @NonNull String chain) {
+        if (!VoiceCleanChains.handles(chain)) throw new IllegalArgumentException("no preview for " + chain);
+        long from = Math.max(0, fromMs);
+        long end = Math.min(from + PREVIEW_MS, sourceEndMs > from ? sourceEndMs : from + PREVIEW_MS);
+        return new Request(sourceUri, Math.max(0, from - PREVIEW_WARM_MS), end, chain, from);
+    }
+
+    /** The untouched "before" of a preview, beside its cleaned file (VOX-3b). */
+    @NonNull
+    public static File previewBefore(@NonNull File previewFile) {
+        return new File(previewFile.getParentFile(), previewFile.getName() + ".before.m4a");
+    }
+
+    @NonNull
+    static File beforeTmp(@NonNull File tmp) {
+        return new File(tmp.getParentFile(), tmp.getName() + ".before");
+    }
+
+    /** Where the written file ends on its own clock: endMs for a bake (source clock), the preview's length for a preview. */
+    static long writtenEndMs(@NonNull Request r) {
+        return r.previewFromMs >= 0 ? r.endMs - r.previewFromMs : r.endMs;
     }
 
     /** The bake handle: where the processed file lives, and what it came from. */
@@ -314,7 +358,20 @@ public class BakedAudioCache {
         // The written file runs to endMs on the source's clock (see "Timing"), so a pass that
         // writes it reports progress against endMs, not the span.
         long writtenMs = request.endMs;
-        if (VoiceCleanChains.handles(request.chain)) {
+        if (VoiceCleanChains.handles(request.chain) && request.previewFromMs >= 0) {
+            // VOX-3b: a preview is seconds long; no foreground service, no "stopped" note.
+            VoiceCleanBake.start(context, input, request, tmp, progress, (error, found) -> {
+                File before = beforeTmp(tmp);
+                if (error == null && tmp.exists() && validAudio(tmp, writtenEndMs(request)) && before.isFile()
+                        && before.renameTo(previewBefore(out)) && commit(tmp, out)) {
+                    callback.onComplete(result(request, out), null);
+                } else {
+                    before.delete();
+                    FLog.e(TAG, "voice preview failed: " + (error != null ? error : "no valid file"));
+                    fail(callback, tmp, plainVoiceError(error));
+                }
+            });
+        } else if (VoiceCleanChains.handles(request.chain)) {
             File running = runningMarker(projectDir);
             try {
                 java.nio.file.Files.write(running.toPath(), request.chain.getBytes(java.nio.charset.StandardCharsets.UTF_8));

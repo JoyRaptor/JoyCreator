@@ -92,6 +92,14 @@ final class VoiceCleanBake {
                     "-ac", "1", "-ar", "48000", "-c:a", "pcm_f32le", "-f", "f32le", raw.getPath()},
                     null, progress, request.endMs, 0f, 0.08f);
             if (raw.length() < 4 * 480) throw new IOException("No audio in this span");
+            if (request.previewFromMs >= 0) {
+                // VOX-3b: the "before" of a preview, the same seconds untouched, cut from the same extracted sound
+                // so Before and After line up to the sample.
+                run(rawInput(raw, "-af", String.format(Locale.US, "atrim=start=%.3f,asetpts=PTS-STARTPTS",
+                                (request.previewFromMs - request.startMs) / 1000.0),
+                        "-c:a", "aac", "-b:a", "192k", "-f", "mp4", BakedAudioCache.beforeTmp(tmp).getPath()),
+                        null, null, 0, 0f, 0f);
+            }
             File sound = raw;
             if (steps.contains(VoiceCleanChains.Step.NOISE)) {
                 long t0 = System.nanoTime();
@@ -135,10 +143,14 @@ final class VoiceCleanBake {
                 if (m == null) throw new IOException("Could not measure the loudness");
                 filters = filters + ",loudnorm=" + m.asApplyParams();
             }
-            String align = request.startMs > 0 ? ",adelay=delays=" + request.startMs + ":all=1" : "";
+            // A bake runs on the source's clock (alignment silence before the span); a preview is cut to just its
+            // seconds after the model's warm-up, starting at 0 (VOX-3b).
+            String align = request.previewFromMs >= 0
+                    ? String.format(Locale.US, ",atrim=start=%.3f,asetpts=PTS-STARTPTS", (request.previewFromMs - request.startMs) / 1000.0)
+                    : request.startMs > 0 ? ",adelay=delays=" + request.startMs + ":all=1" : "";
             long t1 = System.nanoTime();
             run(rawInput(sound, "-af", filters + align, "-c:a", "aac", "-b:a", "192k", "-f", "mp4", tmp.getPath()),
-                    null, progress, request.endMs, 0.9f, 0.1f);
+                    null, progress, BakedAudioCache.writtenEndMs(request), 0.9f, 0.1f);
             // This step logged nothing: on the owner's Note 20 (12-21) it was a silent 4.8 minutes for 53 minutes of
             // sound, while folder mirrors held the disk.
             FLog.i(TAG, String.format(Locale.US, "saved as AAC: %.1f s of audio in %.1f s (%d KB)",

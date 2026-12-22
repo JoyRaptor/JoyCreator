@@ -35899,6 +35899,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                 }
                 @Override public void hearDry(boolean dry) { clipHearDry(clip, dry); }
+                @Override public void stopPlayback() { stopTransportForHistoryStep(); }
                 @NonNull @Override public java.io.File projectDir() { return projectStorage.projectDir(project.getId()); }
                 @NonNull @Override public com.fadcam.ui.faditor.audio.BakedAudioCache cache() {
                     if (cache == null) cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(FaditorEditorActivity.this);
@@ -37724,6 +37725,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void refreshCards() { refreshAudioClipCards(ac); }
             @Override public void runStudioVoice() { applyStudioVoice(ac); }
             @Override public void hearDry(boolean dry) { soundHearDry(ac, dry); }
+            @Override public void stopPlayback() { stopTransportForHistoryStep(); }
             @NonNull @Override public java.io.File projectDir() { return projectStorage.projectDir(project.getId()); }
             @NonNull @Override public com.fadcam.ui.faditor.audio.BakedAudioCache cache() {
                 if (cache == null) cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(FaditorEditorActivity.this);

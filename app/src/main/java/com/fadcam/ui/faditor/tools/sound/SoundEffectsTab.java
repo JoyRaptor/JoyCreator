@@ -71,6 +71,8 @@ public final class SoundEffectsTab {
          * sound from its media source pick it up. Sound clips are rebuilt by {@link #onVoiceFxChanged()} already.
          */
         default void onCleanSoundChanged() { onVoiceFxChanged(); }
+        /** VOX-3b: stop the timeline playing, so a clean-up preview is heard alone. */
+        default void stopPlayback() {}
     }
 
     /** Clips with a clean-up being made, and how far along it is (-1 = no figure yet). */
@@ -94,10 +96,23 @@ public final class SoundEffectsTab {
         root.setPadding(pad, dp(ctx, 4), pad, dp(ctx, 8));
         final Runnable[] fill = new Runnable[1];
         final String[] shown = {""};
+        // VOX-3b: leaving the Effects tab (or the drawer) ends a preview: it stops playing and its files go
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(@NonNull View v) { }
+            @Override public void onViewDetachedFromWindow(@NonNull View v) { CleanUpPreview.end(); }
+        });
         fill[0] = () -> {
             root.removeAllViews();
             shown[0] = signature(clip);
             root.addView(header(ctx, host));
+            // VOX-3b: a clean-up being previewed sits on top, with Before / After, Cancel and Apply
+            final CleanUpPreview pv = CleanUpPreview.forClip(clip.getId());
+            if (pv != null && cleanUp != null) {
+                root.addView(pv.panel(ctx, () -> {
+                    startBake(ctx, clip, cleanUp, host, fill, pv.chain, pv.name);
+                    fill[0].run();
+                }, fill[0]));
+            }
             boolean hasCleanUp = cleanUp != null && (cleanUp.hasCard() || BAKING.containsKey(clip.getId()));
             AudioFxStack fx = clip.getAudioFx();
             int cards = fx == null ? 0 : fx.size();
@@ -259,6 +274,10 @@ public final class SoundEffectsTab {
                 }
                 if (SoundEffectCatalog.STUDIO_VOICE.equals(e.ref)) {
                     host.runStudioVoice();
+                } else if (CleanUpPreview.handles(e.ref)) {
+                    // VOX-3b: hear about 5 s first; Apply in the preview runs the whole clip
+                    CleanUpPreview.start(ctx, clip, target, host, e.ref, name, fill[0]);
+                    return;
                 } else {
                     startBake(ctx, clip, target, host, fill, e.ref, name);
                 }
@@ -576,7 +595,7 @@ public final class SoundEffectsTab {
     }
 
     @NonNull
-    private static LinearLayout cardFrame(@NonNull Context ctx) {
+    static LinearLayout cardFrame(@NonNull Context ctx) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(ctx, 8), dp(ctx, 2), dp(ctx, 4), dp(ctx, 6));

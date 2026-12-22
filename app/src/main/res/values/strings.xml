@@ -3238,6 +3238,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="toast_camera_permission_denied">Camera permission denied for service</string>
     <string name="toast_camera_not_responding">Camera service not responding. Try again.</string>
     <string name="toast_camera_not_found">Failed to find selected camera</string>
+    <string name="record_did_not_start">The recording didn\'t start, so nothing was recorded. Tap Record to try again.</string>
     <string name="camera_would_not_open">The camera won\'t open. Another app may be using it, or it is switched off on this phone.</string>
     <string name="toast_camera_unavailable">Camera repeatedly unavailable (Reason: %s). Stopping.</string>
     <string name="toast_camera_access_error">Camera access error: %s</string>

@@ -92,6 +92,17 @@ public final class LiveJobs {
         if (jobs.remove(k) != null) fire();
     }
 
+    /** A job ended: done when it {@code kept} something, else it just leaves (a camera that never opened saved nothing). */
+    public synchronized void stopped(@NonNull Kind k, boolean kept, long nowMs) {
+        if (kept) finish(k, nowMs);
+        else if (isLive(k)) dismiss(k);
+    }
+
+    /** A finished job turned out to hold nothing: stop calling it saved. A newer one still running is left alone. */
+    public synchronized void notKept(@NonNull Kind k) {
+        if (!isLive(k)) dismiss(k);
+    }
+
     /** Whether {@code k} is running or paused right now (STU-1n: the strip's export watch). */
     public synchronized boolean isLive(@NonNull Kind k) {
         return live(k) != null;

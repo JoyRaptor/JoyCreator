@@ -129,6 +129,7 @@ public class RecordingService extends Service {
     private CameraDevice cameraDevice;
     /** Lets each take initialise once (the double start on the Z Fold 4, queue 287). */
     private final TakeStartGate takeStartGate = new TakeStartGate();
+    private final EmptyTake emptyTake = new EmptyTake();
     /** REC-uw: when this take was asked for (elapsedRealtime), and whether it already fell over to the main lens. */
     private long takeAskedAtMs = -1L;
     private boolean earlyFailoverTried, failoverRestarting;
@@ -1824,7 +1825,7 @@ public class RecordingService extends Service {
         if (recordingState == RecordingState.NONE) {
             FLog.d(TAG, "stopRecording called but state is already NONE, just cleaning up");
             sharedPreferencesManager.setRecordingInProgress(false);
-            broadcastOnRecordingStopped();   // a screen that still says "Recording" is freed by Stop
+            broadcastOnRecordingStopped(false);   // a screen that still says "Recording" is freed by Stop
             if (!isWorkingInProgress())
                 stopSelf();
             if (recordingWakeLock != null && recordingWakeLock.isHeld())
@@ -1865,6 +1866,7 @@ public class RecordingService extends Service {
         }
 
         // First update the state to prevent any new operations
+        final boolean began = recordingState != RecordingState.STARTING;
         recordingState = RecordingState.NONE;
         sharedPreferencesManager.setRecordingInProgress(false);
         com.fadcam.ActiveRecordingStats.clearActiveSegment();
@@ -1894,7 +1896,7 @@ public class RecordingService extends Service {
             try {
                 // Set camera resources as releasing and broadcast early
                 setCameraResourcesReleasing(true);
-                broadcastOnRecordingStopped();
+                broadcastOnRecordingStopped(began);
 
                 // First stop the capture session
                 if (captureSession != null) {
@@ -1927,6 +1929,8 @@ public class RecordingService extends Service {
                         glRecordingPipeline = null;
                     }
                 }
+
+                final boolean kept = !emptyTake.removeIfEmpty(this, safRecordingPfd) && began;
 
                 // Delete temporary file if in STREAM_ONLY mode
                 if (currentSegmentFile != null && currentSegmentFile.exists()) {
@@ -2064,7 +2068,7 @@ public class RecordingService extends Service {
                     // refresh
                     try {
                         Intent recordingCompleteIntent = new Intent(Constants.ACTION_RECORDING_COMPLETE);
-                        recordingCompleteIntent.putExtra(Constants.EXTRA_RECORDING_SUCCESS, true);
+                        recordingCompleteIntent.putExtra(Constants.EXTRA_RECORDING_SUCCESS, kept);
                         // Note: We don't have the specific URI here, but RecordsFragment will do a full
                         // refresh
                         sendBroadcast(recordingCompleteIntent);
@@ -3674,7 +3678,7 @@ public class RecordingService extends Service {
         pendingStartRecording = false;
         sharedPreferencesManager.setRecordingInProgress(false);
         if (recordingWakeLock != null && recordingWakeLock.isHeld()) recordingWakeLock.release();
-        broadcastOnRecordingStopped();
+        broadcastOnRecordingStopped(false);
     }
 
     private final CameraDevice.StateCallback cameraStateCallback = new CameraDevice.StateCallback() {
@@ -4907,8 +4911,10 @@ public class RecordingService extends Service {
         FLog.d(TAG, "Broadcasted: BROADCAST_ON_RECORDING_PAUSED");
     }
 
-    private void broadcastOnRecordingStopped() {
+    /** @param began false when nothing was filmed, so that nothing calls it saved. */
+    private void broadcastOnRecordingStopped(boolean began) {
         Intent broadcastIntent = new Intent(Constants.BROADCAST_ON_RECORDING_STOPPED);
+        broadcastIntent.putExtra(Constants.EXTRA_RECORDING_SUCCESS, began);
         sendBroadcast(broadcastIntent);
         FLog.d(TAG, "Broadcasted: BROADCAST_ON_RECORDING_STOPPED");
     }
@@ -6853,6 +6859,7 @@ public class RecordingService extends Service {
                 currentSegmentUriString = safUri.toString();
                 currentSegmentPath = safUri.toString();
                 currentSegmentFile = null;
+                emptyTake.made(null, safUri);
                 com.fadcam.ActiveRecordingStats.setActiveSegment(null, safUri.toString());
                 // Track SAF URI for STREAM_ONLY cleanup (0-byte files created but no data written)
                 boolean isStreamOnlySaf = isStreamingActive
@@ -6929,6 +6936,7 @@ public class RecordingService extends Service {
                 if (!roomToStartOrRefuse(com.fadcam.utils.StorageProbe.freeBytes(outputFile), videoBitrate)) return;
 
                 // Track initial segment file for streaming
+                emptyTake.made(outputFile, null);
                 currentSegmentFile = outputFile;
                 currentSegmentPath = outputFile.getAbsolutePath();
                 currentSegmentUriString = Uri.fromFile(outputFile).toString();
@@ -6980,9 +6988,10 @@ public class RecordingService extends Service {
                 FLog.e(TAG, "Failed to broadcast recording failure", t);
             }
 
-            // Clean up and stop the service
-            recordingState = RecordingState.NONE;
-            sharedPreferencesManager.setRecordingInProgress(false);
+            if (recordingState == RecordingState.STARTING) {      // not when the person pressed Stop meanwhile
+                JoyToast.error(this, getString(R.string.record_did_not_start), Toast.LENGTH_LONG).show();
+            }
+            // The whole stop, with the state still STARTING: it also lets go of the camera and the encoder.
             stopRecording();
         }
     }

@@ -98,6 +98,11 @@ public final class LiveStrip {
                     JOBS.pause(LiveJobs.Kind.RECORDING);
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STOPPED:
+                    JOBS.stopped(LiveJobs.Kind.RECORDING, i.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, true), now);
+                    break;
+                case Constants.ACTION_RECORDING_COMPLETE:
+                    if (!i.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, true)) JOBS.notKept(LiveJobs.Kind.RECORDING);
+                    break;
                 case Constants.BROADCAST_ON_SCREEN_RECORDING_STOPPED:
                     JOBS.finish(LiveJobs.Kind.RECORDING, now);
                     break;
@@ -182,7 +187,7 @@ public final class LiveStrip {
                 ExportService.ACTION_EXPORT_CANCELLED,
                 Constants.BROADCAST_ON_RECORDING_STARTED, Constants.BROADCAST_ON_RECORDING_RESUMED,
                 Constants.BROADCAST_ON_RECORDING_PAUSED, Constants.BROADCAST_ON_RECORDING_STOPPED,
-                Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK,
+                Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK, Constants.ACTION_RECORDING_COMPLETE,
                 Constants.BROADCAST_ON_SCREEN_RECORDING_STARTED, Constants.BROADCAST_ON_SCREEN_RECORDING_RESUMED,
                 Constants.BROADCAST_ON_SCREEN_RECORDING_PAUSED, Constants.BROADCAST_ON_SCREEN_RECORDING_STOPPED}) {
             f.addAction(a);

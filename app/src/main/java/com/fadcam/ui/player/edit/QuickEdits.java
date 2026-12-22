@@ -32,6 +32,7 @@ public final class QuickEdits {
     public static final String CROP_SQUARE = "crop_square";
     public static final String CROP_WIDE = "crop_wide";
     public static final String AUTO_FIX = "auto_fix";
+    public static final String CAPTIONS = "captions";
     public static final String LOOK_BW = "look_bw";
     public static final String LOOK_WARM = "look_warm";
     public static final String LOOK_COOL = "look_cool";
@@ -104,6 +105,9 @@ public final class QuickEdits {
         a.add(look(LOOK_FILM, "Film", "theaters", "Give it a film look", "film"));
         a.add(look(LOOK_PUNCHY, "Punchy", "contrast", "Make the colours punchy", "punchy"));
         a.add(look(LOOK_FADED, "Faded", "filter_vintage", "Give it a faded look", "faded"));
+        // PTK-17: Studio's own offline speech models hear the words; they are burnt on as short lines in the app's font
+        a.add(picture(CAPTIONS, "Captions", "closed_caption", "Add captions",
+                "Writes what's said on the picture, heard offline on this phone", "captions"));
         a.add(sound(SHRINK, "Shrink to send", "compress", "Shrink it to send",
                 "Fits it under a size, smaller picture only if it must", "small",
                 new Value("mb", "Under", "MB", 5, 100, 1, 25, false, Preview.NONE)));
@@ -161,6 +165,7 @@ public final class QuickEdits {
         if (hasPicture) {
             out.add(STEADY);
             out.add(LOCK_EYES);
+            out.add(CAPTIONS);
             out.add("group:" + QuickEditWords.GROUP_TURN);
             out.add("group:" + QuickEditWords.GROUP_CROP);
             out.add("group:" + QuickEditWords.GROUP_LOOKS);

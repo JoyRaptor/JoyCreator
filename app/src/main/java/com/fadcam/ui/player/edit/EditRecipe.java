@@ -103,6 +103,8 @@ public final class EditRecipe {
             }
             case QuickEdits.STEADY:
                 throw new IllegalStateException("Steady it needs the tracked path first: see EditRecipe.steady");
+            case QuickEdits.CAPTIONS:
+                throw new IllegalStateException("Captions need the words heard first: see EditRecipe.captions");
             case QuickEdits.AUTO_FIX:
                 throw new IllegalStateException("Auto fix needs the clip measured first: see EditRecipe.autoFix");
             case QuickEdits.CROP_TALL: return crop(f, in, out, 9, 16);
@@ -164,6 +166,31 @@ public final class EditRecipe {
      */
     public static Plan steady(MediaFacts f, String in, String out, String cmdFile, double amount) {
         return shifted(f, in, out, cmdFile, FrameMath.steadyZoom(amount));
+    }
+
+    /** Captions, once the words are heard ({@link CaptionCues}): the subtitle file burnt on in the app's font. */
+    public static Plan captions(MediaFacts f, String in, String out, String assFile, String fontsDir) {
+        String vf = "subtitles=filename=" + filterPath(assFile) + ":fontsdir=" + filterPath(fontsDir);
+        return encode(f, in, out, null, vf, null, f.width, f.height);
+    }
+
+    /**
+     * A path as a filter option's value. FFmpeg unescapes it twice: first the filter graph (where \\ ' , ; [ ] are
+     * special), then the filter's options (where \\ ' : are special). So it is escaped for the options first, then that
+     * result for the graph. Windows (the PC tests) takes / for \\.
+     */
+    static String filterPath(String p) {
+        StringBuilder opt = new StringBuilder();
+        for (char c : p.replace('\\', '/').toCharArray()) {
+            if (c == ':' || c == '\'' || c == '\\') opt.append('\\');
+            opt.append(c);
+        }
+        StringBuilder b = new StringBuilder();
+        for (char c : opt.toString().toCharArray()) {
+            if (c == '\\' || c == '\'' || c == ',' || c == ';' || c == '[' || c == ']') b.append('\\');
+            b.append(c);
+        }
+        return b.toString();
     }
 
     /** Auto fix, once the clip is measured ({@link AutoFix}): its one colour correction, same size and sound. */

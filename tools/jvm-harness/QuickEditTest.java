@@ -11,6 +11,7 @@ import com.fadcam.ui.player.edit.QuickEdits;
 import com.fadcam.ui.player.edit.SteadyPath;
 import com.fadcam.ui.player.edit.FacePath;
 import com.fadcam.ui.player.edit.AutoFix;
+import com.fadcam.ui.player.edit.CaptionCues;
 import com.fadcam.ui.player.edit.EditStack;
 import com.fadcam.ui.player.edit.LiveLook;
 
@@ -43,6 +44,7 @@ public final class QuickEditTest {
         words();
         liveLook();
         autoFix();
+        captions();
         System.out.println("QuickEditTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -306,7 +308,7 @@ public final class QuickEditTest {
         eq(QuickEdits.group("speed", false).size() + "", "3", "a sound gets 2x, slow motion, any speed (no time-lapse)");
         List<String> row = QuickEdits.chatRow(true);
         eq(row.get(0), "clean_voice", "Clean my voice leads the row");
-        check(row.size() <= 13 && row.contains("group:looks"), "a short first row with groups (batch 2 adds Steady and Lock on my eyes): " + row);
+        check(row.size() <= 14 && row.contains("group:looks") && row.contains(QuickEdits.CAPTIONS), "a short first row with groups (batch 2 adds Steady, Lock on my eyes and Captions): " + row);
         for (String id : QuickEdits.chatRow(false))
             check(id.startsWith("group:") ? !QuickEdits.group(id.substring(6), false).isEmpty() : !QuickEdits.byId(id).needsPicture,
                     "a sound's row offers only what works on a sound: " + id);
@@ -403,6 +405,43 @@ public final class QuickEditTest {
         check(QuickEdits.byId(QuickEdits.AUTO_FIX) != null && !LiveLook.live(QuickEdits.AUTO_FIX), "Auto fix is a tool, rendered (it reads the clip)");
         eq(QuickEditWords.match("fix the colours, it's too dark"), QuickEdits.AUTO_FIX, "\"too dark\" finds Auto fix");
         eq(QuickEditWords.match("auto fix this"), QuickEdits.AUTO_FIX, "\"auto fix\" finds it");
+    }
+
+    static void captions() {
+        // PTK-17: words with times become short caption lines, broken at pauses and sentence ends, never too long to read
+        List<CaptionCues.Word> w = new ArrayList<>();
+        String said = "hello and welcome to the channel. today we are making bread with my little helper who loves flour";
+        double t = 0.5;
+        for (String x : said.split(" ")) {
+            w.add(new CaptionCues.Word(x, t, t + 0.3));
+            t += 0.38;
+            if (x.endsWith("channel.")) t += 1.0;   // a breath after the sentence
+        }
+        List<CaptionCues.Cue> c = CaptionCues.of(w);
+        check(c.size() >= 3, "the words make several lines: " + c.size());
+        eq(c.get(0).text, "hello and welcome to the channel.", "the first line ends with the sentence");
+        boolean fits = true, timed = true;
+        for (int i = 0; i < c.size(); i++) {
+            CaptionCues.Cue q = c.get(i);
+            fits &= q.text.length() <= CaptionCues.MAX_CHARS && q.end - q.start <= CaptionCues.MAX_S + 0.41;
+            timed &= q.end > q.start && (i == 0 || q.start >= c.get(i - 1).end - 1e-9);
+        }
+        check(fits, "every line is short enough to read");
+        check(timed, "lines follow each other and never overlap");
+        StringBuilder all = new StringBuilder();
+        for (CaptionCues.Cue q : c) all.append(all.length() == 0 ? "" : " ").append(q.text);
+        eq(all.toString(), said, "every word is shown once, in order");
+        String ass = CaptionCues.ass(c, 1280, 720, "Ubuntu");
+        check(ass.contains("PlayResX: 1280") && ass.contains("PlayResY: 720") && ass.contains("Style: Default,Ubuntu,"), "a subtitle file the size of the picture, in the app's font");
+        check(ass.contains("Dialogue: 0,0:00:00.50,") && ass.contains(",Default,,0,0,0,,hello and welcome to the channel."), "the first line at 0.5 s: " + ass.substring(ass.indexOf("Dialogue")).split("\n")[0]);
+        List<CaptionCues.Word> odd = new ArrayList<>();
+        odd.add(new CaptionCues.Word("{\\b1}sneaky", 1, 1.4));
+        check(!CaptionCues.ass(CaptionCues.of(odd), 720, 1280, "Ubuntu").contains("{\\b1}"), "words can never carry subtitle codes");
+        check(CaptionCues.of(new ArrayList<>()).isEmpty(), "no words: no lines");
+        eq(CaptionCues.time(3725.456), "1:02:05.46", "subtitle times are h:mm:ss.cc");
+        check(QuickEdits.byId(QuickEdits.CAPTIONS) != null && QuickEdits.byId(QuickEdits.CAPTIONS).needsPicture, "Captions is a tool for videos");
+        eq(QuickEditWords.match("add captions please"), QuickEdits.CAPTIONS, "\"captions\" finds it");
+        eq(QuickEditWords.match("put subtitles on it"), QuickEdits.CAPTIONS, "\"subtitles\" finds it");
     }
 
     /** {@code n} pixels around (r, g, b), each varied by up to +-spread (a seeded pattern, not random). */

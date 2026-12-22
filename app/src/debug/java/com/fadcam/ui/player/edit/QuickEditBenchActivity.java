@@ -139,7 +139,7 @@ public final class QuickEditBenchActivity extends Activity {
             forget(vkey, skey);   // nothing left from an earlier run (a recipe, a render, saved versions counted)
             int r0 = mp4s(renders);
             for (QuickEdit e : QuickEdits.forFile(true)) {
-                if (QuickEdits.AUTO_FIX.equals(e.id)) continue;   // section 9, on a dim clip made for it
+                if (QuickEdits.AUTO_FIX.equals(e.id) || QuickEdits.CAPTIONS.equals(e.id)) continue;   // sections 9 and 10, on clips made for them
                 Map<String, Double> v = values(e);
                 Result r = edit(video, e, v);
                 if (QuickEdits.LOCK_EYES.equals(e.id) || QuickEdits.FOLLOW_TALL.equals(e.id) || QuickEdits.FOLLOW_SQUARE.equals(e.id)) {
@@ -380,6 +380,46 @@ public final class QuickEditBenchActivity extends Activity {
                 forget(dkey);
             }
 
+            // 10. Captions on speech made here by the phone's own voice (text to speech): words heard, lines burnt on
+            File speech = new File(work, "speech.wav");
+            boolean spoke = speak("Hello and welcome. Today we are testing captions on this phone.", speech);
+            File talk = new File(work, "talk.mp4");
+            boolean madeTalk = false;
+            if (spoke) {
+                for (String enc : EditRecipe.ENCODERS) {
+                    String[] vf = enc.contains("/") ? enc.split("/") : new String[]{enc, "yuv420p"};
+                    madeTalk = ff("-y", "-f", "lavfi", "-i", "color=c=0x203040:s=1280x720:r=30:d=8", "-i", speech.getPath(),
+                            "-af", "apad", "-t", "8", "-c:v", vf[0], "-b:v", "4M", "-g", "30", "-pix_fmt", vf[1], "-c:a", "aac", talk.getPath());
+                    if (madeTalk) break;
+                }
+            }
+            LibraryItem talking = madeTalk ? LibraryEditCopies.save(this, stray, talk, "TESTPTK talk.mp4") : null;
+            if (talking == null) {
+                check(false, "a talking test clip could be made (the phone's voice spoke: " + spoke + ")");
+            } else {
+                made.add(talking);
+                String tkey = LibraryEditCopies.keyOf(talking);
+                forget(tkey);
+                QuickEdit cap = QuickEdits.byId(QuickEdits.CAPTIONS);
+                Result r = edit(talking, cap, values(cap));
+                if (!r.changed || r.version == null) {
+                    check(false, "captions became a step (" + r.said + ")");
+                } else {
+                    int whiteBefore = whiteAtBottom(MediaProbe.input(this, Uri.parse(talking.uri)), 2.5);
+                    int whiteAfter = whiteAtBottom(r.version.getPath(), 2.5);
+                    MediaFacts cf = facts(Uri.fromFile(r.version), r.version.getName());
+                    check(r.said.contains("line") && whiteAfter > 1000 && whiteBefore == 0 && cf != null && near(cf.seconds(), 8, 0.3),
+                            String.format(Locale.ROOT, "captions in %.1f s: \"%s\", %d white pixels at the bottom (none before)", r.ms / 1000.0, r.said, whiteAfter));
+                    runOnUiThread(() -> com.fadcam.ui.player.PlayerActivity.open(this, talking, Uri.parse(talking.uri)));
+                    Thread.sleep(3500);
+                    shot("captions");
+                    startActivity(new android.content.Intent(this, QuickEditBenchActivity.class)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                    Thread.sleep(2000);
+                }
+                forget(tkey);
+            }
+
             // 7. the source never changed
             check(before.equals(md5(video)), "the source's bytes never changed");
             forget(vkey, skey);
@@ -561,6 +601,44 @@ public final class QuickEditBenchActivity extends Activity {
             va += (a[i] - ma) * (a[i] - ma);
         }
         return new double[]{Math.sqrt(v / k) / f.width, Math.sqrt(va / k), (double) k / Math.max(1, s.size()), lo, hi};
+    }
+
+    /** The phone's own text-to-speech says {@code text} into a WAV file; false when it can't. */
+    private boolean speak(String text, File out) throws InterruptedException {
+        CountDownLatch ready = new CountDownLatch(1), said = new CountDownLatch(1);
+        AtomicReference<Boolean> ok = new AtomicReference<>(false);
+        AtomicReference<android.speech.tts.TextToSpeech> holder = new AtomicReference<>();
+        runOnUiThread(() -> holder.set(new android.speech.tts.TextToSpeech(this, status -> {
+            ok.set(status == android.speech.tts.TextToSpeech.SUCCESS);
+            ready.countDown();
+        })));
+        if (!ready.await(30, TimeUnit.SECONDS) || !ok.get()) return false;
+        android.speech.tts.TextToSpeech tts = holder.get();
+        try {
+            tts.setLanguage(Locale.US);
+            tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                @Override public void onStart(String id) { }
+                @Override public void onDone(String id) { said.countDown(); }
+                @Override public void onError(String id) { ok.set(false); said.countDown(); }
+            });
+            int q = tts.synthesizeToFile(text, null, out, "ptkbench");
+            if (q != android.speech.tts.TextToSpeech.SUCCESS) return false;
+            return said.await(60, TimeUnit.SECONDS) && ok.get() && out.length() > 10_000;
+        } finally {
+            tts.shutdown();
+        }
+    }
+
+    /** White pixels (over 200) in the bottom fifth of the frame at {@code atS}, at full size. */
+    private int whiteAtBottom(String input, double atS) throws java.io.IOException {
+        File raw = new File(getCacheDir(), "ptkbench/band.gray");
+        raw.delete();
+        if (!ff("-y", "-ss", String.valueOf(atS), "-i", input, "-frames:v", "1", "-vf", "scale=1280:720", "-f", "rawvideo",
+                "-pix_fmt", "gray", raw.getPath())) return -1;
+        byte[] g = java.nio.file.Files.readAllBytes(raw.toPath());
+        int white = 0;
+        for (int i = 1280 * 576; i < Math.min(g.length, 1280 * 720); i++) if ((g[i] & 0xff) > 200) white++;
+        return white;
     }
 
     private MediaFacts facts(Uri u, String name) {

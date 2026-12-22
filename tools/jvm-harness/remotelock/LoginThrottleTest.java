@@ -21,6 +21,11 @@ public class LoginThrottleTest {
         check(t.waitMs("10.0.0.5", now) == 15 * 60_000L, "wait stops at 15 minutes");
         t.succeeded("10.0.0.5");
         check(t.waitMs("10.0.0.5", now) == 0, "the right code clears the address");
+        // 12-22: strangers share one count, so a device that keeps changing its address gains nothing.
+        check(t.waitMs("10.0.0.7", now) > 0, "after 26 misses between them, a new stranger waits too");
+        check(t.waitMs("10.0.0.5", now) == 0, "somebody who signed in before is not held up");
+        t.reset();
+        check(t.waitMs("10.0.0.7", now) == 0, "a new code starts the count again");
         t.failed(null, now);
         check(t.waitMs(null, now) == 0, "an unknown address is handled");
         System.out.println((fails == 0 ? "PASS" : "FAIL") + " LoginThrottleTest " + passes + "/" + (passes + fails));

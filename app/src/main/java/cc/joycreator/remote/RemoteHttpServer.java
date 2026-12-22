@@ -108,6 +108,7 @@ public final class RemoteHttpServer extends SteadyServer {
                         .put("passwordReset", auth.needsPasswordReset()).toString());
             }
             case "/live.m3u8": {
+                live.watched();
                 String list = live.pieces.list();
                 return list == null ? say(Response.Status.SERVICE_UNAVAILABLE, "no picture yet")
                         : bytes(Response.Status.OK, "application/vnd.apple.mpegurl", list.getBytes(StandardCharsets.UTF_8));

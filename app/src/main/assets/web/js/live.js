@@ -61,8 +61,10 @@ class LivePicture {
         }
         if (this.take !== list.header) {
             this.drop();
+            const from = LivePicture.startAt(list.whole);
+            if (from < 0) { this.say('waiting'); return; } // the phone has been asked for a whole picture
             if (!await this.open(list.header)) { this.say('unsupported'); return; }
-            this.last = list.first + Math.max(0, list.pieces.length - LivePicture.START_PIECES) - 1;
+            this.last = list.first + from - 1;
         }
         if (!this.buffer) return; // a format this browser cannot play
         for (let i = 0; i < list.pieces.length; i++) {
@@ -73,7 +75,7 @@ class LivePicture {
             if (!p.ok) continue; // it left the list while we were asking; the next one follows
             await this.append(await p.arrayBuffer());
             this.follow();
-            this.say('live');
+            if (this.video.buffered.length) this.say('live');
         }
         await this.trim();
     }
@@ -143,14 +145,25 @@ class LivePicture {
 
     /** The phone's list: the header's address, the first piece's number and the pieces' addresses. */
     static readList(text) {
-        const out = { header: null, first: 0, pieces: [] };
+        const out = { header: null, first: 0, pieces: [], whole: [] };
+        let whole = false;
         text.split(/\r?\n/).forEach((line) => {
             let m;
             if ((m = /^#EXT-X-MEDIA-SEQUENCE:(\d+)/.exec(line))) out.first = Number(m[1]);
             else if ((m = /^#EXT-X-MAP:URI="([^"]+)"/.exec(line))) out.header = m[1];
-            else if (line && line[0] !== '#') out.pieces.push(line.trim());
+            else if (line.startsWith('#EXT-X-JOY-WHOLE')) whole = true;
+            else if (line && line[0] !== '#') { out.pieces.push(line.trim()); out.whole.push(whole); whole = false; }
         });
         return out;
+    }
+
+    /**
+     * Which piece to begin with, or -1. A browser can only begin at a piece with a whole picture in it: the newest one
+     * that leaves a little to play, else the newest there is.
+     */
+    static startAt(whole) {
+        const enough = whole.lastIndexOf(true, whole.length - LivePicture.START_PIECES);
+        return enough >= 0 && whole.length >= LivePicture.START_PIECES ? enough : whole.lastIndexOf(true);
     }
 
     /** Where to move the playhead, or null to leave it. `ranges` are the loaded stretches as [start, end]. */

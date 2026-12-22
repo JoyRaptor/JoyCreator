@@ -21,10 +21,10 @@ import kotlin.test.assertTrue
  * **What these tests can and cannot prove.** [PlistFixture] is a hand-written writer, so a test that
  * passes proves the reader agrees with a writer built from the same reading of the open format notes.
  * It does **not** prove interoperability with a file Procreate produced, because no such file was
- * available to this row. The parts of the format that a self-consistent pair could both get wrong —
- * the 32-byte trailer's five unused bytes, and the fact that a `Uid` indexes the *flat* object table
- * rather than the `$objects` array — are therefore derived in comments at both ends and called out in
- * the row's report as the two places a real `.brush` would catch a mistake this suite cannot.
+ * available. A self-consistent pair can both be wrong, and this one was: until IMP-b (12-22) the
+ * writer and the reader agreed that a UID indexes the *flat* object table, which no archiver writes.
+ * `ProcreateRealLayoutTest` (jvmTest) now reads archives written by CPython's plistlib in
+ * NSKeyedArchiver's own layout, and [PlistFixture.keyed] writes that layout too.
  */
 class KeyedArchiveTest {
 
@@ -79,9 +79,9 @@ class KeyedArchiveTest {
 
     @Test
     fun anObjectThatContainsItselfRefusesRatherThanLooping() {
-        // Object 2 is the root, and its "name" points at object 2. Reading that is a value that
+        // `$objects[1]` is the root, and its "name" is the UID 1. Reading that is a value that
         // contains itself; iterating it would be a stack overflow on a stranger's file.
-        val bytes = PlistFixture.keyed(linkedMapOf("name" to PlistFixture.Ref(2)))
+        val bytes = PlistFixture.keyed(linkedMapOf("name" to PlistFixture.Ref(1)))
         val e = assertFailsWith<BrushException> { KeyedArchive.read(bytes).root() }
         assertTrue(e.message!!.contains("contains itself"), e.message!!)
     }
@@ -275,17 +275,28 @@ class KeyedArchiveTest {
     }
 
     @Test
-    fun theFlatTableIsWhatAReferenceIndexesAndTheObjectsArrayIsWhatHoldsTheRoot() {
-        // The one thing a self-built fixture pair can both get wrong, so it is asserted directly
-        // rather than through the importer. Object 0 is `$top`, object 1 is the `$objects` array and
-        // object 2 is the root dictionary, so `$objects[1]` — the second element — is object 2.
-        val bytes = PlistFixture.keyed(linkedMapOf("name" to "Round"))
+    fun aUidIndexesTheObjectsArrayAndNotTheFlatTable() {
+        // In an archive the two kinds of reference differ: `$objects[2]` sits at a different flat index,
+        // so a reader that followed the UID into the flat table would read some other object (IMP-b).
+        val bytes = PlistFixture.keyed(linkedMapOf("maxSize" to 9.0, "name" to "Round", "authorName" to "Someone"))
         val archive = KeyedArchive.read(bytes)
         assertTrue(archive.keyed)
-        assertEquals("Round", archive.root().text("name"))
-        // If the reader resolved against the `$objects` *contents* instead of the flat table, every
-        // reference would be one out and this name would come back as something else or not at all.
-        assertEquals("Round", archive.root().text("name"))
+        val root = archive.root()
+        assertEquals("Round", root.text("name"))
+        assertEquals("Someone", root.text("authorName"))
+        assertEquals(9.0, root.number("maxSize"))
+        // The archiver's own bookkeeping does not leak into the brush.
+        assertEquals(null, root.at("\$class"))
+    }
+
+    @Test
+    fun theNullUidReadsAsAbsentAndAPlainBinaryPlistIsReadAsItStands() {
+        val root = KeyedArchive.read(PlistFixture.keyed(linkedMapOf("name" to "x", "bundledShapePath" to null))).root()
+        assertTrue(root.at("bundledShapePath") is PlistValue.Absent)
+        val plain = KeyedArchive.read(PlistFixture.plain(linkedMapOf("name" to "Set", "brushes" to listOf("a", "b"))))
+        assertEquals(false, plain.keyed)
+        assertEquals("Set", plain.root().text("name"))
+        assertEquals(listOf("a", "b"), plain.root().items("brushes")!!.map { (it as PlistValue.Text).value })
     }
 }
 
@@ -315,14 +326,16 @@ class KeyedArchiveTest {
  * bytes, `0xAn` an array, `0xCn` a set, `0xDn` a dictionary — and a low nibble of `0xF` means "the
  * count is the integer object that follows".
  *
- * **And the one thing that is a bug if you get it wrong:** a `Uid(n)` is an index into the **flat**
- * object table, whose index 0 is the `$top` dictionary and whose index 1 is the `$objects` array.
- * `$objects` holds one reference per archived object, and the *root dictionary* is `$objects[1]`
- * (R4 §B.2) because `$objects[0]` is `$top` itself.
+ * **And the one thing that is a bug if you get it wrong:** an archive has two kinds of reference. A
+ * container's members are the bplist's own references, indexes into the flat object table; a UID
+ * (`0x8n`) inside an archived object is an index into the `$objects` ARRAY. [keyed] writes what
+ * NSKeyedArchiver writes: the top object `{$version, $archiver, $top: {root: UID 1}, $objects}`,
+ * `$objects[0]` = `"$null"`, the root at `$objects[1]` with a `$class`, numbers and booleans inline,
+ * strings and data as their own `$objects` entries, lists as `NSArray` and maps as `NSDictionary`.
  */
 internal object PlistFixture {
 
-    /** A reference to a flat-table index, for an archive that is corrupt on purpose. */
+    /** A UID to an `$objects` index, for an archive that is corrupt on purpose. */
     class Ref(val index: Int)
 
     private sealed class Obj
@@ -370,77 +383,82 @@ internal object PlistFixture {
      *   a [Double], a [Float], a [ByteArray], a [List] of those, a [Map] of those, a [Ref], or null.
      */
     fun keyed(root: Map<String, Any?>): ByteArray {
-        val objects = ArrayList<Obj>()
-        objects += ONull            // 0: $top          — filled in at the end
-        objects += ONull            // 1: the $objects array — filled in at the end
-        objects += ONull            // 2: the root dictionary — filled in at the end
-        val strings = HashMap<String, Int>()
-
-        fun text(s: String): Int = strings.getOrPut(s) {
-            objects.size.also { objects += OText(s) }
+        val archived = ArrayList<Any?>()
+        archived += "\$null"
+        archived += null                                         // 1: the root, filled in below
+        val classes = HashMap<String, Uid>()
+        fun add(v: Any?): Uid = Uid(archived.size).also { archived += v }
+        fun cls(name: String): Uid = classes.getOrPut(name) { add(linkedMapOf("\$classname" to name, "\$classes" to listOf(name, "NSObject"))) }
+        fun value(v: Any?): Any? = when (v) {
+            null -> Uid(0)
+            is Boolean, is Int, is Long, is Double, is Float -> v
+            is Ref -> Uid(v.index)
+            is String, is ByteArray -> add(v)
+            is List<*> -> {
+                val slot = add(null)
+                val members = v.map { m -> value(m).let { it as? Uid ?: add(it) } }
+                archived[slot.index] = linkedMapOf("NS.objects" to members, "\$class" to cls("NSArray"))
+                slot
+            }
+            is Map<*, *> -> {
+                val slot = add(null)
+                val keys = v.keys.map { add(it.toString()) }
+                val vals = v.values.map { m -> value(m).let { it as? Uid ?: add(it) } }
+                archived[slot.index] = linkedMapOf("NS.keys" to keys, "NS.objects" to vals, "\$class" to cls("NSDictionary"))
+                slot
+            }
+            else -> throw IllegalArgumentException("no plist for ${v::class}")
         }
+        val body = LinkedHashMap<String, Any?>()
+        for ((k, v) in root) body[k] = value(v)
+        body["\$class"] = cls("SilicaBrush")
+        archived[1] = body
+        return plain(
+            linkedMapOf(
+                "\$version" to 100_000L,
+                "\$archiver" to "NSKeyedArchiver",
+                "\$top" to linkedMapOf("root" to Uid(1)),
+                "\$objects" to archived,
+            )
+        )
+    }
 
+    /** An archiver's UID, as the tree [plain] writes: a `0x8n` object. */
+    private class Uid(val index: Int)
+
+    /**
+     * Any tree as a binary plist, the top object first: maps, lists, strings, numbers, booleans,
+     * byte arrays, null, and [Uid] (a UID object). Each string is written once and shared.
+     */
+    fun plain(top: Map<String, Any?>): ByteArray {
+        val objects = ArrayList<Obj>()
+        val strings = HashMap<String, Int>()
         fun intern(value: Any?): Int {
+            if (value is String) strings[value]?.let { return it }
             val at = objects.size
             objects += ONull                                    // reserve, so nesting can recurse
-            when (value) {
-                null -> objects[at] = ONull
-                is Boolean -> objects[at] = OBool(value)
-                is Int -> objects[at] = OInt(value.toLong())
-                is Long -> objects[at] = OInt(value)
-                is Double -> objects[at] = OReal(value)
-                is Float -> objects[at] = OReal(value.toDouble())
-                is String -> objects[at] = OText(value)
-                is ByteArray -> objects[at] = OBytes(value)
-                is Ref -> objects[at] = ORef(value.index)
-                is List<*> -> {
-                    val refs = ArrayList<Int>(value.size)
-                    for (v in value) refs += intern(v)
-                    objects[at] = OArray(refs)
-                }
+            objects[at] = when (value) {
+                null -> ONull
+                is Boolean -> OBool(value)
+                is Int -> OInt(value.toLong())
+                is Long -> OInt(value)
+                is Double -> OReal(value)
+                is Float -> OReal(value.toDouble())
+                is String -> OText(value).also { strings[value] = at }
+                is ByteArray -> OBytes(value)
+                is Uid -> ORef(value.index)
+                is List<*> -> OArray(value.map { intern(it) })
                 is Map<*, *> -> {
-                    val keys = ArrayList<Int>()
-                    val vals = ArrayList<Int>()
-                    for ((k, v) in value) {
-                        keys += text(k.toString())
-                        vals += intern(v)
-                    }
-                    objects[at] = ODict(keys, vals)
+                    val keys = value.keys.map { intern(it.toString()) }
+                    ODict(keys, value.values.map { intern(it) })
                 }
                 else -> throw IllegalArgumentException("no plist for ${value::class}")
             }
             return at
         }
-
-        val rootKeys = ArrayList<Int>()
-        val rootVals = ArrayList<Int>()
-        for ((k, v) in root) {
-            rootKeys += text(k)
-            rootVals += intern(v)
-        }
-        objects[ROOT] = ODict(rootKeys, rootVals)
-
-        val archiverName = text("NSKeyedArchiver")
-        val archiverVersion = intern(100_000L)
-        objects[TOP] = ODict(
-            listOf(text("\$archiver"), text("\$version"), text("\$objects"), text("\$top")),
-            // `ODict` holds *indices*, so a reference here is the index it points at, not an `ORef`.
-            listOf(archiverName, archiverVersion, OBJECTS, TOP),
-        )
-        // `$objects` holds one reference per archived object, and **not** the array itself: index 1 is
-        // the array, and the elements are [0] = `$top` then [2..] = everything else. The root is
-        // therefore the *second* element, `$objects[1]`.
-        val listed = ArrayList<Int>(objects.size)
-        listed += 0
-        for (i in 2 until objects.size) listed += i
-        objects[OBJECTS] = OArray(listed)
-
+        intern(top)
         return serialise(objects)
     }
-
-    private const val TOP = 0
-    private const val OBJECTS = 1
-    private const val ROOT = 2
 
     private fun serialise(objects: List<Obj>): ByteArray {
         // The reference width must be wide enough for **every** index that appears, and an

@@ -54,7 +54,8 @@ class ProcreateRealLayoutTest {
         val lib = ProcreateImport.convertBrushSet(bytes("TEST set.brushset"), "pack")
         assertEquals(0, lib.refused.size, lib.summary())
         // brushset.plist is a plain binary plist (not an archive) listing the UUID folders: Ink, Round, Pastel.
-        assertEquals(listOf("TEST Ink", "TEST Round", "TEST Pastel"), lib.brushes.map { it.preset.name })
+        // The set's name leads each brush's name (Decision 16), so the set name was read too.
+        assertEquals(listOf("TEST set · TEST Ink", "TEST set · TEST Round", "TEST set · TEST Pastel"), lib.brushes.map { it.preset.name })
         assertEquals(listOf(9f, 23f, 31f), lib.brushes.map { it.preset.size.base })
     }
 }

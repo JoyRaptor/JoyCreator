@@ -149,7 +149,7 @@ public class CrashOfferTest {
                             .setPositiveButton(com.fadcam.R.string.crash_offer_send, null)
                             .setNegativeButton(com.fadcam.R.string.crash_offer_not_now, null)
                             .show();
-                } catch (Throwable t) { threw[0] = t; }
+                } catch (Throwable e) { threw[0] = e; }
             });
             check(threw[0] == null, "a pop-up built on a plain-themed context does not throw (" + threw[0] + ")");
             if (shown[0] != null) {

@@ -103,9 +103,9 @@ public final class TipBook {
             t("studio_strike_words", Wing.STUDIO, "in the transcript, hold a word and drag across it to strike it out of the video; tap it again to bring it back.", "studio"),
             t("joybot_tricks", Wing.JOYBOT, "ask me to do a backflip, roll over or go to sleep, and I will.", null),
             // ── SpriteLab and puppets ──
-            t("sprite_grid", Wing.SPRITELAB, "SpriteLab finds the grid of a sprite sheet for you, and remembers a name for every cell.", "spritelab"),
+            t("sprite_grid", Wing.SPRITELAB, "Sprite Lab finds the grid of a sprite sheet for you, and remembers a name for every cell.", "spritelab"),
             t("sprite_animations", Wing.SPRITELAB, "a sprite sheet can hold saved animations, ready to drop into a video.", "spritelab"),
-            t("sprite_dope", Wing.SPRITELAB, "SpriteLab has a dope sheet for timing every frame.", "spritelab"),
+            t("sprite_dope", Wing.SPRITELAB, "Sprite Lab has a dope sheet for timing every frame.", "spritelab"),
             t("puppet_bend", Wing.SPRITELAB, "a plain picture can become a puppet: pin it, add bones, and it bends smoothly.", "studio"),
             t("puppet_keys", Wing.SPRITELAB, "you can perform a puppet live and keep the take as keyframes.", "studio"),
             // ── Capture ──
@@ -117,7 +117,7 @@ public final class TipBook {
             t("library_everything", Wing.LIBRARY, "the Library shows everything you've made in one place: projects, drawings, sprite sheets, recordings and exports.", "library"),
             t("library_folder", Wing.LIBRARY, "your work lives in your own Joy Creator folder, as files you can see, so nothing is lost if the app goes.", "library"),
             t("library_share_in", Wing.LIBRARY, "you can share pictures and videos into Joy Creator from any other app, and drop them straight onto your timeline.", "library"),
-            t("library_trash", Wing.LIBRARY, "deleted things wait in Recently deleted, so you can bring them back.", "trash"),
+            t("library_trash", Wing.LIBRARY, "deleted things wait in Trash, so you can bring them back.", "trash"),
             // 11-13 (BOT-A38): STATE section 7 rows on joy-creator and agent-checked on the Note 9.
             t("library_recordings_filter", Wing.LIBRARY, "in the Library, choosing Recordings shows a second row so you can see just Camera, Screen, Stream or Dual recordings.", "library"),
             t("library_hold_item", Wing.LIBRARY, "holding anything in the Library gives you Save to gallery, Open in Studio, Share and Details.", "library"),

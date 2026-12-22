@@ -217,7 +217,7 @@ public class SpaceActivity extends AppCompatActivity {
             }
             if (r.trash > 0) {
                 folder.addView(row("In Trash", size(r.trash)));
-                folder.addView(line("Empty it in Settings → Recently deleted."));
+                folder.addView(line("Empty it in Settings → Trash."));
             }
         }
         col.addView(folder);
@@ -227,8 +227,8 @@ public class SpaceActivity extends AppCompatActivity {
         inside.addView(text("Inside the app · " + size(r.working + r.caches + r.otherInside), 15, TEXT, true));
         inside.addView(row("Working copies of projects and drawings", size(r.working)));
         inside.addView(row("Older recordings and app files", size(r.otherInside)));
-        inside.addView(row("Rebuildable (previews, waveforms, playback copies)", size(r.caches)));
-        inside.addView(line("Clearing the rebuildable part is safe: it's made again when needed, which takes a little longer the first time."));
+        inside.addView(row("Made again when needed (previews, waveforms, playback copies)", size(r.caches)));
+        inside.addView(line("Clearing that part is safe: it's made again when needed, which takes a little longer the first time."));
         if (r.caches > 0) {
             LinearLayout b = buttons();
             b.addView(pill("Clear " + size(r.caches), true, v -> clearCaches()));
@@ -239,7 +239,7 @@ public class SpaceActivity extends AppCompatActivity {
         inside.addView(line("Your edits themselves are kept in your folder; a cleared version is made again the next time you play it."));
         if (r.edits > 0) {
             LinearLayout b = buttons();
-            b.addView(pill("Clear edit cache", false, v -> clearEditCache()));
+            b.addView(pill("Clear saved edit previews", false, v -> clearEditCache()));
             inside.addView(b);
         }
         col.addView(inside);

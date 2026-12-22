@@ -154,14 +154,14 @@ final class TransitionActions {
     private static List<Choice> catalogue(@NonNull StudioCtx ctx) {
         List<Choice> out = new ArrayList<>();
         out.add(basic(Transition.Type.CROSS_DISSOLVE, "Crossfade"));
-        out.add(basic(Transition.Type.FADE_OUT_TO_BLACK, "Fade Black"));
-        out.add(basic(Transition.Type.FADE_OUT_TO_WHITE, "Fade White"));
+        out.add(basic(Transition.Type.FADE_OUT_TO_BLACK, "Fade to black"));
+        out.add(basic(Transition.Type.FADE_OUT_TO_WHITE, "Fade to white"));
         out.add(basic(Transition.Type.WIPE_LEFT, "Wipe"));
         out.add(basic(Transition.Type.RADIAL, "Radial"));
-        out.add(basic(Transition.Type.LINEAR_MIRROR_WIPE, "Mirror Wipe"));
+        out.add(basic(Transition.Type.LINEAR_MIRROR_WIPE, "Mirror wipe"));
         out.add(basic(Transition.Type.PUSH_LEFT, "Push"));
         out.add(basic(Transition.Type.GLITCH, "Glitch"));
-        out.add(basic(Transition.Type.TV_CHANNEL, "TV Channel"));
+        out.add(basic(Transition.Type.TV_CHANNEL, "TV channel"));
         for (GLTransitionCatalog.Entry e : GLTransitionCatalog.entries()) {
             out.add(new Choice(e.id, e.displayName, Transition.Type.GL_SHADER, e.id, false));
         }

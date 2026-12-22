@@ -11,8 +11,8 @@
     <string name="voice_new_tip">Start a new recording (this one is saved)</string>
     <string name="voice_new_done">Saved. The next press starts a new recording.</string>
     <string name="voice_look_pill">Look: %1$s</string>
-    <string name="voice_look_tip">Choose the visualizer look</string>
-    <string name="voice_look_title">Visualizer look</string>
+    <string name="voice_look_tip">Choose the visualiser look</string>
+    <string name="voice_look_title">Visualiser look</string>
     <string name="voice_look_bars">Bars</string>
     <string name="voice_look_studio">Studio: %1$s</string>
     <string name="voice_look_vislab">MusicScape: %1$s</string>

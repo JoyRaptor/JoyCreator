@@ -23,7 +23,7 @@ check row080
 open_player() {
     fresh_main --es open_overlay library
     tap_text "Sort, view and more"; settle 2
-    scroll_tap "Classic Records" 4
+    scroll_tap "Classic Library" 4
     settle 5
     list_ui records
     tap_text "FadCam_Back" || tap 300 600

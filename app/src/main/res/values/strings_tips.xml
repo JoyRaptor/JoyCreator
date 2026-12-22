@@ -6,7 +6,7 @@
          The FadCam-era camera tips stay in tips_widget, which the Home recorder still uses. -->
     <string-array name="tips_joycreator">
         <item>Everything you make is saved in your Joy Creator folder as ordinary files you can see, copy and back up.</item>
-        <item>Deleted something by mistake? Hold the Joy Creator logo at the top of the lobby to open Recently deleted.</item>
+        <item>Deleted something by mistake? Hold the Joy Creator logo at the top of the lobby to open Trash.</item>
         <item>Tap the search glass in the lobby to find any project, recording, drawing or picture in your Library.</item>
         <item>Hold anything in the Library to see everything you can do with it.</item>
         <item>Share a video, picture or sound into Joy Creator from any app and it lands in your folder, ready for Studio.</item>

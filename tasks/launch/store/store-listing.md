@@ -22,29 +22,29 @@ Joy Creator
 Optional, if the owner wants a hint in search results: `Joy Creator: Art & Video Studio` is 31, one over; `Joy Creator:
 Paint & Video` (25) fits. Play discourages keyword lists in titles, so the plain name is the lead's pick.
 
-## Short description (72 of 80)
+## Short description (69 of 80)
 
 ```
-Paint, animate, edit video and perform characters. No ads, no watermark.
+Paint, animate, edit video, perform characters. No ads, no watermark.
 ```
 
-## Full description (3,065 of 4,000)
+## Full description (3,070 of 4,000)
 
 ```
 Joy Creator is a whole creative studio on your phone. No ads. No subscription. No watermark. No account. I made it because I wanted one place to paint, animate, cut video, make music visuals and bring characters to life without paying a monthly fee for each.
 
-Everything you make is kept in one folder that you choose. Open it with any file manager, back it up, move it. Removing the app never deletes your work.
+Your work is kept in a folder that you choose. Open it with any file manager, back it up, move it. Remove the app and that folder stays, with your work in it.
 
 WHAT IS INSIDE
 
 JoyBrush: paint and animate
-Pencil, oil and watercolour brushes made to feel like the real thing, with pressure and tilt from a stylus. Layers, frames and animation clips. Watercolour runs on a wet sheet that you can watch dry. Bring in photos, bend and liquify paint, and export at full size. It is built for a phone first, so it works one-handed.
+Pencil, oil and watercolour brushes, with pressure and tilt from a stylus. Layers, frames and animation clips. Watercolour runs on a wet sheet that you can watch dry. Bring in photos, bend and liquify paint, and export at full size. It is built for a phone first, so it works one-handed.
 
 Studio: edit video and sound
 A timeline with several tracks, split, trim and reorder, keyframes with easing, masks, green screen, speed, crop and zoom, titles, effects and transitions. Record a voice-over. Put your music visuals and your title looks right into a video. Export in the background, to the folder you chose.
 
 Captions that stay on your phone
-Speech to text runs entirely on your phone, with no key and no upload. Turn what people say into animated captions.
+Speech to text runs on your phone, with no key and no upload. It downloads an English speech file once, then works offline. Turn what people say into animated captions.
 
 MusicScape: music visuals you build
 Dozens of looks that move with the music, and a lab where you build your own from parts you can mix and tweak. Use them as layers in a video, or float one over other apps while you play music. Words can be part of the art.
@@ -52,17 +52,17 @@ Dozens of looks that move with the music, and a lab where you build your own fro
 TitleScreen: film-poster titles
 Title text with looks such as chrome, gold, neon and fire, drawn live on your own words and ready to drop into a video.
 
-Avatar Studio and SpriteLab: characters
+Avatar Studio and Sprite Lab: characters
 Turn your own drawing into a character from a layered file, a sheet of parts or one whole picture. Perform it with a head pad, your voice, a joystick or your face on the front camera, and record in passes. Cut sprite sheets into frames, build animations, and puppeteer a drawing on your timeline.
 
 Capture
 Record with the camera, or record your screen, with your own face in a floating bubble on top.
 
 Library
-Every drawing, video, recording and export in one place, with moving previews. Back up the whole folder to an SD card, a USB drive or your cloud drive in one tap, and send a project to another phone as a single file.
+Every drawing, video, recording and export in one place, with moving previews. Back up the whole folder to an SD card, a USB drive or your cloud drive, and send a Studio project as a single file.
 
 Joybot: an AI helper who knows the whole app
-Ask it how to do something, or ask it to do the job for you. Joybot uses your own key from the AI service you like, so the rest of the app never needs one. It changes your project only in steps you can undo.
+Ask it how to do something, no key needed. To have it do the job for you, connect your own key from the AI service you like. Nothing else in the app needs one. What it changes in your project, you can undo.
 
 PRIVATE BY DESIGN
 There are no analytics and no tracking, and I never receive your work. Something leaves your phone only when you choose a feature that needs the internet, such as asking Joybot with your own key. The privacy policy lists every case.
@@ -74,15 +74,19 @@ Joy Creator is open source (GPL v3) and is built on FadCam by FadSec Lab.
 ```
 
 Changes from the 12-06 text: "and it is free" left out of the first line (Play's wording risk if paid packs come);
-VisLab and TextLab renamed; "Forty-odd looks" became "Dozens of looks" (stays true as looks are added); SpriteLab joined
+VisLab and TextLab renamed; "Forty-odd looks" became "Dozens of looks" (stays true as looks are added); Sprite Lab joined
 Avatar; one JoyBrush line for photos, bend, liquify and full-size export (EVD-a/g/h/p, landed 12-17, Note 9 proof); new
 Library paragraph (Library cards, BAK-1 Back up now and Share a project, landed 12-18 with Note 9 proof; owner try
 still owed, so the owner decides whether it stays in).
 
-## What's new (first release, 344 of 500)
+Claims softened on 12-22 after a check against the app: "removing the app never deletes", "entirely on your phone"
+(there is a one-time download of the speech file), "feel like the real thing", "in one tap", "only in steps you can undo",
+and Joybot doing jobs without a key. The Play folder text is now this same text.
+
+## What's new (first release, 343 of 500)
 
 ```
-The first Joy Creator on Google Play. Paint and animate in JoyBrush, edit video in Studio, build music visuals in MusicScape, make film-poster titles in TitleScreen, perform your own characters in Avatar Studio, record with Capture, and keep everything in your own folder. Joybot helps with your own AI key. This is a beta: tell me what breaks.
+The first Joy Creator on Google Play. Paint and animate in JoyBrush, edit video in Studio, build music visuals in MusicScape, make film-poster titles in TitleScreen, perform your own characters in Avatar Studio, record with Capture, and keep your work in your own folder. Joybot helps with your own AI key. This is a beta: tell me what breaks.
 ```
 
 ## Category and tags

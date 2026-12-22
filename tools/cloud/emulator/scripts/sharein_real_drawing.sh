@@ -61,10 +61,10 @@ adb shell am start -n "$PKG/com.fadcam.joyfolder.studio.ShareInActivity" -a andr
 settle 8
 shot sharein_real
 dump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -20
-if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Open in Joy Brush" | grep -qv '^0$'; then echo "CHECK share-in offers Open in Joy Brush: PASS"; else echo "CHECK share-in offers Open in Joy Brush: FAIL"; fi
+if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Open in JoyBrush" | grep -qv '^0$'; then echo "CHECK share-in offers Open in Joy Brush: PASS"; else echo "CHECK share-in offers Open in Joy Brush: FAIL"; fi
 echo "== folder top after:"; adb shell "ls -p $F" | grep -i joybrush
 if adb shell "ls $F" | tr -d '\r' | grep -q '^Shared dino.*\.joybrush$'; then echo "CHECK filed at the top of the folder by its name: PASS"; else echo "CHECK filed at the top of the folder by its name: FAIL"; fi
-tap_text "Open in Joy Brush" >/dev/null 2>&1; settle 14
+tap_text "Open in JoyBrush" >/dev/null 2>&1; settle 14
 shot sharein_real_opened
 resumed
 if resumed | grep -q JoyBrushActivity; then echo "CHECK it opens in Joy Brush: PASS"; else echo "CHECK it opens in Joy Brush: FAIL"; fi

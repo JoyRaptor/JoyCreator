@@ -2829,7 +2829,7 @@ class JoyBrushActivity : Activity() {
             } catch (x: Exception) { throw HandsException(x.message ?: "That board can't be sent.") }
             popovers.close()
             toast("Preparing board…"); saves.request(SaveReason.EXPLICIT, SaveDest.BoardHandoff(target))
-            val room = if (spriteLab) "SpriteLab" else "Studio"
+            val room = if (spriteLab) "Sprite Lab" else "Studio"
             return if (animation) "Sending the animation “${hit.name}” (${hit.frames.size} frames at ${Math.round(hit.fps)} fps) to $room as a sprite sheet; $room opens with it" +
                 (if (spriteLab) "." else " and asks where it goes. In Studio it plays as a sprite (place_sprite / set_sprite_playback change it).")
                 else "Sending the board “${hit.name}” to $room as a picture; $room opens with it."
@@ -4037,7 +4037,7 @@ class JoyBrushActivity : Activity() {
         unopenedDialog = try { dialog.show() } catch (e: RuntimeException) {
             // No window to show it in (the screen is on its way out). The canvas stays closed to strokes either way.
             android.util.Log.w("JoyBrush", "could not ask about the unopened drawing", e)
-            try { toast("This drawing didn't open. Your saved drawing is safe. Close Joy Brush and open it again.") }
+            try { toast("This drawing didn't open. Your saved drawing is safe. Close JoyBrush and open it again.") }
             catch (_: RuntimeException) { }
             null
         }
@@ -4207,7 +4207,7 @@ class JoyBrushActivity : Activity() {
         fileIo.execute {
             val made = try { importAsNewDrawing(uri) } catch (e: Exception) {
                 android.util.Log.w("JoyBrush", "Open: not brought in", e)
-                ui.post { if (!destroyed) toast("That file isn't a drawing Joy Brush can open") }
+                ui.post { if (!destroyed) toast("That file isn't a drawing JoyBrush can open") }
                 null
             }
             if (made != null) ui.post {
@@ -4226,7 +4226,7 @@ class JoyBrushActivity : Activity() {
                 generateSequence { zip.nextEntry }.take(64).any { it.name == "document.json" }
             }
         } ?: false
-        if (!isDrawing) throw JbArchiveException("not a Joy Brush drawing")
+        if (!isDrawing) throw JbArchiveException("not a JoyBrush drawing")
         val library = cc.joycreator.joybrush.android.library.DrawingLibrary
         val fresh = library.create(this) ?: throw JbArchiveException("a new drawing could not be made")
         val target = library.fileToOpen(this, library.openIntent(this, fresh))
@@ -4331,7 +4331,7 @@ class JoyBrushActivity : Activity() {
             if (!destroyed && attempt == recoveryVersion && recoveringDrawing) {
                 ++recoveryVersion // A late read/upload cannot claim this timed-out attempt succeeded.
                 finishGraphicsRecovery()
-                toast("Your saved files are safe. Restoration timed out; close and reopen Joy Brush.")
+                toast("Your saved files are safe. Restoration timed out; close and reopen JoyBrush.")
             }
         }.also { ui.postDelayed(it, 30_000L) }
         toast("Restoring your drawing…")
@@ -4345,7 +4345,7 @@ class JoyBrushActivity : Activity() {
                 if (!canvas.needsRecovery) { finishGraphicsRecovery(); return@post }
                 if (contents == null) {
                     finishGraphicsRecovery()
-                    toast("Your saved files are safe, but the drawing could not be restored. Close and reopen Joy Brush.")
+                    toast("Your saved files are safe, but the drawing could not be restored. Close and reopen JoyBrush.")
                     return@post
                 }
                 val unsaved = changes > 0
@@ -5374,7 +5374,7 @@ class JoyBrushActivity : Activity() {
 
     private fun copyReport() {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Joy Brush pen diagnostics", diag.report()))
+        clipboard.setPrimaryClip(ClipData.newPlainText("JoyBrush pen diagnostics", diag.report()))
     }
 
     // ── view helpers (the diagnostics panel keeps its plain pills) ──────────

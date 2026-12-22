@@ -157,7 +157,7 @@ public class AIJobService extends Service {
             nm.cancel(NOTIFICATION_ID);
             NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_stat_notification)
-                    .setContentTitle("AI Assistant")
+                    .setContentTitle("Joybot")
                     .setContentText(summary)
                     .setAutoCancel(true)
                     .setPriority(NotificationCompat.PRIORITY_HIGH);
@@ -220,7 +220,7 @@ public class AIJobService extends Service {
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_notification)
-                .setContentTitle("AI Assistant")
+                .setContentTitle("Joybot")
                 .setContentText(task)
                 .setOngoing(true)
                 .setContentIntent(pi)

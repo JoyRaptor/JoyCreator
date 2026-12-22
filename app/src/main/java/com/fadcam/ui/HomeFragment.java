@@ -9717,7 +9717,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                 performHapticFeedback();
                 FLog.i(
                     TAG,
-                    "App logo long-pressed. Opening Recently deleted."
+                    "App logo long-pressed. Opening Trash."
                 );
                 // Recently deleted lists the classic Trash too and keeps it one tap away.
                 try {

@@ -13,9 +13,9 @@ class JbNoteKindTest {
     @Test fun failuresAboutAFileAreFileErrors() = reads(
         JbNoteKind.FILE_ERROR,
         "That picture could not be opened",
-        "This drawing didn't open. Your saved drawing is safe. Close Joy Brush and open it again.",
-        "That file isn't a drawing Joy Brush can open",
-        "Your saved files are safe. Restoration timed out; close and reopen Joy Brush.",
+        "This drawing didn't open. Your saved drawing is safe. Close JoyBrush and open it again.",
+        "That file isn't a drawing JoyBrush can open",
+        "Your saved files are safe. Restoration timed out; close and reopen JoyBrush.",
         "That export was interrupted; choose the board again",
         "Couldn't prepare the picture",
     )

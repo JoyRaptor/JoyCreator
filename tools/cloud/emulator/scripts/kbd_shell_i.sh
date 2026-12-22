@@ -3,7 +3,7 @@
 . "$HERE_LIB/scripts/kbd_shell_lib.sh"
 through_intro
 seed_recordings 3
-records() { fresh_main --es open_overlay library; tap_text "Sort, view and more"; settle 2; scroll_tap "Classic Records" 4; settle 5; }
+records() { fresh_main --es open_overlay library; tap_text "Sort, view and more"; settle 2; scroll_tap "Classic Library" 4; settle 5; }
 
 # 79 Play in background on, then Playback timer > Custom
 hub "Playback speed and quick"

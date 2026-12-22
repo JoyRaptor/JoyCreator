@@ -30,21 +30,21 @@
 
 # Welcome to Joy Creator beta
 ## Your work lives in your Joy Creator folder
-- Everything you make is kept in one folder you choose, and removing the app never loses it
+- Your work is kept in a folder you choose. Remove the app and that folder stays, with your work in it
 - Library shows every drawing, video, recording and export in one place, with moving previews
-- Back up the whole folder to an SD card, a USB drive or your cloud drive, and send a project to another phone as one file
+- Back up the whole folder to an SD card, a USB drive or your cloud drive, and send a Studio project as one file
 
 ---
 
 ## JoyBrush
-- Pencil, oil and watercolour that feel like the real thing, with pressure and tilt from a stylus
+- Pencil, oil and watercolour, with pressure and tilt from a stylus
 - Layers, frames and animation; bring in photos, bend and liquify paint, export at full size
 
 ---
 
 ## Studio
 - A timeline with several tracks: trim, keyframes, masks, green screen, speed, titles, effects and transitions
-- Captions from speech that runs entirely on your phone, and a voice-over in one tap
+- Captions from speech, worked out on your phone after one download, and voice-over
 
 ---
 
@@ -59,7 +59,7 @@
 
 ---
 
-## Avatar Studio and SpriteLab
+## Avatar Studio and Sprite Lab
 - Turn your own drawing into a character and perform it with your face, your voice or a joystick
 - Cut sprite sheets into frames and build animations
 
@@ -71,5 +71,5 @@
 ---
 
 ## Joybot
-- Ask how to do anything, or ask him to do it; every change is a step you can undo
-- Uses your own key from the AI service you like, kept encrypted on your phone
+- Ask how to do things, no key needed
+- Connect your own key from the AI service you like, and he can do jobs for you; what he changes in a project, you can undo

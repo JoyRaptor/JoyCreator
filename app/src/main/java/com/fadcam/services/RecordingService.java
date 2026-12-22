@@ -5048,7 +5048,7 @@ public class RecordingService extends Service {
         NotificationCompat.Builder immediateBuilder = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification_icon)
                 .setContentTitle(getString(R.string.notification_video_recording))
-                .setContentText("Initializing...");
+                .setContentText("Starting…");
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             // Check CAMERA and RECORD_AUDIO permissions before declaring service types (Android 14+ requirement)

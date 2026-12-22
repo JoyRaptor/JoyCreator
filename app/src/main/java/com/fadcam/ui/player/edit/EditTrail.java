@@ -124,7 +124,7 @@ public final class EditTrail {
         int x = o.between.size();
         return "You've saved a few versions of this. Keep only your original and the newest, and remove the "
                 + (x == 1 ? "1 older saved version" : x + " older saved versions") + "? Or only the newest?"
-                + " Or I don't touch anything. (Removed ones go to Recently deleted.)";
+                + " Or I don't touch anything. (Removed ones go to Trash.)";
     }
 
     /** Joybot asked (whatever the answer): the next offer waits for {@link #OFFER_EVERY} more saved versions. */

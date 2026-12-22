@@ -18,7 +18,7 @@
     <string name="storyboard_tag_how">Tap a card, then Add a tag.</string>
 
     <string name="storyboard_no_folder">Choose the Joy Creator folder first: boards live in it.</string>
-    <string name="storyboard_not_read">The boards could not be read. Check the Joy Creator folder is still there.</string>
+    <string name="storyboard_not_read">Couldn\'t read the boards. Check the Joy Creator folder is still there.</string>
     <string name="storyboard_none_yet">No board yet. In the Library, open anything and tap Pin to Story Board, or start a board from the title.</string>
     <string name="storyboard_empty_board">Nothing on this board yet.\nIn the Library, open a clip, photo or drawing and tap Pin to Story Board. Joybot can add a note card.</string>
     <string name="storyboard_nothing_found">No card here matches.</string>
@@ -69,7 +69,7 @@
 
     <string name="storyboard_undo">Undo</string>
     <string name="storyboard_undone">Undone.</string>
-    <string name="storyboard_not_saved">The board could not be saved. Check the Joy Creator folder.</string>
+    <string name="storyboard_not_saved">Couldn\'t save the board. Check the Joy Creator folder.</string>
     <string name="storyboard_moved">Moved to place %d.</string>
     <string name="storyboard_tagged">Tagged #%s.</string>
     <string name="storyboard_untagged">#%s removed.</string>
@@ -85,9 +85,9 @@
     <string name="storyboard_type_note">Type the note on the board.</string>
 
     <string name="storyboard_delete_title">Delete \"%s\"?</string>
-    <string name="storyboard_delete_message">The board goes to Recently deleted. The clips, photos and drawings on it stay in the Library.</string>
+    <string name="storyboard_delete_message">The board goes to Trash. The clips, photos and drawings on it stay in the Library.</string>
     <string name="storyboard_delete">Delete board</string>
-    <string name="storyboard_deleted">\"%s\" moved to Recently deleted.</string>
+    <string name="storyboard_deleted">\"%s\" moved to Trash.</string>
     <string name="storyboard_delete_asked">I asked on the board first: tap Delete board there to go ahead.</string>
 
     <string name="storyboard_look_pinboard">The board looks like a pinboard again.</string>

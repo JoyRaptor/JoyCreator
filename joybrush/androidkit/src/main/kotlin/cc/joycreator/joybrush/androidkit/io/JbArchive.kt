@@ -1210,7 +1210,7 @@ object JbArchive {
                 val copies = LinkedHashMap<String, BrushPreset>()
                 for (id in used) {
                     val copy = legacyBrushes?.invoke(id) ?: throw JbArchiveException(
-                        "this older drawing has lines drawn with brush \"$id\", which this version of Joy Brush does not have, " +
+                        "this older drawing has lines drawn with brush \"$id\", which this version of JoyBrush does not have, " +
                             "so it cannot keep them as editable lines yet"
                     )
                     if (copy.id != id) throw JbArchiveException("the legacy copy requested as \"$id\" says it is brush \"${copy.id}\"")

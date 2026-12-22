@@ -9,7 +9,6 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -73,10 +72,14 @@ public final class SoundEffectsTab {
         default void onCleanSoundChanged() { onVoiceFxChanged(); }
         /** VOX-3b: stop the timeline playing, so a clean-up preview is heard alone. */
         default void stopPlayback() {}
+        /** Whether the timeline is playing: a preview steps aside for it. */
+        default boolean isPlaying() { return false; }
     }
 
     /** Clips with a clean-up being made, and how far along it is (-1 = no figure yet). */
     private static final Map<String, Float> BAKING = new HashMap<>();
+    /** When each clean-up's work was first seen moving, for the time left on its card (VOX-3a). */
+    private static final Map<String, Long> BAKING_SINCE = new HashMap<>();
     /** Cards folded shut (how the card looks, not an edit, so not saved; resets after an undo). */
     private static final java.util.Set<AudioFxCard> FOLDED =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
@@ -108,7 +111,7 @@ public final class SoundEffectsTab {
             // VOX-3b: a clean-up being previewed sits on top, with Before / After, Cancel and Apply
             final CleanUpPreview pv = CleanUpPreview.forClip(clip.getId());
             if (pv != null && cleanUp != null) {
-                root.addView(pv.panel(ctx, () -> {
+                root.addView(pv.panel(ctx, () -> CleanUpPreview.start(ctx, clip, cleanUp, host, pv.chain, pv.name, fill[0]), () -> {
                     startBake(ctx, clip, cleanUp, host, fill, pv.chain, pv.name);
                     fill[0].run();
                 }, fill[0]));
@@ -162,7 +165,7 @@ public final class SoundEffectsTab {
         CleanUpTarget cleanUp = CleanUpTarget.of(clip);
         return (fx == null ? "-" : fx.toJson().toString()) + "|" + clip.isVoiceFxEnabled() + "|"
                 + (cleanUp == null ? "" : java.util.Arrays.toString((String[]) cleanUp.snapshot()))
-                + "|" + (baking == null ? "" : Math.round(baking * 20f));
+                + "|" + (baking != null);   // the card's bar moves by itself
     }
 
     // ── header: the Hear dry hold button (G1) ────────────────────────────────────────────
@@ -297,19 +300,20 @@ public final class SoundEffectsTab {
                 : t.kind() != null ? t.kind() : ctx.getString(R.string.aud1_fx_cleanup_generic);
         LinearLayout card = cardFrame(ctx);
         LinearLayout head = cardHead(ctx);
+        String key = keyForName(ctx, name);
+        head.addView(iconTile(ctx, key == null ? "auto_fix_high" : entryIcon(key), baking != null || t.isOn()));
         TextView title = cardTitle(ctx, name == null ? ctx.getString(R.string.aud1_fx_cleanup_generic) : name);
         head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        explainOnHold(ctx, title, keyForName(ctx, name));
+        explainOnHold(ctx, title, key);
         if (baking != null) {
-            ProgressBar ring = new ProgressBar(ctx, null, android.R.attr.progressBarStyleSmall);
-            ring.setIndeterminate(true);
-            ring.setContentDescription(ctx.getString(R.string.aud1_fx_making_copy));
-            head.addView(ring, new LinearLayout.LayoutParams(dp(ctx, 20), dp(ctx, 20)));
-            TextView pct = cardNote(ctx, baking < 0 ? ctx.getString(R.string.aud1_fx_making_copy)
-                    : ctx.getString(R.string.aud1_fx_making_copy_pct, Math.round(baking * 100f)));
-            pct.setPadding(dp(ctx, 8), 0, 0, 0);
-            head.addView(pct);
+            // VOX-3a: its own progress on the card, with the time left, and a way to stop it
+            if (key != null && CleanUpPreview.handles(SoundEffectCatalog.byKey(key).ref)) {
+                head.addView(removeButton(ctx, ctx.getString(R.string.vox3_stop_hover), BakedAudioCache::cancelVoiceCleanUps));
+            }
             card.addView(head);
+            String id = clip.getId();
+            card.addView(new BakeBar(ctx, () -> BAKING.containsKey(id) ? BAKING.get(id) : -1f,
+                    () -> BAKING_SINCE.containsKey(id) ? android.os.SystemClock.elapsedRealtime() - BAKING_SINCE.get(id) : 0L));
             return card;
         }
         boolean on = t.isOn();
@@ -366,16 +370,18 @@ public final class SoundEffectsTab {
         final String id = clip.getId();
         final Handler main = new Handler(Looper.getMainLooper());
         BAKING.put(id, -1f);
+        BAKING_SINCE.remove(id);
         BAKING_NAME.put(id, name);
         BakedAudioCache.Request req = new BakedAudioCache.Request(t.original(), t.bakeStartMs(), t.bakeEndMs(), chain);
         host.cache().bakeAsync(host.projectDir(), req,
                 frac -> main.post(() -> {
                     if (!BAKING.containsKey(id)) return;
                     BAKING.put(id, frac);
-                    host.onChanged();
+                    if (frac > 0f && !BAKING_SINCE.containsKey(id)) BAKING_SINCE.put(id, android.os.SystemClock.elapsedRealtime());
                 }),
                 (result, error) -> main.post(() -> {
                     BAKING.remove(id);
+                    BAKING_SINCE.remove(id);
                     BAKING_NAME.remove(id);
                     if (result == null) {
                         JoyToast.warn(ctx, ctx.getString(R.string.lane_b_audio_bake_failed,
@@ -408,6 +414,7 @@ public final class SoundEffectsTab {
                                   @NonNull Runnable[] fill) {
         LinearLayout card = cardFrame(ctx);
         LinearLayout head = cardHead(ctx);
+        head.addView(iconTile(ctx, entryIcon("voice_cleanup"), true));
         TextView title = cardTitle(ctx, entryName(ctx, "voice_cleanup"));
         head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         explainOnHold(ctx, title, "voice_cleanup");
@@ -469,6 +476,7 @@ public final class SoundEffectsTab {
             fill[0].run();
         });
         head.addView(caret);
+        head.addView(iconTile(ctx, entry == null ? null : entryIcon(entry.key), c.enabled));
         head.addView(cardTitle(ctx, name), new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (index > 0) {
@@ -611,7 +619,7 @@ public final class SoundEffectsTab {
     }
 
     @NonNull
-    private static LinearLayout cardHead(@NonNull Context ctx) {
+    static LinearLayout cardHead(@NonNull Context ctx) {
         LinearLayout head = new LinearLayout(ctx);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -619,19 +627,51 @@ public final class SoundEffectsTab {
         return head;
     }
 
+    /**
+     * An effect's icon on its own small raised tile (VOX-3a): lit in the sound colour while the effect is on, grey
+     * while it is off. Placeholder glyphs until the art session's icons.
+     */
     @NonNull
-    private static TextView cardTitle(@NonNull Context ctx, @NonNull String s) {
+    static View iconTile(@NonNull Context ctx, @Nullable String ligature, boolean on) {
+        TextView t = new TextView(ctx);
+        t.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(ctx));
+        t.setText(ligature == null ? "graphic_eq" : ligature);
+        t.setTextSize(16);
+        t.setSingleLine(true);
+        t.setGravity(Gravity.CENTER);
+        t.setIncludeFontPadding(false);
+        t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        t.setTextColor(on ? Studio.ON_GO : Studio.INK_DIM);
+        android.graphics.drawable.GradientDrawable bg = on
+                ? new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                        new int[]{Studio.GO_END, Studio.AUDIO})
+                : new android.graphics.drawable.GradientDrawable();
+        if (!on) {
+            bg.setColor(Studio.RAISED);
+            bg.setStroke(Math.max(1, dp(ctx, 1)), Studio.LINE);
+        }
+        bg.setCornerRadius(dp(ctx, 8));
+        t.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(ctx, 28), dp(ctx, 28));
+        lp.setMarginEnd(dp(ctx, 9));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    @NonNull
+    static TextView cardTitle(@NonNull Context ctx, @NonNull String s) {
         TextView t = new TextView(ctx);
         t.setText(s);
         t.setTextColor(Studio.DRAWER_INK);
         t.setTextSize(13);
+        com.fadcam.ui.type.Type.body(t, com.fadcam.ui.type.Type.SEMIBOLD);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         return t;
     }
 
     @NonNull
-    private static TextView cardNote(@NonNull Context ctx, @NonNull String s) {
+    static TextView cardNote(@NonNull Context ctx, @NonNull String s) {
         TextView t = new TextView(ctx);
         t.setText(s);
         t.setTextColor(Studio.DRAWER_LABEL);
@@ -718,6 +758,8 @@ public final class SoundEffectsTab {
             case "studio_voice": return "settings_voice";
             case "reduce_noise": return "noise_aware";
             case "fix_audio": return "tune";
+            case "reverb": return "waves";
+            case "echo": return "repeat";
             default: return null;
         }
     }

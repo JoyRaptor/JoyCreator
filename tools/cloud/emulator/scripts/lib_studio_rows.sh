@@ -142,4 +142,12 @@ share_red() {
 d = open('/tmp/crop.rgb', 'rb').read(); n = len(d) // 3
 print(sum(1 for i in range(0, len(d), 3) if d[i] > 180 and d[i + 1] < 70 and d[i + 2] < 70) * 1000 // max(1, n))"
 }
-picture_box() { vt; vbox player_container > /tmp/pbox; read -r PX0 PY0 PX1 PY1 < /tmp/pbox; PX=$(( (PX0 + PX1) / 2 )); PY=$(( (PY0 + PY1) / 2 )); }
+# picture_box [w h]: the film's picture inside the player (a w:h film, default 16:9, fitted and centred): PX0 PY0 PX1 PY1, PX PY
+picture_box() {
+    local a="${1:-16}" b="${2:-9}" c0 c1 c2 c3
+    vt; vbox player_container > /tmp/pbox; read -r c0 c1 c2 c3 < /tmp/pbox
+    PX=$(( (c0 + c2) / 2 )); PY=$(( (c1 + c3) / 2 ))
+    local w=$(( c2 - c0 )) h=$(( (c2 - c0) * b / a ))
+    if [ "$h" -gt $(( c3 - c1 )) ]; then h=$(( c3 - c1 )); w=$(( h * a / b )); fi
+    PX0=$(( PX - w / 2 )); PX1=$(( PX + w / 2 )); PY0=$(( PY - h / 2 )); PY1=$(( PY + h / 2 ))
+}

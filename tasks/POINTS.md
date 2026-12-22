@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 445 points**
+**Total open: 444 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 62 |
-| JoyBrush | 71 |
+| JoyBrush | 70 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **445** |
+| **Total** | **444** |
 
 **Owner (needs the owner): 134 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 311.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 310.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -84,7 +84,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | EQ-1b | EQ keyframes (after EQ-1): Studio diamonds and carets, interpolation in log Hz / dB / log Q, fixed band list, per-64-sample smoothed coefficients (fail-first: a 20 Hz-20 kHz sweep has no clicks), Linear phase by crossfaded FIR blocks or Natural-only said plainly, graph follows the playhead | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | GEN-1 | Sound generators as effect cards (owner ruling 12-21, after EQ-1): Tone card (sine/square/triangle/saw, white/pink noise, keyframed pitch/volume/mix), stack order top to bottom with drag-reorder, cards light with their level, standalone sound object like a Solid, audio adjustment layers (replace the tag bus), transcript Bleep, echo/delay card if missing. Follow the visual generator cards and adjustment layers. Fail-first: stack-order maths, generator sample-exact at keyframes; Note 9 proof | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
-## JoyBrush (71)
+## JoyBrush (70)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -116,7 +116,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JBR-c | Real S Pen water stroke and real tilt; layer options cross/tick check | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | ART-a | Owner look at the JoyBrush art on a phone | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | owner |
 | WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
-| WC-f | Watercolour pigment blow-up on steep drips (navy blot + flat grey patch, the orchestrator saw it in the MED-a comparison): a cell gave away more water than it held, so pigment grew without bound (lab max 1 -> 1,000,000). Fixed in the shared `jb_wet_update.frag` 12-16 (lab max 3.75 over the same run, [before/after](screens/wet-overflow-fix-20261216/before_after.jpg)); drips change slightly. Note 9 after-shot (runny Wash 256 px, steep tilt, [before/after](screens/wet-overflow-fix-20261216/note9_before_after.jpg)): no pile, the near-black drip heads smaller. Left: owner look at the drips | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ~~WC-f~~ | Watercolour pigment blow-up on steep drips (navy blot + flat grey patch, the orchestrator saw it in the MED-a comparison): a cell gave away more water than it held, so pigment grew without bound (lab max 1 -> 1,000,000). Fixed in the shared `jb_wet_update.frag` 12-16 (lab max 3.75 over the same run, [before/after](screens/wet-overflow-fix-20261216/before_after.jpg)); drips change slightly. Note 9 after-shot (runny Wash 256 px, steep tilt, [before/after](screens/wet-overflow-fix-20261216/note9_before_after.jpg)): no pile, the near-black drip heads smaller. Left: owner look at the drips **Closed 12-22:** proven in the PC lab, the same steep-drip run with and without the fix line: pigment peak 519,100 -> 39.9, total 115.8 M -> 110 k ([proof](screens/wet-overflow-fix-20261216/LAB_PROOF_20261222.md)) | 0 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | done |
 | L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 **12-11:** queue 91 started nothing (script quoted the brush). Queue 93 (any) owed. **12-11 queue 93:** scripts fixed; oil-round parityProved (18 evictions, 0 differing); wc-round and wc-wash ran 672/672 frames with 0 differing but never parked or evicted, so nothing was squeezed and parity is unproven: open. **141d5210a:** queue 93's watercolour went to the wet sheet (no atlas at all); the probe now turns the sheet off for its runs, draws a stroke of 47 tiles against 23 slots, and never passes a run that squeezed nothing. Queue 97 (any) owed. (With the wet sheet on, ordinary watercolour never uses the atlas.) **6ff307841:** queues 97/99 squeezed for real; 65 tiles differed (97 and 99 both ran full-resolution water: coarse is off unless asked). Fixed B1 (a block host paused far pools with the pen up; MediaAtlasWaterTest failed first); B2 (measureWater skips parked tiles) and A (block vs band job budget) open; probe now reports pixelDiff. Queue 101 (any) isolates A, C and coarse. **Queue 101:** wc 54-65 differ in every config. **Branch claude/jb-l2-b2 8722fbdad (not landed):** water measured on parked/stored tiles (MediaAtlasWaterMeter, fail-first 4ff526a4e); queue 102 on that APK: 48-67 differ, no change, so B2 is not the cause. Clue: wc-round-coarse differs on 65 tiles with only 13 parked / 61 evictions, so the difference comes from something else the squeezed config changes (A budget charging, schedule or visit order). Open. | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
@@ -933,3 +933,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 jb-checks: DOC-1h closed (-2: Note 9 page scroll, lock, collapse, reopen; export shows the page and a pen stroke on top, the stroke made by the bench's pen, not a hand-held S Pen). FILE-a closed (-1: Note 9 File menu row pins and unpins). APP-theme added (+1)
 - 2026-12-22 stu4-phonecheck STU-1s: Extract audio put the sound at 0:00 at the source's full length and 1x while muting its clip (any trimmed, sped or later clip went out of step): +2 found, -2 fixed and landed (the sound starts where its clip starts, with its trim, speed, level, fades and pan; one Undo; `run-extractsound.sh` 15 pass, old making fails 12 of 14; Studio suite 406 of 406; phone build 1603a1597). Not checked by hand on a device. A time-linked sound or picture-in-picture still has no Unlink of its own: left to UX-GRP, no row
 - 2026-12-22 PTK-12..19 and PTK-p closed (-36, the player toolkit is built out): eyes lock, face-follow crops, auto fix, music looks, sound tools, captions, blur faces, titles. Note 9: `ptk-steer-words-looks-a29472dcc` 72 passed / 2 failed, the failed music check re-measured in `ptk-talk-efbb38123` 11/0; the other failure is Studio's own voice cleaner losing its loudness reading now and then (reported, not PTK's file). Steady it (PTK-11, closed 12-18) had only cropped on the phone; fixed and measured now. PTK-o (owner try) stays (worker)
+- 2026-12-22 jb-paint: WC-f closed (pigment blow-up fix proven in the lab, peak 519,100 -> 39.9 over the same run): -1. Totals re-added by script.

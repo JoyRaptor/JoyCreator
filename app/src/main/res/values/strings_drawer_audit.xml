@@ -114,6 +114,10 @@
     <string name="voice_clean_channel">Voice clean-up</string>
     <string name="voice_clean_progress">Cleaning up voice — %1$d%%</string>
     <string name="voice_clean_cancel">Cancel</string>
+    <string name="vox_outgrown">This clip is longer now than the part that was cleaned, and silent past it.</string>
+    <string name="vox_outgrown_toast">The clip now reaches past the part that was cleaned, and is silent there. Open its Effects tab and tap Clean the rest.</string>
+    <string name="vox_clean_rest">Clean the rest</string>
+    <string name="vox_clean_rest_hover">Clean up the whole clip again, as long as it is now</string>
     <string name="voice_clean_was_stopped">The voice clean-up was stopped before it finished, so the clip was left as it was. Open the sound\'s Clean up to start it again.</string>
     <string name="lane_b_audio_bake_note">Works on a copy of this clip\'s sound and plays that instead. Revert goes back to the original.</string>
     <string name="lane_b_audio_revert">Revert to original</string>

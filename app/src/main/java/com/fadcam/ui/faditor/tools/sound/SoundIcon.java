@@ -12,8 +12,6 @@ import android.text.style.ReplacementSpan;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.fadcam.R;
-
 /**
  * VOX-3f: the sound effects' own icons (the owner's picks, 12-22), drawn at 20 dp in the colour of the text they sit
  * with. An effect without one of its own keeps its icon-font glyph ({@link SoundEffectsTab#entryIcon}).
@@ -27,17 +25,17 @@ public final class SoundIcon {
     static int of(@Nullable String key) {
         if (key == null) return 0;
         switch (key) {
-            case "voice_all": return R.drawable.ic_fx_do_it_all;
-            case "voice_noise": return R.drawable.ic_fx_noise;
-            case "voice_wind": return R.drawable.ic_fx_wind;
-            case "voice_echo": return R.drawable.ic_fx_room_echo;
-            case "voice_room": return R.drawable.ic_fx_hum;
-            case "voice_mic": return R.drawable.ic_fx_mic_polish;
-            case "normalize": return R.drawable.ic_fx_loudness;
-            case "eq": return R.drawable.ic_fx_eq;
-            case "tone": return R.drawable.ic_fx_tone;
-            case "echo": return R.drawable.ic_fx_echo;
-            case "reverb": return R.drawable.ic_fx_reverb;
+            case "voice_all": return com.fadcam.studiokit.R.drawable.ic_fx_do_it_all;
+            case "voice_noise": return com.fadcam.studiokit.R.drawable.ic_fx_noise;
+            case "voice_wind": return com.fadcam.studiokit.R.drawable.ic_fx_wind;
+            case "voice_echo": return com.fadcam.studiokit.R.drawable.ic_fx_room_echo;
+            case "voice_room": return com.fadcam.studiokit.R.drawable.ic_fx_hum;
+            case "voice_mic": return com.fadcam.studiokit.R.drawable.ic_fx_mic_polish;
+            case "normalize": return com.fadcam.studiokit.R.drawable.ic_fx_loudness;
+            case "eq": return com.fadcam.studiokit.R.drawable.ic_fx_eq;
+            case "tone": return com.fadcam.studiokit.R.drawable.ic_fx_tone;
+            case "echo": return com.fadcam.studiokit.R.drawable.ic_fx_echo;
+            case "reverb": return com.fadcam.studiokit.R.drawable.ic_fx_reverb;
             default: return 0;
         }
     }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VOX-3f: the frosted backing of the player's Rendering animation, the same haze as its pills (player_pill). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#8C111114" />
+    <corners android:radius="14dp" />
+</shape>

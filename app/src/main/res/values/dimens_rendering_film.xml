@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VOX-3f: the Rendering animation on Studio's export screen. Smaller on a phone held sideways, where the
+     percentage, the bar and Cancel need the height. -->
+<resources>
+    <dimen name="rendering_film_width">200dp</dimen>
+    <dimen name="rendering_film_gap">16dp</dimen>
+</resources>

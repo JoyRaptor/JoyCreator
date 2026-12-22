@@ -67,6 +67,14 @@ public class TitleScreenEdgeTest extends EdgeChecks {
 
     private static String look(TextLabActivity a) throws Exception { return ui(() -> String.valueOf(get(a, "look"))); }
 
+    private static boolean arrived(TextLabActivity a) {
+        try {
+            return !"null".equals(look(a)) && ui(() -> ((ViewGroup) get(get(a, "panel"), "tabs")).getChildCount() > 0);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private int kept(String name) {
         try {
             return files(name, ".text.json").size();
@@ -199,6 +207,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
 
         step("colour: Cancel leaves the look alone", () -> {
             TextLabActivity a = builtIn("balloon");
+            until(60_000, () -> arrived(a));
             String was = look(a);
             ViewGroup panel = (ViewGroup) get(a, "panel"), tabs = (ViewGroup) get(panel, "tabs");
             View[] sw = new View[1];
@@ -209,9 +218,9 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             }
             check(sw[0] != null, "colour: a look with a colour of its own to change");
             ui(() -> sw[0].performClick());
-            Emu.find(app.getString(com.fadcam.R.string.textlab_colour_hue), 5000);
+            check(Emu.find(app.getString(com.fadcam.R.string.textlab_colour_hue), 30_000) != null, "colour: its sliders open");
             shot("c-colour");
-            Emu.tapText("=" + app.getString(com.fadcam.R.string.textlab_cancel), 5000);
+            Emu.tapText("=" + app.getString(com.fadcam.R.string.textlab_cancel), 10_000);
             Emu.sleep(900);
             check(look(a).equals(was) && !dirty(a), "colour: open and Cancel: the look is as it was, nothing to save");
             check(!ui(() -> (Boolean) call(get(a, "undo"), "canUndo")), "colour: and nothing to undo");
@@ -330,7 +339,12 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             folderDone();
             ui(() -> { call(a, "setWordsFromJoybot", words); return null; });
             Emu.sleep(4000);
-            for (int i = 0; i < 3; i++) onStage(a, r -> { });   // each waits for a drawn frame, however slow the phone
+            boolean[] laid = new boolean[1];
+            for (int i = 0; i < 60 && !laid[0]; i++) {          // the words asked for, drawn once, however slow the phone
+                onStage(a, r -> laid[0] = words.equals(get(r, "text")) && !(Boolean) get(r, "dirty"));
+                if (!laid[0]) Emu.sleep(1000);
+            }
+            check(laid[0], "9: " + name + ": the words are on the stage");
             int[] size = new int[2];
             Bitmap[] both = new Bitmap[2];
             onStage(a, r -> {

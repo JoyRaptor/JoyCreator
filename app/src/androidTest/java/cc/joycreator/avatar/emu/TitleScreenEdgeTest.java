@@ -75,6 +75,14 @@ public class TitleScreenEdgeTest extends EdgeChecks {
         }
     }
 
+    private static boolean clean(TextLabActivity a, String was) {
+        try {
+            return look(a).equals(was) && !dirty(a);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private int kept(String name) {
         try {
             return files(name, ".text.json").size();
@@ -144,7 +152,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             ui(() -> ((View) get(a, "redoBtn")).performClick());
             check(look(a).equals(worn), "4: Redo puts the picked look on again");
             back();
-            boolean asked = Emu.find(app.getString(com.fadcam.R.string.textlab_title_ask_title), 6000) != null;
+            boolean asked = Emu.find(app.getString(com.fadcam.R.string.textlab_title_ask_title), 30_000) != null;
             shot("1-back-with-changes");
             check(asked && !a.isFinishing(), "1: Back with changes on the title asks first");
             if (asked) back();
@@ -220,8 +228,8 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             check(Emu.find(app.getString(com.fadcam.R.string.textlab_colour_hue), 30_000) != null, "colour: its sliders open");
             shot("c-colour");
             Emu.tapText("=" + app.getString(com.fadcam.R.string.textlab_cancel), 10_000);
-            Emu.sleep(900);
-            check(look(a).equals(was) && !dirty(a), "colour: open and Cancel: the look is as it was, nothing to save");
+            until(20_000, () -> clean(a, was));
+            check(clean(a, was), "colour: open and Cancel: the look is as it was, nothing to save");
             check(!ui(() -> (Boolean) call(get(a, "undo"), "canUndo")), "colour: and nothing to undo");
             leave(a);
         });

@@ -42,10 +42,11 @@ mid_shot dragging_picture $CX $TY $((CX + 80)) $((TY + 60)); shot picture_moved
 echo "after: $(places $P)"
 undo; settle 3; echo "after one undo: $(places $P)"; shot picture_undone
 
-# the same drag with one clip and its own handles, as it was before picking: is its picture black meanwhile too?
-key 4; settle 2; timeline_box; find_film; tap "$X_B" "$FILM_Y"; settle 3; shot single_film
-mid_shot single_dragging $CX $FY $((CX + 80)) $((FY + 60)); shot single_moved; echo "single: $(places $P)"
-undo; settle 3; [ -n "$(picked)" ] || { tap_text btn_select_mode >/dev/null; settle 2; }
+# an ordinary first change to a film clip, nothing picked: does its picture go black for a moment as well?
+back $P; park $P; adb logcat -c
+tap_text "=Flip" >/dev/null; for i in 1 2 3 4 5; do shot flip_$i; done
+echo "flip: $(adb logcat -d | grep -c 'live FX preview engaged') start of the effects engine"
+undo; settle 3; [ -n "$(picked)" ] || { tap_text btn_select_mode >/dev/null; settle 2; tap $CX $TY; settle 1; }
 
 # 5. how it works: the settings, and the buttons by the thumb
 hold_text btn_select_mode 900; settle 2; shot settings

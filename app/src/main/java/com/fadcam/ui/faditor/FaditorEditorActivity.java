@@ -19781,7 +19781,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 return g == null ? null : g.getSelectedItemId();
             }
             @Override public void select(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) { selectPicked(item); }
-            @NonNull @Override public String name(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) { return moveName(item); }
+            @NonNull @Override public String name(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
+                String n = moveName(item);
+                // Our own words for a kind are written for the middle of a sentence; here the name stands alone.
+                for (int kind : new int[] {R.string.move_name_picture, R.string.move_name_title, R.string.move_name_sprite,
+                        R.string.move_name_visualizer, R.string.move_name_adjustment, R.string.move_name_clip}) {
+                    if (n.equals(getString(kind)) && !n.isEmpty()) {
+                        return n.substring(0, 1).toUpperCase(java.util.Locale.getDefault()) + n.substring(1);
+                    }
+                }
+                return n;
+            }
             @Override public void thumb(@NonNull android.graphics.Canvas canvas,
                     @NonNull com.fadcam.ui.faditor.layers.TimedItem item, float w, float h) {
                 editorTimeline.getLayerRowRenderer().drawThumb(canvas, item, w, h);

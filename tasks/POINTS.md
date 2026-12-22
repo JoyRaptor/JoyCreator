@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 354 points**
+**Total open: 355 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 62 |
-| JoyBrush | 61 |
+| JoyBrush | 62 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 49 |
-| **Total** | **354** |
+| **Total** | **355** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 192.
@@ -84,7 +84,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | EQ-1b | EQ keyframes (after EQ-1): Studio diamonds and carets, interpolation in log Hz / dB / log Q, fixed band list, per-64-sample smoothed coefficients (fail-first: a 20 Hz-20 kHz sweep has no clicks), Linear phase by crossfaded FIR blocks or Natural-only said plainly, graph follows the playhead | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | GEN-1 | Sound generators as effect cards (owner ruling 12-21, after EQ-1): Tone card (sine/square/triangle/saw, white/pink noise, keyframed pitch/volume/mix), stack order top to bottom with drag-reorder, cards light with their level, standalone sound object like a Solid, audio adjustment layers (replace the tag bus), transcript Bleep, echo/delay card if missing. Follow the visual generator cards and adjustment layers. Fail-first: stack-order maths, generator sample-exact at keyframes; Note 9 proof | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
-## JoyBrush (61)
+## JoyBrush (62)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -125,6 +125,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | PP | Device workload portfolio, what is left of PP: (a) a Note 9 re-baseline, **owner**: he has to lift "no new benchmark admission" (a run on 12-22 is measured, not adopted); (e) a Note 20 pass (**owner** phone); (f) a second GPU family (tablet or Fold not attached). Done 12-22: hardware identity in every probe log, big-canvas and brush-import workloads, a sustained-load run, the [index](joybrush/BENCH_PORTFOLIO_INDEX.md) | 3 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
+| FULL-1 | With the phone full, marks drawn since the last good save are lost if the drawing is opened again as a new screen (emulator, 12-22); coming back through recent apps is not checked yet. The screen now says they are not saved | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
 | GOTO-a | Owner try: gradient fill (hold the paint bucket, Linear or Radial, drag across a photo or a shape). Built and emulator-proven 12-17 (jb_gradient run 50190234930) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
@@ -942,3 +943,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 edge hunt (front door + files): sixteen ways to lose work or crash found in the Lobby, Library, player, Trash, documents and backup, closed fail-first (the list is in FILE-1). In the app on the cloud emulator (`edges_worksafe`) five of them fail on the old build (51101995854) and pass on the new one (51101934288); the rest are host tests or read in the code. Old notes about moved files follow the Documents fix (da989367c). New rows for what is left: EDGE-a, EDGE-b, EDGE-c (+4)
 - 2026-12-22 Joybot edge cases (no row, 0): service trouble (502, 404, 403), a web page answering and an answer cut halfway now read as plain words; Copy and Report no longer sit on a bubble's last words; `add_media` takes a video when FFmpeg won't load. New emulator checks `joybot_edges`, `joybot_media_edges`, `room_controls_sweep`, `capture_edges`; 3 bench tasks in `trouble.json`. Emulator only, not on a phone
 - 2026-12-22 jb-checks: BR-slow closed (-1): the import lists the Joy folder once; 500 brushes write in 57 s on the Note 9, with progress and Stop
+- 2026-12-22 jb-checks: FULL-1 added (+1). Fixed on the way: a full phone repeated a long autosave message every 12 s; it now says the new marks are not saved, at most once a minute, and says when it saves again

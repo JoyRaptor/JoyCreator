@@ -6,6 +6,7 @@ Every step() takes a picture, reads the screen's controls and checks four things
 crashed or froze, and no control is unlabelled, off the screen, under another control or too small for a finger.
 Results go to $OUT/result.txt (PASS / FAIL / LOOK / INFO), the control list of each step to ui_<step>.txt.
 """
+import json
 import os
 import random
 import re
@@ -1125,6 +1126,48 @@ def walk_share_paint():
     d = changed(last, pixels())
     check(d < .01, "the drawing is as it was left (%.2f %% different)" % (d * 100))
     step("back from recents", look=True)
+
+
+PACK_BRUSH = '{"format":"joybrush.brush","version":6,"id":"supplies.test-pack-stripes","name":"TEST pack stripes","engine":"stamp","tip":{"corner":2,"aspect":0,"hardness":{"base":0.55},"minPx":1},"size":{"base":70},"opacity":{"base":1},"flow":{"base":1},"spacing":1.3,"tipTexture":{"enabled":true,"source":"image","image":"stripes_256.png","scale":1,"depth":{"base":1},"edge":0.1},"sizeJitter":0,"angleJitter":0,"paper":{"influence":0.3,"directional":0,"wet":0.2},"accumulate":"buildup","blend":"normal","smoothing":0.2,"license":"CC0","assets":{"stripes_256.png":"iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAAAAAB5Gfe6AAAC+0lEQVR4nNXOsQ0AAAzCMP5/mp7AaDW7paSjjL57PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7aMHtD+tF4dySBUQZgAAAABJRU5ErkJggg=="}}'
+
+
+def walk_pack_brush():
+    """IMP-d: a brush that came in a pack is on the shelf, can be chosen, is the one in hand, and paints."""
+    top = "/sdcard/Documents/JoyCreatorTest/Supplies/Packs/TEST_pack"
+    os.makedirs("/tmp/pack", exist_ok=True)
+    open("/tmp/pack/joypack.json", "w").write(json.dumps({"id": "test-pack", "name": "TEST pack", "contents": [
+        {"socket": "brush", "file": "brushes/TEST pack stripes.brush.json"}]}))
+    open("/tmp/pack/b.json", "w").write(PACK_BRUSH)
+    sh("mkdir -p '%s/brushes'" % top)
+    adb("push", "/tmp/pack/joypack.json", top + "/joypack.json")
+    adb("push", "/tmp/pack/b.json", top + "/brushes/TEST pack stripes.brush.json")
+    sh("am force-stop " + PKG)
+    time.sleep(2)
+    new_drawing()
+    time.sleep(6)
+    said = [x for x in sh("logcat -d -s JoyBrushImport", 60).split("\n") if "folder brushes" in x]
+    say("INFO", "read: " + (said[-1][-160:] if said else "nothing said"))
+    pick_brush("Ink")
+    plain = pixels()
+    stroke(.2, .3, .8, .3, 900)
+    time.sleep(2)
+    a = pixels()
+    check(pick_brush("TEST pack stripes"), "the pack's brush is on the shelf and can be tapped")
+    step("pack brush picked", look=True)
+    b = pixels()
+    stroke(.2, .55, .8, .55, 900)
+    time.sleep(2)
+    c = pixels()
+    x0, y0, x1, y1 = page_box(*size_now)
+    h = y1 - y0
+    ink = changed(plain, a, (x0, int(y0 + h * .2), x1, int(y0 + h * .4)), step=2)
+    pack = changed(b, c, (x0, int(y0 + h * .45), x1, int(y0 + h * .65)), step=2)
+    check(pack > .001, "it paints (%.2f %% of its band; the Ink stroke above %.2f %%)" % (pack * 100, ink * 100))
+    step("pack brush painted", look=True)
+    tap("tap again for the brushes")
+    time.sleep(3)
+    step("the shelf after", look=True)
+    back()
 
 
 def walk_mash(seed=7, n=420):

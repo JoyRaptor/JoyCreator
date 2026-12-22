@@ -48,3 +48,9 @@ said() {
     adb logcat -d -s JoybotSay:I 2>/dev/null | grep -a "JoybotSay" | tail -1 | sed 's/.*JoybotSay[^:]*: //' | tr -d '\r'
     return 1
 }
+# vdump: the app's own view dump into /tmp/ui.xml (uiautomator's never comes back while Joybot moves); the old way if refused
+vdump() {
+    adb shell am broadcast -n "$PKG/com.fadcam.debug.ViewTreeDumpReceiver" --es out v.xml >/dev/null 2>&1
+    adb exec-out run-as "$PKG" cat files/viewtree/v.xml > /tmp/v.xml 2>/dev/null
+    if grep -q "<node" /tmp/v.xml; then cp /tmp/v.xml /tmp/ui.xml; else echo "vdump: refused, using uiautomator"; dump; fi
+}

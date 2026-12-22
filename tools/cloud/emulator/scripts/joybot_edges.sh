@@ -57,7 +57,7 @@ J
 ask "$Q"; wait_file "$W/go.waiting" 40 || res "FAIL leave: the question never reached the service"
 settle 2; key KEYCODE_BACK; settle 3; key KEYCODE_HOME; settle 2; touch "$W/go"; settle 6
 adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room joybot-chat --es chat_room LOBBY >/dev/null; settle 6
-dump leave; shot leave_back
+vdump; cp /tmp/ui.xml "$OUT/ui_leave.xml"; shot leave_back
 grep -q "Wet neon and umbrellas" /tmp/ui.xml && res "PASS leave: the answer was waiting in the chat" \
     || res "FAIL leave: the answer is not in the chat after coming back"
 
@@ -67,7 +67,7 @@ serve twice <<'J'
 J
 adb shell settings put secure show_ime_with_hard_keyboard 1
 ask "$Q"; wait_file "$W/go.waiting" 40; settle 1
-dump twice; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/chat_controls.txt"
+vdump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/chat_controls.txt"
 FIELD=$(python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
 for n in ET.parse("/tmp/ui.xml").iter("node"):
@@ -76,12 +76,12 @@ for n in ET.parse("/tmp/ui.xml").iter("node"):
 PY
 )
 [ -n "$FIELD" ] || res "FAIL keyboard: no message box found"
-tap $FIELD; settle 3; adb shell input text "and%sa%ssunny%sone"; settle 1; shot keyboard_over_chat; dump keyboard
+tap $FIELD; settle 3; adb shell input text "and%sa%ssunny%sone"; settle 1; shot keyboard_over_chat; vdump
 grep -q "and a sunny one" /tmp/ui.xml && res "PASS keyboard: the words being typed show above it" || res "LOOK keyboard: typed words not in the dump"
-tap_text "=Send" >/dev/null 2>&1; tap_text "=Send" >/dev/null 2>&1; settle 1; shot sent_while_busy; dump busy
+tap_text "=Send" >/dev/null 2>&1; tap_text "=Send" >/dev/null 2>&1; settle 1; shot sent_while_busy; vdump
 grep -q "and a sunny one" /tmp/ui.xml && res "PASS twice: the second message is kept while he works" || res "FAIL twice: the second message is gone"
 touch "$W/go"; settle 8; shot first_done
-tap_text "=Send" >/dev/null 2>&1; settle 8; dump second; shot second_done
+tap_text "=Send" >/dev/null 2>&1; settle 8; shot second_done
 [ -e "$W/req_02.json" ] && [ ! -e "$W/req_03.json" ] && res "PASS twice: sent once when he was free" \
     || res "FAIL twice: requests seen: $(ls "$W" | grep -c req_)"
 
@@ -93,7 +93,7 @@ open("/tmp/long_ask.txt", "w").write(words)
 json.dump([{"text": "# Heading\n\n**Bold** and `code`.\n\n" + "Aaaaaa" * 60 + "\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n" + words + "\n\nTHE END"}], open("/tmp/long.json", "w"))
 PY
 serve long < /tmp/long.json
-ask "$(cat /tmp/long_ask.txt)"; said 40 >/dev/null; settle 3; shot long_message; dump long
+ask "$(cat /tmp/long_ask.txt)"; said 40 >/dev/null; settle 3; shot long_message; vdump
 grep -q "line 159 of a long story" "$W/req_01.json" 2>/dev/null && res "PASS long: all of a long message reached the service" \
     || res "FAIL long: the long message was cut or never sent"
 grep -q "THE END" /tmp/ui.xml && res "PASS long: the end of the long answer is on screen" || res "LOOK long: the end of the answer is not in view"

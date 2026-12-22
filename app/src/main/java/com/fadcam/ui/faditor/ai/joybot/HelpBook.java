@@ -139,6 +139,26 @@ public final class HelpBook {
                             + "noise away first (or use Do it all, which does both in the right order). It can't invent "
                             + "high notes a cheap mic never recorded.",
                     "studio", null),
+            // EQ-1, GEN-1 (12-22): the sound cards that shape and make sound.
+            new Topic("sound_eq", "equaliz|equalis| eq |eq card|an eq|the eq|more bass|less bass|more treble|less treble|muddy voice"
+                    + "|voice is muddy|shape the tone|spectrum",
+                    "Select the clip, open its Effects tab and add EQ. Low sounds are on the left, high on the right: drag a "
+                            + "point up for more of that part, down for less, and pinch to make it wider or narrower. "
+                            + "Double-tap empty space for another point. Not sure where to begin? Tap one of the starting "
+                            + "points, like Voice is muddy. Before plays it without the EQ, just as loud, so you hear only "
+                            + "the change. The diamond adds a key, so the tone can change over time.",
+                    "studio", null),
+            new Topic("sound_tone", "test tone|add a tone|make a tone|tone generator|white noise|pink noise|sine wave|add a beep|make a beep"
+                    + "|make a buzz",
+                    "Tap Add, then Tone or noise, for a sound of its own on the timeline. Or add Tone or noise in a clip's "
+                            + "Effects tab to lay it over that sound. Pick the wave, then set Pitch and Volume; Cover turns "
+                            + "the clip down underneath. The diamond adds keys, so the pitch can slide.",
+                    "studio", null),
+            new Topic("sound_bleep", "bleep|censor|swear|cover a word|hide a word|beep out",
+                    "Open Transcript, hold the word to open its drawer, and tap the crossed-out speaker beside it. The word is "
+                            + "covered by a tone; tap again to bring it back. Your recording is not changed, and all the "
+                            + "bleeps sit on one card in the clip's Effects tab.",
+                    "studio", null),
             new Topic("voice_which", "which clean up|which clean-up|which clean up button|do it all"
                     + "|older clean-ups|older clean ups|fix audio vs|what does each clean",
                     "Clean up, in the clip's Effects tab: Do it all runs every step in order. Remove background noise takes "

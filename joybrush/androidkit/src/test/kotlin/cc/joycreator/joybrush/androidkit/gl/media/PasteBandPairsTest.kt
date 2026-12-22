@@ -18,7 +18,7 @@ class PasteBandPairsTest {
     private fun src(rel: String): String {
         var d: File? = File(".").absoluteFile
         while (d != null && !File(d, "joybrush").isDirectory) d = d.parentFile
-        return File(d ?: error("no joybrush folder above ${File(".").absolutePath}"), rel).readText()
+        return File(d ?: error("no joybrush folder above ${File(".").absolutePath}"), rel).readText().replace("\r\n", "\n")   // a Windows checkout
     }
 
     private fun inside(r: FloatArray, x: Int, y: Int) = x + 0.5f > r[0] && x + 0.5f < r[2] && y + 0.5f > r[1] && y + 0.5f < r[3]

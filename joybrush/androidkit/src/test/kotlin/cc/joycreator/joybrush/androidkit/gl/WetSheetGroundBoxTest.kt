@@ -14,7 +14,7 @@ class WetSheetGroundBoxTest {
     private fun src(rel: String): String {
         var d: File? = File(".").absoluteFile
         while (d != null && !File(d, "joybrush").isDirectory) d = d.parentFile
-        return File(d ?: error("no joybrush folder above ${File(".").absolutePath}"), rel).readText()
+        return File(d ?: error("no joybrush folder above ${File(".").absolutePath}"), rel).readText().replace("\r\n", "\n")   // a Windows checkout
     }
 
     @Test fun aWideCellAveragesItsFootprint() {

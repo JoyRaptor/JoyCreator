@@ -67,6 +67,14 @@ public class TitleScreenEdgeTest extends EdgeChecks {
 
     private static String look(TextLabActivity a) throws Exception { return ui(() -> String.valueOf(get(a, "look"))); }
 
+    private int kept(String name) {
+        try {
+            return files(name, ".text.json").size();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static boolean dirty(TextLabActivity a) throws Exception { return ui(() -> (Boolean) get(a, "dirty")); }
 
     private static void knob(TextLabActivity a, double v) throws Exception {
@@ -134,7 +142,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             if (asked) back();
             Emu.sleep(800);
             ui(() -> call(a, "saveNew", "TEST edge title", null));
-            Emu.sleep(4000);
+            until(60_000, () -> kept("TEST edge title") == 1);   // (its picture is drawn first)
             folderDone();
             check(files("TEST edge title", ".text.json").size() == 1, "4: Save as a new look keeps one");
             check(dirty(a), "4: and the title's change still waits for Use on the title");
@@ -166,7 +174,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
         });
 
         step("7: the font menu", () -> {
-            TextLabActivity a = builtIn("steel-plate");
+            TextLabActivity a = builtIn("dark-steel");
             try (Slow s = new Slow()) {
                 ui(() -> call(a, "pickFont"));
                 ui(() -> call(a, "pickFont"));
@@ -314,7 +322,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
     /** The words in a solid look: a picture for the eye, and the letters' shapes against Android's own drawing of them. */
     private void drawn(String name, String words, boolean joined, double least) {
         step("9: " + name, () -> {
-            JSONObject look = new JSONObject(shipped(app, "steel-plate").toString()).put("id", "test-edge-draw").put("name", "TEST edge draw");
+            JSONObject look = new JSONObject(shipped(app, "dark-steel").toString()).put("id", "test-edge-draw").put("name", "TEST edge draw");
             if (joined) look.getJSONObject("font").put("weld", true);
             String rel = put("TEST edge draw.text.json", look.toString(2));
             long t = System.currentTimeMillis();

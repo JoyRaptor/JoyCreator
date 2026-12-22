@@ -3,35 +3,25 @@ package cc.joycreator.avatar.emu;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Intent;
-import android.net.Uri;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.fadcam.ui.faditor.Studio;
 import com.fadcam.vislab.room.VisLabActivity;
 import com.fadcam.vislab.room.VisLabSession;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.util.List;
 
 /**
  * MusicScape at its edges (the 12-22 bug hunt), through the real room, started cold with a Joy Creator folder that
  * answers late: a look made, a look opened from a file and changed, a built-in changed and another look picked, all
- * before the folder is read, are on screen, on the list and on disk afterwards, and nothing older is lost; a sound that
- * will not start hands over to the demo song; the brand colours shown are the ones in use, whoever chose them; Back
- * closes what is open. Pictures: files/avatar-emu/musicscape-edge/*.png.
+ * before the folder is read, are on screen, on the list and on disk afterwards, and nothing older is lost. The room
+ * itself: MusicScapeRoomEdgeTest (a class has 15 minutes on the emulator). Pictures: files/avatar-emu/musicscape-edge/*.png.
  */
 @RunWith(AndroidJUnit4.class)
 public class MusicScapeEdgeTest extends EdgeChecks {
-    private static final String[] NEON = {"#00F0FF", "#3D5AFE", "#B517FF", "#FF2BD6", "#FF7A1A"};
-
     private static String file(String id, String name, String says) {
         return "{\"format\":\"joy.vis/1\",\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"family\":\"Mine\",\"description\":\"" + says
                 + "\",\"palette\":[\"#35F6BF\",\"#97FE8B\",\"#FAA03D\",\"#FF008C\",\"#CC27FF\"],\"background\":\"#000000\",\"layers\":[]}\n";
@@ -203,101 +193,7 @@ public class MusicScapeEdgeTest extends EdgeChecks {
             check(listed("TEST edge copy") == 1 && onDisk("TEST edge copy") == 1, "2: the older copy is kept beside it, on the list and on disk");
             clean();
         });
-
-        VisLabActivity a = open(VisLabActivity.class, new Intent());
-        step("11: a song that will not start", () -> {
-            File bad = new File(out, "TEST broken.mid");
-            try (FileOutputStream o = new FileOutputStream(bad)) {
-                o.write(new byte[]{'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 'M', 'T', 'r', 'k', 0, 0, 0, 0});
-            }
-            ui(() -> call(a, "useSource", 2, Uri.fromFile(bad)));
-            Emu.sleep(2500);
-            check(ui(() -> get(a, "source")) != null && num(a, "sourceKind") == 0, "11: the demo song plays on; the room is not left silent");
-            check(ui(() -> get(a, "playingSong")) == null, "11: and the broken song is not taken for the one playing");
-            shot("11-demo");
-        });
-
-        step("12: the brand colours", () -> {
-            String[] was = on(s -> s.brand());
-            on(s -> { s.setBrand(null); return null; });
-            ui(() -> {
-                call(a, "setDrawer", true);
-                Object panel = get(a, "panel");
-                field(panel.getClass(), "tab").set(panel, 3);
-                return call(panel, "rebuild");
-            });
-            Emu.sleep(1200);
-            check(lit(a, off()) && !lit(a, neon()), "12: none chosen: Off is lit");
-            on(s -> { s.setBrand(NEON, "TEST edge", null); return null; });   // as Joybot does
-            Emu.sleep(800);
-            check(lit(a, neon()) && !lit(a, off()), "12: chosen by Joybot: its chip is lit in the open drawer");
-            shot("12-neon");
-            on(s -> s.undo());
-            Emu.sleep(800);
-            check(lit(a, off()) && !lit(a, neon()), "12: undone: Off is lit again");
-            on(s -> { s.setBrand(was); return null; });
-        });
-
-        step("1: Back closes the drawer", () -> {
-            ui(() -> call(a, "setDrawer", true));
-            Emu.sleep(1000);
-            back();
-            Emu.sleep(1500);
-            check(!a.isFinishing() && !a.isDestroyed() && !ui(() -> (Boolean) get(a, "drawerOpen")), "1: Back with the drawer open closes the drawer, not the room");
-            shot("1-back");
-        });
-
-        step("send: two quick taps ask once", () -> {
-            String title = a.getString(com.fadcam.R.string.room_send_ask_joybot), plain = a.getString(com.fadcam.R.string.room_send_ask_plain);
-            View send = ui(() -> byDesc(a.getWindow().getDecorView(), a.getString(com.fadcam.R.string.room_send_button)::equals));
-            check(send != null, "send: the button is on screen");
-            if (send == null) return;
-            ui(() -> { send.performClick(); send.performClick(); return null; });
-            check(until(30_000, () -> asking(title, plain) > 0), "send: Joybot asks which project");
-            Emu.sleep(4000);
-            check(asking(title, plain) == 1, "send: he asks once (" + asking(title, plain) + " cards)");
-            shot("send-twice");
-            for (int i = 0; i < 3 && asking(title, plain) > 0; i++) { back(); Emu.sleep(2500); }
-            ui(() -> { send.performClick(); return null; });
-            check(until(30_000, () -> asking(title, plain) == 1), "send: put away, the next tap asks again");
-            back();
-            Emu.sleep(1500);
-        });
-        ui(() -> { a.finish(); return null; });
         clean();
         assertTrue(log.toString(), fails == 0);
-    }
-
-    /** How many cards on screen ask which project (each is a window of its own). */
-    private static int asking(String title, String plain) {
-        try {
-            return ui(() -> {
-                int n = 0;
-                for (View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) if (says(w, title) || says(w, plain)) n++;
-                return n;
-            });
-        } catch (Exception e) {
-            return -1;
-        }
-    }
-
-    private static boolean says(View v, String words) {
-        if (v instanceof TextView && v.isShown() && words.contentEquals(((TextView) v).getText())) return true;
-        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (says(((ViewGroup) v).getChildAt(i), words)) return true;
-        return false;
-    }
-
-    private String off() { return app.getString(com.fadcam.R.string.vl_knob_brand_off_tip); }
-
-    private String neon() { return app.getString(com.fadcam.R.string.vl_knob_brand_pick_tip, "Neon"); }
-
-    /** Whether the chip with this hover label is the chosen one (its words cut out of the cyan). */
-    private static boolean lit(VisLabActivity a, String tip) throws Exception {
-        return ui(() -> {
-            View v = byDesc((View) get(a, "panel"), tip::equals);
-            if (v == null) throw new AssertionError("no chip \"" + tip + "\"");
-            TextView t = (TextView) (v instanceof TextView ? v : ((ViewGroup) v).getChildAt(1));
-            return t.getCurrentTextColor() == Studio.GROUND;
-        });
     }
 }

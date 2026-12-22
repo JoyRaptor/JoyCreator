@@ -1,3 +1,4 @@
+import com.fadcam.ui.player.edit.AutoFix;
 import com.fadcam.ui.player.edit.EditRecipe;
 import com.fadcam.ui.player.edit.KeepCut;
 import com.fadcam.ui.player.edit.MediaFacts;
@@ -114,6 +115,23 @@ public final class QuickEditFfmpegTest {
             runPlan(EditRecipe.follow(ef, eyesClip.getPath(), followed.getPath(), fcmd.getPath(), cw, chh, xy[0][0], xy[0][1]), "follow");
             size(followed, 404, 720, "the follow crop is 9:16");
             check(eyesInside(followed), "the eyes stay inside the follow crop the whole way");
+            // PTK-14 Auto fix: a dark, blue evening shot measured, fixed by its one filter, measured again
+            File dim = new File(dir, "dim.mp4");
+            sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=640x360:r=30:d=4", "-f", "lavfi", "-i", "sine=f=330:d=4",
+                    "-vf", "colorchannelmixer=rr=0.35:gg=0.45:bb=0.75,eq=gamma=0.8", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-shortest", dim.getPath());
+            AutoFix.Stats dimS = AutoFix.stats(rgbFrames(dim), RGB_PIXELS);
+            AutoFix.Fix fix = AutoFix.of(dimS, 0.8);
+            File fixed = out("auto_fix", "mp4");
+            MediaFacts df = probe(dim);
+            runPlan(EditRecipe.autoFix(df, dim.getPath(), fixed.getPath(), fix), "auto_fix");
+            AutoFix.Stats fixS = AutoFix.stats(rgbFrames(fixed), RGB_PIXELS);
+            // the cast against the picture's own level: blue over red as a share of the average colour
+            double castBefore = (dimS.b - dimS.r) / ((dimS.r + dimS.g + dimS.b) / 3), castAfter = (fixS.b - fixS.r) / ((fixS.r + fixS.g + fixS.b) / 3);
+            check(fix.needed() && fixS.mid > dimS.mid * 1.25 && Math.abs(castAfter) < castBefore * 0.5,
+                    "Auto fix (" + fix.words() + ") brightens the dark blue shot and takes the cast off: " + dimS + " -> " + fixS + String.format(java.util.Locale.ROOT, " (cast %.0f%% -> %.0f%%)", castBefore * 100, castAfter * 100));
+            size(fixed, 640, 360, "Auto fix keeps the size");
+            len(fixed, 4.0, "Auto fix keeps the length");
             check(src.exists() && Math.abs(probe(src).seconds() - 12) < 0.1, "the source is untouched");
         } finally {
             for (File f : dir.listFiles()) f.delete();
@@ -128,6 +146,16 @@ public final class QuickEditFfmpegTest {
         File o = out(tool, ext);
         runPlan(EditRecipe.plan(QuickEdits.byId(tool), values, playhead, f, src.getPath(), o.getPath()), tool);
         return o;
+    }
+
+    static final int RGB_PIXELS = 96 * 54 * 8;
+
+    /** Eight small frames of a clip as RGB bytes (what the runner samples on the phone). */
+    static byte[] rgbFrames(File clip) throws Exception {
+        File raw = new File(dir, "frames-" + System.nanoTime() + ".rgb");
+        sh("ffmpeg", "-v", "error", "-y", "-i", clip.getPath(), "-vf", "fps=2,scale=96:54", "-frames:v", "8",
+                "-f", "rawvideo", "-pix_fmt", "rgb24", raw.getPath());
+        return Files.readAllBytes(raw.toPath());
     }
 
     static File out(String tool, String ext) { return new File(dir, tool + "-" + System.nanoTime() + "." + ext); }

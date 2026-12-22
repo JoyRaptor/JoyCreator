@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 411 points**
+**Total open: 359 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 21 |
 | Play build | 7 |
 | Store and legal | 23 |
-| Wave 1 | 103 |
-| **Total** | **411** |
+| Wave 1 | 51 |
+| **Total** | **359** |
 
-**Owner (needs the owner): 165 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 246.
+**Owner (needs the owner): 175 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 184.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -304,7 +304,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (103)
+## Wave 1 (51)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -316,16 +316,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | W1-MEDa | Watercolour "coarse while running" as a trial setting (owner 12-16: parked, not refused): 4 x 4 water cells only while tilted water runs, back to full detail when it settles (resample water and paint between the grids both ways, a setting with today's look as the default); then the owner sees it live on his phone and picks. Lab look: [MED-a comparison](screens/med-a-options-20261216/README.md). **12-22 landed as a trial, off by default** (⋯ "Drip detail"): 2 x 2 cells, not 4 x 4 (the engine has no 4 x 4 water), paper fibres off while it runs. Note 9, tilted Wash, one stroke each: about 88 -> 62 ms a frame, but that build bounced between the grids (fixed since, not yet run on the phone). Left: that rerun with pictures, then the owner tries it | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
-| W1-P100a | (parked by owner 12-10: build last) Light mode tokens and setting: Studio palette set at start from a Dark set (today, unchanged) and a Light set, moon/sun/phone switch + Paper white/Warm off-white in Settings, light twin of the XML theme, contrast host tests | 8 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100b | (parked: last) Light mode shared kit: sheets, dialogs, chips, toasts, white-frost drawers, hover labels, Joybot bubble | 5 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100c | (parked: last) Light mode sweep: lobby, Library, Settings, Space, Joybot chat (before/after shots) | 5 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100d | (parked: last) Light mode sweep: Studio (timeline, drawers, bars; the video picture never changes) | 8 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100e | (parked: last) Light mode sweep: JoyBrush (canvas and paper never change; JoyBrush lane agrees first) | 8 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100f | (parked: last) Light mode sweep: VisLab and TextLab (renders never change) | 5 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100g | (parked: last) Light mode sweep: Avatar and SpriteLab (stage and cells never change) | 5 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100h | (parked: last) Light mode sweep: Capture, Records/player, Recently deleted and the other inherited screens | 3 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100i | (parked: last) Light mode logo: a solid two-colour logo for white (visual-assets lane) | 2 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100j | (parked: last) Light mode guards: colour ratchet host check, emulator script shooting every room dark and light | 3 | [P100](jobs/P100_light_mode.md) | worker |
 | W1-P003 | Studio: Automatic lip sync. A character's mouth moves to a voice track by itself. Built 12-09 (lips chip on a character: finds its voice, lips from that sound, keeps following it), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P003 | worker |
 | W1-P005 | Studio: Luma key. Cut out the bright or dark parts of a clip (like the green-screen tool, but by brightness). Built (Colour / Dark / Bright chips in the key tab, run-key.sh); Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P005 | worker |
 | W1-P008 | Studio: One slider style everywhere. Built 12-09 (start ghost, magnets, fine drag in every drawer; FX icon column), cloud 196/196; Note 9 look owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P008 | worker |
@@ -362,6 +352,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 ## Deferred (not counted)
 
 - SHOW-3 website, sizzle video, demo recordings, filming ([card](jobs/SHOW-3_website_and_demos.md)); store screenshots are counted (SH2-g). SHOW-2, S4, release signing and store text/pictures moved into "Store and legal" on 12-18
+- Light mode, P100 a to j, 52 points ([card](jobs/P100_light_mode.md)): owner 12-22, "don't build it unless explicitly asked to by me". Picks are kept
 - Pack signing, shop and paywall (PACK-1 / T14: selling is later)
 - VisLab D2 hour-long heat test (owner deferred it)
 - Parked by the owner (not counted until he reopens them): Knife 3 by his rulings (OIL-KNIFE), WATER-CARRY
@@ -945,3 +936,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 jb-paint: W1-MEDa coarse-while-running landed as a trial, off by default: 5 -> 2 (Note 9 rerun and the owner's try left). STY-b JoyBrush half landed: 2 -> 1 (Note 9 look left). ATL-e step 3 trial and MED-c banded pairs landed off by default, points unchanged until the Note 9 (offline since 09:04) has proved them. Totals re-added by script.
 - 2026-12-22 DR3-c stays 1, now `owner` (front door + files): the Play build's fresh install walked on the cloud emulator at the Note 9's size and Android 10, 13/13 with a wiped-data control (51080766896); a folder picked through Documents no longer reads as an SD card (836afba47, found in the first run's pictures, 51076448670). HYG5-a: the drawer edits row is green (two emulator tests, fail-first); the trash Undo run is still in the phone queue: 0
 - 2026-12-22 W1-P016 closed (-1): 'Bold in captions' sat in a dialog nothing opens; the word drawer's B now does it (4f8fb3f86), bold saved and one undo takes it off (cloud emulator 51089047176)
+- 2026-12-22 Light mode W1-P100a..j moved to Deferred by the owner ("don't build it unless explicitly asked to by me"): -52. Totals re-added from the rows

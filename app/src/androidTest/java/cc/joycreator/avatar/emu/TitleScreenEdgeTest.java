@@ -83,6 +83,21 @@ public class TitleScreenEdgeTest extends EdgeChecks {
         }
     }
 
+    /** How many windows are a menu with this title (each is a window of its own). */
+    private static int menus(String title) throws Exception {
+        return ui(() -> {
+            int n = 0;
+            for (View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) if (w.isAttachedToWindow() && titled(w, title)) n++;
+            return n;
+        });
+    }
+
+    private static boolean titled(View v, String title) {
+        if (v instanceof android.widget.TextView && v.isShown() && title.contentEquals(((android.widget.TextView) v).getText())) return true;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (titled(((ViewGroup) v).getChildAt(i), title)) return true;
+        return false;
+    }
+
     private int kept(String name) {
         try {
             return files(name, ".text.json").size();
@@ -198,8 +213,9 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             folderDone();
             String title = "=" + app.getString(com.fadcam.R.string.textlab_font);
             check(Emu.find(title, 8000) != null, "7: the font menu comes when the fonts are read");
-            back();
-            check(until(12_000, () -> Emu.find(title, 300) == null), "7: two taps open one menu");
+            Emu.sleep(1500);
+            check(menus(title.substring(1)) == 1, "7: two taps open one menu (" + menus(title.substring(1)) + ")");
+            for (int i = 0; i < 4 && menus(title.substring(1)) > 0; i++) { back(); Emu.sleep(3000); }
             // on older code this closes the app, so it is only tried where the guard is there
             check(has(a, "fontsComing"), "7: the menu knows it is on its way");
             if (has(a, "fontsComing")) {
@@ -282,6 +298,15 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             }
         });
 
+        bin(files("TEST edge", ".text.json"));
+        assertTrue(log.toString(), fails == 0);
+    }
+
+    /** What the letters look like: TitleScreenLettersTest runs it (a class has 15 minutes on the emulator). */
+    void letters() throws Exception {
+        out = Emu.dir("titlescreen-letters");
+        AvatarSendToStudioTest.chooseFolder(app, out, log);
+        half();
         step("tubes: letters a look has not got", () -> {
             TextLabActivity a = room(new Intent().putExtra(TextLabActivity.EXTRA_LOOK_ID, "neon-sign").putExtra(TextLabActivity.EXTRA_WORDS, JAPANESE));
             folderDone();
@@ -292,16 +317,6 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             shot("9-tubes");
             leave(a);
         });
-
-        bin(files("TEST edge", ".text.json"));
-        assertTrue(log.toString(), fails == 0);
-    }
-
-    /** What the letters look like: TitleScreenLettersTest runs it (a class has 15 minutes on the emulator). */
-    void letters() throws Exception {
-        out = Emu.dir("titlescreen-letters");
-        AvatarSendToStudioTest.chooseFolder(app, out, log);
-        half();
         drawn("hebrew", HEBREW, false, 0.75);
         drawn("arabic", ARABIC, false, 0.75);
         drawn("emoji", EMOJI, false, 0.6);

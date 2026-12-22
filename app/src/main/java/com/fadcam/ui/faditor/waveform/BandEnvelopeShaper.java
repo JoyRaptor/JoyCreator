@@ -41,21 +41,37 @@ public final class BandEnvelopeShaper {
     @NonNull
     public static float[][] shape(@NonNull BandedWaveformData data, float smoothMul,
                                   float contrastMul, boolean perBandNormalize) {
-        smoothMul = Math.max(0.05f, smoothMul);
-        contrastMul = Math.max(0.01f, contrastMul);
-        float dt = 1f / data.envRate;
+        return shape(data, smoothMul, contrastMul, perBandNormalize, peaks(data));
+    }
 
+    /** Each band's own peak (a band that was not computed reads as silence). */
+    @NonNull
+    public static float[] peaks(@NonNull BandedWaveformData data) {
         float[] peaks = new float[BandedWaveformData.BAND_COUNT];
-        float globalPeak = 1e-9f;
-        for (int b = 0; b < BandedWaveformData.BAND_COUNT; b++) {
+        for (int b = 0; b < peaks.length; b++) {
             float m = 1e-9f;
             float[] e = data.band(b);
             if (e != null) {
                 for (float v : e) if (v > m) m = v;
             }
             peaks[b] = m;
-            if (m > globalPeak) globalPeak = m;
         }
+        return peaks;
+    }
+
+    /**
+     * As above, against given {@code peaks}: two tapes that are compared (a clean-up's Before and After) must share
+     * them, or a band that lost 40 dB of noise is blown back up to full height and looks unchanged (VOX-3c).
+     */
+    @NonNull
+    public static float[][] shape(@NonNull BandedWaveformData data, float smoothMul, float contrastMul,
+                                  boolean perBandNormalize, @NonNull float[] peaks) {
+        smoothMul = Math.max(0.05f, smoothMul);
+        contrastMul = Math.max(0.01f, contrastMul);
+        float dt = 1f / data.envRate;
+
+        float globalPeak = 1e-9f;
+        for (float p : peaks) globalPeak = Math.max(globalPeak, p);
 
         float[][] out = new float[BandedWaveformData.BAND_COUNT][];
         for (int b = 0; b < BandedWaveformData.BAND_COUNT; b++) {

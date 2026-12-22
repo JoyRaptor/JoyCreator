@@ -214,6 +214,7 @@ final class Pile {
         FrameLayout all = new FrameLayout(c);
         all.setElevation(SheetKit.dp(c, 15));
         all.setClickable(true);
+        SheetKit.label(all, c.getString(R.string.pile_close));
         all.setOnClickListener(v -> close());
         int w = SheetKit.dp(c, WIDTH_DP);
         int h = Math.min(Math.round(root.getHeight() * 0.6f), n * SheetKit.dp(c, ROW_DP + 4) + SheetKit.dp(c, 12));

@@ -37,8 +37,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Wave 1 (owner picks, after the current list) | 114 |
 | **Total** | **488** |
 
-**Owner (needs the owner): 128 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 360.
+**Owner (needs the owner): 130 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 358.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -272,7 +272,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
-| UX-GRP | Grouping/linking rethink (Fable design lane, later) | 2 | [ROADMAP](ROADMAP.md) | worker |
+| UX-GRP | Picking, moving, grouping and linking rethink. **Design done 12-22, waiting on the owner's picks:** try the page (`tasks/design/UI-Select-group-move-options.html`, https://claude.ai/artifact/Dmn5A4J4Wz93fwW1hFygdX), then send the picks line; recommended `A1 B1 C3 D1 E1 F3 G2 H1`. No app code yet; the picks become build rows (31 for the whole mix, 10 for the first three steps) | 2 | [design notes](design/UX-GRP_research_and_design_20261222.md) | owner |
 | DUMP-1a | The Studio editor sometimes reads "null root node" for every `uiautomator dump` on the Note 9 until another window comes and goes (queue 1108: 22 of 22 dumps failed; opening and closing Joybot's chat cured it). Not reproduced on demand: 0 of 20 later opens stayed broken, with or without dumps running through the opening and a stock toast at it (1109-1111, 1112, 1116). The stock toast at the opening is gone (12-16, DUMP-1); the trigger is still unknown. Workaround for queue scripts: on two null-root answers in a row, open and close Joybot's chat or the notification shade, then dump again | 2 | [handoff C2](CLOUD_ORCHESTRATOR_HANDOFF_20261211.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -939,3 +939,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-21 stu-bake: owner asks recorded and paused (orchestrator, budget 96%): EQ-1 (+8), EQ-1b (+5), GEN-1 (+8) under Studio; UX-GRP (+2) under App-wide UI. Net +23
 - 2026-12-21 stu-bake VOX-1g: owner bug, the long clean-up killed when he left the app (storage provider died with us as its background client): +3 ticket, -2 fixed and landed (foreground service + Cancel, direct path, stopped notice), 1 left for his retry. Net +1
 - 2026-12-21 stu-bake VOX-3b built (preview before Apply, un-paused by the owner): 5 -> 1, the Note 9 look left. -4
+- 2026-12-22 UX-GRP design lane: research, today's audit, three directions and a try-it page landed; the row now waits on the owner's picks (worker to owner, 2 points unchanged). Net 0

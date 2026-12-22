@@ -44,5 +44,5 @@ fault "talks to the internet" FleetLine.java 's/if (!(to instanceof Inet4Address
 fault "sure of anything" SoundMatch.java 's/best >= SURE \&\& best > next \* 1.25f/true/'
 fault "loudness instead of rises" SoundMatch.java 's/Math.max(0f, (float) (Math.log(loud\[i\] + 1e-3) - Math.log(loud\[i - 1\] + 1e-3)))/loud[i] * 0f/'
 fault "offset the wrong way" SoundMatch.java 's/Math.round(at \* 1000.0/-Math.round(at * 1000.0/'
-fault "two phones, one name" AngleNames.java 's/taken.contains(n)/false/'
+fault "two phones, one name" AngleNames.java 's/taken.contains(n)/n.isEmpty()/'
 exit $(( REAL != 0 || bad != 0 ))

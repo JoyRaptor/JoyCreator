@@ -65,7 +65,7 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Black.NoTitleBar" />
+            android:theme="@style/Base.Theme.FadCam" />
         <!-- VOX-1: the voice clean-up bench on a real phone (DeepFilterNet3 timing, the four bakes end to end,
              UVR DeNoise-Lite timing when pushed to files/vox/); results in logcat VOXBENCH and files/vox/bench.txt:
              adb shell am start -n com.fadcam.beta/com.fadcam.ui.faditor.audio.VoiceCleanBenchActivity -->

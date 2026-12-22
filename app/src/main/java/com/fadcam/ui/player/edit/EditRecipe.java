@@ -103,6 +103,8 @@ public final class EditRecipe {
             }
             case QuickEdits.STEADY:
                 throw new IllegalStateException("Steady it needs the tracked path first: see EditRecipe.steady");
+            case QuickEdits.BLUR_FACES:
+                throw new IllegalStateException("Blur faces needs the faces found first: see EditRecipe.blurFaces");
             case QuickEdits.CAPTIONS:
                 throw new IllegalStateException("Captions need the words heard first: see EditRecipe.captions");
             case QuickEdits.AUTO_FIX:
@@ -166,6 +168,11 @@ public final class EditRecipe {
      */
     public static Plan steady(MediaFacts f, String in, String out, String cmdFile, double amount) {
         return shifted(f, in, out, cmdFile, FrameMath.steadyZoom(amount));
+    }
+
+    /** Blur faces, once the faces are found ({@link FaceBlur}): each window blurred where its face is. */
+    public static Plan blurFaces(MediaFacts f, String in, String out, String cmdFile, FaceBlur.Plan p, double strength) {
+        return encode(f, in, out, null, FaceBlur.filter(cmdFile, p, strength), null, f.width, f.height);
     }
 
     /** Captions, once the words are heard ({@link CaptionCues}): the subtitle file burnt on in the app's font. */

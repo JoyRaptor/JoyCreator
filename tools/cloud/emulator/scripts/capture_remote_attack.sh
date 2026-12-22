@@ -30,7 +30,10 @@ PY
 }
 CODE=$(read_code)
 [ -n "$CODE" ] && say "PASS the pairing code was read off the card" || say "FAIL no pairing code on the card"
-recording() { adb shell dumpsys activity services "$PKG" | grep -q "RecordingService" && echo yes || echo no; }
+# The recorder also runs for the idle picture, so "alive" is not "recording": count the takes it began.
+starts() { adb logcat -d -s RecordingService 2>/dev/null | grep -cE "Starting recording"; }
+STARTS0=$(starts)
+recording() { [ "$(starts)" -gt "$STARTS0" ] && echo yes || echo no; }
 
 # 1. A stranger on the same Wi-Fi: the way in is open, nothing else is.
 for u in live.m3u8 init.mp4 seg-1.m4s status camera/list audio/volume; do is "a stranger is refused /$u" "$(code_of "$BASE/$u")" 401; done
@@ -72,6 +75,7 @@ wait
 settle 14
 curl -s -b "$A" "$BASE/status" > "$OUT/status_rec.json"
 grep -q -E '"isRecording": ?true' "$OUT/status_rec.json" && say "PASS two Starts at once leave one take running" || say "FAIL no take is running after two Starts"
+is "and this check sees a take that did start" "$(recording)" yes
 code_of -b "$B" -X POST -H "$JSON" -d '{"want":"start"}' "$BASE/recording/toggle" >/dev/null; settle 6
 curl -s -b "$A" "$BASE/status" | grep -q -E '"isRecording": ?true' && say "PASS a late Start does not stop the take" || say "FAIL a late Start stopped the take"
 

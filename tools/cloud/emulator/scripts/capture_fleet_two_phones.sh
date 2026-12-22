@@ -127,17 +127,19 @@ on $P1; FILES=$(adb shell "find /sdcard/Android/data/$PKG /sdcard/Download /sdca
 
 # ---- Studio ----
 tap_text "Cut the angles in Studio" >/dev/null 2>&1
-wait_for "Cut to This phone" 120 >/dev/null 2>&1; ok "Studio opens with every angle on top" $?
+wait_for "Cut to " 120 >/dev/null 2>&1; ok "Studio opens with every angle on top" $?
 settle 8; shot studio_angles; dump studio
 OTHER=$(python3 - <<'PY'
 import xml.etree.ElementTree as ET
+seen = []
 for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
     d = n.get('content-desc', '')
-    if d.startswith('Cut to ') and d != 'Cut to This phone':
-        print(d); break
+    if d.startswith('Cut to '): seen.append(d)
+print(seen[1] if len(seen) > 1 else '')
 PY
 )
 echo "other angle: $OTHER"
+[ -n "$OTHER" ] && [ "$(grep -o "content-desc=\"$OTHER\"" "$OUT/ui_studio.xml" | wc -l)" = 1 ]; ok "each angle has its own name ($OTHER)" $?
 project() { adb shell "cat \$(ls -td /data/data/$PKG/files/faditor/projects/*/ | head -1)project.json" > "$1" 2>/dev/null; }
 count() { settle 2; project /tmp/p.json; python3 - <<'PY'
 import json
@@ -157,10 +159,10 @@ PY
 C0=$(count); cp /tmp/p.json "$OUT/project_start.json"; echo "angles and film pieces: $C0"
 is "two angles are on the timeline" "${C0%% *}" 2
 # play a little, tap the other angle while it plays, let it run, pause
-tap_text "=Play" >/dev/null 2>&1 || key 62; settle 3
-tap_text "$OTHER" >/dev/null 2>&1; settle 2
+tap_text "Play or pause" >/dev/null 2>&1; settle 3; shot playing
+tap_text "=$OTHER" >/dev/null 2>&1; settle 2
 shot cut_while_playing
-tap_text "=Pause" >/dev/null 2>&1 || key 62; settle 5
+tap_text "Play or pause" >/dev/null 2>&1; settle 5
 shot cut_paused
 C1=$(count); cp /tmp/p.json "$OUT/project_cut.json"; echo "after a cut while playing: $C1"
 [ "${C1##* }" -gt "${C0##* }" ] 2>/dev/null; CUT=$?; (exit $CUT); ok "a tap while it plays cuts the film (${C0##* } pieces, then ${C1##* })" $?

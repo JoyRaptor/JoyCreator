@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 355 points**
+**Total open: 354 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 21 |
 | Play build | 7 |
 | Store and legal | 23 |
-| Wave 1 | 50 |
-| **Total** | **355** |
+| Wave 1 | 49 |
+| **Total** | **354** |
 
 **Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 184.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 183.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -303,7 +303,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (50)
+## Wave 1 (49)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -326,7 +326,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P004 | Studio: Live-performance polish. Built 12-09 (118e62c9c: takes follow the picture, no old frames left by a slow frame, a pass ends when Studio stops, voice lands where the Mic began, a puppet take closes on leaving), cloud-tested; Note 9 check owed (feel). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P004 | worker |
 | W1-P019 | Studio: True surround sound export. Export 5.1 surround sound, not just stereo. (emulator proof done 12-10; Note 9 listen left, queue 67) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P019 | worker |
 | W1-P020 | Studio: Sound mixer: effects per object, routing, stems. Built: stems, groups engine, per-clip effect cards (AUD-1 Effects tab), groups UI (GROUP section on the Sound tab, 12-10); Note 9 check left | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P020 | worker |
-| W1-P022 | Studio: Same landing feel for trims and moves. Built 12-09 (purple landing seam on reorder drops and clip/object trim edges), cloud-tested; Note 9 check owed. Lanes move by menu only. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P022 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
 | W1-P017 | Studio: Save as preset, everywhere. Built 12-09 (shared preset store + 'Saved looks' row; first on the text drawer's whole box look), cloud-tested; Note 9 check owed. Other drawers add theirs on the same row. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P017 | worker |
 | AUD-1 | Studio: one sound drawer for every clip that makes sound. Built 12-10 (owner picks A1 B1 C1 D3 E1 F1 G1: Sound / Effects / Move tabs, clean-up cards, sectioned picker, video clip and PiP Sound tab + shelf door, channel chips + keyable pan, A/V Sync in settings, Hear dry; emulator walk run 48596534635); Note 9 check left | 1 | [card](jobs/AUD-1_sound_drawer.md) | worker |
@@ -936,3 +935,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 W1-P016 closed (-1): 'Bold in captions' sat in a dialog nothing opens; the word drawer's B now does it (4f8fb3f86), bold saved and one undo takes it off (cloud emulator 51089047176)
 - 2026-12-22 Light mode W1-P100a..j moved to Deferred by the owner ("don't build it unless explicitly asked to by me"): -52. Totals re-added from the rows
 - 2026-12-22 jb-tools: W1-P064 closed (-1): Joybot the brush maker on the Note 9 (queue jbtools-rows-n9, every maker check PASS: made a brush at Hardness 70, tuned it to 40, read back, drew with it; unknown setting, Flow 0 and a used name refused). BIM closed (-1): "Remove these 3" seen on the Note 9 and one tap took all three back (jbtools-rows2-n9); its real-file half is IMP-b. IMP-b 3 -> 1 and now the owner's (-2): the Procreate reader's archive layout fixed (ProcreateRealLayoutTest 3 failed first; jb-core 3346/0). JB-CONNECT worker -> owner, look only. Totals re-added by script.
+- 2026-12-22 W1-P022 closed (-1): the purple landing line shows on a title trim, on a clip trim (was hidden under the handle, fixed cc5b7c3e6) and on a reorder drop (cloud emulator 51080912054 and 51092776316, pictures looked at)

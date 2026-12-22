@@ -201,6 +201,8 @@ public class BakedAudioCache {
         @NonNull public final String key;
         /** Which chain produced this. */
         @NonNull public final String chain;
+        /** How long a voice clean-up took to make, without waiting its turn; 0 when it was already there. */
+        public long workMs;
 
         Result(@NonNull Uri originalSourceUri, @NonNull File bakedFile,
                @NonNull String key, @NonNull String chain) {
@@ -248,6 +250,16 @@ public class BakedAudioCache {
                 + digest(keyFor(sourceUri, startMs, endMs, chain)) + ".m4a");
     }
 
+    /**
+     * The file a request writes. Two previews near a short clip's end cover the same span but start at different
+     * spots, so a preview's file also carries where it starts (VOX-3b).
+     */
+    @NonNull
+    public File fileFor(@NonNull File projectDir, @NonNull Request r) {
+        File f = bakedFileFor(projectDir, r.sourceUri, r.startMs, r.endMs, r.chain);
+        return r.previewFromMs < 0 ? f : new File(f.getParentFile(), "p" + r.previewFromMs + "-" + f.getName());
+    }
+
     /** 16 hex characters of the key's SHA-1: stable, file-safe, and unique enough per project. */
     @NonNull
     private static String digest(@NonNull String key) {
@@ -268,7 +280,10 @@ public class BakedAudioCache {
      */
     public boolean isCached(@NonNull File projectDir, @NonNull Uri sourceUri,
                             long startMs, long endMs, @NonNull String chain) {
-        File f = bakedFileFor(projectDir, sourceUri, startMs, endMs, chain);
+        return whole(bakedFileFor(projectDir, sourceUri, startMs, endMs, chain));
+    }
+
+    private static boolean whole(@NonNull File f) {
         if (!f.exists()) return false;
         if (f.length() < MIN_VALID_BAKE_BYTES) {
             FLog.w(TAG, "Discarding undersized bake (" + f.length() + "B): " + f.getName());
@@ -285,6 +300,9 @@ public class BakedAudioCache {
         }
         return d;
     }
+
+    /** Stop every voice clean-up that is running (a card's x, the notification's Cancel). The clip is left as it was. */
+    public static void cancelVoiceCleanUps() { VoiceCleanBake.cancelAll(); }
 
     // ── Bake ──────────────────────────────────────────────────────────────
 
@@ -309,7 +327,7 @@ public class BakedAudioCache {
     private static final java.util.concurrent.ConcurrentHashMap<File, Flight> flights = new java.util.concurrent.ConcurrentHashMap<>();
 
     private Flight acquire(File projectDir, Request request, ProgressListener progress) {
-        File key = bakedFileFor(projectDir, request.sourceUri, request.startMs, request.endMs, request.chain);
+        File key = fileFor(projectDir, request);
         Flight mine = new Flight();
         Flight owner = flights.putIfAbsent(key, mine);
         Flight flight = owner == null ? mine : owner;
@@ -338,10 +356,8 @@ public class BakedAudioCache {
     }
 
     private void startBake(File projectDir, Request request, ProgressListener progress, BakeCallback callback) {
-        File out = bakedFileFor(projectDir, request.sourceUri,
-                request.startMs, request.endMs, request.chain);
-        if (isCached(projectDir, request.sourceUri,
-                request.startMs, request.endMs, request.chain)) {
+        File out = fileFor(projectDir, request);
+        if (whole(out)) {
             FLog.d(TAG, "Cache HIT: " + out.getName());
             callback.onComplete(result(request, out), null);
             return;
@@ -360,11 +376,13 @@ public class BakedAudioCache {
         long writtenMs = request.endMs;
         if (VoiceCleanChains.handles(request.chain) && request.previewFromMs >= 0) {
             // VOX-3b: a preview is seconds long; no foreground service, no "stopped" note.
-            VoiceCleanBake.start(context, input, request, tmp, progress, (error, found) -> {
+            VoiceCleanBake.start(context, input, request, tmp, progress, (error, found, workMs) -> {
                 File before = beforeTmp(tmp);
                 if (error == null && tmp.exists() && validAudio(tmp, writtenEndMs(request)) && before.isFile()
                         && before.renameTo(previewBefore(out)) && commit(tmp, out)) {
-                    callback.onComplete(result(request, out), null);
+                    Result made = result(request, out);
+                    made.workMs = workMs;
+                    callback.onComplete(made, null);
                 } else {
                     before.delete();
                     FLog.e(TAG, "voice preview failed: " + (error != null ? error : "no valid file"));
@@ -384,7 +402,7 @@ public class BakedAudioCache {
                 if (hooks != null) hooks.progress(f);
                 if (progress != null) progress.onProgress(f);
             };
-            VoiceCleanBake.start(context, input, request, tmp, shown, (error, found) -> {
+            VoiceCleanBake.start(context, input, request, tmp, shown, (error, found, workMs) -> {
                 running.delete();
                 if (hooks != null) hooks.end();
                 if (error == null && tmp.exists() && tmp.length() >= MIN_VALID_BAKE_BYTES

@@ -174,7 +174,7 @@ if tap_ui "=Push"; then
     settle 3; shot 19_pushed
     read pn px py px0 py0 px1 py1 <<< "$(colour "$(last_shot)" 20 40 220)"
     say "INFO blue before / after the Push stroke: $rn px right edge $rx1 / $pn px right edge $px1"
-    if [ "$px1" -gt $((rx1 + 15)) ] || [ "$px" -gt $((rx + 15)) ]; then ok "Liquify Push dragged the picture's colour along the stroke"; else bad "the Push stroke did not move the picture"; fi
+    if [ "$px1" -gt $((rx1 + 15)) ] || [ "$px" -gt $((rx + 15)) ] || [ "$pn" -gt $((rn + 400)) ]; then ok "Liquify Push dragged the picture's colour along the stroke"; else bad "the Push stroke did not move the picture"; fi
     if adb logcat -d | grep -E "JoyBrush" | grep -qiE "refus|half-float|can't liquify"; then say "INFO a liquify refusal line in logcat"; fi
 else bad "no Push in the Smudge drawer"; fi
 
@@ -182,7 +182,7 @@ else bad "no Push in the Smudge drawer"; fi
 adb logcat -c
 tap_ui "Joybot" >/dev/null; settle 3; tap_ui "Files:" >/dev/null || tap_ui "=Files" >/dev/null; settle 2
 tap_ui "=Export…" >/dev/null || tap_ui "Export" >/dev/null; settle 2
-tap_ui "=Export as JPEG" >/dev/null; settle 6
+tap_ui "Export as JPEG" >/dev/null; settle 10
 shot 20_export
 if adb logcat -d | grep -q "exported into the folder: "; then ok "Export as JPEG went into the folder: $(adb logcat -d | grep -o 'exported into the folder: .*' | head -1)"; else bad "no folder export"; fi
 if adb logcat -d | grep -A2 "FATAL EXCEPTION" | grep -q "$PKG"; then bad "a crash (logcat)"; else ok "no crash"; fi

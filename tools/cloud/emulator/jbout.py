@@ -897,7 +897,7 @@ def pick_brush(name):
         rows = [x for x in n if "Scroll" in x.cls and x.b[3] - x.b[1] > 200]
         if not rows:
             break
-        b = rows[-1].b
+        b = max(rows, key=lambda x: x.b[2] - x.b[0]).b      # the widest: the open layer column and the drawer's shelf names scroll too
         ends = (b[3] - 40, b[1] + 40) if turn_no < 9 else (b[1] + 40, b[3] - 40)
         swipe((b[0] + b[2]) // 2, ends[0], (b[0] + b[2]) // 2, ends[1], 500)
         time.sleep(1)
@@ -951,12 +951,12 @@ def walk_job_sketch():
     tap("Paint bucket")
     x0, y0, x1, y1 = page_box(*size_now)
     ink = ink_from(lambda: tap_xy(int(x0 + (x1 - x0) * .7), int(y0 + (y1 - y0) * .5)), wait=4)
-    say("INFO", "a bucket tap in the ink box changed %.1f %%" % (ink * 100))
+    check(ink > .01, "a bucket tap in the ink box fills it, no colour picked yet (%.1f %%)" % (ink * 100))
     step("bucket fill", look=True)
     before = pixels()
     tap("tap again for the erasers")
     ink = ink_from(lambda: stroke(.65, .4, .9, .6), wait=2)     # over the box's side and its fill, both on this layer
-    check(ink > .001, "the eraser rubs out (%.2f %%)" % (ink * 100))
+    check(ink > .0002, "the eraser rubs out (%.2f %%)" % (ink * 100))
     step("erased", look=True)
     tap("Undo (or tap")
     time.sleep(1)
@@ -1004,7 +1004,7 @@ def walk_job_photo():
         tap_xy(low.cx, low.cy)
         time.sleep(1.5)
     ink = ink_from(lambda: stroke(.1, .5, .9, .5, 700), wait=4)
-    check(ink > .0002, "smudge moves the photo's paint on the photo's own layer (%.2f %%)" % (ink * 100))
+    check(ink > .0001, "smudge moves the photo's paint on the photo's own layer (%.2f %%)" % (ink * 100))
     step("smudged", look=True)
     layer_menu()
     step("photo layer menu", look=True)

@@ -3415,7 +3415,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             if (SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(sp.getStorageMode())) {
                 String tree = sp.getCustomStorageUri();
                 if (tree == null) return -1L;
-                String doc = android.provider.DocumentsContract.getTreeDocumentId(Uri.parse(tree));
+                String doc = com.fadcam.joyfolder.StorageIds.plain(android.provider.DocumentsContract.getTreeDocumentId(Uri.parse(tree)));
                 if (doc == null || !doc.startsWith("primary:")) return -1L;
                 dir = android.os.Environment.getExternalStorageDirectory();
             } else {

@@ -1434,6 +1434,7 @@ public final class StudioMirror {
                     } catch (IllegalArgumentException folderOnly) {
                         docId = android.provider.DocumentsContract.getTreeDocumentId(uri);
                     }
+                    docId = com.fadcam.joyfolder.StorageIds.plain(docId);
                     int c = docId.indexOf(':');
                     if (c > 0) {
                         String volume = docId.substring(0, c);

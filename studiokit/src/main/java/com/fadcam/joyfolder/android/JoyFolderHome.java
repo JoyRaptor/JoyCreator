@@ -153,7 +153,7 @@ public final class JoyFolderHome {
         if (tree == null) return "";
         String id;
         try {
-            id = DocumentsContract.getTreeDocumentId(tree);
+            id = com.fadcam.joyfolder.StorageIds.plain(DocumentsContract.getTreeDocumentId(tree));
         } catch (IllegalArgumentException e) {
             return tree.toString();
         }

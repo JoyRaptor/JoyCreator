@@ -491,7 +491,7 @@ public class AudioWaveformView extends View {
      */
     @androidx.annotation.Nullable
     private String tryReconstructFilePath(Uri uri) {
-        String path = uri.getPath();
+        String path = com.fadcam.joyfolder.StorageIds.plainUriPath(uri.getPath());
         if (path == null || !path.contains(":")) return null;
 
         int lastColonIndex = path.lastIndexOf(':');

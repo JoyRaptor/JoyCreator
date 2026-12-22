@@ -530,7 +530,7 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
 
     private static boolean isStorageRoot(Uri tree) {
         try {
-            String id = DocumentsContract.getTreeDocumentId(tree);
+            String id = com.fadcam.joyfolder.StorageIds.plain(DocumentsContract.getTreeDocumentId(tree));
             return id.endsWith(":");
         } catch (IllegalArgumentException e) {
             return false;
@@ -541,7 +541,7 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
         Uri tree = JoyFolderHome.treeUri(this);
         if (tree == null) return null;
         try {
-            if (!DocumentsContract.getTreeDocumentId(tree).startsWith("primary:")) return null;
+            if (!com.fadcam.joyfolder.StorageIds.plain(DocumentsContract.getTreeDocumentId(tree)).startsWith("primary:")) return null;
             StatFs fs = new StatFs(Environment.getExternalStorageDirectory().getPath());
             return Formatter.formatShortFileSize(this, fs.getAvailableBytes());
         } catch (RuntimeException e) {

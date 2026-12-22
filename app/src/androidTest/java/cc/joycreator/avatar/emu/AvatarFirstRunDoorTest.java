@@ -78,7 +78,7 @@ public class AvatarFirstRunDoorTest {
                 View doorCard = layer(a, FirstRunDoor.LAYER_TAG);
                 if (doorCard != null) Emu.untilTouchable(doorCard, 15_000);     // (the first frame of a cold start: the shot waits for the screen)
                 Emu.sleep(2000);                                                 // (the card's rise)
-                final View toppsCard = byDesc(layer(a, FirstRunDoor.LAYER_TAG), a.getString(R.string.avatar_door_topps_hover));
+                final View toppsCard = byDesc(layer(a, FirstRunDoor.LAYER_TAG), a.getString(R.string.avatar_door_topps_hover, a.getString(R.string.avatar_topps)));
                 boolean littleTopps = until(() -> toppsCard != null && picIn(toppsCard), 20_000);   // (drawn off the main thread)
                 shot("01-first-visit");
                 check(littleTopps, "...Play with Topps shows a little Topps");
@@ -89,17 +89,17 @@ public class AvatarFirstRunDoorTest {
                 View layer = layer(a, FirstRunDoor.LAYER_TAG);
                 View jb = byDesc(layer, a.getString(R.string.avatar_door_joybrush_hover));
                 View pics = byDesc(layer, a.getString(R.string.avatar_door_pictures_hover));
-                View topps = byDesc(layer, a.getString(R.string.avatar_door_topps_hover));
+                View topps = byDesc(layer, a.getString(R.string.avatar_door_topps_hover, a.getString(R.string.avatar_topps)));
                 View walk = byDesc(layer, a.getString(R.string.avatar_door_walk_hover));
-                View close = byDesc(layer, a.getString(R.string.avatar_door_close_hover));
+                View close = byDesc(layer, a.getString(R.string.avatar_door_close_hover, a.getString(R.string.avatar_topps)));
                 check(jb != null && pics != null && topps != null, "...three cards: Draw it in JoyBrush, Bring pictures or a PSD, Play with Topps");
                 check(hovers(jb, pics, topps, walk, close), "...every card, Joybot's line and the X carry a hover label (tooltip = label)");
                 check(byText(layer, a.getString(R.string.avatar_door_joybrush)) != null && byText(layer, a.getString(R.string.avatar_firstrun_pictures)) != null
-                        && byText(layer, a.getString(R.string.avatar_door_topps)) != null && byText(layer, a.getString(R.string.avatar_door_walk)) != null,
+                        && byText(layer, a.getString(R.string.avatar_door_topps, a.getString(R.string.avatar_topps))) != null && byText(layer, a.getString(R.string.avatar_door_walk)) != null,
                         "...each card shows its name, and Joybot's walk-through line is under them");
                 check(layer != null && byText(layer, a.getString(R.string.avatar_new_blank)) == null, "...no Start a blank page card");
                 check(fits(byText(layer, a.getString(R.string.avatar_door_joybrush))) && fits(byText(layer, a.getString(R.string.avatar_firstrun_pictures)))
-                        && fits(byText(layer, a.getString(R.string.avatar_door_topps))), "...every card's name fits whole (none cut off)");
+                        && fits(byText(layer, a.getString(R.string.avatar_door_topps, a.getString(R.string.avatar_topps)))), "...every card's name fits whole (none cut off)");
                 check(rightOf(jb, pics) && rightOf(pics, topps), "...the three side by side, in the owner's order");
                 if (topps != null) {
                     Emu.tap(topps);

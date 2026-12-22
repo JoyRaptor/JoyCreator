@@ -28,8 +28,22 @@ final class StarterPaint {
         return out;
     }
 
+    /** Each new id to its dyed picture (from {@link StarterOps#neededHair}). */
+    static Map<String, String> dyeAll(Map<String, StarterOps.Dye> need, int colour) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Map.Entry<String, StarterOps.Dye> e : need.entrySet()) {
+            String t = painted(e.getValue().picture, px -> StarterOps.dye(px, e.getValue().from, colour));
+            if (t != null) out.put(e.getKey(), t);
+        }
+        return out;
+    }
+
     /** One picture ("data:image/...;base64,...") turned {@code hue} degrees, or null. */
     static String turn(String picture, int hue) {
+        return painted(picture, px -> StarterOps.hueShift(px, hue));
+    }
+
+    private static String painted(String picture, java.util.function.Consumer<int[]> paint) {
         if (picture == null || !picture.startsWith("data:")) return null;
         int comma = picture.indexOf(',');
         if (comma < 0) return null;
@@ -41,7 +55,7 @@ final class StarterPaint {
             int[] px = new int[w * h];
             b.getPixels(px, 0, w, 0, 0, w, h);
             b.recycle();
-            StarterOps.hueShift(px, hue);
+            paint.accept(px);
             Bitmap o = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
             ByteArrayOutputStream png = new ByteArrayOutputStream();
             o.compress(Bitmap.CompressFormat.PNG, 100, png);

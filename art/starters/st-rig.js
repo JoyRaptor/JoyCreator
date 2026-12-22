@@ -57,6 +57,8 @@
       }
       /* skin keeps its colour when the walk-through turns the colours (a creature or a robot turns all over) */
       if (!F.everythingTurns && (n.name === 'Face' || n.name === 'Nose' || n.name === 'Cheeks' || n.role === 'mouth' || n.role === 'eyeL' || n.role === 'eyeR' || (p && p.keep))) n.noTone = true;
+      /* hair, beards and brows stay natural when the clothes turn, and take their own colour: the mark is the colour they were painted in */
+      if (F.hair && n.type === 'art' && F.hair.parts.test(n.name)) n.hair = F.hair.colour;
       if ((n.role === 'eyeL' || n.role === 'eyeR') && n.kids) n.kids.sort(function (a, b) { return (/ Rim$/.test(b.name) ? 1 : 0) - (/ Rim$/.test(a.name) ? 1 : 0); });      // the eye's outline goes over its lids
       if ((n.role === 'lidU' || n.role === 'lidL') && n.made && !n.maskOnly) { var im = AL.img.get(n.img); AL.img.putFine(n.img, lidCanvas(im.w, im.h, n.role === 'lidU', ST.shade(F.skin, 0.07), ST.line(F.skin, 0.5)), im.w, im.h, n.name); }
     });
@@ -129,7 +131,7 @@
       var k = keeps || !!n.noTone;
       if (n.type === 'art' && n.img) {
         var base = n.img0 || n.img; n.img0 = base;
-        if (k || !deg) n.img = base;
+        if (k || n.hair || !deg) n.img = base;
         else { var id = base + '_h' + deg; if (!AL.img.get(id)) { var im = AL.img.get(base); if (im) AL.img.putFine(id, turn(im.hi || im.canvas, deg), im.w, im.h, im.name); } n.img = id; }
       }
       (n.kids || []).forEach(function (q) { walk(q, k); });

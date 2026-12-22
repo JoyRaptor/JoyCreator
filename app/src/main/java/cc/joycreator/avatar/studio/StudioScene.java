@@ -177,9 +177,9 @@ public final class StudioScene {
         long length = 0;
         for (JSONObject it : sp.scene.cast()) {
             String id = it.optString("id");
+            cc.joycreator.avatar.file.StarterSet.Entry stock = CharacterAssets.set(c).character(it.optString("stock"));
             String ref = sp.characters.containsKey(id) && !sp.unreadable.contains(id) ? CharacterLoader.sceneRef(sceneFile.getAbsolutePath(), id)
-                    : "pip".equals(it.optString("stock")) ? CharacterLoader.assetRef(CharacterAssets.PIP)
-                    : "topps".equals(it.optString("stock")) ? CharacterLoader.assetRef(CharacterAssets.TOPPS) : null;
+                    : stock == null ? null : CharacterLoader.assetRef(stock.asset);
             CharacterLoader.Loaded l = ref == null ? null : CharacterLoader.load(c, ref);
             if (l == null || l.doc.w <= 0 || l.doc.h <= 0) continue;
             loaded.put(id, l);

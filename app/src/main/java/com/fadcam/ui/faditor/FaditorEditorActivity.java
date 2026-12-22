@@ -2852,8 +2852,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         boolean want = isAudioOnlyProject();
         if (want == audioOnlyLayoutApplied) return;
         audioOnlyLayoutApplied = want;
-        View preview = findViewById(R.id.player_container);
-        if (preview != null) preview.setVisibility(want ? View.GONE : View.VISIBLE);
+        placePictureSlot();
         if (want) {
             if (preAudioOnlyBandDp < 0) {
                 preAudioOnlyBandDp = editorTimeline.getLayerBandMaxHeightDp();
@@ -2863,6 +2862,32 @@ public class FaditorEditorActivity extends AppCompatActivity {
             editorTimeline.setLayerBandMaxHeightDp(preAudioOnlyBandDp);
             preAudioOnlyBandDp = -1f;
         }
+    }
+
+    /** The transcript drawer's width before a sound-only project gave it the whole picture slot; 0 = not widened. */
+    private int transcriptWidthWithPicture = 0;
+
+    /**
+     * W1-P014d: with no film the picture slot is put away, and the transcript drawer lives in it, so cutting by words
+     * could not be reached in a sound-only project. While the drawer is out the slot comes back for it, above the
+     * play button and the timeline as always, and the drawer takes its whole width: there is no picture to share with.
+     */
+    private void placePictureSlot() {
+        View slot = findViewById(R.id.player_container);
+        if (slot == null) return;
+        boolean words = audioOnlyLayoutApplied && transcriptPanelOpen
+                && (previewPip == null || !previewPip.isPromoted());   // popped out: the drawer stands in the root
+        slot.setVisibility(audioOnlyLayoutApplied && !words ? View.GONE : View.VISIBLE);
+        if (transcriptPanel == null || words == (transcriptWidthWithPicture != 0)) return;
+        ViewGroup.LayoutParams lp = transcriptPanel.getLayoutParams();
+        if (words) {
+            transcriptWidthWithPicture = lp.width;
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+        } else {
+            lp.width = transcriptWidthWithPicture;
+            transcriptWidthWithPicture = 0;
+        }
+        transcriptPanel.setLayoutParams(lp);
     }
 
     /**
@@ -19646,6 +19671,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 // to - the shift means nothing in a popped-out shell). Put the
                                 // correct one back immediately, or the container keeps its
                                 // reflow while the panel does not and the two disagree.
+                                if (audioOnlyLayoutApplied) placePictureSlot();
                                 placeTranscriptPanel();
                                 applyTranscriptReflow(false);
                             }
@@ -20882,6 +20908,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void applyDuck(@NonNull com.fadcam.ui.faditor.layers.Track target,
                            @NonNull com.fadcam.ui.faditor.layers.Track key) {
+        applyDuck(target, key, 24);   // up to 6 s for the voice's sound to be read
+    }
+
+    private void applyDuck(@NonNull com.fadcam.ui.faditor.layers.Track target,
+                           @NonNull com.fadcam.ui.faditor.layers.Track key, int triesLeft) {
         if (project == null || editorTimeline == null) return;
         java.util.List<AudioClip> keyClips = duckTargetClips(key);
         java.util.List<AudioClip> targets = duckTargetClips(target);
@@ -20892,29 +20923,43 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final java.util.List<Runnable> redos = new java.util.ArrayList<>();
         final java.util.List<Runnable> undos = new java.util.ArrayList<>();
         int displaced = 0, written = 0;
-        boolean usedTranscript = false;
+        boolean usedTranscript = false, heard = false;
+
+        // W1-P014b: every voice clip on the lane counts. A recording with its gaps cut is many clips, and the curve
+        // used to stop at the first one that spoke, so the music came back up under all the others.
+        final java.util.List<long[]> speech = new java.util.ArrayList<>();
+        for (AudioClip kc : keyClips) {
+            com.fadcam.ui.faditor.transcript.Transcript tr = kc.getTranscript();
+            if (tr != null && !tr.words.isEmpty()) {
+                com.fadcam.ui.faditor.audio.Ducker.addWords(speech, tr.words, kc.getOffsetMs(), kc.getInPointMs(),
+                        kc.getSpeed(), kc.getOffsetMs(), kc.getEndOnTimelineMs());
+                usedTranscript = heard = true;
+                continue;
+            }
+            com.fadcam.ui.faditor.timeline.EditorTimelineView.AnalysisEnvelope env =
+                    editorTimeline.analysisEnvelopeFor(kc);
+            if (env == null) {
+                // Its sound is still being read (asking starts that). Ducking under the pieces known so far would
+                // leave the music loud under this one, so come back in a moment; a file that cannot be read is
+                // given up on after a few seconds.
+                if (triesLeft > 0) {
+                    editorTimeline.postDelayed(() -> {
+                        if (!isFinishing() && !isDestroyed()) applyDuck(target, key, triesLeft - 1);
+                    }, 250);
+                    return;
+                }
+                continue;
+            }
+            // STU-8p: frames are source-spaced; at the clip's speed they come that much faster.
+            com.fadcam.ui.faditor.audio.Ducker.addSpeech(speech, env.samples, env.framesPerSecond * kc.getSpeed(),
+                    kc.sourceToTimelineMs(env.sourceStartMs), kc.getOffsetMs(), kc.getEndOnTimelineMs(), params);
+            heard = true;
+        }
 
         for (AudioClip tgt : targets) {
-            java.util.List<com.fadcam.ui.faditor.model.VolumeKeyframe> curve = null;
-            for (AudioClip kc : keyClips) {
-                com.fadcam.ui.faditor.transcript.Transcript tr = kc.getTranscript();
-                if (tr != null && !tr.words.isEmpty()) {
-                    curve = com.fadcam.ui.faditor.audio.Ducker.computeFromWords(
-                            tr.words, kc.getOffsetMs(), kc.getInPointMs(), kc.getSpeed(),
-                            tgt.getOffsetMs(), tgt.getTrimmedDurationMs(), params);
-                    usedTranscript = true;
-                } else {
-                    com.fadcam.ui.faditor.timeline.EditorTimelineView.AnalysisEnvelope env =
-                            editorTimeline.analysisEnvelopeFor(kc);
-                    if (env == null) continue;
-                    curve = com.fadcam.ui.faditor.audio.Ducker.compute(
-                            // STU-8p: frames are source-spaced; at the clip's speed they come that much faster.
-                            env.samples, env.framesPerSecond * kc.getSpeed(),
-                            kc.sourceToTimelineMs(env.sourceStartMs),
-                            tgt.getOffsetMs(), tgt.getTrimmedDurationMs(), params);
-                }
-                if (curve != null && !curve.isEmpty()) break;   // first key clip that speaks
-            }
+            java.util.List<com.fadcam.ui.faditor.model.VolumeKeyframe> curve = heard
+                    ? com.fadcam.ui.faditor.audio.Ducker.curve(speech, tgt.getOffsetMs(), tgt.getTrimmedDurationMs(), params)
+                    : null;
             if (curve == null) continue;
             final com.fadcam.ui.faditor.audio.DuckApplier.Result r =
                     com.fadcam.ui.faditor.audio.DuckApplier.apply(tgt, curve);
@@ -53000,7 +53045,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (transcriptPanel == null) return;
         ViewGroup.LayoutParams lp = transcriptPanel.getLayoutParams();
         int screenW = getResources().getDisplayMetrics().widthPixels;
-        if (lp.width < screenW * 0.20f) {
+        if (lp.width >= 0 && lp.width < screenW * 0.20f) {   // below 0 = the whole slot (placePictureSlot)
             lp.width = (int) (screenW * 0.60f);
             transcriptPanel.setLayoutParams(lp);
         }
@@ -53020,6 +53065,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Flag first: applyTranscriptReflow derives the shift only while "open".
             transcriptPanelOpen = true;
             if (masterMeter != null) syncMasterMeterVisibility(masterMeter);
+            if (audioOnlyLayoutApplied) placePictureSlot();
             applyTranscriptReflow(true);
             placeTranscriptPanel();
             transcriptPanel.setVisibility(View.VISIBLE);
@@ -53055,6 +53101,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         // now that the container itself is back at 0.
                         transcriptPanel.setTranslationX(0f);
                         transcriptReopenTab.setTranslationX(0f);
+                        if (audioOnlyLayoutApplied) placePictureSlot();
                         placeTranscriptPanel();
                     })
                     .start();
@@ -53384,14 +53431,26 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Same place in the list both ways, so the clip keeps its row (Note 9, 11-13: the
         // pieces, and the undo, landed in a new bottom row).
         final int at = timeline.getAudioClips().indexOf(original);
+        // W1-P014a: what comes after a gap follows the cut (or, over film, stays on its footage), with the other
+        // answer one tap away and in the same undo step: the film's ripple check.
+        final com.fadcam.ui.faditor.model.RippleAnswer.Times before =
+                com.fadcam.ui.faditor.model.RippleAnswer.capture(timeline);
+        timeline.removeAudioClip(original);
+        timeline.insertAudioClips(at, pieces);
+        final com.fadcam.ui.faditor.model.RippleAnswer.Outcome layers =
+                com.fadcam.ui.faditor.model.SoundCutRipple.close(timeline, original, pieces);
+        final long changeMs = pieces.get(pieces.size() - 1).getEndOnTimelineMs() - original.getEndOnTimelineMs();
         final Runnable cut = () -> {
             timeline.removeAudioClip(original);
+            for (AudioClip p : pieces) timeline.removeAudioClip(p);   // the first run: they are in already
             timeline.insertAudioClips(at, pieces);
+            com.fadcam.ui.faditor.model.RippleAnswer.restore(timeline, layers.asDone);
             afterAudioClipsReplaced(pieces.get(0).getId());
         };
         final Runnable uncut = () -> {
             for (AudioClip p : pieces) timeline.removeAudioClip(p);
             timeline.insertAudioClips(at, java.util.Collections.singletonList(original));
+            com.fadcam.ui.faditor.model.RippleAnswer.restore(timeline, before);
             afterAudioClipsReplaced(original.getId());
         };
         undoManager.recordAction(new EditActions.LambdaAction(
@@ -53399,6 +53458,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         cut.run();
         JoyToast.done(this, getString(R.string.faditor_silence_result, gaps, savedMs / 1000f),
                 Toast.LENGTH_LONG).show();
+        if (com.fadcam.ui.faditor.model.RippleCheck.ENABLED && layers.layersThatDiffer() > 0) {
+            com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), layers, changeMs);
+        }
     }
 
     /**

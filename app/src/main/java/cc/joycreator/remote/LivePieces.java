@@ -68,7 +68,9 @@ public final class LivePieces {
     public synchronized String list() {
         if (header == null || pieces.size() < READY) return null;
         List<Piece> newest = new ArrayList<>(pieces);
-        newest = newest.subList(Math.max(0, newest.size() - LISTED), newest.size());
+        int start = Math.max(0, newest.size() - LISTED), back = start;
+        while (back > 0 && !hasWhole(newest, start)) if (newest.get(--back).whole) { start = back; break; }
+        newest = newest.subList(start, newest.size());
         long longest = 0;
         for (Piece p : newest) longest = Math.max(longest, p.ms);
         StringBuilder s = new StringBuilder("#EXTM3U\n#EXT-X-VERSION:7\n")
@@ -80,6 +82,11 @@ public final class LivePieces {
             s.append(String.format(Locale.US, "#EXTINF:%.3f,\n/seg-%d.m4s\n", p.ms / 1000.0, p.number));
         }
         return s.toString();
+    }
+
+    private static boolean hasWhole(List<Piece> list, int from) {
+        for (int i = from; i < list.size(); i++) if (list.get(i).whole) return true;
+        return false;
     }
 
     /** True when someone who starts watching now would find nothing to begin with: the encoder should send a whole picture. */

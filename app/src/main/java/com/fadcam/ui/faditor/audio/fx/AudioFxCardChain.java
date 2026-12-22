@@ -129,6 +129,40 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
         o.flip();
     }
 
+    /**
+     * The end of the sound: a card that holds some of it back (the EQ in Linear phase) plays that out, through the cards
+     * after it. An echo's or a room's own tail is still cut at the clip's end, as before.
+     */
+    @Override
+    protected void onQueueEndOfStream() {
+        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+        for (int i = 0; i < processors.size(); i++) {
+            AudioProcessor p = processors.get(i);
+            AudioFxCard c = stack.get(i);
+            if (p == null || c == null || !c.enabled) continue;
+            byte[] held = all.toByteArray();
+            all.reset();
+            if (held.length > 0) {
+                p.queueInput(ByteBuffer.wrap(held).order(ByteOrder.nativeOrder()));
+                drain(p, all);
+            }
+            p.queueEndOfStream();
+            drain(p, all);
+        }
+        if (all.size() == 0) return;
+        ByteBuffer o = replaceOutputBuffer(all.size());
+        o.order(ByteOrder.nativeOrder());
+        o.put(all.toByteArray());
+        o.flip();
+    }
+
+    private static void drain(@NonNull AudioProcessor p, @NonNull java.io.ByteArrayOutputStream into) {
+        ByteBuffer b = p.getOutput();
+        byte[] x = new byte[b.remaining()];
+        b.get(x);
+        into.write(x, 0, x.length);
+    }
+
     @Override
     protected void onFlush() {
         takePending();

@@ -75,6 +75,15 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <!-- The sound drawer's Effects tab on its own, driving itself and saving pictures of each step (no project, nothing
+             of the user's): adb shell am start -n com.fadcam.beta/com.fadcam.ui.faditor.tools.sound.SoundFxLookActivity
+             -e look preview -e wav <abs path the app can read>; logcat SOUNDLOOK, files/soundlook/ -->
+        <activity
+            android:name="com.fadcam.ui.faditor.tools.sound.SoundFxLookActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.FadCam.FaditorEditor" />
         <!-- STU-2a: what Joybot's chat does when it adds a title slide (slide in, one undo step parked, editor signalled):
              adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.ai.Stu2SlideProbe -e project_id TEST-... -->
         <receiver

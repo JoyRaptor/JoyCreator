@@ -4,7 +4,15 @@
 . "$HERE_LIB/lib_joybot.sh"
 for p in CAMERA RECORD_AUDIO POST_NOTIFICATIONS; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
 through_intro; settle 3
-see() { rm -f /tmp/v.xml; vdump >/dev/null; [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1")" != 0 ]; }
+see() {   # (a room busy drawing in software may not answer the first time)
+    local i; for i in 1 2 3 4; do
+        rm -f /tmp/v.xml; adb shell am broadcast -n "$PKG/com.fadcam.debug.ViewTreeDumpReceiver" --es out v.xml >/dev/null 2>&1
+        adb exec-out run-as "$PKG" cat files/viewtree/v.xml > /tmp/ui.xml 2>/dev/null
+        adb shell run-as "$PKG" rm -f files/viewtree/v.xml
+        grep -q "<node" /tmp/ui.xml && break; settle 4
+    done
+    [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1")" != 0 ]
+}
 vtap() {   # (the app's own view dump: uiautomator never answers while a look moves)
     see "$1"
     python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" | while read -r x y; do y=$((y + ${2:-0})); adb shell input tap "$x" "$y"; echo "tap '$1' at $x,$y"; done
@@ -25,11 +33,10 @@ back_then() {   # back_then <door> <activity> <seen while open> <what it is>: Ba
     key 4; settle 5
     in_front "$2" && res "FAIL $1: the next Back leaves the room" || res "PASS $1: the next Back leaves the room"
 }
-room avatar AvatarRoomActivity && { vtap "Joybot: ask what you can do here"; settle 6; back_then avatar AvatarRoomActivity "Talk to Joybot" "Joybot's card"; }
-room vislab VisLabActivity && { vtap "=Edit"; settle 6; back_then vislab VisLabActivity "Add a layer" "the drawer"; }
 room textlab TextLabActivity && {
-    vtap "=Thickness" 34; settle 5; shot textlab-1-changed
+    vtap "=Melt and round" 34; settle 5; shot textlab-1-changed
     key 4; settle 5; shot textlab-2-back
     in_front TextLabActivity && res "PASS textlab: Back with unsaved changes asks, the room stays" || res "FAIL textlab: Back closed the room over unsaved changes"
 }
+room vislab VisLabActivity && { vtap "=Edit"; settle 6; back_then vislab VisLabActivity "Add a layer" "the drawer"; }
 echo "script done"

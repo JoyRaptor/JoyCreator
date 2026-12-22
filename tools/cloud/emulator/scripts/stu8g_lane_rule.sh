@@ -28,7 +28,7 @@ choose() { tap $PX $(( PY0 + (PY1 - PY0) * $1 / 100 )); settle 2; for k in 1 2; 
 
 # the tool bar's arrows first (no drawer open): title AAA, BBB, CCC each pressed up; at least one has an occupied lane above it
 close_drawer() { drawer_up || return 0; tap_seen "=Close" >/dev/null; settle 3; }
-choose 20; close_drawer
+choose 20; open_drawer $PX $(( PY0 + (PY1 - PY0) * 20 / 100 )); wake_picture; close_drawer; picture_box
 tool_tap tool_move || say "FAIL no Move tool in the tool bar"
 settle 3
 shot tool_move; dump tool_move

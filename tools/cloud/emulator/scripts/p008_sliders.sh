@@ -82,11 +82,12 @@ PY
     fi
     drawer_up || { say "FAIL $kind: its drawer did not open"; shot "${kind}_no_drawer"; return; }
     for k in 1 2 3; do tap_seen "=Got it" >/dev/null; settle 1; done
+    case $kind in viz|title) wake_picture;; esac
     drag_look "${kind}_first"
     tabs_named > /tmp/tabs.txt; mapfile -t NAMES < /tmp/tabs.txt
     say "INFO $kind tabs: ${NAMES[*]}"
     for t in "${NAMES[@]}"; do
-        case "$t" in Move) continue;; esac
+        case "$t" in Move|Mute|"Start here"|"End here"|"Split at playhead") continue;;     # buttons, not tabs esac
         open_tab "$t" || continue
         drag_look "${kind}_$(echo "$t" | tr -cd 'A-Za-z')"
     done

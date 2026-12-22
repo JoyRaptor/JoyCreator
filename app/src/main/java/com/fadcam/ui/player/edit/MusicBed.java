@@ -36,7 +36,7 @@ public final class MusicBed {
             b.append(String.format(Locale.ROOT, "%.3f volume@bed volume %.4f;%n", i * STEP_S, v).replace("\r", ""));
             was = v;
         }
-        return b.toString();
+        return Steer.both(b.toString());
     }
 
     /** Loudness (RMS) of 16-bit little-endian mono sound, one number for each {@code slice} samples. */

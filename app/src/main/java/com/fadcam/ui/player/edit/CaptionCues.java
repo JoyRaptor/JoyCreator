@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * PTK-17 Auto captions: heard words (with their times) grouped into short caption lines, and those lines written as a
- * subtitle file (ASS) FFmpeg burns onto the picture in the app's own font, white with a dark outline near the bottom.
+ * PTK-17 Auto captions: heard words (with their times) grouped into short caption lines, each drawn as a picture
+ * ({@link WordPicture}) and laid over the video near the bottom for its own time by a timed list of pictures.
  * A line ends at a sentence end, at a pause, or before it grows too long to read in one look. Pure.
  */
 public final class CaptionCues {
@@ -89,37 +89,29 @@ public final class CaptionCues {
         return new Cue(line.get(0).start, line.get(line.size() - 1).end, b.toString());
     }
 
-    /** The subtitle file (ASS) for a {@code w} x {@code h} picture in font {@code font}. */
-    public static String ass(List<Cue> cues, int w, int h, String font) {
-        int size = (int) Math.round(Math.min(w, h) * 0.065);
-        int margin = (int) Math.round(h * 0.08);
-        int outline = Math.max(2, size / 12);
-        StringBuilder b = new StringBuilder();
-        b.append("[Script Info]\nScriptType: v4.00+\nWrapStyle: 0\nScaledBorderAndShadow: yes\n")
-                .append("PlayResX: ").append(w).append("\nPlayResY: ").append(h).append("\n\n")
-                .append("[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
-                        + "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
-                        + "Alignment, MarginL, MarginR, MarginV, Encoding\n")
-                .append("Style: Default,").append(font).append(',').append(size)
-                .append(",&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,").append(outline)
-                .append(",1,2,").append(margin).append(',').append(margin).append(',').append(margin).append(",1\n\n")
-                .append("[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n");
-        for (Cue c : cues) {
-            b.append("Dialogue: 0,").append(time(c.start)).append(',').append(time(c.end)).append(",Default,,0,0,0,,")
-                    .append(clean(c.text)).append('\n');
+    /** FFmpeg's timed list of pictures, {@code seconds} long: {@code line-<n>.png} for each cue, {@code clear.png} between. */
+    public static String list(List<Cue> cues, double seconds) {
+        StringBuilder b = new StringBuilder("ffconcat version 1.0\n");
+        double at = 0;
+        for (int i = 0; i < cues.size(); i++) {
+            Cue c = cues.get(i);
+            double from = Math.max(at, Math.min(seconds, c.start)), to = Math.min(seconds, c.end);
+            if (to <= from) continue;
+            if (from - at > 0.001) show(b, "clear.png", from - at);
+            show(b, "line-" + i + ".png", to - from);
+            at = to;
         }
-        return b.toString();
+        if (seconds - at > 0.001) show(b, "clear.png", seconds - at);
+        return b.append("file 'clear.png'\n").toString();       // the last picture has no length of its own
     }
 
-    /** No subtitle codes can ride in on a heard word: braces and backslashes go, lines stay one line. */
-    private static String clean(String t) {
-        return t.replace('{', '(').replace('}', ')').replace("\\", "").replace('\n', ' ').replace('\r', ' ');
+    private static void show(StringBuilder b, String picture, double seconds) {
+        b.append("file '").append(picture).append("'\nduration ").append(String.format(Locale.ROOT, "%.3f", seconds)).append('\n');
     }
 
-    /** h:mm:ss.cc, the subtitle file's time. */
-    public static String time(double s) {
-        long cs = Math.round(Math.max(0, s) * 100);
-        long h = cs / 360000, m = cs / 6000 % 60, sec = cs / 100 % 60, c = cs % 100;
-        return String.format(Locale.ROOT, "%d:%02d:%02d.%02d", h, m, sec, c);
+    /** {height, bottom of the words} of the strip at the foot of a {@code h} tall picture that holds the captions. */
+    static int[] strip(int h) {
+        int tall = FrameMath.even(h * 0.3);
+        return new int[]{tall, tall - (int) Math.round(h * 0.07)};
     }
 }

@@ -43,7 +43,7 @@
     <string name="remote_toast_link_account">Link your Joy Creator ID account first</string>
     <string name="remote_toast_wrong_password">Incorrect password — please try again</string>
     <string name="remote_toast_setup_failed">Setup failed: %1$s</string>
-    <string name="remote_toast_autolock_set">Auto-lock timeout set to: %1$s</string>
+    <string name="remote_toast_autolock_set">It will lock itself after: %1$s</string>
     <string name="remote_toast_device_id_copied">Device ID copied</string>
     <string name="remote_password_hint">Enter new password</string>
     <string name="remote_password_helper">Change the password here. At least 4 characters. It keeps casual visitors out, but it is not strong security. When you change it, every other device is signed out.</string>

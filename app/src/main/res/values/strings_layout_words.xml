@@ -13,7 +13,7 @@
     <string name="lx_activity_chat_assistant_voice_input">Voice input</string>
     <string name="lx_activity_faditor_editor_ai_assistant">AI Assistant</string>
     <string name="lx_activity_faditor_editor_caption_keyframes">Caption Keyframes</string>
-    <string name="lx_activity_faditor_editor_gl_shader">GL Shader</string>
+    <string name="lx_activity_faditor_editor_gl_shader">Effect</string>
     <string name="lx_activity_faditor_editor_lane_1">Lane 1</string>
     <string name="lx_activity_faditor_editor_multi_select_mode">Multi-select mode</string>
     <string name="lx_activity_faditor_editor_record_voiceover">Record voiceover</string>

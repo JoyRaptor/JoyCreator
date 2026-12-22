@@ -15,7 +15,10 @@ through_intro; settle 3
 choose_folder || say "INFO choose_folder stopped early"
 
 look() {   # look <name>: picture + unnamed controls (never presses Close: it shuts TitleScreen and Joybot)
-    for g in "Got it" "Not now" "Skip" "Maybe later" "No thanks" "Later"; do tap_text "=$g" >/dev/null 2>&1 && settle 2; done
+    dump   # one look, then a tap only on what is there: six blind taps a room ran the walk past its 20 minutes
+    for g in "Got it" "Not now" "Skip" "Maybe later" "No thanks" "Later"; do
+        grep -qi "text=\"$g\"" /tmp/ui.xml && { tap_text "=$g" >/dev/null 2>&1; settle 2; }
+    done
     shot "$1"; dump; cp /tmp/ui.xml "$OUT/ui_$1.xml" 2>/dev/null
     python3 "$HERE_LIB/words_audit.py" /tmp/ui.xml "$1" "$PKG" | tee -a "$UN"
 }
@@ -23,7 +26,7 @@ room() {   # room <picture name> <door> [extras...]
     local n="$1" d="$2"; shift 2
     adb shell am force-stop "$PKG"; settle 2
     adb shell am start -W -n "$DOOR" -e room "$d" "$@" >/dev/null 2>&1
-    settle 11; look "$n"
+    settle 8; look "$n"
 }
 adb shell wm size 720x1480; adb shell wm density 320
 for pass in 1 2; do

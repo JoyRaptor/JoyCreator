@@ -89,6 +89,7 @@ final class SlantRow extends LinearLayout {
         chips.add(cell);
         icons.add(ic);
         labels.add(tv);
+        com.fadcam.ui.WordFit.shrinkWhenCut(tv, 8f);   // large text on a small phone ran "Microphone" off its chip
         addView(cell);
         paint(index);
     }

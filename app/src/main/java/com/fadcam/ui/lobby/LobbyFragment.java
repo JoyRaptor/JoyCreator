@@ -309,6 +309,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         heroOverlay.setOnClickListener(b -> toggleOverlay());
         statIcon   = v.findViewById(R.id.lobby_stat_icon);
         statText   = v.findViewById(R.id.lobby_stat_text);
+        com.fadcam.ui.WordFit.hideWhenCut(statText, v.findViewById(R.id.lobby_stat_icon));   // a small phone showed "0..."
         // SHELL-03 (11-13): the line looked tappable and did nothing. Every number it cycles
         // (free space, projects, recording time left) is about room, so it opens Space.
         View stat = v.findViewById(R.id.lobby_stat);

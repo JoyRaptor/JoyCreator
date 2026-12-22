@@ -177,6 +177,7 @@ public class LibraryFragment extends BaseFragment {
         count = v.findViewById(R.id.library_count);
         Type.mono(count, Type.REGULAR);
         count.setSingleLine(true);
+        com.fadcam.ui.WordFit.hideWhenCut(count, null);   // a small phone showed "0 IT"
         count.setAllCaps(true);   // after setSingleLine: both are transformations, the last one wins
         notice = v.findViewById(R.id.library_notice);
         Type.body(notice, Type.REGULAR);

@@ -7,15 +7,11 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.os.SystemClock;
 import android.widget.RemoteViews;
 
 import com.fadcam.MainActivity;
 import com.fadcam.R;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -26,7 +22,10 @@ import android.text.TextPaint;
 import androidx.core.content.res.ResourcesCompat;
 
 /**
- * Dark-themed clock App Widget provider that updates every minute.
+ * Dark-themed clock App Widget. The time and the date are TextClocks, which the home screen itself keeps right to the
+ * minute. They used to be pictures redrawn by a loose once-a-minute alarm, and Android holds such alarms back (or drops
+ * them when the app is stopped), so the widget could stand still at an old time (12-22). A widget cannot use the app's own
+ * font in live text, so these are in the phone's font.
  */
 public class ClockWidgetProvider extends AppWidgetProvider {
 
@@ -37,12 +36,7 @@ public class ClockWidgetProvider extends AppWidgetProvider {
         for (int id : appWidgetIds) {
             updateClock(context, appWidgetManager, id);
         }
-        scheduleMinuteUpdates(context);
-    }
-
-    @Override
-    public void onEnabled(Context context) {
-        scheduleMinuteUpdates(context);
+        cancelMinuteUpdates(context);   // the alarm an older version left running
     }
 
     @Override
@@ -116,9 +110,6 @@ public class ClockWidgetProvider extends AppWidgetProvider {
         }
 
         // Prepare colors
-        int timeColor = Color.WHITE;
-        int ampmColor = Color.parseColor("#B0B0B0");
-        int dateColor = Color.parseColor("#E0E0E0");
         int arabicColor = Color.parseColor("#C0C0C0");
 
         int widgetWidthPx = dpToPx(context, widgetSize != null ? widgetSize.getWidth() : 250);
@@ -129,28 +120,14 @@ public class ClockWidgetProvider extends AppWidgetProvider {
         android.graphics.Typeface ubuntu = ResourcesCompat.getFont(context, R.font.ubuntu_regular);
 
         // Format time based on preference (default: 12-hour)
-        if (prefs.is24HourFormat()) {
-            String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
-            Bitmap timeBmp = renderTextBitmap(context, time, timeSizeSp, timeColor, true, false, 0, ubuntu);
-            views.setImageViewBitmap(R.id.clock_time, timeBmp);
-            views.setViewVisibility(R.id.clock_ampm, android.view.View.GONE);
-        } else {
-            String time = new SimpleDateFormat("h:mm", Locale.getDefault()).format(new Date());
-            String ampm = new SimpleDateFormat("a", Locale.getDefault()).format(new Date());
-            Bitmap timeBmp = renderTextBitmap(context, time, timeSizeSp, timeColor, true, false, 0, ubuntu);
-            Bitmap ampmBmp = renderTextBitmap(context, ampm, ampmSizeSp, ampmColor, true, false, 0, ubuntu);
-            views.setImageViewBitmap(R.id.clock_time, timeBmp);
-            views.setImageViewBitmap(R.id.clock_ampm, ampmBmp);
-            views.setViewVisibility(R.id.clock_ampm, android.view.View.VISIBLE);
-        }
-        
+        boolean h24 = prefs.is24HourFormat();
+        showLive(views, R.id.clock_time, h24 ? "HH:mm" : "h:mm", timeSizeSp);
+        if (h24) views.setViewVisibility(R.id.clock_ampm, android.view.View.GONE);
+        else showLive(views, R.id.clock_ampm, "a", ampmSizeSp);
+
         // Show/hide date based on preference
         if (prefs.showDate()) {
-            String datePattern = prefs.getDateFormat();
-            String date = new SimpleDateFormat(datePattern, Locale.getDefault()).format(new Date());
-            Bitmap dateBmp = renderTextBitmap(context, date, dateSizeSp, dateColor, true, false, dateMaxWidth, ubuntu);
-            views.setImageViewBitmap(R.id.clock_date, dateBmp);
-            views.setViewVisibility(R.id.clock_date, android.view.View.VISIBLE);
+            showLive(views, R.id.clock_date, prefs.getDateFormat(), dateSizeSp);
         } else {
             views.setViewVisibility(R.id.clock_date, android.view.View.GONE);
         }
@@ -183,20 +160,17 @@ public class ClockWidgetProvider extends AppWidgetProvider {
     manager.updateAppWidget(appWidgetId, views);
     }
 
+    /** A line of live text: {@code pattern} is the person's choice, whatever the phone's own 12 or 24 hour setting is. */
+    private static void showLive(RemoteViews views, int id, String pattern, float sizeSp) {
+        views.setCharSequence(id, "setFormat12Hour", pattern);
+        views.setCharSequence(id, "setFormat24Hour", pattern);
+        views.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, sizeSp);
+        views.setViewVisibility(id, android.view.View.VISIBLE);
+    }
+
     private static int dpToPx(Context context, float dp) {
         final float density = context.getResources().getDisplayMetrics().density;
         return Math.round(dp * density);
-    }
-
-    private void scheduleMinuteUpdates(Context context) {
-        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) return;
-        Intent i = new Intent(context, ClockWidgetProvider.class).setAction(ACTION_UPDATE_CLOCK);
-        PendingIntent pi = PendingIntent.getBroadcast(context, 0, i, PendingIntent.FLAG_IMMUTABLE);
-        long interval = 60_000L;
-        long triggerAt = SystemClock.elapsedRealtime() + interval;
-        am.cancel(pi);
-        am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, interval, pi);
     }
 
     private void cancelMinuteUpdates(Context context) {

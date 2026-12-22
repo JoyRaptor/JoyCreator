@@ -27,6 +27,9 @@ internal class MediaAtlasTrace(private val from: Int, private val until: Int) {
 
     fun wants(frame: Int) = frame in from..until
 
+    /** Nothing after [frame] is compared: a traced run can stop there (the whole drawing again took longer than a queue slot). */
+    fun over(frame: Int) = frame >= until
+
     /** [tiles]: tile -> its water's state, as that run's atlas knows it. */
     fun roomy(frame: Int, tiles: Map<Long, String>, read: (Long, String) -> Blocks) {
         roomyTiles[frame] = tiles

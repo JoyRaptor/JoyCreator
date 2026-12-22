@@ -302,7 +302,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     fun fillSelect(slot: Int, coverage: ByteArray?) { atlas?.fillSelect(slot, coverage) }
 
     /** Deletes the programs compiled so far (an engine compiled ahead and let go before any media stroke, or [release]). */
-    fun releasePrograms() { programs.forEach { it.release() }; programs.clear(); progRenderSheet = null; progFeather = null; progApplyInk = null }
+    fun releasePrograms() { programs.forEach { it.release() }; programs.clear(); progRenderSheet = null; progFeather = null; progRegrid = null; progApplyInk = null }
 
     /** The dry apply pass for a coloured stick (jb_media_apply.frag JB_INK), built when a pencil first draws in a colour:
      *  graphite keeps [progApply], the program it always had. */
@@ -1081,7 +1081,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     /**
      * W1-MEDa (trial): this engine takes [src]'s whole state, both laid over the same window (same size and place): the paint,
      * the paper bake, the ground and the look exactly; the water onto this engine's own grid (going coarse each cell the mean
-     * of its 2 x 2 pixels, a linear blit at exact centres as [loadStoreTile] does; going fine each cell's value on its pixels,
+     * of its 2 x 2 pixels, [regrid]; going fine each cell's value on its pixels,
      * so no water or pigment is made or lost). The levelling flux starts again, as after an undo ([stopWater]); the drying
      * clock carries on where [src]'s was.
      */
@@ -1098,13 +1098,35 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         val water = src.wet?.get(src.wc)
         val rect = src.wetRect
         if (water != null && rect != null) {
-            val a = src.wf; val b = wf
-            val filter = if (b > a) GLES30.GL_LINEAR else GLES30.GL_NEAREST
-            for ((store, t) in listOf("w0" to water.w0, "w1" to water.w1))
-                for (dst in loadTargets(store)) blit(t, 0, 0, w / a, h / a, dst, 0, 0, w / b, h / b, filter)
+            ensureWet()
+            regrid(water.w0, water.w1, src.wf)
             resumeWater(rect, src.wetIdle)
         }
         regrids++
+    }
+
+    private var progRegrid: MediaProgram? = null
+
+    /** Water [w0], [w1] of a grid [from] px a cell onto both of this engine's water buffers (jb_wet_regrid.frag: never a scaled blit). */
+    private fun regrid(w0: Int, w1: Int, from: Int) {
+        val prog = progRegrid ?: MediaProgram(shaders, "media/jb_media_quad.vert", "media/jb_wet_regrid.frag", "media wet regrid")
+            .also { progRegrid = it; programs += it }
+        GLES30.glDisable(GLES30.GL_BLEND)
+        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+        for (x in wet!!) {
+            val f = MediaTex.fbo(x.w0, x.w1)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, f)
+            GLES30.glViewport(0, 0, ww, wh)
+            val u = prog.use()
+            commonWater(u)
+            u.tex("u_a", w0); u.tex("u_b", w1); u.f1("u_down", if (wf > from) 1 else 0)
+            u.f4("u_rect", 0f, 0f, ww.toFloat(), wh.toFloat()); u.f2("u_targetSize", ww.toFloat(), wh.toFloat())
+            GLES30.glBindVertexArray(quadVao)
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+            GLES30.glBindVertexArray(0)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+            MediaTex.deleteFbo(f)
+        }
     }
 
     /** Times this engine took another's state ([takeState]): the bench's count of grid changes. */

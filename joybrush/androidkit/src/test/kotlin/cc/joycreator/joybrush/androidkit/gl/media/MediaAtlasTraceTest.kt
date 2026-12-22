@@ -15,6 +15,12 @@ class MediaAtlasTraceTest {
         return MediaAtlasTrace.blocks(FloatBuffer.wrap(px), 32)
     }
 
+    @Test fun aTracedRunMayStopAtTheTracesLastFrame() {
+        val t = MediaAtlasTrace(5, 9)
+        assertEquals(listOf(false, false, true, true), listOf(1, 8, 9, 10).map(t::over))
+        assertEquals(true, t.wants(9))   // the last frame is compared before the run stops
+    }
+
     @Test fun theSameWaterIsNoDifference() {
         val t = MediaAtlasTrace(1, 3)
         for (f in 1..3) t.roomy(f, mapOf(a to "WET", b to "DRY")) { _, _ -> tile(5, 1f) }

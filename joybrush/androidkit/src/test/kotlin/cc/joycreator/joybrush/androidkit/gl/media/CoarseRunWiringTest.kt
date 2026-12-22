@@ -32,7 +32,7 @@ class CoarseRunWiringTest {
             assertTrue("fineGrid()" in body(f, sheet).lines().take(4).joinToString("\n"), "$f does not bring the sheet back to full detail first")
         }
         assertTrue("fun strokeCancelled() { fineGrid(); history.strokeCancelled() }" in sheet)
-        assertTrue("fun historyMoved(mark: Long, forward: Boolean): Boolean { fineGrid(); return history.moved(mark, forward) }" in sheet)
+        assertTrue("fun historyMoved(mark: Long, forward: Boolean) { fineGrid(); history.moved(mark, forward) }" in sheet)
         assertTrue("if (dryReadings >= 2 && e.wetActive && fineHeld == null)" in sheet, "the wash dries on full detail only")
     }
 

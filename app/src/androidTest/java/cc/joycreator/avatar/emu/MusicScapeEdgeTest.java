@@ -249,7 +249,7 @@ public class MusicScapeEdgeTest extends EdgeChecks {
 
         step("send: two quick taps ask once", () -> {
             String title = a.getString(com.fadcam.R.string.room_send_ask_joybot), plain = a.getString(com.fadcam.R.string.room_send_ask_plain);
-            View send = ui(() -> byDesc(a.getWindow().getDecorView(), a.getString(com.fadcam.R.string.room_send_vislab_tip)::equals));
+            View send = ui(() -> byDesc(a.getWindow().getDecorView(), a.getString(com.fadcam.R.string.room_send_button)::equals));
             check(send != null, "send: the button is on screen");
             if (send == null) return;
             ui(() -> { send.performClick(); send.performClick(); return null; });

@@ -12,5 +12,6 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 SEP=":"; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";"; GSON=$(cygpath -w "$GSON");; esac
 javac -nowarn -encoding UTF-8 -cp "$GSON" -d "$OUT" \
   studiokit/src/main/java/com/fadcam/joyfolder/*.java \
-  tools/jvm-harness/folderbackup/FolderBackupTest.java || exit 1
+  tools/jvm-harness/folderbackup/*.java || exit 1
+java -cp "$OUT${SEP}$GSON" com.fadcam.joyfolder.ProjectRefsTest || exit 1   # JF-MIR: one question per file
 java -cp "$OUT${SEP}$GSON" com.fadcam.joyfolder.FolderBackupTest

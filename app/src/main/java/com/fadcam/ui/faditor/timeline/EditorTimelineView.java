@@ -1271,6 +1271,8 @@ public class EditorTimelineView extends View {
      * gesture branches.
      */
     private boolean gestureActive = false;
+    /** {@link #cutTouchShort}: the finger still down is ignored until the next one lands. */
+    private boolean touchCutShort;
     /**
      * STU-8c: a hold took this touch (reorder armed, the film row's menu or the sound shelf's drawer opened), so no
      * scrub and no fling follow it. Cleared on the next finger-down.
@@ -2820,6 +2822,20 @@ public class EditorTimelineView extends View {
      */
     public boolean isGestureActive() {
         return gestureActive || (flingScroller != null && !flingScroller.isFinished());
+    }
+
+    /**
+     * The editor is being left, or Undo was pressed, with a finger still on the timeline: finish what it was doing
+     * now, as if the system had taken the touch, and ignore that finger until it lifts. A trim writes its points into
+     * the clip as it goes, so left alone it would be saved half done, with no Undo step and nothing after it moved.
+     */
+    public void cutTouchShort() {
+        if (!gestureActive) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0);
+        onTouchEvent(cancel);
+        cancel.recycle();
+        touchCutShort = true;
     }
 
     /**
@@ -8406,6 +8422,8 @@ if (sd.clip.hasVolumeKeyframes()) {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) touchCutShort = false;
+        else if (touchCutShort) return true;
         // GESTURE LIVENESS — tracked FIRST, before every branch below, because almost all of
         // them can return early (reorder, minimap, active pinch, marquee, post-pinch pan, the
         // audio-band taps, the slide double-tap). Any of those returns skips the shared

@@ -24,6 +24,23 @@ class WorkingSaveNoticeTest {
         assertNotNull("still failing a minute on", notice.failed(full, 60_000))
     }
 
+    @Test fun afterAFailureTheDrawingIsUnsavedUntilASaveLands() {
+        val notice = WorkingSaveNotice()
+        assertTrue(!notice.unsaved)
+        notice.failed(full, 0)
+        notice.failed(full, 12_000)
+        assertTrue(notice.unsaved)
+        notice.saved()
+        assertTrue(!notice.unsaved)
+    }
+
+    /** Home and Back end the screen, and with it the marks a full phone could not save (FULL-1). */
+    @Test fun homeAndBackAskBeforeLeavingUnsavedMarksBehind() {
+        val screen = java.io.File("src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt").readText()
+        assertTrue("Home goes straight out", screen.contains("\"Home — your drawing is kept\").apply { setOnClickListener { leave() } }"))
+        assertTrue("Back is not held", screen.contains("popovers.isOpen || workingSaveNotice.unsaved"))
+    }
+
     @Test fun savingAgainIsSaidOnceAfterAFailureAndNeverOtherwise() {
         val notice = WorkingSaveNotice()
         assertNull(notice.saved())

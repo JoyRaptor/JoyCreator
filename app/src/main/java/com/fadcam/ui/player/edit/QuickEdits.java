@@ -35,6 +35,8 @@ public final class QuickEdits {
     public static final String CAPTIONS = "captions";
     public static final String EVEN_SOUND = "even_sound";
     public static final String MUTE = "mute";
+    public static final String MUSIC = "music";
+    public static final String TITLE = "title";
     public static final String BLUR_FACES = "blur_faces";
     public static final String LOOK_BW = "look_bw";
     public static final String LOOK_WARM = "look_warm";
@@ -65,6 +67,12 @@ public final class QuickEdits {
                 new Value("amount", "How much", "%", 20, 100, 10, 60, false, Preview.NONE)));
         a.add(picture(MUTE, "Take out the sound", "volume_off", "Take out the sound",
                 "Only the picture is left", "no sound"));
+        // PTK-16: Studio's Ducker finds the voice; the music steps back under it, loops if it is short, and fades at the end
+        a.add(new QuickEdit(MUSIC, "Add music", "library_music", "Add music under it",
+                "Pick a song; it goes quieter while someone talks", "music",
+                Arrays.asList(new Value("level", "Music level", "%", 5, 100, 5, 40, false, Preview.NONE),
+                        new Value("duck", "Quieter under the voice", "%", 0, 100, 10, 80, false, Preview.NONE)),
+                Collections.singletonList(new QuickEdit.Text("file", "Choose the music", QuickEdit.Text.Kind.SOUND)), true, false, 2));
         a.add(sound(CUT_BEFORE, "Delete before here", "sports_score", "Delete everything before here",
                 "Keeps from the playhead to the end", "trimmed", at("at", "Start at", -1)));
         a.add(sound(CUT_AFTER, "Delete after here", "sports_score", "Delete everything after here",
@@ -117,6 +125,12 @@ public final class QuickEdits {
         // PTK-17: Studio's own offline speech models hear the words; they are burnt on as short lines in the app's font
         a.add(picture(CAPTIONS, "Captions", "closed_caption", "Add captions",
                 "Writes what's said on the picture, heard offline on this phone", "captions"));
+        // PTK-19: over the opening seconds, so the length and everything after it stay put
+        a.add(new QuickEdit(TITLE, "Title or logo", "title", "Put a title or logo on the start",
+                "Big words, a logo or both over the first seconds, then they fade away", "title",
+                Collections.singletonList(new Value("seconds", "Stays for", "s", 1, 8, 0.5, 3, false, Preview.NONE)),
+                Arrays.asList(new QuickEdit.Text("words", "The title", QuickEdit.Text.Kind.WORDS),
+                        new QuickEdit.Text("logo", "Choose a logo or picture", QuickEdit.Text.Kind.PICTURE)), false, true, 2));
         // PTK-18: the Avatar room's face model finds every face (up to four); each gets a blur window that follows it
         a.add(picture(BLUR_FACES, "Blur faces", "blur_on", "Blur the faces",
                 "Hides every face with a blur that follows it", "faces blurred",

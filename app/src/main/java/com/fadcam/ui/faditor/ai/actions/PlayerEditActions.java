@@ -87,6 +87,11 @@ final class PlayerEditActions {
             String unit = v.time ? "seconds from the start" : v.unit;
             b.number(v.arg, false, v.label + " (" + unit + ")", v.min, v.time ? null : v.max);
         }
+        for (QuickEdit.Text t : e.texts) {
+            b.text(t.arg, false, t.kind == QuickEdit.Text.Kind.WORDS ? t.label
+                    : t.label + ": only the person can pick a file, in the card ask=true shows; never make one up");
+            if (t.kind != QuickEdit.Text.Kind.WORDS) b.text(t.arg + "_name", false, "The picked file's name");
+        }
         if (e.asks()) b.flag("ask", false, "true: show the slider in the chat instead of doing it now");
         r.add(b.build(), (c, a) -> {
             PlayerActions.onMain(() -> { PlayerActions.video(); return Boolean.TRUE; });   // "No video is playing" first
@@ -95,9 +100,24 @@ final class PlayerEditActions {
                 return ActionResult.unchanged(e.values.size() > 1 ? "Drag the sliders to pick, then Do it."
                         : "Drag the slider to pick, then Do it.");
             }
+            Map<String, String> texts = new HashMap<>();
+            for (QuickEdit.Text t : e.texts) {
+                String said = a.has(t.arg) ? a.str(t.arg) : null;
+                if (said == null || said.trim().isEmpty()) continue;
+                if (t.kind != QuickEdit.Text.Kind.WORDS) {
+                    if (!said.startsWith("content://")) continue;            // only a file the person picked
+                    String name = a.has(t.arg + "_name") ? a.str(t.arg + "_name") : null;
+                    if (name != null) texts.put(t.arg + "_name", name);
+                }
+                texts.put(t.arg, said.trim());
+            }
+            if (!e.texts.isEmpty() && texts.isEmpty()) {                     // nothing chosen: the card asks for it
+                PlayerHands.followUp(PlayerHands.FollowUp.slider(e.id));
+                return ActionResult.unchanged("Pick it here, then Do it.");
+            }
             Map<String, Double> values = new HashMap<>();
             for (QuickEdit.Value v : e.values) if (a.has(v.arg) && a.num(v.arg) != null) values.put(v.arg, a.num(v.arg));
-            return PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().quickEdit(e, values, t), MAX_SECONDS));
+            return PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().quickEdit(e, values, texts, t), MAX_SECONDS));
         });
     }
 

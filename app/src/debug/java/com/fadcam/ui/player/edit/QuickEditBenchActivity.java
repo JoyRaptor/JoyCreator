@@ -139,7 +139,8 @@ public final class QuickEditBenchActivity extends Activity {
             forget(vkey, skey);   // nothing left from an earlier run (a recipe, a render, saved versions counted)
             int r0 = mp4s(renders);
             for (QuickEdit e : QuickEdits.forFile(true)) {
-                if (QuickEdits.AUTO_FIX.equals(e.id) || QuickEdits.CAPTIONS.equals(e.id)) continue;   // sections 9 and 10, on clips made for them
+                if (QuickEdits.AUTO_FIX.equals(e.id) || QuickEdits.CAPTIONS.equals(e.id)
+                        || !e.texts.isEmpty()) continue;   // sections 9 to 11, on clips and files made for them
                 Map<String, Double> v = values(e);
                 Result r = edit(video, e, v);
                 if (QuickEdits.LOCK_EYES.equals(e.id) || QuickEdits.BLUR_FACES.equals(e.id) || QuickEdits.FOLLOW_TALL.equals(e.id) || QuickEdits.FOLLOW_SQUARE.equals(e.id)) {
@@ -203,6 +204,7 @@ public final class QuickEditBenchActivity extends Activity {
             // 3. the sound tools on the sound file
             MediaFacts sf = facts(Uri.parse(sound.uri), sound.name);
             for (QuickEdit e : QuickEdits.forFile(false)) {
+                if (!e.texts.isEmpty()) continue;                    // section 11
                 Result r = edit(sound, e, values(e));
                 if (QuickEdits.SHRINK.equals(e.id)) {
                     check(r.copy == null && r.said.contains("already"), "sound shrink on a small file says it is small already: \"" + r.said + "\"");
@@ -438,6 +440,52 @@ public final class QuickEditBenchActivity extends Activity {
                 forget(tkey);
             }
 
+            // 11. music under the talking clip (it steps back while the voice speaks) and a title with a logo; both files made here
+            if (talking != null) {
+                String tkey = LibraryEditCopies.keyOf(talking);
+                forget(tkey);
+                File song = new File(work, "song.m4a"), logo = new File(work, "logo.png");
+                boolean files = ff("-y", "-f", "lavfi", "-i", "sine=f=1500:d=3,volume=4", "-c:a", "aac", song.getPath())
+                        && ff("-y", "-f", "lavfi", "-i", "color=c=white:s=400x200", "-frames:v", "1", logo.getPath());
+                check(files, "the test song and logo could be made");
+                QuickEdit mu = QuickEdits.byId(QuickEdits.MUSIC), ti = QuickEdits.byId(QuickEdits.TITLE);
+                Map<String, String> tx = new HashMap<>();
+                tx.put("file", Uri.fromFile(song).toString());
+                Result m = edit(talking, mu, values(mu), tx);
+                if (!m.changed || m.version == null) check(false, "add music became a step (" + m.said + ")");
+                else {
+                    // the song is a pure 1500 Hz tone: hear only that. The voice starts at once and is over well before 8 s
+                    double under = toneDb(m.version.getPath(), 1.2, 1.0), alone = toneDb(m.version.getPath(), 6.2, 0.6);
+                    MediaFacts mf = facts(Uri.fromFile(m.version), m.version.getName());
+                    check(alone - under > 6 && alone > -40 && mf != null && mf.hasVideo && near(mf.seconds(), 8, 0.3), String.format(Locale.ROOT,
+                            "music in %.1f s: \"%s\", %.0f dB under the voice, %.0f dB on its own, looped past its 3 s", m.ms / 1000.0, m.said, under, alone));
+                }
+                forget(tkey);
+                tx.clear();
+                tx.put("words", "Our day out");
+                tx.put("logo", Uri.fromFile(logo).toString());
+                Result t = edit(talking, ti, values(ti), tx);
+                if (!t.changed || t.version == null) check(false, "the title became a step (" + t.said + ")");
+                else {
+                    MediaFacts tf = facts(Uri.fromFile(t.version), t.version.getName());
+                    int on = whites(t.version.getPath(), 1.5), after = whites(t.version.getPath(), 4.5);
+                    check(on > 60_000 && after == 0 && tf != null && tf.hasAudio && near(tf.seconds(), 8, 0.3), String.format(Locale.ROOT,
+                            "title and logo in %.1f s: %d white pixels at 1.5 s, %d at 4.5 s, same length", t.ms / 1000.0, on, after));
+                    runOnUiThread(() -> com.fadcam.ui.player.PlayerActivity.open(this, talking, Uri.parse(talking.uri)));
+                    Thread.sleep(1500);
+                    shot("title");
+                    startActivity(new android.content.Intent(this, QuickEditBenchActivity.class)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                    Thread.sleep(2000);
+                }
+                forget(tkey);
+                tx.clear();
+                tx.put("file", Uri.fromFile(new File(work, "gone.m4a")).toString());
+                Result g = edit(talking, mu, values(mu), tx);
+                check(!g.changed && g.said.contains("pick it again"), "a song that has gone says so and adds no step: \"" + g.said + "\"");
+                forget(tkey);
+            }
+
             // 7. the source never changed
             check(before.equals(md5(video)), "the source's bytes never changed");
             forget(vkey, skey);
@@ -500,12 +548,16 @@ public final class QuickEditBenchActivity extends Activity {
     }
 
     private Result edit(LibraryItem source, QuickEdit e, Map<String, Double> v) throws InterruptedException {
+        return edit(source, e, v, new HashMap<>());
+    }
+
+    private Result edit(LibraryItem source, QuickEdit e, Map<String, Double> v, Map<String, String> texts) throws InterruptedException {
         Result r = new Result();
         AtomicReference<QuickEditRunner.Outcome> out = new AtomicReference<>();
         CountDownLatch l = new CountDownLatch(1);
         long t0 = System.currentTimeMillis();
         QuickEditRunner.lastEncoder = "";
-        runOnUiThread(() -> QuickEditRunner.run(this, source, Uri.parse(source.uri), e, v, PLAYHEAD, listen(out, l)));
+        runOnUiThread(() -> QuickEditRunner.run(this, source, Uri.parse(source.uri), e, v, texts, PLAYHEAD, listen(out, l)));
         if (!l.await(5, TimeUnit.MINUTES)) {
             r.said = "timed out after 5 min";
             for (Map.Entry<Thread, StackTraceElement[]> t : Thread.getAllStackTraces().entrySet()) {
@@ -646,6 +698,34 @@ public final class QuickEditBenchActivity extends Activity {
         } finally {
             tts.shutdown();
         }
+    }
+
+    /** White pixels (over 200) in the whole frame at {@code atS}, at 1280 x 720. */
+    private int whites(String input, double atS) throws java.io.IOException {
+        File raw = new File(getCacheDir(), "ptkbench/whole.gray");
+        raw.delete();
+        if (!ff("-y", "-ss", String.valueOf(atS), "-i", input, "-frames:v", "1", "-vf", "scale=1280:720", "-f", "rawvideo",
+                "-pix_fmt", "gray", raw.getPath())) return -1;
+        int white = 0;
+        for (byte b : java.nio.file.Files.readAllBytes(raw.toPath())) if ((b & 0xff) > 200) white++;
+        return white;
+    }
+
+    /** How loud the test song's 1500 Hz tone is (dB) in a stretch of a clip's sound (one Goertzel bin). */
+    private double toneDb(String input, double from, double len) throws java.io.IOException {
+        File raw = new File(getCacheDir(), "ptkbench/tone.s16");
+        raw.delete();
+        if (!ff("-y", "-ss", String.valueOf(from), "-t", String.valueOf(len), "-i", input, "-vn", "-ac", "1", "-ar", "16000",
+                "-f", "s16le", raw.getPath())) return -120;
+        byte[] b = java.nio.file.Files.readAllBytes(raw.toPath());
+        double c = 0, d = 0;
+        int n = b.length / 2;
+        for (int i = 0; i < n; i++) {
+            double v = (short) ((b[2 * i] & 0xff) | b[2 * i + 1] << 8) / 32768.0, a = 2 * Math.PI * 1500 * i / 16000;
+            c += v * Math.cos(a);
+            d += v * Math.sin(a);
+        }
+        return 20 * Math.log10(2 * Math.hypot(c, d) / Math.max(1, n) + 1e-6);
     }
 
     /** White pixels (over 200) in the bottom fifth of the frame at {@code atS}, at full size. */

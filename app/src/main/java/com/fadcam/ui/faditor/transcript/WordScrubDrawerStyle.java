@@ -52,6 +52,7 @@ public final class WordScrubDrawerStyle {
         icon(drawer, R.id.word_scrub_prev, Studio.DRAWER_DIM, R.string.word_drawer_earlier);
         icon(drawer, R.id.word_scrub_next, Studio.DRAWER_DIM, R.string.word_drawer_later);
         icon(drawer, R.id.word_scrub_center, Studio.DRAWER_DIM, R.string.word_drawer_center);
+        icon(drawer, R.id.word_scrub_bleep, Studio.DRAWER_DIM, R.string.gen1_bleep);
         icon(drawer, R.id.word_scrub_close, Studio.DRAWER_INK, R.string.word_drawer_close);
 
         chip(drawer, R.id.word_sync_tt, R.string.word_drawer_case_upper);

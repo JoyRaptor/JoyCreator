@@ -123,5 +123,7 @@ now notes which save each folder copy is of (`folderCopyOf`), and the sync caugh
 | TextLab Save as with the folder away: waits in the app's own folder | PASS | PASS |
 | ... the folder back, the shelf opened: in `Supplies/Looks`, gone from the app's folder | PASS (home a little after the run's 20 s look; found there by `jbtools-safe-looks-n9`) | PASS |
 
-Not done: SpriteLab (1) and (4) go through the system file picker; (2) needs a project with two sheets; (3) a full phone;
-VisLab (6). Test files removed (the damaged drawing went to Trash through the Library sheet).
+**12-22, SpriteLab (1) to (4): PASS on the Note 9** (`SpriteLabSafeTest`, queue `1251-safea-note9`, `1252-webfile-note9`). Stand-ins:
+a read-only project folder for the full phone, a picker answered by the test, and the file read back from disk for the kill.
+
+Not done: VisLab (6). Test files removed (the damaged drawing went to Trash through the Library sheet).

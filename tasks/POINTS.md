@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 437 points**
+**Total open: 435 points**
 
 | Wing | Points |
 |---|---|
@@ -30,14 +30,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 28 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
-| Library/files/safety | 18 |
+| Library/files/safety | 17 |
 | App-wide UI | 23 |
 | Play build | 7 |
 | Store and legal | 26 |
-| Wave 1 (owner picks, after the current list) | 112 |
-| **Total** | **437** |
+| Wave 1 (owner picks, after the current list) | 111 |
+| **Total** | **435** |
 
-**Owner (needs the owner): 145 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 146 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 297.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -234,12 +234,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (18)
+## Library/files/safety (17)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | JF-MIR | Joy folder mirror cost: on the owner's Note 20 (12-21) each mirror of a project holding a 1.8 GB raw recording ran 5-73 s while a voice clean-up baked (cause not found from the log: no StudioMirror lines). The pile-up is fixed (at most one mirror waits per project; 60 had queued behind auto-saves, waits of 9 minutes); the per-run cost is the Joy folder lane's | 2 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | worker |
-| SAFE-a | The work-loss report's owed phone checks still left: SpriteLab (1) sidecar import + Undo / Home and kill, (2) two removed sheets' Put back chips, (3) a full phone's "Couldn't save" choice, (4) a new sheet picture on Home; VisLab (6) a part saved with the folder away. Damaged drawing and TextLab done 12-17 | 2 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
+| SAFE-a | The work-loss report's last owed phone check: VisLab (6) a part saved with the folder away. SpriteLab (1) to (4) done 12-22; damaged drawing and TextLab done 12-17 | 1 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
 | BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
@@ -308,7 +308,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-m | Store text and bundled What's New use the final room names (MusicScape, TitleScreen) once the rename lands | 1 | [listing](launch/store/store-listing.md) | worker |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (112)
+## Wave 1 (111)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -363,7 +363,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | JB-CONNECT | JoyBrush: Connected-line brushes. Webs and Chrome draw faint threads back to nearby earlier points of the same stroke, so going back over a stroke spins webby shading (Krita's Elemental webs and chrome sketching). Built 12-10 as an opt-in brush setting; fast as Sketchy on the Note 9; left: the threads' look on a stroke that doubles back, and the owner's look | 1 | [card](jobs/JB-CONNECT_connected_lines.md) | worker |
 | W1-P048 | Avatar & puppets: Lip calibration. Built 12-09 (Lip match chip; e76d6cf28); Note 9 12-22 (queue 1250): the sheet, Cancel, a made-up Ah/Ee/Oo/Ss learnt on the phone, Standard lips all PASS. Owner: in the Avatar room, Perform, tap Lip match and say Ah, Ee, Oo, Ss; then talk and say if the mouth matches better (Standard lips undoes it). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | owner |
 | W1-P055 | Avatar & puppets: Live motion blur on puppets. On by default since 12-11, Note 9 judged cheap (60 frames/s on and off, no extra memory churn). Owner: in the Avatar room drag Topps across the stage fast and say if the faint smear looks right (Menu, untick "Motion blur on the puppet" to compare). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 | owner |
-| W1-P062 | SpriteLab: Web SpriteLab on the website. Build sprite sheets on a big screen at joycreator.cc and pick them up on the phone. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 (12-09: published as `docs/spritelab-app.html` + how-to `spritelab-web.html`, files proven to open through the phone's SpriteSheet parser; points left: the owner uses the downloaded pair on the Note 9 via Import .sprite.json, and the site goes live on joycreator.cc) | worker |
+| W1-P062 | SpriteLab: Web SpriteLab on the website. Built, and a file from the web page's own export opens on the Note 9 (12-22, queue 1252). Owner: turn the website on (GitHub Settings > Pages > Deploy from a branch, joy-creator /docs), then the joycreator.cc address: steps 1 and 5 of [OWNER_CLICKS](store/OWNER_CLICKS.md) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 | owner |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. Left: attach a video and a sound in the chat on a phone (save/read/share files proven on the emulator). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: 12-17 a live free model on the Note 9 trimmed a picture clip to 4 s (split + delete, queue 1112) and the result card showed no before/after strip; find why (the step's before snapshot, or a picture clip's frames) and see it on a video clip too. A fade shows none by design. 12-22: cause found and fixed in code: a split gives both halves new ids, so split + delete compared first frames and showed nothing (BeforeAfterTest, failed first). A trimmed still picture shows none by design. Left: see the strip after a model trims a VIDEO clip on a phone. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
 | W1-P070 | Joybot: chat history kept with each project (built 12-10: the chat is saved in the project's folder when it is left and comes back when that project's chat opens, after an app restart too; ChatKeepTest), cloud-built; phone look owed: chat in a project, close the app fully, reopen that project's chat | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P070 | worker |
@@ -936,3 +936,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 joybot-rows: BOT1-e closed (-1): reading a project stamped it "edited now" (the loader restores the canvas shape and pinned folder through setters that touch the save time), so every read-only Joybot request showed Changed + Undo; the loader now keeps the file's save time (`MarkerUndoE2E` 17/17, its two new checks fail first; Studio 406/406; run 51047294452). BOT4-a closed (-1): My recipes chip, the recipe row and its For new recordings chip seen on the cloud emulator, the chip turns solid cyan and writes offerForNewRecordings (run 51044718360, `bot4a_recipes_row`). BOT7-b 2 -> 1 (-1): Sprite (edit one) lands in Sprite Lab with the chosen sheet (run 51044260919, `bot7_sprite_edit`); the rest needs a live OpenRouter key, so worker -> owner. Totals re-added by script: 443 -> 440
 - 2026-12-22 joybot-rows: BOT3-b and BOT4-d worker -> owner, points unchanged: all that a stand-in model can show is proven; BOT3-b needs a live OpenRouter key on the phone, BOT4-d an OpenRouter key with a picture model. Net 0
 - 2026-12-22 W1-P049 quick moves and W1-P050 mesh detail closed (-2): Note 9 queue 1250 on 6f27d4b45 (the repaired Topps), AvatarWave1LookTest every check PASS (Wave on for its moment and let go, Jump leaves the ground, Laugh goes Cheery and back; Coarse and Fine each one undo step, Undo back), pictures judged. W1-P048 lip match: everything but a real voice passes on the Note 9; now owner (say Ah, Ee, Oo, Ss). W1-P055 puppet blur: only the owner's look is left; now owner. STY-b 3 -> 2 (-1): the Avatar leftovers: the pins' cyan is Studio.ARMED (check_palette_hex lists no Avatar file), Act from video's ticks are SheetKit.tickBox (AvatarActSheetTickTest: 8 plain check boxes on joy-creator, 0 with the fix, emulator).
+- 2026-12-22 SAFE-a 2 -> 1 (-1): SpriteLab's four owed checks pass on the Note 9 (queue 1251 and 1252, SpriteLabSafeTest, pictures judged): sidecar import is one Undo and survives Home and a reopened screen; two removed sheets show two Put back chips; a failed save asks and Stay keeps the edit; a new sheet's picture is on disk after Home. Stand-ins: the full phone is a read-only project folder, the system file picker is answered by the test, and the kill is a read of the file from disk. VisLab (6) is left. W1-P062 2 -> 1 (-1), now owner: a file from the web page's own export opens on the Note 9 with its grid, margins, names, mouth shapes and clips; only turning the website on is left.

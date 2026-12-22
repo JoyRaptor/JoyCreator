@@ -266,6 +266,12 @@ public class AnnotationView extends View {
         // It's skipped here for eraser strokes to avoid overwriting incremental drawing
     }
     
+    /** Something on the page changed: draw the page again. invalidate() alone only shows the old picture once more. */
+    public void redraw() {
+        redrawAllToLayer();
+        invalidate();
+    }
+
     /**
      * Notify state changed and force a full redraw from state.
      * Public method for external callers (e.g., AnnotationService) to trigger bitmap regeneration.
@@ -408,10 +414,7 @@ public class AnnotationView extends View {
             for (AnnotationObject obj : layer.getObjects()) {
                 if (obj.isDeleted()) continue; // Skip soft-deleted (for undo/redo)
                 if (obj.isVisible()) {
-                    float originalOpacity = obj.getOpacity();
-                    obj.setOpacity(originalOpacity * layer.getOpacity());
                     obj.draw(layerCanvas, transform);
-                    obj.setOpacity(originalOpacity);
                 }
             }
             
@@ -486,10 +489,7 @@ public class AnnotationView extends View {
                 for (AnnotationObject obj : layer.getObjects()) {
                     if (obj.isDeleted()) continue;
                     if (obj.isVisible()) {
-                        float originalOpacity = obj.getOpacity();
-                        obj.setOpacity(originalOpacity * layer.getOpacity());
                         obj.draw(layerCanvas, transform);
-                        obj.setOpacity(originalOpacity);
                     }
                 }
                 
@@ -509,10 +509,7 @@ public class AnnotationView extends View {
             for (AnnotationObject obj : activeLayer.getObjects()) {
                 if (obj.isDeleted()) continue;
                 if (obj.isVisible()) {
-                    float originalOpacity = obj.getOpacity();
-                    obj.setOpacity(originalOpacity * activeLayer.getOpacity());
                     obj.draw(activeLayerCanvas, transform);
-                    obj.setOpacity(originalOpacity);
                 }
             }
             
@@ -525,7 +522,6 @@ public class AnnotationView extends View {
             } else {
                 // Pen draws normally
                 Paint penPaint = new Paint(drawPaint);
-                penPaint.setAlpha((int)(drawPaint.getAlpha() * activeLayer.getOpacity()));
                 activeLayerCanvas.drawPath(currentPath, penPaint);
             }
             
@@ -553,10 +549,7 @@ public class AnnotationView extends View {
                 for (AnnotationObject obj : layer.getObjects()) {
                     if (obj.isDeleted()) continue;
                     if (obj.isVisible()) {
-                        float originalOpacity = obj.getOpacity();
-                        obj.setOpacity(originalOpacity * layer.getOpacity());
                         obj.draw(layerCanvas, transform);
-                        obj.setOpacity(originalOpacity);
                     }
                 }
                 

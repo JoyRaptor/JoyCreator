@@ -665,7 +665,7 @@ public class AnnotationService extends Service {
 
             // Force complete redraw with post
             annotationView.post(() -> {
-                annotationView.invalidate();
+                annotationView.redraw();
                 annotationView.requestLayout();
                 FLog.d(TAG, "Post-load redraw completed");
             });
@@ -833,7 +833,7 @@ public class AnnotationService extends Service {
 
             // Force complete redraw with post to ensure view is ready
             annotationView.post(() -> {
-                annotationView.invalidate();
+                annotationView.redraw();
                 annotationView.requestLayout();
                 FLog.d(TAG, "Post-load redraw triggered");
             });
@@ -859,7 +859,7 @@ public class AnnotationService extends Service {
         if (annotationView != null) {
             annotationView.setState(newState);
             annotationView.post(() -> {
-                annotationView.invalidate();
+                annotationView.redraw();
                 annotationView.requestLayout();
             });
         }
@@ -1955,7 +1955,7 @@ public class AnnotationService extends Service {
             textObject.setHasBackground(textData.hasBackground);
             textObject.setBackgroundColor(textData.backgroundColor);
 
-            annotationView.invalidate();
+            annotationView.redraw();
             saveCurrentState();
             FLog.d(TAG, "Text object updated");
         } else {
@@ -1997,7 +1997,7 @@ public class AnnotationService extends Service {
 
                     // Add to active layer
                     activeLayer.addObject(newText);
-                    annotationView.invalidate();
+                    annotationView.redraw();
                     saveCurrentState();
                     JoyToast.done(this, AnnotationService.this.getString(R.string.annotation_text_added), Toast.LENGTH_SHORT).show();
                     FLog.d(TAG, "New text object created");
@@ -2115,7 +2115,7 @@ public class AnnotationService extends Service {
             textObject.setHasBackground(textData.hasBackground);
             textObject.setBackgroundColor(textData.backgroundColor);
 
-            annotationView.invalidate();
+            annotationView.redraw();
             saveCurrentState();
             FLog.d(TAG, "Text object auto-saved");
         } else {
@@ -2173,7 +2173,7 @@ public class AnnotationService extends Service {
                 currentEditingTextObject.setBackgroundColor(previewData.backgroundColor);
                 
                 // Redraw immediately for live update
-                annotationView.invalidate();
+                annotationView.redraw();
             }
         }
     }
@@ -2185,7 +2185,7 @@ public class AnnotationService extends Service {
         if (textObject != null) {
             // Soft delete - mark as deleted but don't remove from layer
             textObject.setDeleted(true);
-            annotationView.invalidate();
+            annotationView.redraw();
             saveCurrentState();
             JoyToast.done(this, AnnotationService.this.getString(R.string.annotation_text_deleted), Toast.LENGTH_SHORT).show();
             FLog.d(TAG, "Text object soft deleted");
@@ -3021,7 +3021,7 @@ public class AnnotationService extends Service {
                         FLog.d(TAG, "Current page count: " + state.getPages().size());
 
                         state.removePage(index);
-                        annotationView.invalidate();
+                        annotationView.redraw();
                         annotationView.notifyStateChanged(); // Trigger undo/redo snapshot
 
                         FLog.d(TAG, "Page deleted. New page count: " + state.getPages().size());
@@ -3046,7 +3046,7 @@ public class AnnotationService extends Service {
                     }
 
                     state.movePage(fromIndex, toIndex);
-                    annotationView.invalidate();
+                    annotationView.redraw();
                     annotationView.notifyStateChanged();
                     updateUndoRedoButtons();
                     updatePageLayerInfo();
@@ -3102,7 +3102,7 @@ public class AnnotationService extends Service {
                         if (layer != null) {
                             int index = currentPage.getLayers().indexOf(layer);
                             currentPage.setActiveLayerIndex(index);
-                            annotationView.invalidate();
+                            annotationView.redraw();
                             updatePageLayerInfo();
                             layerPanelOverlay.refresh();
                             JoyToast.makeText(AnnotationService.this, AnnotationService.this.getString(R.string.annotation_layer_picked, layer.getName()), Toast.LENGTH_SHORT).show();
@@ -3323,7 +3323,7 @@ public class AnnotationService extends Service {
                     if (currentLayer != null) {
                         boolean newLockState = !currentLayer.isLocked();
                         currentLayer.setLocked(newLockState);
-                        annotationView.invalidate();
+                        annotationView.redraw();
                         updatePageLayerInfo(); // Update the lock indicator
 
                         String lockIcon = newLockState ? "🔒" : "🔓";
@@ -4894,7 +4894,7 @@ public class AnnotationService extends Service {
                 AnnotationLayer activeLayer = currentPage.getActiveLayer();
                 if (activeLayer != null && !activeLayer.isLocked()) {
                     activeLayer.addObject(shapeObject);
-                    annotationView.invalidate();
+                    annotationView.redraw();
                     saveCurrentState();
                     JoyToast.done(this, getString(R.string.annotation_shape_added), Toast.LENGTH_SHORT).show();
                 } else {

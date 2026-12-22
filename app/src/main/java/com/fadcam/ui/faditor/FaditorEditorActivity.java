@@ -23504,8 +23504,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (wordScrubCenter != null) {
             wordScrubCenter.setOnClickListener(v -> centerSelectedWord());
         }
-        View bleep = wordScrubDrawer.findViewById(R.id.word_scrub_bleep);
-        if (bleep != null) bleep.setOnClickListener(v -> toggleBleepWord());
+        android.widget.TextView bleep = wordScrubDrawer.findViewById(R.id.word_scrub_bleep);
+        if (bleep != null) {
+            bleep.setText(com.fadcam.ui.faditor.tools.sound.SoundIcon.only(this, R.drawable.ic_fx_bleep, 22));   // VOX-3f: the picked icon
+            bleep.setOnClickListener(v -> toggleBleepWord());
+        }
 
         // Build drawer one-row: [TT Tt tt B U I] [shuttle 72dp] [ONE/RIPPLE/STRETCH] [SNAP] (spec §3)
         // The row is inserted below the top word row if not already present (for xml without it).
@@ -53279,6 +53282,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final java.io.File projectDir = projectStorage.projectDir(project.getId());
         final android.content.Context app = getApplicationContext();
         new Thread(() -> {
+            com.fadcam.ui.faditor.audio.BakedAudioCache.sweepLeftovers(app, projectDir);
             // VOX-1g: a voice clean-up the app was stopped in the middle of (closed, or killed by the phone) is said
             // plainly when the project opens again, instead of the clip silently staying as it was.
             if (com.fadcam.ui.faditor.audio.BakedAudioCache.takeStoppedCleanUp(projectDir)) {

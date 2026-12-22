@@ -225,6 +225,7 @@ front | grep -q ChatAssistantActivity || joybot
 settle 3
 TL=$(grep -o 'TITLE, "[^"]*"' app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java | head -1 | cut -d'"' -f2)
 echo "title button: $TL"
+reveal "Captions, title, blur…" && tap_text "=Captions, title, blur…" >/dev/null; settle 3
 reveal "$TL" && tap_text "=$TL" >/dev/null; settle 6
 shot title_card
 has_soon title_card "How long" ; dump title_card >/dev/null; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | tail -40

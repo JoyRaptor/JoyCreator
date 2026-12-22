@@ -19,7 +19,7 @@ import java.nio.ShortBuffer;
  * </ul>
  */
 public final class ToneProcessor extends BaseAudioProcessor {
-    public static final int SINE = 0, TRIANGLE = 1, SQUARE = 2, SAW = 3, WHITE = 4, PINK = 5, WAVES = 6;
+    public static final int SINE = 0, TRIANGLE = 1, SQUARE = 2, SAW = 3, WHITE = 4, PINK = 5, WAVES = AudioFxTypes.TONE_WAVES;
     static final int BLOCK = 16;
     /** Every wave about as loud as the sine at the same volume. */
     private static final float[] EVEN = {1f, 1.2f, 0.7f, 1.15f, 0.92f, 2.6f};

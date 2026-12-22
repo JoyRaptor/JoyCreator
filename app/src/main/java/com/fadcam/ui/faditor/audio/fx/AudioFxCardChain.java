@@ -94,7 +94,7 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
         double ms = told ? toldMs : tickMs >= 0 ? tickMs : startMs + originMs / (double) sourceRate + fed[i] * per;
         if (p instanceof EqCardProcessor) ((EqCardProcessor) p).clock(c, ms, per);
         else if (p instanceof ToneProcessor) ((ToneProcessor) p).clock(c, ms, per);
-        else AudioFxTypes.applyParams(p, c.at(ms + frames * per / 2));
+        else AudioFxRunners.applyParams(p, c.at(ms + frames * per / 2));
         p.queueInput(in);
         fed[i] += frames;
     }
@@ -135,9 +135,9 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
         for (AudioProcessor p : processors) if (p != null) p.reset();
         processors.clear();
         for (AudioFxCard c : stack.cards()) {
-            AudioProcessor p = AudioFxTypes.newProcessor(c.id);
+            AudioProcessor p = AudioFxRunners.newProcessor(c.id);
             if (p != null) {
-                AudioFxTypes.applyParams(p, c);
+                AudioFxRunners.applyParams(p, c);
                 if (format != null) {
                     try {
                         p.configure(format);
@@ -163,7 +163,7 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
             for (int i = 0; i < processors.size(); i++) {
                 AudioProcessor proc = processors.get(i);
                 AudioFxCard c = stack.get(i);
-                if (proc != null && c != null) AudioFxTypes.applyParams(proc, c);
+                if (proc != null && c != null) AudioFxRunners.applyParams(proc, c);
             }
         } else {
             rebuild();

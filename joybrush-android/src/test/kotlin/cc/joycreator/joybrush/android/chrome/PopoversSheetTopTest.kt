@@ -77,6 +77,20 @@ class PopoversSheetTopTest {
         }
     }
 
+    /** JBO-14 (12-22, emulator walk crawl): on a screen a pixel wider than the Paper sheet, its side margins pushed it off the edge. */
+    @Test fun aSheetAlmostAsWideAsTheScreenStaysOnIt() {
+        for (short in listOf(0, 1, 5, 11, 40)) for (alignEnd in listOf(false, true)) {
+            host.removeAllViews(); layout(2000)
+            val popovers = Popovers(kit, host)
+            val content = View(context).apply { layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 700) }
+            popovers.showSheet(content, maxWidthDp = (1080 - short) / kit.dp(1f), alignEnd = alignEnd, modal = false)
+            layout(2000)
+            val sheet = content.parent as View
+            assertTrue("$short px short: ${sheet.left} to ${sheet.right}", sheet.left >= 0 && sheet.right <= 1080)
+            popovers.close()
+        }
+    }
+
     @Test fun aPanelBesideAButtonIsNotASheet() {
         layout(2000)
         val popovers = Popovers(kit, host)

@@ -926,7 +926,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (drawing || tapFilling) return
         val target = activeLayer
         if (layerLocked(target)) { onRefused?.invoke(lockedSentence(target)); return }
-        val argb = colorArgb ?: run { onRefused?.invoke("Pick a colour first, then tap the shape."); return }
+        val argb = strokeColor   // JBO-13: the colour the strip shows, picked or the brush's own (it refused until one was picked)
         val stack = stackUi
         val window = TapFillRaster.windowFor(docX, docY)
         tapFilling = true
@@ -967,7 +967,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (drawing || tapFilling) return
         val target = activeLayer
         if (layerLocked(target)) { onRefused?.invoke(lockedSentence(target)); return }
-        val argb = colorArgb ?: 0xFF000000.toInt()
+        val argb = strokeColor
         val page = RectPx(0, 0, if (pageW > 0) pageW else width, if (pageH > 0) pageH else height)
         tapFilling = true
         onGl {

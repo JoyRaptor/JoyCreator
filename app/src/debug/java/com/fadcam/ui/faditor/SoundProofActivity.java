@@ -90,7 +90,7 @@ public final class SoundProofActivity extends Activity {
             File[] old = out.listFiles();
             if (old != null) for (File f : old) f.delete();
             app.registerActivityLifecycleCallbacks(this);
-            AudioClipPreviewPlayer.debugTail = clip -> new Recorder(new File(out, clip.getId()), clip.getOffsetMs());
+            AudioClipPreviewPlayer.debugTail = (clip, clock) -> new Recorder(new File(out, clip.getId()), clip.getOffsetMs(), clock);
         }
 
         void stop() {
@@ -384,8 +384,13 @@ public final class SoundProofActivity extends Activity {
         long bytes;
         AudioFormat f;
 
-        Recorder(File base, long offsetMs) {
+        final com.fadcam.ui.faditor.compositor.PreviewStreamClock clock;
+        /** Where on the clip the first recorded sample stands: the editor starts a lane a moment late and skips ahead by as much. */
+        long startUs = -1;
+
+        Recorder(File base, long offsetMs, com.fadcam.ui.faditor.compositor.PreviewStreamClock clock) {
             this.base = base;
+            this.clock = clock;
             this.offsetMs = offsetMs;
             ALL.add(this);
         }
@@ -404,6 +409,7 @@ public final class SoundProofActivity extends Activity {
             o.put(x).flip();
             if (!on) return;
             synchronized (this) {
+                if (startUs < 0) startUs = Math.max(0, clock.nextInputClipUs());
                 try {
                     if (pcm == null) pcm = new BufferedOutputStream(new FileOutputStream(base.getPath() + ".pcm"));
                     pcm.write(x);
@@ -412,14 +418,14 @@ public final class SoundProofActivity extends Activity {
             }
         }
 
-        @Override protected void onFlush() { if (on) notes.append("flush ").append(bytes).append('\n'); }
+        @Override protected void onFlush() { if (on && !clock.carriesOn()) notes.append("flush ")   /* a speed nudge is no break */.append(bytes).append('\n'); }
 
         static void closeAll() {
             for (Recorder r : ALL) synchronized (r) {
                 if (r.pcm == null) continue;
                 try (FileOutputStream t = new FileOutputStream(r.base.getPath() + ".txt")) {
                     r.pcm.close();
-                    t.write(("offsetMs " + r.offsetMs + "\nrate " + r.f.sampleRate + "\nchannels " + r.f.channelCount + "\n" + r.notes).getBytes());
+                    t.write(("offsetMs " + r.offsetMs + "\nstartUs " + Math.max(0, r.startUs) + "\nrate " + r.f.sampleRate + "\nchannels " + r.f.channelCount + "\n" + r.notes).getBytes());
                 } catch (java.io.IOException e) { Log.w(TAG, "record " + e); }
                 r.pcm = null;
             }

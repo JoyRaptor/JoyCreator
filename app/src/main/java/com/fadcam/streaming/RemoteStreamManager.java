@@ -378,12 +378,20 @@ public class RemoteStreamManager {
      * PRODUCTION-GRADE: Clears all old fragments to ensure fresh stream.
      * @param initData ftyp + moov boxes
      */
+    /** Goes up with every new take, so a player knows its header is out of date. */
+    private volatile int takeNumber;
+
+    public int getTakeNumber() {
+        return takeNumber;
+    }
+
     public void onInitializationSegment(byte[] initData) {
         // FLog.i(TAG, "🔔 onInitializationSegment CALLED - data size: " + (initData != null ? initData.length : "NULL"));
         bufferLock.writeLock().lock();
         try {
             this.initializationSegment = initData;
-            
+            takeNumber++;
+
             // CRITICAL PRODUCTION FIX: Clear ALL old fragments when starting new stream
             // This prevents serving 45+ minute old fragments from previous sessions
             int clearedCount = 0;
@@ -785,7 +793,7 @@ public class RemoteStreamManager {
             // Get auth status from RemoteAuthManager
             // CRITICAL: Check context before accessing RemoteAuthManager
             RemoteAuthManager authManager = context != null ? RemoteAuthManager.getInstance(context) : null;
-            boolean authEnabled = authManager != null ? authManager.isAuthEnabled() : false;
+            boolean authEnabled = true;
             int autoLockTimeoutMinutes = authManager != null ? authManager.getAutoLockTimeout() : 0;
             long autoLockTimeoutMs = autoLockTimeoutMinutes == 0 ? 0 : (long) autoLockTimeoutMinutes * 60 * 1000;
             int activeSessionsCount = authManager != null ? authManager.getActiveSessions().size() : 0;

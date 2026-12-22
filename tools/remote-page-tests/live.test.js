@@ -1,0 +1,27 @@
+// The live picture's plain parts: reading the phone's list, naming the format, keeping near now. Run: node live.test.js [live.js]
+const L = require(require('path').resolve(process.argv[2] || __dirname + '/../../app/src/main/assets/web/js/live.js'));
+let bad = 0, n = 0;
+const is = (got, want, what) => {
+    n++;
+    if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.log('FAIL: ' + what + ': ' + JSON.stringify(got)); }
+};
+const list = '#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:41\n#EXT-X-MAP:URI="/init.mp4?take=3"\n'
+    + '#EXTINF:2.000,\n/seg-41.m4s\n#EXTINF:2.000,\n/seg-42.m4s\n';
+is(L.readList(list), { header: '/init.mp4?take=3', first: 41, pieces: ['/seg-41.m4s', '/seg-42.m4s'] }, 'the list is read');
+is(L.readList(''), { header: null, first: 0, pieces: [] }, 'an empty list');
+
+is(L.jumpTo(0, [[100, 104]]), 100, 'starts at the first piece, whatever its time');
+is(L.jumpTo(101, [[100, 104]]), null, 'playing: left alone');
+is(L.jumpTo(104, [[100, 104]]), null, 'waiting at the end: left alone');
+is(L.jumpTo(104, [[100, 104], [106, 108]]), 106, 'steps over a hole');
+is(L.jumpTo(100, [[100, 130]]), 126, 'far behind: jumps near now');
+is(L.jumpTo(100, [[100, 104], [128, 130]]), 128, 'far behind with a short last stretch: its start');
+is(L.jumpTo(5, []), null, 'nothing loaded');
+
+const bytes = (...p) => Uint8Array.from(p.flatMap((x) => typeof x === 'string' ? [...x].map((c) => c.charCodeAt(0)) : x));
+is(L.typeOf(bytes('....avc1....avcC', [1, 0x64, 0, 0x28, 0xff], 'mp4a')), 'video/mp4; codecs="avc1.640028, mp4a.40.2"', 'H.264 with sound');
+is(L.typeOf(bytes('avc1avcC', [1, 0x42, 0xc0, 0x1f])), 'video/mp4; codecs="avc1.42C01F"', 'H.264 without sound');
+is(L.typeOf(bytes('hvc1hvcC', [1, 1, 0x60, 0, 0, 0, 0x90, 0, 0, 0, 0, 0, 93])), 'video/mp4; codecs="hvc1.1.6.L93.90"', 'HEVC main');
+is(L.typeOf(bytes('nothing here')), null, 'an unknown format is not guessed');
+console.log((bad ? 'FAIL' : 'PASS') + ' live ' + (n - bad) + '/' + n);
+process.exit(bad ? 1 : 0);

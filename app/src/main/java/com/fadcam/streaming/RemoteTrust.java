@@ -5,24 +5,48 @@ package com.fadcam.streaming;
  * (owner 12-10). Plain Java so the JVM harness can test it. The decision uses only what the phone itself knows
  * (its opt-in, its current network, the socket address of the request); nothing the browser sends.
  *
- * <p>Trusted only when ALL hold: the opt-in is on, a trusted network was saved, the phone can read its current
- * network name and it equals the saved one, the gateway matches when one was saved, and the request comes from
- * a private address on the phone's own subnet. Anything unknown is "not trusted", so a code is required.
+ * <p>Trusted only when ALL hold: the opt-in is on, the phone's network now is the saved one (name and gateway) and
+ * has a password of its own, and the request comes from another device on the phone's own subnet. Anything unknown is
+ * "not trusted", so a code is required.
  */
 public final class RemoteTrust {
 
     private RemoteTrust() {}
 
+    /** What the phone can tell about the Wi-Fi it is on. */
+    public enum Lock { SECURED, OPEN, UNKNOWN }
+
     public static boolean isTrusted(boolean optIn, String trustedSsid, String trustedGateway,
-                                    String currentSsid, String currentGateway,
+                                    String currentSsid, String currentGateway, Lock lock,
                                     String phoneIp, String requestIp) {
         if (!optIn) return false;
-        if (!known(trustedSsid) || !known(currentSsid)) return false;
+        if (!canTrust(trustedSsid, trustedGateway, Lock.SECURED)) return false;
+        if (!canTrust(currentSsid, currentGateway, lock)) return false;
         if (!trustedSsid.equals(currentSsid)) return false;
-        if (trustedGateway != null && !trustedGateway.isEmpty()) {
-            if (currentGateway == null || !trustedGateway.equals(currentGateway)) return false;
-        }
+        if (!trustedGateway.equals(currentGateway)) return false;
+        // The phone's own address is another app on this phone, not someone at home.
+        if (phoneIp == null || requestIp == null || phoneIp.trim().equals(requestIp.trim())) return false;
         return onSameLocalNetwork(phoneIp, requestIp);
+    }
+
+    /**
+     * Whether a network can be trusted at all: its name and gateway are readable and it has a password. An open
+     * network lets anyone in, and anyone can copy its name, so it is never trusted.
+     */
+    public static boolean canTrust(String ssid, String gateway, Lock lock) {
+        return known(ssid) && gateway != null && !gateway.trim().isEmpty() && lock == Lock.SECURED;
+    }
+
+    /**
+     * Whether the phone is certainly somewhere other than the trusted network, so the opt-in ends. A reading that
+     * failed (null) is not proof of having left: the request is still refused, the opt-in stays.
+     */
+    public static boolean hasLeft(String trustedSsid, String trustedGateway, String currentSsid,
+                                  String currentGateway, Lock lock) {
+        if (!known(currentSsid)) return false;
+        if (!currentSsid.equals(trustedSsid)) return true;
+        if (currentGateway != null && !currentGateway.equals(trustedGateway)) return true;
+        return lock == Lock.OPEN;
     }
 
     /** A real name: not empty and not Android's placeholder for "not allowed to read it". */

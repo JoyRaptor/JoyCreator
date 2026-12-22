@@ -5,4 +5,5 @@ cd "$(dirname "$0")/../.." || exit 1
 python tools/check_remote_page.py || { echo "FAIL remotepage (words/labels)"; exit 1; }
 python tools/check_remote_page.py --selftest | grep -q "NOT CAUGHT" && { echo "FAIL remotepage (a planted fault was not caught)"; exit 1; }
 bash tools/remote-page-tests/run-trend.sh | grep -q "NOT caught\|FAIL" && { echo "FAIL remotepage (trend)"; exit 1; }
+node tools/remote-page-tests/live.test.js || { echo "FAIL remotepage (live picture)"; exit 1; }
 echo "PASS remotepage"

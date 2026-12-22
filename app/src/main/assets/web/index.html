@@ -29,9 +29,14 @@
     </div>
     <button id="rec" type="button" data-s-label="rec.start"><span class="disc"></span><span class="face"></span></button>
   </div>
+  <div id="right">
+  <button id="sound" class="chip tog" type="button" aria-pressed="false" data-s-label="sound">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="cut" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4zm10.5-1.6 1-1.4a6.6 6.6 0 0 1 0 11l-1-1.4a5 5 0 0 0 0-8.2z"/></svg>
+  </button>
   <button id="torch" class="chip tog" type="button" aria-pressed="false" data-s-label="torch">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path class="cut" d="M7 2h10l-2 6v3a3 3 0 0 1-6 0V8L7 2zm5 12a1 1 0 0 0-1 1v5a1 1 0 0 0 2 0v-5a1 1 0 0 0-1-1z"/></svg>
   </button>
+  </div>
 </footer>
 
 <aside id="panel" hidden>
@@ -97,12 +102,9 @@
   </form>
 </section>
 
-<!-- hls.js: a local copy (js/hls.min.js) when the bundle has one, else the CDN. -->
-<script src="js/hls.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';document.head.appendChild(s)"></script>
 <script src="js/strings.js"></script>
 <script src="js/trend.js"></script>
-<script src="js/config.js"></script>
-<script src="js/services/HlsService.js"></script>
+<script src="js/live.js"></script>
 <script src="js/remote.js"></script>
 </body>
 </html>

@@ -37,6 +37,7 @@
         $('login').hidden = false;
         setLoginMode(viaPassword);
         stopPolling();
+        if (live) live.stop();
     }
     function setLoginMode(pw) {
         viaPassword = pw;
@@ -72,12 +73,17 @@
     });
 
     // ---- picture ----
-    let hls = null;
+    let live = null, picture = 'waiting';
     function startVideo() {
-        if (hls) return;
-        hls = new HlsService();
-        hls.load(CONFIG.HLS_URL, $('video'));
+        if (!live) live = new LivePicture('/live.m3u8', $('video'), (s) => { picture = s; if (status) render(); });
+        live.start();
     }
+    // The browser only lets a page make sound after a tap, so the picture starts silent.
+    $('sound').addEventListener('click', () => {
+        const v = $('video');
+        v.muted = !v.muted;
+        $('sound').setAttribute('aria-pressed', String(!v.muted));
+    });
 
     // ---- status: information only ----
     let status = null, samples = { storage: [], battery: [] };
@@ -97,6 +103,7 @@
         const stor = Trend.parseUsage(s.storage);
         const parts = [];
         parts.push(rec ? (paused ? T('status.paused') : '<span class="rec">' + T('status.rec') + '</span>') : T('status.idle'));
+        if (rec && picture !== 'live') parts.push(T(picture === 'unsupported' ? 'status.unsupported' : 'status.waiting'));
         if (bat.percent >= 0) parts.push(T('status.battery', { percent: bat.percent }));
         if (stor) parts.push(T('status.free', { gb: (stor.totalGb - stor.usedGb).toFixed(1) }));
         if (s.activeConnections != null) parts.push(T('status.watchers', { n: s.activeConnections }));
@@ -164,7 +171,7 @@
     // ---- record button: tap starts; while recording a tap opens Pause and Stop ----
     $('rec').addEventListener('click', async () => {
         if (status && status.isRecording) { $('recmenu').hidden = !$('recmenu').hidden; return; }
-        await api('/recording/toggle', {});
+        await api('/recording/toggle', { want: 'start' });
         poll();
     });
     $('pause').addEventListener('click', async () => {
@@ -173,7 +180,7 @@
         poll();
     });
     $('stop').addEventListener('click', async () => {
-        await api('/recording/toggle', {});
+        await api('/recording/toggle', { want: 'stop' });
         $('recmenu').hidden = true;
         poll();
     });
@@ -285,13 +292,16 @@
     }
     let lastStall = 0;
 
-    // Password and trust
+    // Password and trust. A trusted Wi-Fi opens without a code, but setting a password still needs one.
+    let needsCode = false;
     async function loadAuth() {
         const r = await api('/auth/check');
         if (!r.json) return;
         hasPassword = !!r.json.hasPassword;
         $('pwold').hidden = !hasPassword || !!r.json.passwordReset;
         if (r.json.passwordReset) $('pwnote').textContent = T('panel.password_reset');
+        needsCode = !r.json.tokenValid;
+        if (needsCode) $('pwnote').textContent = T('panel.password_needs_code');
         $('trustnote').textContent = T(r.json.trusted ? 'panel.trust_on' : 'panel.trust_off');
     }
     $('pwsave').addEventListener('click', async () => {

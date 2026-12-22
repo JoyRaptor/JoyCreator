@@ -32,34 +32,12 @@ leaves() {
 }
 
 for p in POST_NOTIFICATIONS WRITE_EXTERNAL_STORAGE READ_EXTERNAL_STORAGE; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
-# the installer grants everything (-g): take the camera and microphone back, or the refusals test nothing
-for p in CAMERA RECORD_AUDIO; do adb shell pm revoke "$PKG" "android.permission.$p"; done
-adb shell dumpsys package "$PKG" | grep -E "permission.(CAMERA|RECORD_AUDIO): granted"
 through_intro; settle 3
 
 # the app's own words, kept from start to end (logcat -c below only empties the phone's buffer)
 adb logcat -v time 2>/dev/null | grep --line-buffered -aE "RecordingService|CaptureC|CaptureF|CameraService|GLRecording|FATAL|AndroidRuntime.*(fadcam|Exception)" > "$OUT/recorder_log.txt" &
 
-# 1. Refused permissions, twice, then Record anyway
-open_capture; shot refused_first; dump refused_first
-tap_text "Not now" >/dev/null 2>&1; settle 2
-see "Allow the camera" && res "PASS refused: Capture says it needs the camera" || res "LOOK refused: no camera ask in the picture's place"
-for i in 1 2; do
-    tap_text "Start recording" >/dev/null 2>&1; settle 3; shot "refused_ask_$i"; dump "refused_ask_$i"
-    tap_text "=Allow" >/dev/null 2>&1; settle 3; shot "refused_android_$i"
-    tap_text "=Deny" >/dev/null 2>&1 || tap_text "Deny" >/dev/null 2>&1; settle 2
-    tap_text "Deny" >/dev/null 2>&1; settle 2; tap_text "Deny" >/dev/null 2>&1; settle 2
-    shot "refused_after_$i"; dump "refused_after_$i"
-    key KEYCODE_BACK; settle 1; open_capture 3
-done
-[ "$(svc RecordingService)" = 0 ] && res "PASS refused: nothing records without permission" || res "FAIL refused: the recorder runs without permission"
-adb shell pm grant "$PKG" android.permission.CAMERA; adb shell appops set "$PKG" CAMERA allow; settle 1   # Deny leaves the inner switch off
-open_capture; tap_text "Not now" >/dev/null 2>&1; settle 1
-tap_text "Hide the picture" >/dev/null 2>&1; settle 2
-tap_text "Start recording" >/dev/null 2>&1; settle 3; shot mic_refused_record; dump mic_refused
-see "microphone" && res "PASS mic refused: Record says it needs the microphone" || res "FAIL mic refused: Record says nothing about the microphone"
-adb shell pm grant "$PKG" android.permission.RECORD_AUDIO; adb shell appops set "$PKG" RECORD_AUDIO allow
-adb shell am force-stop "$PKG"; settle 2; open_capture 8
+open_capture 8; tap_text "Not now" >/dev/null 2>&1; settle 1
 see "Hide the picture" && { tap_text "Hide the picture" >/dev/null 2>&1; settle 3; }
 shot ready; dump ready; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/controls.txt"
 REC=$(place "Start recording"); [ -n "$REC" ] || { res "FAIL setup: no record button"; exit 0; }
@@ -132,13 +110,35 @@ see "Start recording" && res "PASS screen: saying no leaves it ready" || res "FA
 # 9. Sound mode, tapped at once and left mid-take
 tap_text "Record sound only" >/dev/null 2>&1; settle 3; shot sound_mode; dump sound_mode
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/sound_controls.txt"
-# 10. The camera refuses to open (Android's inner switch off, as a work phone does): Capture must not say "recording"
-adb shell am force-stop "$PKG"; adb shell appops set "$PKG" CAMERA ignore; settle 1; open_capture 8
+# 10. Refusals last: after a Deny, Android 10 keeps the camera off for this app even when the permission is given back by command,
+# which is also the check for a camera that will not open (a work phone does this): Capture must not say "recording"
+tap_text "Record with the camera" >/dev/null 2>&1 || tap_text "=Camera" >/dev/null 2>&1; settle 2; shot back_to_camera
+# the installer grants everything (-g): take the camera and microphone back, or the refusals test nothing
+for p in CAMERA RECORD_AUDIO; do adb shell pm revoke "$PKG" "android.permission.$p"; done
+adb shell dumpsys package "$PKG" | grep -E "permission.(CAMERA|RECORD_AUDIO): granted"
+adb shell am force-stop "$PKG"; settle 2
+# 1. Refused permissions, twice, then Record anyway
+open_capture; shot refused_first; dump refused_first
+tap_text "Not now" >/dev/null 2>&1; settle 2
+see "Allow the camera" && res "PASS refused: Capture says it needs the camera" || res "LOOK refused: no camera ask in the picture's place"
+for i in 1 2; do
+    tap_text "Start recording" >/dev/null 2>&1; settle 3; shot "refused_ask_$i"; dump "refused_ask_$i"
+    tap_text "=Allow" >/dev/null 2>&1; settle 3; shot "refused_android_$i"
+    tap_text "=Deny" >/dev/null 2>&1 || tap_text "Deny" >/dev/null 2>&1; settle 2
+    tap_text "Deny" >/dev/null 2>&1; settle 2; tap_text "Deny" >/dev/null 2>&1; settle 2
+    shot "refused_after_$i"; dump "refused_after_$i"
+    key KEYCODE_BACK; settle 1; open_capture 3
+done
+[ "$(svc RecordingService)" = 0 ] && res "PASS refused: nothing records without permission" || res "FAIL refused: the recorder runs without permission"
+adb shell pm grant "$PKG" android.permission.CAMERA; adb shell appops set "$PKG" CAMERA allow; settle 1   # Deny leaves the inner switch off
+open_capture; tap_text "Not now" >/dev/null 2>&1; settle 1
+tap_text "Hide the picture" >/dev/null 2>&1; settle 2
+tap_text "Start recording" >/dev/null 2>&1; settle 3; shot mic_refused_record; dump mic_refused
+see "microphone" && res "PASS mic refused: Record says it needs the microphone" || res "FAIL mic refused: Record says nothing about the microphone"
+adb shell pm grant "$PKG" android.permission.RECORD_AUDIO; adb shell am force-stop "$PKG"; settle 2; open_capture 8
 tap $REC; settle 14; shot camera_off; dump camera_off
 see "Start recording" && res "PASS camera off: the button says Start again" || res "FAIL camera off: it says it is recording"
 settle 6; shot camera_off_later
-adb shell run-as "$PKG" cat shared_prefs/app_prefs.xml | grep -iE "recording_in_progress|recordingInProgress|in_progress" | head -5
-adb shell appops set "$PKG" CAMERA allow
 crashed && res "FAIL a crash (logcat)" || res "PASS no crash"
 adb logcat -d -b crash > "$OUT/crash_buffer.txt" 2>/dev/null
 adb pull "$CAM" "$OUT/all_takes" >/dev/null 2>&1

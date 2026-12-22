@@ -651,7 +651,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             actor.setMood(JoybotView.Mood.LISTEN);
             startActivityForResult(intent, VOICE_REQUEST_CODE);
         } catch (Exception e) {
-            addBotMessage("Voice input not available: " + e.getMessage());
+            addBotMessage("Voice typing isn't available on this phone.");
         }
     }
 
@@ -691,7 +691,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                         }
                     }
                 } catch (Exception e) {
-                    addBotMessage("Error reading image: " + e.getMessage());
+                    addBotMessage("I couldn't open that picture. Try another one.");
                 }
             }
         } else if (requestCode == VIDEO_PICK_REQUEST_CODE && resultCode == RESULT_OK && data != null && data.getData() != null) {
@@ -877,7 +877,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                     inputField.setSelection(inputField.getText().length());
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> addBotMessage("I couldn't read that video: " + e.getMessage()));
+                runOnUiThread(() -> addBotMessage("I couldn't open that video. Try another one."));
             }
         }, "joybot-video-sheet").start();
     }

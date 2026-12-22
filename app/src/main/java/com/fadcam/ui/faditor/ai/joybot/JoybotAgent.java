@@ -412,8 +412,9 @@ public final class JoybotAgent {
                     final String r = f.reply;
                     post(ask.key(), l -> l.onText(r, false));
                 } else if (!ask.cancelled.get()) {
+                    FLog.w(TAG, "request failed: " + t);
                     f.reply = t instanceof IOException ? friendlyNetworkError((IOException) t)
-                            : "Something went wrong: " + t.getMessage();
+                            : "Something went wrong on my side, so I stopped. Try asking that again.";
                     f.ok = false;
                     post(ask.key(), l -> l.onText(f.reply, false));
                 }
@@ -824,7 +825,7 @@ public final class JoybotAgent {
                 if (ask.cancelled.get()) return;
                 if (c.tokens > 0) out.tokens = Math.max(0, out.tokens) + c.tokens;
                 if (c.cost >= 0) out.cost = Math.max(0, out.cost) + c.cost;
-                if (c.error != null) { finish(false, friendlyApiError(c.error)); return; }
+                if (c.error != null) { FLog.w(TAG, "the service answered: " + c.error); finish(false, friendlyApiError(c.error)); return; }
                 ModelCapabilities.noteServedModel(c.servedModel);
                 if (c.text.isEmpty() && c.calls.isEmpty()) {
                     if (round == 0) finish(false, "I got an empty reply. Try asking again.");
@@ -997,6 +998,7 @@ public final class JoybotAgent {
                 // say which step didn't happen (BOT-A2, 11-13).
                 String honest = HonestClaim.note(reply, ledger);
                 if (honest != null) reply = reply + "\n\n" + honest;
+                if (c.cutOff()) reply = reply + "\n\n(My answer was cut short. Say “carry on” and I'll finish it.)";
                 finish(true, reply);
                 return;
             }
@@ -1379,8 +1381,17 @@ public final class JoybotAgent {
                     c.error = "API error " + response.code() + ": " + err.substring(0, Math.min(200, err.length()));
                     return c;
                 }
-                if (!streamed) {
+                // A web page (a Wi-Fi sign-in page, a wrong address) read as a stream is an "empty reply"; and some
+                // services send one whole JSON answer however it was asked for.
+                String type = String.valueOf(response.header("Content-Type")).toLowerCase(Locale.US);
+                if (type.contains("text/html")) { c.error = ServiceTrouble.WEB_PAGE; return c; }
+                if (!streamed || type.contains("application/json")) {
                     JSONObject json = new JSONObject(response.body().string());
+                    if (!json.isNull("error") && !json.has("choices")) {
+                        JSONObject e = json.optJSONObject("error");
+                        c.error = "API error: " + (e != null ? e.optString("message", "unknown") : json.optString("error"));
+                        return c;
+                    }
                     c.servedModel = json.optString("model", null);
                     c.usage(json.optJSONObject("usage"));
                     JSONArray ch = json.optJSONArray("choices");
@@ -2274,28 +2285,7 @@ public final class JoybotAgent {
     /** The service's error, said plainly; the free tier's limits get their own sentence. */
     @NonNull
     public static String friendlyApiError(@NonNull String raw) {
-        String l = raw.toLowerCase(Locale.US);
-        // Out of credit FIRST: OpenAI sends it as a 429 ("insufficient_quota"), the same code as
-        // "busy", and the owner was told to wait a minute for an account that had no money on it
-        // (Note 9, 2026-10-17).
-        if (l.contains("insufficient_quota") || l.contains("no credits") || l.contains("credit_balance")
-                || l.contains("billing") || l.contains("exceeded your current quota")) {
-            return "That account has no credit left, so it can't answer. Add credit on the AI service's"
-                    + " website (OpenAI: platform.openai.com → Settings → Billing), or tap the"
-                    + " model name at the top and switch to your free models.";
-        }
-        if (l.contains("429") || l.contains("rate limit") || l.contains("rate-limit")) {
-            return "The AI service is busy, or I've hit its limit for now (free models allow a few "
-                    + "requests a minute). Try again in a minute, or pick another model in ⚙.";
-        }
-        if (l.contains("401") || l.contains("unauthorized") || l.contains("invalid api key")
-                || l.contains("no auth")) {
-            return "The AI service didn't accept the key. Check it in ⚙.";
-        }
-        if (l.contains("402") || l.contains("credit") || l.contains("insufficient")) {
-            return "That model needs credit on your AI account. Pick a free one in ⚙, or add credit.";
-        }
-        return raw;
+        return ServiceTrouble.plain(raw);
     }
 
     @NonNull

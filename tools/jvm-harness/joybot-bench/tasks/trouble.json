@@ -1,0 +1,32 @@
+[
+  {
+    "id": "trouble-service-down",
+    "title": "The service answers 502 with a web page; Joybot says it is having trouble, never the code or the page",
+    "live": false,
+    "words": "what would suit the mood of this video?",
+    "reference": [
+      {"status": 502, "errorBody": "<html><head><title>502 Bad Gateway</title></head><body>nginx</body></html>"}
+    ],
+    "expect": {"unchanged": true, "requests": 1, "reply": {"mentions": ["having trouble right now"]}, "undoSteps": 0, "ok": false}
+  },
+  {
+    "id": "trouble-wrong-address",
+    "title": "The service answers 404 with a web page (a wrong address or a retired model); plain words, what to do next",
+    "live": false,
+    "words": "what would suit the mood of this video?",
+    "reference": [
+      {"status": 404, "errorBody": "404 page not found"}
+    ],
+    "expect": {"unchanged": true, "requests": 1, "reply": {"mentions": ["doesn't have that model"]}, "undoSteps": 0, "ok": false}
+  },
+  {
+    "id": "trouble-answer-cut",
+    "title": "The line drops halfway through an answer; Joybot says it was cut short instead of showing half as if it were whole",
+    "live": false,
+    "words": "what would suit the mood of this video?",
+    "reference": [
+      {"text": "Something slow and warm, with the", "finish": "none", "done": false}
+    ],
+    "expect": {"unchanged": true, "requests": 1, "reply": {"mentions": ["with the", "cut short"]}, "undoSteps": 0, "ok": true}
+  }
+]

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 427 points**
+**Total open: 425 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 22 |
 | Play build | 7 |
 | Store and legal | 26 |
-| Wave 1 (owner picks, after the current list) | 111 |
-| **Total** | **427** |
+| Wave 1 | 109 |
+| **Total** | **425** |
 
 **Owner (needs the owner): 160 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 272.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 270.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -308,7 +308,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-m | Store text and bundled What's New use the final room names (MusicScape, TitleScreen) once the rename lands | 1 | [listing](launch/store/store-listing.md) | worker |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (111)
+## Wave 1 (109)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -334,7 +334,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P005 | Studio: Luma key. Cut out the bright or dark parts of a clip (like the green-screen tool, but by brightness). Built (Colour / Dark / Bright chips in the key tab, run-key.sh); Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P005 | worker |
 | W1-P008 | Studio: One slider style everywhere. Built 12-09 (start ghost, magnets, fine drag in every drawer; FX icon column), cloud 196/196; Note 9 look owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P008 | worker |
 | W1-P009 | Studio: Double-tap closes any drawer. Built 12-09 (picture double-tap again closes it for image, text, sprite, visualiser, PiP, captions), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P009 | worker |
-| W1-P012 | Studio: Fade or trim many clips at once. Select several clips and fade or trim them together by the same amount, as one undo. Built 12-09 (Trim selected: start or end, to the playhead or by 0.25-2 s; Fade selected reaches every kind that fades), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P012 | worker |
 | W1-P013a | Studio: playhead rework, owed after the rush: Note 9 feel check (a bookmark catches the scrubbing playhead with one tick and lets go; the time chip grows while scrubbing; pinch, clip drag and pickup unaffected) **Owner:** scrub past a bookmark: one tick, caught then released, time chip grows; say if it feels right. | 2 | [W1-P013](jobs/W1-P013_playhead.md) | owner |
 | W1-P014 | Studio: A serious audio editor. Start from sound alone, audio lanes in their own colour on the mini-map, tools for audio-first people. **Design done 12-22, waiting on the owner's picks:** try the page (`tasks/design/UI-Sound-editor-options.html`, https://claude.ai/artifact/BLL1Xa1T5wNaatsHdf4Us1), then send the picks line; recommended `A4 B4 C1 D2 E1 F3 G1 H1 I1`. No app code yet; the picks become build rows (28 for the whole mix, 12 for the first four steps) | 13 | [design notes](design/W1-P014_audio_editor_research_and_design_20261222.md) | owner |
 | W1-P015 | Studio: Picture-in-picture sound fixes. **Done in code 12-11:** every PiP on screen with its sound on is heard in the preview, not just two (sound-only players, PipSoundTierTest 22/22, Studio 354/354); PiPs have no loop setting so loops need nothing. Left: a real listen on a phone with three overlapping PiPs **Owner:** play three overlapping picture-in-pictures with sound on and listen that all three are heard. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | owner |
@@ -366,7 +365,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P062 | SpriteLab: Web SpriteLab on the website. Built, and a file from the web page's own export opens on the Note 9 (12-22, queue 1252). Owner: turn the website on (GitHub Settings > Pages > Deploy from a branch, joy-creator /docs), then the joycreator.cc address: steps 1 and 5 of [OWNER_CLICKS](store/OWNER_CLICKS.md) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 | owner |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. Left: attach a video and a sound in the chat on a phone (save/read/share files proven on the emulator). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: 12-17 a live free model on the Note 9 trimmed a picture clip to 4 s (split + delete, queue 1112) and the result card showed no before/after strip; find why (the step's before snapshot, or a picture clip's frames) and see it on a video clip too. A fade shows none by design. 12-22: cause found and fixed in code: a split gives both halves new ids, so split + delete compared first frames and showed nothing (BeforeAfterTest, failed first). A trimmed still picture shows none by design. Left: see the strip after a model trims a VIDEO clip on a phone. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
-| W1-P070 | Joybot: chat history kept with each project (built 12-10: the chat is saved in the project's folder when it is left and comes back when that project's chat opens, after an app restart too; ChatKeepTest), cloud-built; phone look owed: chat in a project, close the app fully, reopen that project's chat | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P070 | worker |
 
 ## Deferred (not counted)
 
@@ -943,3 +941,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 LIB-x3 closed (-1): a pull on the Library grid shows the spinner and reaches the refresh listener (cloud emulator 51060941948, owed_library_chat: log line and mid-pull picture looked at)
 - 2026-12-22 jb-checks: PP 8 -> 3 (b, c, d, g, h done; 12-22 numbers measured, not adopted). APP-theme closed (-1): the "Send this crash report?" pop-up closed the app over a plain-themed screen; emulator test failed without the fix (51059106107) and passed with it (51061386032). BR-slow added (+1)
 - 2026-12-22 AVA-i2 design round: four starter bodies and six faces drawn (`art/starters/`), every one posed with the pilot's rig and looked at, review page made for the owner's keep / change / drop; nothing in the app yet. The row now waits on the owner's picks (worker to owner, 3 points unchanged). Net 0
+- 2026-12-22 W1-P012 closed (-1): three titles boxed, Trim selected (end, 1 s) and Fade selected (in and out, 0.5 s) each hit all three and each came back with one Undo (cloud emulator 51064673204, project file read before and after, pictures looked at)
+- 2026-12-22 W1-P070 closed (-1): a question asked in project A's Joybot chat came back after the app was force-stopped, and project B's chat does not have it (cloud emulator 51064673204, pictures looked at)

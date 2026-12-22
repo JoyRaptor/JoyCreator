@@ -2,14 +2,14 @@
 <!-- L18 (11-24): the words of the screen-recording annotation tools, moved out of AnnotationService so they can be translated. -->
 <resources>
     <string name="annotation_project_deleted">Project deleted</string>
-    <string name="annotation_project_delete_failed">Failed to delete project</string>
-    <string name="annotation_project_load_failed">❌ Failed to load project</string>
-    <string name="annotation_project_load_fresh">Could not load project — starting fresh</string>
+    <string name="annotation_project_delete_failed">Couldn\'t delete the project. Try again.</string>
+    <string name="annotation_project_load_failed">Couldn\'t open the project</string>
+    <string name="annotation_project_load_fresh">Couldn\'t open the project, so a new one was started</string>
     <string name="annotation_mode_select">👆 Selection mode: Tap to select, drag to move</string>
     <string name="annotation_mode_draw">🖊️ Draw mode</string>
     <string name="annotation_text_deleted">🗑️ Text deleted!</string>
     <string name="annotation_text_updated">✏️ Text updated!</string>
-    <string name="annotation_rename_dialog_error">Error showing rename dialog</string>
+    <string name="annotation_rename_dialog_error">Couldn\'t open the rename box. Try again.</string>
     <string name="annotation_enabled_toast">✏️ Annotation Enabled - Draw freely</string>
     <string name="annotation_disabled_toast">📱 Annotation Disabled - Use phone normally</string>
     <string name="annotation_canvas_visible">👁️ Canvas Visible</string>

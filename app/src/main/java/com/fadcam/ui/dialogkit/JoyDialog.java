@@ -308,11 +308,13 @@ public final class JoyDialog extends AlertDialog {
         }
         if (spec.negative != null) {
             negative = KitButtons.make(c, spec.negative, tone, KitButtons.Look.NOT_CHOSEN, spec.negative);
+            negative.setId(android.R.id.button2);       // the names a stock pop-up gives them
             wire(negative, spec.onNegative, BUTTON_NEGATIVE);
             row.addView(negative);
         }
         if (spec.positive != null) {
             positive = KitButtons.make(c, spec.positive, tone, KitButtons.Look.CHOSEN, spec.positive);
+            positive.setId(android.R.id.button1);
             wire(positive, spec.onPositive, BUTTON_POSITIVE);
             row.addView(positive);
         }

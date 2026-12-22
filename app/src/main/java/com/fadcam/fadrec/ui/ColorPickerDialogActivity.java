@@ -89,7 +89,7 @@ public class ColorPickerDialogActivity extends Activity {
         scrollView.addView(colorGrid);
         
         // Create Material dialog
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
+        MaterialAlertDialogBuilder builder = com.fadcam.ui.faditor.StudioDialog.builder(OverlayBox.theme(this));
         builder.setTitle(getString(R.string.annotation_pick_color));
         builder.setView(scrollView);
         builder.setNegativeButton(R.string.btn_cancel, (dialog, which) -> finish());

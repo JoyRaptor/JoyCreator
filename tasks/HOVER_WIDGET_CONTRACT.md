@@ -174,4 +174,4 @@ A rebuild fixes these. Nothing here is changed before the tests above exist. 1 t
 14. At its smallest size the webcam bubble cuts off its own Close button.
 15. A visualiser box narrower than about nine tenths of the screen cuts off its own buttons: Close goes first, then full screen and the phone's sound.
 16. (mended) A shape you added did not show until something else was drawn or picked; words you changed or deleted likewise.
-17. Its question boxes are hard to read on a phone in light mode: white titles on pale boxes, dark words on dark ones (pictures 23, 43, 50, 53).
+17. (mended) Its question boxes were hard to read on a phone in light mode; they are now the app's own dark boxes (old look: pictures 23, 43, 50, 53).

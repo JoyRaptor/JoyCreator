@@ -35,7 +35,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.view.ContextThemeWrapper;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
@@ -464,8 +463,7 @@ public class AnnotationService extends Service {
      * Show confirmation dialog for deleting all projects
      */
     private void showDeleteAllConfirmation(android.app.AlertDialog parentDialog) {
-        Context themedContext = new ContextThemeWrapper(this, R.style.Base_Theme_FadCam);
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(themedContext);
+        MaterialAlertDialogBuilder builder = com.fadcam.ui.faditor.StudioDialog.danger(OverlayBox.theme(this));
 
         androidx.appcompat.app.AlertDialog deleteAllDialog = builder
                 .setTitle(getString(R.string.annotation_delete_all_title))
@@ -489,13 +487,7 @@ public class AnnotationService extends Service {
                 .create();
 
         // Set dialog window type for overlay
-        if (deleteAllDialog.getWindow() != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                deleteAllDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
-            } else {
-                deleteAllDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_SYSTEM_ALERT);
-            }
-        }
+        OverlayBox.floating(deleteAllDialog.getWindow());
 
         deleteAllDialog.show();
     }
@@ -593,8 +585,7 @@ public class AnnotationService extends Service {
         }
 
         private void showDeleteProjectConfirmation(String displayName, String folderName) {
-            Context themedContext = new ContextThemeWrapper(AnnotationService.this, R.style.Base_Theme_FadCam);
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(themedContext);
+            MaterialAlertDialogBuilder builder = com.fadcam.ui.faditor.StudioDialog.danger(OverlayBox.theme(AnnotationService.this));
 
             androidx.appcompat.app.AlertDialog deleteDialog = builder
                     .setTitle(com.fadcam.R.string.annotation_delete_project_title)
@@ -615,13 +606,7 @@ public class AnnotationService extends Service {
                     .create();
 
             // Set dialog window type for overlay
-            if (deleteDialog.getWindow() != null) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    deleteDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
-                } else {
-                    deleteDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_SYSTEM_ALERT);
-                }
-            }
+            OverlayBox.floating(deleteDialog.getWindow());
 
             deleteDialog.show();
         }
@@ -3942,7 +3927,7 @@ public class AnnotationService extends Service {
             @StringRes int messageRes,
             String currentName,
             RenameConfirmListener confirmListener) {
-        Context themedContext = new ContextThemeWrapper(this, R.style.Base_Theme_FadCam);
+        Context themedContext = OverlayBox.theme(this);
         View dialogView = LayoutInflater.from(themedContext).inflate(R.layout.dialog_material_rename, null);
 
         TextInputLayout inputLayout = dialogView.findViewById(R.id.inputLayout);
@@ -3956,7 +3941,7 @@ public class AnnotationService extends Service {
             inputName.setSelectAllOnFocus(true);
         }
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(themedContext)
+        MaterialAlertDialogBuilder builder = com.fadcam.ui.faditor.StudioDialog.builder(themedContext)
                 .setTitle(titleRes)
                 .setMessage(messageRes)
                 .setView(dialogView)

@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 21 |
 | Play build | 7 |
 | Store and legal | 23 |
-| Wave 1 | 107 |
+| Wave 1 | 104 |
 | **Total** | **412** |
 
-**Owner (needs the owner): 164 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 248.
+**Owner (needs the owner): 165 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 247.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -199,7 +199,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR2-d | Device rest: Fold grey hero box seen gone on the Fold itself (a picture-only project in the lobby). **Cover width done 12-11:** the wordmark reserve never took effect (set mid-layout, dropped); fixed (posted), emulator `dr2d_cover_width` at 904x2316/352 (411dp) 5/0, fail-first 4 FAIL with no reserve; the cover cannot be checked on the test Fold (never folded) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-e | Nav spec rest: AI and transcribe live-strip pills seen running; palette and fan on a real phone (touch, hover labels, Frost); wide (tablet) lobby. **12-11 Frost half proven on the API 33 emulator (`phone33`, Frost turned ON; default is OFF):** the lobby behind the fan goes from sharp to blurred (Laplacian variance 298 -> 0.7) and behind the palette likewise (run 48757382090 vs 48755586675; shots in tasks/screens/dr2e-frost-20261211). **Wide lobby seen 12-11 on the tablet emulator (new `tablet33` profile, 2560x1800, API 33; runs 48758715084 Frost ON, 48758736547 OFF, 48758757976 API 29):** the fan opens and arcs correctly at width and Frost blurs the whole lobby behind it; the palette ran edge to edge across the full 2560 px; centred 640 dp column since 12-11 (TAB-e). Left: touch and hover labels on a real phone | 2 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR3-a | S5: the intro text | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| DR3-c | Fresh-install pass on a real phone (second app id on the Note 9); STATE section 8 | 1 | [DOOR-3](jobs/DOOR-3_first_run.md) | worker |
+| DR3-c | Hands-on fresh install on a real phone: the real folder chooser and how the first two minutes feel (steps in the card). The flow and layout are proven on the emulator (12-22, `first_run_play` 13/13) | 1 | [DOOR-3](jobs/DOOR-3_first_run.md) | owner |
 | DR3-d | Joybot first-run guide and tours (the owner's own job) | 2 | [BOT-5](jobs/BOT-5_joybot_character.md) | owner |
 | DR4-a | Paint on this frame: painted layer with a real pen; owner's tries incl. send-to-existing | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | owner |
 | DR4-c | Open a real shared drawing after share-in: **done 12-10** (emulator sharein_real_drawing: a drawing Joy Brush wrote, given a new id, shared in, filed by name, opened in Joy Brush as that drawing) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
@@ -944,3 +944,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 JBR-c 2 → 1, now `owner`: layer options close with a tick, no cross (757527cfc); the control run on the Note 9 failed on the missing tick, the fixed build passed (tick and outside tap both keep a typed name, Undo restores it; queue jblines-jbrc-ctl2-note9, jblines-jbrc-fix2-note9). Left: the owner's real S Pen water stroke and real tilt
 - 2026-12-22 W1-P023 closed (-1): an imported slide lands as an object, draws, and one undo removes it (cloud emulator 51078120928 and 51080831377, project file and picture looked at)
 - 2026-12-22 jb-paint: W1-MEDa coarse-while-running landed as a trial, off by default: 5 -> 2 (Note 9 rerun and the owner's try left). STY-b JoyBrush half landed: 2 -> 1 (Note 9 look left). ATL-e step 3 trial and MED-c banded pairs landed off by default, points unchanged until the Note 9 (offline since 09:04) has proved them. Totals re-added by script.
+- 2026-12-22 DR3-c stays 1, now `owner` (front door + files): the Play build's fresh install walked on the cloud emulator at the Note 9's size and Android 10, 13/13 with a wiped-data control (51080766896); a folder picked through Documents no longer reads as an SD card (836afba47, found in the first run's pictures, 51076448670). HYG5-a: the drawer edits row is green (two emulator tests, fail-first); the trash Undo run is still in the phone queue: 0

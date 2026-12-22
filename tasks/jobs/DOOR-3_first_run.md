@@ -40,3 +40,22 @@ A stranger's first two minutes. Today the intro still carries FadCam's shape: pe
 
 ## Landed 12-09 (project lead)
 DR3-b closed: emulator 48443145960 walked a fresh install on phone and tablet (intro page 2 promise rows aligned with the card text, ea0694eed; folder step; What's New). DR3-c stays 1 point, owed after the rush: a fresh install on a real phone (second app id on the Note 9).
+
+## 2026-12-22 DR3-c: the Play build's fresh install, and what is left for the owner
+- Proven on the cloud emulator (1080x2220, Android 10): `cloud-build.ps1 emulator <ref> first_run_play phone "" playRelease`,
+  run 51080766896, 13/13. Project lead accepted this as proof of the flow and layout.
+- Not run on the Note 9 by an agent: the phone queue only allows taps on the debug app (guard change listed with QSHIM-a for the
+  owner), and Android refused the first copy because the phone holds a record of `cc.joycreator.app` under another key (left alone).
+- Fixed on the way (836afba47): a folder picked through Android's Documents shortcut (`home:`) was treated as an SD card.
+
+**Hands-on steps (Note 9, about five minutes).** App file, on the PC only, never in the repo:
+`C:\Temp\phone-queue\apk\dr3c-fresh-f8f03c507-debugsigned.apk`. It has its own app id (`cc.joycreator.app.fresh`), so your own
+Joy Creator and its work are not touched. If the file is gone, rebuild `claude/happy-pike-fresh-appid2` (`playReleaseApk`) and sign it
+with the PC's debug key.
+1. Copy the file to the phone, open it, and install it.
+2. Open the new Joy Creator and go through the two intro pages. It should not ask for any permission.
+3. Tap Make my Joy Creator folder. If the phone asks which app to use, pick Files. Make a new folder called TEST fresh and allow it.
+4. The card should say Phone storage and your folder's name. Tap Start creating: you should land in the lobby.
+5. Close the app fully and open it again: it should go straight to the lobby.
+6. Say what felt slow, confusing or ugly. Then uninstall that copy, and delete the TEST fresh folder.
+

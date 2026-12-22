@@ -34,10 +34,11 @@ frames() { adb shell dumpsys gfxinfo "$PKG" | grep -m1 "Total frames rendered" |
 # (the drawer's state is not read from a dump alone: an empty dump read as "closed" while the picture showed it, 51087135561)
 until_drawer() {
     local k was
-    for k in 1 2 3 4 5 6; do
+    for k in $(seq 1 14); do     # (as many as there are touch screens, till one works)
         adb logcat -c; dtap "$2" "$3" >&2; settle 5
         was=$(adb logcat -d | grep -oE "Double-tap on [^ ]*: (closed|opened).*" | tail -1)
-        [ -n "$was" ] || continue
+        [ -n "$was" ] || { [ -f /tmp/dtap_works ] || dtap_next >&2; continue; }
+        touch /tmp/dtap_works
         echo "$was" >> "$OUT/taps.txt"
         echo "$was" | grep -oE "(closed|opened)" | head -1; return
     done

@@ -28,6 +28,7 @@ object FlattenPlan {
         if (visible.size < 2 && !(discardHidden && stack.layers.size > visible.size && visible.isNotEmpty()))
             return Result.Refused(if (visible.isEmpty()) "Nothing shows, so there is nothing to flatten." else "Only one layer shows, so there is nothing to flatten.")
         visible.firstOrNull { it.locked }?.let { return Result.Refused("\"${it.name}\" is locked. Unlock it to flatten.") }
+        if (discardHidden) stack.layers.firstOrNull { it.locked && !it.visible }?.let { return Result.Refused("\"${it.name}\" is hidden and locked. Unlock it to throw it away, or keep the hidden layers.") }
         val target = visible.first()
         val discarded = if (discardHidden) stack.layers.filter { !it.visible }.map { it.id } else emptyList()
         val gone = (visible.drop(1).map { it.id } + discarded).toSet()

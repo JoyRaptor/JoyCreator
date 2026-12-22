@@ -565,9 +565,13 @@ class SelectTool(
         if (state.current is SelectionState.Pixels) return duplicatePaint()
         val s = state.current as? SelectionState.Lines ?: return false
         val o = 16f * density / view.zoom
-        val copies = selectedRecords().map { entry ->
+        val picked = selectedRecords()
+        // As Paste does: a copied group is a group of its own, or picking the copy later picks the original with it.
+        val groups = picked.mapNotNull { it.record.groupId }.distinct().associateWith { "group-" + newId() }
+        val copies = picked.map { entry ->
             val r = entry.record
-            val record = r.copy(id = newId(), seq = 0L, samples = r.samples.map { it.copy(x = it.x + o, y = it.y + o) })
+            val record = r.copy(id = newId(), seq = 0L, groupId = r.groupId?.let { groups.getValue(it) },
+                samples = r.samples.map { it.copy(x = it.x + o, y = it.y + o) })
             AddressedStroke(entry.address.copy(recordId = record.id), record)
         }
         if (!host.addLines(copies)) return false

@@ -197,6 +197,8 @@ internal object MediaAtlasProbe {
             }
             // Free placement (scrambled, banded, parked) is where bands are drawn; the identity atlas keeps its window edge.
             report.put("pasteBandedSteps", engines[2].pasteBandedSteps)
+            // MED-c 2: the scrambled engine pairs banded steps too; those pairs are inside its 0 px against the window.
+            report.put("pastePairedBandSteps", engines[2].pastePairedBandSteps).put("pasteSettledPairs", engines[2].pasteSettledPairs)
             // 5) the eraser across everything, both seams
             run {
                 var frames = 0
@@ -254,7 +256,8 @@ internal object MediaAtlasProbe {
             val catchUpCoarse = engines[kinds.indexOf("catchUp")].coarseWater
             report.put("catchUpCompared", !catchUpCoarse)
             report.put("pass", atlasBad == 0L && scrambledBad == 0L && pasteBad == 0L && bandedBad == 0L && (catchUpCoarse || catchUpBad == 0L) && parkedBad == 0L && brokenSeen > 0L && !vacuous &&
-                (MediaLayerEngine.pasteBands < 2 || engines[2].pasteBandedSteps > 0L) && ledgerBad == 0 && ledger.length() > 0)
+                (MediaLayerEngine.pasteBands < 2 || engines[2].pasteBandedSteps > 0L) &&
+                (MediaLayerEngine.pasteBands < 2 || !MediaLayerEngine.pairBands || engines[2].pastePairedBandSteps > 0L) && ledgerBad == 0 && ledger.length() > 0)
         } catch (e: Throwable) {
             report.put("pass", false).put("error", e.toString()).put("at", e.stackTrace.take(8).joinToString(" < ") { "${it.fileName}:${it.lineNumber}" })
         } finally {

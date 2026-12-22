@@ -48,6 +48,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         cc.joycreator.joybrush.core.media.PasteSpacing.fixed = null
         cc.joycreator.joybrush.core.media.PasteHeap.every = cc.joycreator.joybrush.core.media.PasteHeap.EVERY
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = 8
+        cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pairBands = true
         if (spec.coarseWater != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault = coarseBefore
         if (spec.fastPaint != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.fastPaintDefault = fastPaintBefore
         if (spec.quickTilt != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.quickTiltDefault = quickTiltBefore
@@ -85,6 +86,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val copyTwo: Boolean? = null,
                /** `jb_band_batch`: a banded paste step's bands as one atlas pass (MediaLayerEngine.bandBatch; shipped true). */
                val bandBatch: Boolean? = null,
+               /** `jb_pair_bands`: banded paste steps pair (MediaLayerEngine.pairBands; shipped true). */
+               val pairBands: Boolean? = null,
                /** `jb_gl_binaries`: load shader programs from the app's saved driver binaries (GlProgramBinaries.enabled; shipped true). */
                val glBinaries: Boolean? = null,
                /** Coarse water on or off for this run (`jb_coarse_water`); none = as shipped. */
@@ -278,6 +281,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         spec.pasteBands?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = it; Log.i(TAG, "paste bands: $it") }
         spec.copyTwo?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.copyTwo = it; Log.i(TAG, "copy two: $it") }
         spec.bandBatch?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.bandBatch = it; Log.i(TAG, "band batch: $it") }
+        spec.pairBands?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pairBands = it; Log.i(TAG, "pair bands: $it") }
         spec.glBinaries?.let { cc.joycreator.joybrush.androidkit.gl.GlProgramBinaries.enabled = it; Log.i(TAG, "gl binaries: $it") }
         spec.pasteEnds?.let { Log.i(TAG, "paste ends: ${it.id}") }
         if (spec.pasteCover != null || spec.pasteCarry != null) Log.i(TAG, "paste cover: ${spec.pasteCover} carry: ${spec.pasteCarry}")
@@ -1675,6 +1679,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 pasteBands = intent.getIntExtra("jb_paste_bands", 0).takeIf { it > 0 },
                 copyTwo = if (intent.hasExtra("jb_copy_two")) intent.getBooleanExtra("jb_copy_two", true) else null,
                 bandBatch = if (intent.hasExtra("jb_band_batch")) intent.getBooleanExtra("jb_band_batch", true) else null,
+                pairBands = if (intent.hasExtra("jb_pair_bands")) intent.getBooleanExtra("jb_pair_bands", true) else null,
                 glBinaries = if (intent.hasExtra("jb_gl_binaries")) intent.getBooleanExtra("jb_gl_binaries", true) else null,
                 coarseWater = if (intent.hasExtra("jb_coarse_water")) intent.getBooleanExtra("jb_coarse_water", true) else null,
                 fastPaint = if (intent.hasExtra("jb_fast_paint")) intent.getBooleanExtra("jb_fast_paint", true) else null,

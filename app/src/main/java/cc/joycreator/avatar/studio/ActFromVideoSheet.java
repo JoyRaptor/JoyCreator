@@ -45,7 +45,8 @@ public final class ActFromVideoSheet {
 
     private ActFromVideoSheet() {}
 
-    public static void show(@NonNull Context c, @NonNull SpriteOverlayItem item, @NonNull List<ActingRun.Choice> choices,
+    /** Shows the sheet; returns its dialog (a test reads the ticks from it). */
+    public static AlertDialog show(@NonNull Context c, @NonNull SpriteOverlayItem item, @NonNull List<ActingRun.Choice> choices,
                             @NonNull Host host) {
         final Acting.Plan plan = planOf(item);
         int pad = SheetKit.dp(c, 16);
@@ -183,6 +184,7 @@ public final class ActFromVideoSheet {
             host.bakeActing(item, planOf(item));
         });
         bake.setEnabled(!planOf(item).isEmpty());
+        return d;
     }
 
     private static void nudge(Acting.Plan plan, String id, long by, Runnable show) {

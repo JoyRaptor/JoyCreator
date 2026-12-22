@@ -137,7 +137,7 @@ public final class FaceBlur {
             double t = i == 0 ? 0 : (p.times[i - 1] + p.times[i]) / 2;
             b.append(String.format(Locale.ROOT, "%.4f ", t)).append(line).append(";\n");
         }
-        return b.toString();
+        return Steer.both(b.toString());
     }
 
     /** One picture filter: split, crop and blur each window, lay each back where its face is. {@code strength} 0..1. */

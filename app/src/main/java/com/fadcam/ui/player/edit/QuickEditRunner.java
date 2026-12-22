@@ -573,15 +573,24 @@ public final class QuickEditRunner {
                     if (!f.hasAudio) throw new EditRecipe.Refused("There's no sound in it to caption.");
                     List<CaptionCues.Cue> cues = CaptionCues.of(hear(app, uri, f, l));
                     if (cues.isEmpty()) throw new EditRecipe.Refused("I didn't hear any words to caption.");
-                    File ass = new File(cache, "captions-" + t0 + ".ass");
-                    try (Writer w = new OutputStreamWriter(new FileOutputStream(ass), StandardCharsets.UTF_8)) {
-                        w.write(CaptionCues.ass(cues, FrameMath.even(f.width), FrameMath.even(f.height), "Ubuntu"));
-                    }
+                    int cw = FrameMath.even(f.width), ch = FrameMath.even(f.height);
+                    int[] strip = CaptionCues.strip(ch);
+                    File dir = new File(cache, "captions-" + t0);
+                    if (!dir.mkdirs()) throw new java.io.IOException("no room for the captions");
                     try {
+                        WordPicture.clear(new File(dir, "clear.png"), cw, strip[0]);
+                        for (int i = 0; i < cues.size(); i++) WordPicture.draw(app, cues.get(i).text, new File(dir, "line-" + i + ".png"), cw, strip[0],
+                                Math.min(cw, ch) * 0.065f, 0.86, strip[1], strip[1], 0);
+                        File list = new File(dir, "list.txt");
+                        try (Writer w = new OutputStreamWriter(new FileOutputStream(list), StandardCharsets.UTF_8)) {
+                            w.write(CaptionCues.list(cues, f.seconds()));
+                        }
                         extra[0] = " (" + cues.size() + (cues.size() == 1 ? " line" : " lines") + ")";
-                        runPlan(EditRecipe.captions(f, input, made.getPath(), ass.getPath(), fonts(app).getPath()), src, f.durationMs, l, 60, 99);
+                        runPlan(EditRecipe.captions(f, input, made.getPath(), list.getPath()), src, f.durationMs, l, 60, 99);
                     } finally {
-                        ass.delete();
+                        File[] drawn = dir.listFiles();
+                        if (drawn != null) for (File x : drawn) x.delete();
+                        dir.delete();
                     }
                     break;
                 }
@@ -671,22 +680,6 @@ public final class QuickEditRunner {
         }
         FLog.i(TAG, "captions: heard " + out.size() + " words");
         return out;
-    }
-
-    /** The app's caption font where FFmpeg's subtitle renderer can find it (copied out of the app once). */
-    private static File fonts(Context app) throws java.io.IOException {
-        File dir = new File(app.getCacheDir(), "ptk-fonts");
-        File ttf = new File(dir, "ubuntu_regular.ttf");
-        if (ttf.isFile() && ttf.length() > 0) return dir;
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("no room for the caption font");
-        File part = new File(dir, "ubuntu_regular.part");
-        try (InputStream in = app.getAssets().open("ubuntu_regular.ttf"); java.io.OutputStream o = new FileOutputStream(part)) {
-            byte[] buf = new byte[1 << 16];
-            int n;
-            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
-        }
-        if (!part.renameTo(ttf)) throw new java.io.IOException("the caption font could not be kept");
-        return dir;
     }
 
     /** Auto fix looks at eight small frames spread over the clip. */
@@ -841,7 +834,7 @@ public final class QuickEditRunner {
         String words = step.texts.get("words"), pic = step.texts.get("logo");
         if (words == null && pic == null) throw new EditRecipe.Refused("Type a title or pick a logo first.");
         double seconds = Math.min(f.seconds(), step.values.containsKey("seconds") ? step.values.get("seconds") : 3.0);
-        File raw = new File(cache, "logo-" + t0), png = new File(cache, "logo-" + t0 + ".png"), ass = new File(cache, "title-" + t0 + ".ass");
+        File raw = new File(cache, "logo-" + t0), png = new File(cache, "logo-" + t0 + ".png"), said = new File(cache, "title-" + t0 + ".png");
         try {
             if (pic != null) {
                 fetch(app, pic, raw, "picture");
@@ -852,13 +845,13 @@ public final class QuickEditRunner {
                 styledTitle(app, src, f, words, style, pic == null ? null : png.getPath(), seconds, made, l);
                 return;
             }
-            if (words != null) try (Writer w = new OutputStreamWriter(new FileOutputStream(ass), StandardCharsets.UTF_8)) {
-                w.write(TitleCard.ass(words, FrameMath.even(f.width), FrameMath.even(f.height), seconds, pic != null, "Ubuntu"));
-            }
-            runPlan(EditRecipe.title(f, SOURCE, pic == null ? null : png.getPath(), made.getPath(), words == null ? null : ass.getPath(),
-                    fonts(app).getPath(), seconds), src, f.durationMs, l, 5, 99);
+            int w = FrameMath.even(f.width), h = FrameMath.even(f.height);
+            int[] place = TitleCard.place(h, pic != null);
+            if (words != null) WordPicture.draw(app, words, said, w, h, TitleCard.size(w, h), 0.84, place[1], -1, place[0]);
+            runPlan(EditRecipe.title(f, SOURCE, pic == null ? null : png.getPath(), made.getPath(), words == null ? null : said.getPath(), seconds),
+                    src, f.durationMs, l, 5, 99);
         } finally {
-            raw.delete(); png.delete(); ass.delete();
+            raw.delete(); png.delete(); said.delete();
         }
     }
 

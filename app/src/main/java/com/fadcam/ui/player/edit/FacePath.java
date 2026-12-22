@@ -171,7 +171,7 @@ public final class FacePath {
             double t = i == 0 ? 0 : (times[i - 1] + times[i]) / 2;
             b.append(String.format(Locale.ROOT, "%.4f crop@ff x %d, crop@ff y %d;%n", t, xy[i][0], xy[i][1]));
         }
-        return b.toString();
+        return Steer.both(b.toString());
     }
 
     /** The picture filter for Crop follows the face. */

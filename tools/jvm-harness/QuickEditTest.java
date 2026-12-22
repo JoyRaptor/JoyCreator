@@ -15,6 +15,7 @@ import com.fadcam.ui.player.edit.CaptionCues;
 import com.fadcam.ui.player.edit.FaceBlur;
 import com.fadcam.ui.player.edit.LookOver;
 import com.fadcam.ui.player.edit.MusicBed;
+import com.fadcam.ui.player.edit.Steer;
 import com.fadcam.ui.player.edit.TitleCard;
 import com.fadcam.ui.player.edit.EditStack;
 import com.fadcam.ui.player.edit.LiveLook;
@@ -135,7 +136,10 @@ public final class QuickEditTest {
         double[] tt = SteadyPath.times("0.0667\n0.0000\n0.0333,\n");
         check(tt.length == 3 && tt[0] == 0 && tt[2] == 0.0667, "frame times sorted into display order");
         String cmd = SteadyPath.commands(new double[]{0, 0.0333}, new double[][]{{0, 0, 0}, {5, -2, 0.001}}, 4, 51, 29);
-        check(cmd.startsWith("0.0000 rotate@st a 0.00000, crop@st x 51, crop@st y 29;") && cmd.contains("0.0167 rotate@st a 0.00100, crop@st x 31, crop@st y 37;"), "per-frame commands: " + cmd);
+        check(cmd.startsWith("0.0000 rotate@st a 0.00000, crop@st x 51, crop@st y 29") && cmd.contains("0.0167 rotate@st a 0.00100, crop@st x 31, crop@st y 37"), "per-frame commands: " + cmd);
+        // the phone's FFmpeg 6.0 files "crop@st" under "st" alone, newer ones under the whole name: say it to both
+        check(cmd.contains("crop@st y 29, st a 0.00000, st x 51, st y 29;"), "commands reach the phone's FFmpeg too: " + cmd);
+        eq(Steer.both("0.1 crop@a x 1;\n0.2 volume@bed volume 0.5000;\n"), "0.1 crop@a x 1, a x 1;\n0.2 volume@bed volume 0.5000, bed volume 0.5000;\n", "every steered filter is named both ways");
         check(Math.abs(FrameMath.steadyZoom(0) - 1.04) < 1e-9 && Math.abs(FrameMath.steadyZoom(1) - 1.12) < 1e-9, "steady trims 4% to 12%");
         eq(QuickEdits.byId("look_bw").action(), "player_edit_look_bw", "the action's name");
     }
@@ -440,14 +444,15 @@ public final class QuickEditTest {
         StringBuilder all = new StringBuilder();
         for (CaptionCues.Cue q : c) all.append(all.length() == 0 ? "" : " ").append(q.text);
         eq(all.toString(), said, "every word is shown once, in order");
-        String ass = CaptionCues.ass(c, 1280, 720, "Ubuntu");
-        check(ass.contains("PlayResX: 1280") && ass.contains("PlayResY: 720") && ass.contains("Style: Default,Ubuntu,"), "a subtitle file the size of the picture, in the app's font");
-        check(ass.contains("Dialogue: 0,0:00:00.50,") && ass.contains(",Default,,0,0,0,,hello and welcome to the channel."), "the first line at 0.5 s: " + ass.substring(ass.indexOf("Dialogue")).split("\n")[0]);
-        List<CaptionCues.Word> odd = new ArrayList<>();
-        odd.add(new CaptionCues.Word("{\\b1}sneaky", 1, 1.4));
-        check(!CaptionCues.ass(CaptionCues.of(odd), 720, 1280, "Ubuntu").contains("{\\b1}"), "words can never carry subtitle codes");
+        // the phone's FFmpeg has no subtitle filter: each line is a picture, shown for its own time, a clear one between
+        String list = CaptionCues.list(c, 60);
+        String[] ls = list.split("\n");
+        eq(ls[0], "ffconcat version 1.0", "a timed list of pictures");
+        check(ls[1].equals("file 'clear.png'") && ls[2].equals("duration 0.500") && ls[3].equals("file 'line-0.png'"), "nothing until the first word at 0.5 s: " + ls[2]);
+        double sum = 0;
+        for (String x : ls) if (x.startsWith("duration ")) sum += Double.parseDouble(x.substring(9));
+        check(Math.abs(sum - 60) < 0.02 && ls[ls.length - 1].equals("file 'clear.png'"), "the list lasts as long as the video and ends clear: " + sum);
         check(CaptionCues.of(new ArrayList<>()).isEmpty(), "no words: no lines");
-        eq(CaptionCues.time(3725.456), "1:02:05.46", "subtitle times are h:mm:ss.cc");
         check(QuickEdits.byId(QuickEdits.CAPTIONS) != null && QuickEdits.byId(QuickEdits.CAPTIONS).needsPicture, "Captions is a tool for videos");
         eq(QuickEditWords.match("add captions please"), QuickEdits.CAPTIONS, "\"captions\" finds it");
         eq(QuickEditWords.match("put subtitles on it"), QuickEdits.CAPTIONS, "\"subtitles\" finds it");
@@ -483,7 +488,7 @@ public final class QuickEditTest {
         check(p.size[a] >= 140 * 1.3 && p.size[a] % 2 == 0, "the window is bigger than the face, and even: " + p.size[a]);
         check(p.xy[bb][59][2] == 1 && p.xy[bb][59 + 10][2] == 1 && p.xy[bb][59 + 30][2] == 0, "a face that left stays covered a moment, then the window hides");
         String cmds = FaceBlur.commands(p, 1280);
-        check(cmds.startsWith("0.0000 ") && cmds.contains("crop@fb0 x ") && cmds.contains("overlay@fo1 x 1282"), "sendcmd lines move the windows and park a hidden one off the picture");
+        check(cmds.startsWith("0.0000 ") && cmds.contains("crop@fb0 x ") && cmds.contains("overlay@fo1 x 1282") && cmds.contains(", fb0 x ") && cmds.contains(", fo1 x 1282"), "sendcmd lines move the windows and park a hidden one off the picture");
         check(cmds.split("\n").length < 150 * 2, "a line only when something moved: " + cmds.split("\n").length);
         String vf = FaceBlur.filter("C:/x/cmds.txt", p, 0.8);
         check(vf.startsWith("sendcmd=f=C\\\\:/x/cmds.txt,split=3[fbm][fbc0][fbc1];") && vf.contains("crop@fb0=w=" + p.size[0]) && vf.contains("boxblur=")
@@ -525,7 +530,7 @@ public final class QuickEditTest {
         check(Math.abs(MusicBed.at(kf, 0.5) - 1) < 1e-9 && Math.abs(MusicBed.at(kf, 1.1) - 0.625) < 1e-9
                 && Math.abs(MusicBed.at(kf, 2) - 0.25) < 1e-9 && Math.abs(MusicBed.at(kf, 9) - 1) < 1e-9, "the level glides between the points and holds outside them");
         String cmds = MusicBed.commands(kf, 0.4, 5);
-        check(cmds.startsWith("0.000 volume@bed volume 0.4000;") && cmds.contains("volume 0.1000;"), "level times duck: " + cmds.split("\n")[0]);
+        check(cmds.startsWith("0.000 volume@bed volume 0.4000, bed volume 0.4000;") && cmds.contains("volume 0.1000;"), "level times duck: " + cmds.split("\n")[0]);
         check(cmds.split("\n").length < 60, "commands only while the level moves: " + cmds.split("\n").length);
         int[] env = MusicBed.envelope(new byte[]{0, 0, 0, 64, 0, 0, 0, 0}, 2);
         check(env.length == 2 && env[0] > 10000 && env[1] == 0, "the voice's loudness, one number a slice");
@@ -536,12 +541,10 @@ public final class QuickEditTest {
         eq(QuickEditWords.match("put a title on it"), QuickEdits.TITLE, "\"title\" finds it");
         eq(QuickEditWords.match("add my logo"), QuickEdits.TITLE, "\"logo\" finds it");
         // PTK-19: words wrap inside the picture, codes can't ride in, and the card is gone after its time
-        String ass = TitleCard.ass("My trip {\\b1}to the sea", 1280, 720, 3, false, "Ubuntu");
-        check(ass.contains("0:00:03.00") && ass.contains("PlayResX: 1280") && !ass.contains("{\\b1}") && ass.contains("\\fad("), "the title fades in and out in its time");
-        check(TitleCard.lineCount("My trip to the sea", 1280, 720) == 1 && TitleCard.lineCount("a very long title that could never fit on one line of a phone held upright", 720, 1280) > 1, "long titles wrap");
-        String fc = TitleCard.filter("/c/t.ass", "/c/fonts", 1280, 720, 3, true);
-        check(fc.contains("[1:v]") && fc.contains("overlay") && fc.contains("subtitles=") && fc.endsWith("[v]"), "with a logo: " + fc);
-        check(!TitleCard.filter("/c/t.ass", "/c/fonts", 1280, 720, 3, false).contains("[1:v]"), "without a logo there is one input");
+        String fc = TitleCard.filter(1280, 720, 3, true, true, false);
+        check(fc.contains("[1:v]") && fc.contains("[2:v]") && fc.contains("overlay") && fc.contains("fade=t=out:st=2.50") && fc.endsWith("[v]"), "logo and words fade in and out: " + fc);
+        check(!TitleCard.filter(1280, 720, 3, false, true, false).contains("[2:v]"), "words alone are one more input");
+        check(TitleCard.filter(1280, 720, 3, true, false, false).endsWith("[v]"), "a logo alone works");
     }
 
     static void looksOver() {

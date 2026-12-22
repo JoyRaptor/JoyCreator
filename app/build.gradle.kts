@@ -127,6 +127,10 @@ android {
             dimension = "pro"
             applicationId = providers.gradleProperty("joycreator.playApplicationId").get()
             buildConfigField("boolean", "PLAY_BUILD", "true")
+            // SH2-d: the Play app starts its own numbering at 1.0.0; the side-loaded build keeps FadCam's 4.x.
+            // versionCode 100 sits above every test install of this app ID so far (38) and can only go up.
+            versionName = "1.0.0"
+            versionCode = 100
         }
     }
 

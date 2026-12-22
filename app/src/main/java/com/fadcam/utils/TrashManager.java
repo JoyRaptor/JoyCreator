@@ -213,6 +213,20 @@ public class TrashManager {
         return restoreItemsFromTrash(context, itemsToRestore, RestoreDestination.DOWNLOADS_FOLDER);
     }
 
+    /**
+     * Undo of a Move to Trash for recordings kept in the app: each goes back to the very place it came from, so the Library
+     * lists it and a project that uses it still finds it (Undo used to put them in Downloads, where neither looks: edge hunt
+     * 12-22). One whose old place is not a plain folder any more goes to the app's recordings folder.
+     */
+    public static boolean putBack(Context context, List<TrashItem> items) {
+        if (context == null || items == null || items.isEmpty()) return true;
+        if (classicEngine(context)) return TrashManagerClassic.restoreItemsFromTrash(context, items, RestoreDestination.INTERNAL_STORAGE);
+        TrashStore s = store(context);
+        File inApp = folderFor(context, RestoreDestination.INTERNAL_STORAGE);
+        if (s == null || inApp == null) return false;
+        return s.restore(items, TrashStore.whereItWas(inApp));
+    }
+
     /** Puts these items back, under their old names (a taken name gets " (1)"), in the chosen place; their rows go. */
     public static boolean restoreItemsFromTrash(Context context, List<TrashItem> itemsToRestore, RestoreDestination destination) {
         if (context == null || itemsToRestore == null || itemsToRestore.isEmpty()) return true;

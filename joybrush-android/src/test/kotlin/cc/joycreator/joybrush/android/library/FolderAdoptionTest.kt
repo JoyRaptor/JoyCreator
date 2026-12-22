@@ -17,6 +17,14 @@ class FolderAdoptionTest {
         assertNull(FolderAdoption.pick("jb-a", paths, setOf("Art/A.joybrush"), ids::get))
     }
 
+    @Test fun aFileThatIsAnotherDrawingIsNeverWrittenOver() {
+        assertTrue(FolderAdoption.someoneElses("jb-a", "jb-b"))
+        assertFalse(FolderAdoption.someoneElses("jb-a", "jb-a"))
+        assertFalse(FolderAdoption.someoneElses("jb-a", LEGACY_SHARED_DOC_ID))
+        assertFalse(FolderAdoption.someoneElses("jb-a", null))
+        assertFalse(FolderAdoption.someoneElses(null, "jb-b"))
+    }
+
     @Test fun theOnceSharedIdNeverAdoptsAFileAndNeverCountsAsKnown() {
         assertNull(FolderAdoption.pick(LEGACY_SHARED_DOC_ID, paths, emptySet(), ids::get))
         assertFalse(FolderAdoption.knownById(LEGACY_SHARED_DOC_ID, setOf(LEGACY_SHARED_DOC_ID)))

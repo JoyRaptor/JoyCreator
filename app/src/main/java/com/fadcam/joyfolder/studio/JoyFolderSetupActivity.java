@@ -295,6 +295,7 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
                 });
                 return;
             }
+            StudioMirror.followFolder(this);   // before anything is copied into it
             long atRisk = StudioMirror.bytesAtRisk(this);
             runOnUiThread(() -> {
                 if (atRisk > 0 && !JoyFolderHome.copyMediaAllowed(this)) {

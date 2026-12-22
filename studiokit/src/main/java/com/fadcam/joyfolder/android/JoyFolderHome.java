@@ -128,15 +128,34 @@ public final class JoyFolderHome {
         int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
         c.getContentResolver().takePersistableUriPermission(tree, flags);
         Uri old = treeUri(c);
-        if (old != null && !old.equals(tree)) {
-            try {
-                c.getContentResolver().releasePersistableUriPermission(old, flags);
-            } catch (SecurityException ignored) {
-            }
-        }
-        prefs(c).edit().putString(KEY_TREE, tree.toString()).apply();
+        java.util.Set<String> before = new java.util.LinkedHashSet<>(foldersBefore(c));
+        if (old != null && !old.equals(tree)) before.add(old.toString());
+        before.remove(tree.toString());
+        prefs(c).edit().putString(KEY_TREE, tree.toString()).putStringSet(KEY_BEFORE, before).apply();
         cached = null;
         cachedFor = null;
+    }
+
+    private static final String KEY_BEFORE = "folders_before";
+
+    /**
+     * Folders used before this one that projects may still link into. Android's permission to them is kept until nothing does
+     * ({@link #letGo}): "files in the old folder stay where they are" has to mean they still open (edge hunt 12-22).
+     */
+    public static java.util.Set<String> foldersBefore(Context c) {
+        return prefs(c).getStringSet(KEY_BEFORE, java.util.Collections.emptySet());
+    }
+
+    /** No project links into this old folder any more: forget it and give its permission back. */
+    public static void letGo(Context c, String oldTree) {
+        java.util.Set<String> before = new java.util.LinkedHashSet<>(foldersBefore(c));
+        if (!before.remove(oldTree)) return;
+        prefs(c).edit().putStringSet(KEY_BEFORE, before).apply();
+        try {
+            c.getContentResolver().releasePersistableUriPermission(Uri.parse(oldTree),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (SecurityException ignored) {
+        }
     }
 
     /** The user agreed to copy media that only lives inside the app into their folder. */

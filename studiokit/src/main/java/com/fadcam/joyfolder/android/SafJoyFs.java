@@ -232,8 +232,18 @@ public final class SafJoyFs implements JoyFs {
             return false;
         }
         forget(rel);
-        if (renamed == null) return stat(Placement.join(dir, newName)) != null;
-        return stat(Placement.join(dir, newName)) != null;
+        if (stat(Placement.join(dir, newName)) != null) return true;
+        // Android gave it another name than asked ("Name (1)", or a long one cut short): put the old one back, so
+        // "couldn't rename it" is true and nothing that names the file is left pointing at nothing (edge hunt 12-22).
+        if (renamed != null) {
+            try {
+                DocumentsContract.renameDocument(resolver, renamed, Placement.nameOf(rel));
+            } catch (IllegalStateException | IllegalArgumentException | IOException e) {
+                android.util.Log.w("SafJoyFs", "a refused rename could not be taken back", e);
+            }
+            forget(rel);
+        }
+        return false;
     }
 
     @Override

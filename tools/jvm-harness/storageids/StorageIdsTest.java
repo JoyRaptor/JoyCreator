@@ -39,6 +39,10 @@ public final class StorageIdsTest {
         eq("an SD card note stays", "copy-c", m.get("/storage/1A2B-3C4D/c.mp4"));
         eq("no old key is left", 3, m.size());
         eq("a second run changes nothing", false, StorageIds.plainKeys(m));
+        eq("a file under a folder used before", "Clips/a.mp4", StorageIds.relUnder("primary:Old/Clips/a.mp4", "primary:Old"));
+        eq("under it by its other id", "Clips/a.mp4", StorageIds.relUnder("primary:Documents/Old/Clips/a.mp4", "home:Old"));
+        eq("a folder that only starts the same", null, StorageIds.relUnder("primary:Older/a.mp4", "primary:Old"));
+        eq("the folder itself", null, StorageIds.relUnder("primary:Old", "primary:Old"));
         System.out.println(bad == 0 ? "OK " + n : "FAILED " + bad + " of " + n);
         if (bad > 0) System.exit(1);
     }

@@ -1506,7 +1506,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         // LIST would be a button that lies: it says the name of the thing and then hands you
         // a list containing it. Caught by driving the screen rather than by reading it.
         if (r.id == ROOM_STUDIO && !projects.isEmpty()) {
-            openProject(projects.get(0).id);
+            if (com.fadcam.ui.library.OpenOnce.ok()) openProject(projects.get(0).id);
             return;
         }
 
@@ -1934,6 +1934,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 item.name, kindWords(item.kind), ago(item.when)));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(card, card.getContentDescription());
         card.setOnClickListener(v -> {
+            if (!com.fadcam.ui.library.OpenOnce.ok()) return;
             if (item.drawingFile != null) { openDrawing(item.drawingFile); return; }
             if (item.libraryItem != null) {
                 // A sheet, character or look opens exactly as its Library card does (Sprite Lab on

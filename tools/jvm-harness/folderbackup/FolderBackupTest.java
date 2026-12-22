@@ -80,6 +80,35 @@ public final class FolderBackupTest {
         return names;
     }
 
+    private static byte[] drawing(String id, String layer) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        try (ZipOutputStream z = new ZipOutputStream(b)) {
+            byte[] type = "application/x-joybrush".getBytes(StandardCharsets.UTF_8);
+            java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+            crc.update(type);
+            ZipEntry m = new ZipEntry("mimetype");
+            m.setMethod(ZipEntry.STORED); m.setSize(type.length); m.setCompressedSize(type.length); m.setCrc(crc.getValue());
+            z.putNextEntry(m); z.write(type); z.closeEntry();
+            z.putNextEntry(new ZipEntry("document.json"));
+            z.write(("{\"id\":\"" + id + "\",\"layers\":[{\"id\":\"" + layer + "\"}]}").getBytes(StandardCharsets.UTF_8)); z.closeEntry();
+        }
+        return b.toByteArray();
+    }
+
+    private static String entry(byte[] zip, String name) throws IOException {
+        try (ZipInputStream z = new ZipInputStream(new ByteArrayInputStream(zip))) {
+            ZipEntry e;
+            while ((e = z.getNextEntry()) != null) if (e.getName().equals(name)) {
+                ByteArrayOutputStream o = new ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = z.read(buf)) > 0) o.write(buf, 0, n);
+                return new String(o.toByteArray(), StandardCharsets.UTF_8);
+            }
+        }
+        return null;
+    }
+
     private static FolderBackup.Result restore(File into, byte[] zip) throws IOException {
         FileJoyFs fs = new FileJoyFs(into);
         JoyFolder jf = JoyFolder.open(fs);
@@ -125,19 +154,56 @@ public final class FolderBackupTest {
         put(live, "Mine.joybrush", "made since", made + 1000);                         // not in the backup
         FolderBackup.Contents c3 = FolderBackup.readContents(new ByteArrayInputStream(zip));
         FolderBackup.Plan plan = c3 == null ? null : FolderBackup.plan(new FileJoyFs(live), c3);
-        check(plan != null && plan.count(FolderBackup.Action.KEEP_HERE) == 1 && plan.count(FolderBackup.Action.BESIDE) == 1
-                && plan.count(FolderBackup.Action.SAME) == 1, "the plan: one newer here kept, one newer in the backup beside, one the same");
+        check(plan != null && plan.count(FolderBackup.Action.BESIDE) == 2
+                && plan.count(FolderBackup.Action.SAME) == 1, "the plan: both that differ come back beside, whichever is newer; one is the same");
         JoyFolder liveJf = JoyFolder.open(new FileJoyFs(live));   // opening may write the roles file itself
         String rolesBefore = text(live, ".joycreator/folders.json");
         FolderBackup.Result r3 = plan == null ? null : FolderBackup.restore(liveJf, plan, new ByteArrayInputStream(zip), null);
         check(r3 != null, "the restore ran");
         check("dino painted on after the backup".equals(text(live, "Dino.joybrush")), "a file newer here is not touched");
         check("{\"name\":\"Promo\",\"old\":1}".equals(text(live, "Promo.joyproject")), "a file older here is not replaced either");
+        String stamp = ReadableNames.stamp(made, TimeZone.getDefault());
+        check("dino drawing".equals(text(live, "Dino (backup " + stamp + ").joybrush")), "the backup's drawing comes back beside the newer one here");
         String beside = "Promo (backup " + ReadableNames.stamp(made, TimeZone.getDefault()) + ").joyproject";
-        check("{\"name\":\"Promo\"}".equals(text(live, beside)), "the backup's newer copy comes back beside it as " + beside);
+        check(text(live, beside) != null, "the backup's newer copy comes back beside it as " + beside);
         check(rolesBefore != null && !rolesBefore.equals("{roles}") && rolesBefore.equals(text(live, ".joycreator/folders.json")), "the folder's own files are only ever added when missing");
         check("made since".equals(text(live, "Mine.joybrush")), "work made since the backup stays");
         check("clip bytes".equals(text(live, "Assets/clip.mp4")), "a missing file comes back");
+
+        FolderBackup.Contents again = FolderBackup.readContents(new ByteArrayInputStream(zip));
+        FolderBackup.Plan p5 = again == null ? null : FolderBackup.plan(new FileJoyFs(live), again);
+        check(p5 != null && p5.count(FolderBackup.Action.BESIDE) == 0 && p5.count(FolderBackup.Action.ADD) == 0,
+                "restoring the same backup twice does not pile up copies");
+
+        // 3b. work beside gets an id of its own, or no list shows it (edge hunt 12-22)
+        File was = tmp("ids"), phone = tmp("newphone");
+        put(was, "Untitled.joyproject", "{\"id\":\"same-id\",\"name\":\"Untitled\",\"timeline\":{\"clips\":[{\"id\":\"c1\"}]}}", T0);
+        put(phone, "Untitled.joyproject", "{\"id\":\"same-id\",\"name\":\"Untitled\",\"edited\":true}", made + 9000);
+        Files.write(new File(was, "Drawing 1.joybrush").toPath(), drawing("draw-1", "layer-7"));
+        Files.write(new File(phone, "Drawing 1.joybrush").toPath(), drawing("draw-1", "other"));
+        put(was, "Rec 12:30.txt".replace(':', File.separatorChar == '\\' ? '.' : ':'), "a name with a colon", T0);
+        restore(phone, backup(was, made));
+        String pj = text(phone, "Untitled (backup " + stamp + ").joyproject");
+        com.google.gson.JsonObject po = pj == null ? null : com.google.gson.JsonParser.parseString(pj).getAsJsonObject();
+        check(po != null && !"same-id".equals(po.get("id").getAsString()) && ("Untitled (backup " + stamp + ")").equals(po.get("name").getAsString())
+                && pj.contains("\"c1\""), "a project beside yours is a project of its own, named by its date, its clips as they were");
+        File dj = new File(phone, "Drawing 1 (backup " + stamp + ").joybrush");
+        String inside = dj.isFile() ? entry(Files.readAllBytes(dj.toPath()), "document.json") : null;
+        check(inside != null && !inside.contains("draw-1") && inside.contains("\"id\":\"layer-7\""), "a drawing beside yours has its own id, its layers as they were " + inside);
+        check(dj.isFile() && new String(Files.readAllBytes(dj.toPath()), StandardCharsets.ISO_8859_1).indexOf("mimetypeapplication/x-joybrush") == 30,
+                "and still starts with its plain type mark, as Joy Brush writes it");
+        check(text(phone, "Untitled.joyproject").contains("edited"), "yours is as it was");
+        check(FolderBackup.safe("Meetings/Rec 12:30.m4a") && !FolderBackup.safe("a/../b"), "a name with a colon is backed up; a climbing path is not");
+
+        // 3c. Move: the folder's own file is never the one removed (edge hunt 12-22)
+        String root = "/storage/emulated/0/Documents/Joy Creator", own = root + "/Clips/big.mp4";
+        check(!MoveRule.mayRemove(own, own, root, false), "Move: the original IS the folder's file: kept");
+        check(!MoveRule.mayRemove("/sdcard/Documents/joy creator/Clips/BIG.mp4", own, root, false), "Move: the same file by another spelling: kept");
+        check(!MoveRule.mayRemove(own, root + "/Imports/big.mp4", root, true), "Move: another file of the folder: kept");
+        check(!MoveRule.mayRemove(null, own, root, false), "Move: nobody says where it is, and the copy was there before: kept");
+        check(MoveRule.mayRemove("/storage/emulated/0/DCIM/big.mp4", own, root, false), "Move: a real second one in the camera folder goes");
+        check(MoveRule.mayRemove(null, own, root, true), "Move: copied just now from an app that does not say where: goes");
+        check(MoveRule.mayRemove(root + " old/big.mp4", own, root, true), "Move: a folder whose name only starts the same is outside");
 
         // 4. a file that appears after the plan was made is not written over
         File race = tmp("race");

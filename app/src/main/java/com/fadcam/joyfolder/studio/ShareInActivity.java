@@ -395,6 +395,7 @@ public class ShareInActivity extends AppCompatActivity {
                 s.name = Placement.nameOf(rel);
                 s.rel = rel;
                 s.uri = saf.documentUri(rel);
+                if (s.already && s.uri != null) StudioMirror.noteAlreadyThere(s.uri.toString());
                 if (s.mime == null && s.uri != null) s.mime = getContentResolver().getType(s.uri);
                 saved.add(s);
                 if (isLarge && large == BringInDialog.Choice.MOVE && s.uri != null) toRemove.put(u.toString(), s.uri.toString());

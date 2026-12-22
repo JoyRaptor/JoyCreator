@@ -473,6 +473,10 @@ object DrawingLibrary {
             if (id == null) id = e.optString("docId", "").ifEmpty { null }
         }
         if (rel != null && jf.fs.stat(rel!!) == null) rel = null
+        if (rel != null && FolderAdoption.someoneElses(id, docIdIn(jf, rel!!))) {
+            Log.w(TAG, "$rel holds another drawing; $file gets a file of its own")
+            rel = null
+        }
         if (rel == null && id != null) {
             rel = ownFileInFolder(jf, dir, file, id)
         }

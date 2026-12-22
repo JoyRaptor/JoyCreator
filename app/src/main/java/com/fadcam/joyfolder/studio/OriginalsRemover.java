@@ -48,7 +48,17 @@ public final class OriginalsRemover {
     public static List<String> remove(Activity activity, java.util.Map<String, String> moved) {
         List<String> unsure = new ArrayList<>();
         List<String> safe = new ArrayList<>();
+        Uri tree = com.fadcam.joyfolder.android.JoyFolderHome.treeUri(activity);
+        String root = tree == null ? null : StudioMirror.usageKey(tree.toString());
+        if (root != null && !root.startsWith("/")) root = null;
         for (java.util.Map.Entry<String, String> e : moved.entrySet()) {
+            // The original may BE the folder's file (a gallery link to it): then there is nothing to remove, and nothing
+            // to say: "delete it yourself" would have the person delete the only one (edge hunt 12-22).
+            if (!com.fadcam.joyfolder.MoveRule.mayRemove(realPath(activity, e.getKey(), Uri.parse(e.getKey())),
+                    realPath(activity, e.getValue(), Uri.parse(e.getValue())), root, !StudioMirror.wasAlreadyThere(e.getValue()))) {
+                Log.i(TAG, "Kept: the original is, or may be, the folder's own file: " + e.getKey());
+                continue;
+            }
             if (wholeCopy(StudioMirror.sizeOf(activity, e.getKey()), StudioMirror.sizeOf(activity, e.getValue()))) {
                 safe.add(e.getKey());
             } else {

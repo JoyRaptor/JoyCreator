@@ -38,6 +38,14 @@ public final class StorageIds {
         return !old.isEmpty();
     }
 
+    /** The path of {@code docId} inside the folder {@code folderId} ("Clips/a.mp4"), or null when it is not inside it. */
+    public static String relUnder(String docId, String folderId) {
+        if (docId == null || folderId == null) return null;
+        String d = plain(docId), f = plain(folderId);
+        String start = f.endsWith(":") ? f : f + "/";
+        return d.length() > start.length() && d.startsWith(start) ? d.substring(start.length()) : null;
+    }
+
     /** The same for a link's decoded path ("/tree/home:A/document/home:A/x.mp4"): its last id is spelled out. */
     public static String plainUriPath(String uriPath) {
         if (uriPath == null) return null;

@@ -31,9 +31,10 @@ import java.util.zip.ZipOutputStream;
  * roles go in; the folder's Trash, its index (rebuilt from the files), half-written exports and temp files stay out.</p>
  *
  * <p><b>Restoring never replaces a file</b> (the folder's "nothing saves over newer work" rule). {@link #plan} sorts
- * every file in the backup: missing here → {@link Action#ADD}; the same here → {@link Action#SAME}; different and the
- * copy here is newer → {@link Action#KEEP_HERE}; different and the backup's is newer → {@link Action#BESIDE}, written
- * next to it as "Promo (backup 2026-12-18 14.03).joyproject" so both can be compared. The folder's own files are only
+ * every file in the backup: missing here → {@link Action#ADD}; the same here → {@link Action#SAME}; different →
+ * {@link Action#BESIDE}, written next to it as "Promo (backup 2026-12-18 14.03).joyproject", a piece of work of its own
+ * ({@link NewWork}). Which is newer is not asked: on a new phone every file here is newer, and the backup's "Drawing 1" is
+ * another drawing altogether; skipping it lost it without a word (edge hunt 12-22). The folder's own files are only
  * ever added when missing ({@link Action#LEAVE}). A path that climbs out of the folder is refused. A file that appears
  * between the plan and the restore is left alone.</p>
  *
@@ -93,9 +94,7 @@ public final class FolderBackup {
         ADD,
         /** The same file is here. */
         SAME,
-        /** Different here, and the copy here is newer: it stays, the backup's is not brought back. */
-        KEEP_HERE,
-        /** Different here, and the backup's copy is newer: it comes back beside the one here, under a dated name. */
+        /** Different here: it comes back beside the one here, under a dated name. */
         BESIDE,
         /** The folder's own bookkeeping, already here: left as it is. */
         LEAVE
@@ -151,7 +150,7 @@ public final class FolderBackup {
 
     /** A relative path that stays inside the folder: no climbing, no root, no backslashes, no empty parts. */
     static boolean safe(String rel) {
-        if (rel == null || rel.isEmpty() || rel.startsWith("/") || rel.indexOf('\\') >= 0 || rel.indexOf(':') >= 0) return false;
+        if (rel == null || rel.isEmpty() || rel.startsWith("/") || rel.indexOf('\\') >= 0) return false;
         for (String part : rel.split("/", -1)) {
             if (part.isEmpty() || part.equals(".") || part.equals("..")) return false;
         }
@@ -303,30 +302,31 @@ public final class FolderBackup {
     /** What a restore of {@code backup} into this folder will do with each file. Reads the folder only. */
     public static Plan plan(JoyFs fs, Contents backup) throws IOException {
         Plan plan = new Plan(backup);
-        for (Item it : backup.items) plan.actions.put(it.rel, actionFor(fs, it));
+        for (Item it : backup.items) plan.actions.put(it.rel, actionFor(fs, it, backup.made));
         return plan;
     }
 
-    private static Action actionFor(JoyFs fs, Item it) throws IOException {
+    private static Action actionFor(JoyFs fs, Item it, long made) throws IOException {
         JoyFs.Entry here = fs.stat(it.rel);
         if (here == null) return Action.ADD;
         if (hidden(it.rel)) return Action.LEAVE;
-        if (here.dir) return Action.KEEP_HERE;
-        if (here.size == it.size) {
+        if (!here.dir && here.size == it.size) {
             if (it.fingerprint != null) {
                 try {
                     if (it.fingerprint.equals(Fingerprint.of(fs, it.rel))) return Action.SAME;
                 } catch (IOException | RuntimeException unreadable) {
-                    return Action.KEEP_HERE;
+                    // can't tell: brought back beside it, which loses nothing
                 }
             } else if (here.modified == it.modified) {
                 return Action.SAME;
             }
         }
-        return here.modified >= it.modified ? Action.KEEP_HERE : Action.BESIDE;
+        // This backup was restored before: its copy is beside already.
+        String beside = Placement.join(Placement.parentOf(it.rel), besideName(it.rel, made, TimeZone.getDefault()));
+        return fs.stat(beside) != null ? Action.SAME : Action.BESIDE;
     }
 
-    /** The name a backup's newer copy comes back under, beside the file here: "Promo (backup 2026-12-18 14.03).joyproject". */
+    /** The name a backup's different copy comes back under, beside the file here: "Promo (backup 2026-12-18 14.03).joyproject". */
     static String besideName(String rel, long made, TimeZone zone) {
         String name = Placement.nameOf(rel);
         return FileKind.baseOf(name) + " (backup " + ReadableNames.stamp(made, zone) + ")" + FileKind.endingOf(name);
@@ -336,7 +336,6 @@ public final class FolderBackup {
     public static Result restore(JoyFolder jf, Plan plan, InputStream zip, Progress p) throws IOException {
         Result r = new Result();
         r.same = plan.count(Action.SAME);
-        r.keptHere = plan.count(Action.KEEP_HERE);
         r.refused = plan.backup.refused;
         long total = plan.bytesToWrite();
         long[] done = {0};
@@ -363,7 +362,7 @@ public final class FolderBackup {
             } else if (a == Action.BESIDE) {
                 String parent = Placement.parentOf(rel);
                 String to = Placement.join(parent, jf.freeName(parent, besideName(rel, plan.backup.made, zone)));
-                jf.writeAtomicFrom(to, counted);
+                NewWork.write(jf, to, counted);
                 r.beside++;
             }
         }

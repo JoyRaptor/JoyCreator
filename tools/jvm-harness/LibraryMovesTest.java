@@ -80,6 +80,13 @@ public final class LibraryMovesTest {
         String clash = jf.renameFile(rel2, "Kitchen idea.wav");
         check("Recordings/Kitchen idea 2.wav".equals(clash), "a taken name gets a number, never overwrites: " + clash);
         check(jf.renameFile(to, "a/b") == null, "a name with a folder sign is refused");
+        // Phone storage takes capitals for the same name, as this PC does: edge hunt 12-22
+        String caps = jf.renameFile(to, "KITCHEN Idea");
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (com.fadcam.joyfolder.JoyFs.Entry e : jf.fs.list("Recordings")) names.add(e.name);
+        check("Recordings/KITCHEN Idea.wav".equals(caps) && names.contains("KITCHEN Idea.wav") && names.size() == 2,
+                "a change of capitals only is a plain rename: " + caps + " " + names);
+        check(jf.index.get(caps) != null && "recording".equals(jf.index.get(caps).origin), "its index entry follows it too");
     }
 
     static void moveFollowsIndex() throws Exception {

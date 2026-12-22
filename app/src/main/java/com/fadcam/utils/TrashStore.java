@@ -290,6 +290,28 @@ public final class TrashStore {
         };
     }
 
+    /** The sink for Undo: back in the folder the item came from, or {@code fallback} when that is not a plain folder. */
+    public static Sink whereItWas(File fallback) {
+        return (it, inTrash) -> {
+            File was = plainFile(it.getOriginalUriString());
+            File dir = was == null ? null : was.getParentFile();
+            if (dir != null && !dir.isDirectory()) dir.mkdirs();
+            return intoFolder(dir != null && dir.isDirectory() ? dir : fallback, null).take(it, inTrash);
+        };
+    }
+
+    /** The file a plain path or file:// link names; null for any other link. */
+    private static File plainFile(String link) {
+        if (link == null) return null;
+        if (link.startsWith("/")) return new File(link);
+        if (!link.startsWith("file:")) return null;
+        try {
+            return new File(java.net.URI.create(link).getPath());
+        } catch (IllegalArgumentException plain) {              // spaces written as they are
+            return link.startsWith("file:///") ? new File(link.substring("file://".length())) : null;
+        }
+    }
+
     /**
      * The auto-empty rule. {@code minutes}: {@link #AT_ONCE} empties the list now; {@code never} keeps everything; otherwise an item
      * goes once it is strictly older than that. Returns how many went (0 when any of them could not).

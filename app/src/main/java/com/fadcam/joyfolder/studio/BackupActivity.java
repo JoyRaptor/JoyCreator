@@ -355,7 +355,7 @@ public class BackupActivity extends AppCompatActivity {
         int add = plan.count(FolderBackup.Action.ADD), beside = plan.count(FolderBackup.Action.BESIDE);
         int same = plan.count(FolderBackup.Action.SAME) + plan.count(FolderBackup.Action.LEAVE);
         show(getString(R.string.backup_restore_title, stamp), getString(R.string.backup_restore_counts, plan.backup.items.size(),
-                add, same, plan.count(FolderBackup.Action.KEEP_HERE), beside, stamp), null);
+                add, same, beside, stamp), null);
         clearButtons();
         if (add + beside == 0) {
             showBody(getString(R.string.backup_restore_nothing));
@@ -378,17 +378,8 @@ public class BackupActivity extends AppCompatActivity {
             FolderBackup.Result r;
             try (InputStream in = new BufferedInputStream(getContentResolver().openInputStream(zip), 1 << 20)) {
                 r = FolderBackup.restore(jf, plan, in, progress());
-            }
-            Context app = getApplicationContext();
-            try {
-                StudioMirror.restoreMissing(app, what -> { });   // projects back into Studio's list
-            } catch (Exception e) {
-                Log.w(TAG, "projects not brought back after the restore", e);
-            }
-            try {
-                cc.joycreator.joybrush.android.library.DrawingLibrary.syncFromFolder(app);   // drawings on their list
-            } catch (Exception e) {
-                Log.w(TAG, "drawings not listed after the restore", e);
+            } finally {
+                listWhatCameBack(getApplicationContext());   // also when it stopped part-way: what landed is there to use
             }
             final FolderBackup.Result done = r;
             runOnUiThread(() -> {
@@ -398,6 +389,20 @@ public class BackupActivity extends AppCompatActivity {
                 addButton(getString(R.string.backup_close), true, v -> finish());
             });
         }, this::failedRestore);
+    }
+
+    /** Projects back into Studio's list, drawings onto Joy Brush's. */
+    private static void listWhatCameBack(Context app) {
+        try {
+            StudioMirror.restoreMissing(app, what -> { });
+        } catch (Exception e) {
+            Log.w(TAG, "projects not brought back after the restore", e);
+        }
+        try {
+            cc.joycreator.joybrush.android.library.DrawingLibrary.syncFromFolder(app);
+        } catch (Exception e) {
+            Log.w(TAG, "drawings not listed after the restore", e);
+        }
     }
 
     private void failedRestore(Exception e) {

@@ -102,6 +102,18 @@ public class TrashStoreTest {
         check("a restore the sink refuses keeps the row and reports failure", !s.restore(Arrays.asList(left), (it, f) -> false) && s.load().size() == 1 && s.fileOf(left).isFile());
         check("a sink that throws keeps the row too", !s.restore(Arrays.asList(left), (it, f) -> { throw new IOException("no room"); }) && s.load().size() == 1);
 
+        // ── Undo: back to the very place it came from (edge hunt 12-22) ──
+        File undo = fresh("undo"), rec = new File(undo, "Joy Creator/Camera/my take 1.mp4"), other = new File(undo, "fallback");
+        rec.getParentFile().mkdirs();
+        write(rec, "TAKE");
+        TrashStore us = new TrashStore(new File(undo, "Trash"), new File(undo, "files/trash_metadata.json"));
+        String un = us.moveIn(rec, "my take 1.mp4", "VideoRecordings", null);
+        us.add(new TrashItem(rec.toURI().toString(), "my take 1.mp4", un, NOW, false, 4));
+        check("undo puts a recording back under its old path", us.restore(us.load(), TrashStore.whereItWas(other)) && "TAKE".equals(text(rec)) && us.load().isEmpty());
+        write(new File(us.dir, "saf.mp4"), "SAF");
+        us.add(new TrashItem("content://some.app/doc/1", "saf.mp4", "saf.mp4", NOW, true, 3));
+        check("one from a link that is no plain place goes to the app's folder", us.restore(us.load(), TrashStore.whereItWas(other)) && "SAF".equals(text(new File(other, "saf.mp4"))));
+
         // ── a list that does not read never counts as an empty Trash ──
         s = oldTrash("backup", ages);
         check("saving keeps the list as it was as the backup", s.save(s.load().subList(0, 3)) && TrashStoreRead.count(new File(s.list.getPath() + ".bak")) == 4);

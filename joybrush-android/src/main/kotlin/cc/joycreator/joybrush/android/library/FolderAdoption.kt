@@ -18,6 +18,14 @@ internal object FolderAdoption {
         return paths.firstOrNull { it !in claimed && idOf(it) == id }
     }
 
+    /**
+     * Is the folder file at a drawing's remembered place really another drawing's? True only when both ids are real and
+     * differ. After a change of folder the new one can hold its own "Drawing 1" there, and writing to the remembered place
+     * replaced it (edge hunt 12-22).
+     */
+    fun someoneElses(id: String?, idInside: String?): Boolean =
+        id != null && idInside != null && id != LEGACY_SHARED_DOC_ID && idInside != LEGACY_SHARED_DOC_ID && id != idInside
+
     /** Is a folder file with document [id] already in the list? The once-shared id says nothing: those go by path. */
     fun knownById(id: String, known: Set<String>): Boolean = id != LEGACY_SHARED_DOC_ID && id in known
 

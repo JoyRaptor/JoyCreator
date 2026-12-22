@@ -291,6 +291,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         if (player == null) return;
         if (player.isPlaying()) player.pause();
         else {
+            if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare();      // after an error: try again
             if (player.getPlaybackState() == Player.STATE_ENDED) PlayerHolder.getInstance().seekToPosition(0L);
             player.play();
         }
@@ -350,12 +351,15 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         tick();
     }
 
-    /** LIB-v5: the file was renamed or moved: its new card and name (it keeps playing; later saves use its new link). */
+    /** LIB-v5: the file was renamed or moved: its new card and name (it keeps playing, now from its new link). */
     void became(@NonNull LibraryItem now) {
         FLog.i(TAG, "now " + now.key);
         item = now;
+        Uri was = uri;
         if (now.uri != null) uri = Uri.parse(now.uri);
         ((TextView) findViewById(R.id.player_title)).setText(now.name);
+        // The old link names a file that is gone: the next jump past what is loaded said "can't be played" (edge hunt 12-22).
+        if (!uri.equals(was) && (!edited() || showOriginal || version == null)) show();
     }
 
     void say(@NonNull String words) { say(words, 900L); }
@@ -635,6 +639,10 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         super.onResume();
         inFront = true;
         PlayerHands.attach(video);
+        if (player != null && holder != this) {                 // another player screen had the picture meanwhile
+            holder = this;
+            picture.setPlayer(null);
+        }
         if (player != null && picture.getPlayer() == null) picture.setPlayer(player);
         video.backFromScreenOff();
         main.post(ticker);

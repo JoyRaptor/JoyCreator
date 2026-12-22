@@ -702,6 +702,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      */
     fun setMediaPoolRates(on: Boolean) { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.poolRatesDefault = on }
 
+    /**
+     * The owner's drip-detail switch (the ⋯ menu, W1-MEDa 2026-12-22, a trial): while a wash's water runs down a tilted page it
+     * moves onto 2 x 2 cells (paint stays full detail), back to full detail when it settles or the brush paints (WetSheet,
+     * CoarseRun). The sheet reads it every frame.
+     */
+    fun setMediaCoarseRun(on: Boolean) { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseRunDefault = on }
+
     fun setMediaQuickTilt(on: Boolean) {
         val e = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine
         if (e.quickTiltDefault == on) return

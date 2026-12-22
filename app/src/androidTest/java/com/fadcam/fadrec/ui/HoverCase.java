@@ -40,6 +40,9 @@ abstract class HoverCase {
         for (String p : new String[]{"CAMERA", "RECORD_AUDIO", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"}) {
             shell("pm grant " + pkg + " android.permission." + p);
         }
+        // The bare emulator's launcher can stop answering while it boots; its error box then covers everything and eats every touch.
+        shell("settings put global hide_error_dialogs 1");
+        shell("am force-stop com.google.android.apps.nexuslauncher");
         shell("cmd statusbar collapse");
         shell("input keyevent 3");
         HoverRig.until("overlay windows are allowed on this emulator", 8000, () -> OverlayLauncher.canDraw(rig.app));

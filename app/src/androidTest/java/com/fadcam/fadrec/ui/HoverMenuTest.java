@@ -297,6 +297,7 @@ public class HoverMenuTest extends HoverCase {
                 new Intent(rig.app, TextEditorActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         ScreenRecordingSettingsFragment page = new ScreenRecordingSettingsFragment();
         main(() -> {
+            host.setTheme(R.style.Base_Theme_FadCam);
             host.getSupportFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
             return null;
         });

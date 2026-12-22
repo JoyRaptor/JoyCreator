@@ -105,7 +105,7 @@ public class ProjectNamingDialogActivity extends Activity {
         }
         
         // Create Material dialog
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
+        MaterialAlertDialogBuilder builder = com.fadcam.ui.faditor.StudioDialog.builder(OverlayBox.theme(this));
         builder.setTitle(R.string.name_your_project);
         builder.setMessage(R.string.project_naming_message);
         builder.setView(dialogView);

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- L18 (11-24): words that were typed into the FadRec, remote-control and small player screens. -->
 <resources>
-    <string name="fadrec_no_live_styles">No live-eligible visualizer styles found</string>
-    <string name="fadrec_live_style_title">Live visualizer style</string>
+    <string name="fadrec_no_live_styles">No visualiser styles can run live</string>
+    <string name="fadrec_live_style_title">Live visualiser style</string>
     <string name="fadrec_live_vislab_looks">MusicScape looks</string>
     <string name="fadrec_toggle_mute">Toggle mute (during recording)</string>
     <string name="clients_none">No clients connected</string>
@@ -24,8 +24,8 @@
     <string name="endpoints_copied">Copied: %1$s</string>
     <string name="network_last_tested_never">Last tested: Never</string>
     <string name="watch_cannot_play">Couldn\'t play: %1$s</string>
-    <string name="annotation_delete_all_message">This will permanently delete ALL projects. This action cannot be undone!</string>
-    <string name="annotation_delete_project_title">Delete Project?</string>
-    <string name="annotation_delete_project_message">Delete \"%1$s\"? This cannot be undone.</string>
+    <string name="annotation_delete_all_message">This deletes every screen drawing project for good. It can\'t be undone.</string>
+    <string name="annotation_delete_project_title">Delete this project?</string>
+    <string name="annotation_delete_project_message">\"%1$s\" will be deleted for good. It can\'t be undone.</string>
     <string name="annotation_continue_message">Continue with your last saved project \"%1$s\" or start a new one?</string>
 </resources>

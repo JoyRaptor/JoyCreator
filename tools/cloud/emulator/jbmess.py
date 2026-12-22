@@ -83,6 +83,13 @@ class Hist:
     def redo(self, times=1, gap=0.6): self.press(self.r, times, gap)
 
 
+def watch(name, times=(1, 3, 5, 5)):
+    """Pictures while a change settles: the emulator's first line edit builds its programs in software, which takes a while."""
+    for k, t in enumerate(times):
+        time.sleep(t)
+        shot("%s_%d" % (name, k))
+
+
 def same(a, b, words, allow=.0006):
     d = changed(a, b)
     return check(d < allow, "%s (%.2f %% different)" % (words, d * 100))
@@ -129,7 +136,7 @@ def walk_select():
     check(bool(find(MORE, n)), "a loop round all three lines selects them")
     x, y = at(.5, .40)
     swipe(x, y, x, y - 900, 900)
-    time.sleep(2)
+    watch("off_the_page")
     step("moved up off the page")
     off = pixels()
     h.undo()
@@ -163,18 +170,16 @@ def walk_select():
     ink()
     same(deselected, pixels(), "Undo after Delete: exact")
 
-    # the tool changed with a selection up, then a stroke; a layer added with a selection up
+    # another tool taken with a selection up (Brush itself changes the selected lines' brush, so the eraser is taken)
     select()
     loop(-.05, .05, 1.02, .75)
-    ink()
-    stroke(.10, .85, .90, .85)
-    time.sleep(2)
-    n = step("brush and a stroke with a selection up")
-    h2.undo()
+    tap("Eraser")
+    n = step("eraser with a selection up")
+    say("INFO", "eraser with a selection up: " + ("still selected" if find(MORE, n) else "selection put down"))
     select()
     deselect()
     ink()
-    same(deselected, pixels(), "a stroke with a selection up is one Undo")
+    same(deselected, pixels(), "taking another tool with a selection up changes nothing")
     select()
     loop(-.05, .05, 1.02, .75)
     open_layers()
@@ -205,6 +210,7 @@ def walk_select():
     n = step("back after Home with a selection up")
     deselect()
     ink()
+    time.sleep(1)
     moved = pixels()
     check(changed(blank, moved) > .001, "the moved lines are there after Home")
     select()
@@ -264,13 +270,18 @@ def walk_lines():
     n = step("the scribble selected")
     check(bool(find(MORE, n)), "the scribble can be selected")
     h = Hist()
-    swipe(*at(.5, .5), at(.5, .5)[0] + 80, at(.5, .5)[1] + 80, 700)
-    time.sleep(3)
-    swipe(at(.5, .5)[0] + 80, at(.5, .5)[1] + 80, *at(.5, .5), 700)
-    time.sleep(3)
+    a = at(.4, .45)
+    swipe(a[0], a[1], a[0] + 80, a[1] + 80, 700)
+    watch("scribble_moved")
+    swipe(a[0] + 80, a[1] + 80, a[0], a[1], 700)
+    watch("scribble_back", (1, 3))
     step("moved and moved back")
-    h.undo(2)
+    h.undo()
+    shot("scribble_undo_1")
+    h.undo()
+    shot("scribble_undo_2")
     deselect()
+    step("let go")
     ink()
     same(scribble, pixels(), "the scribble moved twice, two Undo: exact")
 
@@ -440,6 +451,7 @@ def walk_kill():
     """Killed with no warning while layers and lines are being changed: the drawing opens and is whole."""
     j.new_drawing()
     three_lines()
+    time.sleep(17)                                  # the drawing saves itself 15 s after the last stroke
     base = pixels()
     n = layer_menu()
     d = find("Duplicate", n, True)

@@ -21,7 +21,10 @@ for i in 1 2 3 4; do has "Put on the look" && break; swipe 540 1200 540 700 500;
 shot la_chip
 listing la_chip 90
 # a plain tap where the chip is drawn, nothing reading the screen in between: what a finger sees
-tap 253 625; settle 3; shot la_two_after; settle 10; shot la_two_later
+frames() { adb shell dumpsys gfxinfo "$PKG" | grep -m1 "Total frames rendered" | tr -d '\r'; }
+echo "before tap: $(frames)"; tap 253 625; settle 3; shot la_two_after; echo "3 s after: $(frames)"; settle 10; shot la_two_later; echo "13 s after: $(frames)"
+tap 130 300; settle 3; shot la_two_poke; echo "after another tap: $(frames)"
+tap 540 1520; settle 2; shot la_two_play; echo "after play: $(frames)"
 echo "--- the file, 13 s after the tap"; project_json TEST-p017b | python3 -c "import json,sys; print([(o['text'], o['colorInt']) for o in json.load(sys.stdin)['timeline']['textOverlays']])"
 open_studio TEST-p017b; shot la_two_reopened
 echo "--- saved"; project_json TEST-p017b > "$OUT/p017_after.json"

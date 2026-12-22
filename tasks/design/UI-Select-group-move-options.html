@@ -22,7 +22,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .two{display:grid;grid-template-columns:minmax(0,548px) minmax(0,1fr);gap:28px;align-items:start}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
 #ph{background:#000;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px var(--l);user-select:none;-webkit-user-select:none;position:relative;margin-inline:auto;width:100%;max-width:548px}
-@media(max-width:600px){#ph{margin-inline:-16px;width:calc(100% + 32px);border-radius:0}#jobs{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px}#jobs .c{flex:none}}
+@media(max-width:600px){#ph{margin-inline:-16px;width:calc(100% + 32px);border-radius:0}#jobs{scrollbar-width:none;flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px}#jobs .c{flex:none}}
 #pic{position:relative;aspect-ratio:16/9;overflow:hidden;touch-action:none;background:#123}
 .sc{position:absolute;inset:0}
 .po{position:absolute;transform-origin:50% 50%}
@@ -44,7 +44,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #ru span{position:absolute;top:10px;font-size:11px;color:var(--faint);transform:translateX(-50%)}
 #bd{position:absolute;inset:36px 0 0;overflow:hidden}
 .ob{position:absolute;border-radius:6px;overflow:hidden;font-size:12px;font-weight:600;line-height:28px;padding:0 8px 0 10px;white-space:nowrap;color:#08080b}
-.ob.t{background:#8c3dfa;color:#fff}.ob.i{background:#4bb8fb}.ob.s{background:#ff5fb4}.ob.a{background:#d6ff5e;padding-left:30px}.ob.f{color:#fff;text-shadow:0 1px 3px #000;border-radius:3px;line-height:22px}
+.ob.t{background:#8c3dfa;color:#fff}.ob.i{background:#4bb8fb}.ob.s{background:#ff5fb4}.ob.a{background:#d6ff5e}.ob.a.l0{padding-left:32px}.ob.f{color:#fff;text-shadow:0 1px 3px #000;border-radius:3px;line-height:22px}
 .ob.k{box-shadow:inset 0 0 0 2.5px #fff,0 0 0 2px var(--cy);z-index:3}
 .ob.k::after{content:"";position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--cy);box-shadow:0 0 0 2px #08080b}
 .ob.up{transform:translateY(-3px);filter:brightness(1.12);z-index:4}
@@ -52,7 +52,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .tie{position:absolute;border-radius:3px;z-index:2;pointer-events:none}
 .bead{position:absolute;width:32px;height:32px;margin:-16px;display:grid;place-items:center;z-index:5}
 .bead i{width:12px;height:12px;border-radius:50%;border:3px solid #08080b;display:block;box-sizing:content-box}
-.bead svg{width:22px;height:22px;border-radius:50%;padding:3px;background:#08080b;stroke:#d6ff5e;fill:none;stroke-width:3;stroke-linecap:round}
+.bead svg{width:22px;height:22px;border-radius:50%;padding:3px;background:#08080b;stroke:#d6ff5e;fill:none;stroke-width:2.6;stroke-linecap:round}
 .bead.off svg{stroke:var(--faint)}
 .gap{position:absolute;border:1.5px dashed var(--l);border-radius:4px;font-size:12px;color:var(--faint);line-height:40px;text-align:center;overflow:hidden}
 #pl{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--live);z-index:7;pointer-events:none}
@@ -85,7 +85,7 @@ ol{margin:6px 0 10px;padding-left:22px}li{margin:3px 0;color:var(--dim)}ul{paddi
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 4px;border-bottom:1px solid var(--l);text-align:center;font-weight:500;font-variant-numeric:tabular-nums}
 th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--dim);vertical-align:bottom}td:last-child{background:rgba(34,211,238,.14);font-weight:700}
 @media(max-width:600px){table{font-size:14px}th{font-size:13px;line-height:1.2}th,td{padding:8px 2px}}
-.ft{position:fixed;inset:auto 0 0;background:#111114f2;border-top:1px solid var(--l);z-index:50}
+.ft{position:fixed;inset:auto 0 0;background:#111114;border-top:1px solid var(--l);z-index:50}
 .ft div{max-width:1120px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
 .ft span{flex:1;font-weight:600;font-size:15px}
 </style>
@@ -153,7 +153,7 @@ th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--dim)
 {
 const $=i=>document.getElementById(i), W='xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"';
 const ic=p=>`<svg ${W} aria-hidden="true">${p}</svg>`;
-const I={more:ic('<rect x="3" y="3" width="12" height="12" rx="2"/><path d="M18 14v8M14 18h8"/>'),after:ic('<path d="M4 4v16M9 7h11M9 12h11M9 17h11"/>'),tog:ic('<rect x="3" y="4" width="11" height="7" rx="2"/><rect x="10" y="13" width="11" height="7" rx="2"/><path d="M7 11v5h3"/>'),out:ic('<rect x="3" y="8" width="9" height="9" rx="2"/><path d="M14 12h7M18 9l3 3-3 3"/>'),del:ic('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),x:ic('<path d="M6 6l12 12M18 6L6 18"/>'),undo:ic('<path d="M8 5L4 9l4 4M4 9h10a6 6 0 010 12h-3"/>'),pick:ic('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M9 12l2 2 4-4"/>'),cards:ic('<rect x="3" y="6" width="8" height="12" rx="2"/><rect x="13" y="6" width="8" height="12" rx="2"/>'),stitch:ic('<path d="M12 4v4M12 10v4M12 16v4"/>'),tick:ic('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>'),box:ic('<rect x="4" y="4" width="16" height="16" rx="3"/>')};
+const I={more:ic('<rect x="3" y="3" width="12" height="12" rx="2"/><path d="M18 14v8M14 18h8"/>'),after:ic('<path d="M4 4v16M9 7h11M9 12h11M9 17h11"/>'),tog:ic('<rect x="3" y="4" width="11" height="7" rx="2"/><rect x="10" y="13" width="11" height="7" rx="2"/><path d="M7 11v5h3"/>'),out:ic('<rect x="3" y="8" width="9" height="9" rx="2"/><path d="M14 12h7M18 9l3 3-3 3"/>'),del:ic('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),x:ic('<path d="M6 6l12 12M18 6L6 18"/>'),undo:ic('<path d="M8 5L4 9l4 4M4 9h10a6 6 0 010 12h-3"/>'),pick:ic('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M9 12l2 2 4-4"/>'),cards:ic('<rect x="3" y="6" width="8" height="12" rx="2"/><rect x="13" y="6" width="8" height="12" rx="2"/>'),stitch:ic('<rect x="8" y="1.5" width="8" height="12" rx="4"/><rect x="8" y="10.5" width="8" height="12" rx="4"/>'),free:ic('<path d="M8 8V5.5a4 4 0 018 0V8M8 16v2.5a4 4 0 008 0V16"/>'),tick:ic('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>'),box:ic('<rect x="4" y="4" width="16" height="16" rx="3"/>')};
 const ART={
  star:'<svg viewBox="0 0 60 60"><path d="M30 4l8 17 18 2-13 13 3 19-16-9-16 9 3-19L4 23l18-2z" fill="#ffd34d" stroke="#e08b1c" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="29" r="2.6"/><circle cx="36" cy="29" r="2.6"/><path d="M24 36q6 6 12 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/></svg>',
  moon:'<svg viewBox="0 0 60 60"><path d="M40 5a26 26 0 1015 38A22 22 0 0140 5z" fill="#fff2c4" stroke="#c9a94f" stroke-width="2"/><circle cx="24" cy="30" r="3" fill="#e4cf8d"/><circle cx="31" cy="42" r="4" fill="#e4cf8d"/></svg>',
@@ -224,14 +224,14 @@ function draw(){
  let r='';for(let t=0;t<=16;t+=2)if(Math.abs(X(t)-wd()/2-24)>60)r+=`<span style="left:${X(t)}px">${t}s</span>`;$('ru').innerHTML=r;
  let b='';const fold={};
  O.forEach(o=>{if(folded(o)){(fold[o.g]=fold[o.g]||[]).push(o);return}
-  const cl=[o.k,sel.has(o.i)?'k':'',drag&&drag.ids&&drag.ids.has(o.i)?'up':'',tg===o.i?'tg':'',opened&&o.g!==opened?'dim':''].join(' ');
+  const cl=[o.k,o.k==='a'&&o.l===0&&P.H===1?'l0':'',sel.has(o.i)?'k':'',drag&&drag.ids&&drag.ids.has(o.i)?'up':'',tg===o.i?'tg':'',opened&&o.g!==opened?'dim':''].join(' ');
   b+=`<div class="ob ${cl}" data-i="${o.i}" style="left:${X(o.s)}px;top:${Y(o)-sy}px;width:${o.d*S-2}px;height:${H(o)}px;${o.k==='f'?`background:${SC[+o.i[1]-1]}`:''}">${o.nm}</div>`});
  for(const g in fold){const m=fold[g],s=Math.min(...m.map(o=>o.s)),e=Math.max(...m.map(o=>o.s+o.d)),l=Math.min(...m.map(o=>o.l)),k=m.every(o=>sel.has(o.i));
   b+=`<div class="ob ${k?'k':''} ${m.some(o=>o.i===tg)?'tg':''}" data-i="${m[0].i}" style="left:${X(s)}px;top:${l*LH+4-sy}px;width:${(e-s)*S-2}px;height:28px;padding-left:34px;background:${G[g].c}">${m.map(o=>o.nm).join(' + ')}</div><div class="bead" data-open="${g}" title="Open" style="left:${X(s)+17}px;top:${l*LH+18-sy}px"><svg ${W} style="stroke:#fff"><path d="M7 10l5 5 5-5"/></svg></div>`}
  for(const g in G){const m=O.filter(o=>o.g===g&&!folded(o));if(m.length<2)continue;const c=G[g].c;
   if(P.D<3){const x=X(Math.min(...m.map(o=>o.s)))-8,y=m.map(o=>Y(o)+14-sy),a=Math.min(...y),z=Math.max(...y);b+=`<div class="tie" style="left:${x-2}px;top:${a}px;width:4px;height:${z-a}px;background:${c}"></div>`;m.forEach((o,q)=>{const w=X(o.s)-x;if(w>9)b+=`<div class="tie" style="left:${x}px;top:${y[q]-1.5}px;width:${w}px;height:3px;background:${c}"></div>`;b+=`<div class="bead" data-g="${g}" title="Pick the whole group" style="left:${x}px;top:${y[q]}px"><i style="background:${c}"></i></div>`})}
   else m.forEach(o=>b+=`<div class="bead" data-g="${g}" title="Pick the whole group" style="left:${X(o.s)}px;top:${Y(o)+14-sy}px"><i style="background:${c};border-radius:3px"></i></div>`)}
- if(P.H===1)O.filter(o=>o.k==='a'&&o.l===0).forEach(o=>b+=`<div class="bead ${o.host?'':'off'}" data-st="${o.i}" title="${o.host?'Free it from its video':'Tie it to the video above'}" style="left:${X(o.s)+15}px;top:${Y(o)+3-sy}px">${I.stitch}</div>`);
+ if(P.H===1)O.filter(o=>o.k==='a'&&o.l===0).forEach(o=>b+=`<div class="bead ${o.host?'':'off'}" data-st="${o.i}" title="${o.host?'Free it from its video':'Tie it to the video above'}" style="left:${X(o.s)+15}px;top:${Y(o)+3-sy}px">${o.host?I.stitch:I.free}</div>`);
  let e=0;O.filter(o=>o.k==='f').sort((a,c)=>a.s-c.s).forEach(o=>{if(o.s-e>.05)b+=`<div class="gap" style="left:${X(e)}px;top:${Y(o)-sy}px;width:${(o.s-e)*S-2}px;height:44px">gap</div>`;e=o.s+o.d});
  if(box)b+=`<div class="box" style="left:${Math.min(box[0],box[2])}px;top:${Math.min(box[1],box[3])}px;width:${Math.abs(box[2]-box[0])}px;height:${Math.abs(box[3]-box[1])}px"></div>`;
  $('bd').innerHTML=b;$('fl').textContent='0:'+T.toFixed(1).padStart(4,'0');$('ps').style.display=P.F===2?'none':'';$('ps').className=drag&&drag.push?'go':'';

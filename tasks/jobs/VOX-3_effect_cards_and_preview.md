@@ -28,9 +28,27 @@ Built 12-22 on branch claude/stu-bake-short-audio (PC-proven, phone looks queued
 (`ToneProcessor`, `Bleep`). `SoundFxLookActivity` (debug) works the real drawer by itself and saves pictures: looks preview, eq, gen.
 
 ## What is left
-- [ ] Phone looks (queue 1260 preview, 1261 EQ, 1262 generators), the owner's ears.
-- [ ] GEN-1: audio adjustment layers in place of the tag bus. EQ-1b: key marks on the timeline.
-- [ ] Speed and Fade as cards (they keep their own tabs today).
+- [ ] The proof in a real project on a phone (queue 1271: `SoundProofActivity` works the real editor, then
+      `tools/sound_proof_compare.py` holds the export against what the preview played); the owner's ears.
+- [ ] Final icons (Fable art session).
+
+## Adjustment layers for sound (12-22)
+The owner's ruling (12-21): "audio adjustment layers apply their cards to all sound beneath". They are the adjustment layers the
+timeline already has: `AdjustmentLayer.getAudioFx()`, a **Sound** tab in its drawer (`SoundLayerTab`). `audio/bus/SoundLayers`
+says which layers a sound passes: the film and the sound lanes lie beneath every layer, a picture-in-picture beneath those above
+its lane. `audio/fx/SoundLayerChain` runs them last on each sound. EQ, echo and reverb are linear, so on each sound they add up to
+the same as on the mix (SoundLayerTest), which is why the preview plays them live and the export needs no extra pass. Moving a
+layer carries its keys; trimming or cutting it leaves them on their sound (`trimStartMs`, `soundKeysFromMs`).
+Limits: Tone is not offered on a layer; Linear phase runs as Natural there; the film's and picture-in-picture's preview enters
+and leaves a layer at the playhead's tick (export exact); a layer's live spectrum draws one of the sounds beneath, not their sum.
+
+## Speed and Fade are not cards (decided 12-22, for the owner to overrule)
+Both were on the art list as cards. Neither fits what a card is without changing how it behaves today:
+- **Speed** changes the clip's length and its picture too, and everything after it moves. A card can be switched off, reordered and
+  keyed; switching Speed off would pull the timeline about, and its place in the order would mean nothing.
+- **Fades** belong to the clip's edges: they are the handles on the tape and the first and last volume keys, and they always run
+  after the cards so a reverb's tail fades with the clip. As a card they could be carried above the reverb and would chop its tail.
+They keep their own tabs. A cheap middle way, if wanted: a small line in the stack that says "Fades in 0.5 s" and opens that tab.
 
 ## Art for the Fable session (placeholders until then)
 One icon per card, bold cut-out style (art picks 12-05):

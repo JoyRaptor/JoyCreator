@@ -1,4 +1,4 @@
-# W1-P003 (12-22): a character's mouth follows the voice under it. A 12 s film, a spoken sound from 2 s, and Topps put on the film
+# W1-P003 (12-22): a character's mouth follows the voice under it. A 12 s film, a spoken sound from 2 s, and Pip (his mouth has a drawing per sound; Topps moves only his chin) put on the film
 # by Joybot's own tool. His "Lip sync to the voice" chip is tapped; judged from the saved project: his acting names that sound
 # for the lips and his mouth lane changed; the mouth moves while the voice speaks and rests before it. Then the voice is moved
 # 4 s later in its Move tab, and the mouth must be read again by itself and rest where the voice was.
@@ -11,11 +11,11 @@ command -v espeak-ng >/dev/null || { say "FAIL no speech maker on the runner"; f
 through_intro; settle 2
 adb shell mkdir -p "$MEDIA"
 film TEST_lB 12 440 || { say "FAIL no test film"; finish; }
-espeak-ng -s 140 -w /tmp/v.wav "Hello there, my name is Topps. How are you today, my friend?"
+espeak-ng -s 140 -w /tmp/v.wav "Hello there, my name is Pip. How are you today, my friend?"
 ffmpeg -v error -i /tmp/v.wav -af "volume=1.5,apad" -t 4 -c:a aac -b:a 96k -y /tmp/TEST_lV.m4a && adb push /tmp/TEST_lV.m4a "$MEDIA/TEST_lV.m4a" >/dev/null
 make_project rows_lips "$MEDIA/TEST_lB.mp4" "$MEDIA/TEST_lV.m4a" || { say "FAIL the door made no project"; finish; }
 adb logcat -c
-adb shell "am broadcast -n $PKG/com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe -e do studiotool -e tool studio_add_character -e project_id $PID --es args '{\"name\":\"Topps\"}'" >/dev/null
+adb shell "am broadcast -n $PKG/com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe -e do studiotool -e tool studio_add_character -e project_id $PID --es args '{\"name\":\"Pip\"}'" >/dev/null
 for k in 1 2 3 4 5 6 7 8 9 10; do settle 3; adb logcat -d -s JoybotProbe:I | grep -q "PROBE studiotool" && break; done
 adb logcat -d | grep "PROBE studiotool" | cut -c1-400 | tee -a "$OUT/result.txt"
 adb shell am force-stop "$PKG"; settle 1

@@ -48,6 +48,19 @@ class BrushDrawerImportRowTest {
         assertTrue(descendants(drawer).filterIsInstance<android.widget.ImageView>().isNotEmpty())
     }
 
+    @Test fun aLongShelfStopsUnderHalfTheScreenOnItsVeryFirstLayout() {
+        // JBO-1 (12-22): the cap was set from inside the first layout pass, where Android may drop it; the drawer then
+        // stood over the whole screen, tool strip and all (emulator walk 51094068845, and the Note 9).
+        val app = RuntimeEnvironment.getApplication()
+        val many = (1..80).map { testBrush("b$it", name = "Brush $it") }
+        val drawer = BrushDrawerView(ChromeKit(app), many, BrushShelf.Kind.ALL, null, onPick = {}, onImport = {})
+        drawer.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(20000, View.MeasureSpec.AT_MOST))
+        val most = app.resources.displayMetrics.heightPixels * 0.45f + 1
+        assertTrue("${drawer.measuredHeight} px is over $most", drawer.measuredHeight <= most)
+        assertTrue(drawer.measuredHeight > most / 2)
+    }
+
     @Test fun noHandlerNoRow() {
         val kit = ChromeKit(RuntimeEnvironment.getApplication())
         val drawer = BrushDrawerView(kit, listOf(testBrush("a", name = "A")), BrushShelf.Kind.ALL, null, onPick = {})

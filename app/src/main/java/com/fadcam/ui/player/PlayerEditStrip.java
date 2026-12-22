@@ -162,7 +162,7 @@ final class PlayerEditStrip {
         }
         PlayerHands.Video v = PlayerHands.open();
         if (v == null) return;
-        v.quickEdit(e, new HashMap<>(), r -> {
+        v.quickEdit(e, new HashMap<>(), new HashMap<>(), r -> {
             if (r.undo != null) PlayerHands.remember(r.undo);
             a.say(r.said, 3500L);
             // after a few edits Joybot asks about tidying the copies: he opens to ask

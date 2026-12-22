@@ -13,6 +13,8 @@ import com.fadcam.ui.player.edit.FacePath;
 import com.fadcam.ui.player.edit.AutoFix;
 import com.fadcam.ui.player.edit.CaptionCues;
 import com.fadcam.ui.player.edit.FaceBlur;
+import com.fadcam.ui.player.edit.MusicBed;
+import com.fadcam.ui.player.edit.TitleCard;
 import com.fadcam.ui.player.edit.EditStack;
 import com.fadcam.ui.player.edit.LiveLook;
 
@@ -48,6 +50,7 @@ public final class QuickEditTest {
         captions();
         blurFaces();
         evenAndMute();
+        musicAndTitle();
         System.out.println("QuickEditTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -510,6 +513,32 @@ public final class QuickEditTest {
         eq(QuickEditWords.match("remove the sound"), QuickEdits.MUTE, "\"remove the sound\" finds mute");
         eq(QuickEditWords.match("remove the silences"), QuickEdits.SILENCES, "silences still mean silences");
         eq(QuickEditWords.match("remove the quiet bits"), QuickEdits.SILENCES, "quiet bits still mean silences");
+    }
+
+    static void musicAndTitle() {
+        // PTK-16 music: Studio's Ducker gives a few points; the bed follows them in small steps
+        List<double[]> kf = new ArrayList<>();
+        kf.add(new double[]{1.0, 1.0}); kf.add(new double[]{1.2, 0.25}); kf.add(new double[]{3.0, 0.25}); kf.add(new double[]{3.4, 1.0});
+        check(Math.abs(MusicBed.at(kf, 0.5) - 1) < 1e-9 && Math.abs(MusicBed.at(kf, 1.1) - 0.625) < 1e-9
+                && Math.abs(MusicBed.at(kf, 2) - 0.25) < 1e-9 && Math.abs(MusicBed.at(kf, 9) - 1) < 1e-9, "the level glides between the points and holds outside them");
+        String cmds = MusicBed.commands(kf, 0.4, 5);
+        check(cmds.startsWith("0.000 volume@bed volume 0.4000;") && cmds.contains("volume 0.1000;"), "level times duck: " + cmds.split("\n")[0]);
+        check(cmds.split("\n").length < 60, "commands only while the level moves: " + cmds.split("\n").length);
+        int[] env = MusicBed.envelope(new byte[]{0, 0, 0, 64, 0, 0, 0, 0}, 2);
+        check(env.length == 2 && env[0] > 10000 && env[1] == 0, "the voice's loudness, one number a slice");
+        QuickEdit mu = QuickEdits.byId(QuickEdits.MUSIC), ti = QuickEdits.byId(QuickEdits.TITLE);
+        check(mu.forSound && mu.asks() && !mu.atPlayhead() && mu.texts.size() == 1 && mu.texts.get(0).kind == QuickEdit.Text.Kind.SOUND, "Add music asks for a song");
+        check(ti.needsPicture && ti.asks() && ti.texts.size() == 2, "Title or logo asks for words and a picture");
+        eq(QuickEditWords.match("add some music"), QuickEdits.MUSIC, "\"add some music\" finds it");
+        eq(QuickEditWords.match("put a title on it"), QuickEdits.TITLE, "\"title\" finds it");
+        eq(QuickEditWords.match("add my logo"), QuickEdits.TITLE, "\"logo\" finds it");
+        // PTK-19: words wrap inside the picture, codes can't ride in, and the card is gone after its time
+        String ass = TitleCard.ass("My trip {\\b1}to the sea", 1280, 720, 3, false, "Ubuntu");
+        check(ass.contains("0:00:03.00") && ass.contains("PlayResX: 1280") && !ass.contains("{\\b1}") && ass.contains("\\fad("), "the title fades in and out in its time");
+        check(TitleCard.lineCount("My trip to the sea", 1280, 720) == 1 && TitleCard.lineCount("a very long title that could never fit on one line of a phone held upright", 720, 1280) > 1, "long titles wrap");
+        String fc = TitleCard.filter("/c/t.ass", "/c/fonts", 1280, 720, 3, true);
+        check(fc.contains("[1:v]") && fc.contains("overlay") && fc.contains("subtitles=") && fc.endsWith("[v]"), "with a logo: " + fc);
+        check(!TitleCard.filter("/c/t.ass", "/c/fonts", 1280, 720, 3, false).contains("[1:v]"), "without a logo there is one input");
     }
 
     /** {@code n} pixels around (r, g, b), each varied by up to +-spread (a seeded pattern, not random). */

@@ -63,14 +63,14 @@ final class PlayerEdits {
         });
     }
 
-    void make(@NonNull QuickEdit e, @NonNull Map<String, Double> values, @NonNull PlayerHands.Then then) {
+    void make(@NonNull QuickEdit e, @NonNull Map<String, Double> values, @NonNull Map<String, String> texts, @NonNull PlayerHands.Then then) {
         final LibraryItem source = a.item;
         final Uri uri = a.uri;
         ExoPlayer p = a.player();
         double playhead = p != null ? p.getCurrentPosition() / 1000.0 : 0;
         FLog.i(TAG, "quick edit " + e.id + " " + values + " at " + playhead + " s on " + source.key);
         a.working(e.label, 0);
-        QuickEditRunner.run(a, source, uri, e, values, playhead, after(e.label, source, then, true));
+        QuickEditRunner.run(a, source, uri, e, values, texts, playhead, after(e.label, source, then, true));
     }
 
     /** Save as new video: the edited version becomes a real file beside the original (Undo bins that file). */

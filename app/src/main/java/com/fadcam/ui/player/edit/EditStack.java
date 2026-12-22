@@ -27,9 +27,14 @@ public final class EditStack {
     public static final class Step {
         public final String id;
         public final Map<String, Double> values;
+        /** A chosen file ("file" its uri, "name" its name) or typed words ("words"); usually empty. */
+        public final Map<String, String> texts;
         public final double playheadS;
 
-        public Step(String id, Map<String, Double> values, double playheadS) {
+        public Step(String id, Map<String, Double> values, double playheadS) { this(id, values, null, playheadS); }
+
+        public Step(String id, Map<String, Double> values, Map<String, String> texts, double playheadS) {
+            this.texts = Collections.unmodifiableMap(new TreeMap<>(texts == null ? Collections.emptyMap() : texts));
             this.id = id;
             this.values = Collections.unmodifiableMap(new TreeMap<>(values == null ? Collections.emptyMap() : values));
             this.playheadS = playheadS;
@@ -40,6 +45,9 @@ public final class EditStack {
             StringBuilder b = new StringBuilder(id).append('@').append(String.format(Locale.ROOT, "%.3f", playheadS));
             for (Map.Entry<String, Double> e : values.entrySet())
                 b.append(';').append(e.getKey()).append('=').append(String.format(Locale.ROOT, "%.4f", e.getValue()));
+            // the length goes first, so no words can pass for another step's
+            for (Map.Entry<String, String> e : texts.entrySet())
+                b.append(";#").append(e.getKey()).append('=').append(e.getValue().length()).append(':').append(e.getValue());
             return b.toString();
         }
     }
@@ -170,6 +178,7 @@ public final class EditStack {
                     JSONObject v = new JSONObject();
                     for (Map.Entry<String, Double> ve : s.values.entrySet()) v.put(ve.getKey(), ve.getValue());
                     o.put("values", v);
+                    if (!s.texts.isEmpty()) o.put("texts", new JSONObject(s.texts));
                 } catch (JSONException ignored) { }
                 b.append(i == 0 ? "\n" : ",\n").append("      ").append(o.toString());
             }
@@ -201,7 +210,13 @@ public final class EditStack {
                         String n = vk.next();
                         v.put(n, vo.optDouble(n, 0));
                     }
-                    e.steps.add(new Step(st.optString("tool"), v, st.optDouble("at", 0)));
+                    Map<String, String> tx = new TreeMap<>();
+                    JSONObject to = st.optJSONObject("texts");
+                    if (to != null) for (Iterator<String> tk = to.keys(); tk.hasNext(); ) {
+                        String n = tk.next();
+                        tx.put(n, to.optString(n, ""));
+                    }
+                    e.steps.add(new Step(st.optString("tool"), v, tx, st.optDouble("at", 0)));
                 }
                 e.on = Math.max(0, Math.min(o.optInt("on", e.steps.size()), e.steps.size()));
                 e.changed = o.optLong("changed", 0);

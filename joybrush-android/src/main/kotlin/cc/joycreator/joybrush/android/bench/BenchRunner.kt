@@ -1354,15 +1354,35 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             if (spec.clear) canvas.clearCanvas()
             val ended = preset.media?.let { m -> m.paste?.takeIf { spec.pasteEnds != null || spec.pasteTurns != null || spec.pasteCover != null || spec.pasteCarry != null || spec.pasteForce != null || spec.pasteSoft != null || spec.pasteVary != null || spec.pastePull != null || spec.pasteHeap != null || spec.pasteTaper != null }?.let { pb ->
                 preset.copy(media = m.copy(paste = pb.copy(ends = spec.pasteEnds ?: pb.ends, turns = spec.pasteTurns ?: pb.turns, cover = spec.pasteCover ?: pb.cover, carry = spec.pasteCarry ?: pb.carry, force = spec.pasteForce ?: pb.force, soft = spec.pasteSoft ?: pb.soft, vary = spec.pasteVary ?: pb.vary, pull = spec.pastePull ?: pb.pull, heap = spec.pasteHeap ?: pb.heap, taper = spec.pasteTaper ?: pb.taper))) } } ?: preset
-            canvas.preset = spec.wetness?.let { w -> ended.media?.let { m -> ended.copy(media = m.copy(wetness = w)) } } ?: ended
+            val wanted = spec.wetness?.let { w -> ended.media?.let { m -> ended.copy(media = m.copy(wetness = w)) } } ?: ended
+            canvas.preset = wanted
             spec.colors.getOrNull(spec.cases.indexOf(case))?.let { canvas.colorArgb = it }
             // A contact-sheet cell takes the colours in turn, one a brush.
             if (spec.colors.isNotEmpty() && (case.startsWith("setA") || case.startsWith("setB"))) case.drop(4).toIntOrNull()?.let { canvas.colorArgb = spec.colors[it % spec.colors.size] }
             applySymmetry()   // again before every stroke: the screen's own guide settings write over it when they load
             spec.zooms.getOrNull(spec.cases.indexOf(case))?.let { canvas.view.zoom = it; canvas.requestRender(); Log.i(TAG, "view zoom: $it") }
-            ui.postDelayed({ if (!terminal) guarded {
+            // The screen puts the person's own saved brush in hand when it finishes loading (applyTool), which can land in
+            // this wait: the stroke would then be drawn with that brush and reported as [preset]. Look before pen-down,
+            // set the run's brush again and wait again; what was really in hand goes into the report.
+            fun whenInHand(triesLeft: Int, go: () -> Unit) {
+                ui.postDelayed({ if (!terminal) guarded {
+                    val other = BenchBrushInHand.mismatch(wanted, canvas.preset)
+                    if (other != null && triesLeft > 0) {
+                        Log.i(TAG, "brush: $other before pen-down; set again")
+                        canvas.preset = wanted
+                        if (preset.id.startsWith("unibrush.")) canvas.brushPngs = UnibrushResources()::pngs
+                        spec.lines?.let { canvas.editableLines = it }
+                        whenInHand(triesLeft - 1, go)
+                    } else go()
+                } }, pickWaitMs)
+            }
+            brushMismatch = null
+            whenInHand(5) {
                 canvas.startFrameStats { if (!terminal) guarded {
-                    StrokeReplay.play(canvas, samples, canvas.frameStats, onDown = { spec.editableLines?.let { canvas.editableLines = it } }, onUp = {
+                    StrokeReplay.play(canvas, samples, canvas.frameStats, onDown = {
+                        spec.editableLines?.let { canvas.editableLines = it }
+                        brushMismatch = BenchBrushInHand.mismatch(wanted, canvas.preset)
+                    }, onUp = {
                         if (spec.fullTail) { terminal = true; ui.removeCallbacks(timeout); refusals.close(); waitForFullTail(preset, case, run, samples.size) }
                         else ui.postDelayed({ if (!terminal) guarded {
                             canvas.finishFrameStats { summary -> if (!terminal) {
@@ -1373,9 +1393,12 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                         } }, TAIL_MS)
                     })
                 } }
-            } }, pickWaitMs)
+            }
         }
     }
+
+    /** What was in hand at the last pen-down when it was not the run's brush ([BenchBrushInHand]); null = the right brush. */
+    private var brushMismatch: String? = null
 
     private data class TailObservation(val enabled: Boolean, val observedIdleAfterUpMs: Long?)
 
@@ -1590,7 +1613,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val digest = java.security.MessageDigest.getInstance("SHA-256").digest(encoded.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it.toInt() and 255) }
         val observation = org.json.JSONObject()
-            .put("status", if (refusals.isNotEmpty() || s.strokeFrames == 0) "INCONCLUSIVE" else "CONTACT_TIMING_ONLY")
+            .put("status", if (refusals.isNotEmpty() || s.strokeFrames == 0 || brushMismatch != null) "INCONCLUSIVE" else "CONTACT_TIMING_ONLY")
+            .put("brushInHand", brushMismatch ?: "as asked")
             .put("refusals", org.json.JSONArray(refusals)).put("effectiveBrushSizePx", p.size.base)
             .put("requestedSizePx", spec.sizeOverridePx ?: org.json.JSONObject.NULL)
             .put("effectiveSpacing", p.spacing).put("flowBase", p.flow.base).put("brushJsonSha256", digest)

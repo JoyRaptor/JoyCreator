@@ -16,7 +16,6 @@
     <string name="studio_toast_caption_style_keyframes_on_tap_a">Ключевые кадры стиля субтитров ВКЛ — нажми на значок стиля, чтобы поставить ключевой кадр</string>
     <string name="studio_toast_caption_style_keyframes_off">Ключевые кадры стиля субтитров ВЫКЛ</string>
     <string name="studio_toast_keyframe_removed">Ключевой кадр убран</string>
-    <string name="studio_toast_invalid_format_use_hh_mm_ss">Неверный формат. Используй ЧЧ:ММ:СС.ммм или секунды</string>
     <string name="studio_toast_select_a_clip_first">Сначала выбери клип</string>
     <string name="studio_toast_copied">Скопировано</string>
     <string name="studio_toast_exporting_in_background_edits_won_t">Экспорт идёт в фоне — правки на него не повлияют</string>

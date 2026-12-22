@@ -16,7 +16,6 @@
     <string name="studio_toast_caption_style_keyframes_on_tap_a">الإطارات المفتاحية لنمط الترجمة قيد التشغيل — اضغط على شارة نمط لوضع إطار مفتاحي</string>
     <string name="studio_toast_caption_style_keyframes_off">الإطارات المفتاحية لنمط الترجمة متوقفة</string>
     <string name="studio_toast_keyframe_removed">تمت إزالة الإطار المفتاحي</string>
-    <string name="studio_toast_invalid_format_use_hh_mm_ss">صيغة غير صالحة. استخدم HH:MM:SS.mmm أو ثوانٍ</string>
     <string name="studio_toast_select_a_clip_first">حدد مقطعًا أولًا</string>
     <string name="studio_toast_copied">تم النسخ</string>
     <string name="studio_toast_exporting_in_background_edits_won_t">يجري التصدير في الخلفية — تعديلاتك لن تؤثر على هذا التصدير</string>

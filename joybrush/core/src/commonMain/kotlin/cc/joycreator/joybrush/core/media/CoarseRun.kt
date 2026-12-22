@@ -45,6 +45,18 @@ class CoarseRun {
         /** The least lean (sin of the angle, ~3 degrees) that counts as tilted. */
         const val TILT_MIN = 0.05f
 
+        /**
+         * The fastest outflow of a measurement ([activity]: per block max depth, max dampness, max outflow, -), in mm/s per
+         * full-detail cell: a cell [cellPx] px wide counts its flow for the whole cell. Taken from the measurement itself:
+         * the coarse grid keeps no [WaterCull], and asking one for it read 0 there, so a running wash came straight back to
+         * full detail (Note 9, 12-22: 27 round trips in 20 s).
+         */
+        fun flow(activity: FloatArray, cellPx: Int): Float {
+            var fastest = 0f
+            for (i in 2 until activity.size step 4) if (activity[i] > fastest) fastest = activity[i]
+            return fastest * cellPx
+        }
+
         fun tilted(slope: FloatArray): Boolean = slope[0] * slope[0] + slope[1] * slope[1] > TILT_MIN * TILT_MIN
     }
 }

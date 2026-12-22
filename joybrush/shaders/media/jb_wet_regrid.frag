@@ -3,9 +3,7 @@
 // (MediaLayerEngine.takeState, W1-MEDa "coarse while running").
 //
 // Going coarse each cell is the mean of its four pixels; going fine each pixel takes its cell's value: no water or pigment is
-// made or lost either way. Drawn, not blitted: a halving glBlitFramebuffer of the sheet's 32-bit float water landed about 128
-// cells up the page on the Note 9 (Adreno 630), a grey ghost of the wash above the stroke whichever way the page was tilted
-// (2026-12-22). Every texel is addressed here by hand.
+// made or lost either way. Every texel is addressed here by hand, so nothing hangs on how a driver filters 32-bit floats.
 //
 // Drawn with jb_media_quad.vert over the whole target.
 precision highp float;

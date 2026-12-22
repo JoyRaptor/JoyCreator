@@ -20,6 +20,7 @@ class CoarseRunTest {
         g.frame(true, false, true, true, 5f)
         assertTrue(g.frame(true, false, true, true, 0.3f), "one calm reading is not enough")
         assertFalse(g.frame(true, false, true, true, 0.3f), "two calm readings: full detail")
+        g.reset()
         g.frame(true, false, true, true, 5f)
         assertFalse(g.frame(true, true, true, false, 0.3f), "the brush: back at once")
         g.frame(true, false, true, true, 5f)
@@ -56,10 +57,8 @@ class CoarseRunTest {
         val g = CoarseRun()
         g.frame(true, false, true, true, 5f)
         repeat(2) { g.frame(true, false, true, true, 0.4f) }
-        assertFalse(g.frame(true, false, true, true, 1.9f), "one reading as its levelling starts again")
-        assertFalse(g.frame(true, false, true, true, 0.4f))
-        repeat(CoarseRun.AGAIN_READINGS - 1) { assertFalse(g.frame(true, false, true, true, 1.9f)) }
-        assertTrue(g.frame(true, false, true, true, 1.9f), "it does run")
+        repeat(20) { assertFalse(g.frame(true, false, true, true, 2.1f), "its levelling starts again, however long that takes") }
+        assertTrue(g.frame(true, false, true, true, 50f), "a drip that does run")
         g.frame(true, true, true, false, 0f)
         assertTrue(g.frame(true, false, true, true, 5f), "a new stroke starts afresh: one reading is enough")
     }

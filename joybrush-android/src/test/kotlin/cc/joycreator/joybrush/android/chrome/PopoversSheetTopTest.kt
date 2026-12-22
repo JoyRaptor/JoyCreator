@@ -57,6 +57,26 @@ class PopoversSheetTopTest {
         assertEquals("closing it told the strip once", beforeClose + 1, told)
     }
 
+    /** JBO-7 (12-22, emulator walk crawl_side): sideways, the brush's settings and the paper sheet lay over the tool strip. */
+    @Test fun aSheetStandsBesideTheStripWhenThereIsWidthForBoth() {
+        for (alignEnd in listOf(false, true)) {
+            host.removeAllViews(); layout(1000)
+            val popovers = Popovers(kit, host).apply { sheetStripPx = { 80 } }
+            val content = View(context).apply { layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 700) }
+            popovers.showSheet(content, maxWidthDp = 600f / kit.dp(1f), alignEnd = alignEnd, modal = false)
+            layout(1000)
+            val sheet = content.parent as View
+            if (alignEnd) assertTrue("right edge ${sheet.right}", sheet.right <= 1000) else assertTrue("left edge ${sheet.left}", sheet.left >= 80)
+            assertNull("the strip has no reason to move", popovers.sheetTopPx())
+            popovers.close()
+            // Upright, a full-width sheet still asks the strip to move up above it.
+            popovers.showSheet(View(context), maxWidthDp = 2000f, alignEnd = alignEnd, modal = false)
+            layout(1000)
+            assertTrue(popovers.sheetTopPx() != null)
+            popovers.close()
+        }
+    }
+
     @Test fun aPanelBesideAButtonIsNotASheet() {
         layout(2000)
         val popovers = Popovers(kit, host)

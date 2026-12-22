@@ -30,6 +30,6 @@ public final class VoiceCleanFile {
                              @NonNull File out, @Nullable BakedAudioCache.ProgressListener progress,
                              @NonNull Done done) {
         BakedAudioCache.Request r = new BakedAudioCache.Request(source, 0L, Math.max(1L, durationMs), VoiceCleanChains.ALL);
-        VoiceCleanBake.start(app.getApplicationContext(), input, r, out, progress, (error, found) -> done.finished(error));
+        VoiceCleanBake.start(app.getApplicationContext(), input, r, out, progress, (error, found, workMs) -> done.finished(error));
     }
 }

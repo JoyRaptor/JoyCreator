@@ -148,11 +148,15 @@ public class HoverPanelsTest extends HoverCase {
         rig.stroke(0.15f, 0.12f, 0.75f, 0.12f);
         layers();
         Rect s = place(byId(R.id.seekOpacity));
-        drag(s.right - 12 * rig.dp, s.centerY(), s.left + s.width() * 0.3f, s.centerY());
+        drag(s.right - 12 * rig.dp, s.centerY(), s.left + s.width() * 0.5f, s.centerY());
         float o = active().getOpacity();
-        assertTrue("LOST: the see-through slider: " + o, o > 0.1f && o < 0.6f);
+        assertTrue("LOST: the see-through slider: " + o, o > 0.35f && o < 0.65f);
         assertFalse("LOST: the drawing gets see-through", rig.colourAt(RED, 0.45f, 0.12f));
         rig.shot("42_layer_see_through");
+        // Half see-through looks half see-through (was fault 1: it was applied twice).
+        int p = HoverRig.screen().getPixel((int) (0.45f * rig.w), (int) (0.12f * rig.h));
+        int half = Math.round(android.graphics.Color.red(FLOOR) + o * (android.graphics.Color.red(RED) - android.graphics.Color.red(FLOOR)));
+        assertEquals("at " + o + " the red shows that much", half, android.graphics.Color.red(p), 14);
 
         tap(byId(R.id.btnRenameLayer));
         rename("My layer");

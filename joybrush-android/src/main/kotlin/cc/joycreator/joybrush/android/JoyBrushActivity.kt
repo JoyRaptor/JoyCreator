@@ -4046,17 +4046,18 @@ class JoyBrushActivity : Activity() {
         strokeSaveClock.reset(android.os.SystemClock.elapsedRealtime())
         saves.drain()
         if (benchLifeFile != null) benchLifeStarted(loaded)
-        if (loaded) ui.post { if (!destroyed) { fitBigPage(); android.util.Log.i("JoyBrushPage", "page ${canvas.pageWidth}x${canvas.pageHeight}"); debugImport() } }
+        if (loaded) ui.post { if (!destroyed) { fitBigPage(); android.util.Log.i("JoyBrushPage", "page ${canvas.pageWidth}x${canvas.pageHeight} zoom ${canvas.view.zoom} at ${canvas.view.panX},${canvas.view.panY}"); debugImport() } }
     }
 
     /**
      * EVD-a / EVD-d: a page bigger than the screen (a drawing made from a photo, an A4 page) opens fitted to the screen,
      * not at full size from its top-left corner, where only a corner of the photo showed. Only an untouched view moves.
+     * W1-P027: a picture from Studio is fitted at any size; a small one sat in the corner, half under the top bar.
      */
     private fun fitBigPage() {
         val w = canvas.width; val h = canvas.height
         val pw = canvas.pageWidth; val ph = canvas.pageHeight
-        if (w <= 0 || h <= 0 || pw <= 0 || ph <= 0 || (pw <= w && ph <= h)) return
+        if (w <= 0 || h <= 0 || pw <= 0 || ph <= 0 || (studioReturn == null && pw <= w && ph <= h)) return
         val v = canvas.view
         if (v.zoom != 1f || v.panX != 0f || v.panY != 0f || v.rotation != 0f) return
         v.fit(0f, 0f, pw.toFloat(), ph.toFloat(), w, h)

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 351 points**
+**Total open: 348 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 62 |
 | VisLab | 6 |
 | TextLab | 3 |
-| Avatar/puppets/SpriteLab | 16 |
+| Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
@@ -35,9 +35,9 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 47 |
-| **Total** | **351** |
+| **Total** | **348** |
 
-**Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 160 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 188.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -149,12 +149,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TitleScreen, Joybot; and he sees the new names MusicScape / TitleScreen) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 
-## Avatar/puppets/SpriteLab (16)
+## Avatar/puppets/SpriteLab (13)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
-| AVA-i2 | Starter bodies and faces art for the guided path. The picker Joybot shows and its plumbing landed 12-10 (StarterSet seam, GuidedWalkView; FirstRunWalkTest 59/0, emulator AvatarFirstRunDoorTest 34/34). **Design round 12-22: waiting on the owner's picks.** Four bodies (Puddle, Stripes, Bolt, Bramble) and six faces (Juno, Mae, Otis, Nan, Pixel, Bramble) that mix freely, drawn as code in [`art/starters/`](../art/starters/README.md) and posed by the pilot's own rig (wave, walk, arms up; blink, happy, sad, talking, turned) on a private review page (keep / change / drop + copy picks). Nothing is in the app: after his picks, export the kept ones to `assets/avatar/`, list them in `StarterSet`, run FirstRunWalkTest and look on a phone | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
 | AVA-k | Send one part to JoyBrush and back (owner's idea): DONE 12-11. Both halves on joy-creator; AvatarPartRoundTripTest with the REAL JoyBrush (Edit in JoyBrush, a stroke, JoyBrush's own Back to Avatar, ONE undo step 'Part painted in JoyBrush', one Undo brings the old drawing back); fail-first emulator 48853744577, real 48855450369; tablet queue 1044 PASS (TEST character and drawing trashed) | 0 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (TEXT-1 12-11) |
 | FACE1-a | Live face in the phone room on the Note 9 **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | owner |
 | FACE1-b | One-sided smile from the mouth points: built 12-09, a real half smile on the Note 9 owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | owner |
@@ -946,3 +945,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 W1-P072 closed (-1): a free model trimmed a video clip to 4 s on the Note 9 and the result card showed Before and After with Undo (queue 1320, picture looked at; the trim cut the tail, so both pictures show the same first frame)
 - 2026-12-22 edge hunt, looks (points unchanged, no row was open): walked at large text, a 320 x 568 dp phone and a 1280 x 600 dp window, pictures looked at (cloud emulator `edges_looks` 51109065099, 12/12 placement checks; the old build's docks sat one navigation bar too high, 51097969162). Backup and restore in the app 15/15 (`bak_backup` 51111801847)
 - 2026-12-22 jb-checks: FULL-1: Home and Back ask while a full phone cannot save (no points yet: not seen on a screen)
+- 2026-12-22 AVA-i2 closed (-3): the four drawn bodies and six faces are in the app as extras behind Topps; the owner's own characters stand first, and the default is a file he drops in, not code (steps in AVA-1). Hair keeps its own colour. Emulator: AvatarStartersTest and five Avatar classes pass, host 103 of 103; not looked at on a phone

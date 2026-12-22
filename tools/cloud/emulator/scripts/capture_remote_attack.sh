@@ -120,6 +120,16 @@ with sync_playwright() as p:
 PY
 python3 /tmp/live.py "$BASE" "$CODE" "$OUT" > "$OUT/live_run.txt" 2>&1 || say "FAIL the browser run could not complete (live_run.txt)"
 grep -E '^(PASS|FAIL|INFO)' "$OUT/live_run.txt" | tee -a "$OUT/result.txt"
+# Somebody who joins late: the start of the take is long gone from the phone's memory (30 s), so the recorder must be asked
+# for a whole picture, and must give it. Two people reading the list for 8 s, then the list and its newest pieces are kept.
+settle 25
+for i in 1 2 3 4 5 6 7 8; do curl -s -o /dev/null -b "$A" "$BASE/live.m3u8"; curl -s -o /dev/null -b "$B" "$BASE/live.m3u8"; sleep 1; done
+mkdir -p "$OUT/late"; curl -s -b "$A" "$BASE/live.m3u8" > "$OUT/late/live.m3u8"
+for f in $(grep -o 'init[^"]*\|seg-[0-9]*.m4s' "$OUT/late/live.m3u8" | sort -u); do curl -s -b "$A" -o "$OUT/late/${f%%\?*}" "$BASE/$f"; done
+whole=$(grep -c 'JOY-WHOLE' "$OUT/late/live.m3u8"); first=$(grep -o 'SEQUENCE:[0-9]*' "$OUT/late/live.m3u8" | cut -d: -f2)
+[ "${first:-0}" -gt 1 ] && [ "$whole" -ge 1 ] && say "PASS a late browser has a whole picture to begin with ($whole of the listed pieces, from piece $first)" || say "FAIL a late browser has nothing to begin with ($whole whole, from piece ${first:-none})"
+python3 /tmp/live.py "$BASE" "$CODE" "$OUT" > "$OUT/late_run.txt" 2>&1 || say "FAIL the late browser run could not complete (late_run.txt)"
+grep -E '^(PASS|FAIL) the live picture' "$OUT/late_run.txt" | sed 's/^\(PASS\|FAIL\) /\1 late: /' | tee -a "$OUT/result.txt"
 code_of -b "$A" -X POST -H "$JSON" -d '{"want":"stop"}' "$BASE/recording/toggle" >/dev/null; settle 8
 curl -s -b "$A" "$BASE/status" | grep -q -E '"isRecording": ?false' && say "PASS Stop stops the take" || say "FAIL the take is still running after Stop"
 code_of -b "$B" -X POST -H "$JSON" -d '{"want":"stop"}' "$BASE/recording/toggle" >/dev/null; settle 6

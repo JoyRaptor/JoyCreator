@@ -1678,6 +1678,7 @@ public class GLRecordingPipeline {
 
                     // Check for valid data before writing to muxer
                     boolean isKeyframe = (bufferInfo.flags & MediaCodec.BUFFER_FLAG_SYNC_FRAME) != 0;
+                    cc.joycreator.remote.WholePicture.serve(videoEncoder);
 
                     // Preemptive keyframe request when near threshold (only once)
                     if (!pendingRollover && maxFileSizeBytes > 0 && segmentBytesWritten >= (long) (maxFileSizeBytes * ROLLOVER_PREEMPT_THRESHOLD_RATIO)) {

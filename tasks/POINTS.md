@@ -37,8 +37,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Wave 1 (owner picks, after the current list) | 114 |
 | **Total** | **440** |
 
-**Owner (needs the owner): 140 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 300.
+**Owner (needs the owner): 143 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 297.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -175,9 +175,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT2-f | Mouse / S Pen hover look: hold the S Pen over a few buttons (Studio's Joybot, JoyBrush's tools) and see each hover label. A phone shell cannot hover (sendevent is refused on the Note 9, `input` has no hover), so it is an owner look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | owner |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
-| BOT3-b | Phone checks with a live model | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
+| BOT3-b | Phone checks with a live model. Needs a live OpenRouter key on the phone (the free router is enough). Everything a stand-in model can show is proven on the bench (honest-claim ledger, Director review, size budget, Kill and Carry on); Studio guard and request sizes live 12-17 | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | owner |
 | BOT3-c | Revision guard for VisLab and JoyBrush (built 12-09 `RoomShape`; a live-model check owed) | 3 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker (Joybot lane) |
-| BOT4-d | Placed reference pictures: the open drawing goes to the picture model, result on its own layer (built 12-10); a live-model check owed | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-d | Placed reference pictures: the open drawing goes to the picture model, result on its own layer (built 12-10); a live-model check owed. Needs an OpenRouter key with a picture model (may be paid: the owner's yes); the size cap, kept pictures and wording are proven (PictureRefsTest 34, emulator joybot_jb_hands) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | owner |
 | BOT4-f | Avatar: Joybot's four room tools built 12-10 (characters, open, pose/head, mic; emulator 18 checks + fault): a real voice on his phone with avatar_mic, and the mic-refusal wording seen | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | owner |
 | BOT4-h | S15: confirm paid-picture defaults (Klein, always ask, read-aloud) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT5-a | Owner phone look at Joybot's character (flick, rest, pencil, options, pop-up flight, ring heat) | 1 | [BOT-5](jobs/BOT-5_joybot_character.md) | owner |
@@ -936,3 +936,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 FILE-b (front door + files): Avatar scene drops kept in the Joy Creator folder (118ad9ddc, run-scenedrops 16/16, fail-first); settings files decided to stay in the app: 2 -> 1 (left: owner's bring-forward call, device look of the moved roots)
 
 - 2026-12-22 joybot-rows: BOT1-e closed (-1): reading a project stamped it "edited now" (the loader restores the canvas shape and pinned folder through setters that touch the save time), so every read-only Joybot request showed Changed + Undo; the loader now keeps the file's save time (`MarkerUndoE2E` 17/17, its two new checks fail first; Studio 406/406; run 51047294452). BOT4-a closed (-1): My recipes chip, the recipe row and its For new recordings chip seen on the cloud emulator, the chip turns solid cyan and writes offerForNewRecordings (run 51044718360, `bot4a_recipes_row`). BOT7-b 2 -> 1 (-1): Sprite (edit one) lands in Sprite Lab with the chosen sheet (run 51044260919, `bot7_sprite_edit`); the rest needs a live OpenRouter key, so worker -> owner. Totals re-added by script: 443 -> 440
+- 2026-12-22 joybot-rows: BOT3-b and BOT4-d worker -> owner, points unchanged: all that a stand-in model can show is proven; BOT3-b needs a live OpenRouter key on the phone, BOT4-d an OpenRouter key with a picture model. Net 0

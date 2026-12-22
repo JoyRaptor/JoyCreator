@@ -469,17 +469,27 @@
              chip's right edge leans away from the gutter, so measuring it flush leaves a
              wedge of dead space that reads as a mistake; letting the row run a little wider
              puts the leaning edge where the eye expects the margin to be. ────────────── -->
-        <LinearLayout
-            android:id="@+id/lobby_new_row"
+        <!-- Swipes when the words do not fit (six chips on a phone read "R... P... D..."); where they fit, it fills. -->
+        <HorizontalScrollView
+            android:id="@+id/lobby_new_scroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:paddingStart="18dp"
-            android:paddingEnd="8dp"
-            android:paddingTop="16dp"
-            android:paddingBottom="4dp" />
+            android:fillViewport="true"
+            android:scrollbars="none"
+            android:overScrollMode="never">
+
+            <LinearLayout
+                android:id="@+id/lobby_new_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:paddingStart="18dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="4dp" />
+        </HorizontalScrollView>
 
         <!-- ── Joybot's one line: the only thing on the screen that changes because
              of what you DID rather than what you tapped. ───────────────────────── -->

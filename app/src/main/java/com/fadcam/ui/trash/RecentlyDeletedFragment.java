@@ -90,6 +90,7 @@ public class RecentlyDeletedFragment extends BaseFragment {
         count = v.findViewById(R.id.trash2_count);
         Type.mono(count, Type.REGULAR);
         count.setSingleLine(true);
+        com.fadcam.ui.WordFit.hideWhenCut(count, null);
         count.setAllCaps(true);   // after setSingleLine: both are transformations, the last one wins
         notice = v.findViewById(R.id.trash2_notice);
         Type.body(notice, Type.REGULAR);

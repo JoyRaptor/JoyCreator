@@ -43,8 +43,10 @@ object LineSaveMapping {
         if (live.isEmpty()) return c
         val images = brushAssets.filterKeys { it in brushes }.toMap()
         FrozenBrushAssets.prepare(brushes, images, retainEntries = false)
-        val tiles = LinkedHashMap(c.tiles)
-        val looks = LinkedHashMap(c.looks)
+        // By name, not by bytes: a big drawing's tiles lie on disk or the graphics chip until the file is written.
+        val tiles = Refiled(c.tiles)
+        val looks = Refiled(c.looks)
+        val empty = ByteArray(TILE_BYTES)
         val strokes = LinkedHashMap(c.strokes)
         val slabFiles = LinkedHashMap(c.slabs)
         val celLooks = HashMap<Pair<String, String>, MutableList<String>>()
@@ -60,22 +62,22 @@ object LineSaveMapping {
             }
             for (name in (plane.crossed + above.keys).sorted()) {
                 val at = Triple(plane.layerId, plane.celId, name)
-                val shown = c.tiles[at]
+                val shown = at in c.tiles
                 val base = plane.bases[name]
                 val stack = above[name]
                 if (stack == null) {
                     // Lines only: the tile file is the base; the look is what the screen shows.
-                    if (shown == null && base == null) continue          // nothing under, nothing on top
-                    looks[at] = shown ?: ByteArray(TILE_BYTES)            // a look that erased everything is still a look
+                    if (!shown && base == null) continue                  // nothing under, nothing on top
+                    if (shown) looks.takeFrom(at, c.tiles) else looks[at] = empty   // a look that erased everything is still a look
                     celLooks.getOrPut(cel) { ArrayList() }.add(name)
                     if (base != null) tiles[at] = base else tiles.remove(at)
                 } else {
                     // A slab sits here: the bottom of the stack is the base (a transparent one is written out in full).
-                    tiles[at] = base ?: ByteArray(TILE_BYTES)
                     if (hasLines) {
-                        looks[at] = shown ?: ByteArray(TILE_BYTES)
+                        if (shown) looks.takeFrom(at, c.tiles) else looks[at] = empty
                         celLooks.getOrPut(cel) { ArrayList() }.add(name)
                     }
+                    tiles[at] = base ?: empty
                     celStacks.getOrPut(cel) { ArrayList() } += SlabRef(name, 0L, "normal")
                     celStacks.getValue(cel) += stack.sortedBy { it.seq }
                 }
@@ -95,4 +97,67 @@ object LineSaveMapping {
         val doc = c.doc.copy(layers = layers, brushes = brushes.keys.sorted(), version = maxOf(c.doc.version, 11))
         return c.copy(doc = doc, tiles = tiles, looks = looks, strokes = strokes, slabs = slabFiles, brushes = brushes, brushAssets = images)
     }
+}
+
+/**
+ * [from]'s tiles under the names a save files them by, plus the tiles it adds, without reading any of [from]'s: still a
+ * [TileStream], so the writer takes each one as its turn comes (a tile left in a spill file or on the graphics chip
+ * stays there until then). Reading every tile here ran a 40-layer drawing out of memory on the Note 9.
+ */
+internal class Refiled(private val from: Map<Triple<String, String, String>, ByteArray>) :
+    AbstractMap<Triple<String, String, String>, ByteArray>(), TileStream<Triple<String, String, String>> {
+    private class Src(val map: Map<Triple<String, String, String>, ByteArray>?, val bytes: ByteArray?)
+
+    private val items = LinkedHashMap<Triple<String, String, String>, Src>()
+    private val sources = LinkedHashSet<Map<Triple<String, String, String>, ByteArray>>()
+
+    init {
+        sources.add(from)
+        for (key in from.keys) items[key] = Src(from, null)
+    }
+
+    operator fun set(key: Triple<String, String, String>, bytes: ByteArray) { items[key] = Src(null, bytes) }
+
+    /** [key] here is [key] of [other]. */
+    fun takeFrom(key: Triple<String, String, String>, other: Map<Triple<String, String, String>, ByteArray>) {
+        sources.add(other)
+        items[key] = Src(other, null)
+    }
+
+    fun remove(key: Triple<String, String, String>) { items.remove(key) }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun stream(map: Map<Triple<String, String, String>, ByteArray>) = map as? TileStream<Triple<String, String, String>>
+
+    override val size: Int get() = items.size
+    override val keys: Set<Triple<String, String, String>> get() = items.keys
+    override fun containsKey(key: Triple<String, String, String>): Boolean = key in items
+    override fun get(key: Triple<String, String, String>): ByteArray? = items[key]?.let { it.bytes ?: it.map!![key] }
+    override fun sizeOf(key: Triple<String, String, String>): Int? =
+        items[key]?.let { s -> s.bytes?.size ?: stream(s.map!!)?.sizeOf(key) ?: s.map!![key]?.size }
+    override fun take(key: Triple<String, String, String>): ByteArray {
+        val s = items.getValue(key)
+        return s.bytes ?: stream(s.map!!)?.take(key) ?: s.map!!.getValue(key)
+    }
+    override fun written(key: Triple<String, String, String>) { items[key]?.map?.let { stream(it)?.written(key) } }
+    override fun finished() { sources.forEach { stream(it)?.finished() } }
+
+    override val entries: Set<Map.Entry<Triple<String, String, String>, ByteArray>> =
+        object : AbstractSet<Map.Entry<Triple<String, String, String>, ByteArray>>() {
+            override val size: Int get() = items.size
+            override fun iterator(): Iterator<Map.Entry<Triple<String, String, String>, ByteArray>> {
+                val names = items.keys.iterator()
+                return object : Iterator<Map.Entry<Triple<String, String, String>, ByteArray>> {
+                    override fun hasNext() = names.hasNext()
+                    override fun next(): Map.Entry<Triple<String, String, String>, ByteArray> {
+                        val k = names.next()
+                        return java.util.AbstractMap.SimpleImmutableEntry(k, this@Refiled[k]!!)
+                    }
+                }
+            }
+        }
+
+    override fun toString(): String = "$size tiles"
+    override fun hashCode(): Int = System.identityHashCode(this)
+    override fun equals(other: Any?): Boolean = this === other
 }

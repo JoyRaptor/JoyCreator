@@ -267,6 +267,7 @@ object JbArchive {
     /** Runs a save of [contents] and then tells its streamed tile maps ([TileStream.finished]) that it ended, whichever way. */
     private inline fun <T> ended(contents: JbContents, save: () -> T): T = try { save() } finally {
         (contents.tiles as? TileStream<*>)?.finished()
+        (contents.looks as? TileStream<*>)?.finished()
         (contents.mediaTiles as? TileStream<*>)?.finished()
     }
 
@@ -362,7 +363,7 @@ object JbArchive {
     private class PreparedEntries(
         val tiles: List<Pair<String, Payload>>,
         val slabs: List<Pair<String, ByteArray>>,
-        val looks: List<Pair<String, ByteArray>>,
+        val looks: List<Pair<String, Payload>>,
         val media: List<Pair<String, Payload>>,
         val strokes: List<Pair<String, ByteArray>>,
         val brushes: List<Pair<String, ByteArray>>,
@@ -427,11 +428,13 @@ object JbArchive {
                 )
             }
         }
-        val lookEntries = ArrayList<Pair<String, ByteArray>>()
+        val lookEntries = ArrayList<Pair<String, Payload>>()
         val looksDeclared = declaredLooks(doc)
         for (key in contents.looks.keys.sortedWith(TILE_ORDER)) {
-            checkLook(key, contents.looks.getValue(key).size, looksDeclared)
-            keep(lookEntries, lookPath(key), contents.looks.getValue(key))
+            val payload = payloadOf(contents.looks, key)
+            checkLook(key, payload.size, looksDeclared)
+            val path = lookPath(key)
+            if (retainEntries) lookEntries.add(path to payload)
         }
         for ((cel, keys) in looksDeclared) for (key in keys) {
             if (Triple(cel.first, cel.second, key) !in contents.looks) {
@@ -556,10 +559,16 @@ object JbArchive {
                 zos.closeEntry()
                 entry.second.close()
             }
-            for (entry in entries.slabs + entries.looks) {
+            for (entry in entries.slabs) {
                 zos.putNextEntry(ZipEntry(entry.first))
                 zos.write(entry.second)
                 zos.closeEntry()
+            }
+            for (entry in entries.looks) {
+                zos.putNextEntry(ZipEntry(entry.first))
+                zos.write(entry.second.open())
+                zos.closeEntry()
+                entry.second.close()
             }
             zos.setLevel(ArchiveMediaDeflate.level)
             for (entry in entries.media) {
@@ -771,7 +780,8 @@ object JbArchive {
         items += Item(MIMETYPE_NAME, held(JB_MIMETYPE.toByteArray(Charsets.US_ASCII)), -1)
         items += Item(DOCUMENT_NAME, held(DocJson.encode(doc).toByteArray(Charsets.UTF_8)), ARCHIVE_DEFLATE_LEVEL)
         for (e in entries.tiles) items += Item(e.first, e.second, ARCHIVE_DEFLATE_LEVEL)
-        for (e in entries.slabs + entries.looks) items += Item(e.first, held(e.second), ARCHIVE_DEFLATE_LEVEL)
+        for (e in entries.slabs) items += Item(e.first, held(e.second), ARCHIVE_DEFLATE_LEVEL)
+        for (e in entries.looks) items += Item(e.first, e.second, ARCHIVE_DEFLATE_LEVEL)
         for (e in entries.media) items += Item(e.first, e.second, ArchiveMediaDeflate.level)
         for (e in entries.strokes) items += Item(e.first, held(e.second), ARCHIVE_DEFLATE_LEVEL)
         for (e in entries.brushes) items += Item(e.first, held(e.second), ARCHIVE_DEFLATE_LEVEL)

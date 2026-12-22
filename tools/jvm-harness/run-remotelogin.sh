@@ -4,7 +4,8 @@
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 S=app/src/main/java/com/fadcam/streaming
-OUT=tools/jvm-harness/out-remotelogin
+OUT=tools/jvm-harness/out-remotelogin.$$   # its own folder: two runs at once must not mix
+trap 'rm -rf "tools/jvm-harness/out-remotelogin.$$"' EXIT
 run() { # $1 = source dir
   rm -rf "$OUT/cls"; mkdir -p "$OUT/cls"
   javac -nowarn -encoding UTF-8 -d "$OUT/cls" "$1/LoginThrottle.java" "$1/RemoteTrust.java" "$1/RemotePassword.java" "$1/RemoteLogin.java" "$1/RemoteLens.java" "$1/RemoteRoutes.java" "$1/RemoteGate.java" "$1/RecordAsk.java" tools/jvm-harness/remotelogin/RemoteLoginTest.java 2>&1 | grep -v '^Note'

@@ -89,6 +89,8 @@ reveal() {
     done
     return 1
 }
+# the newest card's button: older cards stay above it in the chat, faded
+tap_newest() { dump newest >/dev/null; tap_text "$1" $(( $(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1") - 1 )) >/dev/null; }
 NOFF=0
 # outcome <id> <seconds>: 0 = the edit went on the recipe, 1 = it failed, 2 = no FFmpeg on this device (x86 emulator)
 outcome() {
@@ -230,7 +232,7 @@ reveal "$TL" && tap_text "=$TL" >/dev/null; settle 6
 shot title_card
 has_soon title_card "How long" ; dump title_card >/dev/null; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | tail -40
 has title_card "Choose a logo or picture" && result "the title card asks for words, a logo and a look" 1 || result "the title card asks for words, a logo and a look" 0
-tap_text "=Do it" >/dev/null; settle 1
+tap_newest "=Do it"; settle 1
 [ -z "$(reached title)" ] && result "Do it with nothing typed keeps the card" 1 || result "Do it with nothing typed keeps the card" 0
 python3 - > /tmp/box <<'PY'
 import re
@@ -242,12 +244,13 @@ PY
 echo "title box: $(cat /tmp/box)"
 if [ -s /tmp/box ]; then tap $(cat /tmp/box); settle 2; adb shell input text "Our%sday"; settle 1; shot title_typed; key 4; settle 2; fi
 front | grep -q ChatAssistantActivity || joybot
-tap_text "=Do it" >/dev/null; settle 3
+tap_newest "=Do it"; settle 3
+shot title_said
 [ -n "$(reached title)" ] && result "the typed title reaches the editor: $(reached title | sed 's/.*quick edit //')" 1 || result "the typed title reaches the editor" 0
 front | grep -q ChatAssistantActivity || joybot
 settle 3
 reveal "Black & white, looks…" && tap_text "Black & white, looks" >/dev/null; settle 3
-reveal "Music look"; tap_text "=Music look" >/dev/null; settle 25          # the looks' pictures are drawn one after another
+reveal "Music look"; tap_text "=Music look" >/dev/null; settle 25           # the looks' pictures are drawn one after another
 shot music_look_card
 has_soon music_look_card "How strong" && has music_look_card "=None" && result "the music look card shows the MusicScape looks" 1 || result "the music look card shows the MusicScape looks" 0
 dump music_look_card >/dev/null; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | tail -30

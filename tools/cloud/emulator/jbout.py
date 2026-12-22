@@ -322,7 +322,7 @@ def comeback():
     key("KEYCODE_APP_SWITCH")
     time.sleep(3)
     w, h = size_now
-    card = [n for n in ui() if "joy creator" in (n.text + n.desc).lower()]
+    card = [n for n in ui() if re.search("joy creator|fadcam", (n.text + n.desc).lower())]
     if card:
         tap_xy(card[0].cx, card[0].cy)
     else:
@@ -330,7 +330,7 @@ def comeback():
     time.sleep(3)
     ok = in_jb()
     if not ok:
-        say("INFO", "the recent apps did not bring JoyBrush back (front: %s)" % front())
+        say("INFO", "the recent apps did not bring JoyBrush back (front: %s, card found: %s)" % (front(), bool(card)))
     return ok and bool(wait_page())
 
 
@@ -789,7 +789,9 @@ def walk_tiny():
     n = step("tiny bucket settings", look=True)
     check(tap("straight gradient", n), "the bucket is set to a straight gradient")
     back()
-    stroke(.15, .2, .9, .9, 700)      # from the empty paper, not from the blob
+    ink = ink_from(lambda: stroke(.15, .2, .9, .9, 700), wait=4)      # from the empty paper, not from the blob
+    say("INFO", "words after the gradient drag: " + note_words())
+    check(ink > .01, "a gradient drag with no colour picked yet fills (%.2f %%)" % (ink * 100))
     step("tiny gradient", look=True)
     tap("type words in a font")
     n = step("tiny text", look=True)

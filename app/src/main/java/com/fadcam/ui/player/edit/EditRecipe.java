@@ -103,6 +103,8 @@ public final class EditRecipe {
             }
             case QuickEdits.STEADY:
                 throw new IllegalStateException("Steady it needs the tracked path first: see EditRecipe.steady");
+            case QuickEdits.AUTO_FIX:
+                throw new IllegalStateException("Auto fix needs the clip measured first: see EditRecipe.autoFix");
             case QuickEdits.CROP_TALL: return crop(f, in, out, 9, 16);
             case QuickEdits.CROP_SQUARE: return crop(f, in, out, 1, 1);
             case QuickEdits.CROP_WIDE: return crop(f, in, out, 16, 9);
@@ -162,6 +164,11 @@ public final class EditRecipe {
      */
     public static Plan steady(MediaFacts f, String in, String out, String cmdFile, double amount) {
         return shifted(f, in, out, cmdFile, FrameMath.steadyZoom(amount));
+    }
+
+    /** Auto fix, once the clip is measured ({@link AutoFix}): its one colour correction, same size and sound. */
+    public static Plan autoFix(MediaFacts f, String in, String out, AutoFix.Fix fix) {
+        return encode(f, in, out, null, fix.filter(), null, f.width, f.height);
     }
 
     /** Steady it and Lock on my eyes alike: zoom by {@code z}, then each frame turned and moved by {@code cmdFile}. */

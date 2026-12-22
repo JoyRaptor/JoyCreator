@@ -2077,6 +2077,8 @@ public class ProjectStorage {
         if (clip.getLinkedClipId() != null) {
             clipJson.addProperty("linkedClipId", clip.getLinkedClipId());
         }
+        // Several phones, one take (FLD-e). Omitted when null, like the link above.
+        if (clip.getTakeId() != null) clipJson.addProperty("takeId", clip.getTakeId());
         // ── SPINE_TRANSFORM: where this clip's picture sits on the canvas ─────────────────
         //
         // OMIT-AT-DEFAULT, and the gate is hasSpineTransform() — "identity statics AND no
@@ -2666,6 +2668,7 @@ public class ProjectStorage {
         if (hasValue(clipObj, "linkedClipId")) {
             clip.setLinkedClipId(clipObj.get("linkedClipId").getAsString());
         }
+        if (hasValue(clipObj, "takeId")) clip.setTakeId(clipObj.get("takeId").getAsString());
         // ── SPINE_TRANSFORM (tolerant: ABSENT = today's exact fit-centre) ─────────────────
         //
         // Every member is optional and every default is the identity the Clip is constructed

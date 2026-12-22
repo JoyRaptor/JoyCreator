@@ -151,6 +151,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     public static final String EXTRA_PROJECT_ID = "faditor_project_id";
     /** Shared files (an ArrayList of Uri) that make a new project: see startSharedProject. */
     public static final String EXTRA_START_SHARED = "faditor_start_shared";
+    /** A take from several phones, as AnglesReady hands it over, that makes a new project: see startAnglesProject. */
+    public static final String EXTRA_START_ANGLES = "faditor_start_angles";
 
     /**
      * G21/B9: start a BLANK AUDIO project — no video pick, empty spine, timeline ready for
@@ -449,6 +451,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private TextView transcriptHeader;
     /** Most recent absolute playhead time (ms) — used as the keyframe time base. */
     private long lastPlayheadAbsoluteMs = 0;
+    /** The angles of a take from several phones, over the picture (FLD-e). */
+    @Nullable private cc.joycreator.angles.AngleStrip angleStrip;
     private long lastPositionInSegmentMs = 0;
     private long lastSourcePositionInSegmentMs = 0;
 
@@ -2718,6 +2722,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
 
+        // "Cut the angles in Studio" from the Remote screen (FLD-e)
+        if (getIntent().getStringExtra(EXTRA_START_ANGLES) != null) {
+            startAnglesProject(getIntent().getStringExtra(EXTRA_START_ANGLES));
+            return;
+        }
+
         // Avatar Studio's Send to Studio / Video: a new project made for the character, or for a whole scene
         if (getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_CHARACTER) != null
                 || getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE) != null) {
@@ -2848,6 +2858,72 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         getIntent().putExtra(EXTRA_PROJECT_ID, project.getId());
         continueLoadFromSavedProject();
         syncTimelineOverlays();
+    }
+
+    /** A new project from a take several phones filmed (FLD-e). Its starting state, so nothing to undo, as above. */
+    private void startAnglesProject(@NonNull String ready) {
+        initViews();
+        project = StudioLayerOrder.newProject(this, new ProjectStorage(this).uniqueName(getString(R.string.angle_project)));
+        try {
+            cc.joycreator.angles.AnglesReady.lay(project.getTimeline(), ready, getString(R.string.angle_sound));
+        } catch (org.json.JSONException e) {
+            FLog.e(TAG, "The take could not be read", e);
+            JoyToast.error(this, R.string.angle_cannot, Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        wireBookmarks();
+        saveProjectNow();
+        getIntent().removeExtra(EXTRA_START_ANGLES);
+        getIntent().putExtra(EXTRA_PROJECT_ID, project.getId());
+        continueLoadFromSavedProject();
+        syncTimelineOverlays();
+    }
+
+    /**
+     * Cuts to other angles, from the angle strip (FLD-e): each its own undo step. The film's length never changes, so
+     * the playhead stays where it is and only the player takes the new pieces in.
+     */
+    private void cutToAngles(@NonNull List<cc.joycreator.angles.AngleStrip.Cut> cuts, boolean playOn) {
+        if (project == null || editorTimeline == null) return;
+        Timeline tl = project.getTimeline();
+        long head = editorTimeline.getPlayheadPositionMs();
+        boolean any = false;
+        for (cc.joycreator.angles.AngleStrip.Cut cut : cuts) {
+            int i = cc.joycreator.angles.AngleStrip.indexAt(tl, cut.atMs);
+            if (i < 0) continue;
+            Clip old = tl.getClip(i);
+            List<Clip> made = cc.joycreator.angles.Angles.cut(tl, old, old.getInPointMs()
+                    + PreviewClock.mediaSpan(old.getSpeedMultiplier(), cut.atMs - tl.getClipStartMs(i)), cut.layerId);
+            if (made == null) continue;
+            cc.joycreator.angles.Angles.Swap swap = new cc.joycreator.angles.Angles.Swap(tl, old, made);
+            java.util.Map<String, Long> anchors = beginStructuralEdit();
+            try {
+                swap.redo();
+            } finally {
+                endStructuralEdit(anchors, "angle");
+            }
+            undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.angle_undo), swap::redo, swap::undo));
+            any = true;
+        }
+        if (!any) return;
+        int at = Math.max(0, cc.joycreator.angles.AngleStrip.indexAt(tl, head));
+        Clip home = tl.getClip(at);
+        long local = PreviewClock.mediaSpan(home.getSpeedMultiplier(), Math.max(0, head - tl.getClipStartMs(at)));
+        selectedClipIndex = at;
+        editorTimeline.setTimeline(tl, at);
+        editorTimeline.setTransitions(tl.getTransitions());
+        editorTimeline.setPlayheadPositionMs(head);
+        if (playerManager != null && playerManager.isGapless()) {
+            resyncGaplessAfterStructuralEdit(home.getId(), local, playOn);
+        } else {
+            loadClipForPlayback(home, local);
+            if (playOn && playerManager != null) playerManager.play();
+        }
+        syncTimelineOverlays();
+        editorTimeline.invalidate();
+        refreshTotalTimeDisplay();
+        saveProjectNow();
     }
 
     /**
@@ -3395,6 +3471,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     protected void onPause() {
         super.onPause();
         cc.joycreator.textlab.LookQuiet.left();
+        if (angleStrip != null) {
+            angleStrip.setPlayheadMs(lastPlayheadAbsoluteMs, false);
+            angleStrip.settle();     // cuts made while playing are in the film before it is saved
+            angleStrip.release();
+        }
         if (chatPane != null) chatPane.onPause();
         markerPlaybackRequested = false;
         if (markerPopup != null) markerPopup.dismiss();
@@ -3601,6 +3682,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         overlayLayerBelow = findViewById(R.id.overlay_layer_below);
         spriteOverlayViewBelow = findViewById(R.id.sprite_overlay_layer_below);
         overlayVideoLayer = findViewById(R.id.overlay_video_layer);
+        angleStrip = findViewById(R.id.angle_strip);
+        angleStrip.attach(this::cutToAngles, findViewById(R.id.player_container), findViewById(R.id.player_view));
         initRestFrame();
         waveformOverlayView = findViewById(R.id.waveform_overlay);
         if (waveformOverlayView != null) {
@@ -7633,6 +7716,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
                     overlayVideoLayer.setPlayheadMs(lastPlayheadAbsoluteMs, isPlaying);
                 }
+                if (angleStrip != null) angleStrip.setPlayheadMs(lastPlayheadAbsoluteMs, isPlaying);
                 // STU-6a r3: the effect chain plays at the shown size and the pause edge
                 // redraws the held frame at full size; the tick loop may stop before telling it.
                 if (fxLivePreview != null) fxLivePreview.setPlaying(isPlaying);
@@ -14107,6 +14191,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             overlayVideoLayer.setPlayheadMs(overlayMs,
                     playerManager != null && playerManager.isPlaying());
         }
+        if (angleStrip != null) angleStrip.setPlayheadMs(absoluteMs, playerManager != null && playerManager.isPlaying());
         // S3: live cell indicator in the palette panel's transport row.
         if (spritePalettePanel != null) {
             spritePalettePanel.setPlayheadMs(absoluteMs);
@@ -17548,6 +17633,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void prepareMemoryForExport() {
         if (editorTimeline != null) editorTimeline.releaseThumbnailMemory();
         if (playerManager != null) playerManager.releaseForExport();
+        if (angleStrip != null) angleStrip.release();
         previewReleasedForExport = true;
         System.gc();
     }
@@ -18404,6 +18490,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void performUndo() {
         if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
+        if (angleStrip != null && angleStrip.takeBack()) return;   // a cut made while playing, not in the film yet
         if (!undoManager.canUndo()) return;
         stopTransportForHistoryStep();
         // Read the description BEFORE undoing — afterwards this entry has moved to the redo stack.
@@ -19394,6 +19481,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // Every edit funnels through here, deletes and undos included: followers re-find
             // their parents (a deleted parent leaves the link inert until an undo restores it).
             tl.resolveSpaceLinks();
+            if (angleStrip != null) angleStrip.setTimeline(tl);
             // STU-8g: the Lanes tab's up/down chips grey or un-grey with the lanes' new contents.
             if (laneChipsRefresh != null) {
                 // Only while a drawer is up: a closed drawer's chips are nobody's, and its row is let go of.

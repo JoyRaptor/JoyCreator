@@ -41,6 +41,7 @@ STUDIO_SUITES="$STUDIO_SUITES aboutleftovers actions aiapps appiconchoices autom
 STUDIO_SUITES="$STUDIO_SUITES avatar-partreturn" # AVA-k: a part sent to JoyBrush and back (PartReturnSwapTest; own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES avatar-face avatar-doors bakedparse exportsafe" # AVA-t 12-10: back on the list (face grey fixed b0694aac9, doors pass, bakedparse reads committed fixtures, exportsafe fetches its jars)
 STUDIO_SUITES="$STUDIO_SUITES chatkeep classic-mouth" # P070 ChatKeepTest; classic mouths in the new Avatar room (own line)
+STUDIO_SUITES="$STUDIO_SUITES steadyserver fleet angles" # REM-fleet, FLD-e: the crowd at Remote's door, phones as cameras, cutting between angles (own line)
 STUDIO_SUITES="$STUDIO_SUITES bonetap" # ANI-a: a tap on a bone's shaft is claimed on the DOWN (PuppetBoneTapTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES avatar-joybot-reach" # BOT4-f: character, pose and head-turn words for Joybot's Avatar tools (JoybotReachTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES clipinsert" # owner 12-13: insert ripples layers, undo restores them exactly (ClipInsertUndoTest; own line)

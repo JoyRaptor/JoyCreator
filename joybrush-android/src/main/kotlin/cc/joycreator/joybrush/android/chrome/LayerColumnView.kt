@@ -497,6 +497,10 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
             c.drawRect(box, paint)
             bitmap?.takeUnless { it.isRecycled }?.let { c.drawBitmap(it, null, box, paint) }
             c.restore()
+            // a thin grey edge: black paper's swatch nearly vanished into the dark panel without one (L10a, 12-16)
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = kit.dp(1f); paint.color = 0x80808088.toInt()
+            c.drawCircle(cx, cy, radius, paint)
+            paint.style = Paint.Style.FILL
         }
     }
 

@@ -177,8 +177,19 @@ abstract class EdgeChecks {
         return find(root, v -> v.getContentDescription() != null && p.test(v.getContentDescription().toString()));
     }
 
+    private static Activity onScreen(Class<?> type) {
+        Activity[] f = new Activity[1];
+        Emu.ins().runOnMainSync(() -> {
+            for (Activity x : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED))
+                if (type.isInstance(x)) f[0] = x;
+        });
+        return f[0];
+    }
+
     <A extends Activity> A open(Class<A> type, Intent i) {
+        Activity was = onScreen(type);
         app.startActivity(i.setClass(app, type).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        if (was != null) until(60_000, () -> onScreen(type) != was);   // (the one that was there stays on screen for seconds here, and was taken for the new one)
         A a = Emu.resumed(type, 60_000);
         Emu.sleep(1500);
         return a;

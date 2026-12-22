@@ -28,6 +28,17 @@ public final class StorageIdsTest {
                 StoryBoards.relFromLink("/storage/emulated/0/Documents/Joy Creator/Clips/a.mp4", "home:Joy Creator"));
         eq("StoryBoards: a path outside it", null,
                 StoryBoards.relFromLink("/storage/emulated/0/Joy Creator/a.mp4", "home:Joy Creator"));
+        java.util.Map<String, String> m = new java.util.HashMap<>();
+        m.put("/storage/home/Joy Creator/a.mp4", "copy-a");
+        m.put("/storage/home/Joy Creator/b.mp4", "old-b");
+        m.put("/storage/emulated/0/Documents/Joy Creator/b.mp4", "new-b");
+        m.put("/storage/1A2B-3C4D/c.mp4", "copy-c");
+        eq("old notes are found and changed", true, StorageIds.plainKeys(m));
+        eq("an old note moves to the real path", "copy-a", m.get("/storage/emulated/0/Documents/Joy Creator/a.mp4"));
+        eq("a newer note wins", "new-b", m.get("/storage/emulated/0/Documents/Joy Creator/b.mp4"));
+        eq("an SD card note stays", "copy-c", m.get("/storage/1A2B-3C4D/c.mp4"));
+        eq("no old key is left", 3, m.size());
+        eq("a second run changes nothing", false, StorageIds.plainKeys(m));
         System.out.println(bad == 0 ? "OK " + n : "FAILED " + bad + " of " + n);
         if (bad > 0) System.exit(1);
     }

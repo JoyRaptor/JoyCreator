@@ -1202,11 +1202,32 @@ public final class StudioMirror {
     // original are pointed at the copy whenever a project loads and after every undo or redo.
 
     private static final String MOVED_PREFS = "joy_moved";
+    private static boolean movedKeysPlain;
+
+    /**
+     * The written-down moves. The first use in a run brings over notes an earlier build keyed by /storage/home/… (a folder
+     * picked through Android's Documents shortcut, 12-22), or undoing past such a move would bring back a dead link.
+     */
+    private static synchronized android.content.SharedPreferences movedPrefs(Context context) {
+        android.content.SharedPreferences p = context.getSharedPreferences(MOVED_PREFS, Context.MODE_PRIVATE);
+        if (!movedKeysPlain) {
+            Map<String, String> moved = new HashMap<>();
+            for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
+                if (e.getValue() instanceof String) moved.put(e.getKey(), (String) e.getValue());
+            }
+            if (com.fadcam.joyfolder.StorageIds.plainKeys(moved)) {
+                android.content.SharedPreferences.Editor ed = p.edit().clear();
+                for (Map.Entry<String, String> e : moved.entrySet()) ed.putString(e.getKey(), e.getValue());
+                if (!ed.commit()) return p;      // the disk refused: try again next time, the old notes are still there
+            }
+            movedKeysPlain = true;
+        }
+        return p;
+    }
 
     /** Write down that these originals now live at these copies. */
     public static void rememberMoved(Context context, Map<String, String> moved) {
-        android.content.SharedPreferences.Editor ed =
-                context.getSharedPreferences(MOVED_PREFS, Context.MODE_PRIVATE).edit();
+        android.content.SharedPreferences.Editor ed = movedPrefs(context).edit();
         for (Map.Entry<String, String> e : moved.entrySet()) ed.putString(usageKey(e.getKey()), e.getValue());
         ed.apply();
     }
@@ -1240,7 +1261,7 @@ public final class StudioMirror {
             }
         }
         if (oldRef != null && newRef != null) {
-            android.content.SharedPreferences p = app.getSharedPreferences(MOVED_PREFS, Context.MODE_PRIVATE);
+            android.content.SharedPreferences p = movedPrefs(app);
             Map<String, String> moved = new HashMap<>();
             for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
                 if (e.getValue() instanceof String) moved.put(e.getKey(), (String) e.getValue());
@@ -1256,12 +1277,12 @@ public final class StudioMirror {
 
     /** Where a moved original's copy is now, or null when this link was never moved. */
     public static String movedTo(Context context, String ref) {
-        return context.getSharedPreferences(MOVED_PREFS, Context.MODE_PRIVATE).getString(usageKey(ref), null);
+        return movedPrefs(context).getString(usageKey(ref), null);
     }
 
     /** True when anything has ever been moved (most people: never), so the checks cost nothing otherwise. */
     public static boolean anyMoved(Context context) {
-        return !context.getSharedPreferences(MOVED_PREFS, Context.MODE_PRIVATE).getAll().isEmpty();
+        return !movedPrefs(context).getAll().isEmpty();
     }
 
     /** Point a saved project's links to moved originals at their copies. Before a load. */

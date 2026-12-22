@@ -19,6 +19,25 @@ public final class StorageIds {
         return path.isEmpty() ? "primary:Documents" : "primary:Documents/" + path;
     }
 
+    /** Where builds before 12-22 believed the Documents shortcut's files were. Nothing is ever really there. */
+    private static final String OLD_HOME = "/storage/home/";
+
+    /**
+     * Notes keyed by a file's path, some written by a build that spelled the Documents shortcut /storage/home/…: every such
+     * key is moved to the real path. A note already under the real path is newer and stays. Nothing else changes.
+     *
+     * @return true when anything changed
+     */
+    public static boolean plainKeys(java.util.Map<String, String> byPath) {
+        java.util.List<String> old = new java.util.ArrayList<>();
+        for (String k : byPath.keySet()) if (k.startsWith(OLD_HOME)) old.add(k);
+        for (String k : old) {
+            String v = byPath.remove(k);
+            byPath.putIfAbsent("/storage/emulated/0/Documents/" + k.substring(OLD_HOME.length()), v);
+        }
+        return !old.isEmpty();
+    }
+
     /** The same for a link's decoded path ("/tree/home:A/document/home:A/x.mp4"): its last id is spelled out. */
     public static String plainUriPath(String uriPath) {
         if (uriPath == null) return null;

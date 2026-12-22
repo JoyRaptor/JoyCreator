@@ -960,8 +960,20 @@ def walk_job_photo():
     check(ink > .001, "clone paints on the photo (%.2f %%)" % (ink * 100))
     step("cloned", look=True)
     tap("tap again for the smudge")
+    # The empty layer above the photo is in hand; the clone just above painted on it, so take a new empty one.
+    tap("Add a layer above", open_layers())
+    time.sleep(1.5)
+    stroke(.1, .5, .9, .5, 700)
+    time.sleep(.6)
+    shot("smudge on an empty layer")
+    say("INFO", "words when an empty layer is smudged: " + note_words())
+    rows = [x for x in ui() if "tap to paint on it" in x.desc or "tap again for its options" in x.desc]
+    if rows:
+        low = max(rows, key=lambda x: x.cy)     # the photo is the lowest
+        tap_xy(low.cx, low.cy)
+        time.sleep(1.5)
     ink = ink_from(lambda: stroke(.1, .5, .9, .5, 700), wait=4)
-    check(ink > .0005, "smudge moves the photo's paint (%.2f %%)" % (ink * 100))
+    check(ink > .0005, "smudge moves the photo's paint on the photo's own layer (%.2f %%)" % (ink * 100))
     step("smudged", look=True)
     layer_menu()
     step("photo layer menu", look=True)

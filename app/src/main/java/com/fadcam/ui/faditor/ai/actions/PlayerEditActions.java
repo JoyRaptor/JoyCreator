@@ -97,7 +97,7 @@ final class PlayerEditActions {
             PlayerActions.onMain(() -> { PlayerActions.video(); return Boolean.TRUE; });   // "No video is playing" first
             if (e.asks() && Boolean.TRUE.equals(a.bool("ask"))) {
                 PlayerHands.followUp(PlayerHands.FollowUp.slider(e.id));
-                return ActionResult.unchanged(e.values.size() > 1 ? "Drag the sliders to pick, then Do it."
+                return ActionResult.unchanged(!e.texts.isEmpty() ? "Pick what you want, then Do it." : e.values.size() > 1 ? "Drag the sliders to pick, then Do it."
                         : "Drag the slider to pick, then Do it.");
             }
             Map<String, String> texts = new HashMap<>();

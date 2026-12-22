@@ -16,7 +16,6 @@
     <string name="studio_toast_caption_style_keyframes_on_tap_a">Subtiitri stiili võtmekaadrid SEES – puuduta stiilinuppu, et võtmekaader asetada</string>
     <string name="studio_toast_caption_style_keyframes_off">Subtiitri stiili võtmekaadrid VÄLJAS</string>
     <string name="studio_toast_keyframe_removed">Võtmekaader eemaldatud</string>
-    <string name="studio_toast_invalid_format_use_hh_mm_ss">Vigane vorming. Kasuta HH:MM:SS.mmm või sekundeid</string>
     <string name="studio_toast_select_a_clip_first">Vali esmalt klipp</string>
     <string name="studio_toast_copied">Kopeeritud</string>
     <string name="studio_toast_exporting_in_background_edits_won_t">Ekspordin taustal – muudatused sellele ekspordile ei mõju</string>

@@ -649,7 +649,7 @@ public final class ObjectMenuSheet extends LinearLayout {
                 .setTitle(R.string.studio_object_jump_to_time_title)
                 .setView(in)
                 .setPositiveButton(R.string.studio_object_jump_go, (d, w) -> {
-                    long ms = parseTime(in.getText().toString());
+                    long ms = readTypedTime(getContext(), in.getText().toString());
                     if (ms >= 0 && timeScrubListener != null) timeScrubListener.onJumpTo(ms);
                 })
                 .setNegativeButton(R.string.studio_ui_cancel, null)
@@ -664,24 +664,11 @@ public final class ObjectMenuSheet extends LinearLayout {
         return String.format(java.util.Locale.US, "%d:%02d.%03d", m, s, millis);
     }
 
-    /** Parse {@code m:ss.mmm} / {@code ss.mmm} / {@code ss}; -1 if unparseable. */
-    static long parseTime(@Nullable String s) {
-        if (s == null) return -1;
-        s = s.trim();
-        if (s.isEmpty()) return -1;
-        try {
-            long minutes = 0;
-            String rest = s;
-            int colon = s.indexOf(':');
-            if (colon >= 0) {
-                minutes = Long.parseLong(s.substring(0, colon).trim());
-                rest = s.substring(colon + 1).trim();
-            }
-            double seconds = Double.parseDouble(rest);
-            return Math.max(0, Math.round((minutes * 60 + seconds) * 1000.0));
-        } catch (NumberFormatException e) {
-            return -1;
-        }
+    /** A typed time in ms, or -1 with a word on screen: the same reader as every other time box. */
+    static long readTypedTime(@NonNull android.content.Context c, @Nullable String typed) {
+        long ms = com.fadcam.ui.faditor.util.FlexibleTimeParser.parseToMs(typed);
+        if (ms < 0) com.fadcam.ui.dialogkit.JoyToast.error(c, R.string.studio_time_jump_unreadable, android.widget.Toast.LENGTH_LONG).show();
+        return ms;
     }
 
     // ── internals ────────────────────────────────────────────────────

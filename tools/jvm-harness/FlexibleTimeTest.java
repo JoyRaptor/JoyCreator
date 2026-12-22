@@ -41,6 +41,14 @@ public class FlexibleTimeTest {
         eq("1:30", 90_000);
         eq("1:00:00", 3_600_000);
         eq("0", 0);
+        // The Move panel's box read these as 5 ms and 12.005 s with a reader of its own (12-22).
+        eq("5", 5_000);
+        eq(".5", 500);
+        eq("12.5", 12_500);
+        eq("0:12.5", 12_500);
+        eq("0:12.05", 12_050);
+        eq("1:02:03", 3_723_000);
+        eq("00:00:12.500", 12_500);         // what the panel itself shows
         eq("90", 90_000);                   // NOT frames: no unit means seconds
 
         // ── Frames depend on the rate, which is the whole point of passing one ───────────

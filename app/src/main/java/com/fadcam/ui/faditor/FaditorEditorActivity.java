@@ -10455,42 +10455,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         String input = moveTargetInput.getText().toString().trim();
         if (input.isEmpty()) return;
 
-        long targetMs = -1;
-        try {
-            // Try parsing as HH:MM:SS.mmm
-            String[] parts = input.split(":");
-            if (parts.length == 3) {
-                String[] secParts = parts[2].split("\\.");
-                long h = Long.parseLong(parts[0]);
-                long m = Long.parseLong(parts[1]);
-                long s = Long.parseLong(secParts[0]);
-                long ms = secParts.length > 1 ? Long.parseLong(secParts[1]) : 0;
-                targetMs = h * 3600000 + m * 60000 + s * 1000 + ms;
-            } else if (parts.length == 2) {
-                long m = Long.parseLong(parts[0]);
-                String[] secParts = parts[1].split("\\.");
-                long s = Long.parseLong(secParts[0]);
-                long ms = secParts.length > 1 ? Long.parseLong(secParts[1]) : 0;
-                targetMs = m * 60000 + s * 1000 + ms;
-            } else {
-                // Try as seconds or frames
-                if (input.endsWith("f") || input.endsWith("F")) {
-                    int frames = Integer.parseInt(input.substring(0, input.length() - 1));
-                    targetMs = (long) (frames * 1000.0 / 30.0);
-                } else if (input.endsWith("s") || input.endsWith("S")) {
-                    targetMs = (long) (Double.parseDouble(input.substring(0, input.length() - 1)) * 1000);
-                } else if (input.contains(".")) {
-                    targetMs = (long) (Double.parseDouble(input) * 1000);
-                } else {
-                    targetMs = Long.parseLong(input);
-                }
-            }
-        } catch (NumberFormatException e) {
-            JoyToast.error(this, R.string.studio_toast_invalid_format_use_hh_mm_ss, Toast.LENGTH_SHORT).show();
+        // The one time reader every box uses. This box read "0:12.5" as 12.005 s and "5" as 5 ms (12-22).
+        long targetMs = parseTimeToMs(input);
+        if (targetMs == com.fadcam.ui.faditor.util.FlexibleTimeParser.INVALID) {
+            JoyToast.error(this, R.string.studio_time_jump_unreadable, Toast.LENGTH_LONG).show();
             return;
         }
 
-        if (targetMs < 0) targetMs = 0;
         long total = totalEffectiveMs();
         if (targetMs > total) targetMs = total;
 
@@ -54540,6 +54511,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (ms >= 0) {
                         playerManager.pause();
                         editorTimeline.seekToTimelineMs(ms);
+                    } else {
+                        JoyToast.error(this, R.string.studio_time_jump_unreadable, Toast.LENGTH_LONG).show();
                     }
                 })
                 .show();

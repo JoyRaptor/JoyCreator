@@ -16,7 +16,6 @@
     <string name="studio_toast_caption_style_keyframes_on_tap_a">Images clés de style des sous-titres ACTIVÉES : touche une pastille de style pour poser une image clé</string>
     <string name="studio_toast_caption_style_keyframes_off">Images clés de style des sous-titres DÉSACTIVÉES</string>
     <string name="studio_toast_keyframe_removed">Image clé retirée</string>
-    <string name="studio_toast_invalid_format_use_hh_mm_ss">Format invalide. Utilise HH:MM:SS.mmm ou des secondes</string>
     <string name="studio_toast_select_a_clip_first">Sélectionne d\'abord un clip</string>
     <string name="studio_toast_copied">Copié</string>
     <string name="studio_toast_exporting_in_background_edits_won_t">Export en arrière-plan : tes modifications n\'y changeront rien</string>

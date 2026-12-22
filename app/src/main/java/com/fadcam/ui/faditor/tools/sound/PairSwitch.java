@@ -11,6 +11,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 
 import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.faditor.tools.ObjectDrawer;
 import com.fadcam.ui.type.Type;
 
 /** A sliding switch between two equal choices (house rule): the lit pill glides under the chosen word. */
@@ -21,6 +22,8 @@ final class PairSwitch extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final String left, right;
     private final Picked picked;
+    /** The drawer's own colour, as its other lit controls wear. */
+    private final int accent = ObjectDrawer.Kit.accent(), ink = Studio.ON_GO;
     private boolean on;
     private float at;
     private ValueAnimator glide;
@@ -91,7 +94,7 @@ final class PairSwitch extends View {
         c.drawRoundRect(dp(0.5f), t, w - dp(0.5f), b, r, r, paint);
         paint.setStyle(Paint.Style.FILL);
         float in = dp(2), x = in + at * (w / 2f - in);
-        paint.setColor(Studio.ARMED);
+        paint.setColor(accent);
         c.drawRoundRect(x, t + in, x + w / 2f - in, b - in, r - in, r - in, paint);
         word(c, left, w * 0.25f, 1f - at);
         word(c, right, w * 0.75f, at);
@@ -101,7 +104,7 @@ final class PairSwitch extends View {
         paint.setTypeface(Type.body(getContext(), lit > 0.5f ? Type.BOLD : Type.SEMIBOLD));
         paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 12,
                 getResources().getDisplayMetrics()));
-        paint.setColor(mix(Studio.DRAWER_DIM, Studio.ON_GO, lit));
+        paint.setColor(mix(Studio.DRAWER_DIM, ink, lit));
         c.drawText(s, x, getHeight() / 2f - (paint.ascent() + paint.descent()) / 2f, paint);
     }
 

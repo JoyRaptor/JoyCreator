@@ -381,15 +381,25 @@ public class BackupActivity extends AppCompatActivity {
             JoyFolder jf = JoyFolderHome.open(this);
             if (jf == null) throw new IOException(getString(R.string.backup_folder_missing_title));
             FolderBackup.Result r;
-            try (InputStream in = new BufferedInputStream(getContentResolver().openInputStream(zip), 1 << 20)) {
-                r = FolderBackup.restore(jf, plan, in, progress());
+            try {
+                r = FolderBackup.restore(jf, plan, () -> {
+                    InputStream in = getContentResolver().openInputStream(zip);
+                    if (in == null) throw new IOException("the backup can't be opened");
+                    return new BufferedInputStream(in, 1 << 20);
+                }, progress());
             } finally {
                 listWhatCameBack(getApplicationContext());   // also when it stopped part-way: what landed is there to use
             }
             final FolderBackup.Result done = r;
             runOnUiThread(() -> {
                 setBusy(false);
-                show(getString(R.string.backup_restore_done_title), getString(R.string.backup_restore_done, done.added, done.beside), null);
+                String words = getString(R.string.backup_restore_done, done.added, done.beside);
+                if (done.lost.isEmpty()) {
+                    show(getString(R.string.backup_restore_done_title), words, null);
+                } else {   // said, never passed over: the person may have another backup
+                    show(getString(R.string.backup_restore_part_title),
+                            words + "\n\n" + getString(R.string.backup_restore_lost, done.lost.size(), done.lost.get(0)), CAREFUL);
+                }
                 clearButtons();
                 addButton(getString(R.string.backup_close), true, v -> finish());
             });

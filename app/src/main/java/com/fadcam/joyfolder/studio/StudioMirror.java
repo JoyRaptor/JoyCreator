@@ -1460,6 +1460,14 @@ public final class StudioMirror {
 
     // ── "Not used in any project" ────────────────────────────────────────
 
+    /** Every quoted link or path in a text that is no longer whole JSON. */
+    static java.util.List<String> linksIn(String text) {
+        java.util.List<String> out = new ArrayList<>();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"((?:content:|file:|/)[^\"]*)").matcher(text);
+        while (m.find()) out.add(m.group(1).replace("\\u003d", "=").replace("\\u0026", "&").replace("\\u0027", "'").replace("\\/", "/"));
+        return out;
+    }
+
     /**
      * Every file any Studio project points at, as {@link #usageKey} keys, for the asset browser's
      * "not used in any project" filter. Reads each project's saved file; call off the main thread.
@@ -1476,7 +1484,12 @@ public final class StudioMirror {
                     used.add(usageKey(value));
                     return value;
                 });
-            } catch (Exception ignored) {
+            } catch (Exception unreadable) {
+                // A project file that can't be read still says what it uses: a file it may need is never offered as unused.
+                try {
+                    for (String link : linksIn(readText(json))) used.add(usageKey(link));
+                } catch (Exception ignored) {
+                }
             }
         }
         // The folder's own copies count too: media copied in so a project survives an uninstall is

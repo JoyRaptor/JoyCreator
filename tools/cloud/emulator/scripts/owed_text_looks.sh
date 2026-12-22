@@ -16,10 +16,10 @@ shot p017_looks; listing p017_looks 90
 if has "Saved looks"; then
     pass "P017 the text drawer has a Saved looks row"
     tap_text "Save look" >/dev/null 2>&1; settle 3; shot p017_name
-    adb shell input text TESTlook; settle 8; shot p017_typed; if adb shell dumpsys input_method | grep -q "mInputShown=true"; then tap 946 1416; else tap 946 1974; fi; settle 8; shot p017_saved
+    adb shell input text qz; settle 20; shot p017_typed; if adb shell dumpsys input_method | grep -q "mInputShown=true"; then tap 946 1416; else tap 946 1974; fi; settle 8; shot p017_saved
     # saving rebuilds the drawer folded: open it again and look for the chip
-    has "Saved looks" || { tap 540 440; settle 5; }
-    for i in 1 2 3 4; do has "TESTlook" && break; swipe 540 900 540 500 500; settle 2; done
+    tap 540 440; settle 8
+    for i in 1 2 3 4; do has "qz" && break; swipe 540 900 540 500 500; settle 2; done
     shot p017_chip; listing p017_saved 90
-    has "TESTlook" && pass "P017 the saved look is a chip" || fail "P017 no chip after Keep"
+    has "qz" && pass "P017 the saved look is a chip" || fail "P017 no chip after Keep"
 else fail "P017 no Saved looks row"; fi

@@ -63,6 +63,7 @@ public final class SoundFxLookActivity extends Activity implements SoundEffectsT
         String look = getIntent().getStringExtra("look");
         if ("preview".equals(look)) previewLook();
         if ("eq".equals(look)) { play(wav); eqLook(); }
+        if ("gen".equals(look)) { play(wav); genLook(); }
         main.postDelayed(this::next, 1200);
     }
 
@@ -97,6 +98,48 @@ public final class SoundFxLookActivity extends Activity implements SoundEffectsT
             String[] left = new File(getCacheDir(), "voice-preview/audio_baked").list();
             return left == null || left.length == 0;
         });
+    }
+
+    // ── a stack of cards that make, shape and repeat sound, each lit by what it lets out ──
+
+    private void genLook() {
+        press("Tone or noise. ");
+        pause(1200);
+        shot("01_tone");
+        press("Square: ");
+        pause(500);
+        press("Add an effect or c");
+        pause(300);
+        press("Reverb. ");
+        pause(1500);
+        shot("02_stack");
+        check("the tone is lit", () -> clip.getOrCreateAudioFx().get(0).live != null && clip.getOrCreateAudioFx().get(0).live.flowing());
+        press("Pink noise: ");
+        pause(500);
+        check("noise has no pitch slider", () -> find(drawer, "Pitch") == null);
+        shot("03_noise");
+        steps.add(() -> {   // keys: quiet here, loud later, and the slider travels with the playhead
+            com.fadcam.ui.faditor.audio.fx.AudioFxCard c = clip.getOrCreateAudioFx().get(0);
+            c.set("level", 0.1f);
+            c.addKey(2000);
+            c.setAt("level", 0.9f, 6000);
+            playhead = 4000;
+            Runnable tick = (Runnable) tickOf(drawer);
+            if (tick != null) tick.run();
+            go(400);
+        });
+        shot("04_keys");
+        check("half-way between two keys the volume is half-way", () -> Math.abs(clip.getOrCreateAudioFx().get(0).getAt("level", 4000) - 0.5f) < 0.01f);
+    }
+
+    private static Object tickOf(View v) {
+        Object t = v.getTag(com.fadcam.R.id.faditor_tag_row_refresh);
+        if (t instanceof Runnable) return t;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+            Object f = tickOf(((ViewGroup) v).getChildAt(i));
+            if (f != null) return f;
+        }
+        return null;
     }
 
     // ── the EQ, with the test sound really going through it ──

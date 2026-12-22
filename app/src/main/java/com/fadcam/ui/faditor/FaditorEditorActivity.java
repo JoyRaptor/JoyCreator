@@ -23275,6 +23275,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (w != null && wordScrubWordText != null) {
             wordScrubWordText.setText(w.text);
         }
+        showBleepState();
         // Auto-arm BLOCK from the entry being opened: a slide/phrase entry can no longer be
         // silently shattered by a routine text fix (SPEC_20260831 §2).
         armWordEditBlockMode(index);
@@ -23498,6 +23499,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (wordScrubCenter != null) {
             wordScrubCenter.setOnClickListener(v -> centerSelectedWord());
         }
+        View bleep = wordScrubDrawer.findViewById(R.id.word_scrub_bleep);
+        if (bleep != null) bleep.setOnClickListener(v -> toggleBleepWord());
 
         // Build drawer one-row: [TT Tt tt B U I] [shuttle 72dp] [ONE/RIPPLE/STRETCH] [SNAP] (spec §3)
         // The row is inserted below the top word row if not already present (for xml without it).
@@ -54584,6 +54587,83 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 });
     }
 
+    /**
+     * GEN-1: a tone on a lane of its own: a clip of silence (up to ten minutes long, pull its end) with a Tone card on
+     * it, so it trims, cuts, fades, keys and exports like any other sound. Its drawer opens on the card.
+     */
+    private void addToneObject() {
+        java.io.File silence = new java.io.File(new java.io.File(getFilesDir(), "faditor_audio"), "silence.m4a");
+        if (silence.length() == 0) {
+            java.io.File part = new java.io.File(silence.getPath() + ".part");
+            silence.getParentFile().mkdirs();
+            try (java.io.InputStream in = getAssets().open("audio/silence.m4a"); java.io.OutputStream out = new java.io.FileOutputStream(part)) {
+                byte[] buf = new byte[1 << 16];
+                for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            } catch (java.io.IOException e) {
+                FLog.w(TAG, "tone: no silent source", e);
+            }
+            if (part.length() == 0 || !part.renameTo(silence)) {
+                JoyToast.error(this, R.string.faditor_audio_import_error, Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+        final AudioClip ac = new AudioClip(Uri.fromFile(silence), 600_000);
+        ac.setOutPointMs(5_000);
+        ac.setLabel(getString(R.string.gen1_tone));
+        ac.setOffsetMs(editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0);
+        ac.getOrCreateAudioFx().add(com.fadcam.ui.faditor.audio.fx.AudioFxTypes.TONE);
+        project.getTimeline().addAudioClip(ac);
+        undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
+        showAddedAudio(ac);
+        prepareAudioPlayer();
+        updateAudioToolUI();
+        refreshTotalTimeDisplay();
+        saveProjectNow();
+    }
+
+    /** GEN-1: bleep the word the drawer is on, or clear it. One undo step; the recording itself is not changed. */
+    private void toggleBleepWord() {
+        com.fadcam.ui.faditor.transcript.TranscriptWord first = wordScrubCurrentIndex < 0 || transcriptView == null ? null
+                : transcriptView.getWord(wordScrubCurrentIndex);
+        int owner = currentTranscriptOwnerIndex();
+        if (first == null || owner == Integer.MIN_VALUE) return;
+        com.fadcam.ui.faditor.transcript.TranscriptWord last = transcriptView.getWord(wordScrubCurrentIndex + Math.max(1, wordScrubGroupLength) - 1);
+        if (last == null) last = first;
+        Timeline tl = project.getTimeline();
+        final com.fadcam.ui.faditor.model.AudioParams on = owner < 0 ? tl.getAudioClips().get(-owner - 1) : tl.getClip(owner);
+        float speed = owner < 0 ? ((AudioClip) on).getSpeed() : ((Clip) on).getSpeedMultiplier();
+        long from = PreviewClock.editorSpan(speed, first.startMs - on.getInPointMs()), to = PreviewClock.editorSpan(speed, last.endMs - on.getInPointMs());
+        final com.fadcam.ui.faditor.audio.fx.AudioFxStack stack = on.getOrCreateAudioFx(), before = stack.copy();
+        boolean bleeped = com.fadcam.ui.faditor.audio.fx.Bleep.toggle(stack, from, to);
+        final com.fadcam.ui.faditor.audio.fx.AudioFxStack after = stack.copy();
+        final Runnable heard = () -> {
+            if (on instanceof AudioClip) refreshAudioClipCards((AudioClip) on);
+            else if (playerManager != null) playerManager.refreshAudioFx();
+            showBleepState();
+            scheduleAutoSave();
+        };
+        undoManager.recordAction(new EditActions.LambdaAction(getString(bleeped ? R.string.gen1_bleep_undo : R.string.gen1_unbleep_undo),
+                () -> { on.getOrCreateAudioFx().copyFrom(after); heard.run(); }, () -> { on.getOrCreateAudioFx().copyFrom(before); heard.run(); }));
+        heard.run();
+        JoyToast.done(this, bleeped ? R.string.gen1_bleeped : R.string.gen1_unbleeped, Toast.LENGTH_SHORT).show();
+    }
+
+    /** The word drawer's bleep button is lit while its word is bleeped. */
+    private void showBleepState() {
+        android.widget.TextView b = wordScrubDrawer == null ? null : wordScrubDrawer.findViewById(R.id.word_scrub_bleep);
+        com.fadcam.ui.faditor.transcript.TranscriptWord w = wordScrubCurrentIndex < 0 || transcriptView == null ? null
+                : transcriptView.getWord(wordScrubCurrentIndex);
+        int owner = currentTranscriptOwnerIndex();
+        if (b == null || w == null || owner == Integer.MIN_VALUE) return;
+        Timeline tl = project.getTimeline();
+        com.fadcam.ui.faditor.model.AudioParams on = owner < 0 ? tl.getAudioClips().get(-owner - 1) : tl.getClip(owner);
+        float speed = owner < 0 ? ((AudioClip) on).getSpeed() : ((Clip) on).getSpeedMultiplier();
+        boolean lit = com.fadcam.ui.faditor.audio.fx.Bleep.at(on.getAudioFx(),
+                PreviewClock.editorSpan(speed, (w.startMs + w.endMs) / 2 - on.getInPointMs()));
+        b.setTextColor(lit ? Studio.ARMED : Studio.DRAWER_DIM);
+        b.setSelected(lit);
+    }
+
     /** Import an external audio file as an audio-track clip. */
     private void onAudioFilePicked(@NonNull Uri audioUri) {
         try {
@@ -55545,6 +55625,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             public void onAudioSelected() {
                 audioPickerLauncher.launch(openDocumentIntent("audio/*"));
             }
+
+            @Override
+            public void onToneSelected() { addToneObject(); }
 
             @Override
             public void onBlankClipSelected() {

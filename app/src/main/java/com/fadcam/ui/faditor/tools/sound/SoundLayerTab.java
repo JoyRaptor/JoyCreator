@@ -60,7 +60,7 @@ public final class SoundLayerTab {
                 SoundEffectCatalog.Entry e = SoundEffectCatalog.forCardType(id);
                 if (e == null) continue;
                 String name = SoundEffectsTab.entryName(ctx, e.key), hover = SoundEffectsTab.entryHover(ctx, e.key);
-                TextView chip = ObjectDrawer.Kit.chip(ctx, SoundEffectsTab.withIcon(ctx, SoundEffectsTab.entryIcon(e.key), name));
+                TextView chip = ObjectDrawer.Kit.chip(ctx, SoundIcon.label(ctx, e.key, name));
                 chip.setTooltipText(hover);
                 chip.setContentDescription(name + ". " + hover);
                 chip.setOnClickListener(v -> {

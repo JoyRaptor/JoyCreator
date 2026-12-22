@@ -77,7 +77,9 @@ final class CleanUpPreview {
                       @NonNull SoundEffectsTab.Host host, @NonNull String chain, @NonNull String name,
                       @NonNull Runnable changed) {
         host.stopPlayback();
-        long in = t.bakeStartMs(), out = t.bakeEndMs();
+        // Where the clip plays, not where its clean-up starts: a trimmed video is cleaned from the file's start, and a
+        // preview measured from there played a part that had been cut out.
+        long in = t.playsFromMs(), out = t.playsToMs();
         // the playhead's spot in the source, at the clip's own speed
         float speed = clip instanceof com.fadcam.ui.faditor.model.AudioClip
                 ? ((com.fadcam.ui.faditor.model.AudioClip) clip).getSpeed()
@@ -101,13 +103,13 @@ final class CleanUpPreview {
         final int gen = ++me.generation;
         me.file = file;
         me.host = host;
-        me.clipMs = Math.max(0, out - in);
+        me.clipMs = Math.max(0, t.bakeEndMs() - t.bakeStartMs());   // what Apply will run
         me.fraction = 0f;
         final long spanMs = req.endMs - req.startMs;
         final Context app = ctx.getApplicationContext();
         Handler main = new Handler(Looper.getMainLooper());
         changed.run();
-        host.cache().bakeAsync(dir, req, f -> { if (me.generation == gen) me.fraction = Math.max(me.fraction, f); },
+        me.ticket = host.cache().bakeAsync(dir, req, f -> { if (me.generation == gen) me.fraction = Math.max(me.fraction, f); },
                 (result, err) -> main.post(() -> {
             if (current != me || me.generation != gen) {          // cancelled or replaced meanwhile
                 // the same spot asked for again shares this file: leave it for that preview
@@ -192,6 +194,9 @@ final class CleanUpPreview {
         return mp;
     }
 
+    /** What stops this preview's render; null once it is in. */
+    @Nullable private BakedAudioCache.Ticket ticket;
+
     private void toggle(boolean toAfter) {
         hearAfter = toAfter;
         MediaPlayer a = afterPlayer, b = beforePlayer;
@@ -208,6 +213,10 @@ final class CleanUpPreview {
     }
 
     private void release() {
+        // One still rendering stops too: left running, it held up the Apply behind it.
+        BakedAudioCache.Ticket t = ticket;
+        ticket = null;
+        if (t != null) t.cancel();
         for (MediaPlayer mp : new MediaPlayer[]{afterPlayer, beforePlayer}) {
             if (mp == null) continue;
             try { mp.stop(); } catch (IllegalStateException ignored) { }
@@ -277,7 +286,7 @@ final class CleanUpPreview {
         LinearLayout card = SoundEffectsTab.cardFrame(ctx);   // the drawer's own card face
         card.setPadding(dp(ctx, 10), dp(ctx, 4), dp(ctx, 10), dp(ctx, 8));
         LinearLayout head = SoundEffectsTab.cardHead(ctx);
-        head.addView(SoundEffectsTab.iconTile(ctx, SoundEffectsTab.entryIcon(chain), true));
+        head.addView(SoundEffectsTab.iconTile(ctx, chain, true));
         head.addView(SoundEffectsTab.cardTitle(ctx, name),
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (!rendering()) {
@@ -297,7 +306,7 @@ final class CleanUpPreview {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         card.addView(well, wide);
         if (rendering()) {
-            card.addView(note(ctx, ctx.getString(R.string.vox3_rendering)));
+            card.addView(renderingNote(ctx));
         } else {
             PairSwitch ab = new PairSwitch(ctx, ctx.getString(R.string.vox3_switch_before), ctx.getString(R.string.vox3_switch_after),
                     hearAfter, right -> {
@@ -306,10 +315,14 @@ final class CleanUpPreview {
                 well.follow();
             });
             ab.setTooltipText(ctx.getString(R.string.vox3_switch_hover));
+            LinearLayout row = new LinearLayout(ctx);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(art(ctx, R.drawable.ic_fx_before_after));
+            row.addView(ab, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(ctx, 4);
-            card.addView(ab, lp);
+            card.addView(row, lp);
             if (wholeMs >= 0) card.addView(note(ctx, runTime(ctx, wholeMs, clipMs)));
         }
         LinearLayout actions = new LinearLayout(ctx);
@@ -334,6 +347,33 @@ final class CleanUpPreview {
         lp.topMargin = dp(ctx, 4);
         card.addView(actions, lp);
         return card;
+    }
+
+    /** The picked Rendering icon at work beside its words; still where the phone's animations are off. */
+    @NonNull
+    private static View renderingNote(@NonNull Context ctx) {
+        boolean moves = android.animation.ValueAnimator.areAnimatorsEnabled();
+        android.widget.ImageView at = art(ctx, moves ? R.drawable.ic_fx_rendering_anim : R.drawable.ic_fx_rendering);
+        if (at.getDrawable() instanceof android.graphics.drawable.Animatable) ((android.graphics.drawable.Animatable) at.getDrawable()).start();
+        LinearLayout row = new LinearLayout(ctx);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(at);
+        row.addView(note(ctx, ctx.getString(R.string.vox3_rendering)));
+        return row;
+    }
+
+    /** One of the picked drawings at 20 dp in the drawer's quiet ink; the words beside it say what it is. */
+    @NonNull
+    private static android.widget.ImageView art(@NonNull Context ctx, int drawable) {
+        android.widget.ImageView v = new android.widget.ImageView(ctx);
+        v.setImageResource(drawable);
+        v.setColorFilter(com.fadcam.ui.faditor.Studio.INK_DIM);
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(ctx, 20), dp(ctx, 20));
+        lp.setMarginStart(dp(ctx, 2));
+        lp.setMarginEnd(dp(ctx, 8));
+        v.setLayoutParams(lp);
+        return v;
     }
 
     @NonNull

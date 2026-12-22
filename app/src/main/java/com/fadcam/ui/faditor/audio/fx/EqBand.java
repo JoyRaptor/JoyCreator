@@ -103,6 +103,24 @@ public final class EqBand {
         return b;
     }
 
+    /** The bands as they are at {@code ms} on the clip's own clock (EQ-1b). */
+    public static EqBand[] all(AudioFxCard card, double ms) {
+        if (!card.hasKeys()) return all(card);
+        EqBand[] b = new EqBand[MAX];
+        for (int i = 0; i < MAX; i++) b[i] = new EqBand(Math.round(card.get("t" + i)), card.get("o" + i) > 0.5f,
+                card.getAt("f" + i, ms), card.getAt("g" + i, ms), card.getAt("q" + i, ms));
+        return b;
+    }
+
+    /** Write a band back onto its card; with keys, its place, height and width go into the key at {@code ms}. */
+    public void to(AudioFxCard card, int i, long ms) {
+        card.set("t" + i, type);
+        card.set("o" + i, on ? 1 : 0);
+        card.setAt("f" + i, (float) hz, ms);
+        card.setAt("g" + i, (float) gainDb, ms);
+        card.setAt("q" + i, (float) q, ms);
+    }
+
     /** Write a band back onto its card. */
     public void to(AudioFxCard card, int i) {
         card.set("t" + i, type);
@@ -118,9 +136,9 @@ public final class EqBand {
         for (int i = 0; i < MAX; i++) {
             p[n++] = new AudioFxTypes.Param("t" + i, 0, TYPES - 1, DEF_TYPE[i]);
             p[n++] = new AudioFxTypes.Param("o" + i, 0, 1, i < 4 ? 1 : 0);
-            p[n++] = new AudioFxTypes.Param("f" + i, MIN_HZ, MAX_HZ, DEF_HZ[i]);
-            p[n++] = new AudioFxTypes.Param("g" + i, -MAX_DB, MAX_DB, 0);
-            p[n++] = new AudioFxTypes.Param("q" + i, MIN_Q, MAX_Q, i == 1 || i == 2 || i == 4 || i == 5 ? 1f : 0.707f);
+            p[n++] = new AudioFxTypes.Param("f" + i, MIN_HZ, MAX_HZ, DEF_HZ[i]).keyedByRatio();
+            p[n++] = new AudioFxTypes.Param("g" + i, -MAX_DB, MAX_DB, 0).keyed();
+            p[n++] = new AudioFxTypes.Param("q" + i, MIN_Q, MAX_Q, i == 1 || i == 2 || i == 4 || i == 5 ? 1f : 0.707f).keyedByRatio();
         }
         p[n] = new AudioFxTypes.Param("linear", 0, 1, 0);
         return p;

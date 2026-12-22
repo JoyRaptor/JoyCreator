@@ -30,7 +30,8 @@ import java.util.regex.Pattern;
  */
 public final class AddPhoneSheet implements FleetBase.Joining {
 
-    private static final Pattern NUMBER = Pattern.compile("(\\d{1,3}(?:\\.\\d{1,3}){3})(?::(\\d{1,5}))?");
+    /** A phone keypad has no colon: whatever it does have may stand before the last part. */
+    private static final Pattern NUMBER = Pattern.compile("(\\d{1,3}(?:\\.\\d{1,3}){3})(?:[:;,*#_/ -]+(\\d{1,5}))?");
 
     private final Context c;
     private final FleetBase base;

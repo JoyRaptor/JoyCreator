@@ -85,6 +85,7 @@ public class SteadyServerTest {
         ok("half a request is not answered over and over (" + served.get() + ")", served.get() <= 1);
 
         // A crowd that asks for something big and never reads it.
+        for (int i = 0; i < 50 && threads() > 0; i++) Thread.sleep(100);        // every place is free when the crowd comes
         List<Socket> crowd = new ArrayList<>();
         for (int i = 0; i < PLACES * 4; i++) {
             Socket c = dial("127.0.0.2");

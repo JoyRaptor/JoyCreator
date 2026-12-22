@@ -1,6 +1,8 @@
 package cc.joycreator.angles;
 
 import android.content.Context;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -20,6 +22,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -89,6 +92,7 @@ public final class AnglesReady {
             for (int i = 0; i < files.length(); i++) {
                 Uri u = Uri.parse(files.getString(i));
                 long ms = VideoLengths.probe(c, u);
+                if (ms <= 0) ms = lastPictureAt(u);
                 if (ms <= 0) continue;
                 s.files.add(u);
                 s.lengths.add(ms);
@@ -165,6 +169,36 @@ public final class AnglesReady {
             }
             at += length;
         }
+    }
+
+    /**
+     * How long a recording is by walking to its last picture, for a phone where FFprobe cannot start. Our takes are written
+     * in pieces, so Android's own quick answer may be the first piece's length only.
+     */
+    private long lastPictureAt(Uri u) {
+        MediaExtractor x = new MediaExtractor();
+        try {
+            x.setDataSource(c, u, null);
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                String mime = x.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
+                if (mime == null || !mime.startsWith("video/")) continue;
+                x.selectTrack(i);
+                long last = 0, before = 0;
+                do {
+                    long t = x.getSampleTime();
+                    if (t > last) {
+                        before = last;
+                        last = t;
+                    }
+                } while (x.advance());
+                return last <= 0 ? -1 : (last + (last - before)) / 1000;      // the last picture stays as long as the one before
+            }
+        } catch (IOException | RuntimeException e) {
+            FLog.w(TAG, "No length for a recording: " + e);
+        } finally {
+            x.release();
+        }
+        return -1;
     }
 
     /** How loud a recording is, step by step, or null when it has no sound. */

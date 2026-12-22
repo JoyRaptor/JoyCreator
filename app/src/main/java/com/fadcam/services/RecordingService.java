@@ -1178,6 +1178,7 @@ public class RecordingService extends Service {
                     FLog.e(TAG, "❌ INVALID STREAM PRESET - bitrate=" + presetBitrate + ", fps=" + presetFps);
                     mainHandler.post(() -> Toast.makeText(getApplicationContext(), 
                         "Stream preset invalid - check quality settings", Toast.LENGTH_SHORT).show());
+                    turnedAway();
                     return START_STICKY;
                 }
             } else {
@@ -1194,6 +1195,7 @@ public class RecordingService extends Service {
                             "Please wait before starting recording again",
                             Toast.LENGTH_SHORT).show();
                 });
+                turnedAway();
                 return START_STICKY;
             }
             lastStartAttemptTime = currentTime;
@@ -1208,7 +1210,7 @@ public class RecordingService extends Service {
                             R.string.camera_resources_cooldown,
                             Toast.LENGTH_LONG).show();
                 });
-                // Don't stop the service yet as FFmpeg might still be running
+                turnedAway();   // stays up while FFmpeg might still be running
                 return START_STICKY;
             }
 
@@ -3664,6 +3666,18 @@ public class RecordingService extends Service {
             JoyToast.error(this, getString(R.string.toast_unexpected_camera_error), Toast.LENGTH_LONG).show();
             cameraDidNotOpen();
         }
+    }
+
+    /**
+     * A Start that is not taken. Android ends the whole app when a Start is never answered with a notification, so it gets
+     * one for a moment; and the button that was pressed is told that nothing records. A take already running is left alone.
+     */
+    private void turnedAway() {
+        if (recordingState != RecordingState.NONE) return;
+        setupRecordingInProgressNotification();
+        stopForeground(true);
+        broadcastOnRecordingStopped(false);
+        if (!isStopping) checkIfServiceCanStop();   // else the take being put away ends the service itself
     }
 
     /** The one way out when the camera will not open. */

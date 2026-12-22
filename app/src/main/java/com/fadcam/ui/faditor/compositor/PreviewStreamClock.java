@@ -48,6 +48,10 @@ public final class PreviewStreamClock implements VolumeAudioProcessor.StreamCloc
         lastPtsUs = presentationTimeUs;
     }
 
+    /** Set from a seek's flush of the sink until the first buffer after it. */
+    @Override
+    public boolean carriesOn() { return !anchorPending; }
+
     @Override
     public long nextInputClipUs() {
         long pts = lastPtsUs;

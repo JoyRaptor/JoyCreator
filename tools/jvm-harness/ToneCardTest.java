@@ -48,6 +48,7 @@ public final class ToneCardTest {
     }
 
     public static void main(String[] args) throws Exception {
+        nudges();
         short[] silence = new short[SR * 2];
         double[] loud = new double[ToneProcessor.WAVES];
         for (int w = 0; w < ToneProcessor.WAVES; w++) {
@@ -169,6 +170,94 @@ public final class ToneCardTest {
         AudioFxStack cut = t.copy();
         cut.moveKeys(200);
         check(Bleep.at(t, 0) && Bleep.at(cut, 50) && !Bleep.at(cut, 150), "a bleep at the very start, and after a cut, stays on its word");
+    }
+
+    /** The preview's clock as the player drives it: seek(), then nudge() for the drift lock's change of speed. */
+    static final class Clock implements com.fadcam.ui.faditor.export.VolumeAudioProcessor.StreamClock {
+        boolean seeking = true;
+        long us;
+        @Override public long nextInputClipUs() { return us; }
+        @Override public boolean carriesOn() { return !seeking; }
+    }
+
+    /** Plays {@code in} through {@code c} in 1024s, with the player's drain and flush after sample {@code at}. */
+    static short[] nudged(AudioProcessor c, Clock k, short[] in, int at, boolean seek) throws Exception {
+        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+        c.configure(new AudioProcessor.AudioFormat(SR, 1, C.ENCODING_PCM_16BIT));
+        c.flush();
+        for (int i = 0; i < in.length; i += 1024) {
+            if (i == at) {
+                c.queueEndOfStream();
+                take(c, all);
+                k.seeking = seek;
+                k.us = i * 1_000_000L / SR;
+                c.flush();
+                k.seeking = false;
+            }
+            int n = Math.min(1024, in.length - i);
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.allocateDirect(n * 2).order(java.nio.ByteOrder.nativeOrder());
+            b.asShortBuffer().put(in, i, n);
+            c.queueInput(b);
+            k.seeking = false;
+            take(c, all);
+        }
+        c.queueEndOfStream();
+        take(c, all);
+        short[] x = new short[all.size() / 2];
+        java.nio.ByteBuffer.wrap(all.toByteArray()).order(java.nio.ByteOrder.nativeOrder()).asShortBuffer().get(x);
+        return x;
+    }
+
+    static void take(AudioProcessor c, java.io.ByteArrayOutputStream into) {
+        java.nio.ByteBuffer b = c.getOutput();
+        byte[] x = new byte[b.remaining()];
+        b.get(x);
+        into.write(x, 0, x.length);
+    }
+
+    /** Found on the Note 9 (12-22): the preview's drift lock nudges the speed, the player flushes, and the tone began again. */
+    static void nudges() throws Exception {
+        short[] clip = new short[1024 * 96];
+        Random r = new Random(3);
+        for (int i = 0; i < clip.length; i++) clip[i] = (short) (6000 * Math.sin(i * 0.02) * ((i / 12000) % 2) + 300 * r.nextGaussian());
+        String[] names = {"a sliding tone", "pink noise", "an EQ", "an echo", "a room"};
+        for (int w = 0; w < names.length; w++) {
+            short[][] got = new short[3][];
+            for (int run = 0; run < 3; run++) {
+                AudioFxStack s = new AudioFxStack();
+                if (w == 0) { AudioFxCard c = tone(s, 0, 300, 0.4, 0); c.addKey(500); c.setAt("hz", 1800, 1900); }
+                if (w == 1) tone(s, ToneProcessor.PINK, 300, 0.4, 0);
+                if (w == 2) new EqBand(EqBand.PEAK, true, 300, 12, 4).to(s.add(AudioFxTypes.EQ), 0);
+                if (w == 3) s.add(AudioFxTypes.ECHO);
+                if (w == 4) s.add(AudioFxTypes.REVERB);
+                AudioFxCardChain c = new AudioFxCardChain(s);
+                Clock k = new Clock();
+                c.setStreamClock(k);
+                got[run] = nudged(c, k, clip, run == 0 ? -1 : 1024 * 48, run == 2);
+            }
+            check(java.util.Arrays.equals(got[0], got[1]), names[w] + " goes on through a speed nudge without a seam, sample for sample");
+            if (w == 3) check(!java.util.Arrays.equals(got[0], got[2]), "after a seek its old echoes are gone, as before");
+        }
+        AudioFxStack lin = new AudioFxStack();
+        AudioFxCard q = lin.add(AudioFxTypes.EQ);
+        q.set("linear", 1);
+        new EqBand(EqBand.PEAK, true, 300, 6, 1).to(q, 0);
+        AudioFxCardChain c = new AudioFxCardChain(lin);
+        Clock k = new Clock();
+        c.setStreamClock(k);
+        check(nudged(c, k, clip, 1024 * 48, false).length == clip.length, "Linear phase plays out what it held and starts again: nothing lost or added");
+        // the layers above
+        short[][] got = new short[2][];
+        for (int run = 0; run < 2; run++) {
+            AudioFxStack s = new AudioFxStack();
+            s.add(AudioFxTypes.ECHO);
+            java.util.List<SoundLayerChain.Span> over = java.util.List.of(new SoundLayerChain.Span(s, 200, 1800, 200));
+            SoundLayerChain l = new SoundLayerChain(() -> over, null);
+            Clock m = new Clock();
+            l.place(0, 1f, m);
+            got[run] = nudged(l, m, clip, run == 0 ? -1 : 1024 * 48, false);
+        }
+        check(java.util.Arrays.equals(got[0], got[1]) && !java.util.Arrays.equals(got[0], clip), "nor does an adjustment layer's echo stop");
     }
 
     static void put(AudioFxCard c, long ms, float level, float cover) {

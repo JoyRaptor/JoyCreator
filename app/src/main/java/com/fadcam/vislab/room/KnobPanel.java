@@ -59,6 +59,9 @@ final class KnobPanel extends LinearLayout {
         /** Brand lock: re-colour every look with these stops, or null to stop. */
         void brand(@Nullable String[] stops);
 
+        /** The brand colours every look is in now, or null (each look's own). */
+        @Nullable String[] brandNow();
+
         /** Let the person choose a picture for this image layer (a logo, album art). */
         void pickPicture(@NonNull JsonObject layer);
 
@@ -153,7 +156,6 @@ final class KnobPanel extends LinearLayout {
     private int selLayer;
     /** "+ Add a layer" is open (kept over a rebuild; closed again once a layer is added). */
     private boolean addOpen;
-    @Nullable private String brandName;
     @Nullable private LinearLayout footer;
 
     private String musicHint() {
@@ -485,20 +487,19 @@ final class KnobPanel extends LinearLayout {
         body.addView(w);
         body.addView(section(c, c.getString(R.string.vl_knob_brand_section)));
         WrapLayout b = new WrapLayout(c, Ui.dp(c, 6), Ui.dp(c, 6));
-        TextView off = pill(c, c.getString(R.string.vl_knob_off), brandName == null);
+        String[] now = host.brandNow();
+        TextView off = pill(c, c.getString(R.string.vl_knob_off), now == null);
         Ui.label(off, R.string.vl_knob_brand_off_tip);
         off.setOnClickListener(v -> {
-            brandName = null;
             host.brand(null);
             rebuild();
         });
         b.addView(off);
         for (String[] p : PALETTES) {
-            View chip = paletteChip(c, p, p[0].equals(brandName));
+            View chip = paletteChip(c, p, now != null && samePalette(now, p));
             Ui.label(chip, c.getString(R.string.vl_knob_brand_pick_tip, p[0]));
             chip.setOnClickListener(v -> {
                 Motion.press(v);
-                brandName = p[0];
                 String[] stops = new String[5];
                 System.arraycopy(p, 1, stops, 0, 5);
                 host.brand(stops);
@@ -888,6 +889,11 @@ final class KnobPanel extends LinearLayout {
             w.addView(chip);
         }
         body.addView(w);
+    }
+
+    /** The brand colours changed elsewhere (Joybot, undo): show it where they are chosen. */
+    void brandChanged() {
+        if (tab == 3) rebuild();
     }
 
     private static boolean samePalette(@NonNull String[] stops, @NonNull String[] named) {

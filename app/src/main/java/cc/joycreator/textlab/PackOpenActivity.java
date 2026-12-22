@@ -34,13 +34,20 @@ public final class PackOpenActivity extends Activity {
     public static final String EXTRA_PACK_ID = "pack_id";
     private static final int REQ_PICK = 41;
     @Nullable private String expectedId;
+    /** The file picked for an update, while this screen is about it: kept when Android closes and reopens the screen. */
+    @Nullable private Uri picked;
+    private static final String STATE_PICKED = "picked";
 
     @Override
     protected void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
         expectedId = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_PACK_ID);
         if (getIntent() != null && ACTION_PICK_UPDATE.equals(getIntent().getAction())) {
-            if (state != null) return;   // turned while the picker was open: its result still arrives
+            if (state != null) {   // reopened: on with the picked file; with none yet, the picker's result still arrives
+                picked = state.getParcelable(STATE_PICKED);
+                if (picked != null) begin(picked);
+                return;
+            }
             Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
             try {
                 startActivityForResult(pick, REQ_PICK);
@@ -56,9 +63,15 @@ public final class PackOpenActivity extends Activity {
     protected void onActivityResult(int request, int result, @Nullable Intent data) {
         super.onActivityResult(request, result, data);
         if (request != REQ_PICK) return;
-        Uri picked = result == RESULT_OK && data != null ? data.getData() : null;
+        picked = result == RESULT_OK && data != null ? data.getData() : null;
         if (picked == null) finish();
         else begin(picked);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putParcelable(STATE_PICKED, picked);
     }
 
     private void begin(@Nullable Uri uri) {

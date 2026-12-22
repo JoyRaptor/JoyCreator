@@ -44,6 +44,8 @@ public final class LookKnobs {
         TlParts p = parts(a);
         if (p == null) return null;
         TlKnobPanel panel = new TlKnobPanel(a, p, new TlKnobPanel.Host() {
+            private JsonObject before = new JsonObject();
+
             @NonNull
             @Override
             public JSONObject look() {
@@ -52,7 +54,15 @@ public final class LookKnobs {
 
             @Override
             public void beginChange(@NonNull String what) {
+                before = look.knobs.deepCopy();
                 l.begin(what);
+            }
+
+            @Override
+            public void takeBack(@NonNull String name, @NonNull Object shown) {
+                if (look.knobs.equals(before)) return;
+                look.knobs = before.deepCopy();
+                l.changed();
             }
 
             @Override

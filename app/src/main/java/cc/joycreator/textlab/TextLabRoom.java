@@ -111,7 +111,7 @@ public final class TextLabRoom {
         if (can != Pick.SHOWN) return can;
         return onUi(group, r -> {
             r.chooseByName(look);
-            STEPS.lookReplaced();
+            if (!r.titleLook()) STEPS.lookReplaced();   // a title's pick is a step among its others
             return Pick.SHOWN;
         });
     }
@@ -180,8 +180,13 @@ public final class TextLabRoom {
         AtomicReference<T> out = new AtomicReference<>();
         AtomicReference<RuntimeException> err = new AtomicReference<>();
         CountDownLatch done = new CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicBoolean opening = new java.util.concurrent.atomic.AtomicBoolean();
         Runnable run = () -> {
             try {
+                if (a.look() == null) {   // the look it was opened for is still being read
+                    opening.set(true);
+                    return;
+                }
                 // one request, one undo step: the first change of a request remembers how the look was
                 a.joybotStep(STEPS.first(group), group != null);
                 out.set(job.apply(a));
@@ -202,6 +207,7 @@ public final class TextLabRoom {
                 throw new Refused("Interrupted.");
             }
         }
+        if (opening.get()) throw new Refused("TitleScreen is still opening the look; try again in a moment.");
         if (err.get() != null) throw new Refused("That didn't work: " + err.get().getMessage());
         return out.get();
     }

@@ -310,6 +310,11 @@ public final class TextLabRenderer {
         return new double[]{left * em, (lay.fieldH - bottom - h) * em, w * em, h * em};
     }
 
+    /** How many characters of the words this look cannot draw (they leave a gap); 0 for a drawing. */
+    public int missed() {
+        return lay == null ? 0 : lay.missed;
+    }
+
     /** The field the words sit in, em: width, height. */
     @NonNull
     public double[] fieldEm() {

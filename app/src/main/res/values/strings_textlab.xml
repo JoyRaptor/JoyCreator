@@ -127,6 +127,8 @@
     <string name="textlab_hover_progress_bar">Drag to choose the moment (the look holds there)</string>
 
     <string name="textlab_look_not_opened">Couldn\'t open that look.</string>
+    <string name="textlab_still_opening">Still opening that look.</string>
+    <string name="textlab_letters_missed">This look can\'t draw some of those letters, so they are left out.</string>
 
     <string name="textlab_ask_save_title">Save your changes?</string>
     <string name="textlab_ask_save_other">You changed %1$s. Save it before opening another look?</string>

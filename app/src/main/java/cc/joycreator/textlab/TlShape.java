@@ -73,6 +73,12 @@ public final class TlShape {
      */
     @NonNull
     static float[] distanceFromCoverage(@NonNull int[] alpha, int w, int h) {
+        return distanceFromCoverage(alpha, w, h, GLYPH_EM);
+    }
+
+    /** As {@link #distanceFromCoverage(int[], int, int)}, for a picture drawn at {@code em} distance pixels to the em. */
+    @NonNull
+    static float[] distanceFromCoverage(@NonNull int[] alpha, int w, int h, double em) {
         double[] outer = new double[w * h], inner = new double[w * h];
         for (int i = 0; i < w * h; i++) {
             double a = alpha[i] / 255.0;
@@ -92,7 +98,7 @@ public final class TlShape {
         edt(inner, w, h);
         int ow = w / SS, oh = h / SS;
         float[] out = new float[ow * oh];
-        double toEm = 1.0 / (SS * GLYPH_EM);
+        double toEm = 1.0 / (SS * em);
         for (int y = 0; y < oh; y++) {
             for (int x = 0; x < ow; x++) {
                 double s = 0;
@@ -149,8 +155,14 @@ public final class TlShape {
      */
     @NonNull
     static double[][] pointsOf(@NonNull float[] d, int w, int h, double band) {
+        return pointsOf(d, w, h, band, GLYPH_EM);
+    }
+
+    /** As {@link #pointsOf(float[], int, int, double)}, for a picture of {@code em} distance pixels to the em. */
+    @NonNull
+    static double[][] pointsOf(@NonNull float[] d, int w, int h, double band, double em) {
         int R = 3;
-        double half = band / GLYPH_EM;
+        double half = band / em;
         Doubles edge = new Doubles(), fill = new Doubles();
         List<double[]> cand = new ArrayList<>();
         for (int y = 1; y < h - 1; y++) {
@@ -160,14 +172,14 @@ public final class TlShape {
                     double gx = d[y * w + x + 1] - d[y * w + x - 1], gy = d[(y + 1) * w + x] - d[(y - 1) * w + x];
                     double l = Math.hypot(gx, gy);
                     if (l == 0) l = 1;
-                    edge.add((x + 0.5) / GLYPH_EM, (y + 0.5) / GLYPH_EM, -gx / l, -gy / l);
+                    edge.add((x + 0.5) / em, (y + 0.5) / em, -gx / l, -gy / l);
                     if (x > R && y > R && x < w - R - 1 && y < h - R - 1) {
                         double div = (dirAt(d, w, x + R, y)[0] - dirAt(d, w, x - R, y)[0]
                                 + dirAt(d, w, x, y + R)[1] - dirAt(d, w, x, y - R)[1]) / (2 * R);
-                        if (div < -0.07) cand.add(new double[]{-div, (x + 0.5) / GLYPH_EM, (y + 0.5) / GLYPH_EM, -gx / l, -gy / l});
+                        if (div < -0.07) cand.add(new double[]{-div, (x + 0.5) / em, (y + 0.5) / em, -gx / l, -gy / l});
                     }
                 } else if (v > 0.012 && ((x * 7 + y * 13) % 5) == 0) {
-                    fill.add((x + 0.5) / GLYPH_EM, (y + 0.5) / GLYPH_EM, 0, 1);
+                    fill.add((x + 0.5) / em, (y + 0.5) / em, 0, 1);
                 }
             }
         }

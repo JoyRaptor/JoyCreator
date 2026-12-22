@@ -151,23 +151,42 @@ public final class TlLookFiles {
         }
         try {
             JoyFolder jf = folder(c);
-            String dir = Placement.parentOf(mine.path);
-            String file = jf.freeName(dir, clean + ENDING);
-            String rel = Placement.join(dir, file);
+            String dir = Placement.parentOf(mine.path), had = Placement.nameOf(mine.path);
             JSONObject look = new JSONObject(mine.look.toString());
+            boolean same = clean.equals(look.optString("name"));
             look.put("name", clean);
-            write(jf, rel, look);
+            // The name it has already (or only its capitals changed) is its own, not taken: "Dust" stays "Dust".
+            boolean own = had.equalsIgnoreCase(clean + ENDING);
+            String file = own ? clean + ENDING : jf.freeName(dir, clean + ENDING);
+            String rel = Placement.join(dir, file);
+            if (own) {
+                if (!same) write(jf, mine.path, look);
+                if (had.equals(file)) return new Done(mine.path, null);
+                // capitals only: phones' storage takes both for one file, so it goes by way of another name
+                String by = jf.freeName(dir, clean + " 2" + ENDING);
+                if (!jf.fs.rename(mine.path, by)) return new Done(mine.path, null);
+                if (!jf.fs.rename(Placement.join(dir, by), file)) {
+                    jf.fs.rename(Placement.join(dir, by), had);
+                    return new Done(mine.path, null);
+                }
+                jf.index.remove(mine.path);
+                index(jf, rel);
+            } else {
+                write(jf, rel, look);
+            }
             String[] oldSheets = LookPreview.sheetNames(FileKind.baseOf(Placement.nameOf(mine.path)));
             String[] newSheets = LookPreview.sheetNames(FileKind.baseOf(file));
             for (int i = 0; i < oldSheets.length; i++) {   // the WebP preview, and an older PNG one
                 String oldSheet = Placement.join(dir, oldSheets[i]);
-                if (jf.fs.stat(oldSheet) != null && jf.fs.rename(oldSheet, newSheets[i])) {
+                if (!oldSheets[i].equals(newSheets[i]) && jf.fs.stat(oldSheet) != null && jf.fs.rename(oldSheet, newSheets[i])) {
                     jf.index.remove(oldSheet);
                     index(jf, Placement.join(dir, newSheets[i]));
                 }
             }
-            jf.fs.delete(mine.path);
-            jf.index.remove(mine.path);
+            if (!own) {
+                jf.fs.delete(mine.path);
+                jf.index.remove(mine.path);
+            }
             jf.saveIndex();
             return new Done(rel, null);
         } catch (Exception e) {

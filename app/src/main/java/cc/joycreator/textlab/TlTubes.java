@@ -137,13 +137,14 @@ final class TlTubes {
         List<List<Object[]>> rows = new ArrayList<>();
         double[] widths = new double[lines.length];
         double boxW = 0.5;
-        int count = 0;
+        int count = 0, missed = 0;
         for (int li = 0; li < lines.length; li++) {
             double x = 0;
             List<Object[]> items = new ArrayList<>();
             for (String ch : TlGlyphs.chars(lines[li])) {
                 JSONObject g = glyphs != null ? glyphs.optJSONObject(ch) : null;
                 if (g == null) {
+                    if (!TlRuns.blank(ch)) missed++;
                     x += cap * 0.4;
                     continue;
                 }
@@ -205,6 +206,7 @@ final class TlTubes {
         lay.fieldH = boxH + mt + mb;
         lay.cap = cap;
         lay.tubes = true;
+        lay.missed = missed;
         return lay;
     }
 }

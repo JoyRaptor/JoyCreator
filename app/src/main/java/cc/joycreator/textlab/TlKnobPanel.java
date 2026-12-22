@@ -42,6 +42,12 @@ final class TlKnobPanel extends LinearLayout {
         /** A slider or colour moved (live, many times a drag). */
         void knob(@NonNull String name, @NonNull Object value);
 
+        /**
+         * The change begun last was cancelled: the look is as it was before it, to the letter. {@code shown} is the value
+         * {@code name} showed then (its own, or the slider's usual one).
+         */
+        void takeBack(@NonNull String name, @NonNull Object shown);
+
         /** Open the pieces chooser. */
         void pieces();
 
@@ -282,13 +288,18 @@ final class TlKnobPanel extends LinearLayout {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) sw.setTooltipText(a.getString(com.fadcam.R.string.textlab_colour_hover, k.label));
         sw.setOnClickListener(v -> {
             JSONObject p = host.look().optJSONObject("p");
-            String cur = p != null && p.has(k.name) ? p.optString(k.name) : k.defColour;
+            String own = p != null && p.has(k.name) ? p.optString(k.name) : k.defColour;
+            String cur = own != null ? own : "#ffffff";
             host.beginChange(k.label);
-            TlColourDialog.show(a, k.label, cur != null ? cur : "#ffffff", c -> {
+            TlColourDialog.show(a, k.label, cur, c -> {
                 host.knob(k.name, c);
                 paintSwatch(sw, c);
             }, c -> {
                 markUsed();
+                host.settled();
+            }, () -> {
+                host.takeBack(k.name, cur);
+                paintSwatch(sw, cur);
                 host.settled();
             });
         });

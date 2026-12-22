@@ -39,6 +39,8 @@ public final class TlStage extends GLSurfaceView {
     @Nullable private Trouble trouble;
     /** Called on the main thread when the picture is made again (after a pause): show the room's state now. */
     @Nullable private Runnable restore;
+    /** Called on the main thread when the words begin to hold characters the look cannot draw. */
+    @Nullable private volatile Runnable missed;
     @Nullable private JSONObject shown;
     @Nullable private String shownWords;
     private TextLabRenderer r;
@@ -57,6 +59,10 @@ public final class TlStage extends GLSurfaceView {
 
     public void setRestore(@Nullable Runnable r) {
         restore = r;
+    }
+
+    public void setMissed(@Nullable Runnable r) {
+        missed = r;
     }
 
     /** Queue a job for the GL thread (with the renderer). */
@@ -108,6 +114,7 @@ public final class TlStage extends GLSurfaceView {
     // ---- GL thread -----------------------------------------------------------------------------------
 
     private double liveStart = -1, heldAt = -1;
+    private boolean missing;
 
     private final class Draw implements GLSurfaceView.Renderer {
         int sw, sh;
@@ -163,8 +170,12 @@ public final class TlStage extends GLSurfaceView {
                         sumMs += (SystemClock.elapsedRealtimeNanos() - a) / 1e6;
                         frames++;
                     }
+                    boolean gap = r.missed() > 0;
+                    Runnable tell = missed;
+                    if (gap && !missing && tell != null) post(tell);
+                    missing = gap;
                 }
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | OutOfMemoryError e) {
                 fail(e);
                 return;
             }

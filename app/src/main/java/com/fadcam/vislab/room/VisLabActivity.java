@@ -161,7 +161,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         // look is on screen at once instead of the first built-in look until the whole folder is read.
         if (state == null && first < 0 && wantFile != null) {
             session.readAheadFile(wantFile, () -> {
-                if (isFinishing() || isDestroyed()) return;
+                if (isFinishing() || isDestroyed() || picked) return;
                 int i = wantedLook(want, wantFile);
                 com.fadcam.FLog.i("VisLabRoom", "opened for look " + wantFile
                         + (i < 0 ? ": not read ahead" : ": read ahead, showing it"));
@@ -176,7 +176,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         // rotation keeps whatever was picked since.
         if (state == null && (want != null || wantFile != null)) {
             session.whenLoaded(() -> {
-                if (isFinishing() || isDestroyed()) return;
+                if (isFinishing() || isDestroyed() || picked) return;
                 int i = wantedLook(want, wantFile);
                 com.fadcam.FLog.i("VisLabRoom", "opened for look " + (want != null ? want : wantFile)
                         + (i < 0 ? ": not among the " + session.looks().size() + " looks" : ": found at " + i));
@@ -204,8 +204,12 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         return -1;
     }
 
+    /** The person has picked, made or changed a look since the room opened: the one it was opened for comes no more. */
+    private boolean picked;
+
     /** A look built from nothing, as the strip's "+ New" card makes it. */
     private void startNewLook() {
+        picked = true;
         session.newLook("New look", null);
         panel.showLayers();
         if (!drawerOpen) setDrawer(true);
@@ -606,6 +610,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
 
     /** Browsing (strip, swipe) is not an undo step; it just changes what is on screen. */
     private void setLook(int i) {
+        picked = true;
         session.roomPicked(i);
         List<VisScene> looks = session.looks();
         if (!looks.isEmpty()) onLook(looks.get(session.current()), session.current());
@@ -641,6 +646,14 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     public void onBrand(@Nullable String[] stops) {
         view.renderer().setBrandPalette(stops);
         view.requestRedraw();
+        if (drawerOpen) panel.brandChanged();
+    }
+
+    // KnobPanel.Host
+    @Nullable
+    @Override
+    public String[] brandNow() {
+        return session.brand();
     }
 
     // KnobPanel.Host
@@ -653,6 +666,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
 
     @Override
     public void beginEdit(@NonNull String what) {
+        picked = true;
         session.roomWillEdit(what);
     }
 
@@ -986,7 +1000,6 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         SoundSource s;
         if (kind == SRC_MIC) s = new MicSource(ring);
         else if (kind == SRC_SONG && song != null) {
-            playingSong = song;
             // The file's own first bytes decide: a MIDI file, a tracker module (R13), or a recording.
             if (MidiSource.isMidi(this, song)) s = new MidiSource(ring, song);
             else if (com.fadcam.vislab.audio.ModSource.isMod(this, song)) s = new com.fadcam.vislab.audio.ModSource(ring, song);
@@ -1007,11 +1020,14 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         if (!s.start(this)) {
             JoyToast.error(this, getString(kind == SRC_MIC ? R.string.vl_room_mic_busy : R.string.vl_room_song_failed),
                     Toast.LENGTH_LONG).show();
-            sources.setSelected(sourceKind);
+            // What was playing has been stopped: the demo song takes over, as for a song that fails later.
+            if (kind != SRC_DEMO) useSource(SRC_DEMO, null);
+            else sources.setSelected(sourceKind);
             return;
         }
         source = s;
         sourceKind = kind;
+        if (kind == SRC_SONG) playingSong = song;
         chooseWords(s);
         analyzer.setSource(s);
         sources.setSelected(kind);

@@ -27,7 +27,8 @@ import java.util.function.Consumer;
 /**
  * A colour for one of a look's colour settings: hue, how strong, how bright, or a hex code. A colour written
  * "#rrggbb*gain" (light brighter than white) keeps its gain. {@code live} is called as it changes (the picture
- * follows), {@code done} once with the final value, or with the starting value on Cancel.
+ * follows), {@code done} once with the final value; {@code back} instead when it was cancelled or nothing was touched:
+ * the look is then exactly as before, not the same colour written another way.
  */
 final class TlColourDialog {
 
@@ -37,7 +38,7 @@ final class TlColourDialog {
     private TlColourDialog() {}
 
     static void show(@NonNull Activity a, @NonNull String title, @NonNull String value,
-                     @NonNull Consumer<String> live, @NonNull Consumer<String> done) {
+                     @NonNull Consumer<String> live, @NonNull Consumer<String> done, @NonNull Runnable back) {
         String[] parts = value.split("\\*", 2);
         final String gain = parts.length > 1 ? "*" + parts[1] : "";
         int start;
@@ -69,7 +70,7 @@ final class TlColourDialog {
         sl.topMargin = dp(a, 12);
         body.addView(swatch, sl);
 
-        final boolean[] quiet = {false};
+        final boolean[] quiet = {false}, showing = {false}, touched = {false};
         final String[] now = {value};
         EditText hex = new EditText(a);
         SeekBar[] bars = new SeekBar[3];
@@ -85,6 +86,8 @@ final class TlColourDialog {
                 hex.setText(String.format(Locale.ROOT, "%06x", col & 0xFFFFFF));
                 quiet[0] = false;
             }
+            if (!showing[0]) return;
+            touched[0] = true;
             live.accept(now[0]);
         };
         String[] names = {a.getString(com.fadcam.R.string.textlab_colour_hue), a.getString(com.fadcam.R.string.textlab_colour_strength),
@@ -175,14 +178,12 @@ final class TlColourDialog {
             d.getWindow().setLayout(dp(a, 320), ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         d.setOnDismissListener(x -> {
-            if (kept[0]) done.accept(now[0]);
-            else {
-                live.accept(value);
-                done.accept(value);
-            }
+            if (kept[0] && touched[0]) done.accept(now[0]);
+            else back.run();
         });
         quiet[0] = false;
         paint.run();
+        showing[0] = true;
         com.fadcam.ui.faditor.util.HoverLabels.watch(d);
         d.show();
     }

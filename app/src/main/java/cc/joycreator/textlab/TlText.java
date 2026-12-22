@@ -93,6 +93,8 @@ final class TlText {
         final List<Letter> letters = new ArrayList<>();
         double fieldW, fieldH, cap;
         boolean tubes;
+        /** Characters of the words this look has no way to draw (a glass-tube look has only its own letters). */
+        int missed;
     }
 
     /** A growable list of doubles. */

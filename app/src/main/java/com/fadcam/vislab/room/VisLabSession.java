@@ -138,6 +138,8 @@ public final class VisLabSession {
     private final Map<String, String> sentName = new HashMap<>();
     /** Look id -> its file. Changed on the folder thread only. */
     private final Map<String, String> files = new ConcurrentHashMap<>();
+    /** Look id -> its file, read before the rest of the folder ({@link #readAheadFile}); empty once that is read. */
+    private final Map<String, LooksTakeIn.Ahead> ahead = new ConcurrentHashMap<>();
     @Nullable private volatile LookFiles.Home home;
     /** The person's own parts (layers saved out of looks), newest first. Main thread. */
     private final List<com.fadcam.vislab.model.VisPart> parts = new ArrayList<>();
@@ -265,7 +267,8 @@ public final class VisLabSession {
      */
     @Nullable
     public String lookFile(@NonNull String id) {
-        return files.get(id);
+        LooksTakeIn.Ahead a = ahead.get(id);
+        return a != null ? a.rel : files.get(id);
     }
 
     // ------------------------------------------------------------------ changing
@@ -595,8 +598,8 @@ public final class VisLabSession {
      * folder has been read. That read first copies every built-in look out, which on a fresh folder took minutes on
      * an emulator and seconds on a phone, and all that time the room showed the first built-in look instead of the
      * one tapped. So that one file is read now and joins the list at once; the full read later replaces it with the
-     * same look (same id), and nothing is written before then (sync waits for the full read). {@code then} runs on
-     * the main thread either way.
+     * same look (or keeps this one, when it has been changed by then: {@link LooksTakeIn}), and nothing is written
+     * before then (sync waits for the full read). {@code then} runs on the main thread either way.
      */
     public void readAheadFile(@NonNull String rel, @NonNull Runnable then) {
         // Its own thread, NOT JoyFolderHome.io(): that one thread is busy with the full read (it queued behind it and
@@ -619,7 +622,7 @@ public final class VisLabSession {
             main.post(() -> {
                 if (look != null && !loaded && indexOf(look.id()) < 0) {
                     looks.add(look);
-                    files.put(look.id(), rel);
+                    ahead.put(look.id(), new LooksTakeIn.Ahead(rel, fileText(look)));
                     FLog.i(TAG, "read ahead: " + rel + " (the folder is still being read)");
                 }
                 then.run();
@@ -731,7 +734,7 @@ public final class VisLabSession {
     /** A look as its file holds it: pretty JSON, so it reads and hand-edits well. */
     @NonNull
     static String fileText(@NonNull VisScene s) {
-        return s.toJson() + "\n";
+        return LooksTakeIn.text(s);
     }
 
     /** Something about the looks changed: write it soon. */
@@ -764,8 +767,7 @@ public final class VisLabSession {
 
     @NonNull
     private static String slug(@NonNull String s) {
-        String b = s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
-        return b.isEmpty() ? "look" : b;
+        return LooksTakeIn.slug(s);
     }
 
     /** One look to write, as the main thread saw it when it asked. */
@@ -962,6 +964,7 @@ public final class VisLabSession {
             SharedPreferences.Editor ed = p.edit();
             Map<String, VisScene> mine = new LinkedHashMap<>();   // id -> look read from a file
             Map<String, String> text = new HashMap<>();            // id -> that file's text
+            Map<String, String> rels = new HashMap<>();            // id -> that file
             for (LookFiles.Found f : LookFiles.readAll(h)) {
                 try {
                     JsonObject o = JsonParser.parseString(f.text).getAsJsonObject();
@@ -983,6 +986,7 @@ public final class VisLabSession {
                     mine.put(id, new VisScene(o));
                     text.put(id, f.text);
                     files.put(id, f.rel);
+                    rels.put(id, f.rel);
                 } catch (RuntimeException e) {
                     FLog.w(TAG, "Skipped " + f.rel + ": not a readable look (" + e.getMessage() + ")");
                 }
@@ -1020,7 +1024,7 @@ public final class VisLabSession {
                 parts.clear();
                 parts.addAll(found);
                 packParts = PackLooks.unmodifiable(packs.parts);
-                takeIn(mine, text, packs);
+                takeIn(mine, text, rels, packs);
             });
         });
     }
@@ -1042,63 +1046,77 @@ public final class VisLabSession {
         }
     }
 
-    /** Main thread: the folder's looks replace and join the built-ins. */
+    /** Main thread: the folder's looks join the list; what the person made or changed meanwhile stays ({@link LooksTakeIn}). */
     private void takeIn(@NonNull Map<String, VisScene> mine, @NonNull Map<String, String> text,
-                        @NonNull PackLooks.Read packs) {
+                        @NonNull Map<String, String> rels, @NonNull PackLooks.Read packs) {
         String showing = looks.isEmpty() ? null : looks.get(current).id();
-        List<VisScene> madeHere = new ArrayList<>();
-        for (int i = 0; i < looks.size(); i++) {
-            VisScene s = looks.get(i);
-            String f = factory.get(s.id());
-            if (f == null) {
-                madeHere.add(s);   // added (by Joybot) before the folder was read
-                continue;
-            }
-            VisScene fromFile = mine.remove(s.id());
-            // A look changed here in the moment before the read keeps that change.
-            if (fromFile != null && f.equals(fileText(s))) looks.set(i, fromFile);
-        }
-        // Built-ins first (in their order), then the packs' looks, then the person's own, then anything made here.
-        looks.removeAll(madeHere);
+        int shown = current;
+        LooksTakeIn t = new LooksTakeIn(looks, current, factory, ahead, mine, rels, packs.looks);
+        ahead.clear();
+        looks.clear();
+        looks.addAll(t.looks);
         for (Map.Entry<String, VisScene> e : packs.looks.entrySet()) {
             String id = e.getKey();
             packText.put(id, fileText(e.getValue()));
             packOf.put(id, packs.packOf.get(id));
-            VisScene theirs = mine.remove(id);   // the person's copy of a pack look wins
-            looks.add(theirs != null ? theirs : e.getValue());
-            if (theirs == null) {   // nothing to write until it is changed
+            if (!mine.containsKey(id)) {   // nothing to write until it is changed
                 sent.put(id, packText.get(id));
                 sentName.put(id, e.getValue().name());
             }
         }
-        looks.addAll(mine.values());
-        for (VisScene s : madeHere) if (indexOf(s.id()) < 0) looks.add(s);
-        // What the files hold now, so sync writes only what differs.
+        // What the files hold now, so sync writes only what differs (and a renamed look's file follows its name).
         for (VisScene s : looks) {
             String id = s.id();
-            String t = text.containsKey(id) ? text.get(id) : factory.get(id);
-            if (t != null && files.containsKey(id)) {
-                sent.put(id, t);
-                sentName.put(id, s.name());
+            VisScene file = mine.containsKey(id) ? mine.get(id) : factory.containsKey(id) ? VisLab.get(app).builtIn(id) : null;
+            String was = text.containsKey(id) ? text.get(id) : factory.get(id);
+            if (was != null && files.containsKey(id)) {
+                sent.put(id, was);
+                sentName.put(id, file != null ? file.name() : s.name());
             }
         }
-        // Undo steps from before the read point at list positions that moved: start clean.
-        undo.clear();
-        redo.clear();
+        for (String id : t.gone) sent.put(id, "");   // no longer on the list: sync sends its file to the Trash
+        moveUndo(t);
         loaded = true;
         List<Runnable> waiting = new ArrayList<>(onLoaded);
         onLoaded.clear();
         for (Runnable r : waiting) main.post(r);
         // The last look picked wins (it may be one of the person's own, only known now).
+        // Only a look the person made or changed since the room opened comes before it: it stays under their hands.
         String last = prefs().getString(PREF_LAST, null);
-        int i = last == null ? -1 : indexOf(last);
-        if (i < 0 && showing != null) i = indexOf(showing);
+        int i = t.stay >= 0 ? t.stay : last == null ? -1 : last.equals(showing) ? t.where[shown] : indexOf(last);
+        if (i < 0 && showing != null) i = t.where[shown];
+        if (t.stay >= 0) prefs().edit().putString(PREF_LAST, looks.get(t.stay).id()).apply();
         current = Math.max(0, Math.min(i < 0 ? current : i, looks.size() - 1));
         if (room != null) {
             room.onLooks();
             if (!looks.isEmpty()) room.onLook(looks.get(current), current);
         }
         sync();
+    }
+
+    /**
+     * The undo steps made before the folder was read, moved to where their looks are now. A step (and all before it) that
+     * no longer fits the list is dropped: a wrong undo is worse than none.
+     */
+    private void moveUndo(@NonNull LooksTakeIn t) {
+        redo.clear();
+        int was = t.where.length, now = looks.size();
+        ArrayList<Snap> kept = new ArrayList<>();
+        for (int k = undo.size() - 1; k >= 0; k--) {
+            Snap s = undo.get(k);
+            if (s.count > was || s.current >= was || t.where[s.current] < 0 || !t.tailKept(s.count)) break;
+            Snap m = new Snap(s.group, s.label, t.where[s.current], s.brand, now - (was - s.count));
+            boolean fits = true;
+            for (Map.Entry<Integer, String> e : s.looks.entrySet()) {
+                int i = e.getKey();
+                fits &= i < was && t.where[i] >= 0 && !t.replaced[i];
+                if (fits) m.looks.put(t.where[i], t.follow(e.getValue()));
+            }
+            if (!fits) break;
+            kept.add(0, m);
+        }
+        undo.clear();
+        undo.addAll(kept);
     }
 
     /** A short fingerprint of a file's text (FNV-1a, 64 bit). */

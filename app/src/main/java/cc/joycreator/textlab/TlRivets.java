@@ -22,7 +22,8 @@ final class TlRivets {
     @NonNull
     static List<double[]> of(@NonNull TlGlyphs.Pic pic, double level, double gap) {
         final float[] d = pic.d;
-        final int w = pic.w, h = pic.h, E = TlGlyphs.GLYPH_EM;
+        final int w = pic.w, h = pic.h;
+        final double E = pic.em;
         // 1. the line, as closed loops (marching squares over the distance picture)
         Map<String, double[]> at = new LinkedHashMap<>();
         Map<String, List<String>> nb = new LinkedHashMap<>();
@@ -149,7 +150,7 @@ final class TlRivets {
     }
 
     /** Edge {@code e} (0 top, 1 right, 2 bottom, 3 left) of cell (x, y): its key, its point made on first use. */
-    private static String edge(Map<String, double[]> at, float[] d, int w, double level, int E, int x, int y, int e) {
+    private static String edge(Map<String, double[]> at, float[] d, int w, double level, double E, int x, int y, int e) {
         switch (e) {
             case 0: return pt(at, d, w, level, E, "h" + x + "," + y, x, y, x + 1, y);
             case 1: return pt(at, d, w, level, E, "v" + (x + 1) + "," + y, x + 1, y, x + 1, y + 1);
@@ -158,7 +159,7 @@ final class TlRivets {
         }
     }
 
-    private static String pt(Map<String, double[]> at, float[] d, int w, double level, int E, String k,
+    private static String pt(Map<String, double[]> at, float[] d, int w, double level, double E, String k,
                              int x0, int y0, int x1, int y1) {
         if (!at.containsKey(k)) {
             double a = d[y0 * w + x0] - level, b = d[y1 * w + x1] - level, t = a / (a - b);

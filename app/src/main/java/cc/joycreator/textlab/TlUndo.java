@@ -15,11 +15,14 @@ final class TlUndo {
 
     static final class Step {
         final String look, words, what;
+        /** What {@link #worn} gave when the step was made (not kept with a draft). */
+        @Nullable final Object worn;
 
-        Step(String look, String words, String what) {
+        Step(String look, String words, String what, @Nullable Object worn) {
             this.look = look;
             this.words = words;
             this.what = what;
+            this.worn = worn;
         }
     }
 
@@ -29,12 +32,15 @@ final class TlUndo {
     /** True while a run of typing is going on: its later letters join the step its first one made. */
     private boolean typing;
 
+    /** Which look of the shelf is being worn, kept with each step: picking one for a title is a step like any other. */
+    @NonNull java.util.function.Supplier<Object> worn = () -> null;
+
     /** Before a change: remember how it was. A new change forgets the redo steps. */
     void before(@NonNull String look, @NonNull String words, @NonNull String what) {
         typing = false;
         Step top = back.peek();
         if (top != null && top.look.equals(look) && top.words.equals(words)) return;   // nothing changed since
-        back.push(new Step(look, words, what));
+        back.push(new Step(look, words, what, worn.get()));
         while (back.size() > MAX) back.removeLast();
         ahead.clear();
     }
@@ -54,7 +60,7 @@ final class TlUndo {
     Step undo(@NonNull String look, @NonNull String words) {
         typing = false;
         Step s = back.poll();
-        if (s != null) ahead.push(new Step(look, words, s.what));
+        if (s != null) ahead.push(new Step(look, words, s.what, worn.get()));
         return s;
     }
 
@@ -62,7 +68,7 @@ final class TlUndo {
     Step redo(@NonNull String look, @NonNull String words) {
         typing = false;
         Step s = ahead.poll();
-        if (s != null) back.push(new Step(look, words, s.what));
+        if (s != null) back.push(new Step(look, words, s.what, worn.get()));
         return s;
     }
 
@@ -139,7 +145,7 @@ final class TlUndo {
         for (int i = 0; i < a.length() && into.size() < MAX; i++) {
             org.json.JSONObject s = a.optJSONObject(i);
             if (s == null || !s.has("look")) continue;
-            into.addLast(new Step(s.optString("look"), s.optString("words"), s.optString("what")));
+            into.addLast(new Step(s.optString("look"), s.optString("words"), s.optString("what"), null));
         }
     }
 }

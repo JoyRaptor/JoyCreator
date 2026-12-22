@@ -48,18 +48,21 @@ final class TlGlyphs {
     static final class Pic {
         final float[] d;
         final int w, h;
+        /** Its pixels per em: {@link #GLYPH_EM}, or fewer for a joined line too wide for that ({@link TlRuns#pieceEm}). */
+        final double em;
 
-        Pic(float[] d, int w, int h) {
+        Pic(float[] d, int w, int h, double em) {
             this.d = d;
             this.w = w;
             this.h = h;
+            this.em = em;
         }
     }
 
     /** Coverage (0..255, rows top to bottom, w x h both even) to a distance picture at half that size. */
     @NonNull
-    static Pic distanceFromCoverage(@NonNull int[] alpha, int w, int h) {
-        return new Pic(TlShape.distanceFromCoverage(alpha, w, h), w / SS, h / SS);
+    static Pic distanceFromCoverage(@NonNull int[] alpha, int w, int h, double em) {
+        return new Pic(TlShape.distanceFromCoverage(alpha, w, h, em), w / SS, h / SS, em);
     }
 
     // ---- points for the emitter ---------------------------------------------------------------
@@ -67,7 +70,7 @@ final class TlGlyphs {
     /** Outline (with the outward direction), inside, and CORNERS (where a made object catches a glint). */
     @NonNull
     static TlText.Points pointsOf(@NonNull Pic pic) {
-        double[][] p = TlShape.pointsOf(pic.d, pic.w, pic.h);
+        double[][] p = TlShape.pointsOf(pic.d, pic.w, pic.h, 0.6, pic.em);
         return new TlText.Points(p[0], p[1], p[2]);
     }
 
@@ -79,7 +82,7 @@ final class TlGlyphs {
     static float[] withBreaks(@NonNull Pic pic) {
         float[] d = pic.d;
         int w = pic.w, h = pic.h;
-        double half = 0.75 / GLYPH_EM;
+        double half = 0.75 / pic.em;
         boolean[] seen = new boolean[w * h];
         List<double[]> breaks = new ArrayList<>();
         int[] stack = new int[w * h];
@@ -110,23 +113,16 @@ final class TlGlyphs {
             for (int q = 0; q < rn; q++) if (run[q] / w <= lowY + 1) leftX = Math.min(leftX, run[q] % w);
             for (int q = 0; q < rn; q++) {
                 int k = run[q];
-                if (k / w <= lowY + 1 && k % w < leftX + 0.2 * GLYPH_EM) {
+                if (k / w <= lowY + 1 && k % w < leftX + 0.2 * pic.em) {
                     sx += k % w;
                     n++;
                 }
             }
-            breaks.add(new double[]{(sx / n + 0.5) / GLYPH_EM, (lowY + 0.5) / GLYPH_EM});
+            breaks.add(new double[]{(sx / n + 0.5) / pic.em, (lowY + 0.5) / pic.em});
         }
         float[] out = new float[w * h * 2];
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                double px = (x + 0.5) / GLYPH_EM, py = (y + 0.5) / GLYPH_EM;
-                double best = 9;
-                for (double[] b : breaks) best = Math.min(best, Math.hypot(px - b[0], py - b[1]));
-                out[(y * w + x) * 2] = d[y * w + x];
-                out[(y * w + x) * 2 + 1] = (float) best;
-            }
-        }
+        for (int k = 0; k < w * h; k++) out[k * 2] = d[k];
+        TlRuns.nearest(breaks, w, h, pic.em, out);
         return out;
     }
 
@@ -171,6 +167,11 @@ final class TlGlyphs {
         return p;
     }
 
+    /** How far the pen moves over {@code s}: {@link #measure}'s width, without the work of its outline. */
+    private double advance(@NonNull TlText.Font font, @NonNull String s) {
+        return s.isEmpty() ? 0 : big(font).measureText(s) / 64.0;
+    }
+
     @NonNull
     Metrics measure(@NonNull TlText.Font font, @NonNull String s) {
         Paint p = paint(font);
@@ -199,25 +200,64 @@ final class TlGlyphs {
         return m;
     }
 
-    /** One letter as a piece (cached). Its cell is the letter's ink plus the spread all round. */
+    /** One letter (or a joined line) as a piece (cached; null = nothing to see). Its cell is its ink plus the spread all round. */
     @Nullable
     TlText.Piece piece(@NonNull String ch, @NonNull TlText.Font font) {
         String key = ch + "|" + font.key();
         if (cache.containsKey(key)) return cache.get(key);
-        int px = GLYPH_EM * SS;
-        double slant = font.slant;
         Metrics m = measure(font, ch);
-        int pad = (int) Math.ceil(SPREAD * px) + 2;
-        int asc = (int) Math.ceil(m.ascent) + 1, desc = (int) Math.ceil(m.descent) + 1;
-        int left = (int) Math.ceil(m.left + slant * desc) + 1, right = (int) Math.ceil(m.right + slant * asc) + 1;
-        if (m.right + m.left <= 0) {
+        boolean outline = m.right + m.left > 0;
+        if (!outline && TlRuns.blank(ch)) {
             cache.put(key, null);   // a space
             return null;
         }
+        // an emoji is a coloured picture, not an outline: it is drawn, and its silhouette dressed in the look
+        boolean emoji = !outline || hasEmoji(ch, font);
+        double full = GLYPH_EM * SS;
+        if (emoji) {
+            m.left = Math.max(m.left, 0);
+            m.right = Math.max(m.right, m.width);
+            m.ascent = Math.max(m.ascent, 1.15 * full);
+            m.descent = Math.max(m.descent, 0.4 * full);
+        }
+        double tall = m.ascent + m.descent, wide = m.left + m.right + Math.abs(font.slant) * tall;
+        double em = TlRuns.pieceEm(Math.max(wide, tall) / full + 2 * SPREAD + 0.03);
+        while (true) {
+            try {
+                TlText.Piece p = draw(ch, font, m, em, emoji, !outline);
+                cache.put(key, p);
+                return p;
+            } catch (OutOfMemoryError e) {
+                if (em < 26) throw e;
+                em /= 2;   // half as fine takes a quarter of the memory
+            }
+        }
+    }
+
+    /** True when {@code s} has outlines and an emoji in it (a joined line): the emoji has to be drawn as a picture too. */
+    private boolean hasEmoji(@NonNull String s, @NonNull TlText.Font font) {
+        if (!TlRuns.mayBeEmoji(s)) return false;
+        for (String c : TlRuns.clusters(s)) {
+            if (!TlRuns.mayBeEmoji(c) || TlRuns.blank(c)) continue;
+            Metrics m = measure(font, c);
+            if (m.right + m.left <= 0) return true;
+        }
+        return false;
+    }
+
+    /** Draw a piece at {@code em} distance pixels to the em; null when nothing of it can be seen. {@code alone}: an emoji by itself. */
+    @Nullable
+    private TlText.Piece draw(@NonNull String ch, @NonNull TlText.Font font, @NonNull Metrics m, double em, boolean emoji,
+                              boolean alone) {
+        double px = em * SS, k = em / GLYPH_EM;
+        double slant = font.slant;
+        int pad = (int) Math.ceil(SPREAD * px) + 2;
+        int asc = (int) Math.ceil(m.ascent * k) + 1, desc = (int) Math.ceil(m.descent * k) + 1;
+        int left = (int) Math.ceil(m.left * k + slant * desc) + 1, right = (int) Math.ceil(m.right * k + slant * asc) + 1;
         int w = left + right + 2 * pad, h = asc + desc + 2 * pad;
         w += w % SS;
         h += h % SS;
-        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8);
+        Bitmap bmp = Bitmap.createBitmap(w, h, emoji ? Bitmap.Config.ARGB_8888 : Bitmap.Config.ALPHA_8);
         Canvas cv = new Canvas(bmp);
         int ox = pad + left, by = pad + asc;
         Matrix mx = new Matrix();
@@ -227,24 +267,40 @@ final class TlGlyphs {
         // (a T's top at 286.0 px where the font says 285.8), which no Android call reproduces; drawing it as a
         // path instead of text was tried and gives the same pixels. Effect: faint speckle in fine bevel detail
         // on straight horizontal edges (dark-steel mean 0.62 of 255), nothing else.
-        cv.drawText(ch, ox, by, paint(font));
-        ByteBuffer buf = ByteBuffer.allocate(bmp.getRowBytes() * h);
-        bmp.copyPixelsToBuffer(buf);
-        int stride = bmp.getRowBytes();
-        byte[] raw = buf.array();
+        Paint pen = paint(font);
+        if (em != GLYPH_EM) {
+            pen = new Paint(pen);
+            pen.setTextSize((float) px);
+        }
+        cv.drawText(ch, ox, by, pen);
         int[] alpha = new int[w * h];
-        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) alpha[y * w + x] = raw[y * stride + x] & 255;
+        if (emoji) {
+            bmp.getPixels(alpha, 0, w, 0, 0, w, h);
+            if (alone) alpha = TlRuns.emojiCoverage(alpha);
+            else for (int i = 0; i < alpha.length; i++) alpha[i] >>>= 24;
+            boolean any = false;
+            for (int i = 0; i < alpha.length && !any; i++) any = alpha[i] > 127;
+            if (!any) {
+                bmp.recycle();
+                return null;
+            }
+        } else {
+            ByteBuffer buf = ByteBuffer.allocate(bmp.getRowBytes() * h);
+            bmp.copyPixelsToBuffer(buf);
+            int stride = bmp.getRowBytes();
+            byte[] raw = buf.array();
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) alpha[y * w + x] = raw[y * stride + x] & 255;
+        }
         bmp.recycle();
-        Pic pic = distanceFromCoverage(alpha, w, h);
+        Pic pic = distanceFromCoverage(alpha, w, h, em);
         TlText.Piece p = new TlText.Piece();
         p.tex = glw.pairTexture(pic.w, pic.h, withBreaks(pic));
-        p.cellW = (double) pic.w / GLYPH_EM;
-        p.cellH = (double) pic.h / GLYPH_EM;
-        p.originX = (double) ox / px;
-        p.originY = (double) (h - by) / px;
+        p.cellW = pic.w / em;
+        p.cellH = pic.h / em;
+        p.originX = ox / px;
+        p.originY = (h - by) / px;
         p.points = pointsOf(pic);
         p.pic = pic;   // kept: rivets are placed from it
-        cache.put(key, p);
         return p;
     }
 
@@ -261,7 +317,7 @@ final class TlGlyphs {
         int pad = (int) Math.ceil(SPREAD * px) + 2;
         TlInk.Fit f = TlInk.fit(cov, w, h, (int) Math.round(cap * px), pad);
         if (f == null) return null;
-        Pic pic = distanceFromCoverage(f.alpha, f.w, f.h);
+        Pic pic = distanceFromCoverage(f.alpha, f.w, f.h, GLYPH_EM);
         TlText.Piece p = new TlText.Piece();
         p.tex = glw.pairTexture(pic.w, pic.h, withBreaks(pic));
         p.cellW = (double) pic.w / GLYPH_EM;
@@ -331,14 +387,14 @@ final class TlGlyphs {
         double boxW = 0.5;
         for (int li = 0; li < lines.length; li++) {
             // P043 weld: the whole line is one piece, so a script face's joined letters stay joined
-            List<String> cs = font.weld && !lines[li].isEmpty() ? Collections.singletonList(lines[li]) : chars(lines[li]);
+            List<String> cs = font.weld && !lines[li].isEmpty() ? Collections.singletonList(lines[li]) : TlRuns.of(lines[li]);
             double[] xs = new double[cs.size()];
             StringBuilder acc = new StringBuilder();
             for (int i = 0; i < cs.size(); i++) {
-                xs[i] = measure(font, acc.toString()).width / px + track * i;
+                xs[i] = advance(font, acc.toString()) / px + track * i;
                 acc.append(cs.get(i));
             }
-            widths[li] = measure(font, acc.toString()).width / px + track * Math.max(cs.size() - 1, 0);
+            widths[li] = advance(font, acc.toString()) / px + track * Math.max(cs.size() - 1, 0);
             boxW = Math.max(boxW, widths[li]);
             rowChars.add(cs);
             rowXs.add(xs);
@@ -355,7 +411,10 @@ final class TlGlyphs {
             List<String> cs = rowChars.get(li);
             for (int i = 0; i < cs.size(); i++) {
                 TlText.Piece piece = piece(cs.get(i), font);
-                if (piece == null) continue;
+                if (piece == null) {
+                    if (!TlRuns.blank(cs.get(i))) lay.missed++;
+                    continue;
+                }
                 double penX = x0 + rowXs.get(li)[i];
                 TlText.Letter l = new TlText.Letter();
                 l.ch = cs.get(i);

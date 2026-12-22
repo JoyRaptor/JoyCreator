@@ -38,19 +38,21 @@ object ExportPicture {
             readSlab = { layer, cel, seq, tx, ty -> c.slabs[SlabKey(layer, cel, DocOps.key(tx, ty), seq)] },
             hasLineRecords = { layer, cel -> c.strokes[layer to cel]?.isNotEmpty() ?: true })
         source.validate()
-        val shownTiles = LinkedHashMap(c.tiles)
+        val shownTiles = Refiled.of(c.tiles)
         val doc = c.doc.copy(layers = c.doc.layers.map { l ->
             fun shown(cel: Cel): Cel {
                 val keys = (cel.tiles + cel.looks + cel.slabs.map { it.key }).distinct().sorted()
                 val shownKeys = ArrayList<String>(keys.size)
                 for (key in keys) {
                     val split = key.indexOf('_')
-                    val tile = source.tile(l.id, cel.id, key.substring(0, split).toInt(), key.substring(split + 1).toInt())
+                    val tx = key.substring(0, split).toInt()
+                    val ty = key.substring(split + 1).toInt()
                     val address = Triple(l.id, cel.id, key)
-                    if (tile == null) shownTiles.remove(address) else {
-                        shownTiles[address] = tile
-                        shownKeys += key
-                    }
+                    // A saved look is what the screen shows, a plain tile is itself, a slab stack is composed when drawn.
+                    if (key in cel.looks) { shownTiles.takeFrom(address, c.looks, address); shownKeys += key }
+                    else if (cel.slabs.none { it.key == key }) { if (address in c.tiles) shownKeys += key }
+                    else if (source.tile(l.id, cel.id, tx, ty) == null) shownTiles.remove(address)
+                    else { shownTiles.made(address, TILE_BYTES) { source.tile(l.id, cel.id, tx, ty)!! }; shownKeys += key }
                 }
                 return cel.copy(tiles = shownKeys, looks = emptyList(), slabs = emptyList(),
                     strokesFile = cel.strokesFile.takeIf { l.kind == LayerKind.INK && cel !== l.mask })

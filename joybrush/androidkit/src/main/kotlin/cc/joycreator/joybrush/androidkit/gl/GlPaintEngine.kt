@@ -3805,14 +3805,23 @@ class GlPaintEngine(
                    /** Unibrush U4: the kept brushes' tip pictures, by brush id (what their lines are redrawn with). */
                    val assets: Map<String, cc.joycreator.joybrush.core.brush.FrozenBrushPngs> = emptyMap())
 
-    /** GL thread. A deleted layer's or frame's lines are history only and are not saved. */
-    fun lineSave(): LineSave {
+    /** GL thread. Whether [lineSave] would have anything, without reading a tile. */
+    fun hasLineItems(): Boolean = nativeLines.itemPlanes().any { p ->
+        layers[p.layerId]?.let { it.sharedCel == null || p.celId in it.cels } == true }
+
+    /**
+     * GL thread. A deleted layer's or frame's lines are history only and are not saved. The bases and slabs read back go
+     * past [spillAboveBytes] to a file in [spillDir]: lines all over forty layers are more than the heap holds.
+     */
+    fun lineSave(spillDir: java.io.File? = null, spillAboveBytes: Long = 64L shl 20): LineSave {
         paintWaitingTileStroke()
         settleWatercolourFade()
         settleLift()
         val records = LinkedHashMap<LinePlane, List<StrokeRecord>>()
         val crossed = LinkedHashMap<LinePlane, Set<Long>>()
-        val bases = LinkedHashMap<Pair<LinePlane, Long>, ByteArray>()
+        val kept = cc.joycreator.joybrush.androidkit.io.SpillingTiles<Int>(spillDir, spillAboveBytes, reusable = true)
+        var next = 0
+        val bases = cc.joycreator.joybrush.androidkit.io.Refiled<Pair<LinePlane, Long>>()
         val slabs = LinkedHashMap<LinePlane, Map<Long, Pair<String, Map<Long, ByteArray>>>>()
         for (plane in nativeLines.itemPlanes()) {
             val layer = layers[plane.layerId] ?: continue
@@ -3821,12 +3830,17 @@ class GlPaintEngine(
             records[plane] = lines
             val keys = nativeLines.crossedKeys(plane)
             crossed[plane] = keys
-            for (key in keys) nativeLines.base(plane, key)?.let { bases[plane to key] = readTexture(it) }
+            for (key in keys) nativeLines.base(plane, key)?.let {
+                val bytes = readTexture(it)
+                if (!Tiles.isBlank(bytes)) { val id = next++; kept[id] = bytes; bases.takeFrom(plane to key, kept, id) }
+            }
             // v1.2 H13: the plane's pixel slabs go to disk with it.
             val planeSlabs = LinkedHashMap<Long, Pair<String, Map<Long, ByteArray>>>()
             for (seq in nativeLines.slabSeqs(plane)) {
                 val slab = nativeLines.slab(plane, seq) ?: continue
-                planeSlabs[seq] = slab.op to slab.tiles.mapValues { readTexture(it.value) }
+                val read = cc.joycreator.joybrush.androidkit.io.Refiled<Long>()
+                for ((key, tex) in slab.tiles) { val id = next++; kept[id] = readTexture(tex); read.takeFrom(key, kept, id) }
+                planeSlabs[seq] = slab.op to read
             }
             if (planeSlabs.isNotEmpty()) slabs[plane] = planeSlabs
         }

@@ -121,9 +121,10 @@ public final class ChatSlider {
                 v.setContentDescription(t.label + ": " + name);
             });
         });
-        b.setMinHeight(Math.round(40 * c.getResources().getDisplayMetrics().density));
         b.setGravity(android.view.Gravity.CENTER);
         b.setSingleLine(true);
+        // after setSingleLine: it counts the height in lines and would drop this
+        b.setMinHeight(Math.round(40 * c.getResources().getDisplayMetrics().density));
         b.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         b.setLayoutParams(under(c.getResources().getDisplayMetrics().density));
         return b;

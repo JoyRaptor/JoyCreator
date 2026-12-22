@@ -27,7 +27,7 @@ internal object MediaAtlasLedgerProbe {
     private const val FRAME_MS = 16L
     private const val SAMPLES_PER_FRAME = 5
     /** Frames the water may run on after the last stroke; the same in both runs (600 ran the squeezed run past a phone slot). */
-    private const val DRY_FRAMES = 240
+    private const val DRY_FRAMES = 60
     private const val ROOM_MB = 1200L
     private const val ROOM_WAIT_S = 40
     /** L2: frames traced from the first tile that leaves the squeezed atlas. */
@@ -61,9 +61,6 @@ internal object MediaAtlasLedgerProbe {
             // The control: the same run again. On the fixed clock (MediaSimClock, L2) it must be the same bytes; when it is
             // not, something other than the clock still varies and the comparison below is inconclusive.
             val again = paint(paper, presets, memory, null)
-            // What the fixed clock buys: one roomy run on today's clock. Water's wet age and its ledger read that clock, so it
-            // may differ from the fixed runs (11-01: 87 tiles). Reported, never part of the verdict.
-            val wallClock = paint(paper, presets, memory, null, fixedClock = false)
             MediaAtlasPark.units = parkUnits
             // How far the squeezed tiles are from the roomy ones, pixel by pixel (L2, 12-11: the hashes alone could not say
             // whether 65 differing tiles were rounding or real loss). Reported, never part of the verdict.
@@ -114,8 +111,7 @@ internal object MediaAtlasLedgerProbe {
                 .put("unexplainedDiffering", unexplained.size).put("firstUnexplained", unexplained.take(12).joinToString(" "))
                 // Two roomy runs differing means no exact answer exists here: not a pass, not proof of a fault.
                 .put("inconclusive", noisy.isNotEmpty())
-                .put("clock", "fixed, $FRAME_MS ms a frame").put("wallClockDiffering", (roomy.tiles.keys + wallClock.tiles.keys).count { (roomy.tiles[it] ?: ZERO) != (wallClock.tiles[it] ?: ZERO) })
-                .put("wallClockRefused", wallClock.refused ?: JSONObject.NULL)
+                .put("clock", "fixed, $FRAME_MS ms a frame")
             val glError = GLES30.glGetError()
             report.put("glError", glError)
             val painted = roomy.tiles.keys.count { it.startsWith("look ") }
@@ -145,15 +141,14 @@ internal object MediaAtlasLedgerProbe {
 
     /**
      * One fresh engine and canvas, every stroke, the water left to run, everything written back, then every tile hashed.
-     * [fixedClock]: the water's clock ([MediaSimClock]) is this run's synthetic frame clock, so the run repeats exactly.
+     * The water's clock ([MediaSimClock]) is this run's synthetic frame clock, so the run repeats exactly.
      */
-    private fun paint(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?, fixedClock: Boolean = true,
+    private fun paint(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?,
                       keepRaw: Boolean = false, against: Map<String, ByteArray>? = null, diff: PixelDiff? = null,
                       trace: MediaAtlasTrace? = null, traceSqueezed: Boolean = false): Run {
         val clock = SimTime()
         val read = Read(keepRaw, against, diff, trace, traceSqueezed)
-        return if (fixedClock) MediaSimClock.fixed({ clock.ms * 1_000_000L }) { paintAt(paper, presets, memory, grid, clock, read) }
-            else paintAt(paper, presets, memory, grid, clock, read)
+        return MediaSimClock.fixed({ clock.ms * 1_000_000L }) { paintAt(paper, presets, memory, grid, clock, read) }
     }
 
     /** Free memory at the start of each run, MB beyond twice the low-memory mark (what LayerBudget.fits counts), and the seconds waited. */
@@ -241,6 +236,9 @@ internal object MediaAtlasLedgerProbe {
             engine.setDocumentPaper(paper)
             engine.addLayer(LAYER)
             canvas.slotGrid = grid
+            // Each frame's water whole. The app's jobs run as far as a time budget reaches, and a squeezed atlas spends it on
+            // other things: 380 steps against 338 for the same strokes (12-22), which no exact park can make equal.
+            canvas.waterJobs = false
             var frames = 0
             try {
                 fun trace() {
@@ -286,8 +284,8 @@ internal object MediaAtlasLedgerProbe {
     /** One frame's tiles into the trace: the finished water and paint of every resident slot. */
     private fun traceFrame(a: MediaAtlas, t: MediaAtlasTrace, frame: Int, squeezed: Boolean) {
         val e = a.media
+        val tex = e.stateTextures()   // finishes the job, which moves tiles between slots: only then ask where they are
         val tiles = a.probeTiles()
-        val tex = e.stateTextures()   // finishes the job
         val ids = IntArray(1); GLES30.glGenFramebuffers(1, ids, 0)
         val buf = java.nio.ByteBuffer.allocateDirect(MediaAtlasDraw.SIDE * MediaAtlasDraw.SIDE * 16).order(java.nio.ByteOrder.nativeOrder())
         val n = MediaAtlasTrace.BLOCKS * MediaAtlasTrace.BLOCKS

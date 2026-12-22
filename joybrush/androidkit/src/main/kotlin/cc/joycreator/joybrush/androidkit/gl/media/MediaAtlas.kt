@@ -689,7 +689,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             parked[key]?.let { unit -> mediaTrace("JB.media.park.in") { media.unparkSlot(park!!, unit, slot) } }
         } else parked.remove(key)?.let { unit -> mediaTrace("JB.media.park.in") { media.unparkSlot(park!!, unit, slot) }; park!!.give(unit) }
         mediaTrace("JB.media.atlas.bake") { media.bakeTile(key, paint.mediaPaper()) }
-        if (wetHere && resumeOnLoad) media.resumeWater(tileRect(key))
+        if (wetHere && resumeOnLoad && water.startsAgain(key, media.wetActive)) media.resumeWater(tileRect(key))
     }
 
     private fun tileRect(key: Long) = floatArrayOf((Tiles.tx(key) * tile).toFloat(), (Tiles.ty(key) * tile).toFloat(),

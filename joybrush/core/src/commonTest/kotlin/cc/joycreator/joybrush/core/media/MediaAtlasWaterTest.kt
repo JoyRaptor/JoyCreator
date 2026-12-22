@@ -3,6 +3,7 @@ package cc.joycreator.joybrush.core.media
 import cc.joycreator.joybrush.core.paint.Tiles
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -199,6 +200,16 @@ class MediaAtlasWaterTest {
         }
         assertEquals(pausedWith(99), pausedWith(5), "a small atlas with blocks runs the same pools as a roomy one")
         assertTrue(pausedWith(5).isEmpty(), "with the pen up every pool runs (blocks take what does not fit)")
+    }
+
+    @Test fun waterThatOnlyLeftForRoomDoesNotStartAgainWhenItComesBack() {
+        val w = MediaAtlasWater()
+        assertTrue(w.startsAgain(k(0, 0), running = true), "stored water met for the first time")
+        w.touched(listOf(k(0, 0)), 0)
+        assertFalse(w.startsAgain(k(0, 0), running = true), "it was running all along")
+        assertTrue(w.startsAgain(k(0, 0), running = false), "everything had stopped")
+        w.reset()
+        assertTrue(w.startsAgain(k(0, 0), running = true))
     }
 
     @Test fun thePoolUnderThePenNeverPausesEvenShortOfRoom() {

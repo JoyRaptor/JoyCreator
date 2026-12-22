@@ -20,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.audio.QuietTogether;
 import com.fadcam.ui.faditor.layers.Track;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.FaditorProject;
@@ -69,8 +70,10 @@ public final class StudioSoundOnlyTest {
             FaditorEditorActivity a = activity(sc);
             Thread.sleep(4000);
             assertStarts(a, "as opened", 10_000, 8500, 8000);
-            onMain(() -> invoke(a, "cutAudioSilences",
-                    new Class<?>[]{AudioClip.class, List.class, int.class, long.class}, clip(a, "voice"), KEEP, 2, 3000L));
+            onMain(() -> {
+                AudioClip v = clip(a, "voice");
+                cut(a, v, QuietTogether.plan(v, KEEP, new java.util.HashMap<>()));
+            });
             Thread.sleep(1200);
             shot(p, "1-cut");
             assertStarts(a, "after the cut, 3 s earlier", 7000, 5500, 5000);
@@ -82,6 +85,77 @@ public final class StudioSoundOnlyTest {
             onMain(() -> invoke(a, "performRedo", new Class<?>[0]));
             Thread.sleep(2000);
             assertStarts(a, "Redo cuts and moves again", 7000, 5500, 5000);
+        }
+    }
+
+    /**
+     * W1-P014f: a second microphone runs across the gaps, with music under both. The editor listens for itself: the two
+     * microphones are cut at the same places and stay in step, the music is left whole, and one Undo puts all back.
+     */
+    @Test public void aSecondMicrophoneIsCutInStep() throws Exception {
+        FaditorProject p = new FaditorProject("p014f-two-mics");
+        p.getTimeline().addAudioClip(sound("voice", "v", 1000, 10_000, false), false);
+        p.getTimeline().addAudioClip(sound("mic", "g", 1000, 10_000, false), false);
+        p.getTimeline().addAudioClip(sound("music", "m", 0, 14_000, true), false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            onMain(() -> invoke(a, "showAudioCleanDialog", new Class<?>[]{AudioClip.class}, clip(a, "voice")));
+            Thread.sleep(5000);
+            shot(p, "1-asked");
+            tap("Cut gaps");
+            Thread.sleep(3000);
+            shot(p, "2-cut");
+            String[] v = new String[1], m = new String[1];
+            int[] music = new int[1];
+            Runnable read = () -> {
+                v[0] = places(a, "voice");
+                m[0] = places(a, "mic");
+                music[0] = places(a, "music").split(" ").length;
+            };
+            onMain(read);
+            MotionEmu.log("P014f voice " + v[0] + " | mic " + m[0] + " | music clips " + music[0]);
+            assertEquals("the voice is in three pieces: " + v[0], 3, v[0].split(" ").length);
+            assertEquals("the second microphone is cut at the same places", v[0], m[0]);
+            assertEquals("the music is whole", 1, music[0]);
+            Thread.sleep(1500);
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(1500);
+            onMain(read);
+            assertEquals("one Undo puts the voice back", "1000:0-10000", v[0]);
+            assertEquals("and the microphone", "1000:0-10000", m[0]);
+        }
+    }
+
+    /** W1-P014g: Clean fillers lists the words first; only "um" and the "like" between commas go; one Undo. */
+    @Test public void umsAreShownBeforeTheyGo() throws Exception {
+        FaditorProject p = new FaditorProject("p014g-ums");
+        AudioClip voice = sound("voice", "v", 0, 10_000, false);
+        voice.addTranscript(new NamedTranscript("TEST", "test", talk("um I like kites and it was, like, a very very good day")));
+        p.getTimeline().addAudioClip(voice, false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            onMain(() -> ((EditorTimelineView) field(a, "editorTimeline")).selectLayerItemById(clip(a, "voice").getId()));
+            Thread.sleep(500);
+            onMain(() -> invoke(a, "openTranscriptPanel", new Class<?>[0]));
+            Thread.sleep(1500);
+            onMain(() -> a.findViewById(R.id.transcript_clean).performClick());
+            Thread.sleep(1500);
+            shot(p, "1-shown");
+            String[] gone = new String[1];
+            Runnable read = () -> gone[0] = struck(a);
+            onMain(read);
+            assertEquals("nothing goes before it is agreed", "", gone[0]);
+            tap("Take out");
+            Thread.sleep(1500);
+            shot(p, "2-taken-out");
+            onMain(read);
+            assertEquals("the um and the like between commas", "um like, ", gone[0]);
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(1500);
+            onMain(read);
+            assertEquals("one Undo", "", gone[0]);
         }
     }
 
@@ -125,20 +199,19 @@ public final class StudioSoundOnlyTest {
     @Test public void theTranscriptShowsWithNoFilm() throws Exception {
         FaditorProject p = new FaditorProject("p014d-words");
         AudioClip voice = sound("voice", "v", 0, 10_000, false);
-        Transcript tr = new Transcript();
-        String[] w = "um this is a very very good day to talk about kites".split(" ");
-        for (int i = 0; i < w.length; i++) tr.words.add(new TranscriptWord(w[i], i * 700, i * 700 + 600));
-        voice.addTranscript(new NamedTranscript("TEST", "test", tr));
+        voice.addTranscript(new NamedTranscript("TEST", "test", talk("um this is a very very good day to talk about kites")));
         p.getTimeline().addAudioClip(voice, false);
         try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
             FaditorEditorActivity a = activity(sc);
             Thread.sleep(4000);
             onMain(() -> ((EditorTimelineView) field(a, "editorTimeline")).selectLayerItemById(clip(a, "voice").getId()));
             Thread.sleep(500);
-            // A scrub first: from then on the editor puts the empty picture away, which took the words with it.
+            // As after a scrub: the editor used to put the picture slot away here, which took the words with it and
+            // threw the play button and the tools to the top of the screen.
             onMain(() -> invoke(a, "updateAudioOnlyLayout", new Class<?>[0]));
             Thread.sleep(500);
-            shot(p, "0-no-picture");
+            shot(p, "0-before");
+            assertTrue("the play button is by the thumb: " + playTop(a), playTop(a) > 0.5f);
             onMain(() -> invoke(a, "openTranscriptPanel", new Class<?>[0]));
             Thread.sleep(2000);
             shot(p, "1-words");
@@ -159,8 +232,7 @@ public final class StudioSoundOnlyTest {
             onMain(() -> invoke(a, "showTranscriptPanel", new Class<?>[]{boolean.class}, false));
             Thread.sleep(1200);
             shot(p, "2-closed");
-            onMain(() -> seen[0] = a.findViewById(R.id.player_container).getVisibility() == View.GONE);
-            assertTrue("closed: the empty picture gives its room back", seen[0]);
+            assertTrue("closed: the play button is still there: " + playTop(a), playTop(a) > 0.5f);
         }
     }
 
@@ -209,6 +281,54 @@ public final class StudioSoundOnlyTest {
             if (Math.max(r, Math.max(g, bl)) - Math.min(r, Math.min(g, bl)) > 60) hit++;
         }
         return hit / (float) Math.max(1, n);
+    }
+
+    /** How far down the screen the play button starts, 0 to 1. */
+    private static float playTop(FaditorEditorActivity a) {
+        int[] at = new int[2];
+        onMain(() -> a.findViewById(R.id.btn_play_pause).getLocationOnScreen(at));
+        return at[1] / (float) a.getResources().getDisplayMetrics().heightPixels;
+    }
+
+    private static Transcript talk(String text) {
+        Transcript tr = new Transcript();
+        String[] w = text.split(" ");
+        for (int i = 0; i < w.length; i++) tr.words.add(new TranscriptWord(w[i], i * 700, i * 700 + 600));
+        return tr;
+    }
+
+    private static String struck(FaditorEditorActivity a) {
+        StringBuilder b = new StringBuilder();
+        for (TranscriptWord w : clip(a, "voice").getTranscript().words) if (w.struck) b.append(w.text).append(' ');
+        return b.toString();
+    }
+
+    /** Every piece of a sound as "start:in-out", in order. */
+    private static String places(FaditorEditorActivity a, String label) {
+        StringBuilder b = new StringBuilder();
+        for (AudioClip c : timeline(a).getAudioClips()) {
+            if (!label.equals(c.getLabel())) continue;
+            if (b.length() > 0) b.append(' ');
+            b.append(c.getOffsetMs()).append(':').append(c.getInPointMs()).append('-').append(c.getOutPointMs());
+        }
+        return b.toString();
+    }
+
+    private static void cut(FaditorEditorActivity a, AudioClip v, QuietTogether.Plan plan) {
+        invoke(a, "cutAudioSilences", new Class<?>[]{AudioClip.class, QuietTogether.Plan.class}, v, plan);
+    }
+
+    /** Presses the button with this text in the window on top, as a finger would. */
+    private static void tap(String text) {
+        android.view.accessibility.AccessibilityNodeInfo root = MotionEmu.ins().getUiAutomation().getRootInActiveWindow();
+        assertNotNull("a window is up", root);
+        for (android.view.accessibility.AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText(text)) {
+            if (n.getText() == null || !text.contentEquals(n.getText())) continue;
+            for (android.view.accessibility.AccessibilityNodeInfo c = n; c != null; c = c.getParent()) {
+                if (c.isClickable() && c.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)) return;
+            }
+        }
+        throw new AssertionError("no button says " + text);
     }
 
     // ── the project ──────────────────────────────────────────────────────────────────────────────────────────

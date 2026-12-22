@@ -188,6 +188,9 @@ final class HoverRig {
     // ---- finding
 
     static <T> T main(Callable<T> c) {
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            try { return c.call(); } catch (Exception e) { throw new AssertionError(e.toString(), e); }
+        }
         AtomicReference<T> r = new AtomicReference<>();
         AtomicReference<Throwable> bad = new AtomicReference<>();
         ins().runOnMainSync(() -> {
@@ -200,7 +203,22 @@ final class HoverRig {
     static List<View> windows() { return WindowInspector.getGlobalWindowViews(); }
 
     /** The control wherever it floats, or null. */
-    View find(C c) { return byId(id(c)); }
+    View find(C c) {
+        // the panels reuse two of the menu's ids: the menu's own come first
+        if (c != C.TAB) {
+            for (View menu : allById(id(C.MENU))) {
+                View v = main(() -> menu.getRootView().findViewById(id(c)));
+                if (v != null) return v;
+            }
+        }
+        return byId(id(c));
+    }
+
+    /** Puts the pretend app out of the way (it floats too, so it would cover a full-screen page of ours), or back. */
+    void floorAside(boolean aside) {
+        main(() -> { floor.setVisibility(aside ? View.GONE : View.VISIBLE); return null; });
+        sleep(300);
+    }
 
     static View byId(int id) {
         List<View> a = allById(id);
@@ -346,6 +364,13 @@ final class HoverRig {
     void closeMenu() {
         if (menuOpen()) tap(find(C.TAB));
         until("a tap on the tab closes the menu", 4000, () -> !menuOpen());
+        sleep(400);
+    }
+
+    /** Closes it even where today's menu lies over its own tab (faults 8 and 9 in the contract). */
+    void closeCoveredMenu() {
+        main(() -> find(C.TAB).performClick());
+        until("the menu closes", 4000, () -> !menuOpen());
         sleep(400);
     }
 

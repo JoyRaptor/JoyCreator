@@ -80,6 +80,11 @@ PY
         tap $PX $PY; settle 2; tap_text "=Got it" >/dev/null 2>&1; settle 1
         open_drawer $PX $PY
     fi
+    # (two shell taps can land too far apart here and count as single ones: again, on its row)
+    [ "$kind" = viz ] || [ "$kind" = pip ] && for k in 1 2 3 4; do
+        drawer_up && break
+        dtap $(( (TX0 + TX1) / 2 )) $(( TY0 + (TY1 - TY0) * 45 / 100 )); settle 4
+    done
     drawer_up || { say "FAIL $kind: its drawer did not open"; shot "${kind}_no_drawer"; return; }
     for k in 1 2 3; do tap_seen "=Got it" >/dev/null; settle 1; done
     case $kind in viz|title) wake_picture;; esac

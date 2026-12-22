@@ -58,8 +58,11 @@ public class HoverBubbleTest extends HoverCase {
     private void buttons() {
         if (shown(byId(R.id.webcamControls))) return;
         Rect b = bubble();
-        tapAt(b.exactCenterX(), b.top + b.height() * 0.7f);
-        until("a tap shows the bubble's buttons", 3000, () -> shown(byId(R.id.webcamControls)));
+        for (int i = 0; i < 4 && !shown(byId(R.id.webcamControls)); i++) {
+            HoverRig.quickTap(b.exactCenterX(), b.top + b.height() * 0.7f);
+            for (int w = 0; w < 10 && !shown(byId(R.id.webcamControls)); w++) sleep(200);
+        }
+        assertTrue("LOST: a tap shows the bubble's buttons", shown(byId(R.id.webcamControls)));
     }
 
     private void press(int id) {

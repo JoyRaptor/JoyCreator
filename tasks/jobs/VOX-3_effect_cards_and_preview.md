@@ -29,7 +29,7 @@ Built 12-22 on branch claude/stu-bake-short-audio (PC-proven, phone looks queued
 
 ## What is left
 - [ ] Phone looks (queue 1260 preview, 1261 EQ, 1262 generators), the owner's ears.
-- [ ] GEN-1: audio adjustment layers in place of the tag bus; drag cards to reorder. EQ-1b: key marks on the timeline.
+- [ ] GEN-1: audio adjustment layers in place of the tag bus. EQ-1b: key marks on the timeline.
 - [ ] Speed and Fade as cards (they keep their own tabs today).
 
 ## Art for the Fable session (placeholders until then)

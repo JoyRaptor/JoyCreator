@@ -496,23 +496,18 @@ public final class SoundEffectsTab {
         head.addView(iconTile(ctx, entry == null ? null : entryIcon(entry.key), c.enabled));
         head.addView(cardTitle(ctx, name), new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        if (index > 0) {
-            TextView up = smallButton(ctx, "▲", ctx.getString(R.string.aud1_fx_up_hover, name));
-            up.setOnClickListener(v -> {
-                changeStack(ctx, clip, host, ctx.getString(R.string.aud1_fx_undo_move, name),
-                        s -> s.move(index, index - 1));
+        if (count > 1) {
+            // GEN-1: carry the card by its handle; what is above feeds what is below
+            TextView handle = smallButton(ctx, "drag_indicator", ctx.getString(R.string.gen1_drag_hover, name));
+            handle.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(ctx));
+            handle.setTextSize(18);
+            handle.setTextColor(Studio.INK_FAINT);
+            CardDrag.on(handle, card, index, count, ctx.getString(R.string.aud1_fx_up_hover, name),
+                    ctx.getString(R.string.aud1_fx_down_hover, name), to -> {
+                changeStack(ctx, clip, host, ctx.getString(R.string.aud1_fx_undo_move, name), s -> s.move(index, to));
                 fill[0].run();
             });
-            head.addView(up);
-        }
-        if (index < count - 1) {
-            TextView down = smallButton(ctx, "▼", ctx.getString(R.string.aud1_fx_down_hover, name));
-            down.setOnClickListener(v -> {
-                changeStack(ctx, clip, host, ctx.getString(R.string.aud1_fx_undo_move, name),
-                        s -> s.move(index, index + 1));
-                fill[0].run();
-            });
-            head.addView(down);
+            head.addView(handle);
         }
         head.addView(onBox(ctx, c.enabled, ctx.getString(R.string.aud1_fx_on_hover, name), checked -> {
             changeStack(ctx, clip, host, ctx.getString(checked ? R.string.aud1_fx_undo_on

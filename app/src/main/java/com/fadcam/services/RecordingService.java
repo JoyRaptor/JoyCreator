@@ -132,6 +132,11 @@ public class RecordingService extends Service {
     private volatile EmptyTake emptyTake = new EmptyTake();   // one for each take
     /** The last take is being finished and closed. A new one begun now would be closed with it. */
     private volatile boolean puttingAway;
+    /**
+     * The newest thing asked of this service. It is always ended with this number, so that Android keeps it when a Start is
+     * already on its way: ending it with that Start unanswered makes Android end the whole app. -1 = nothing asked yet.
+     */
+    private volatile int lastStartId = -1;
     /** REC-uw: when this take was asked for (elapsedRealtime), and whether it already fell over to the main lens. */
     private long takeAskedAtMs = -1L;
     private boolean earlyFailoverTried, failoverRestarting;
@@ -310,7 +315,7 @@ public class RecordingService extends Service {
         cameraManager = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
         if (cameraManager == null) {
             FLog.e(TAG, "Failed to get CameraManager service.");
-            stopSelf(); // Cannot function without CameraManager
+            stopSelf(lastStartId); // Cannot function without CameraManager
             return;
         }
 
@@ -1015,6 +1020,7 @@ public class RecordingService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        lastStartId = startId;
         if (intent == null) {
             FLog.d(TAG, "onStartCommand received null intent. Ensuring service stays alive.");
             return START_STICKY;
@@ -1403,7 +1409,7 @@ public class RecordingService extends Service {
                             .setSmallIcon(R.drawable.ic_notification_icon);
                     startForeground(NOTIFICATION_ID, minimalBuilder.build());
                     // Stop the service immediately after torch toggle since we're not recording
-                    new Handler(Looper.getMainLooper()).postDelayed(this::stopSelf, 100);
+                    new Handler(Looper.getMainLooper()).postDelayed(() -> stopSelf(lastStartId), 100);
                 } catch (Exception e) {
                     FLog.e(TAG, "Error starting foreground for torch toggle", e);
                 }
@@ -1546,7 +1552,7 @@ public class RecordingService extends Service {
         else {
             FLog.w(TAG, "Unknown action received: " + action);
             if (!isWorkingInProgress())
-                stopSelf();
+                stopSelf(lastStartId);
             return START_NOT_STICKY;
         }
     }
@@ -1831,7 +1837,7 @@ public class RecordingService extends Service {
             sharedPreferencesManager.setRecordingInProgress(false);
             broadcastOnRecordingStopped(false);   // a screen that still says "Recording" is freed by Stop
             if (!isWorkingInProgress())
-                stopSelf();
+                stopSelf(lastStartId);
             if (recordingWakeLock != null && recordingWakeLock.isHeld())
                 recordingWakeLock.release();
             if (safRecordingPfd != null) {
@@ -3442,7 +3448,7 @@ public class RecordingService extends Service {
             FLog.i(TAG, "No active recording or background processing detected. Stopping service.");
             // Remove from foreground first to avoid ANR if stopSelf takes time
             stopForeground(true);
-            stopSelf(); // Stop the service as its work is done.
+            stopSelf(lastStartId); // Stop the service as its work is done.
         } else {
             FLog.d(TAG, "Service continues running (Tasks active).");
         }
@@ -3689,7 +3695,7 @@ public class RecordingService extends Service {
     /** The one way out when the camera will not open. */
     private void cameraDidNotOpen() {
         if (recordingState == RecordingState.STARTING) takeNeverBegan();
-        stopSelf();
+        stopSelf(lastStartId);
     }
 
     /** A take that was asked for did not begin: nothing in the app may go on saying "Recording". */
@@ -4486,7 +4492,7 @@ public class RecordingService extends Service {
         // Check if the service should stop now that processing has failed/stopped
         if (!isWorkingInProgress()) {
             FLog.d(TAG, "handleProcessingError: No other work pending, stopping service.");
-            stopSelf();
+            stopSelf(lastStartId);
         }
     }
 
@@ -5023,7 +5029,7 @@ public class RecordingService extends Service {
 
                     if (foregroundServiceType == 0) {
                         FLog.e(TAG, "Neither CAMERA nor RECORD_AUDIO permission granted, cannot start foreground service");
-                        stopSelf();
+                        stopSelf(lastStartId);
                         return;
                     }
 
@@ -5031,11 +5037,11 @@ public class RecordingService extends Service {
                     FLog.d(TAG, "Started foreground without notification permission (Tiramisu+).");
                 } catch (Exception e) {
                     FLog.e(TAG, "Error starting foreground on Tiramisu+ without permission", e);
-                    stopSelf();
+                    stopSelf(lastStartId);
                 }
             } else {
                 JoyToast.warn(this, getString(R.string.toast_notification_permission), Toast.LENGTH_LONG).show();
-                stopSelf();
+                stopSelf(lastStartId);
             }
             return;
         }
@@ -5065,7 +5071,7 @@ public class RecordingService extends Service {
 
             if (foregroundServiceType == 0) {
                 FLog.e(TAG, "Neither CAMERA nor RECORD_AUDIO permission granted, cannot start foreground service");
-                stopSelf();
+                stopSelf(lastStartId);
                 return;
             }
 
@@ -6393,7 +6399,7 @@ public class RecordingService extends Service {
         }
         broadcastOnPreviewOnlyStopped();
         if (!isWorkingInProgress()) {
-            stopSelf();
+            stopSelf(lastStartId);
         }
     }
 
@@ -6731,7 +6737,7 @@ public class RecordingService extends Service {
         FLog.w(TAG, "Not starting: " + freeBytes + " bytes free, needs " + com.fadcam.utils.RecordingRoom.neededToStart(perSecond));
         JoyToast.error(this, getString(R.string.record_no_room_to_start), Toast.LENGTH_LONG).show();
         takeNeverBegan();
-        stopSelf();
+        stopSelf(lastStartId);
         return false;
     }
 
@@ -6783,7 +6789,7 @@ public class RecordingService extends Service {
                 FLog.e(TAG, "Permissions missing, cannot start recording.");
                 JoyToast.warn(this, getString(R.string.toast_permissions_required), Toast.LENGTH_LONG).show();
                 takeNeverBegan();
-                stopSelf();
+                stopSelf(lastStartId);
                 return;
             }
 
@@ -6857,7 +6863,7 @@ public class RecordingService extends Service {
                 if (customUriString == null) {
                     FLog.e(TAG, "Failed to open ParcelFileDescriptor for SAF URI");
                     JoyToast.error(this, getString(R.string.toast_failed_open_file), Toast.LENGTH_LONG).show();
-                    stopSelf();
+                    stopSelf(lastStartId);
                     return;
                 }
                 boolean isSafStreamingActive = com.fadcam.streaming.RemoteStreamManager.getInstance().isStreamingEnabled();
@@ -6870,7 +6876,7 @@ public class RecordingService extends Service {
                 if (pickedDir == null || !pickedDir.canWrite()) {
                     FLog.e(TAG, "Cannot write to selected custom directory");
                     JoyToast.error(this, getString(R.string.toast_cannot_write_custom_dir), Toast.LENGTH_LONG).show();
-                    stopSelf();
+                    stopSelf(lastStartId);
                     return;
                 }
                 // "Camera 2026-10-13 14.32.mp4" (FR2-b: readable outside the Joy Creator folder too).
@@ -6880,7 +6886,7 @@ public class RecordingService extends Service {
                 if (videoFile == null) {
                     FLog.e(TAG, "Failed to create SAF file");
                     JoyToast.error(this, getString(R.string.toast_failed_create_file), Toast.LENGTH_LONG).show();
-                    stopSelf();
+                    stopSelf(lastStartId);
                     return;
                 }
                 Uri safUri = videoFile.getUri();
@@ -6902,7 +6908,7 @@ public class RecordingService extends Service {
                 if (safRecordingPfd == null) {
                     FLog.e(TAG, "Failed to open ParcelFileDescriptor for SAF URI");
                     JoyToast.error(this, getString(R.string.toast_failed_open_file), Toast.LENGTH_LONG).show();
-                    stopSelf();
+                    stopSelf(lastStartId);
                     return;
                 }
                 if (!roomToStartOrRefuse(com.fadcam.utils.StorageProbe.freeBytes(safRecordingPfd.getFileDescriptor()),

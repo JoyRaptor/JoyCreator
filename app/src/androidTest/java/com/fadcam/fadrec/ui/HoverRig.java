@@ -270,9 +270,24 @@ final class HoverRig {
 
     static Rect place(View v) {
         if (v == null) throw new AssertionError("LOST: a control the contract names is not there");
-        int[] at = new int[2];
-        main(() -> { v.getLocationOnScreen(at); return null; });
-        return new Rect(at[0], at[1], at[0] + v.getWidth(), at[1] + v.getHeight());
+        // Not getLocationOnScreen: for a turned view (the visualiser's resize handle) that is a turned corner, beside the view.
+        return main(() -> {
+            android.graphics.RectF r = new android.graphics.RectF(0, 0, v.getWidth(), v.getHeight());
+            View at = v;
+            while (true) {
+                at.getMatrix().mapRect(r);
+                if (!(at.getParent() instanceof View)) break;
+                View up = (View) at.getParent();
+                r.offset(at.getLeft() - up.getScrollX(), at.getTop() - up.getScrollY());
+                at = up;
+            }
+            int[] root = new int[2];
+            at.getLocationOnScreen(root);
+            r.offset(root[0], root[1]);
+            Rect out = new Rect();
+            r.round(out);
+            return out;
+        });
     }
 
     Rect place(C c) {

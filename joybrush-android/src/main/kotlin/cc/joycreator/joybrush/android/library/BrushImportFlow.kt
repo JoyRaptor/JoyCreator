@@ -90,6 +90,11 @@ class BrushImportFlow(
         }
     }
 
+    /** BR-slow: hundreds of files take most of a minute to remove, so the wait says what it is doing. */
+    private fun sayTakingBack(left: Int) {
+        if (left % PROGRESS_EVERY == 0) ui { say("Taking the brushes back: $left to go") }
+    }
+
     /** BIM-e: the import's button: its files leave the folder, the list is read again. */
     private fun takeBack(added: SuppliesBrushes.Added) {
         JoyFolderHome.io().execute {
@@ -99,7 +104,7 @@ class BrushImportFlow(
                     ui { say("Your Joy Creator folder can't be reached right now. Nothing was taken back.") }
                     return@execute
                 }
-                val back = SuppliesBrushes.takeBack(jf, added)
+                val back = SuppliesBrushes.takeBack(jf, added, ::sayTakingBack)
                 val list = SuppliesBrushes.load(jf)
                 ui { publish(list) }
                 SuppliesBrushes.takenBackSentence(back).also { Log.i(TAG, "take back said: $it") }
@@ -136,7 +141,7 @@ class BrushImportFlow(
             !stopAsked
         }
         if (added.stopped) {
-            val back = SuppliesBrushes.takeBack(jf, added)
+            val back = SuppliesBrushes.takeBack(jf, added, ::sayTakingBack)
             Log.i(TAG, "import stopped: ${added.written.size} written, ${back.removed} taken back")
             return (if (back.removed == added.written.size) STOPPED else "Stopped. " + SuppliesBrushes.takenBackSentence(back)) to null
         }

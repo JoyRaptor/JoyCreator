@@ -186,7 +186,7 @@ at() {
     vbox player_container | awk -v fx="$1" -v fy="$2" '{w=$3-$1; h=$4-$2; s=(w<h)?w:h; x0=$1+(w-s)/2; y0=$2+(h-s)/2; print int(x0+fx*s), int(y0+fy*s)}'
 }
 # header: the open drawer's name (the item the drawer belongs to) and its tab names, from the first look
-header() { python3 "$HERE_LIB/uia.py" list "$OUT/ui_fxtab_$1.xml" 2>/dev/null | grep -E "Tap to name this item|^ \| (Mask|Blend mode|Chroma key|Text|Style) \|" | cut -c1-60 | tr '\n' ';'; }
+header() { python3 "$HERE_LIB/uia.py" list "$OUT/ui_fxtab_$1.xml" 2>/dev/null | grep -E "Tap to name this item|^ \| (Mask|Blend mode|Green screen|Text|Style) \|" | cut -c1-60 | tr '\n' ';'; }
 
 # 3. the title HELLO: select it (probe), then Motion Blur opens its drawer; fxtab chooses Effects
 pick emu-title

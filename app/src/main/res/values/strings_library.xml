@@ -13,7 +13,7 @@
     <string name="library_notice_unreachable">Your Joy Creator folder can\'t be reached right now, so only what is inside the app is shown.</string>
 
     <!-- The dock -->
-    <string name="library_search_hint">Search by name</string>
+    <string name="library_search_hint">Search</string>
     <string name="library_search_clear">Clear search</string>
     <string name="library_joybot">Joybot: find, tidy and open things here</string>
     <string name="library_options">Sort, view and more</string>

@@ -158,7 +158,7 @@ import re, sys
 s = open(sys.argv[1], encoding="utf-8", errors="replace").read()
 B = r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'
 tab = None
-for d in ("Mask", "Chroma key", "Effects", "Blend mode", "Transform", "Lanes"):
+for d in ("Mask", "Green screen", "Effects", "Blend mode", "Transform", "Lanes"):
     m = re.search(r'content-desc="%s"[^>]*%s' % (re.escape(d), B), s)
     if m: tab = [int(v) for v in m.groups()]; break
 if tab is None: sys.exit()

@@ -1154,7 +1154,7 @@
     <string name="faditor_trim_end_here">End here ⇥</string>
     <string name="faditor_split_playhead_text">Move the playhead inside the text to split it</string>
     <string name="faditor_split_playhead_sprite">Move the playhead inside the sprite to split it</string>
-    <string name="faditor_split_playhead_pip">Move the playhead inside the PiP to split it</string>
+    <string name="faditor_split_playhead_pip">Move the playhead inside the picture-in-picture to split it</string>
     <string name="faditor_split_playhead_layer">Move the playhead inside the layer to split it</string>
     <string name="faditor_trim_start_impossible">Move the playhead before the layer\'s end to trim the start</string>
     <string name="faditor_trim_end_impossible">Move the playhead after the layer\'s start to trim the end</string>
@@ -1354,7 +1354,7 @@
     <string name="faditor_relink_done">Done</string>
     <string name="faditor_relink_missing">MISSING</string>
     <string name="faditor_relink_ok">OK</string>
-    <string name="faditor_relink_generated">generated — cache cleared</string>
+    <string name="faditor_relink_generated">made by the app, now cleared</string>
     <string name="faditor_relink_confirm_title">Confirm replacement</string>
     <string name="faditor_relink_confirm_msg">Replace clip #%1$d:\n\n  Was: %2$s (%3$s)\n  New: %4$s (%5$s)\n\nAll edits (trim, cuts, captions) are preserved.</string>
     <string name="faditor_relink_confirm_yes">Replace</string>
@@ -1596,7 +1596,7 @@
     <string name="faditor_info_convert_desc">Joy Creator saves recordings in small pieces, so your footage stays intact even if the app crashes or the recording stops suddenly.\n\nOther video players, gallery apps and file managers may not be able to skip around in these files, or may show the wrong length. That is the price of the safety, not a fault.\n\nIf you want to keep a video outside Joy Creator (Google Drive, a computer, anywhere else), convert it first, or it may not play properly there.\n\nTo convert: open the video here in Studio and tap Export. The converted video appears in your Library, ready to save to your gallery or share.</string>
     <string name="faditor_info_export_title">Exported files</string>
     <string name="faditor_info_export_desc">Exported videos are saved to your active storage location (the same one configured in Settings) named after the project (or \"JoyCreator_\" and the time when it has no name). They appear in the Library alongside your original recordings.</string>
-    <string name="faditor_info_temp_title">Temporary files and cache</string>
+    <string name="faditor_info_temp_title">Prepared copies</string>
     <string name="faditor_info_temp_desc">When you open a recording to edit it, Studio may first make a prepared copy, so you can skip around in it smoothly. The copy is kept on your phone, so opening the same video again is quicker.\n\nThe size of the copies is shown beside each project\'s date. If your phone is running low on space, delete projects you no longer need.\n\nDeleting a project deletes its prepared copies too.</string>
     <string name="faditor_info_projects_title">Recent projects</string>
     <string name="faditor_info_projects_desc">Everything you are editing is listed here. A project is a small file that remembers which videos you used and what you did to them. It does not copy your videos. Projects save themselves every few seconds.\n\nTo delete projects you no longer need, tap the checklist icon and choose them. Your original videos are not touched.</string>
@@ -1614,14 +1614,14 @@
     <string name="note_audio">Enable or disable audio recording for videos.\n(Default: Enabled)</string>
     <string name="button_audio_settings">Audio Settings</string>
     <string name="dialog_audio_settings_title">Audio Settings</string>
-    <string name="dialog_audio_bitrate_label">Audio Bitrate (bps)</string>
+    <string name="dialog_audio_bitrate_label">Audio quality (bits per second)</string>
     <string name="dialog_audio_sampling_rate_label">Sampling Rate (Hz)</string>
     <string name="dialog_audio_reset">Reset to Default</string>
     <string name="dialog_audio_save">Save</string>
     <string name="dialog_audio_cancel">Cancel</string>
     <string name="dialog_audio_invalid_bitrate">Invalid bitrate. Enter a value between 64000 and 384000.</string>
     <string name="dialog_audio_invalid_sampling_rate">Invalid sampling rate. Enter 44100 or 48000.</string>
-    <string name="dialog_audio_settings_summary">Configure audio bitrate and sampling rate for best quality. Default: 192000 bps, 48000 Hz, Stereo.</string>
+    <string name="dialog_audio_settings_summary">Set the sound quality. The defaults suit almost everything: 192000 bits per second, 48000 Hz, stereo.</string>
     <string name="dialog_audio_info_text">• Bitrate (bps) controls audio quality and file size. Higher values mean better quality but larger files. 192000 is a good default for most uses.
 • Sampling Rate (Hz) is how many times per second audio is captured. 48000 Hz is standard for video, 44100 Hz is common for audio.
 
@@ -1642,8 +1642,8 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="helper_audio_bitrate_high_hint">Above 320k: larger files, minor gain</string>
     <string name="audio_bitrate_recommended_line">Recommended: 192000 bps</string>
     <string name="helper_location_watermark">Adds live location text overlay while recording.</string>
-    <string name="helper_location_embed">Embeds GPS coordinates into video metadata (geotag).</string>
-    <string name="video_setting_location_embed_title">Embed Location Metadata</string>
+    <string name="helper_location_embed">Saves the place (GPS) inside the video file.</string>
+    <string name="video_setting_location_embed_title">Save location in the video</string>
     <string name="video_setting_location_embed_enabled">Enabled</string>
     <string name="video_setting_location_embed_disabled">Disabled</string>
     <string name="helper_watermark_option">Choose overlay content: timestamp + brand, timestamp only, or none.</string>
@@ -1663,7 +1663,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="bitrate_info_default">Default: %d Mbps</string>
     <string name="bitrate_info_custom">Custom: %d Mbps</string>
     <string name="bitrate_info_warning_low">Warning: Bitrate is very low. Video quality may be poor.</string>
-    <string name="bitrate_info_warning_high">Warning: Bitrate is very high. Recording may fail or overheat device.</string>
+    <string name="bitrate_info_warning_high">Warning: Bitrate is very high. The recording may fail or the phone may get hot.</string>
     <string name="bitrate_info_ok">Bitrate is in recommended range.</string>
     <string name="bitrate_invalid">Invalid bitrate. Please enter a value between %1$d and %2$d Mbps.</string>
     <string name="bitrate_save_success">Bitrate saved successfully.</string>
@@ -1949,7 +1949,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="settings_advanced_subtitle">Motion Lab and power-user controls</string>
     <string name="digital_forensics_title">Smart Detection</string>
     <string name="forensic_intelligence_title">Smart Detection</string>
-    <string name="digital_forensics_row_subtitle">Story board, identity relink, and smart insights</string>
+    <string name="digital_forensics_row_subtitle">Who and what your camera spotted, and a summary of the day</string>
     <string name="digital_forensics_enable">Enable Smart Detection</string>
     <string name="digital_forensics_status_enabled">Enabled (collecting detection metadata)</string>
     <string name="digital_forensics_status_enabled_short">Enabled</string>
@@ -2001,7 +2001,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_filter_object">Object</string>
     <string name="forensics_filter_high_conf">High confidence only</string>
     <string name="forensics_filter_all_subtypes">All subtypes</string>
-    <string name="forensics_insights_title">Activity Summary</string>
+    <string name="forensics_insights_title">Activity summary</string>
     <string name="forensics_insights_subtitle">24-hour activity analysis and session report.</string>
     <string name="forensics_heatmap_cd">Activity heatmap</string>
     <string name="forensics_heatmap_legend">Brighter spots mean repeated movement. Dim spots mean less activity.</string>
@@ -2017,7 +2017,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="intel_vehicles">VEHICLES</string>
     <string name="intel_animals">ANIMALS</string>
     <string name="intel_objects">OBJECTS</string>
-    <string name="intel_no_data">No activity data available.\nActivity monitoring is active.</string>
+    <string name="intel_no_data">Nothing seen yet.\nWatching is on.</string>
     <string name="intel_time_window">24-hour monitoring window</string>
     <string name="intel_range_24h">24H</string>
     <string name="intel_range_7d">7 DAYS</string>
@@ -2068,8 +2068,8 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_gallery_sort_event_type">Event type</string>
     <string name="forensics_export_title">Export Center</string>
     <string name="forensics_gallery_empty">No snapshots for current filters.</string>
-    <string name="forensics_gallery_empty_title">Story Board Is Clear</string>
-    <string name="forensics_gallery_empty_subtitle_no_data">AI-detected frames from your recordings will appear here</string>
+    <string name="forensics_gallery_empty_title">Nothing spotted yet</string>
+    <string name="forensics_gallery_empty_subtitle_no_data">People and things the camera spots while recording show up here</string>
     <string name="forensics_gallery_empty_subtitle_filtered">No snapshots match this filter</string>
     <string name="forensics_export_action">Export snapshot package</string>
     <string name="forensics_export_subtitle">Saves your snapshots together with a details file.</string>
@@ -2286,12 +2286,12 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="fix_video_saf_export">Export or share the repaired file from app storage if needed.</string>
 
     <!-- Debug Log Tools -->
-    <string name="debug_log_tools_title">Debug Log</string>
+    <string name="debug_log_tools_title">Debug log</string>
     <string name="debug_log_tools_subtitle">Preview, search, share or delete JoyCreator_debug.html</string>
     <string name="debug_log_tools_helper">Shows the debug log file (JoyCreator_debug.html). Enabling debug logging may slow the app down—don’t enable it unless you’re facing a bug and need to share the log. Use the search box to filter.</string>
-    <string name="debug_log_share_title">Share Debug Log</string>
+    <string name="debug_log_share_title">Share debug log</string>
     <string name="debug_log_share_subtitle">Open the system share sheet</string>
-    <string name="debug_log_delete_title">Delete Debug Log</string>
+    <string name="debug_log_delete_title">Delete debug log</string>
     <string name="debug_log_delete_subtitle">Remove the log file from storage</string>
     <string name="debug_log_open_title">Open Externally</string>
     <string name="debug_log_open_subtitle">View in a browser or HTML viewer</string>
@@ -2429,7 +2429,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="remote_security_password">Your own password</string>
     <string name="remote_security_password_desc">Optional: works as well as the pairing code</string>
     <string name="remote_security_password_hint">Enter new password</string>
-    <string name="remote_security_auto_lock">Auto-Lock Timeout</string>
+    <string name="remote_security_auto_lock">Lock itself after</string>
     <string name="remote_security_auto_lock_desc">Automatically lock after inactivity</string>
     <string name="remote_security_logout_all">Log out of all sessions</string>
     <string name="remote_security_logout_all_desc">Revoke all active remote sessions</string>
@@ -2498,7 +2498,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="motion_lab_trigger_person_confirmed_desc">Starts only when movement looks like a person. Helps reduce false alerts from fan/shadows.</string>
     <string name="motion_lab_sensitivity">Sensitivity</string>
     <string name="motion_lab_sensitivity_hint">Think of this like a motion \"hearing\" knob. Higher reacts to smaller movement (like a hand near the edge). Lower ignores tiny movement. Keep the default 80 for most rooms.</string>
-    <string name="motion_lab_analysis_fps">Analysis FPS</string>
+    <string name="motion_lab_analysis_fps">Checks per second</string>
     <string name="motion_lab_analysis_helper">How often AI checks the scene every second. More checks react faster, but use more battery and can warm the phone. Around 6 a second suits daily use (5 to 8 works well).</string>
     <string name="motion_lab_analysis_2_desc">Power saving, slower response.</string>
     <string name="motion_lab_analysis_3_desc">Balanced default.</string>
@@ -2606,9 +2606,9 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="screen_rec_framerate">Frame Rate</string>
     <string name="screen_rec_bitrate">Bitrate</string>
     <string name="screen_rec_orientation">Orientation</string>
-    <string name="screen_rec_bitrate_mode_auto">Auto (VBR)</string>
-    <string name="screen_rec_bitrate_mode_manual">Manual (CBR)</string>
-    <string name="screen_rec_bitrate_helper">VBR adapts to content complexity. CBR uses a fixed target bitrate.</string>
+    <string name="screen_rec_bitrate_mode_auto">Automatic</string>
+    <string name="screen_rec_bitrate_mode_manual">Fixed</string>
+    <string name="screen_rec_bitrate_helper">Automatic changes with what is on the screen. Fixed always uses the same amount.</string>
     <string name="screen_rec_bitrate_range">1 \u2013 50 Mbps</string>
     <string name="screen_rec_bitrate_low_hint">Lower values save storage</string>
     <string name="screen_rec_bitrate_high_hint">Higher values improve quality</string>
@@ -2816,7 +2816,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
 
     <!-- Mini Apps Info Sheet -->
     <string name="mini_apps_planned_shortcuts_title">Planned: Shortcuts &amp; Automation</string>
-    <string name="mini_apps_planned_shortcuts_desc">Home screen shortcuts for instant access to any Mini App without opening Joy Creator first.\n\nIntent-based automation support (Tasker, MacroDroid, etc.) for triggering Mini Apps programmatically — use QR scanning, torch, and more from your automated workflows.</string>
+    <string name="mini_apps_planned_shortcuts_desc">Home screen shortcuts for instant access to any Mini App without opening Joy Creator first.\n\nAutomation apps such as Tasker and MacroDroid could start a Mini App for you: scan a code, turn on the torch and more.</string>
 
     <!-- Lab Tab -->
     <string name="export_center">Export Center</string>
@@ -2993,7 +2993,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="settings_onboarding_title">Show the welcome screens again</string>
     <string name="settings_auto_update_check">Auto Update Check</string>
     <string name="settings_location_privacy_title">Location &amp; Privacy</string>
-    <string name="settings_embed_location_metadata">Embed Location Metadata</string>
+    <string name="settings_embed_location_metadata">Save location in the video</string>
 
     <!-- Settings values -->
     <string name="setting_off">Off</string>
@@ -3007,7 +3007,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <!-- About fragment -->
     <string name="about_update_failed">Couldn\'t check for updates. Try again later.</string>
     <string name="about_beta_available">\n\nBeta v%s available</string>
-    <string name="about_dialog_error">Error</string>
+    <string name="about_dialog_error">Update check</string>
     <string name="about_dialog_ok">OK</string>
     <string name="about_get_beta">Get Beta</string>
     <string name="about_fadcam_feedback">Joy Creator Feedback</string>
@@ -3190,7 +3190,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <!-- ScanInfoBottomSheet -->
     <string name="scan_info_title">Scan Info</string>
     <string name="scan_copied_clipboard">Copied to clipboard</string>
-    <string name="scan_copy_metadata">Copy scan metadata to clipboard</string>
+    <string name="scan_copy_metadata">Copy the scan\'s details</string>
     <string name="scan_value_copied">Value copied</string>
 
     <!-- UpdateAvailableBottomSheet -->
@@ -3290,7 +3290,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="faditor_kf_outside_span">Move the playhead over this clip to add a keyframe</string>
     <!-- 3a: chroma key. The engine keyed in export for months; this is its first authoring UI,
          shipped only once the preview could key too so the sliders are tuned against the truth. -->
-    <string name="faditor_key_section">Chroma key</string>
+    <string name="faditor_key_section">Green screen</string>
     <string name="faditor_key_enable">Key out a colour</string>
     <string name="faditor_key_color">Key colour</string>
     <string name="faditor_key_eyedropper">Pick from video</string>
@@ -3478,7 +3478,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="desc_word_later">Move the word one frame later</string>
     <string name="desc_word_center">Centre on this word</string>
     <string name="desc_hide_captions_clip">Hide captions for this clip only</string>
-    <string name="desc_insert_playhead">Insert the selected asset at the playhead</string>
+    <string name="desc_insert_playhead">Insert the chosen file at the playhead</string>
     <string name="desc_layer_colour">Set the layer colour</string>
     <string name="desc_visualizer_save">Save this visualiser style</string>
     <string name="desc_visualizer_export">Export this visualiser style to a file</string>
@@ -3487,7 +3487,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="desc_wave_data_mode">Data mode</string>
     <string name="desc_wave_mirror">Mirror horizontally</string>
     <string name="desc_wave_center_mode">Center mode</string>
-    <string name="desc_wave_render_mode">Render mode</string>
+    <string name="desc_wave_render_mode">How it is drawn</string>
     <string name="desc_wave_attach">Attach to a clip or detach</string>
     <!-- Colour words for swatch hover labels; order is ColorNames.RED..WHITE -->
     <string-array name="color_family_names">

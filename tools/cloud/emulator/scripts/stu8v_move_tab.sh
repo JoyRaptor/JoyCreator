@@ -32,7 +32,7 @@ import sys
 sys.path.insert(0, sys.argv[2])
 import uia
 ns = uia.nodes(sys.argv[1])
-a = uia.match(ns, "=Effects") or uia.match(ns, "=Chroma key")
+a = uia.match(ns, "=Effects") or uia.match(ns, "=Green screen")
 b = uia.match(ns, "=Transform") or uia.match(ns, "=Paint")
 if a and b: print(a[0]["cx"], a[0]["cy"], b[0]["b"][0] + 4, a[0]["cy"])
 PY

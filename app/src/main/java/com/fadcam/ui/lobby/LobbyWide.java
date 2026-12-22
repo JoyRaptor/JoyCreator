@@ -54,7 +54,7 @@ final class LobbyWide {
         View door = root.findViewById(R.id.lobby_library_door);
         View carry = root.findViewById(R.id.lobby_carry_label);
         View recents = root.findViewById(R.id.lobby_recents_scroll);
-        View newRow = root.findViewById(R.id.lobby_new_row);
+        View newRow = root.findViewById(R.id.lobby_new_scroll);
         View botLine = root.findViewById(R.id.lobby_bot_line);
         View floor = root.findViewById(R.id.lobby_floor);
 

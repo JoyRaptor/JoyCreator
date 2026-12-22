@@ -3032,6 +3032,17 @@
                 android:background="?attr/selectableItemBackgroundBorderless" />
 
             <TextView
+                android:id="@+id/word_scrub_bleep"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:gravity="center"
+                android:fontFamily="@font/materialicons"
+                android:text="voice_over_off"
+                android:textColor="@color/s_ink_dim"
+                android:textSize="22sp"
+                android:background="?attr/selectableItemBackgroundBorderless" />
+
+            <TextView
                 android:id="@+id/word_scrub_close"
                 android:layout_width="36dp"
                 android:layout_height="36dp"

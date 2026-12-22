@@ -136,4 +136,26 @@ class SmudgeAndMoveOverLinesTest {
         assertTrue(e.undoStep())
         assertEquals(name, e.mediaTile(layer, "p0", key), "undo puts it back")
     }
+
+    /** Stands in for the wet sheet: what is still wet goes into the layer when something is about to write it. */
+    private fun wetWash(e: GlPaintEngine) {
+        var wet = true
+        e.beforeLayerWrite = {
+            if (wet) { wet = false; e.writeTile(layer, 7L, ByteArray(cc.joycreator.joybrush.core.paint.Tiles.SIZE * cc.joycreator.joybrush.core.paint.Tiles.SIZE * 4) { 90 }) }
+        }
+    }
+
+    @Test fun clearLayerTakesAWashThatIsStillWet() {
+        val e = engine(); wetWash(e)
+        e.clearLayer(layer)
+        e.beforeLayerWrite?.invoke(layer)
+        assertTrue(e.tileKeys(layer).isEmpty(), "the wash was printed into the layer that was just cleared")
+    }
+
+    @Test fun clearLayerTakesAWetWashOnALayerWithLinesToo() {
+        val e = engine(); place(e, cc.joycreator.joybrush.androidkit.lines.LinePlane(layer, null), line()); wetWash(e)
+        e.clearLayer(layer)
+        e.beforeLayerWrite?.invoke(layer)                               // the next thing written there prints what is still wet
+        assertTrue(e.tileKeys(layer).isEmpty(), "the wash came back into the cleared layer")
+    }
 }

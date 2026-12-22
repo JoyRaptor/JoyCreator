@@ -59,6 +59,13 @@ object SvgDrawingExport {
         return Result(result.svg, warnings)
     }
 
+    /** The export menu's SVG of board [boardId] (null: the whole drawing), from the drawing as it is. */
+    fun encodeDrawing(contents: JbContents, boardId: String?, frameId: String?): Result {
+        val shown = ExportPicture.asShown(contents)
+        val region = if (boardId == null) ExportPicture.wholeDrawing(shown) else shown.doc.boards.first { it.id == boardId }.rect
+        return encode(shown, region, frameId)
+    }
+
     private fun withOpacity(argb: Int, opacity: Float): Int {
         if (opacity >= 1f) return argb
         val a = ((argb ushr 24) * opacity).toInt().coerceIn(0, 255)

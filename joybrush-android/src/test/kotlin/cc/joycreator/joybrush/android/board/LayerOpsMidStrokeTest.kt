@@ -172,4 +172,14 @@ class LayerOpsMidStrokeTest {
         view.moveLayer("third", 0)
         assertEquals(2, notices.size)
     }
+
+    // Edge hunt 12-22 (LAYER_OPS: a locked layer refuses deletion).
+    @Test fun aLockedLayerIsNotDeletedByOneTap() {
+        val view = surface(); val stack = twoLayers(view); val reasons = said(view)
+        set(view, "stackUi", stack.withLocked("second", true))
+        assertFalse(view.deleteLayer("second"))
+        assertNotNull(view.layers["second"])
+        assertEquals(1, reasons.size)
+        assertTrue(reasons.single().contains("locked"))
+    }
 }

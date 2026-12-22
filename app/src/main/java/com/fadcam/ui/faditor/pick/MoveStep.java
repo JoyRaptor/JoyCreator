@@ -1,6 +1,7 @@
 package com.fadcam.ui.faditor.pick;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.model.Timeline;
 
@@ -13,6 +14,8 @@ public final class MoveStep {
     public final long movedMs;
     public final int count;
     public final boolean filmChanged, soundMoved;
+    /** After a removal: what the film's bracket reported, layers left without their clip among it. */
+    @Nullable public Timeline.AnchorShiftResult shift;
 
     MoveStep(@NonNull Timeline tl, @NonNull FilmState before, long movedMs, int count,
              boolean filmChanged, boolean soundMoved) {

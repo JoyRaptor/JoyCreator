@@ -390,7 +390,7 @@ public final class LayerRowRenderer {
         @NonNull public final Track track;
         @NonNull public final TimedItem item;
         @NonNull public final ItemZone zone;
-        ItemHit(@NonNull Track track, @NonNull TimedItem item, @NonNull ItemZone zone) {
+        public ItemHit(@NonNull Track track, @NonNull TimedItem item, @NonNull ItemZone zone) {
             this.track = track; this.item = item; this.zone = zone;
         }
     }

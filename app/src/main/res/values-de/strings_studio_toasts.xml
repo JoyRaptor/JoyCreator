@@ -16,7 +16,6 @@
     <string name="studio_toast_caption_style_keyframes_on_tap_a">Untertitelstil-Keyframes AN — tippe auf eine Stil-Pille, um einen Keyframe zu setzen</string>
     <string name="studio_toast_caption_style_keyframes_off">Untertitelstil-Keyframes AUS</string>
     <string name="studio_toast_keyframe_removed">Keyframe entfernt</string>
-    <string name="studio_toast_invalid_format_use_hh_mm_ss">Ungültiges Format. Nutze HH:MM:SS.mmm oder Sekunden</string>
     <string name="studio_toast_select_a_clip_first">Wähle zuerst einen Clip</string>
     <string name="studio_toast_copied">Kopiert</string>
     <string name="studio_toast_exporting_in_background_edits_won_t">Export läuft im Hintergrund — Änderungen wirken sich nicht auf diesen Export aus</string>

@@ -129,7 +129,7 @@
     <string name="studio_visualizer_menu_title">Visualizer</string>
     <string name="studio_duplicate_new_lane_toast">Duplicated onto a new lane</string>
     <string name="studio_puppet_islands_warning">This picture is in %1$d separate pieces — only the largest is rigged. Join them, or rig one piece at a time.</string>
-    <string name="studio_time_jump_unreadable">Couldn\'t read that time. Try 1:23.4 or 12s.</string>
+    <string name="studio_time_jump_unreadable">Couldn\'t read that time. Try 5, 0:12.5 or 90f (frames).</string>
     <string name="studio_dual_stream_prompt">“%1$s” has a synced webcam file (“%2$s”). Add both as a linked screen + webcam pair?</string>
     <string name="studio_duplicate_undo_label">Duplicate %1$d objects</string>
     <string name="studio_duplicate_done">%1$d duplicated</string>

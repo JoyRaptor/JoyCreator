@@ -259,4 +259,52 @@ public class SpriteLabSafeTest {
         try (FileOutputStream o = new FileOutputStream(new File(out, "log.txt"))) { o.write(log.toString().getBytes(StandardCharsets.UTF_8)); }
         assertTrue(log.toString(), fails == 0);
     }
+    /**
+     * W1-P062: a file the web SpriteLab downloads (assets/spritelab-web/grid.sprite.json, written by the page's own export
+     * code: node tools/spritelab/sidecar_fixture.mjs) picked up on the phone through SpriteLab's Import .sprite.json: the
+     * grid, margins, names, mouth shapes and clips arrive, and Home keeps them. Picture: spritelab-safe/5-web-file.png.
+     */
+    @Test
+    public void webSpriteLabFileOpensOnThePhone() throws Exception {
+        out = Emu.dir("spritelab-safe");
+        Context app = Emu.ins().getTargetContext();
+        ProjectStorage storage = new ProjectStorage(app);
+        FaditorProject p = new FaditorProject("TEST SpriteLab web file (agent)");
+        File assets = new File(storage.projectDir(p.getId()), "assets");
+        assets.mkdirs();
+        File png = picture(assets, "web-hero.png", 4, 3, 30f);
+        SpriteSheet sheet = SpriteSheet.create("TEST hero", Uri.fromFile(png).toString());
+        sheet.setGrid(2, 2);
+        p.getSpriteSheets().add(sheet);
+        check(storage.save(p), "a TEST project with one 2 x 2 sheet is made (" + p.getId() + ")");
+        File web = new File(Emu.dir("spritelab-safe-in"), "grid.sprite.json");
+        try (java.io.InputStream in = Emu.ins().getContext().getAssets().open("spritelab-web/grid.sprite.json");
+             FileOutputStream o = new FileOutputStream(web)) {
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+        }
+        SpriteSheetEditorActivity a = open(app, p.getId(), sheet.getId());
+        call(a, "importSidecar", Uri.class, Uri.fromFile(web));
+        Emu.sleep(1000);
+        shot("5-web-file");
+        SpriteSheet s = openSheet(a);
+        check(s.getCols() == 4 && s.getRows() == 3, "the web file's grid arrives: " + s.getCols() + " x " + s.getRows());
+        check(s.getMarginX() == 8, "...its margin (" + s.getMarginX() + ")");
+        check("idle".equals(s.getCellNames().get(1)) && "blink".equals(s.getCellNames().get(5)), "...its cell names " + s.getCellNames());
+        check(Integer.valueOf(3).equals(s.getVisemeMap().get("OO")), "...its mouth shapes " + s.getVisemeMap());
+        SpriteSheet.Preset walk = null;
+        for (SpriteSheet.Preset pr : s.getPresets()) if ("walk".equals(pr.name)) walk = pr;
+        check(walk != null && "pingpong".equals(walk.type) && walk.frames.size() == 3, "...its walk clip (" + (walk == null ? "missing" : walk.type + " " + walk.frames) + ")");
+        Emu.sleep(300);
+        home();
+        Emu.sleep(2500);
+        SpriteSheet disk = onDisk(app, p.getId(), sheet.getId());
+        check(disk != null && disk.getCols() == 4 && disk.getRows() == 3 && disk.getPresets().size() == s.getPresets().size(),
+                "Home keeps the picked-up file on disk (" + (disk == null ? "missing" : disk.getCols() + " x " + disk.getRows() + ", " + disk.getPresets().size() + " clips") + ")");
+        Emu.ins().runOnMainSync(a::finish);
+        Emu.sleep(800);
+        try (FileOutputStream o = new FileOutputStream(new File(out, "log-web.txt"))) { o.write(log.toString().getBytes(StandardCharsets.UTF_8)); }
+        assertTrue(log.toString(), fails == 0);
+    }
 }

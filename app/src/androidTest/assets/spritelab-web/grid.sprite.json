@@ -1,0 +1,92 @@
+{
+  "spriteSchemaVersion": 1,
+  "id": "sheet-fixture",
+  "name": "hero",
+  "sheetUri": "hero.png",
+  "cols": 4,
+  "rows": 3,
+  "fps": 10,
+  "pivotX": 0.5,
+  "pivotY": 0.5,
+  "marginX": 8,
+  "marginY": 8,
+  "spacingX": 2,
+  "spacingY": 2,
+  "cellNames": {
+    "1": "idle",
+    "5": "blink"
+  },
+  "cells": [
+    {
+      "index": 5,
+      "name": "blink",
+      "tags": [
+        "face",
+        "eyes"
+      ]
+    }
+  ],
+  "visemeMap": {
+    "REST": 1,
+    "OO": 3
+  },
+  "presets": [
+    {
+      "id": "walk",
+      "name": "walk",
+      "type": "pingpong",
+      "fps": 12,
+      "frames": [
+        1,
+        2,
+        3
+      ],
+      "weights": [
+        1,
+        3,
+        1
+      ]
+    },
+    {
+      "id": "blink",
+      "name": "blink",
+      "type": "once",
+      "fps": 6,
+      "frames": [
+        5,
+        6
+      ]
+    }
+  ],
+  "x_spritelab": {
+    "version": 2,
+    "baked": false,
+    "sources": [
+      {
+        "name": "hero.png",
+        "w": 420,
+        "h": 330,
+        "cols": 4,
+        "rows": 3,
+        "marginX": 8,
+        "marginY": 8,
+        "spacingX": 2,
+        "spacingY": 2,
+        "order": [
+          1,
+          0,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      }
+    ]
+  }
+}

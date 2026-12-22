@@ -262,6 +262,7 @@ final class CleanUpPreview {
     @NonNull
     private static String what(@NonNull Context ctx, @NonNull String chain) {
         if (VoiceCleanChains.NOISE.equals(chain)) return ctx.getString(R.string.vox3_what_noise);
+        if (VoiceCleanChains.WIND.equals(chain)) return ctx.getString(R.string.vox3_what_wind);
         if (VoiceCleanChains.ECHO.equals(chain)) return ctx.getString(R.string.vox3_what_echo);
         if (VoiceCleanChains.ROOM.equals(chain)) return ctx.getString(R.string.vox3_what_room);
         if (VoiceCleanChains.MIC.equals(chain)) return ctx.getString(R.string.vox3_what_mic);

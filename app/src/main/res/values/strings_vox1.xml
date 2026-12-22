@@ -27,6 +27,13 @@
     <string name="vox1_noise_steps">One step, on the phone. It makes a new copy; your original is kept.</string>
 
     <!-- VOX-2: room echo -->
+    <string name="vox4_wind">Windy outside</string>
+    <string name="vox4_wind_hover">For a voice recorded outdoors: takes the wind\'s rumble and rush away, then evens the loudness</string>
+    <string name="vox4_wind_what">Cuts the low rumble wind makes when it hits a microphone, then a speech model (DeepFilterNet3) keeps the voice and takes away the rushing sound that is left, then the loudness is set to the standard level.</string>
+    <string name="vox4_wind_when">You recorded outside and the wind buffets or rushes under the voice: a beach, a hilltop, a walk, a phone with no wind cover.</string>
+    <string name="vox4_wind_cant">When a gust was so strong that the sound broke up, those moments can\'t be repaired. Waves, birds and other outdoor sounds go away with the wind.</string>
+    <string name="vox4_wind_steps">Three steps, on the phone: 1 low cut, 2 the speech model, 3 even loudness. It makes a new copy; your original is kept.</string>
+
     <string name="vox2_echo">Remove room echo</string>
     <string name="vox2_echo_hover">Makes a voice recorded in a bare room sound closer: turns down the walls\' echo after each word</string>
     <string name="vox2_echo_what">A second speech model (LocalVQE) hears the sound bouncing back off the walls after each word and turns it down, so the voice sounds closer and less hollow. Background noise is taken away first, because the echo model works best on a clean voice.</string>

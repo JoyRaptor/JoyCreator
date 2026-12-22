@@ -7505,13 +7505,14 @@ if (sd.clip.hasVolumeKeyframes()) {
                 // Recovering: green overlay from handle to seg.left
                 canvas.drawRect(trimDragX, seg.top, seg.left, seg.bottom, trimRecoverPaint);
             }
-            // W1-P022: the edge lands where a carried clip would, in the same purple seam.
-            drawLandingSeam(canvas, trimDragX, seg.top, seg.bottom);
             // Left handle at drag position
             RectF leftH = new RectF(trimDragX - handleWidthPx / 2f, hTop,
                     trimDragX + handleWidthPx / 2f, hBot);
             canvas.drawRoundRect(leftH, cornerRadius, cornerRadius, handlePaint);
             drawNotch(canvas, leftH);
+            // W1-P022: the edge lands where a carried clip would, in the same purple seam. Over the
+            // handle: the handle is wider and taller than the seam and hid it.
+            drawLandingSeam(canvas, trimDragX, seg.top - handleOverhangPx, seg.bottom + handleOverhangPx);
             // Right handle at segment edge (unchanged)
             RectF rightH = new RectF(seg.right - handleWidthPx, hTop, seg.right, hBot);
             canvas.drawRoundRect(rightH, cornerRadius, cornerRadius, handlePaint);
@@ -7528,12 +7529,12 @@ if (sd.clip.hasVolumeKeyframes()) {
                 // Recovering: green overlay from seg.right to handle
                 canvas.drawRect(seg.right, seg.top, trimDragX, seg.bottom, trimRecoverPaint);
             }
-            drawLandingSeam(canvas, trimDragX, seg.top, seg.bottom);
             // Right handle at drag position
             RectF rightH = new RectF(trimDragX - handleWidthPx / 2f, hTop,
                     trimDragX + handleWidthPx / 2f, hBot);
             canvas.drawRoundRect(rightH, cornerRadius, cornerRadius, handlePaint);
             drawNotch(canvas, rightH);
+            drawLandingSeam(canvas, trimDragX, hTop, hBot);
         } else {
             // Normal: handles at segment edges
             RectF leftH = new RectF(seg.left, hTop, seg.left + handleWidthPx, hBot);

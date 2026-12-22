@@ -50,5 +50,6 @@ touch() { adb shell input motionevent "$1" "$2" "$3" >/dev/null 2>&1; }
 touch DOWN 664 1942; for x in 650 620 590 560; do touch MOVE $x 1942; done; settle 3; shot seam_trimming; touch UP 560 1942; settle 8; shot seam_trimmed
 echo "clips after trim: $(clips)"
 # carry the second clip in front of the first
-touch DOWN 720 1942; settle 2; for x in 620 480 360 260 200; do touch MOVE $x 1942; done; settle 3; shot seam_carrying; touch UP 200 1942; settle 8; shot seam_dropped
+# a carry starts with an upward pull
+touch DOWN 720 1942; settle 1; for y in 1920 1890 1860; do touch MOVE 720 $y; done; settle 1; for x in 620 480 360 260 200; do touch MOVE $x 1900; done; settle 3; shot seam_carrying; touch UP 200 1900; settle 8; shot seam_dropped
 echo "clips after drop: $(clips)"

@@ -61,7 +61,7 @@ final class SlantRow extends LinearLayout {
         cell.setOrientation(HORIZONTAL);
         cell.setGravity(Gravity.CENTER);
         // The words are centred, so this only counts in a narrow row (four tabs across a side drawer).
-        cell.setPadding(Ui.dp(c, 3), 0, Ui.dp(c, 3), 0);
+        cell.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), 0);   // half the slant and a hair: 3 let "Demo song" run onto the leaning edge
         LayoutParams lp = new LayoutParams(0, Ui.dp(c, 34), 1f);
         lp.setMarginEnd(Math.round(3.5f * c.getResources().getDisplayMetrics().density));
         cell.setLayoutParams(lp);

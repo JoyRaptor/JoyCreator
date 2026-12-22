@@ -17,6 +17,7 @@ choose_folder || say "INFO choose_folder stopped early"
 look() {   # look <name>: picture + unnamed controls (never presses Close: it shuts TitleScreen and Joybot)
     dump   # one look, then a tap only on what is there: six blind taps a room ran the walk past its 20 minutes
     for g in "Got it" "Not now" "Skip" "Maybe later" "No thanks" "Later"; do
+        [ "${1#w?_}" = whatsnew ] && break   # its own button says Got it, and shuts it
         grep -qi "text=\"$g\"" /tmp/ui.xml && { tap_text "=$g" >/dev/null 2>&1; settle 2; }
     done
     shot "$1"; dump; cp /tmp/ui.xml "$OUT/ui_$1.xml" 2>/dev/null

@@ -45,6 +45,7 @@
             android:layout_marginStart="4dp"
             android:layout_weight="1"
             android:fontFamily="@font/joy_display"
+            android:gravity="center_vertical"
             android:maxLines="1"
             android:text="@string/capture_ui_title"
             android:textColor="@color/s_ink"

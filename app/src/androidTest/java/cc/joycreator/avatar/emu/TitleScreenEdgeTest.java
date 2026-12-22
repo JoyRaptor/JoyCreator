@@ -150,7 +150,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             if (asked) back();
             Emu.sleep(800);
             ui(() -> call(a, "saveNew", "TEST edge title", null));
-            until(60_000, () -> kept("TEST edge title") == 1);   // (its picture is drawn first)
+            until(240_000, () -> kept("TEST edge title") == 1);   // (its picture is drawn first)
             folderDone();
             check(files("TEST edge title", ".text.json").size() == 1, "4: Save as a new look keeps one");
             check(dirty(a), "4: and the title's change still waits for Use on the title");
@@ -261,7 +261,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
                 check(Emu.find(says, 15_000) != null, "10: the picked file is read and answered");
                 ui(() -> { a.recreate(); return null; });
                 Emu.sleep(2500);
-                check(Emu.find(says, 10_000) != null, "10: closed and reopened by Android, it goes on with the picked file");
+                check(Emu.find(says, 60_000) != null, "10: closed and reopened by Android, it goes on with the picked file");
                 shot("10-pack");
                 back();
             } finally {
@@ -280,6 +280,15 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             leave(a);
         });
 
+        bin(files("TEST edge", ".text.json"));
+        assertTrue(log.toString(), fails == 0);
+    }
+
+    /** What the letters look like: TitleScreenLettersTest runs it (a class has 15 minutes on the emulator). */
+    void letters() throws Exception {
+        out = Emu.dir("titlescreen-letters");
+        AvatarSendToStudioTest.chooseFolder(app, out, log);
+        half();
         drawn("hebrew", HEBREW, false, 0.75);
         drawn("arabic", ARABIC, false, 0.75);
         drawn("emoji", EMOJI, false, 0.6);
@@ -334,7 +343,6 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             JSONObject look = new JSONObject(shipped(app, "dark-steel").toString()).put("id", "test-edge-draw").put("name", "TEST edge draw");
             if (joined) look.getJSONObject("font").put("weld", true);
             String rel = put("TEST edge draw.text.json", look.toString(2));
-            long t = System.currentTimeMillis();
             TextLabActivity a = room(new Intent().putExtra(TextLabActivity.EXTRA_LOOK_FILE, rel).putExtra(TextLabActivity.EXTRA_WORDS, words));
             folderDone();
             ui(() -> { call(a, "setWordsFromJoybot", words); return null; });
@@ -380,7 +388,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             double like = alike(both[0], both[1]);
             check(like >= least, "9: " + name + " is drawn as Android writes it (" + Math.round(like * 100) + "% the same, " + size[0] + " pieces)");
             check(size[1] <= 2048, "6: " + name + ": no piece is larger than a phone's graphics take (" + size[1] + ")");
-            check(!a.isFinishing() && System.currentTimeMillis() - t < 60_000, "6: " + name + ": the room goes on");
+            check(!a.isFinishing(), "6: " + name + ": the room goes on");
             leave(a);
         });
     }

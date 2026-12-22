@@ -163,9 +163,17 @@ public final class SoundEffectsTab {
         AudioFxStack fx = clip.getAudioFx();
         Float baking = BAKING.get(clip.getId());
         CleanUpTarget cleanUp = CleanUpTarget.of(clip);
-        return (fx == null ? "-" : fx.toJson().toString()) + "|" + clip.isVoiceFxEnabled() + "|"
+        return (fx == null ? "-" : cardsShown(fx)) + "|" + clip.isVoiceFxEnabled() + "|"
                 + (cleanUp == null ? "" : java.util.Arrays.toString((String[]) cleanUp.snapshot()))
                 + "|" + (baking != null);   // the card's bar moves by itself
+    }
+
+    /** The cards as text; an EQ's own graph follows its points itself, so they are left out (no redraw under a finger). */
+    private static String cardsShown(@NonNull AudioFxStack fx) {
+        StringBuilder b = new StringBuilder();
+        for (AudioFxCard c : fx.cards())
+            b.append(AudioFxTypes.EQ.equals(c.id) ? c.id + c.slot + c.enabled + c.get("linear") : c.toJson().toString()).append(';');
+        return b.toString();
     }
 
     // ── header: the Hear dry hold button (G1) ────────────────────────────────────────────
@@ -508,7 +516,9 @@ public final class SoundEffectsTab {
             fill[0].run();
         }));
         card.addView(head);
-        if (!folded && type != null) {
+        if (!folded && AudioFxTypes.EQ.equals(c.id)) {
+            card.addView(EqPanel.build(ctx, clip, host, index));
+        } else if (!folded && type != null) {
             for (AudioFxTypes.Param p : type.params) card.addView(paramRow(ctx, clip, host, index, p));
         }
         return card;
@@ -578,7 +588,7 @@ public final class SoundEffectsTab {
     }
 
     @NonNull
-    private static View removeButton(@NonNull Context ctx, @NonNull String hover, @NonNull Runnable r) {
+    static View removeButton(@NonNull Context ctx, @NonNull String hover, @NonNull Runnable r) {
         TextView x = smallButton(ctx, "×", hover);
         x.setTextSize(18);
         x.setOnClickListener(v -> r.run());
@@ -737,6 +747,7 @@ public final class SoundEffectsTab {
             case "fix_audio": return ctx.getString(R.string.vox1_old_fix_hover);
             case "reverb": return ctx.getString(R.string.aud1_fx_reverb_hover);
             case "echo": return ctx.getString(R.string.aud1_fx_echo_hover);
+            case "eq": return ctx.getString(R.string.eq1_hover);
             default: return entryName(ctx, key);
         }
     }
@@ -760,6 +771,7 @@ public final class SoundEffectsTab {
             case "fix_audio": return "tune";
             case "reverb": return "waves";
             case "echo": return "repeat";
+            case "eq": return "equalizer";
             default: return null;
         }
     }

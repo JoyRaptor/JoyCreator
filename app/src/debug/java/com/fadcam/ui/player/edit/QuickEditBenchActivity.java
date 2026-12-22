@@ -142,7 +142,7 @@ public final class QuickEditBenchActivity extends Activity {
                 if (QuickEdits.AUTO_FIX.equals(e.id) || QuickEdits.CAPTIONS.equals(e.id)) continue;   // sections 9 and 10, on clips made for them
                 Map<String, Double> v = values(e);
                 Result r = edit(video, e, v);
-                if (QuickEdits.LOCK_EYES.equals(e.id) || QuickEdits.FOLLOW_TALL.equals(e.id) || QuickEdits.FOLLOW_SQUARE.equals(e.id)) {
+                if (QuickEdits.LOCK_EYES.equals(e.id) || QuickEdits.BLUR_FACES.equals(e.id) || QuickEdits.FOLLOW_TALL.equals(e.id) || QuickEdits.FOLLOW_SQUARE.equals(e.id)) {
                     // the test picture has no face: the face model must load, read every frame and say so plainly
                     check(!r.changed && r.copy == null && r.said.contains("couldn't find a face"), String.format(Locale.ROOT,
                             "%s on a picture with no face reads it all and says so in %.1f s: \"%s\"", e.id, r.ms / 1000.0, r.said));
@@ -341,6 +341,24 @@ public final class QuickEditBenchActivity extends Activity {
                             (tall ? "follow face 9:16" : "follow face 1:1") + " keeps the face in its crop: " + got);
                 }
                 job(QuickEditRunner::undo, face);
+            }
+            // PTK-18: once blurred, the app's own face model must not find the face any more
+            QuickEdit bl = QuickEdits.byId(QuickEdits.BLUR_FACES);
+            Result br = edit(face, bl, values(bl));
+            if (!br.changed || br.version == null) {
+                check(false, "blur faces on a real face became a step (" + br.said + ")");
+            } else {
+                MediaFacts bf = facts(Uri.fromFile(br.version), br.version.getName());
+                double[] wb = wander(br.version.getPath(), bf);
+                check(bf != null && bf.width == fsrc.width && wb[2] < 0.05 && near(bf.seconds(), fsrc.seconds(), 0.3),
+                        String.format(Locale.ROOT, "blur faces hides the face in %.1f s: \"%s\", a face found in %.0f%% -> %.0f%% of the frames",
+                                br.ms / 1000.0, br.said, w0[2] * 100, wb[2] * 100));
+                runOnUiThread(() -> com.fadcam.ui.player.PlayerActivity.open(this, face, Uri.parse(face.uri)));
+                Thread.sleep(3500);
+                shot("blur-faces");
+                startActivity(new android.content.Intent(this, QuickEditBenchActivity.class)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                Thread.sleep(2000);
             }
             forget(fkey);
 

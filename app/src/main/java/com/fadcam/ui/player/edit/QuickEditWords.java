@@ -24,6 +24,8 @@ public final class QuickEditWords {
                 "keep my eyes still", "keep my eyes in the same", "lock on my face", "lock onto my face")) return QuickEdits.LOCK_EYES;
         if (has(t, "follow my face", "follow the face", "follows my face", "follows the face", "track my face", "face follow",
                 "follow me", "keep my face in")) return has(t, "square", "1:1") ? QuickEdits.FOLLOW_SQUARE : QuickEdits.FOLLOW_TALL;
+        if (has(t, "blur the face", "blur face", "blur their face", "blur his face", "blur her face", "blur my face",
+                "hide the face", "hide their face", "hide his face", "hide her face", "faces blurred", "anonymi")) return QuickEdits.BLUR_FACES;
         if (has(t, "caption", "subtitle", "write what i say", "words on screen", "text of what")) return QuickEdits.CAPTIONS;
         if (has(t, "auto fix", "autofix", "auto-fix", "fix the colo", "fix the light", "too dark", "brighten", "make it brighter",
                 "colour cast", "color cast", "too blue", "too orange", "too yellow", "white balance", "fix the exposure")) return QuickEdits.AUTO_FIX;

@@ -51,13 +51,29 @@ final class FaceTracker {
     @NonNull
     static List<FacePath.Sample> track(@NonNull Context app, @NonNull String input, @NonNull MediaFacts f,
                                        @NonNull double[] times, @Nullable IntConsumer percent) throws Exception {
+        return scan(app, input, f, times, percent, 1, (t, r) -> new FacePath.Sample(t, eyes(r, f.width, f.height)), s -> s.eyes != null);
+    }
+
+    /** PTK-18: every face's box in every analysed frame (up to {@link FaceBlur#MAX_FACES} at once). */
+    @NonNull
+    static List<FaceBlur.Frame> boxes(@NonNull Context app, @NonNull String input, @NonNull MediaFacts f,
+                                      @NonNull double[] times, @Nullable IntConsumer percent) throws Exception {
+        return scan(app, input, f, times, percent, FaceBlur.MAX_FACES,
+                (t, r) -> new FaceBlur.Frame(t, boxes(r, f.width, f.height)), s -> !s.boxes.isEmpty());
+    }
+
+    /** One analysed frame: its time and what the model saw (null when it could not read the frame). */
+    private interface Look<T> { T of(double t, @Nullable FaceLandmarkerResult r); }
+
+    private static <T> List<T> scan(Context app, String input, MediaFacts f, double[] times, @Nullable IntConsumer percent,
+                                    int faces, Look<T> look, java.util.function.Predicate<T> found) throws Exception {
         int aw = W, ah = Math.max(2, (int) Math.round(W * (double) f.height / f.width) & ~1);
         int every = f.fps > 33 ? (int) Math.round(f.fps / 30.0) : 1;     // up to 30 looks a second
-        FaceLandmarker lm = landmarker(app);
+        FaceLandmarker lm = landmarker(app, faces);
         if (lm == null) throw new IllegalStateException("the face model didn't load");
         String pipe = FFmpegKitConfig.registerNewFFmpegPipe(app);
         CountDownLatch decoded = new CountDownLatch(1);
-        List<FacePath.Sample> out = new ArrayList<>();
+        List<T> out = new ArrayList<>();
         try {
             FFmpegSession dec = FFmpegKit.executeWithArgumentsAsync(new String[]{"-nostdin", "-y", "-hide_banner",
                     "-v", "error", "-i", input, "-map", "0:v:0", "-vf", "scale=" + aw + ":" + ah + ",format=rgba",
@@ -79,14 +95,15 @@ final class FaceTracker {
                         bmp.copyPixelsFromBuffer(ByteBuffer.wrap(buf));
                         long stamp = Math.max(lastStamp + 1, Math.round(t * 1000));
                         lastStamp = stamp;
-                        double[] eyes = null;
+                        FaceLandmarkerResult r = null;
                         try {
-                            eyes = eyes(lm.detectForVideo(new BitmapImageBuilder(bmp).build(), stamp), f.width, f.height);
+                            r = lm.detectForVideo(new BitmapImageBuilder(bmp).build(), stamp);
                         } catch (RuntimeException e) {
                             // one bad frame never sinks the read
                         }
-                        if (eyes != null) seen++;
-                        out.add(new FacePath.Sample(t, eyes));
+                        T one = look.of(t, r);
+                        if (found.test(one)) seen++;
+                        out.add(one);
                     }
                     i++;
                     if (percent != null && i % 15 == 0 && times.length > 0) percent.accept(Math.min(100, i * 100 / times.length));
@@ -102,6 +119,22 @@ final class FaceTracker {
             FFmpegKitConfig.closeFFmpegPipe(pipe);
             lm.close();
         }
+    }
+
+    /** Each face's box {x0, y0, x1, y1} (forehead to chin, ear to ear) in picture pixels. */
+    @NonNull
+    static List<double[]> boxes(@Nullable FaceLandmarkerResult r, int w, int h) {
+        List<double[]> out = new ArrayList<>();
+        if (r == null) return out;
+        for (List<NormalizedLandmark> p : r.faceLandmarks()) {
+            double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+            for (NormalizedLandmark q : p) {
+                x0 = Math.min(x0, q.x()); x1 = Math.max(x1, q.x());
+                y0 = Math.min(y0, q.y()); y1 = Math.max(y1, q.y());
+            }
+            if (x1 > x0 && y1 > y0) out.add(new double[]{x0 * w, y0 * h, x1 * w, y1 * h});
+        }
+        return out;
     }
 
     /** The two iris centres (or the eye corners' middles on a model without irises), left one first, in picture pixels. */
@@ -122,7 +155,7 @@ final class FaceTracker {
     }
 
     @Nullable
-    private static FaceLandmarker landmarker(Context app) {
+    private static FaceLandmarker landmarker(Context app, int faces) {
         try {
             BaseOptions base = BaseOptions.builder()
                     .setModelAssetPath(MediaPipeTrackingSource.MODEL_ASSET)
@@ -131,7 +164,7 @@ final class FaceTracker {
             return FaceLandmarker.createFromOptions(app, FaceLandmarker.FaceLandmarkerOptions.builder()
                     .setBaseOptions(base)
                     .setRunningMode(RunningMode.VIDEO)
-                    .setNumFaces(1)
+                    .setNumFaces(faces)
                     .build());
         } catch (RuntimeException e) {
             FLog.w(TAG, "face model: " + e);

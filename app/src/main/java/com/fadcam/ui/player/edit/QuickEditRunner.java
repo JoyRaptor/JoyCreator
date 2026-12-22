@@ -530,6 +530,10 @@ public final class QuickEditRunner {
                     extra[0] = faceEdit(app, src, f, e, values, cache, t0, made, l);
                     break;
                 }
+                case QuickEdits.BLUR_FACES: {
+                    extra[0] = blurFaces(app, src, f, values, cache, t0, made, l);
+                    break;
+                }
                 case QuickEdits.CAPTIONS: {
                     if (!f.hasAudio) throw new EditRecipe.Refused("There's no sound in it to caption.");
                     List<CaptionCues.Cue> cues = CaptionCues.of(hear(app, uri, f, l));
@@ -730,6 +734,31 @@ public final class QuickEditRunner {
         }
         int pct = samples.isEmpty() ? 0 : seen * 100 / samples.size();
         return pct < 70 ? " (I could see a face in " + pct + "% of it; the rest follows the nearest look)" : null;
+    }
+
+    /** PTK-18: find every face in every frame, then blur a window that follows each ({@link FaceBlur}). */
+    private static String blurFaces(Context app, java.util.function.Supplier<String> src, MediaFacts f, Map<String, Double> values,
+                                    File cache, long t0, File made, @Nullable Listener l) throws Exception {
+        int w = FrameMath.even(f.width), h = FrameMath.even(f.height);
+        double[] times = frameTimes(src.get());
+        List<FaceBlur.Frame> frames = FaceTracker.boxes(app, src.get(), f, times, p -> progress(l, 2 + p * 58 / 100));
+        FaceBlur.Plan plan = FaceBlur.plan(frames, w, h);
+        if (plan.faces() == 0) throw new EditRecipe.Refused("I couldn't find a face in it to blur.");
+        double strength = (values.containsKey("strength") ? values.get("strength") : 80.0) / 100.0;
+        File cmds = new File(cache, "blur-" + t0 + ".txt");
+        try {
+            try (Writer wr = new OutputStreamWriter(new FileOutputStream(cmds), StandardCharsets.UTF_8)) {
+                wr.write(FaceBlur.commands(plan, w));
+            }
+            runPlan(EditRecipe.blurFaces(f, SOURCE, made.getPath(), cmds.getPath(), plan, strength), src, f.durationMs, l, 60, 99);
+        } finally {
+            if (cmds.exists()) cmds.delete();
+        }
+        int seen = 0;
+        for (FaceBlur.Frame x : frames) if (!x.boxes.isEmpty()) seen++;
+        int pct = frames.isEmpty() ? 0 : seen * 100 / frames.size();
+        // a blur is a promise of privacy: say plainly when some of the clip showed no face to cover
+        return pct < 95 ? " (I saw a face in " + pct + "% of it, so watch it through before you share it)" : null;
     }
 
     /**

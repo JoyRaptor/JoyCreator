@@ -33,6 +33,7 @@ public final class QuickEdits {
     public static final String CROP_WIDE = "crop_wide";
     public static final String AUTO_FIX = "auto_fix";
     public static final String CAPTIONS = "captions";
+    public static final String BLUR_FACES = "blur_faces";
     public static final String LOOK_BW = "look_bw";
     public static final String LOOK_WARM = "look_warm";
     public static final String LOOK_COOL = "look_cool";
@@ -108,6 +109,10 @@ public final class QuickEdits {
         // PTK-17: Studio's own offline speech models hear the words; they are burnt on as short lines in the app's font
         a.add(picture(CAPTIONS, "Captions", "closed_caption", "Add captions",
                 "Writes what's said on the picture, heard offline on this phone", "captions"));
+        // PTK-18: the Avatar room's face model finds every face (up to four); each gets a blur window that follows it
+        a.add(picture(BLUR_FACES, "Blur faces", "blur_on", "Blur the faces",
+                "Hides every face with a blur that follows it", "faces blurred",
+                new Value("strength", "How much", "%", 30, 100, 10, 80, false, Preview.NONE)));
         a.add(sound(SHRINK, "Shrink to send", "compress", "Shrink it to send",
                 "Fits it under a size, smaller picture only if it must", "small",
                 new Value("mb", "Under", "MB", 5, 100, 1, 25, false, Preview.NONE)));

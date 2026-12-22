@@ -92,7 +92,7 @@ public final class HelpQuestionsTest {
         // Answers with no button to check are few, and each is known here.
         Set<String> none = new HashSet<>(java.util.Arrays.asList("ai", "app_cost", "hands_free", "joybot", "joybot_private",
                 "joybrush_colour", "joybrush_hide_ui", "joybrush_turn_page", "joybrush_undo", "offline_use", "sound_layer",
-                "speed", "joybot_clear_chat"));
+                "speed", "joybot_clear_chat", "studio_push_tab"));
         for (String id : answered) {
             check(id + " has its buttons checked", labelled.contains(id) || none.contains(id), "add rows to help_labels.txt");
         }

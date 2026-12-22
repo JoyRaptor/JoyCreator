@@ -1520,7 +1520,7 @@ public final class HelpBook {
                             + "pick A little, Medium or A lot, then tap Down, Up, Left or Right. The pin moves with the "
                             + "loudness of the sound; one Undo removes it. It isn't offered for Dangle or Stiff pins.",
                     "studio", null),
-            new Topic("studio_trim_selected", "trim selected|trim several|trim multiple|trim many objects|trim all selected|trim them all|select several|pick several"
+            new Topic("studio_trim_selected", "trim selected|trim several|trim multiple|trim many objects|trim all selected|trim them all"
                     + "|trim at the playhead",
                     "Use Select to pick several pictures, titles, sprites or visualizers, then long-press the "
                             + "selection and tap Trim selected…. Choose Trim the start or Trim the end, then To the playhead "
@@ -1740,6 +1740,30 @@ public final class HelpBook {
                     "In Sprite Lab, open Grid & slicing, tap Bg key, then tap the background colour on the sheet. "
                             + "Drag tol to catch more or less of it. Clear bg key brings the background back.",
                     "spritelab", null),
+            // UX-GRP (12-22): picking, moving and pushing several things.
+            new Topic("studio_pick_several", "move several|move everything|move them together|together+move|move+at once|move+several"
+                    + "|pick several|select several|select more than one|pick more than one|multi select|select all",
+                    "In the Studio tap Select, in the play row, then tap the things you want: clips, titles, pictures and "
+                            + "sounds, on the timeline or in the picture. Dragging a box takes several at once. Drag any one "
+                            + "of them and they all move; one Undo puts them back. The bar beside them has delete, more "
+                            + "(fade, trim, line up, link) and done. They don't stay a group afterwards.",
+                    "studio", null, "select"),
+            new Topic("studio_pick_settings", "picking settings|picking+setting|holding select|select settings|select+setting|hold select|hold+opens its drawer"
+                    + "|buttons by my thumb|buttons by the thumb|what a box takes",
+                    "In the Studio, hold Select, in the play row. There you choose what holding something on the timeline does "
+                            + "(Opens its drawer, or Picks it), where the buttons for what is picked sit (Above it, or By the "
+                            + "thumb), and what dragging a box takes (All it touches, or Only what is fully inside).",
+                    "studio", null, "select"),
+            new Topic("studio_push_tab", "everything after|make room|open a gap|close a gap|close the gap|push+along|slide everything|insert+space",
+                    "Put the playhead where the gap should start, then drag the small arrow tab beside the playhead's time. "
+                            + "Everything after it slides together, clips and sounds too: right opens a gap, left closes one. "
+                            + "Whatever is under the playhead stays where it is. One Undo puts it back.",
+                    "studio", null),
+            new Topic("studio_pile", "behind another|behind+picture|behind+something|under another|covered by|reach+behind|what is on top",
+                    "Tap the spot in the picture. If things overlap there, a small button comes up, like “3 here”: tap it for a "
+                            + "list of them, front to back, and pick the one you want. It goes away after a few seconds; tap "
+                            + "again to bring it back.",
+                    "studio", null),
             // 12-22: what a new person asks first, in their words (tools/jvm-harness/help_questions.txt).
             new Topic("lost_drawing", "where did my drawing go|where are my drawings|where is my drawing|lost my drawing|"
                     + "drawing disappeared|drawing+gone|find+drawing|where+drawing|old drawing",

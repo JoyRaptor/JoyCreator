@@ -132,6 +132,8 @@ public final class QuickEditBenchActivity extends Activity {
             double srcSat = saturation(Uri.parse(video.uri));
             line(String.format(Locale.ROOT, "INFO source colour (saturation) %.1f", srcSat));
 
+            if ("talk".equals(getIntent().getStringExtra("only"))) { talkTools(stray, work); return; }
+
             // 2. every tool on the video: a step of its recipe (one cached render, nothing written beside it), then
             //    Undo back to the original; Shrink to send and GIF write their file
             File renders = new File(getCacheDir(), "ptk-render");
@@ -402,48 +404,7 @@ public final class QuickEditBenchActivity extends Activity {
                 forget(dkey);
             }
 
-            // 10. Captions on speech made here by the phone's own voice (text to speech): words heard, lines burnt on
-            File speech = new File(work, "speech.wav");
-            boolean spoke = speak("Hello and welcome. Today we are testing captions on this phone.", speech);
-            File talk = new File(work, "talk.mp4");
-            boolean madeTalk = false;
-            if (spoke) {
-                for (String enc : EditRecipe.ENCODERS) {
-                    String[] vf = enc.contains("/") ? enc.split("/") : new String[]{enc, "yuv420p"};
-                    madeTalk = ff("-y", "-f", "lavfi", "-i", "color=c=0x203040:s=1280x720:r=30:d=8", "-i", speech.getPath(),
-                            "-af", "apad", "-t", "8", "-c:v", vf[0], "-b:v", "4M", "-g", "30", "-pix_fmt", vf[1], "-c:a", "aac", talk.getPath());
-                    if (madeTalk) break;
-                }
-            }
-            LibraryItem talking = madeTalk ? LibraryEditCopies.save(this, stray, talk, "TESTPTK talk.mp4") : null;
-            if (talking == null) {
-                check(false, "a talking test clip could be made (the phone's voice spoke: " + spoke + ")");
-            } else {
-                made.add(talking);
-                String tkey = LibraryEditCopies.keyOf(talking);
-                forget(tkey);
-                QuickEdit cap = QuickEdits.byId(QuickEdits.CAPTIONS);
-                Result r = edit(talking, cap, values(cap));
-                if (!r.changed || r.version == null) {
-                    check(false, "captions became a step (" + r.said + ")");
-                } else {
-                    int whiteBefore = whiteAtBottom(MediaProbe.input(this, Uri.parse(talking.uri)), 2.5);
-                    int whiteAfter = whiteAtBottom(r.version.getPath(), 2.5);
-                    MediaFacts cf = facts(Uri.fromFile(r.version), r.version.getName());
-                    check(r.said.contains("line") && whiteAfter > 1000 && whiteBefore == 0 && cf != null && near(cf.seconds(), 8, 0.3),
-                            String.format(Locale.ROOT, "captions in %.1f s: \"%s\", %d white pixels at the bottom (none before)", r.ms / 1000.0, r.said, whiteAfter));
-                    runOnUiThread(() -> com.fadcam.ui.player.PlayerActivity.open(this, talking, Uri.parse(talking.uri)));
-                    Thread.sleep(3500);
-                    shot("captions");
-                    startActivity(new android.content.Intent(this, QuickEditBenchActivity.class)
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
-                    Thread.sleep(2000);
-                }
-                forget(tkey);
-            }
-
-            // 11. music under the talking clip (it steps back while the voice speaks) and a title with a logo; both files made here
-            if (talking != null) soundTitleLooks(talking, work);
+            talkTools(stray, work);
 
             // 7. the source never changed
             check(before.equals(md5(video)), "the source's bytes never changed");
@@ -492,6 +453,53 @@ public final class QuickEditBenchActivity extends Activity {
         return b.length <= one ? -1 : sum / (double) (b.length - one);
     }
 
+    /** Sections 10 and 11, on a clip that talks. {@code --es only talk} runs just these. */
+    private void talkTools(LibraryItem stray, File work) throws Exception {
+        // 10. Captions on speech made here by the phone's own voice (text to speech): words heard, lines burnt on
+        File speech = new File(work, "speech.wav");
+        boolean spoke = speak("Hello and welcome. Today we are testing captions on this phone.", speech);
+        File talk = new File(work, "talk.mp4");
+        boolean madeTalk = false;
+        if (spoke) {
+            for (String enc : EditRecipe.ENCODERS) {
+                String[] vf = enc.contains("/") ? enc.split("/") : new String[]{enc, "yuv420p"};
+                madeTalk = ff("-y", "-f", "lavfi", "-i", "color=c=0x203040:s=1280x720:r=30:d=8", "-i", speech.getPath(),
+                        "-af", "apad", "-t", "8", "-c:v", vf[0], "-b:v", "4M", "-g", "30", "-pix_fmt", vf[1], "-c:a", "aac", talk.getPath());
+                if (madeTalk) break;
+            }
+        }
+        LibraryItem talking = madeTalk ? LibraryEditCopies.save(this, stray, talk, "TESTPTK talk.mp4") : null;
+        if (talking == null) {
+            check(false, "a talking test clip could be made (the phone's voice spoke: " + spoke + ")");
+        } else {
+            made.add(talking);
+            String tkey = LibraryEditCopies.keyOf(talking);
+            forget(tkey);
+            QuickEdit cap = QuickEdits.byId(QuickEdits.CAPTIONS);
+            Result r = edit(talking, cap, values(cap));
+            if (!r.changed || r.version == null) {
+                check(false, "captions became a step (" + r.said + ")");
+            } else {
+                int whiteBefore = whiteAtBottom(MediaProbe.input(this, Uri.parse(talking.uri)), 2.5);
+                int whiteAfter = whiteAtBottom(r.version.getPath(), 2.5);
+                MediaFacts cf = facts(Uri.fromFile(r.version), r.version.getName());
+                check(r.said.contains("line") && whiteAfter > 1000 && whiteBefore == 0 && cf != null && near(cf.seconds(), 8, 0.3),
+                        String.format(Locale.ROOT, "captions in %.1f s: \"%s\", %d white pixels at the bottom (none before)", r.ms / 1000.0, r.said, whiteAfter));
+                frame(r.version, 1.0, "captions");
+            }
+            forget(tkey);
+        }
+
+        // 11. music under the talking clip (it steps back while the voice speaks) and a title with a logo; both files made here
+        if (talking != null) soundTitleLooks(talking, work);
+    }
+
+    /** The picture at {@code atS} of a finished version, kept for the queue script to fetch: exactly that moment, unlike a screenshot. */
+    private void frame(File version, double atS, String name) {
+        ff("-y", "-ss", String.valueOf(atS), "-i", version.getPath(), "-frames:v", "1",
+                new File(getExternalFilesDir("ptk"), "frame-" + name + ".png").getPath());
+    }
+
     /** Section 11: music under the talking clip, a title with a logo, a MusicScape look, a TitleScreen title. */
     private void soundTitleLooks(LibraryItem talking, File work) throws Exception {
         String tkey = LibraryEditCopies.keyOf(talking);
@@ -506,10 +514,12 @@ public final class QuickEditBenchActivity extends Activity {
         Result m = edit(talking, mu, values(mu), tx);
         if (!m.changed || m.version == null) check(false, "add music became a step (" + m.said + ")");
         else {
-            // the song is a pure 1500 Hz tone: hear only that. The voice starts at once and is over well before 8 s
-            double under = toneDb(m.version.getPath(), 1.2, 1.0), alone = toneDb(m.version.getPath(), 6.2, 0.6);
+            // the song is a pure 1500 Hz tone: hear only that. The voice breathes between its two sentences and the music
+            // rises there, so take the deepest quarter second while it speaks; it is over well before 6 s
+            double under = 0, alone = toneDb(m.version.getPath(), 6.2, 0.6);
+            for (double at = 0.25; at < 4.5; at += 0.25) under = Math.min(under, toneDb(m.version.getPath(), at, 0.25));
             MediaFacts mf = facts(Uri.fromFile(m.version), m.version.getName());
-            check(alone - under > 6 && alone > -40 && mf != null && mf.hasVideo && near(mf.seconds(), 8, 0.3), String.format(Locale.ROOT,
+            check(alone - under > 10 && alone - under < 18 && alone > -40 && mf != null && mf.hasVideo && near(mf.seconds(), 8, 0.3), String.format(Locale.ROOT,
                     "music in %.1f s: \"%s\", %.0f dB under the voice, %.0f dB on its own, looped past its 3 s", m.ms / 1000.0, m.said, under, alone));
         }
         forget(tkey);
@@ -523,7 +533,7 @@ public final class QuickEditBenchActivity extends Activity {
             int on = whites(t.version.getPath(), 1.5), after = whites(t.version.getPath(), 4.5);
             check(on > 60_000 && after == 0 && tf != null && tf.hasAudio && near(tf.seconds(), 8, 0.3), String.format(Locale.ROOT,
                     "title and logo in %.1f s: %d white pixels at 1.5 s, %d at 4.5 s, same length", t.ms / 1000.0, on, after));
-            showAndShoot(talking, 1500, "title");
+            frame(t.version, 1.5, "title");
         }
         forget(tkey);
         tx.clear();
@@ -556,8 +566,10 @@ public final class QuickEditBenchActivity extends Activity {
         if (!y.changed || y.version == null) check(false, "a styled title became a step (" + y.said + ")");
         else {
             MediaFacts yf = facts(Uri.fromFile(y.version), y.version.getName());
-            check(yf != null && yf.hasAudio && near(yf.seconds(), 8, 0.3), String.format(Locale.ROOT, "a title in Gold crown in %.1f s", y.ms / 1000.0));
-            showAndShoot(talking, 1500, "styled-title");
+            int lit = brights(y.version.getPath(), 1.5), later = brights(y.version.getPath(), 4.5);
+            check(yf != null && yf.hasAudio && near(yf.seconds(), 8, 0.3) && lit > 5000 && later == 0, String.format(Locale.ROOT,
+                    "a title in Gold crown in %.1f s: %d bright pixels at 1.5 s, %d at 4.5 s", y.ms / 1000.0, lit, later));
+            frame(y.version, 1.5, "styled-title");
         }
         forget(tkey);
     }
@@ -774,13 +786,18 @@ public final class QuickEditBenchActivity extends Activity {
     }
 
     /** White pixels (over 200) in the whole frame at {@code atS}, at 1280 x 720. */
-    private int whites(String input, double atS) throws java.io.IOException {
+    private int whites(String input, double atS) throws java.io.IOException { return above(input, atS, 200); }
+
+    /** Pixels of the 1280 x 720 picture clearly brighter than the talking clip's plain dark blue. */
+    private int brights(String input, double atS) throws java.io.IOException { return above(input, atS, 100); }
+
+    private int above(String input, double atS, int level) throws java.io.IOException {
         File raw = new File(getCacheDir(), "ptkbench/whole.gray");
         raw.delete();
         if (!ff("-y", "-ss", String.valueOf(atS), "-i", input, "-frames:v", "1", "-vf", "scale=1280:720", "-f", "rawvideo",
                 "-pix_fmt", "gray", raw.getPath())) return -1;
         int white = 0;
-        for (byte b : java.nio.file.Files.readAllBytes(raw.toPath())) if ((b & 0xff) > 200) white++;
+        for (byte b : java.nio.file.Files.readAllBytes(raw.toPath())) if ((b & 0xff) > level) white++;
         return white;
     }
 

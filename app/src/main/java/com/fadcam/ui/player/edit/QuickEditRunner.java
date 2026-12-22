@@ -557,6 +557,10 @@ public final class QuickEditRunner {
                     music(app, src, f, step, cache, t0, made, l);
                     break;
                 }
+                case QuickEdits.SOUND_LOOK: {
+                    soundLook(app, uri, src, f, step, made, l);
+                    break;
+                }
                 case QuickEdits.TITLE: {
                     title(app, src, f, step, cache, t0, made, l);
                     break;
@@ -843,6 +847,11 @@ public final class QuickEditRunner {
                 fetch(app, pic, raw, "picture");
                 logoPng(raw, png);
             }
+            String style = step.texts.get("style");
+            if (words != null && style != null) {
+                styledTitle(app, src, f, words, style, pic == null ? null : png.getPath(), seconds, made, l);
+                return;
+            }
             if (words != null) try (Writer w = new OutputStreamWriter(new FileOutputStream(ass), StandardCharsets.UTF_8)) {
                 w.write(TitleCard.ass(words, FrameMath.even(f.width), FrameMath.even(f.height), seconds, pic != null, "Ubuntu"));
             }
@@ -851,6 +860,81 @@ public final class QuickEditRunner {
         } finally {
             raw.delete(); png.delete(); ass.delete();
         }
+    }
+
+    /** PTK-15: the title's words drawn by a TitleScreen look, frame by frame, as Studio's export draws them. */
+    private static void styledTitle(Context app, java.util.function.Supplier<String> src, MediaFacts f, String words, String style,
+                                    @Nullable String logo, double seconds, File made, @Nullable Listener l) throws Exception {
+        org.json.JSONObject look = cc.joycreator.textlab.TextLookShelf.load(app, style);
+        if (look == null) throw new EditRecipe.Refused("That TitleScreen look isn't here any more: pick another.");
+        final cc.joycreator.textlab.TitleLook title = cc.joycreator.textlab.TitleLook.of(style, look.optString("name", style), look.toString());
+        final int vw = FrameMath.even(f.width), vh = FrameMath.even(f.height);
+        final double s = Math.min(1, 1280.0 / Math.max(vw, vh));
+        final int w = FrameMath.even(vw * s), h = FrameMath.even(vh * s);
+        final String lines = TitleCard.wrap(words, w > h ? 22 : 13);
+        final double fps = LookOver.fps(f.fps), em = Math.min(w, h) * 0.16;
+        final cc.joycreator.textlab.StudioTextLab lab = cc.joycreator.textlab.StudioTextLab.get(app);
+        final String key = cc.joycreator.textlab.StudioTextLab.exportKey("ptk-title");
+        // the first picture says how far the words must shrink to fit; the same for all, so they never breathe
+        cc.joycreator.textlab.StudioTextLab.Frame first = lab.renderForExport(key, title, lines, 0, em);
+        if (first == null) throw new EditRecipe.Refused("This phone can't draw that look: pick Plain.");
+        final double fit = Math.min(1, Math.min(w * 0.92 / first.bitmap.getWidth(), h * (logo == null ? 0.8 : 0.42) / first.bitmap.getHeight()));
+        first.bitmap.recycle();
+        final int cy = (int) Math.round(h * (logo == null ? 0.5 : 0.76));
+        final android.graphics.Paint smooth = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+        FramePipe.Drawer draw = i -> {
+            cc.joycreator.textlab.StudioTextLab.Frame fr = lab.renderForExport(key, title, lines, Math.round(i * 1000 / fps), em);
+            if (fr == null) throw new IllegalStateException("the title look stopped drawing");
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            float bw = (float) (fr.bitmap.getWidth() * fit), bh = (float) (fr.bitmap.getHeight() * fit);
+            new android.graphics.Canvas(b).drawBitmap(fr.bitmap, null,
+                    new android.graphics.RectF((w - bw) / 2, cy - bh / 2, (w + bw) / 2, cy + bh / 2), smooth);
+            fr.bitmap.recycle();
+            return b;
+        };
+        runPlan(EditRecipe.styledTitle(f, SOURCE, logo, made.getPath(), FramePipe.FRAMES, w, h, fps, seconds), src, f.durationMs, l, 5, 99,
+                () -> FramePipe.start(app, (int) Math.ceil(seconds * fps), draw));
+    }
+
+    /** PTK-15: a MusicScape look over the whole clip, moving to the clip's own sound, by Studio's export route. */
+    private static void soundLook(Context app, Uri uri, java.util.function.Supplier<String> src, MediaFacts f, EditStack.Step step,
+                                  File made, @Nullable Listener l) throws Exception {
+        String id = step.texts.get("look");
+        if (id == null) throw new EditRecipe.Refused("Pick a look first.");
+        com.fadcam.vislab.room.VisLabSession session = com.fadcam.vislab.room.VisLabSession.get(app);
+        CountDownLatch loaded = new CountDownLatch(1);
+        session.whenLoaded(loaded::countDown);                       // the person's own looks come from their folder
+        loaded.await(5, TimeUnit.SECONDS);
+        final String json = session.lookJson(id);
+        if (json == null) throw new EditRecipe.Refused("That MusicScape look isn't here any more: pick another.");
+        if (f.hasAudio && !com.fadcam.ui.faditor.waveform.PcmSidecar.isBaked(app, uri)) {
+            CountDownLatch heard = new CountDownLatch(1);
+            com.fadcam.ui.faditor.waveform.PcmSidecar.bakeAsync(app, uri, new com.fadcam.ui.faditor.waveform.PcmSidecar.BakeCallback() {
+                @Override public void onBaked(@NonNull File file) { heard.countDown(); }
+
+                @Override public void onFailed(@NonNull String message) {
+                    FLog.w(TAG, "music look: no sound copy (" + message + "), it draws without hearing");
+                    heard.countDown();
+                }
+            });
+            heard.await(10, TimeUnit.MINUTES);
+        }
+        progress(l, 8);
+        final double strength = (step.values.containsKey("amount") ? step.values.get("amount") : 80.0) / 100.0;
+        final int[] size = LookOver.size(f.width, f.height);
+        final double fps = LookOver.fps(f.fps);
+        final com.fadcam.vislab.studio.StudioVis vis = com.fadcam.vislab.studio.StudioVis.get(app);
+        final String key = com.fadcam.vislab.studio.StudioVis.exportKey("ptk-look");
+        final com.fadcam.vislab.studio.VisControls asMade = new com.fadcam.vislab.studio.VisControls(1f, 1f, 0f, 1f, 1f);
+        final Uri ears = f.hasAudio ? uri : null;
+        FramePipe.Drawer draw = i -> {
+            long at = Math.round(i * 1000 / fps);
+            android.graphics.Bitmap b = vis.renderBlocking(key, json, ears, at, at, size[0], size[1], asMade, null, null);
+            if (b == null) throw new EditRecipe.Refused("This phone can't draw that look: pick another.");
+            return b;
+        };
+        runPlan(EditRecipe.lookOver(f, SOURCE, FramePipe.FRAMES, size[0], size[1], fps, strength, made.getPath()), src, f.durationMs, l, 8, 99,
+                () -> FramePipe.start(app, (int) Math.ceil(f.seconds() * fps) + 1, draw));
     }
 
     /** Any picture Android can open (HEIC and WebP too, turned the right way up) as a PNG no bigger than 1280, see-through kept. */
@@ -974,10 +1058,18 @@ public final class QuickEditRunner {
     /** Each try in turn; the first that writes the copy wins. */
     private static void runPlan(EditRecipe.Plan p, java.util.function.Supplier<String> src, long outMs, Listener l,
                                 int from, int to) throws Exception {
+        runPlan(p, src, outMs, l, from, to, null);
+    }
+
+    /** @param feed starts the drawn pictures a plan with {@link FramePipe#FRAMES} needs, afresh for each try */
+    private static void runPlan(EditRecipe.Plan p, java.util.function.Supplier<String> src, long outMs, Listener l,
+                                int from, int to, @Nullable java.util.function.Supplier<FramePipe> feed) throws Exception {
         String last = null;
         for (List<String> planned : p.tries) {
             List<String> args = new ArrayList<>(planned);
             for (int i = 0; i < args.size(); i++) if (SOURCE.equals(args.get(i))) args.set(i, src.get());
+            FramePipe pipe = feed == null ? null : feed.get();
+            if (pipe != null) args.replaceAll(x -> FramePipe.FRAMES.equals(x) ? pipe.path() : x);
             final long started = System.currentTimeMillis();
             FFmpegSession s = FFmpegSession.create(args.toArray(new String[0]), null, null, stats -> {
                 if (stats != null && outMs > 0) {
@@ -986,6 +1078,7 @@ public final class QuickEditRunner {
                 }
             });
             FFmpegKitConfig.ffmpegExecute(s);
+            if (pipe != null) pipe.end();
             if (ReturnCode.isSuccess(s.getReturnCode())) {
                 int cv = args.indexOf("-c:v");
                 int pf = args.indexOf("-pix_fmt");

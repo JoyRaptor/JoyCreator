@@ -112,6 +112,8 @@ public final class EditRecipe {
                 throw new IllegalStateException("Even out the sound is two passes: see EditRecipe.evenSound");
             case QuickEdits.MUSIC:
                 throw new IllegalStateException("Add music needs its song and the voice found first: see EditRecipe.music");
+            case QuickEdits.SOUND_LOOK:
+                throw new IllegalStateException("A music look is drawn frame by frame: see EditRecipe.lookOver");
             case QuickEdits.TITLE:
                 throw new IllegalStateException("Title or logo needs its files first: see EditRecipe.title");
             case QuickEdits.STEADY:
@@ -225,11 +227,40 @@ public final class EditRecipe {
     public static Plan title(MediaFacts f, String in, String logo, String out, String assFile, String fontsDir, double seconds) {
         double s = Math.min(seconds, f.seconds());
         int w = FrameMath.even(f.width), h = FrameMath.even(f.height);
+        return drawn(f, in, logo == null ? Collections.emptyList() : logoInput(logo, s), out,
+                TitleCard.filter(assFile, fontsDir, w, h, s, logo != null));
+    }
+
+    private static List<String> logoInput(String logo, double s) {
+        return Arrays.asList("-loop", "1", "-framerate", "30", "-t", n(s), "-i", logo);
+    }
+
+    /** Raw RGBA pictures (a pipe or a file) as an input. */
+    private static List<String> pictures(String frames, int w, int h, double fps) {
+        return Arrays.asList("-f", "rawvideo", "-pix_fmt", "rgba", "-s", w + "x" + h, "-r", n(fps), "-i", frames);
+    }
+
+    /** {@link #title} with the words drawn by a TitleScreen look: {@code frames} are w x h pictures of them. */
+    public static Plan styledTitle(MediaFacts f, String in, String logo, String out, String frames, int w, int h, double fps, double seconds) {
+        double s = Math.min(seconds, f.seconds());
+        List<String> more = new ArrayList<>(logo == null ? Collections.emptyList() : logoInput(logo, s));
+        more.addAll(pictures(frames, w, h, fps));
+        return drawn(f, in, more, out, TitleCard.filter(null, null, FrameMath.even(f.width), FrameMath.even(f.height), s, logo != null, true));
+    }
+
+    /** A MusicScape look over the whole clip ({@link LookOver}): {@code frames} are its w x h pictures. */
+    public static Plan lookOver(MediaFacts f, String in, String frames, int w, int h, double fps, double strength, String out) {
+        return drawn(f, in, pictures(frames, w, h, fps), out, LookOver.filter(FrameMath.even(f.width), FrameMath.even(f.height), strength));
+    }
+
+    /** The video and {@code more} inputs through a graph ending in [v], each encoder in turn, the sound kept. */
+    private static Plan drawn(MediaFacts f, String in, List<String> more, String out, String graph) {
+        int w = FrameMath.even(f.width), h = FrameMath.even(f.height);
         List<List<String>> tries = new ArrayList<>();
         for (String enc : ENCODERS) {
             List<String> a = new ArrayList<>(Arrays.asList("-nostdin", "-y", "-i", in));
-            if (logo != null) a.addAll(Arrays.asList("-loop", "1", "-framerate", "30", "-t", n(s), "-i", logo));
-            a.addAll(Arrays.asList("-filter_complex", TitleCard.filter(assFile, fontsDir, w, h, s, logo != null), "-map", "[v]"));
+            a.addAll(more);
+            a.addAll(Arrays.asList("-filter_complex", graph, "-map", "[v]"));
             if (f.hasAudio) {
                 a.addAll(Arrays.asList("-map", "0:a:0"));
                 a.addAll("aac".equals(f.audioCodec) ? Arrays.asList("-c:a", "copy") : Arrays.asList("-c:a", "aac", "-b:a", "192k"));

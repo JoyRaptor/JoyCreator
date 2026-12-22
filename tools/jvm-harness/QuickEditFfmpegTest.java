@@ -1,6 +1,7 @@
 import com.fadcam.ui.player.edit.AutoFix;
 import com.fadcam.ui.player.edit.CaptionCues;
 import com.fadcam.ui.player.edit.FaceBlur;
+import com.fadcam.ui.player.edit.LookOver;
 import com.fadcam.ui.player.edit.MusicBed;
 import com.fadcam.ui.player.edit.TitleCard;
 import com.fadcam.ui.player.edit.EditRecipe;
@@ -205,6 +206,35 @@ public final class QuickEditFfmpegTest {
             runPlan(EditRecipe.title(probe(plain), plain.getPath(), null, words.getPath(), tass.getPath(), fonts.getPath(), 2), "title, words only");
             check(greenWhite(words, 1.0)[1] > 300 && greenWhite(words, 1.0)[0] == 0, "words alone work too");
             keep(titled, "title.mp4");
+            // PTK-15: a look (left half black, right half blue light) over an HD-tagged picture: only the lit half changes
+            File hd = new File(dir, "hd.mp4");
+            sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x804020:s=1280x720:r=30:d=2", "-f", "lavfi", "-i", "sine=d=2", "-vf", "scale=out_color_matrix=bt709",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", hd.getPath());
+            byte[] pics = new byte[960 * 540 * 4 * 60];
+            for (int i = 0; i < pics.length; i += 4) if ((i / 4) % 960 >= 480) pics[i + 2] = (byte) 200;
+            File rawLook = new File(dir, "look.rgba");
+            Files.write(rawLook.toPath(), pics);
+            File lit = out("look", "mp4");
+            runPlan(EditRecipe.lookOver(probe(hd), hd.getPath(), rawLook.getPath(), 960, 540, 30, 1.0, lit.getPath()), "music look");
+            double[] l0 = patch(hd, 1, 100), l1 = patch(lit, 1, 100), r1 = patch(lit, 1, 1100);
+            check(Math.abs(l1[0] - l0[0]) < 4 && Math.abs(l1[1] - l0[1]) < 4 && Math.abs(l1[2] - l0[2]) < 4, String.format(java.util.Locale.ROOT,
+                    "where the look is dark the picture keeps its colours (%.0f %.0f %.0f -> %.0f %.0f %.0f)", l0[0], l0[1], l0[2], l1[0], l1[1], l1[2]));
+            check(r1[2] > l0[2] + 120 && Math.abs(r1[0] - l0[0]) < 8, String.format(java.util.Locale.ROOT, "where it is lit the light is added (blue %.0f -> %.0f)", l0[2], r1[2]));
+            check(probe(lit).hasAudio, "a look keeps the sound");
+            len(lit, 2.0, "a look keeps the length");
+            // PTK-15: a styled title, already drawn with its see-through edges multiplied in (as Android hands it over)
+            byte[] soft = new byte[640 * 360 * 4 * 60];
+            for (int i = 0; i < soft.length; i += 4) {
+                int x = (i / 4) % 640, y = (i / 4 / 640) % 360;
+                if (x >= 200 && x < 440 && y >= 150 && y < 210) { soft[i] = soft[i + 1] = soft[i + 2] = (byte) 128; soft[i + 3] = (byte) 128; }
+            }
+            Files.write(rawLook.toPath(), soft);
+            File styled = out("styled", "mp4");
+            runPlan(EditRecipe.styledTitle(probe(plain), plain.getPath(), null, styled.getPath(), rawLook.getPath(), 640, 360, 30, 2), "styled title");
+            double[] mid = patchAt(styled, 1.0, 300, 170), off = patchAt(styled, 3.0, 300, 170), bare = patchAt(plain, 3.0, 300, 170);
+            check(mid[0] > 115 && mid[0] < 160, String.format(java.util.Locale.ROOT, "half see-through white is half white, not grey (%.0f)", mid[0]));
+            check(Math.abs(off[0] - bare[0]) < 4, "and it goes when its time is up");
+            len(styled, 4.0, "the styled title keeps the length");
             // PTK-18 Blur faces: a window that walks across a detailed picture is blurred where it is, the rest untouched
             File busy = new File(dir, "busy.mp4");
             sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=640x360:r=30:d=3,noise=alls=70", "-c:v", "libx264", "-pix_fmt", "yuv420p", busy.getPath());
@@ -310,6 +340,18 @@ public final class QuickEditFfmpegTest {
         if (System.getenv("PTK_KEEP") != null)
             Files.copy(f.toPath(), new File(System.getenv("PTK_KEEP"), as).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }
+
+    /** The average colour of a 40 x 40 patch. */
+    static double[] patchAt(File clip, double atS, int x, int y) throws Exception {
+        File raw = new File(dir, "pt-" + System.nanoTime() + ".rgb");
+        sh("ffmpeg", "-v", "error", "-y", "-ss", String.valueOf(atS), "-i", clip.getPath(), "-frames:v", "1", "-vf", "crop=40:40:" + x + ":" + y, "-f", "rawvideo", "-pix_fmt", "rgb24", raw.getPath());
+        byte[] b = Files.readAllBytes(raw.toPath());
+        double[] o = new double[3];
+        for (int i = 0; i < b.length; i++) o[i % 3] += (b[i] & 0xff) / (b.length / 3.0);
+        return o;
+    }
+
+    static double[] patch(File clip, double atS, int x) throws Exception { return patchAt(clip, atS, x, 300); }
 
     static File out(String tool, String ext) { return new File(dir, tool + "-" + System.nanoTime() + "." + ext); }
 

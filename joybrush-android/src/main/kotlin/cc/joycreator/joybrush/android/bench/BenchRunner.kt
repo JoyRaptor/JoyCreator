@@ -648,7 +648,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                     null, null, null, emptyList(), emptyList(), false)
                 fun shot(withPage: Boolean): android.graphics.Bitmap {
                     val page = if (withPage) cc.joycreator.joybrush.android.board.DocBoardPageExport.underlay(board) else null
-                    cc.joycreator.joybrush.androidkit.io.BoardExport.stage(contents, req, canvas.context.cacheDir, pageUnderlay = page).use { st ->
+                    cc.joycreator.joybrush.androidkit.io.BoardExport.stage(contents, req, canvas.context.cacheDir, tweenRenderer = null, pageUnderlay = page).use { st ->
                         return android.graphics.BitmapFactory.decodeFile(st.files.single().file.path)
                     }
                 }

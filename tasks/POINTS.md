@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 308 points**
+**Total open: 323 points**
 
 | Wing | Points |
 |---|---|
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 51 |
 | Library/files/safety | 13 |
-| App-wide UI | 19 |
+| App-wide UI | 34 |
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 37 |
-| **Total** | **308** |
+| **Total** | **323** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 145.
@@ -247,12 +247,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (19)
+## App-wide UI (34)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
 | UX-GRP | Picking, moving, grouping and linking rethink. **Design done 12-22, waiting on the owner's picks:** try the page (`tasks/design/UI-Select-group-move-options.html`, https://claude.ai/artifact/Dmn5A4J4Wz93fwW1hFygdX), then send the picks line; recommended `A1 B1 C3 D1 E1 F3 G2 H1`. No app code yet; the picks become build rows (31 for the whole mix, 10 for the first three steps) | 2 | [design notes](design/UX-GRP_research_and_design_20261222.md) | owner |
+| UX-GRP-a | One picked set for the timeline and the picture, film clips included: it moves, deletes and undoes as one; the two settings (what a hold does, where the buttons sit) default to today's behaviour | 10 | [card](jobs/UX-GRP_pick_and_move.md) | worker |
+| UX-GRP-b | The push tab: drag the tab beside the playhead time and everything after it slides, film and sounds too | 3 | [card](jobs/UX-GRP_pick_and_move.md) | worker |
+| UX-GRP-c | The pile: reach an object hidden behind another on the picture | 2 | [card](jobs/UX-GRP_pick_and_move.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet. **12-22: blocked, the tablet is not attached (only the Note 9 is)** | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -952,3 +955,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 closed on the cloud emulator, pictures looked at (the project lead accepts emulator proof for flow and layout): STU-8c (51073438590; the build before fails, 51073483729), STU-8g (51087019062, 51098386322), STU-8v (51059257674, 51086963933; several selected 51141928897), W1-P003 (51098453503, with Pip; Topps has no mouth per sound), W1-P005 (51053760052), W1-P008 (51087093534, stopped by its time limit on the last tab), W1-P011 (51086963933)
 - 2026-12-22 bugs found by those runs and fixed at once (no rows): no Move tab on a visualiser or adjustment layer; Split while playing cut another frame than the one shown; the selection box stayed behind a PiP or sprite slider; small panels lay over the open drawer; the Move tool's arrows acted on the film clip with a title selected.
 - 2026-12-22 W1-P009 closed: with real touches on the cloud emulator a double-tap on a picture-in-picture opens its drawer and the next one closes it, twice (run 51131345931). Fixed on the way: a busy app dropped a quick double-tap because the pair was timed when it was handled, not when the finger lifted
+- 2026-12-22 UX-GRP: the three pieces every direction needs became build rows UX-GRP-a (+10), UX-GRP-b (+3), UX-GRP-c (+2); the owner's picks row stays at 2. Net +15

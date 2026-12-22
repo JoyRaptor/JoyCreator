@@ -43,10 +43,10 @@ echo "after: $(places $P)"
 undo; settle 3; echo "after one undo: $(places $P)"; shot picture_undone
 
 # an ordinary first change to a film clip, nothing picked: does its picture go black for a moment as well?
-back $P; park $P; adb logcat -c
-tap_text "=Flip" >/dev/null; for i in 1 2 3 4 5; do shot flip_$i; done
+no_crash; park $P; adb logcat -c
+tap_text "=Flip" >/dev/null; settle 2; tap_text "=Flip Horizontal" >/dev/null; for i in 1 2 3 4 5; do shot flip_$i; done; settle 2; shot flip_done
 echo "flip: $(adb logcat -d | grep -c 'live FX preview engaged') start of the effects engine"
-undo; settle 3; [ -n "$(picked)" ] || { tap_text btn_select_mode >/dev/null; settle 2; tap $CX $TY; settle 1; }
+park $P; undo; settle 3; [ -n "$(picked)" ] || { tap_text btn_select_mode >/dev/null; settle 2; tap $CX $TY; settle 1; }
 
 # 5. how it works: the settings, and the buttons by the thumb
 hold_text btn_select_mode 900; settle 2; shot settings

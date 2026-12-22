@@ -27,4 +27,15 @@ Together, drop to join, stitches, After, cards. Page: `tasks/design/UI-Select-gr
 - Undo wraps every action in a second structural bracket that shifts by a delta. Exact layer positions go back through
   `applyPendingPositionRestore()`. The harness models that same order; keep it that way.
 - A set holding film is drawn as ghosts plus the purple line and only applied on release.
-- Emulator walk: `tools/cloud/emulator/scripts/ux_grp_pick.sh`.
+- Emulator walk: `tools/cloud/emulator/scripts/ux_grp_pick.sh`. Push tab and pile: `ux_grp_push_pile.sh`. Note 9:
+  `tools/phone-queue/entries/ux_grp_forty_note9.ps1` (40 things against a plain scrub; how long the film goes black).
+- The first change to a film clip's picture starts the effects engine, and the picture is black until it is up. The swap is
+  in `FxLivePreviewController`, which this job does not touch.
+
+## Thumb checks a real phone still owes
+- The push tab: easy to catch beside the time without catching the time, and never caught by accident.
+- Scrubbing and pinching over a picked set: does it ever move something nobody meant to move?
+- The buttons above the selection, and by the thumb: both reachable one-handed.
+- The pile's chip: seen in time (four seconds), and not in the way of a second tap or a double tap on a title.
+- The pen: hover labels on the tab, the chip and the buttons.
+- Forty things picked and dragged, by hand.

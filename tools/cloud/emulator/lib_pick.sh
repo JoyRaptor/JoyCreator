@@ -108,7 +108,7 @@ studio_front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedAc
 # scrub <px>: a drag along the ruler that stops before it lifts, so the timeline does not glide on
 scrub() {
     local y=$((TT + 62)) x=$((TR - 160))
-    adb shell "input event DOWN $x $y; input event MOVE $((x - $1 / 2)) $y; input event MOVE $((x - $1)) $y; input event MOVE $((x - $1)) $y; input event UP $((x - $1)) $y"
+    adb shell "input motionevent DOWN $x $y; input motionevent MOVE $((x - $1 / 2)) $y; input motionevent MOVE $((x - $1)) $y; input motionevent MOVE $((x - $1)) $y; input motionevent UP $((x - $1)) $y"
     settle 3
 }
 # park <project>: Studio open with the playhead at 4.5 s, over the middle of B (50 dp a second at 315 dpi)

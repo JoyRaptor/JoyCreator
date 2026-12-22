@@ -2032,7 +2032,7 @@ class JoyBrushActivity : Activity() {
             workingFile()?.name?.let { file -> coverRow(box, file) }
             // W1-P026: pin the parts and open the drawing in Avatar Studio (board/PuppetPinsOverlay, handoff/AvatarExport).
             box.addView(menuRow(getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_row), getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_label)) {
-                cc.joycreator.joybrush.android.board.PuppetPinsOverlay.open(this, kit, boardOverlay.parent as android.view.ViewGroup, canvas, workingFile(), joybotEnv.drawingName() ?: canvas.boardDocument?.name ?: "New character")
+                cc.joycreator.joybrush.android.board.PuppetPinsOverlay.open(this, kit, boardOverlay.parent as android.view.ViewGroup, canvas, workingFile(), joybotEnv.drawingName() ?: canvas.boardDocument?.name ?: "New character", overlaysView)
             })
 
         }

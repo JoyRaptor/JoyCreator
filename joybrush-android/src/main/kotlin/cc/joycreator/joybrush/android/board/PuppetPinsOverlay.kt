@@ -67,17 +67,20 @@ class PuppetPinsOverlay private constructor(
 
         /**
          * Open the mode over [root] (the screen's top layout) for the drawing saved in [drawing] (null: pins are not
-         * kept after the screen closes). [name] is what the character will be called.
+         * kept after the screen closes). [name] is what the character will be called. [chrome], the room's own bars, is
+         * out of sight while the mode is open: the mode's see-through bar lies over them and its words were unreadable.
          */
-        fun open(activity: Activity, kit: ChromeKit, root: ViewGroup, canvas: JbCanvasView, drawing: File?, name: String): PuppetPinsOverlay =
+        fun open(activity: Activity, kit: ChromeKit, root: ViewGroup, canvas: JbCanvasView, drawing: File?, name: String, chrome: View? = null): PuppetPinsOverlay =
             PuppetPinsOverlay(activity, kit, canvas, drawing?.let(::sidecar), name).also {
                 it.drawingFile = listed(activity, drawing)
+                it.chrome = chrome
                 root.addView(it, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             }
     }
 
     /** The drawing's file name in JoyBrush's list, or null (a bench or a drawing outside the list): the character's way back. */
     private var drawingFile: String? = null
+    private var chrome: View? = null
     private var pins: PuppetPins = PuppetPins()
     private var boards: PuppetBoards = PuppetBoards()
     private var chosen: String = PuppetRoles.ALL.first()
@@ -208,6 +211,11 @@ class PuppetPinsOverlay private constructor(
     fun close() {
         (parent as? ViewGroup)?.removeView(this)
     }
+
+    // Attach and detach, so the bars come back however the mode ends.
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); chrome?.visibility = View.INVISIBLE }
+
+    override fun onDetachedFromWindow() { chrome?.visibility = View.VISIBLE; super.onDetachedFromWindow() }
 
     // ── the drawing under the pins ──
 

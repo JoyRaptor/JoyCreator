@@ -1174,6 +1174,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 LineEditResult(true)
             } catch (e: Exception) {
                 LineEditResult(false, e.message ?: "Those lines could not be changed")
+            } catch (e: OutOfMemoryError) {
+                LineEditResult(false, cc.joycreator.joybrush.androidkit.gl.lines.LineEditBudget.MESSAGE)
             }
             if (result.ok) reportHistory()
             if (stale == null) publishLines()

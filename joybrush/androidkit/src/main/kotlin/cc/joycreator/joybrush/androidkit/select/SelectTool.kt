@@ -161,6 +161,9 @@ class SelectTool(
     private var view = cc.joycreator.joybrush.core.view.ViewTransform()
     private val picker = StrokePicker()
     private var lines: List<SelectionHost.Line> = emptyList()
+        set(value) { if (field !== value) { field = value; byAddress = null } }
+    /** [lines] by address, made when first asked: a tap on a page of hundreds asks for each of them. */
+    private var byAddress: Map<LineAddress, SelectionHost.Line>? = null
     private var liftedLines: LiftedLines? = null
     private var liftedPixels: LiftedPixels? = null
     private var mask: SelectionMask? = null
@@ -1077,7 +1080,8 @@ class SelectTool(
 
     private fun geometries(ls: List<SelectionHost.Line>): List<SelectionLine> = ls.map { SelectionLine(it.address, it.geometry) }
 
-    private fun lineById(id: LineAddress): SelectionHost.Line? = lines.firstOrNull { it.address == id }
+    private fun lineById(id: LineAddress): SelectionHost.Line? =
+        (byAddress ?: lines.associateBy { it.address }.also { byAddress = it })[id]
 
     private fun toDoc(points: FloatArray): List<Pt> = (0 until points.size / 2).map {
         val (x, y) = view.screenToDoc(points[it * 2], points[it * 2 + 1]); Pt(x.toDouble(), y.toDouble())

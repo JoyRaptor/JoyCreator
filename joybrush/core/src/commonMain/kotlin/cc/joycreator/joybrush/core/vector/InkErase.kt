@@ -69,6 +69,12 @@ sealed interface InkEraseOutcome {
         val records: List<StrokeRecord>,
         val before: Map<String, StrokeRecord>,
         val notReplayed: List<NotReplayed>,
+        /**
+         * What each line the eraser changed became, by its id: its pieces in path order (the first keeps the id), empty
+         * when it is gone. Read THIS, never the names in [records]: a line cut on an earlier day already has a
+         * neighbour called `id~2`, which is a line of its own and no piece of this cut.
+         */
+        val pieces: Map<String, List<StrokeRecord>> = emptyMap(),
     ) : InkEraseOutcome
 }
 
@@ -188,6 +194,7 @@ object InkErase {
         path: EraserPath,
         mode: InkEraseMode,
         sampledLookup: ((String) -> cc.joycreator.joybrush.core.brush.SampledTipSet?)?,
+        geometryOf: ((StrokeRecord) -> InkLine?)? = null,
         brushOf: (StrokeRecord) -> BrushPreset?,
     ): InkEraseOutcome {
         // Refuse before empty-path / no-op shortcuts: an eraser result must never certify that a
@@ -201,11 +208,11 @@ object InkErase {
         if (records.isEmpty() || path.xs.isEmpty() || path.ys.isEmpty()) return InkEraseOutcome.Untouched
         if (!path.radius.isFinite() || path.radius <= 0.0) return InkEraseOutcome.Untouched
 
-        if (mode == InkEraseMode.SLICE) return slice(celId, records, path, sampledLookup, brushOf)
+        if (mode == InkEraseMode.SLICE) return slice(celId, records, path, sampledLookup, geometryOf, brushOf)
         val candidates = ArrayList<Candidate>(records.size)
         val lines = ArrayList<InkLine>(records.size)
         for (record in records) {
-            val candidate = classify(record, sampledLookup, brushOf)
+            val candidate = classify(record, sampledLookup, geometryOf, brushOf)
             candidates.add(candidate)
             candidate.line?.let { lines.add(it) }
         }
@@ -217,6 +224,7 @@ object InkErase {
 
         val out = ArrayList<StrokeRecord>(records.size + 2)
         val notReplayed = ArrayList<NotReplayed>(candidates.size)
+        val became = LinkedHashMap<String, List<StrokeRecord>>()
         for (candidate in candidates) {
             val record = candidate.record
             candidate.report?.let { notReplayed.add(it) }
@@ -233,6 +241,7 @@ object InkErase {
                 continue
             }
             var made = 0
+            val mine = ArrayList<StrokeRecord>(pieces.size)
             for (piece in pieces) {
                 val samples = survivorSamples(record, candidate.lineArc, candidate.sampleArc, piece)
                 if (samples.size < MIN_SURVIVOR_SAMPLES) continue
@@ -244,8 +253,10 @@ object InkErase {
                 // is. `made` is already 1 for the first, so the suffix is `made` and the ids are
                 // `id`, `id~2`, `id~3`.
                 val id = if (made == 1) record.id else "${record.id}~$made"
-                out.add(record.copy(id = id, samples = samples))
+                mine.add(record.copy(id = id, samples = samples))
             }
+            out.addAll(mine)
+            if (mine.size != 1 || mine[0] != record) became[record.id] = mine
             // `made == 0` adds nothing, and `before` below then carries the record: the line is gone,
             // either because the mode took all of it or because nothing survived.
         }
@@ -263,14 +274,15 @@ object InkErase {
             if (survivor == null || survivor != record) before[record.id] = record
         }
 
-        return InkEraseOutcome.Erased(celId, out, before, notReplayed)
+        return InkEraseOutcome.Erased(celId, out, before, notReplayed, became)
     }
 
     /** DRG-d Slice: each line the path crosses becomes its pieces (the first keeps the id); [Erased] as the other modes give it. */
     private fun slice(celId: String, records: List<StrokeRecord>, path: EraserPath,
                       sampledLookup: ((String) -> cc.joycreator.joybrush.core.brush.SampledTipSet?)?,
+                      geometryOf: ((StrokeRecord) -> InkLine?)?,
                       brushOf: (StrokeRecord) -> BrushPreset?): InkEraseOutcome {
-        val cut = LineSections.atCrossings(records, path.xs, path.ys, sampledLookup, brushOf)
+        val cut = LineSections.atCrossings(records, path.xs, path.ys, sampledLookup, geometryOf, brushOf)
         if (cut.isEmpty()) return InkEraseOutcome.Untouched
         val out = ArrayList<StrokeRecord>(records.size + cut.size)
         val before = LinkedHashMap<String, StrokeRecord>()
@@ -278,7 +290,7 @@ object InkErase {
             val pieces = cut[r.id]
             if (pieces == null) out.add(r) else { out.addAll(pieces); before[r.id] = r }
         }
-        return InkEraseOutcome.Erased(celId, out, before, emptyList())
+        return InkEraseOutcome.Erased(celId, out, before, emptyList(), cut)
     }
 
     /**
@@ -300,8 +312,13 @@ object InkErase {
      */
     internal fun classify(record: StrokeRecord,
         sampledLookup: ((String) -> cc.joycreator.joybrush.core.brush.SampledTipSet?)?,
+        geometryOf: ((StrokeRecord) -> InkLine?)? = null,
         brushOf: (StrokeRecord) -> BrushPreset?): Candidate {
         val brush = brushOf(record)
+        // The caller already holds this line as it is drawn (Select's own geometry, with the brush's pictures): measure that.
+        val drawn = if (brush != null && brush.engine != ENGINE_FILL) geometryOf?.invoke(record) else null
+        if (drawn != null && drawn.xs.isNotEmpty())
+            return Candidate(record, drawn, arcOf(drawn.xs, drawn.ys), sampleArcOf(record.samples), null)
         val samples = if (brush?.tip?.sampled != null) sampledLookup?.invoke(record.brushId) else null
         val refusal = InkReplay.refusal(record, brush, samples)
         // No candidate can erase a pixel if a sampled line could not be measured. In
@@ -462,6 +479,15 @@ object InkErase {
                 (dabs[i].x - dabs[i - 1].x).toDouble(),
                 (dabs[i].y - dabs[i - 1].y).toDouble(),
             )
+            arc[i] = arc[i - 1] + if (d.isFinite()) d else 0.0
+        }
+        return arc
+    }
+
+    private fun arcOf(xs: DoubleArray, ys: DoubleArray): DoubleArray {
+        val arc = DoubleArray(xs.size)
+        for (i in 1 until xs.size) {
+            val d = hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1])
             arc[i] = arc[i - 1] + if (d.isFinite()) d else 0.0
         }
         return arc

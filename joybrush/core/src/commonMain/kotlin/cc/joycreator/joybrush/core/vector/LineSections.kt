@@ -38,7 +38,7 @@ object LineSections {
     ): Map<String, List<Section>> {
         if (records.isEmpty() || path.xs.isEmpty() || path.ys.isEmpty()) return emptyMap()
         if (!path.radius.isFinite() || path.radius <= 0.0) return emptyMap()
-        val candidates = measured(records, sampledLookup, brushOf)
+        val candidates = measured(records, sampledLookup, null, brushOf)
         val result = VectorEraser.erase(candidates.map { it.line!! }, path, EraseMode.PARTIAL)
         val out = LinkedHashMap<String, List<Section>>()
         for (c in candidates) {
@@ -104,13 +104,14 @@ object LineSections {
         xs: DoubleArray,
         ys: DoubleArray,
         sampledLookup: ((String) -> SampledTipSet?)? = null,
+        geometryOf: ((StrokeRecord) -> InkLine?)? = null,
         brushOf: (StrokeRecord) -> BrushPreset?,
     ): Map<String, List<StrokeRecord>> {
         val m = minOf(xs.size, ys.size)
         if (records.isEmpty() || m < 2) return emptyMap()
         val out = LinkedHashMap<String, List<StrokeRecord>>()
         val hit = DoubleArray(4)
-        for (c in measured(records, sampledLookup, brushOf)) {
+        for (c in measured(records, sampledLookup, geometryOf, brushOf)) {
             val line = c.line!!
             val n = c.record.samples.size
             val cuts = HashSet<Int>()
@@ -138,9 +139,10 @@ object LineSections {
 
     /** The records that can be measured as lines of two samples or more, with their geometry. */
     private fun measured(records: List<StrokeRecord>, sampledLookup: ((String) -> SampledTipSet?)?,
+                         geometryOf: ((StrokeRecord) -> InkLine?)?,
                          brushOf: (StrokeRecord) -> BrushPreset?): List<InkErase.Candidate> = records.mapNotNull { r ->
         if (r.samples.size < 2) return@mapNotNull null
-        val c = try { InkErase.classify(r, sampledLookup, brushOf) } catch (e: InkReplayException) { return@mapNotNull null }
+        val c = try { InkErase.classify(r, sampledLookup, geometryOf, brushOf) } catch (e: InkReplayException) { return@mapNotNull null }
         c.takeIf { it.line != null && it.line.xs.size >= 2 && it.sampleArc.size == r.samples.size }
     }
 

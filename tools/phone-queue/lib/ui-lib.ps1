@@ -16,6 +16,13 @@ function Read-UiXml {
     & $ph adb shell uiautomator dump /sdcard/TEST_uiq.xml 2>&1 | Out-Null
     $raw = (& $ph adb shell cat /sdcard/TEST_uiq.xml 2>&1 | Out-String)
     if ($raw -match '<hierarchy') { return $raw }
+    # 3. (DUMP-1a) the app's own debug hook: writes the view tree without waiting for the screen to go idle, so a screen that
+    #    animates forever (Joybot's chat, a playing preview) still reads. Debug builds only. Each call uses a fresh file name and
+    #    the app deletes older ones, so nothing stale can be read. Views of the front activity only (no system dialogs).
+    $name = "q$([DateTime]::Now.Ticks).xml"
+    & $ph shell-write "am broadcast -n com.fadcam.beta/com.fadcam.debug.ViewTreeDumpReceiver --es out $name" 2>&1 | Out-Null
+    $raw = (& $ph adb shell run-as com.fadcam.beta cat "files/viewtree/$name" 2>&1 | Out-String)
+    if ($raw -match '<hierarchy') { return $raw }
     return $null
 }
 function Get-UiNodes {

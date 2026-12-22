@@ -29,6 +29,7 @@ CHECKS = [
     ("undo steps", "check_undo_steps.py"),
     ("part previews", "check_part_previews.py"),
     ("removed FadCam leftovers stay removed", "check_dead_fadcam.py"),
+    ("debug-only hooks stay out of release", "check_debug_only_hooks.py"),
 ]
 
 

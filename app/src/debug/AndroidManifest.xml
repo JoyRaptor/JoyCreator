@@ -12,6 +12,16 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- DUMP-1a: the window's view tree to a file, no waiting for the screen to go idle (see ViewTreeDump):
+             adb shell am broadcast -n com.fadcam.beta/com.fadcam.debug.ViewTreeDumpReceiver --es out d1.xml
+             adb shell run-as com.fadcam.beta cat files/viewtree/d1.xml -->
+        <provider
+            android:name="com.fadcam.debug.ViewTreeDumpProvider"
+            android:authorities="${applicationId}.viewtreedump"
+            android:exported="false" />
+        <receiver
+            android:name="com.fadcam.debug.ViewTreeDumpReceiver"
+            android:exported="true" />
         <!-- REC-uw: make the recorder report a camera device error on its open camera (early failover check):
              adb shell am broadcast -n com.fadcam.beta/com.fadcam.services.CameraErrorProbe (optional int extra "error", default 4) -->
         <receiver

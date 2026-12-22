@@ -1255,20 +1255,26 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         val square = layerRect(PasteFootprint.legacyBounds(st, b, pxPerMm), 2.0)
         val rect = if (legacyRect) square else layerRect(PasteFootprint.docBounds(st, b, scale.toDouble(), pxPerMm), 2.0)
         // MEDIA-SPEED 12-09: in free placement a box that is mostly empty (a knife's edge turned on the page) is shaded and copied
-        // band by band ([PasteFootprint.bands]): the same pixels, fewer of the ones the shader only hands back. Such a step is
-        // never paired: the pair before it is settled first.
+        // band by band ([PasteFootprint.bands]): the same pixels, fewer of the ones the shader only hands back. MED-c 2 (12-22):
+        // such steps pair too ([pairBands]): the brush pass reads only inside the blade's oriented box, which the bands cover
+        // padded, and the dab reads within PASTE_REACH of a band, so a B step needs state[1] true only on its grown bands.
         val bands = if (free && !legacyRect && rect != null && square != null && pasteBands > 1)
             PasteFootprint.bands(st, b, scale.toDouble(), pxPerMm, pasteBands).takeIf { it.size > 1 }
                 ?.mapNotNull { layerRect(it, 2.0) }?.takeIf { it.size > 1 }
         else null
-        if (bands != null) { pasteSettle(); pasteBandedSteps++ }
-        // Paired steps ([pastePairs]): a B step reads state[1], where the A step before it left its box; first everything it
-        // reads beyond that box is brought over from state[0] (which still holds the canvas there).
-        val held = pasteHeld
-        val pairB = pastePairs && held != null && square != null && rect != null
-        if (pairB) stepPart("JB.media.paste.strip") {
-            for (r in rectMinus(grow(rect!!, MediaAtlasPlacement.PASTE_REACH.toFloat()), held!!)) copyRect(state[0], pFbo1, r)
+        if (bands != null) { if (!pairBands) pasteSettle(); pasteBandedSteps++ }
+        // Paired steps ([pastePairs]): a B step reads state[1], where the A step before it left its box (or bands); first
+        // everything it reads beyond them is brought over from state[0] (which still holds the canvas there).
+        val drawn: List<FloatArray>? = if (rect == null) null else bands ?: listOf(rect)
+        var held = pasteHeld
+        var strip: List<FloatArray>? = null
+        if (held != null && pastePairs && drawn != null && square != null) {
+            strip = PasteRegions.minusAll(drawn.map { PasteRegions.grow(it, MediaAtlasPlacement.PASTE_REACH.toFloat()) }, held)
+            // Too many pieces (bands crossing at an angle): settle A as an unpaired step would, and this one starts a pair.
+            if (strip == null) { pasteSettle(); held = null; pasteSettledPairs++ }
         }
+        val pairB = held != null && strip != null
+        if (pairB) stepPart("JB.media.paste.strip") { copyRects(state[0], pFbo1, strip!!) }
         val src = if (pairB) state[1] else state[0]
         GLES30.glDisable(GLES30.GL_BLEND)
         GLES30.glBindVertexArray(quadVao)
@@ -1331,12 +1337,18 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             stepPart("JB.media.paste.dab") { if (bands != null) quads(bands) else quad(if (free) rect else square) }
             if (tight) GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
             when {
-                // Bands: each goes back to state[0] (nothing is held for a pair).
+                // B: its box (or bands) is in state[0] now; what is left of A's in state[1] comes back, and state[0] is all of it.
+                pairB -> {
+                    val back = PasteRegions.minusAll(held!!, drawn!!, Int.MAX_VALUE)!!
+                    stepPart("JB.media.paste.copy") { copyRects(state[1], pFbo0, back) }
+                    pasteHeld = null
+                    if (bands != null || held.size > 1) pastePairedBandSteps++
+                }
+                // Bands with pairing off: each goes back to state[0] (nothing is held for a pair).
+                bands != null && !pairBands -> stepPart("JB.media.paste.copy") { if (bandBatch) copyRects(state[1], pFbo0, bands) else for (r in bands) copyRect(state[1], pFbo0, r) }
+                // A: its box (or bands) stays in state[1] for the next step to read.
+                pastePairs -> pasteHeld = drawn
                 bands != null -> stepPart("JB.media.paste.copy") { if (bandBatch) copyRects(state[1], pFbo0, bands) else for (r in bands) copyRect(state[1], pFbo0, r) }
-                // B: its box is in state[0] now; what is left of A's box in state[1] comes back, and state[0] is all of it.
-                pairB -> { stepPart("JB.media.paste.copy") { for (r in rectMinus(held!!, rect)) copyRect(state[1], pFbo0, r) }; pasteHeld = null }
-                // A: its box stays in state[1] for the next step to read.
-                pastePairs -> pasteHeld = rect
                 else -> stepPart("JB.media.paste.copy") { copyRect(state[1], pFbo0, rect) }
             }
         }
@@ -1387,29 +1399,22 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
      */
     var pastePairs = true
 
-    /** Step A's box while the canvas there is in state[1] (state[0] everywhere else); null: state[0] is all of it. */
-    private var pasteHeld: FloatArray? = null
+    /** Step A's box (or bands) while the canvas there is in state[1] (state[0] everywhere else); null: state[0] is all of it. */
+    private var pasteHeld: List<FloatArray>? = null
+    /** MED-c 2: B steps of a pair where either step was banded (the parity probe checks it is not zero). */
+    @JvmField var pastePairedBandSteps = 0L
+    /** MED-c 2: pairs settled because their strip came to more than [PasteRegions.CAP] pieces. */
+    @JvmField var pasteSettledPairs = 0L
 
     /** Ends a frame's paste steps: an unpaired last step's box goes back to state[0], which everything else reads. */
     fun pasteSettle() {
         val h = pasteHeld ?: return
         pasteHeld = null
-        stepPart("JB.media.paste.copy") { copyRect(state[1], pFbo0, h) }
+        stepPart("JB.media.paste.copy") { copyRects(state[1], pFbo0, h) }
     }
 
     private fun grow(r: FloatArray, d: Float) = floatArrayOf(r[0] - d, r[1] - d, r[2] + d, r[3] + d)
 
-    /** [a] less [b] as at most four rectangles (layer px). */
-    private fun rectMinus(a: FloatArray, b: FloatArray): List<FloatArray> {
-        val ix0 = max(a[0], b[0]); val iy0 = max(a[1], b[1]); val ix1 = min(a[2], b[2]); val iy1 = min(a[3], b[3])
-        if (ix1 <= ix0 || iy1 <= iy0) return listOf(a)
-        val out = ArrayList<FloatArray>(4)
-        if (iy0 > a[1]) out += floatArrayOf(a[0], a[1], a[2], iy0)
-        if (iy1 < a[3]) out += floatArrayOf(a[0], iy1, a[2], a[3])
-        if (ix0 > a[0]) out += floatArrayOf(a[0], iy0, ix0, iy1)
-        if (ix1 < a[2]) out += floatArrayOf(ix1, iy0, a[2], iy1)
-        return out
-    }
 
     // ---- the eraser on a media layer (app only; the Lead, step-4 check 1) ----
     /**
@@ -2586,6 +2591,11 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var copyTwo = true
         /** MED-c (bench `jb_band_batch` A/B): a banded paste step shades and copies all its bands as one atlas pass each. false = band by band. */
         @Volatile @JvmStatic var bandBatch = true
+        /**
+         * MED-c 2 (12-22, bench `jb_pair_bands` A/B): banded paste steps pair as boxes do (one copy-back per two steps, thin
+         * strips for the rest). Bit for bit the same (MediaAtlasProbe pastePairs vs pasteCopy). false = every banded step copies back.
+         */
+        @Volatile @JvmStatic var pairBands = true
         /** The bench's `jb_atlas_rows` A/B: MediaAtlasGl.rowPasses (2 shipped, 0 = one pass). */
         @JvmStatic var atlasRowPasses: Int
             get() = MediaAtlasGl.rowPasses

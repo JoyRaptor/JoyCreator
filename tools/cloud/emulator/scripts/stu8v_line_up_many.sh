@@ -33,7 +33,8 @@ menu() {    # menu <line>: hold on a selected title, choose the line
     local f y
     for f in ${ROW:-45 38 52 32}; do
         y=$(( TY0 + (TY1 - TY0) * f / 100 ))
-        swipe $(( TX0 + 6 )) $(( y - 12 )) $(( TX1 - 8 )) $(( y + 12 )) 1500; settle 2
+        # (60 dp at each side scroll the timeline while a box is drawn, run 51131388805: the hold then met no title)
+        swipe $(( TX0 + (TX1 - TX0) * 195 / 1000 )) $(( y - 12 )) $(( TX0 + (TX1 - TX0) * 795 / 1000 )) $(( y + 12 )) 1500; settle 2
         shot "box_$f"
         hold $(( (TX0 + TX1) / 2 + 40 )) $y 1300; settle 3        # BBB, 5-6 s, under the playhead at 5 s
         if tap_seen "=$1"; then ROW=$f; settle 4; return 0; fi

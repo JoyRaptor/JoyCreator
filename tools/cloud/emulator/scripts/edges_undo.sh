@@ -34,7 +34,7 @@ adb shell am force-stop "$PKG"; launch_app; settle 9; overlay library 8; tap_tex
 # The first run (51162966343) sat in the Studio throughout and took the Studio's own Undo button for the offer.
 seen() { find_ui "$1" | grep -q .; }   # find_ui by itself always says yes
 studio() { dump where; grep -q "btn_ripple_mode" /tmp/ui.xml; }
-seen "Search by name" || { say "FAIL 0 the Library did not open"; exit 1; }
+seen "=Search" || seen "Search by name" || { say "FAIL 0 the Library did not open"; exit 1; }
 studio && { say "FAIL 0 this is the Studio, not the Library"; exit 1; }
 seen "TEST film" || { say "FAIL 0 no TEST film card on the Library"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; exit 1; }
 there && echo "the project is there before" || say "FAIL 0 the TEST project was not seeded"

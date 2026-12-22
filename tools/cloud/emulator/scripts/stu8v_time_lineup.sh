@@ -44,7 +44,8 @@ shot text_chosen
 open_drawer $TXY || { say "FAIL the text's drawer did not open"; shot no_text_drawer; finish; }
 shot text_drawer
 check "W1-P009: the text's drawer opened by a double-tap on the text" 1
-picture_box; TXY2="$PX $(( PY0 + (PY1 - PY0) * 30 / 100 ))"     # the drawer pushed the picture down
+picture_box; picture_seen "$(ls "$OUT"/*text_drawer.png | tail -1)" || say "INFO the film was not found in the drawer picture"
+TXY2="$PX $(( PY0 + (PY1 - PY0) * 30 / 100 ))"     # the drawer draws the picture lower than its layout box
 dtap $TXY2; settle 3
 shot after_second_double_tap
 if drawer_up; then
@@ -92,7 +93,8 @@ check "STU-8v text Full length: from the film's start ($S5) to its end ($E5 of $
 press "Full length: grow" text_full_again
 L6=$(txt layerId "'-'"); E6=$(txt endMs 9223372036854775807)
 say "INFO second Full length on a text that already fills the film: lane $L5 -> $L6, end $E5 -> $E6 (see the picture's toast)"
-tap_seen "=Close" >/dev/null; settle 2
+drawer_up && { key KEYCODE_BACK; settle 2; }
+drawer_up && say "INFO the text drawer is still open after Back"
 
 # ── the sound: chosen at ~14 s by a hold on its tape (the row under the film) ──
 seek 70
@@ -103,8 +105,8 @@ for f in 85 78 92 70; do
     for k in 1 2; do tap_text "=Got it" >/dev/null 2>&1; done
     if drawer_up; then
         dump snd_try_$f
-        if python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -qiE "TEST_rS|· Sound"; then SND="$(( (TX0 + TX1) / 2 )) $y"; break; fi
-        tap_seen "=Close" >/dev/null; settle 2
+        if python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -qE "TEST_rS[.]m4a · Sound"; then SND="$(( (TX0 + TX1) / 2 )) $y"; break; fi
+        key KEYCODE_BACK; settle 2
     fi
 done
 shot sound_drawer
@@ -124,6 +126,8 @@ else
     check "STU-8v sound End here at $CLOCK ms slides its end there (start $O1 -> $O2, end $(( O2 + L2 )))" "$([ "$O2" != "$O1" ] && near $(( O2 + L2 )) "$CLOCK" 1000 && echo 1)"
     check "STU-8v the sound kept its length through both slides ($SL -> $L2 ms)" "$([ "$SL" = "$L2" ] && echo 1)"
 fi
+n=$(md5sum "$OUT"/*.png | awk '{print $1}' | sort | uniq -c | sort -rn | head -1 | awk '{print $1}')
+say "INFO screenshots: the most repeated picture appears $n times (more than 2 = the screen stopped redrawing)"
 pj > "$OUT/9_end.json"
 adb shell am start -n "$DOOR" -e room studio-cleanup-test --es project "'TEST rows_move'" >/dev/null; settle 3
 finish

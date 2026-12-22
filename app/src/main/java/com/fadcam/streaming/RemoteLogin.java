@@ -17,6 +17,11 @@ public final class RemoteLogin {
         this.throttle = throttle;
     }
 
+    /** A new code was made on the phone. */
+    public void reset() {
+        throttle.reset();
+    }
+
     /** Milliseconds this address must wait (0 = may try). */
     public long waitMs(String address, long nowMs) {
         return throttle.waitMs(address, nowMs);

@@ -30,11 +30,11 @@ import java.net.ServerSocket;
  * - Start/stop LiveM3U8Server on a free port
  * - Display persistent notification with stream URL
  * - Auto-detect free port (8080-8090 range)
- * - Provide binder for RemoteFragment communication
+ * - Provide binder for the Remote screen communication
  * - Manage RemoteStreamManager lifecycle
  * 
  * Lifecycle:
- * - Started when user enables streaming in RemoteFragment
+ * - Started when user enables streaming in the Remote screen
  * - Runs as foreground service (survives app close)
  * - Stops when user disables streaming or recording stops
  */
@@ -57,7 +57,10 @@ public class RemoteStreamService extends Service {
     private Handler notificationHandler;
     private Runnable notificationUpdateRunnable;
     
-    // Binder for RemoteFragment
+    /** While Remote is on, every change of network looks again at "Trust this Wi-Fi". */
+    private android.net.ConnectivityManager.NetworkCallback trustWatch;
+
+    // Binder for the Remote screen
     private final IBinder binder = new LocalBinder();
     
     public class LocalBinder extends Binder {
@@ -103,6 +106,8 @@ public class RemoteStreamService extends Service {
             return START_NOT_STICKY;
         }
 
+        watchNetworkForTrust();
+
         // Save port to preferences for local dashboard
         getSharedPreferences("FadCamPrefs", MODE_PRIVATE)
             .edit()
@@ -121,6 +126,37 @@ public class RemoteStreamService extends Service {
         return START_STICKY;
     }
     
+    private void watchNetworkForTrust() {
+        RemoteAuthManager.getInstance(this).recheckTrust();
+        if (trustWatch != null) return;
+        android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
+        if (cm == null) return;
+        android.net.ConnectivityManager.NetworkCallback watch = new android.net.ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onLinkPropertiesChanged(@androidx.annotation.NonNull android.net.Network n,
+                                                @androidx.annotation.NonNull android.net.LinkProperties p) {
+                RemoteAuthManager.getInstance(RemoteStreamService.this).recheckTrust();
+            }
+        };
+        try {
+            cm.registerNetworkCallback(new android.net.NetworkRequest.Builder()
+                    .addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI).build(), watch);
+            trustWatch = watch;
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "Cannot watch the network; trust is still checked on every request");
+        }
+    }
+
+    private void stopWatchingNetwork() {
+        if (trustWatch == null) return;
+        try {
+            getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(trustWatch);
+        } catch (RuntimeException ignored) {
+            // already gone
+        }
+        trustWatch = null;
+    }
+
     /** Android 15: this kind of service may run six hours a day; told to stop, it must, or the app is closed. */
     @Override
     public void onTimeout(int startId, int fgsType) {
@@ -136,7 +172,8 @@ public class RemoteStreamService extends Service {
         
         // Stop HTTP server
         stopHttpServer();
-        
+        stopWatchingNetwork();
+
         // Disable streaming in RemoteStreamManager (clears buffer automatically)
         RemoteStreamManager.getInstance().setStreamingEnabled(false);
         
@@ -460,7 +497,7 @@ public class RemoteStreamService extends Service {
     }
     
     /**
-     * Get current dashboard URL for display in RemoteFragment.
+     * Get current dashboard URL for display in the Remote screen.
      * Returns the local dashboard URL.
      */
     public String getStreamUrl() {

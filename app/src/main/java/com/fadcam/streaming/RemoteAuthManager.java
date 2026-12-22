@@ -43,17 +43,6 @@ public class RemoteAuthManager {
         return instance;
     }
     
-    /**
-     * Check if authentication is enabled
-     */
-    public boolean isAuthEnabled() {
-        // ON unless the person turned it off on THIS key (B3, 11-15). The old key defaulted to
-        // off, and an "off" saved under it in the FadCam days must not carry over.
-        return prefs.getBoolean(PREF_LOCK_ON, true);
-    }
-
-    /** Remote Studio's lock is on by default; the old FadCam setting is not carried over. */
-    private static final String PREF_LOCK_ON = "remote_lock_on_v2";
     /** The six-digit code shown on the phone that opens Remote Studio in a browser. */
     private static final String PREF_PAIRING_CODE = "remote_pairing_code";
 
@@ -64,10 +53,11 @@ public class RemoteAuthManager {
         return code;
     }
 
-    /** A fresh pairing code; every browser that was let in has to enter the new one. */
+    /** A fresh pairing code: every browser is signed out, and the password goes too, so nobody keeps an old key. */
     public synchronized String newPairingCode() {
         String code = String.format(java.util.Locale.US, "%06d", secureRandom.nextInt(1_000_000));
-        prefs.edit().putString(PREF_PAIRING_CODE, code).apply();
+        prefs.edit().putString(PREF_PAIRING_CODE, code).remove(Constants.PREF_REMOTE_AUTH_PASSWORD_HASH).apply();
+        gate.reset();
         clearAllSessions();
         return code;
     }
@@ -93,22 +83,20 @@ public class RemoteAuthManager {
 
     public boolean isTrustOn() { return trust.isOn(); }
 
-    /** Switch trust on for the Wi-Fi the phone is on now; false when it cannot read the network's name. */
+    /** Look again at where the phone is, and end the trust if it is on another network. */
+    public void recheckTrust() { trust.endIfElsewhere(); }
+
+    /** The Wi-Fi the phone is on, or null when its name cannot be read. */
+    public String networkName() { return trust.networkName(); }
+
+    /** Switch trust on for the Wi-Fi the phone is on now; true when it is on. */
     public boolean trustThisNetwork() { return trust.trustThisNetwork(); }
+
+    /** True when this Wi-Fi has no password, so it cannot be trusted. */
+    public boolean isOnOpenNetwork() { return trust.onOpenNetwork(); }
 
     public void stopTrustingNetwork() { trust.turnOff(); }
 
-    /**
-     * Enable or disable authentication
-     */
-    public void setAuthEnabled(boolean enabled) {
-        prefs.edit().putBoolean(PREF_LOCK_ON, enabled).apply();
-        if (!enabled) {
-            clearAllSessions();
-        }
-        FLog.i(TAG, "Authentication " + (enabled ? "enabled" : "disabled"));
-    }
-    
     /** Set the password (salted hash, 6 to 64 characters). False when it is not acceptable. */
     public boolean setPassword(String password) {
         String stored = RemotePassword.make(password, secureRandom);
@@ -145,7 +133,7 @@ public class RemoteAuthManager {
         activeSessions.put(token, session);
         saveSessionsToStorage();
         
-        FLog.i(TAG, "New session created: " + token.substring(0, 8) + "... (expires in 24h)");
+        FLog.i(TAG, "New session created");
         return session;
     }
     
@@ -179,7 +167,7 @@ public class RemoteAuthManager {
     public void revokeSession(String token) {
         if (activeSessions.remove(token) != null) {
             saveSessionsToStorage();
-            FLog.i(TAG, "Session revoked: " + token.substring(0, 8) + "...");
+            FLog.i(TAG, "Session revoked");
         }
     }
     

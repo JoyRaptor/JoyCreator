@@ -1,0 +1,179 @@
+package cc.joycreator.fleet;
+
+import java.security.GeneralSecurityException;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.TreeSet;
+
+/**
+ * The camera phone's side of the door (REM-fleet): who may use this phone as a camera, and when.
+ *
+ * <p>The rules: nothing answers unless its owner has the "Join as a camera" screen open; a phone it has not met has to
+ * ask, and only the owner's Yes on THIS phone lets it in; every request after that is signed and counts once. Leaving
+ * the screen shuts the door again, for known phones too. Plain Java for the JVM harness.
+ */
+public final class FleetGuard {
+
+    public enum Answer { OK, CLOSED, BUSY, BAD, WAITING, STRANGER, REPLAY }
+
+    /** A phone that was let in. */
+    public static final class Known {
+        public final String id, name, secret;
+
+        public Known(String id, String name, String secret) {
+            this.id = id;
+            this.name = name;
+            this.secret = secret;
+        }
+    }
+
+    /** A phone asking to be let in. */
+    public static final class Ask {
+        public final String id, name;
+        final String commit;
+        final FleetKey key;
+        final long at;
+        /** The four figures, once the asking phone has shown its half; null before. */
+        public String number;
+        String secret;
+
+        Ask(String id, String name, String commit, FleetKey key, long at) {
+            this.id = id;
+            this.name = name;
+            this.commit = commit;
+            this.key = key;
+            this.at = at;
+        }
+    }
+
+    /** An ask nobody answered makes room for the next one after this long. */
+    static final long ASK_MS = 60_000L;
+    /** After a No, the same screen takes no new ask for this long, so a stranger cannot nag. */
+    static final long REST_MS = 10_000L;
+    private static final int WINDOW = 256;
+
+    private static final class Seen {
+        long high;
+        final TreeSet<Long> recent = new TreeSet<>();
+    }
+
+    /** This run's random word: part of every signature. */
+    public final String run = FleetKey.randomId();
+    private final Map<String, Known> known = new LinkedHashMap<>();
+    private final Map<String, Seen> seen = new HashMap<>();
+    private boolean open;
+    private Ask ask;
+    private long restUntil;
+
+    public synchronized void setKnown(Iterable<Known> all) {
+        known.clear();
+        for (Known k : all) known.put(k.id, k);
+    }
+
+    public synchronized java.util.List<Known> known() {
+        return new java.util.ArrayList<>(known.values());
+    }
+
+    /** The owner opened or left the "Join as a camera" screen. */
+    public synchronized void setOpen(boolean open) {
+        this.open = open;
+        if (!open) ask = null;
+    }
+
+    public synchronized boolean isOpen() {
+        return open;
+    }
+
+    /** A phone asks to be let in; {@link #pending} is then set. */
+    public synchronized Answer ask(String id, String name, String commit, long nowMs) throws GeneralSecurityException {
+        if (!open) return Answer.CLOSED;
+        if (!isId(id) || commit == null || commit.length() != 64) return Answer.BAD;
+        if (nowMs < restUntil || (ask != null && nowMs - ask.at < ASK_MS && !ask.id.equals(id))) return Answer.BUSY;
+        ask = new Ask(id, cleanName(name), commit, new FleetKey(), nowMs);
+        return Answer.OK;
+    }
+
+    /** The camera phone's half for the ask that is waiting. */
+    public synchronized String half() {
+        return ask == null ? null : ask.key.half;
+    }
+
+    /** The asking phone shows its half; now both phones can show the number. */
+    public synchronized Answer show(String id, String half, String nonce) {
+        if (!open) return Answer.CLOSED;
+        if (ask == null || !ask.id.equals(id) || ask.number != null) return Answer.BAD;
+        if (!FleetKey.commitHolds(ask.commit, half, nonce)) {
+            ask = null;
+            return Answer.BAD;
+        }
+        try {
+            ask.secret = ask.key.secret(half, half, ask.key.half);
+        } catch (GeneralSecurityException | IllegalArgumentException e) {
+            ask = null;
+            return Answer.BAD;
+        }
+        ask.number = FleetKey.number(half, nonce, ask.key.half);
+        return Answer.OK;
+    }
+
+    /** The ask to put to the owner, or null. Only once its number is known. */
+    public synchronized Ask pending() {
+        return ask != null && ask.number != null ? ask : null;
+    }
+
+    /** The owner answered, about exactly the ask they were shown. Returns the phone now let in, or null. */
+    public synchronized Known answer(Ask shown, boolean yes, long nowMs) {
+        if (shown == null || ask != shown || !open) return null;
+        ask = null;
+        if (!yes) {
+            restUntil = nowMs + REST_MS;
+            return null;
+        }
+        Known k = new Known(shown.id, shown.name, shown.secret);
+        known.put(k.id, k);
+        seen.remove(k.id);
+        return k;
+    }
+
+    public synchronized void forget(String id) {
+        known.remove(id);
+        seen.remove(id);
+    }
+
+    /** Whether a signed request may act. */
+    public synchronized Answer check(String id, long count, String sign, String what) {
+        if (!open) return Answer.CLOSED;
+        if (ask != null && ask.id.equals(id)) return Answer.WAITING;
+        Known k = id == null ? null : known.get(id);
+        if (k == null) return Answer.STRANGER;
+        if (!FleetKey.same(sign, FleetKey.sign(k.secret, run, what, count))) return Answer.STRANGER;
+        Seen s = seen.get(id);
+        if (s == null) {
+            s = new Seen();
+            seen.put(id, s);
+        }
+        if (count <= s.high - WINDOW || s.recent.contains(count)) return Answer.REPLAY;
+        s.recent.add(count);
+        s.high = Math.max(s.high, count);
+        while (!s.recent.isEmpty() && s.recent.first() <= s.high - WINDOW) s.recent.pollFirst();
+        return Answer.OK;
+    }
+
+    /** The highest count seen from a phone, so one that restarted knows where to go on. */
+    public synchronized long high(String id) {
+        Seen s = seen.get(id);
+        return s == null ? 0L : s.high;
+    }
+
+    static boolean isId(String id) {
+        return id != null && id.matches("[0-9a-f]{32}");
+    }
+
+    /** A name from another phone is shown to a person: one short line, nothing that could pose as our own words. */
+    public static String cleanName(String name) {
+        String n = name == null ? "" : name.replaceAll("[\\p{C}\\p{Zl}\\p{Zp}]", " ").replaceAll("\\s+", " ").trim();
+        if (n.length() > 24) n = n.substring(0, 24).trim();
+        return n.isEmpty() ? "Phone" : n;
+    }
+}

@@ -47,6 +47,10 @@ import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.StudioDialog;
 import com.google.android.material.checkbox.MaterialCheckBox;
 
+import cc.joycreator.fleet.AddPhoneSheet;
+import cc.joycreator.fleet.FleetPanel;
+import cc.joycreator.fleet.JoinCameraActivity;
+
 import java.util.ArrayList;
 import java.util.List;
 import com.fadcam.ui.dialogkit.DialogKind;
@@ -55,7 +59,7 @@ import com.fadcam.ui.dialogkit.DialogKind;
  * The Remote screen, one card (owner 12-10, REB-REMOTE; replaces the old screen's debug panels): the power ring turns
  * Remote on and then reads out this phone's battery, storage and memory; under it the address, the pairing code with
  * New code, the row of camera icons (the shared {@link LensRow}, switched through the shared {@link Lenses}) and the
- * Trust this Wi-Fi tick box. Fleet view (several phones beside the ring) is not built: POINTS REM-fleet.
+ * Trust this Wi-Fi tick box. Phones that joined as cameras sit on top ({@link FleetPanel}, REM-fleet).
  */
 public class RemoteCardFragment extends BaseFragment {
 
@@ -65,6 +69,8 @@ public class RemoteCardFragment extends BaseFragment {
     private TextView note, address, code, legend;
     private TextView copy;
     private LensRow lensRow;
+    private FleetPanel fleet;
+    private TextView moreNote;
     private MaterialCheckBox trust;
 
     private RemoteStreamService service;
@@ -133,6 +139,10 @@ public class RemoteCardFragment extends BaseFragment {
         title.setTypeface(title.getTypeface(), Typeface.BOLD);
         card.addView(title);
 
+        fleet = new FleetPanel(c);
+        fleet.setOnCount(this::layMore);
+        card.addView(fleet, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         ring = new RemoteRingView(c);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(Math.round(230 * d), Math.round(230 * d));
         rl.topMargin = Math.round(10 * d);
@@ -183,6 +193,27 @@ public class RemoteCardFragment extends BaseFragment {
         TextView warn = text(c, getString(R.string.remote_card_trust_warn), 11f, Studio.INK_FAINT, true);
         card.addView(warn, wrap(0, 2, d));
 
+        // More phones: this one films with others, or is a camera for another (REM-fleet).
+        View line = SheetKit.divider(c);
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(d)));
+        ll.topMargin = Math.round(18 * d);
+        card.addView(line, ll);
+        TextView more = text(c, getString(R.string.fleet_more), 14f, Studio.INK, false);
+        card.addView(more, wrap(0, 14, d));
+        moreNote = text(c, getString(R.string.fleet_more_note), 11f, Studio.INK_FAINT, true);
+        moreNote.setGravity(Gravity.CENTER);
+        card.addView(moreNote, wrap(0, 4, d));
+        LinearLayout doors = new LinearLayout(c);
+        doors.setGravity(Gravity.CENTER);
+        doors.addView(SheetKit.pillButton(c, getString(R.string.fleet_add), false, v -> AddPhoneSheet.show(requireContext())));
+        TextView join = SheetKit.pillButton(c, getString(R.string.fleet_join), false,
+                v -> startActivity(JoinCameraActivity.intent(requireContext())));
+        SheetKit.label(join, getString(R.string.fleet_join_hover));
+        LinearLayout.LayoutParams jl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        jl.setMarginStart(Math.round(8 * d));
+        doors.addView(join, jl);
+        card.addView(doors, wrap(0, 10, d));
+
         scroll.addView(card, cardLp);
         return scroll;
     }
@@ -222,10 +253,20 @@ public class RemoteCardFragment extends BaseFragment {
         lensRow.setVisibility(LensRule.worthShowing(lenses) ? View.VISIBLE : View.GONE);
         handler.removeCallbacks(tick);
         handler.post(tick);
+        fleet.open();
+        layMore();
+    }
+
+    /** With phones joined, this one's camera icons sit under its own picture, so the row here would be a second one. */
+    private void layMore() {
+        boolean phones = fleet.hasPhones();
+        moreNote.setVisibility(phones ? View.GONE : View.VISIBLE);
+        lensRow.setVisibility(!phones && LensRule.worthShowing(lenses) ? View.VISIBLE : View.GONE);
     }
 
     private void stop() {
         handler.removeCallbacks(tick);
+        if (fleet != null) fleet.close();
         if (bound) {
             try {
                 requireContext().unbindService(connection);

@@ -2058,7 +2058,7 @@ class GlPaintEngine(
      * The cels [layer] shows now: its own plane and each animation board's current frame (null: it has no frames, all of
      * it shows). Clear empties these; the frames nobody is looking at keep their paint, with lines or without.
      */
-    private fun shownCels(layer: Layer): Set<String>? = layer.plan?.takeIf { it.frames.isNotEmpty() }?.physicalCelIds
+    private fun shownCels(layer: Layer): Set<String>? = layer.plan?.takeIf { it.frames.isNotEmpty() }?.let { p -> p.physicalCelIds + p.roots.map { it.celId } }
 
     /**
      * Clear drawing: what shows on every layer of [ids], ONE undo step. Masks, locked layers and other frames are the

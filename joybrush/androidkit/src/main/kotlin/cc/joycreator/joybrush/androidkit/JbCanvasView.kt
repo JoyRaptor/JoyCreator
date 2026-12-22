@@ -2180,7 +2180,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         onGl {
             mediaCanvas.releaseWindow()
             engine.clearLayers(ids); reportHistory(); publishLines()
-            if (kept.isNotEmpty()) post { onNotice?.invoke("${kept.joinToString(", ") { "\"${it.name}\"" }} is locked, so it stayed.") }
+            if (kept.isNotEmpty()) post { onNotice?.invoke("${kept.joinToString(", ") { "\"${it.name}\"" }} ${if (kept.size == 1) "is locked, so it" else "are locked, so they"} stayed.") }
         }
     }
 
@@ -3631,7 +3631,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (!surfaceReady || drawing) return
         // One fresh layer, and the brush on it (JB-2.04: strokes go to the active layer, so it must be the one re-added).
         val fresh = LayerStack.single(FIRST_LAYER, FIRST_LAYER_NAME)
-        stackUi = fresh
+        stackUi = fresh; usedLayerIds.clear()
         activeLayer = FIRST_LAYER
         // [ground] (a brush settings stage, owner 11-16 and 11-18): a pattern over everything this view shows, in the layer
         // itself, where a smudge or an eraser reads and changes it, counted from the view's top left. [checker]: the fine
@@ -4015,7 +4015,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // The UI's own picture of the stack changes now, so nothing drawn after this lands on a layer the file does not have.
         paperRevision++
         pendingPaperVisits.clear()
-        stackUi = stack
+        stackUi = stack; usedLayerIds.clear()
         activeLayer = active
         editingMask = false
         // ATLAS-SOLID item 2, the load split: the tiles go on in a chain of short graphics tasks ([LoadSteps]), not one

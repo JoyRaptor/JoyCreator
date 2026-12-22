@@ -107,7 +107,10 @@ public class JoybotWordsTest {
                     new String(Files.readAllBytes(deh.toPath()), StandardCharsets.UTF_8));
             HelpBook.Topic t = HelpBook.find("Wie kann ich mein Video transkribieren?", g);
             check(t != null && t.id.equals("transcribe"), "German question finds transcribe (" + (t == null ? "none" : t.id) + ")");
-            if (t != null) check(!g.help(t).equals(t.answer), "German answer for transcribe");
+            // transcribe's steps changed on 12-22, so its old German went; an answer that is still true shows German is used.
+            for (HelpBook.Topic s : HelpBook.TOPICS) {
+                if ("split".equals(s.id)) check(!g.help(s).equals(s.answer), "German answer for split");
+            }
         }
         // A broken help file costs only the help.
         JoybotWords broken = JoybotWords.parse("{\"did\":\"X\",\"tips\":{},\"lines\":{\"hi\":\"Hallo\"}}", "not json");

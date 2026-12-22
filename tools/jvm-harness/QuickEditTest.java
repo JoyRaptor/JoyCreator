@@ -417,6 +417,9 @@ public final class QuickEditTest {
                 "no pixels: nothing to do, no crash");
         check(QuickEdits.byId(QuickEdits.AUTO_FIX) != null && !LiveLook.live(QuickEdits.AUTO_FIX), "Auto fix is a tool, rendered (it reads the clip)");
         eq(QuickEditWords.match("fix the colours, it's too dark"), QuickEdits.AUTO_FIX, "\"too dark\" finds Auto fix");
+        eq(QuickEditWords.match("how do I blur a face"), QuickEdits.BLUR_FACES, "\"blur a face\" finds Blur faces");
+        eq(QuickEditWords.match("take out the wind"), QuickEdits.CLEAN_VOICE, "\"the wind\" finds Clean my voice");
+        eq(QuickEditWords.match("how do I slow down a video"), QuickEdits.SLOW, "\"slow down a video\" finds Slow motion");
         eq(QuickEditWords.match("auto fix this"), QuickEdits.AUTO_FIX, "\"auto fix\" finds it");
     }
 

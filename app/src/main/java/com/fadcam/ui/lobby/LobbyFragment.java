@@ -314,6 +314,11 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         View stat = v.findViewById(R.id.lobby_stat);
         if (stat != null) {
             com.fadcam.ui.faditor.SheetKit.label(stat, getString(R.string.hover_lobby_stat));
+            // No room for it beside the wordmark (small screen): gone from sight, not a 4dp sliver nobody can read or hit.
+            stat.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> {
+                int want = r - l < dp(56) ? View.INVISIBLE : View.VISIBLE;
+                if (x.getVisibility() != want) x.post(() -> x.setVisibility(want));
+            });
             Motion.press(stat);
             stat.setOnClickListener(b -> {
                 try {
@@ -2330,7 +2335,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         tlp.setMarginStart(dp(5));
         tv.setLayoutParams(tlp);
         cell.addView(tv);
-        fitOneLine(tv, 8f);   // a label too long for a narrow chip steps down rather than losing its end
+        // A label too long for a narrow chip steps down rather than losing its end. The floor is a size on the screen
+        // (8dp), so large text cannot hold it above what the chip has room for ("Recor…" at 1.5, edge hunt 12-22).
+        fitOneLine(tv, 8f / Math.max(1f, getResources().getConfiguration().fontScale));
 
         // The chip is ONE control, so it speaks once, as itself. Without this the two
         // children are announced separately and the row reads as eight items, not four.

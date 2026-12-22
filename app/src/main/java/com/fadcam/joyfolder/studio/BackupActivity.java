@@ -147,11 +147,16 @@ public class BackupActivity extends AppCompatActivity {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(PANEL);
         bg.setCornerRadius(dp(20));
-        card.setBackground(bg);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         lp.setMargins(dp(10), dp(10), dp(10), dp(24));
-        scrim.addView(card, lp);
+        // A small screen or large text: the sheet scrolls, or its last buttons (Close among them) could not be reached.
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setBackground(bg);
+        scroll.setClipToOutline(true);
+        scroll.addView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        scrim.addView(scroll, lp);
         title = text("", 18, TEXT, true);
         body = text("", 14, MUTED, false);
         body.setPadding(0, dp(6), 0, 0);
@@ -376,15 +381,25 @@ public class BackupActivity extends AppCompatActivity {
             JoyFolder jf = JoyFolderHome.open(this);
             if (jf == null) throw new IOException(getString(R.string.backup_folder_missing_title));
             FolderBackup.Result r;
-            try (InputStream in = new BufferedInputStream(getContentResolver().openInputStream(zip), 1 << 20)) {
-                r = FolderBackup.restore(jf, plan, in, progress());
+            try {
+                r = FolderBackup.restore(jf, plan, () -> {
+                    InputStream in = getContentResolver().openInputStream(zip);
+                    if (in == null) throw new IOException("the backup can't be opened");
+                    return new BufferedInputStream(in, 1 << 20);
+                }, progress());
             } finally {
                 listWhatCameBack(getApplicationContext());   // also when it stopped part-way: what landed is there to use
             }
             final FolderBackup.Result done = r;
             runOnUiThread(() -> {
                 setBusy(false);
-                show(getString(R.string.backup_restore_done_title), getString(R.string.backup_restore_done, done.added, done.beside), null);
+                String words = getString(R.string.backup_restore_done, done.added, done.beside);
+                if (done.lost.isEmpty()) {
+                    show(getString(R.string.backup_restore_done_title), words, null);
+                } else {   // said, never passed over: the person may have another backup
+                    show(getString(R.string.backup_restore_part_title),
+                            words + "\n\n" + getString(R.string.backup_restore_lost, done.lost.size(), done.lost.get(0)), CAREFUL);
+                }
                 clearButtons();
                 addButton(getString(R.string.backup_close), true, v -> finish());
             });

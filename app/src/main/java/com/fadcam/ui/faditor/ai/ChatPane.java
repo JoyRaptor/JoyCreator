@@ -5439,12 +5439,23 @@ public final class ChatPane extends android.content.ContextWrapper {
         scrollToBottom();
     }
 
+    /** Every piece of an answer comes through here, so it must never touch the typing focus: see {@link #toBottom}. */
     private void scrollToBottom() {
         scrollContainer.post(() -> {
-            scrollContainer.fullScroll(ScrollView.FOCUS_DOWN);
+            toBottom();
             messagesContainer.requestLayout();
         });
-        scrollContainer.postDelayed(() -> scrollContainer.fullScroll(ScrollView.FOCUS_DOWN), 100);
+        scrollContainer.postDelayed(this::toBottom, 100);
+    }
+
+    /**
+     * Not {@code fullScroll}: that also moves the FOCUS to the lowest bubble (their words are selectable), so whatever was
+     * being typed while Joybot answered lost its last word and the rest of the keys went nowhere (emulator, 12-22).
+     */
+    private void toBottom() {
+        if (scrollContainer.getChildCount() == 0) return;
+        int y = scrollContainer.getChildAt(0).getBottom() + scrollContainer.getPaddingBottom() - scrollContainer.getHeight();
+        scrollContainer.smoothScrollTo(0, Math.max(0, y));
     }
 
     private void addTickerTick(boolean isUser) {

@@ -45,6 +45,20 @@ public final class CaptureRule {
         return !liveTake;
     }
 
+    /** A take with no start time after this long never began. */
+    static final long START_CHECK_MS = 8000L;
+    /** How often a take on screen is checked against the recorder itself. */
+    static final long ALIVE_CHECK_MS = 3000L;
+
+    /**
+     * True when the screen shows a take the recorder may not be making: it announces "started" before the camera has
+     * opened, and gives up without a word when the camera fails, so the button said "recording" for good.
+     */
+    public static boolean askRecorder(boolean live, boolean hasStartTime, boolean recorderRunning, long sinceCheckMs) {
+        if (!live) return false;
+        return !recorderRunning ? sinceCheckMs > ALIVE_CHECK_MS : !hasStartTime && sinceCheckMs > START_CHECK_MS;
+    }
+
     /**
      * D2 lights magenta while a take that started "on motion" or "on sound" is waiting: the recorder holds such a
      * take paused until something moves or is heard.

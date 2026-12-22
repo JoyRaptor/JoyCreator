@@ -680,6 +680,7 @@ class JoyBrushActivity : Activity() {
     @Deprecated("Back on a plain Activity")
     override fun onBackPressed() {
         if (closeOneOver()) return                                  // the chat, then a menu (Android 12 and older)
+        if (workingSaveNotice.unsaved) { leave(); return }
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
@@ -1152,7 +1153,7 @@ class JoyBrushActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val home = TopButton(kit, JbIcon.HOME, "Home — your drawing is kept").apply { setOnClickListener { finish() } }
+        val home = TopButton(kit, JbIcon.HOME, "Home — your drawing is kept").apply { setOnClickListener { leave() } }
         undoBtn = TopButton(kit, JbIcon.UNDO, "Undo (or tap with two fingers)").apply { setOnClickListener { canvas.undo() } }
         redoBtn = TopButton(kit, JbIcon.REDO, "Redo (or tap with three fingers)").apply { setOnClickListener { canvas.redo() } }
         guidesBtn = TopButton(kit, JbIcon.GUIDES, "Tools — boards, rulers and guides").apply { setOnClickListener { toolsPanel(this) } }
@@ -1750,8 +1751,8 @@ class JoyBrushActivity : Activity() {
      */
     private val backWatch: cc.joycreator.joybrush.android.chrome.BackWatch by lazy {
         cc.joycreator.joybrush.android.chrome.BackWatch(
-            anyOpen = { (chatMade && roomChat?.isOpen() == true) || popovers.isOpen },
-            closeOne = { closeOneOver() },
+            anyOpen = { (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved },
+            closeOne = { closeOneOver() || run { leave(); true } },
             register = register@{ step ->
                 if (android.os.Build.VERSION.SDK_INT < 33) return@register null
                 val cb = android.window.OnBackInvokedCallback { step() }
@@ -1761,6 +1762,21 @@ class JoyBrushActivity : Activity() {
             unregister = { token ->
                 if (android.os.Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.unregisterOnBackInvokedCallback(token as android.window.OnBackInvokedCallback)
             })
+    }
+
+    /**
+     * Home and Back. Leaving ends this screen, so while the drawing cannot be saved (a full phone) the marks on it would
+     * go with it: the person chooses (FULL-1).
+     */
+    private fun leave() {
+        if (!workingSaveNotice.unsaved) { finish(); return }
+        cc.joycreator.joybrush.android.chrome.JbPopups.ask(this, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.WARN)
+            .title("Your newest marks aren't saved")
+            .message("The drawing can't be saved just now. If you leave, those marks are lost. " +
+                "Free some room on the phone and they save by themselves.")
+            .positive("Stay")
+            .negative("Leave anyway") { finish() }
+            .show()
     }
 
     /** Closes one thing over the drawing (the chat first, then a menu); false when nothing was open. */
@@ -3713,6 +3729,7 @@ class JoyBrushActivity : Activity() {
                             is SaveDest.Working -> workingSaveNotice.failed(problem, android.os.SystemClock.elapsedRealtime())
                         }
                     if (words != null) toast(words)
+                    if (dest is SaveDest.Working) backWatch.sync()
                     if (dest is SaveDest.Png && (dest.target.toStudio || dest.target.toPart)) dest.uri.path?.let { File(it).parentFile?.deleteRecursively() }
                     stagedExport(dest)?.let { cc.joycreator.joybrush.android.board.FolderExport.discard(it) }
                     // A working save that failed is still owed: ask again after the usual quiet.
@@ -3757,7 +3774,7 @@ class JoyBrushActivity : Activity() {
                 } else if (problem == null && dest is SaveDest.Working) {
                     strokeSaveClock.saved(android.os.SystemClock.elapsedRealtime())
                     if (changes == from) changes = 0
-                    workingSaveNotice.saved()?.let { toast(it) }
+                    workingSaveNotice.saved()?.let { toast(it); backWatch.sync() }
                 }
                 finished(problem)
                 pauseViewIfDrained()

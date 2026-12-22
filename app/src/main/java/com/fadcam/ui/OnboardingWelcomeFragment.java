@@ -107,6 +107,26 @@ public final class OnboardingWelcomeFragment extends Fragment {
         slideA = v.findViewById(R.id.welcome_slide_a);
         slideB = v.findViewById(R.id.welcome_slide_b);
         fade = v.findViewById(R.id.welcome_fade);
+        // A small screen with large text: the page is taller than the window and lost the top of the name. The name then
+        // steps down to one line; every page that fits keeps it as drawn (edge hunt 12-22).
+        TextView name = v.findViewById(R.id.welcome_wordmark);
+        View stage = v.findViewById(R.id.welcome_stage);
+        View joybot = v.findViewById(R.id.welcome_bot);
+        stage.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> {
+            // The words are pulled up over the stage; with no room above them Joybot stood on the name, so he sits this one out.
+            int words = b - t + ((ViewGroup.MarginLayoutParams) ((View) name.getParent()).getLayoutParams()).topMargin;
+            int want = joybot.getBottom() > words ? View.INVISIBLE : View.VISIBLE;
+            if (joybot.getVisibility() != want) joybot.post(() -> joybot.setVisibility(want));
+        });
+        v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> {
+            float room = ((View) name.getParent()).getWidth() - ((View) name.getParent()).getPaddingLeft()
+                    - ((View) name.getParent()).getPaddingRight();
+            float wide = name.getPaint().measureText(name.getText().toString()) + 2f;
+            if (stage.getHeight() >= -((ViewGroup.MarginLayoutParams) ((View) name.getParent()).getLayoutParams()).topMargin
+                    || room <= 0 || wide <= room) return;
+            float size = name.getTextSize() * room / wide;
+            name.post(() -> name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size));
+        });
         line = v.findViewById(R.id.welcome_line);
         hairline = v.findViewById(R.id.welcome_hairline);
         bot = v.findViewById(R.id.welcome_bot);

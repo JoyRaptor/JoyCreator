@@ -40,7 +40,14 @@ public final class BarClearance {
             int gap = covered > 0 ? covered + margin : 0;
             int content = block.getHeight() - block.getPaddingTop() - block.getPaddingBottom();
             if (content <= 0) return;
-            int want = SizeClass.clearBottomPadding(block.getPaddingTop(), content, asDrawn,
+            // A page too tall for the window scrolls: it ends above the bar, so its words never run under the arrows
+            // (small screen with large text, edge hunt 12-22). The room is the page's own then, not the block's.
+            boolean tall = covered > 0 && block.getPaddingTop() + content + asDrawn > scroll.getHeight();
+            int under = tall ? covered : 0;
+            if (scroll.getPaddingBottom() != under) {
+                scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(), scroll.getPaddingRight(), under);
+            }
+            int want = tall ? asDrawn : SizeClass.clearBottomPadding(block.getPaddingTop(), content, asDrawn,
                     scroll.getHeight(), gap);
             if (want != block.getPaddingBottom()) {
                 block.setPadding(block.getPaddingLeft(), block.getPaddingTop(),

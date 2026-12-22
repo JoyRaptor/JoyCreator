@@ -819,6 +819,20 @@ def walk_full():
     n = step("full phone while drawing", look=True)
     say("INFO", "words on a full phone: " + note_words(n))
     full = pixels()
+    # FULL-1 (jb-checks): with marks that cannot be saved, JoyBrush's own Home and then Back both ask first.
+    for way, go in (("Home", lambda: tap("your drawing is kept")), ("Back", back)):
+        go()
+        time.sleep(1.5)
+        n = step("leaving by %s on a full phone" % way, look=True, expect_jb=False)
+        asked = find("newest marks aren", n) and find("Leave anyway", n) and find("Stay", n, True)
+        check(asked, "%s asks before leaving marks that cannot be saved: %s" % (way, note_words(n)))
+        if not asked:
+            break
+        tap("Stay", n, True)
+        check(in_jb() and changed(full, pixels()) < .002, "Stay after %s keeps JoyBrush open with the marks (%.2f %% different)" % (way, changed(full, pixels()) * 100))
+    if not in_jb():
+        sh("am start -n " + JB)
+        wait_page()
     key("KEYCODE_HOME")
     time.sleep(6)
     if not comeback():
@@ -960,8 +974,20 @@ def walk_job_photo():
     check(ink > .001, "clone paints on the photo (%.2f %%)" % (ink * 100))
     step("cloned", look=True)
     tap("tap again for the smudge")
+    # The empty layer above the photo is in hand; the clone just above painted on it, so take a new empty one.
+    tap("Add a layer above", open_layers())
+    time.sleep(1.5)
+    stroke(.1, .5, .9, .5, 700)
+    time.sleep(.6)
+    shot("smudge on an empty layer")
+    say("INFO", "words when an empty layer is smudged: " + note_words())
+    rows = [x for x in ui() if "tap to paint on it" in x.desc or "tap again for its options" in x.desc]
+    if rows:
+        low = max(rows, key=lambda x: x.cy)     # the photo is the lowest
+        tap_xy(low.cx, low.cy)
+        time.sleep(1.5)
     ink = ink_from(lambda: stroke(.1, .5, .9, .5, 700), wait=4)
-    check(ink > .0005, "smudge moves the photo's paint (%.2f %%)" % (ink * 100))
+    check(ink > .0005, "smudge moves the photo's paint on the photo's own layer (%.2f %%)" % (ink * 100))
     step("smudged", look=True)
     layer_menu()
     step("photo layer menu", look=True)

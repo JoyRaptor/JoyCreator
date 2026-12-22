@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 355 points**
+**Total open: 351 points**
 
 | Wing | Points |
 |---|---|
@@ -30,15 +30,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 23 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
-| Library/files/safety | 19 |
+| Library/files/safety | 17 |
 | App-wide UI | 19 |
 | Play build | 7 |
 | Store and legal | 23 |
-| Wave 1 | 49 |
-| **Total** | **355** |
+| Wave 1 | 47 |
+| **Total** | **351** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 192.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 188.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -125,7 +125,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | PP | Device workload portfolio, what is left of PP: (a) a Note 9 re-baseline, **owner**: he has to lift "no new benchmark admission" (a run on 12-22 is measured, not adopted); (e) a Note 20 pass (**owner** phone); (f) a second GPU family (tablet or Fold not attached). Done 12-22: hardware identity in every probe log, big-canvas and brush-import workloads, a sustained-load run, the [index](joybrush/BENCH_PORTFOLIO_INDEX.md) | 3 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
-| FULL-1 | With the phone full, marks drawn since the last good save are lost if the drawing is opened again as a new screen (emulator, 12-22); coming back through recent apps is not checked yet. The screen now says they are not saved | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| FULL-1 | Full phone: Home and Back now ask "Stay / Leave anyway" while the drawing cannot be saved (tests 12-22); recent apps loses nothing (emulator). Left: see the question on a screen. Still lost: a kill while full, or leaving in the seconds before the first failed save | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
 | GOTO-a | Owner try: gradient fill (hold the paint bucket, Linear or Radial, drag across a photo or a shape). Built and emulator-proven 12-17 (jb_gradient run 50190234930) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
@@ -233,7 +233,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (19)
+## Library/files/safety (17)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -241,8 +241,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
 | BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
-| EDGE-a | Rename or move a clip while an export is reading it: never tried (edge hunt 12-22) | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
-| EDGE-b | A backup file with a damaged spot: what comes before it is restored and listed, what comes after is not. Read on past the damage, or say how much could not be read | 2 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
+| EDGE-a | Rename or move a clip while an export is reading it: **built 12-22**, the Library refuses with "An export is using your clips" until it is done (compiles, not tried). Left: seen once on a phone during a real export | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | EDGE-c | An export of a raw recording cut in a folder picked through Documents: fails without 836afba47 and is prepared with it (emulator 51093481209 / 51093409333), but the emulator has no FFmpeg, so a finished file has to be seen on a phone | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
@@ -305,7 +304,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (49)
+## Wave 1 (47)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -345,8 +344,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P048 | Avatar & puppets: Lip calibration. Built 12-09 (Lip match chip; e76d6cf28); Note 9 12-22 (queue 1250): the sheet, Cancel, a made-up Ah/Ee/Oo/Ss learnt on the phone, Standard lips all PASS. Owner: in the Avatar room, Perform, tap Lip match and say Ah, Ee, Oo, Ss; then talk and say if the mouth matches better (Standard lips undoes it). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | owner |
 | W1-P055 | Avatar & puppets: Live motion blur on puppets. On by default since 12-11, Note 9 judged cheap (60 frames/s on and off, no extra memory churn). Owner: in the Avatar room drag Topps across the stage fast and say if the faint smear looks right (Menu, untick "Motion blur on the puppet" to compare). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 | owner |
 | W1-P062 | SpriteLab: Web SpriteLab on the website. Built, and a file from the web page's own export opens on the Note 9 (12-22, queue 1252). Owner: turn the website on (GitHub Settings > Pages > Deploy from a branch, joy-creator /docs), then the joycreator.cc address: steps 1 and 5 of [OWNER_CLICKS](store/OWNER_CLICKS.md) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 | owner |
-| W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. Left: attach a video and a sound in the chat on a phone (save/read/share files proven on the emulator). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
-| W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: 12-17 a live free model on the Note 9 trimmed a picture clip to 4 s (split + delete, queue 1112) and the result card showed no before/after strip; find why (the step's before snapshot, or a picture clip's frames) and see it on a video clip too. A fade shows none by design. 12-22: cause found and fixed in code: a split gives both halves new ids, so split + delete compared first frames and showed nothing (BeforeAfterTest, failed first). A trimmed still picture shows none by design. Left: see the strip after a model trims a VIDEO clip on a phone. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
 
 ## Deferred (not counted)
 
@@ -944,3 +941,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 Joybot edge cases (no row, 0): service trouble (502, 404, 403), a web page answering and an answer cut halfway now read as plain words; Copy and Report no longer sit on a bubble's last words; `add_media` takes a video when FFmpeg won't load. New emulator checks `joybot_edges`, `joybot_media_edges`, `room_controls_sweep`, `capture_edges`; 3 bench tasks in `trouble.json`. Emulator only, not on a phone
 - 2026-12-22 jb-checks: BR-slow closed (-1): the import lists the Joy folder once; 500 brushes write in 57 s on the Note 9, with progress and Stop
 - 2026-12-22 jb-checks: FULL-1 added (+1). Fixed on the way: a full phone repeated a long autosave message every 12 s; it now says the new marks are not saved, at most once a minute, and says when it saves again
+- 2026-12-22 EDGE-b closed (-2): a restore reads on past a damaged place in the backup, loses only the file it is in and names what is lost; a backup cut short says so too (`run-folderbackup.sh` 53/53, three kinds of damage). EDGE-a built, stays 1 until seen on a phone. A project file that cannot be read still counts as using its files
+- 2026-12-22 W1-P071 closed (-1): in Joybot's chat an attached video arrives as frames and an attached sound is kept in the Joy Creator folder (emulator 51108733779, pictures looked at); a phone with its file picker off now gets a sentence, not a crash (30b503538)
+- 2026-12-22 W1-P072 closed (-1): a free model trimmed a video clip to 4 s on the Note 9 and the result card showed Before and After with Undo (queue 1320, picture looked at; the trim cut the tail, so both pictures show the same first frame)
+- 2026-12-22 edge hunt, looks (points unchanged, no row was open): walked at large text, a 320 x 568 dp phone and a 1280 x 600 dp window, pictures looked at (cloud emulator `edges_looks` 51109065099, 12/12 placement checks; the old build's docks sat one navigation bar too high, 51097969162). Backup and restore in the app 15/15 (`bak_backup` 51111801847)
+- 2026-12-22 jb-checks: FULL-1: Home and Back ask while a full phone cannot save (no points yet: not seen on a screen)

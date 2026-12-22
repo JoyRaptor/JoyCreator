@@ -9,6 +9,8 @@
     <string name="capture_ui_mode_busy">Stop the recording first</string>
 
     <string name="capture_ui_record_start">Start recording</string>
+    <string name="capture_ui_take_never_began">The camera didn\'t start, so nothing was recorded. Tap Record to try again.</string>
+    <string name="capture_ui_take_ended">The recording stopped. What was filmed so far is in the Library.</string>
     <string name="capture_ui_record_stop">Stop recording</string>
     <string name="capture_ui_pause">Pause</string>
     <string name="capture_ui_resume">Resume</string>

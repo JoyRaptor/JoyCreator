@@ -8,6 +8,7 @@ plain() {   # plain <name> <reply>: words a person can use
     if [ -z "$2" ]; then res "FAIL $1: he said nothing"
     elif echo "$2" | grep -qiE "API error|<html|<!doctype|</|exception|JSON|HTTP|org\.|java\.|cannot be converted|(^|[^0-9])[45][0-9][0-9]([^0-9]|$)"; then
         res "FAIL $1: not plain words: $2"
+    elif echo "$2" | grep -q "no more turns"; then res "FAIL $1: another case's service answered (the check's fault)"
     elif echo "$2" | grep -qE "^(Thinking|Working|On it)"; then res "FAIL $1: still waiting: $2"
     else res "PASS $1: $2"; fi
 }
@@ -76,10 +77,11 @@ for n in ET.parse("/tmp/ui.xml").iter("node"):
 PY
 )
 [ -n "$FIELD" ] || res "FAIL keyboard: no message box found"
-tap $FIELD; settle 3; for w in and a sunny one; do adb shell input text "$w"; [ $w = one ] || adb shell input keyevent KEYCODE_SPACE; settle 1; done; shot keyboard_over_chat; vdump
-grep -q "and a sunny one" /tmp/ui.xml && res "PASS keyboard: the words being typed show above it" || res "LOOK keyboard: typed words not in the dump"
+tap $FIELD; settle 3; # a word a second while pieces of his answer keep arriving: each piece used to take the typing focus, and the rest was lost
+for w in and a sunny one with some nice blue sky; do adb shell input text "$w"; adb shell input keyevent KEYCODE_SPACE; settle 1; done; settle 2; shot keyboard_over_chat; vdump
+grep -qi "and a sunny one with some nice blue sky" /tmp/ui.xml && res "PASS keyboard: the words being typed show above it" || res "FAIL keyboard: words typed while he answers are lost"
 tap_text "=Send" >/dev/null 2>&1; tap_text "=Send" >/dev/null 2>&1; settle 1; shot sent_while_busy; vdump
-grep -q "and a sunny one" /tmp/ui.xml && res "PASS twice: the second message is kept while he works" || res "FAIL twice: the second message is gone"
+grep -qi "and a sunny one with some nice blue sky" /tmp/ui.xml && res "PASS twice: the second message is kept while he works" || res "FAIL twice: the second message is gone"
 touch "$W/go"; settle 8; shot first_done
 tap_text "=Send" >/dev/null 2>&1; settle 8; shot second_done
 [ -e "$W/req_02.json" ] && [ ! -e "$W/req_03.json" ] && res "PASS twice: sent once when he was free" \

@@ -71,13 +71,16 @@ class BrushImportFlow(
         return true
     }
 
-    private fun bringIn(uri: Uri) {
+    /** The picker's file brought in (also the debug door `jb_test_brush_import`, so a phone check needs no system picker). */
+    fun bringIn(uri: Uri) {
         say("Bringing the brushes in…")
         JoyFolderHome.io().execute {
             val (sentence, added) = try { importNow(uri) } catch (t: Throwable) {
                 Log.w(TAG, "import failed", t); "Those brushes could not come in. Nothing was added." to null
             }
             ui {
+                // One line per import, for phone checks: the sentence and the take-back button it offered.
+                Log.i(TAG, "import said: $sentence" + if (added != null && added.written.isNotEmpty()) " [${SuppliesBrushes.takeBackLabel(added.written.size)}]" else "")
                 if (added != null && added.written.isNotEmpty()) offer(sentence, SuppliesBrushes.takeBackLabel(added.written.size)) { takeBack(added) }
                 else say(sentence)
             }
@@ -96,7 +99,7 @@ class BrushImportFlow(
                 val back = SuppliesBrushes.takeBack(jf, added)
                 val list = SuppliesBrushes.load(jf)
                 ui { publish(list) }
-                SuppliesBrushes.takenBackSentence(back)
+                SuppliesBrushes.takenBackSentence(back).also { Log.i(TAG, "take back said: $it") }
             } catch (t: Throwable) {
                 Log.w(TAG, "take back failed", t); "Those brushes could not be taken back."
             }

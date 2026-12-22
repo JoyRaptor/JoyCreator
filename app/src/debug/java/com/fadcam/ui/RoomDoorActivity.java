@@ -251,7 +251,7 @@ public final class RoomDoorActivity extends Activity {
         // EVD-a/b/e: JoyBrush's debug picture extras (jb_test_import, jb_test_clip, jb_test_picture) pass straight through
         if (room.startsWith("joybrush") && getIntent() != null) {
             // SAFE-a: --es joybrush_drawing_file <working file name> opens that drawing (a damaged TEST file, say)
-            for (String k : new String[] {"jb_test_import", "jb_test_clip", "jb_test_picture", "joybrush_drawing_file"}) {
+            for (String k : new String[] {"jb_test_import", "jb_test_clip", "jb_test_picture", "joybrush_drawing_file", "jb_test_brush_import"}) {
                 String v = getIntent().getStringExtra(k);
                 if (v != null) i.putExtra(k, v);
             }

@@ -195,6 +195,13 @@ public final class SoundProofActivity extends Activity {
             pause(2_000);
             step(() -> invoke("showWordScrubDrawer", int.class, 14));
             pause(1_200);
+            step(() -> {
+                View bar = ed.findViewById(R.id.editor_top_bar), words = (View) field("transcriptView");
+                int under = top(ed.findViewById(R.id.word_scrub_drawer)) + ed.findViewById(R.id.word_scrub_drawer).getHeight();
+                say(bar.getVisibility() != View.VISIBLE, "the title bar gives way to the word drawer");
+                View first = firstShown((ViewGroup) ed.findViewById(R.id.transcript_panel));
+                say(first != null && top(first) >= under && top(words) >= under, "the transcript starts below the drawer (" + (first == null ? "?" : top(first)) + ", drawer ends " + under + ")");
+            });
             step(() -> press(ed.findViewById(R.id.word_scrub_bleep), "Bleep"));
             pause(900);
             step(() -> {
@@ -205,7 +212,10 @@ public final class SoundProofActivity extends Activity {
             });
             shot("07_bleep");
             step(() -> press(ed.findViewById(R.id.word_scrub_close), "Close"));
-            pause(500);
+            pause(700);
+            step(() -> say(ed.findViewById(R.id.editor_top_bar).getVisibility() == View.VISIBLE && ed.findViewById(R.id.transcript_panel).getPaddingTop() < 60,
+                    "closed: the title bar is back and the transcript is up again"));
+            shot("07a_word_closed");
             // ── an adjustment layer over the tone's stretch, with an echo and an EQ on everything beneath it ──
             step(() -> {
                 com.fadcam.ui.faditor.model.AdjustmentLayer l = new com.fadcam.ui.faditor.model.AdjustmentLayer();
@@ -318,6 +328,24 @@ public final class SoundProofActivity extends Activity {
             while (on != null && !on.isClickable()) on = on.getParent() instanceof View ? (View) on.getParent() : null;
             say(on != null, "press " + what);
             if (on != null) on.performClick();
+        }
+
+        static int top(View v) {
+            int[] at = new int[2];
+            v.getLocationInWindow(at);
+            return at[1];
+        }
+
+        /** The highest button or word field on show in the panel, its full-height resize handle aside. */
+        static View firstShown(ViewGroup g) {
+            View best = null;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if (c.getVisibility() != View.VISIBLE || c.getId() == R.id.transcript_resize_handle) continue;
+                View f = c instanceof ViewGroup ? firstShown((ViewGroup) c) : c;
+                if (f != null && f.getHeight() > 0 && (best == null || top(f) < top(best))) best = f;
+            }
+            return best;
         }
 
         // ── a finger on a card's handle ──

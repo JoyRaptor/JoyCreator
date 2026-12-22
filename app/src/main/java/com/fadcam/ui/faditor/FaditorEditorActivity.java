@@ -23325,6 +23325,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Keep canvas enabled — Word Sync tint no longer locks it (§5: scrub must not change)
             wordScrubDrawer.setVisibility(View.VISIBLE);
             wordScrubDrawer.post(() -> {
+                makeRoomForWordBar();
                 wordScrubDrawer.setTranslationY(-wordScrubDrawer.getHeight());
                 wordScrubDrawer.animate().translationY(0f).setDuration(180).start();
             });
@@ -23439,6 +23440,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         
         wordScrubDrawer.animate().translationY(-wordScrubDrawer.getHeight()).setDuration(160)
                 .withEndAction(() -> wordScrubDrawer.setVisibility(View.GONE)).start();
+        makeRoomForWordBar();
         // §2: exiting Word Sync
         if (wordSyncMode != null) wordSyncMode.exit();
         showWordSyncModeToast("Word Sync mode OFF — words locked to tape.");
@@ -23475,6 +23477,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         wordScrubDrawerWired = true;
         // The Studio drawer look, same sizes (JoyRaptor, 2026-09-25) — see WordScrubDrawerStyle.
         com.fadcam.ui.faditor.transcript.WordScrubDrawerStyle.apply(wordScrubDrawer);
+        wordScrubDrawer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (wordScrubDrawerOpen && (b - t != ob - ot || t != ot)) v.post(this::makeRoomForWordBar);
+        });
 
         View close = wordScrubDrawer.findViewById(R.id.word_scrub_close);
         close.setContentDescription(getString(R.string.desc_close));
@@ -37184,7 +37189,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         panelReflowShiftX = shift;
         drawerReflowShiftY = 0f;
         applyPictureReflow(true);
-        setTopBarHiddenForDrawer(false);
+        objectDrawerOnTop = false;
+        setTopBarHiddenForDrawer(wordBarOnTop());
     }
 
     /**
@@ -37358,7 +37364,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // shift on the container instead dragged the workspace backdrop down with it and left
         // bare black along the top — the same defect as the horizontal band, one axis over.
         applyPictureReflow(true);
-        setTopBarHiddenForDrawer(drawerHeightPx > 0);
+        objectDrawerOnTop = drawerHeightPx > 0;
+        setTopBarHiddenForDrawer(objectDrawerOnTop || wordBarOnTop());
+    }
+
+    /** The object drawer is dropped down over the top of the window (last told by the reflow). */
+    private boolean objectDrawerOnTop = false;
+
+    /** So is the word drawer (on a wide window it stands beside the picture instead). */
+    private boolean wordBarOnTop() { return wordScrubDrawerOpen && smallDrawerEdge == 0; }
+
+    /** The word drawer opened, closed or changed height: the title bar gives way as for every other top drawer, and the transcript starts below it. */
+    private void makeRoomForWordBar() {
+        setTopBarHiddenForDrawer(objectDrawerOnTop || wordBarOnTop());
+        com.fadcam.ui.faditor.transcript.WordBarRoom.give(wordScrubDrawer, transcriptPanel, wordBarOnTop());
     }
 
     /**
@@ -53051,6 +53070,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         if (transcriptHome != null) {
             transcriptHome.place(transcriptPanelOpen && previewPip != null && previewPip.isPromoted());
+            if (wordScrubDrawerOpen && transcriptPanel != null) transcriptPanel.post(this::makeRoomForWordBar);   // it stands elsewhere now
         }
     }
 

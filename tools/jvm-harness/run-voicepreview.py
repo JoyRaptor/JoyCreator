@@ -11,7 +11,7 @@ import sys
 import tempfile
 import urllib.request
 
-MAIN = sys.argv[1] if len(sys.argv) > 1 else "VoicePreviewTest"   # or VoiceWindTest (Windy outside)
+MAIN = sys.argv[1] if len(sys.argv) > 1 else "VoicePreviewTest"   # VoiceWindTest (Windy outside) or VoiceLoudnessTest (the measurement that comes late, or not at all)
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
 A = ROOT / "app/src/main/java/com/fadcam/ui/faditor/audio"
@@ -74,7 +74,23 @@ stubs = {
         FFmpegSession(String[] a, Consumer<Log> l){ args = a; logs = l; }
         public static FFmpegSession create(String[] a, Object done, Consumer<Log> l, Consumer<Statistics> s){ return new FFmpegSession(a, l); }
         public int getReturnCode(){ return rc; }
-        public String getAllLogsAsString(){ return all.toString(); }
+        final java.util.concurrent.CountDownLatch told = new java.util.concurrent.CountDownLatch(1);
+        public String getAllLogsAsString(){
+            try { told.await(5, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            synchronized (all) { return all.toString(); }
+        }
+        void deliver(String text) {
+            long late = Long.getLong("ffmpeg.late", 0);
+            Runnable r = () -> {
+                try { Thread.sleep(late); } catch (InterruptedException e) { return; }
+                for (String line : text.split("\\n")) {
+                    synchronized (all) { all.append(line).append('\\n'); }
+                    if (logs != null) logs.accept(new Log(line + "\\n"));
+                }
+                told.countDown();
+            };
+            if (late == 0) r.run(); else new Thread(r).start();
+        }
         public long getSessionId(){ return 1; }
     }""",
     "com.arthenica.ffmpegkit.FFmpegKitConfig": """public class FFmpegKitConfig {
@@ -83,21 +99,29 @@ stubs = {
             java.util.List<String> cmd = new java.util.ArrayList<>();
             cmd.add("ffmpeg");
             cmd.addAll(java.util.Arrays.asList(s.args));
+            boolean measuring = String.join(" ", s.args).contains("print_format=json");
+            String spoil = System.getProperty("ffmpeg.measure", "");
             try {
+                if (measuring && spoil.equals("fails")) { s.deliver("Conversion failed!"); s.rc = 1; return; }
                 Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
                 p.getOutputStream().close();
-                for (String line : new String(p.getInputStream().readAllBytes()).split("\\n")) {
-                    s.all.append(line).append('\\n');
-                    if (s.logs != null) s.logs.accept(new Log(line + "\\n"));
-                }
-                s.rc = p.waitFor();
-            } catch (Exception e) { s.rc = 1; s.all.append(e); }
+                String text = new String(p.getInputStream().readAllBytes());
+                int code = p.waitFor();
+                s.deliver(measuring && spoil.equals("says nothing") ? "size=N/A" : text);
+                s.rc = code;
+            } catch (Exception e) { s.rc = 1; s.deliver(e.toString()); }
         }
     }""",
     "com.arthenica.ffmpegkit.FFmpegKit": """import java.util.function.Consumer;
     public class FFmpegKit {
         public static FFmpegSession execute(String c){ return null; }
-        public static void executeAsync(String c, Consumer<FFmpegSession> d, Consumer<Log> l, Consumer<Statistics> s){ throw new UnsupportedOperationException(c); }
+        public static void executeAsync(String c, Consumer<FFmpegSession> d, Consumer<Log> l, Consumer<Statistics> s){
+            java.util.List<String> a = new java.util.ArrayList<>();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\"([^\\"]*)\\"|'([^']*)'|(\\\\S+)").matcher(c);
+            while (m.find()) a.add(m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3));
+            FFmpegSession x = FFmpegSession.create(a.toArray(new String[0]), null, l, s);
+            new Thread(() -> { FFmpegKitConfig.ffmpegExecute(x); d.accept(x); }).start();
+        }
         public static void cancel(long id){}
     }""",
 }
@@ -119,7 +143,7 @@ with tempfile.TemporaryDirectory() as tmp:
     out.mkdir()
     cp = str(ORT)
     subprocess.run(["javac", "-nowarn", "-encoding", "UTF-8", "-d", str(out), "-cp", cp, *files,
-                    *map(str, app), str(TOOLS / "VoicePreviewTest.java"), str(TOOLS / "VoiceWindTest.java")], check=True)
+                    *map(str, app), str(TOOLS / "VoicePreviewTest.java"), str(TOOLS / "VoiceWindTest.java"), str(TOOLS / "VoiceLoudnessTest.java")], check=True)
     props = []
     if MAIN == "VoiceWindTest":
         # The noise model only keeps real speech, so the voice is spoken: JC_SPEECH_WAV, or Windows' own David voice.

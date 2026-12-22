@@ -414,7 +414,7 @@ object DrawingLibrary {
             try {
                 // Tiles stay in the file while the small picture is drawn: a big drawing does not fit the heap.
                 val contents = JbArchive.openDeferringMedia(target)
-                val picture = try { thumbnailOf(contents) } finally { cc.joycreator.joybrush.androidkit.io.DeferredMedia.release(contents) }
+                val picture = try { thumbnailOf(contents) } finally { (contents.tiles as? java.io.Closeable)?.close() }
                 picture?.let { bmp ->
                     val thumb = File(File(dir, THUMBS), "$name.png")
                     thumb.parentFile?.mkdirs()
@@ -442,7 +442,7 @@ object DrawingLibrary {
             if (!f.isFile) continue
             try {
                 val contents = JbArchive.openDeferringMedia(f)
-                val bmp = (try { thumbnailOf(contents, d.view) } finally { cc.joycreator.joybrush.androidkit.io.DeferredMedia.release(contents) }) ?: continue
+                val bmp = (try { thumbnailOf(contents, d.view) } finally { (contents.tiles as? java.io.Closeable)?.close() }) ?: continue
                 val thumb = File(File(dir, THUMBS), "${d.file}.png")
                 thumb.parentFile?.mkdirs()
                 FileOutputStream(thumb).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }

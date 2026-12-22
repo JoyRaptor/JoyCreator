@@ -116,5 +116,16 @@ public class LibraryShelfTest {
         boolean shownAtFirst = count(q.full(app, folder, 1_000), "folder:Exports/gone.mp4") == 1;
         boolean goneLater = count(q.full(app, folder, LibraryShelf.NEWS_KEEP_MS + 1_000), "folder:Exports/gone.mp4") == 0;
         check(shownAtFirst && goneLater, "a reported file the folder never gets is shown, then let go");
+        if (p instanceof NewWay) exportWords();
+    }
+
+    /** JBO-12: the export notice's first button says what a tap does ("Watch" stood on a Photoshop file). */
+    private static void exportWords() {
+        String[][] want = {{"a.jpg", "LOOK"}, {"a.mp4", "WATCH"}, {"a.m4a", "PLAY"}, {"a.psd", "OPEN"}, {"a.svg", "OPEN"}};
+        for (String[] w : want) {
+            LibraryItem it = item("folder:Exports/" + w[0]);
+            it.fileKind = com.fadcam.joyfolder.FileKind.of(w[0]);
+            check(it.exportVerb().name().equals(w[1]), w[0] + " offers " + it.exportVerb() + ", wanted " + w[1]);
+        }
     }
 }

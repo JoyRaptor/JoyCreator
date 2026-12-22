@@ -149,4 +149,11 @@ public final class LibraryItem {
     public boolean isAudio() {
         return fileKind == FileKind.AUDIO;
     }
+
+    /** What the export notice's first button does with this file: look at a picture, watch, play, or hand it to an app that opens it. */
+    public enum Verb { LOOK, WATCH, PLAY, OPEN }
+
+    public Verb exportVerb() {
+        return isImage() ? Verb.LOOK : isVideo() ? Verb.WATCH : isAudio() ? Verb.PLAY : Verb.OPEN;
+    }
 }

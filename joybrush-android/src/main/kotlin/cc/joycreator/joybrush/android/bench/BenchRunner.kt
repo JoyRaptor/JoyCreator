@@ -464,6 +464,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             "savenow" -> life?.invoke("savenow") ?: Log.w(TAG, "then: savenow needs jb_bench_life")
             "recreate" -> { if (life != null) { life.invoke("recreate"); return } else Log.w(TAG, "then: recreate needs jb_bench_life") }
             "savefile" -> benchSaveFile()
+            "linecheck" -> { delay = 45_000L; benchLineCheck(arg) }
+            "lineopen" -> { delay = 90_000L; benchLineOpen(arg) }
             "savecarry" -> benchSaveCarry()
             // saveleave (ATL-b): the save the screen makes when it is LEFT: the tiles that changed since the last one are read now
             // (never streamed: the graphics stop with the screen), the rest carried from the file. Logs the heap's peak while it runs.
@@ -596,6 +598,59 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             Log.i(TAG, "then: k26 $tag: lines $lines, layer holds items $items, slab tiles ${snap.slabTiles}, tiles ${tiles.size}, " +
                 "painted px $painted, dark px $dark, crc ${java.lang.Long.toHexString(crc.value)}, undo ${st.undoDepth}")
         }
+    }
+
+    /** What a drawing holds, one tile at a time: layers, lines, and a sum over every picture tile, look, slab and line. */
+    private fun benchDigest(c: cc.joycreator.joybrush.androidkit.io.JbContents): String {
+        val crc = java.util.zip.CRC32()
+        fun mix(t: String) = crc.update(t.toByteArray())
+        fun tiles(what: String, keys: Collection<Any>, read: (Any) -> ByteArray) {
+            for (k in keys.sortedBy { it.toString() }) { mix("$what $k "); crc.update(read(k)) }
+        }
+        @Suppress("UNCHECKED_CAST") fun <K> all(what: String, m: Map<K, ByteArray>) = tiles(what, m.keys.map { it as Any }) { m.getValue(it as K) }
+        all("tile", c.tiles); all("look", c.looks); all("slab", c.slabs)
+        for (l in c.doc.layers) mix("layer ${l.id} ${l.name} ${l.opacity} ${l.blend} ")
+        val lines = c.strokes.values.flatten()
+        for (r in lines.sortedBy { it.id }) mix("line ${r.id} ${r.brushId} ${r.colorArgb} ${r.samples.size} ")
+        return "${c.doc.layers.size} layers, ${lines.size} lines, ${c.tiles.size} tiles, ${c.looks.size} looks, sum ${java.lang.Long.toHexString(crc.value)}"
+    }
+
+    /** Saves the drawing on screen the way Save a copy does, to the cache as [name], and says what it holds. */
+    private fun benchLineCheck(name: String) {
+        fun say(m: String) = ui.post { Log.i(TAG, "then: linecheck $name: $m") }
+        val file = java.io.File(canvas.context.cacheDir, "$name.joybrush")
+        canvas.snapshot({ a ->
+            Thread {
+                try {
+                    val digest = benchDigest(a)   // before the save: a finished save lets go of what it spilled
+                    cc.joycreator.joybrush.androidkit.io.JbArchive.save(file, a)
+                    say("saved ${file.length() shr 10} KB; $digest; heap ${benchHeapMb()} MB of ${Runtime.getRuntime().maxMemory() shr 20}")
+                } catch (x: Throwable) { say("FAILED: $x") }
+            }.start()
+        }, { why -> say("FAILED: $why") })
+    }
+
+    /** Opens [name] from the cache as the app opens a drawing, puts it on the canvas, and says what the canvas then holds. */
+    private fun benchLineOpen(name: String) {
+        fun say(m: String) = ui.post { Log.i(TAG, "then: lineopen $name: $m") }
+        val file = java.io.File(canvas.context.cacheDir, "$name.joybrush")
+        Thread {
+            try {
+                val back = cc.joycreator.joybrush.androidkit.io.JbArchive.openDeferringMedia(file)
+                say("file holds ${benchDigest(back)}")
+                ui.post {
+                    try {
+                        canvas.load(back) {
+                            ui.postDelayed({
+                                canvas.snapshot({ c ->
+                                    Thread { try { say("canvas holds ${benchDigest(c)}; heap ${benchHeapMb()} MB") } catch (x: Throwable) { say("FAILED: $x") } }.start()
+                                }, { why -> say("FAILED: $why") })
+                            }, 1_000)
+                        }
+                    } catch (x: Throwable) { say("FAILED: $x") }
+                }
+            } catch (x: Throwable) { say("FAILED: $x") }
+        }.start()
     }
 
     private fun benchSaveFile() {

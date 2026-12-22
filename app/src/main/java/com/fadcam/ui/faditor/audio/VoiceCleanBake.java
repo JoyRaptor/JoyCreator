@@ -35,7 +35,8 @@ final class VoiceCleanBake {
     /** One neural render at a time on the whole app: they are heavy and share the CPU. */
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
 
-    interface Done { void finished(@Nullable String error, @Nullable String found); }
+    /** {@code workMs}: how long the work itself took, without the wait for its turn. */
+    interface Done { void finished(@Nullable String error, @Nullable String found, long workMs); }
 
     private VoiceCleanBake() {}
 
@@ -58,15 +59,16 @@ final class VoiceCleanBake {
         final int gen = CANCELS.get();
         WORKER.execute(() -> {
             String found = null;
+            final long began = System.nanoTime();
             try {
                 if (CANCELS.get() != gen) throw new InterruptedException("Cancelled");
                 found = render(app, input, request, tmp, progress, () -> CANCELS.get() != gen);
             } catch (Throwable t) {
                 FLog.e(TAG, "voice clean-up failed: " + t);
-                done.finished(t.getMessage() != null ? t.getMessage() : t.toString(), null);
+                done.finished(t.getMessage() != null ? t.getMessage() : t.toString(), null, 0);
                 return;
             }
-            done.finished(null, found);
+            done.finished(null, found, (System.nanoTime() - began) / 1_000_000);
         });
     }
 

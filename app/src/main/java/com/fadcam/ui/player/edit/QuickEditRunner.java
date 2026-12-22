@@ -514,6 +514,23 @@ public final class QuickEditRunner {
                     else if (!sound.renameTo(made)) throw new IllegalStateException("the cleaned sound could not be kept");
                     break;
                 }
+                case QuickEdits.EVEN_SOUND: {
+                    if (!f.hasAudio) throw new EditRecipe.Refused("There's no sound in it to even out.");
+                    double amount = (values.containsKey("amount") ? values.get("amount") : 60.0) / 100.0;
+                    File flac = new File(cache, "even-" + t0 + ".flac");
+                    try {
+                        runPlan(EditRecipe.evenSound(input, flac.getPath(), amount), src, f.durationMs, l, 2, 45);
+                        // -14 LUFS: what the video sites play everything at. False = digital silence (or unreadable sound)
+                        if (!com.fadcam.ui.faditor.audio.LoudnessAnalyzer.normalize(flac, sound, -14, false))
+                            throw new EditRecipe.Refused("I couldn't hear anything in it to even out.");
+                        progress(l, 90);
+                        if (f.hasVideo) runPlan(EditRecipe.withSound(f, input, sound.getPath(), made.getPath()), src, f.durationMs, l, 90, 99);
+                        else if (!sound.renameTo(made)) throw new IllegalStateException("the evened sound could not be kept");
+                    } finally {
+                        if (flac.exists()) flac.delete();
+                    }
+                    break;
+                }
                 case QuickEdits.SILENCES: {
                     if (!f.hasAudio) throw new EditRecipe.Refused("There's no sound in it to find silences in.");
                     double strength = values.containsKey("strength") ? values.get("strength") : 50.0;

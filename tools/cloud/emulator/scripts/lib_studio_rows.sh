@@ -105,7 +105,28 @@ vt() { adb shell dumpsys activity top > /tmp/top.txt 2>/dev/null; [ -n "${1:-}" 
 vbox() { python3 "$HERE_LIB/viewtree.py" /tmp/top.txt box "$1"; }
 drawer_up() { vt; [ -n "$(vbox ObjectDrawer)" ]; }
 idxy() { vt; vbox "$1" | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
-dtap() { adb shell "input tap $1 $2 & sleep 0.12; input tap $1 $2"; }
+# dtap <x> <y>: a real double-tap through the emulator's own touch screen, in one shell. Two `input tap`s are two Java starts
+# each and came too far apart: the app never got a double-tap from them (0 of 6, run 51098488718). Display 0's screen, as in
+# joybot_life.sh.
+dtap() {
+    local list mp one
+    if [ -z "${TDEV:-}" ]; then
+        list=$(adb shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {d=$4} /^ *name:/ {n=$2} /ABS_MT_POSITION_X/ {print d, n}')
+        TDEV=$(echo "$list" | awk '$2 ~ /multi_touch_1"$/ {print $1; exit}')
+        [ -n "$TDEV" ] || TDEV=$(echo "$list" | awk '{s=$1; sub(/.*event/, "", s); print s, $1}' | sort -n | head -1 | awk '{print $2}')
+        [ -n "$TDEV" ] || { echo "dtap: no touch screen"; return 1; }
+        adb shell getevent -pl "$TDEV" | tr -d '\r' > /tmp/tdev.txt
+        TMX=$(grep ABS_MT_POSITION_X /tmp/tdev.txt | sed 's/.*max \([0-9]*\).*/\1/'); TMY=$(grep ABS_MT_POSITION_Y /tmp/tdev.txt | sed 's/.*max \([0-9]*\).*/\1/')
+        TMP=$(grep ABS_MT_PRESSURE /tmp/tdev.txt | sed 's/.*max \([0-9]*\).*/\1/')
+        TSW=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*: \([0-9]*\)x.*/\1/'); TSH=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*x\([0-9]*\)$/\1/')
+        echo "dtap: $TDEV 0..$TMX x 0..$TMY pressure ${TMP:-none} for ${TSW}x$TSH"
+    fi
+    one="sendevent \$d 3 47 0; sendevent \$d 3 57 91"
+    [ -n "$TMP" ] && one="$one; sendevent \$d 3 58 $(( TMP / 2 + 1 ))"
+    one="$one; sendevent \$d 3 53 $(( $1 * TMX / TSW )); sendevent \$d 3 54 $(( $2 * TMY / TSH )); sendevent \$d 1 330 1; sendevent \$d 0 0 0"
+    one="$one; sendevent \$d 3 57 -1; sendevent \$d 1 330 0; sendevent \$d 0 0 0"
+    adb shell "d=$TDEV; $one; sleep 0.07; $one"
+}
 # open_drawer [x y]: the selected object's drawer, by a double-tap (at x y, else the picture's middle), else a hold there
 open_drawer() {
     drawer_up && return 0

@@ -114,3 +114,83 @@ forum.figma.com/t/multi-select-on-ipad/55766 · [22] concepts.app/en/android/man
 **Not verified:** VN, Alight Motion and DaVinci Resolve on iPad (no usable page found); KineMaster's help site (refused);
 Premiere desktop's own page (refused); how CapCut's current phone app picks several things. The LumaFusion manual read
 here is from 2020, so newer versions may do more.
+
+## 5. The design
+
+One picked set, shared by the timeline and the picture, and one word, **Together**. Page (private):
+https://claude.ai/artifact/Dmn5A4J4Wz93fwW1hFygdX. All six jobs were run by script on the page in all four setups; each finished in
+the number of touches shown below. That proves the sketch, not the app.
+
+### Three directions, step by step
+
+| Job | 1. Hold and tap | 2. Drop together | 3. Cards |
+|---|---|---|---|
+| Idea | The photo gallery habit, with a row of buttons by the thumb | Hands on: drop things on each other, fold them into one block, push the rest | A row of cards shows what is on screen now; picking happens there |
+| a. Move three | Hold the first and let go, slide across the others (or tap each), drag: **3** (4 by tapping) | Pick, slide over them, drag: **3** | Cards, tap, tap, tap, drag: **5** |
+| b. Sound: tie, free | Tap the stitch, tap it again: **2** | The same: **2** | Tap the sound, tick With video, untick: **3** |
+| c. Group, move, edit one | Hold, tap, Together, drag, tap the title again: **5** | Drop one on the other, drag, open the block, tap: **4** | Cards, tap, tap, Together, drag, tap: **6** |
+| d. All after the playhead | Tap one, After, drag: **3** | Drag the push tab: **1** | Tap one, After, drag: **3** |
+| e. Hidden object | Tap, tap again, drag: **3** | Hold, slide to its name, let go; drag: **2** | Cards, tap, drag: **3** |
+| f. Undo a wrong group, later | Tap, Together off: **2** | The same: **2** | Tap the mark, Together off: **2** |
+
+Undo straight after a mistake is one press in every case, before and after.
+
+### Touches compared
+
+| Job | Today | Best rival | 1 | 2 | 3 | **Mix** |
+|---|---|---|---|---|---|---|
+| a | 7 | 3 (Dreams, Pencil; Final Cut 2 for neighbours) | 3 | 3 | 5 | **3** (2 for neighbours) |
+| b | cannot | 3 (LumaFusion) | 2 | 2 | 3 | **2** |
+| c | 7 | 7 (Dreams; Figma 5 with a mouse) | 5 | 4 | 6 | **3** |
+| d | 5, film clips left behind | 3 (Dreams; Resolve 2 with a keyboard) | 3 | 1 | 3 | **1** |
+| e | 2 if you know the bar | 4 (Figma, mouse) | 3 | 2 | 3 | **2** |
+| f | 3 later | 2 (Dreams, Concepts) | 2 | 2 | 2 | **2** |
+
+Honest reading: we tie on a and f, and clearly win on c and d. LumaFusion's triple-tap to detach a clip's own sound is one
+touch, which nothing here beats.
+
+### Recommended: the mix, `A1 B1 C3 D1 E1 F3 G2 H1`
+
+- **A1** Hold picks; then tap or sweep adds. Hold an empty spot and sweep for a box. No mode to leave.
+- **B1** Buttons by the thumb: Add, After, Together, Delete, Done. Line up, fade and trim go to Joybot with the other overflow actions.
+- **C3** Together button, or drop one thing on another. **Joining never moves anything**: the dropped object returns to its place.
+- **D1** A coloured tie between lanes. The tie's dot picks the whole group.
+- **E1** Tap picks the group; tap again picks one; tap an empty spot to step out.
+- **F3** The push tab beside the playhead time, plus After in the buttons. Pushing opens a gap in the film; pulling back stops at the
+  clip before. Sounds keep their time against the picture, so length changes never desync layers.
+- **G2** Hold on the picture to see the pile. It only opens when two or more things are under the finger.
+- **H1** The stitch between a sound and its film clip, tied by default when a sound is added under a clip.
+
+Rules that carry over: linked things slide and are never shortened; a blocked lane makes the object hop to a free one; every action
+here is one Undo. Follow and Proxy stay as they are, for animation. Existing time links open as Together. "Link objects" and "Link
+clips" leave the menus.
+
+### Where it fails
+
+| Case | Trouble | Answer |
+|---|---|---|
+| Owner's ruling 2026-09-23 | Hold opens the drawer today, the same as a double-tap. A1 takes hold away | His call. A2 keeps hold. Ship A1 with a setting to put hold back |
+| One hand | The picture is out of thumb reach | B1; everything picked on the timeline is picked on the picture too |
+| Canvas ruling | Actions belong above a selection; B1 puts them at the bottom | His call. The turn handle stays below either way |
+| S Pen | Pen drift turns a hold into a scroll | Looser hold for the pen; side button draws the box |
+| Forty objects | Ties tangle; dots and stitches shrink under a finger | Show ties only for what is picked when lanes are crowded; no dot or stitch on bars under 60 dp; D2 is better here |
+| Drop to join | A pause while moving could join by accident | Half a second, yellow glow, words before letting go; one Undo |
+| Push tab | Sits in the ruler, where a drag scrubs and a hold sets a bookmark | It is its own 44 dp target; needs a thumb check on the Note 9 |
+
+### Cost, in points, in build order
+
+1. Hold to pick, the button row, After, nothing to leave: **5**
+2. Push tab, film clips and sounds included: **3**
+3. The pile on the picture: **2**
+4. Together, in time and on the picture: **8**. The link groups exist for time only; `LinkedProperty` names position, scale and rotation but nothing moves them.
+5. Drop to join: **3**
+6. Stitches between sounds and film clips: **5**. Titles already have `hostClipId`; sounds need the same.
+7. Film clips in a moved set: **5**
+8. Later, if wanted: folded groups **3**, cards **5**
+
+The mix is 31. Steps 1 to 3 are 10 and already fix the worst of it. If he picks, UX-GRP becomes these rows.
+
+### Not settled
+
+- No hands-on test of any rival app. No emulator or phone run of ours: today's counts are from code.
+- The sketch leaves out titles following the film clip beneath, pinch zoom, and the S Pen's side button.

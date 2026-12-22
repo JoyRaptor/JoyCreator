@@ -75,7 +75,12 @@ grep -q '"isRecording": true' "$OUT/status_rec.json" && say "PASS two Starts at 
 code_of -b "$B" -X POST -H "$JSON" -d '{"want":"start"}' "$BASE/recording/toggle" >/dev/null; settle 6
 curl -s -b "$A" "$BASE/status" | grep -q '"isRecording": true' && say "PASS a late Start does not stop the take" || say "FAIL a late Start stopped the take"
 
-# 6. The picture really plays in a real browser, with the internet out of reach.
+# 6. The picture really plays in a real browser, with the internet out of reach. The stream is kept to look at.
+mkdir -p "$OUT/stream"
+curl -s -b "$A" "$BASE/live.m3u8" > "$OUT/stream/live.m3u8"
+for f in $(grep -o 'init[^"]*\|seg-[0-9]*.m4s' "$OUT/stream/live.m3u8" | sort -u); do
+  curl -s -b "$A" -o "$OUT/stream/${f%%\?*}" "$BASE/$f"
+done
 pip install --quiet playwright >/dev/null 2>&1 || echo "pip install playwright failed"
 cat > /tmp/live.py <<'PY'
 import sys
@@ -100,7 +105,9 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1000)
         a = pg.evaluate(look)
         if a[1] and a[2] >= 2: break
-    pg.wait_for_timeout(8000)
+    full = "(() => { const v = document.getElementById('video'), r = []; for (let i = 0; i < v.buffered.length; i++) r.push([v.buffered.start(i), v.buffered.end(i)]); return JSON.stringify({t: v.currentTime, ready: v.readyState, paused: v.paused, err: v.error && v.error.message, buffered: r}); })()"
+    for _ in range(8):
+        print("INFO video " + pg.evaluate(full)); pg.wait_for_timeout(1000)
     z = pg.evaluate(look)
     pg.screenshot(path=out + "/page_live.png")
     print(("PASS" if z[1] > 0 and z[0] - a[0] > 4 else "FAIL") + f" the live picture plays without the internet ({z[1]} wide, moved {z[0]-a[0]:.1f} s in 8 s)")

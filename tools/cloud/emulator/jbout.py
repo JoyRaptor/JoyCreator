@@ -1168,7 +1168,7 @@ def walk_pack_brush():
     stroke(.2, .3, .8, .3, 900)
     time.sleep(2)
     a = pixels()
-    check(pick_brush("TEST pack stripes", "Imported"), "the pack's brush is on the shelf and can be tapped")
+    check(pick_brush("TEST pack stripes", "Paint"), "the pack's brush is on the shelf and can be tapped")
     step("pack brush picked", look=True)
     b = pixels()
     stroke(.2, .55, .8, .55, 900)

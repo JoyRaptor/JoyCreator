@@ -844,12 +844,22 @@ def walk_full():
 
 def pick_brush(name):
     """A brush from the drawer by its name, scrolling the drawer to it."""
+    def shown():
+        """The drawer's brushes, once the screen reader sees them (the first look after it opens can still be the old screen)."""
+        for _ in range(4):
+            time.sleep(1)
+            n = ui()
+            if find("Hold for its settings.", n):
+                return True
+        return False
     tap("tap again for the brushes")
-    if not find("Import", ui()):
+    if not shown():             # that tap only put the brush in hand
         tap("tap again for the brushes")
+        if not shown():
+            return False
     for _ in range(9):
         n = ui()
-        hit = [x for x in n if x.desc.startswith(name) or x.text == name]
+        hit = [x for x in n if x.desc.startswith(name + ".") or x.text == name]
         if hit:
             tap_xy(hit[0].cx, hit[0].cy)
             time.sleep(1.5)

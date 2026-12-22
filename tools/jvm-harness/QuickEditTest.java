@@ -316,7 +316,8 @@ public final class QuickEditTest {
         eq(QuickEdits.group("speed", false).size() + "", "3", "a sound gets 2x, slow motion, any speed (no time-lapse)");
         List<String> row = QuickEdits.chatRow(true);
         eq(row.get(0), "clean_voice", "Clean my voice leads the row");
-        check(row.size() <= 14 && row.contains("group:looks") && row.contains(QuickEdits.CAPTIONS), "a short first row with groups (batch 2 adds Steady, Lock on my eyes and Captions): " + row);
+        check(row.size() <= 14 && row.contains("group:looks") && row.contains("group:words")
+                && QuickEdits.group("words", true).get(0).id.equals(QuickEdits.CAPTIONS), "a short first row with groups (Captions leads its own): " + row);
         for (String id : QuickEdits.chatRow(false))
             check(id.startsWith("group:") ? !QuickEdits.group(id.substring(6), false).isEmpty() : !QuickEdits.byId(id).needsPicture,
                     "a sound's row offers only what works on a sound: " + id);

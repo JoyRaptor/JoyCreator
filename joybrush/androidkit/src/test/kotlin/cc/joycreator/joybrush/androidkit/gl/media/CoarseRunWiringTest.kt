@@ -25,6 +25,9 @@ class CoarseRunWiringTest {
         assertTrue("@Volatile @JvmStatic var coarseRunDefault = false" in engine)
         val act = src("joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt")
         assertTrue("canvas.setMediaCoarseRun(prefs.getBoolean(PREF_COARSE_RUN, false))" in act, "today's look stays the default")
+        // Resting still pools (ATL-e step 3) measured no faster on the Note 9 (12-22): bench only, no switch that does nothing.
+        assertTrue("@Volatile @JvmStatic var poolRatesDefault = false" in engine)
+        assertFalse("Standing water:" in act)
     }
 
     @Test fun everythingButAFrameComesBackToFullDetailFirst() {

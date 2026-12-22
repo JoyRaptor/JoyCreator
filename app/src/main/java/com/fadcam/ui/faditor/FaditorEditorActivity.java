@@ -53091,6 +53091,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Flag first: applyTranscriptReflow derives the shift only while "open".
             transcriptPanelOpen = true;
             if (masterMeter != null) syncMasterMeterVisibility(masterMeter);
+            updateAudioOnlyLayout();   // it waits for a playhead tick, which a project just opened has not had
             if (audioOnlyLayoutApplied) placePictureSlot();
             applyTranscriptReflow(true);
             placeTranscriptPanel();

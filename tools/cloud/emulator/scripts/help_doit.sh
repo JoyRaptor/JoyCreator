@@ -35,6 +35,7 @@ topic() { local i t; for i in $(seq 1 25); do t=$(adb logcat -d -s JoybotHelp:I 
 q() {   # q <room> <topic> <question>: which answer he gave
     adb shell am force-stop "$PKG"; settle 1
     ask "$3" "$1"; local t; t=$(topic)
+    [ -n "$t" ] || { settle 5; ask "$3" "$1"; t=$(topic); }   # the emulator itself can restart between two questions
     [ "$t" = "$2" ] && res "PASS $1: $3 -> $t" || res "FAIL $1: $3 -> ${t:-no answer}, want $2"
     settle 2; shot "q_$2"
 }
@@ -45,6 +46,8 @@ q JOYBRUSH joybrush_colour "how do I change the colour"
 q JOYBRUSH joybrush_undo "how do I undo a mistake"
 q AVATAR avatar_ready_made "how do I use one of the ready made characters"
 q VISLAB vislab_export "how do I export"
+q STUDIO studio_pick_several "how do I move several things together"
+q STUDIO voice_wind "how do I get rid of wind noise"
 
 doit() {   # doit <topic> <question>
     adb shell am force-stop "$PKG"; settle 1

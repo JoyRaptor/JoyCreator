@@ -62,6 +62,7 @@ public final class SoundFxLookActivity extends Activity implements SoundEffectsT
                 c -> SoundEffectsTab.build(c, clip, this))), Collections.emptyList(), false);
         String look = getIntent().getStringExtra("look");
         if ("preview".equals(look)) previewLook();
+        if ("eq".equals(look)) { play(wav); eqLook(); }
         main.postDelayed(this::next, 1200);
     }
 
@@ -96,6 +97,92 @@ public final class SoundFxLookActivity extends Activity implements SoundEffectsT
             String[] left = new File(getCacheDir(), "voice-preview/audio_baked").list();
             return left == null || left.length == 0;
         });
+    }
+
+    // ── the EQ, with the test sound really going through it ──
+
+    private void eqLook() {
+        shot("01_picker");
+        press("EQ. ");
+        pause(1500);
+        shot("02_fresh");
+        press("Voice is muddy. ");
+        pause(1500);
+        shot("03_muddy");
+        check("the curve moved", () -> Math.abs(com.fadcam.ui.faditor.audio.fx.EqBand.sumDb(bands(), 280, 48000) + 4.5) < 1);
+        steps.add(() -> { EqGraphView g = graph(root); if (g != null) drag(g, 1, 0.62f, 0.24f); go(420); });
+        shot("04_dragging");
+        steps.add(() -> { EqGraphView g = graph(root); if (g != null) touch(g, android.view.MotionEvent.ACTION_UP, dragX, dragY); go(300); });
+        check("the dragged point landed", () -> bands()[1].hz > 1000 && bands()[1].gainDb > 5);
+        check("a drag is one undo step", () -> undos.size() == 3);
+        press("Hear only the part");
+        pause(900);
+        shot("05_hear_one");
+        press("Hear only the part");
+        steps.add(() -> { PairSwitch s = pair(root); if (s != null) s.set(false); go(900); });
+        shot("06_before");
+        steps.add(() -> { PairSwitch s = pair(root); if (s != null) s.set(true); go(100); });
+        press("Phone call. ");
+        pause(1200);
+        shot("07_phone");
+        steps.add(() -> { while (!undos.isEmpty()) undos.pop().run(); go(400); });
+        check("undo takes the card away again", () -> clip.getOrCreateAudioFx().isEmpty());
+    }
+
+    private com.fadcam.ui.faditor.audio.fx.EqBand[] bands() { return com.fadcam.ui.faditor.audio.fx.EqBand.all(clip.getOrCreateAudioFx().get(0)); }
+
+    private float dragX, dragY;
+    private long downAt;
+
+    /** A finger takes point {@code i} and carries it to a spot on the graph, and stays there. */
+    private void drag(EqGraphView g, int i, float toX, float toY) {
+        float d = getResources().getDisplayMetrics().density, w = g.getWidth() - 20 * d, h = g.getHeight() - 24 * d;
+        com.fadcam.ui.faditor.audio.fx.EqBand b = bands()[i];
+        float x0 = 10 * d + EqScale.x(b.hz) * w, y0 = 6 * d + EqScale.y(EqScale.height(b)) * h;
+        dragX = 10 * d + toX * w;
+        dragY = 6 * d + toY * h;
+        touch(g, android.view.MotionEvent.ACTION_DOWN, x0, y0);
+        for (int k = 1; k <= 12; k++) touch(g, android.view.MotionEvent.ACTION_MOVE, x0 + (dragX - x0) * k / 12, y0 + (dragY - y0) * k / 12);
+    }
+
+    private void touch(View v, int action, float x, float y) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (action == android.view.MotionEvent.ACTION_DOWN) downAt = now;
+        android.view.MotionEvent e = android.view.MotionEvent.obtain(downAt, now, action, x, y, 0);
+        v.dispatchTouchEvent(e);
+        e.recycle();
+    }
+
+    private static EqGraphView graph(View v) {
+        if (v instanceof EqGraphView) return (EqGraphView) v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+            EqGraphView g = graph(((ViewGroup) v).getChildAt(i));
+            if (g != null) return g;
+        }
+        return null;
+    }
+
+    private final com.fadcam.ui.faditor.audio.fx.AudioFxCardChain chain = new com.fadcam.ui.faditor.audio.fx.AudioFxCardChain(null);
+    private volatile boolean playing;
+
+    /** The 16-bit mono 48 kHz test sound through the clip's own card chain in real time (not to the speaker). */
+    private void play(String wav) {
+        playing = true;
+        new Thread(() -> {
+            try {
+                byte[] all = java.nio.file.Files.readAllBytes(new File(wav).toPath());
+                chain.configure(new androidx.media3.common.audio.AudioProcessor.AudioFormat(48000, 1, androidx.media3.common.C.ENCODING_PCM_16BIT));
+                chain.flush();
+                for (int at = 44; playing; at += 1920) {
+                    if (at + 1920 > all.length) at = 44;
+                    java.nio.ByteBuffer b = java.nio.ByteBuffer.allocateDirect(1920).order(java.nio.ByteOrder.nativeOrder());
+                    b.put(all, at, 1920).flip();
+                    chain.queueInput(b);
+                    chain.getOutput();
+                    Thread.sleep(20);
+                }
+            } catch (Exception e) { say(false, "test sound: " + e); }
+        }, "look-sound").start();
     }
 
     // ── the little driver ──
@@ -180,7 +267,7 @@ public final class SoundFxLookActivity extends Activity implements SoundEffectsT
     @Override public void seekTo(long ms) { playhead = ms; }
     @Override public void onChanged() { }
     @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) { undos.push(undo); }
-    @Override public void refreshCards() { }
+    @Override public void refreshCards() { chain.setStack(clip.getAudioFx()); }
     @Override public void runStudioVoice() { }
     @Override public void hearDry(boolean dry) { }
     @NonNull @Override public File projectDir() {
@@ -195,6 +282,7 @@ public final class SoundFxLookActivity extends Activity implements SoundEffectsT
 
     @Override protected void onDestroy() {
         CleanUpPreview.end();
+        playing = false;
         super.onDestroy();
     }
 }

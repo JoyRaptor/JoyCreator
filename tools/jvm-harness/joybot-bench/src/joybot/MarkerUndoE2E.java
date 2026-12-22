@@ -95,15 +95,23 @@ public final class MarkerUndoE2E {
         String back = noStamp(st.toJson(st.load(pid))), was = noStamp(st.toJson(st.fromJson(json)));
         check("the project itself is as it was (save time aside)", back.equals(was), back.equals(was) ? "" : firstDiff(was, back));
 
-        // A read-only run must not touch the markers. (Seen 12-17, before and after this fix: something re-saves
-        // project.json during a read-only DirectRunner run, so only its save time differs and the run reports a
-        // change. Recorded as its own POINTS row; it does not involve the markers.)
+        // A read-only run changes nothing, so it reports no change and parks no undo step (BOT1-e: on 12-17 it
+        // reported one, and only project.json's save time differed).
         String s1 = noStamp(ChatMarks.with(pdir, st.toJson(st.load(pid))));
+        int stepsBefore = AIChatState.stepCount(pid);
+        long w0 = JoybotStorage.writes();
+        long t0 = new File(pdir, "project.json").lastModified();
+        String raw0 = new String(Files.readAllBytes(new File(pdir, "project.json").toPath()), StandardCharsets.UTF_8);
         DirectRunner.Result same = ask(ctx, pid, "list_markers", new HashMap<String, Object>());
+        String raw1 = new String(Files.readAllBytes(new File(pdir, "project.json").toPath()), StandardCharsets.UTF_8);
+        System.out.println("PROBE read-only run: Joybot writes " + (JoybotStorage.writes() - w0)
+                + ", project.json rewritten " + !raw0.equals(raw1) + ", file time moved " + (new File(pdir, "project.json").lastModified() != t0));
         String s2 = noStamp(ChatMarks.with(pdir, st.toJson(st.load(pid))));
         check("reading the markers changes nothing but the save time", s1.equals(s2) && same.error == null,
                 s1.equals(s2) ? String.valueOf(same.error) : firstDiff(s1, s2));
-        if (same.changed) System.out.println("NOTE a read-only run reported a change (save time only; see the POINTS row)");
+        check("a read-only run reports no change", !same.changed, "changed=" + same.changed);
+        check("a read-only run parks no undo step", same.step == null && AIChatState.stepCount(pid) == stepsBefore,
+                "steps " + stepsBefore + " -> " + AIChatState.stepCount(pid));
         check("the markers stay empty after a read", BookmarkStore.load(pdir).isEmpty(), String.valueOf(BookmarkStore.load(pdir)));
 
         System.out.println();

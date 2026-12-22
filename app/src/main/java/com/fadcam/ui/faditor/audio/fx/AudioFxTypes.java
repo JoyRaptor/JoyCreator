@@ -25,6 +25,7 @@ public final class AudioFxTypes {
 
     public static final String ECHO = "echo";
     public static final String REVERB = "reverb";
+    public static final String EQ = "eq";
 
     /** One knob on a card. Values are clamped into {@code [min, max]} on every write. */
     public static final class Param {
@@ -73,8 +74,11 @@ public final class AudioFxTypes {
             new Param("damping", 0f, 1f, 0.5f),
             new Param("mix", 0f, 1f, 0.25f));
 
+    /** EQ-1: up to eight points on a curve ({@link EqBand}), Natural or Linear phase. */
+    public static final Type EQ_TYPE = new Type(EQ, EqBand.params());
+
     public static final List<Type> ALL =
-            Collections.unmodifiableList(Arrays.asList(ECHO_TYPE, REVERB_TYPE));
+            Collections.unmodifiableList(Arrays.asList(ECHO_TYPE, REVERB_TYPE, EQ_TYPE));
 
     @Nullable
     public static Type get(@Nullable String id) {
@@ -89,6 +93,7 @@ public final class AudioFxTypes {
         switch (id) {
             case ECHO: return new EchoProcessor();
             case REVERB: return new ReverbProcessor();
+            case EQ: return new EqCardProcessor();
             default: return null;
         }
     }
@@ -101,6 +106,8 @@ public final class AudioFxTypes {
         } else if (p instanceof ReverbProcessor) {
             ((ReverbProcessor) p).setParams(card.get("roomSize"), card.get("damping"),
                     card.get("mix"));
+        } else if (p instanceof EqCardProcessor) {
+            ((EqCardProcessor) p).setCard(card);
         }
     }
 }

@@ -95,6 +95,16 @@ public final class StudioScene {
             }
             if (!tmp.renameTo(f)) throw new java.io.IOException("not kept");
         }
+        // FILE-b: the project's cast will point at this file; keep it in the Joy Creator folder too, so an uninstall does not
+        // take the cast with it (CharacterLoader reads it back from there)
+        final Context app = c.getApplicationContext();
+        JoyFolderHome.io().execute(() -> {
+            try {
+                com.fadcam.joyfolder.studio.SceneDropCopy.keep(JoyFolderHome.open(app), f);
+            } catch (Exception ignored) {
+                // the next folder sync catches it up
+            }
+        });
         return f;
     }
 

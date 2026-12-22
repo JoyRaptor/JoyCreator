@@ -13,7 +13,7 @@ settle 6
 
 board() {   # <tag> x0 y0 x1 y1
     tap_text "Tools — boards" >/dev/null || tap_text "Tools" >/dev/null; settle 3
-    tap_text "Image board" >/dev/null || { fail "no Image board row"; listing "tools_$1" 40; }
+    tap_text "=Image board" >/dev/null || { fail "no Image board row"; listing "tools_$1" 40; }
     settle 3; swipe "$2" "$3" "$4" "$5" 600; settle 3
     tap_text "=Apply" >/dev/null || { shot "$1_no_apply"; listing "$1_no_apply" 40; }
     settle 4; shot "board_$1"

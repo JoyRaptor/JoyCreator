@@ -215,11 +215,11 @@ public class AvatarScenePickersTest {
         check("Pip's card", (node("Bring Pip into the scene")) != null);
         boolean drawn = false;                                          // the cards carry the characters' pictures (drawn off the main thread)
         for (int i = 0; i < 40 && !drawn; i++) {
-            drawn = colourIn("Bring Topps into the scene") && colourIn("Bring Pip into the scene");
+            drawn = colourIn("Bring Topps into the scene") && colourIn("Bring Puddle into the scene");
             if (!drawn) Emu.sleep(500);
         }
         shot(out, "4b-add-a-character-pictures");
-        check("Topps's and Pip's cards show their pictures", drawn);
+        check("Topps's and Puddle's cards show their pictures", drawn);
         Emu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
         Emu.sleep(800);
         // the Scenes sheet from the scene's own card

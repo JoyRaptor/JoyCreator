@@ -46,6 +46,8 @@ Top level (the pilot's `/1` fields, unchanged, plus what `/2` means):
 | `pictures` | `{ <img id>: data URL or relative path }` |
 | `fine` | `{ <img id>: [w, h] }`: a picture painted finer than the character; `[w, h]` is the size it takes up (round 19) |
 | `uid`, `demo`, `pilot`, `edited` | Shelf identity and the pilot's own bookkeeping; the phone keeps them, ignores `pilot` |
+| `starter` | The walk-through's record: which body, face, hair and colours were picked (AVA-i). Optional; a reader may ignore it |
+| `hair` (on a drawing) | `"#rrggbb"`: the colour this hair, beard or brow was painted in. The clothes' colours leave it alone and the hair choice dyes it. Optional |
 
 ### B2.1 What `/2` changes: one set of landmarks per piece
 

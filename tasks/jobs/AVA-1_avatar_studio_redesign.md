@@ -875,9 +875,21 @@ they want, a centipede; arms that can become feet with one toggle").
       `ui/FirstRunDoor`, `GuidedWalkView`, `StarterPaint`. Each walk step is ONE named undo step. JVM `FirstRunWalkTest`
       59/0 (`--proof` catches 18/18 planted faults); emulator `AvatarFirstRunDoorTest` 34/34 (run 48662889508), fault `door` fails
       (run 48647688781). Shots `tasks/screens/AVA-ijs_20261210/i-*`. Phone look owed; the starter art is AVA-i2.
-      AVA-i2 design round 12-22 (Fable art lane): four bodies and six faces drawn as code in `art/starters/` (README there: layer names,
-      pins, mouth and eye states, how to put them in the app), posed with the pilot's rig, on a private review page. Waiting on the
-      owner's picks; nothing in the app yet.
+      AVA-i2 DONE 12-22: the drawn starters (four bodies, six faces, `art/starters/`) are in the app as extras, on the Menu's
+      shelf and in the walk; the walk asks about **hair** for a face that has any (natural, or seven colours), and the clothes'
+      colours leave hair and beards alone. The owner's own characters come before all of them.
+
+      **How the owner's next character becomes the default (no code):**
+      1. In Avatar Studio, open the character, open the Menu and tap Share at the top. That makes one file,
+         `Name.character.json`. (Or send the character to the person building the app any other way.)
+      2. Put the next number in front of its name: `1 Zip.character.json`. The highest number is the default.
+      3. Put it in the folder `app/src/main/assets/avatar/mine/` and build the app. That is all: the room opens on it, the first
+         visit's card says "Play with Zip", and it is first on the shelf, in the walk and in Studio's picker.
+
+      The words after the number are the name people see. Older files stay in the folder: projects may use them. A better version
+      of the same character keeps its name and takes the next number. With the folder empty the default is Topps. The order of
+      everything else is the list `assets/avatar/characters.json`. Proven with a stand-in file on the emulator (run 51096330520:
+      the room, the menu, the walk and Studio all took "Zip"), `AvatarStartersTest`, `FirstRunWalkTest` 103/0, 27/27 plants caught.
 - [ ] From the audit, before the port: one versioned character format shared by the web pilot and the phone,
       with round-trip test files; the list of native engines each tool maps to; a closed-loop phone test
       with Topps; soft-edged masks checked on the phone's GPU; the voice recording kept with a take; camera

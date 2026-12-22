@@ -116,10 +116,10 @@ public class AvatarFitMenuTest {
         Emu.sleep(1500);
         Bitmap s3 = Emu.screen();
         Emu.save(s3, new File(out, "3-menu.png"));
-        android.view.accessibility.AccessibilityNodeInfo topps = Emu.find("Pip", 5000);
+        android.view.accessibility.AccessibilityNodeInfo topps = Emu.find("Puddle", 5000);
         // (the card is a container now, its words are in its children or its description: read the whole card's words)
         String cardWords = topps == null ? "not found" : allWords(topps);
-        assertTrue("the menu says which cards come with the app (the Pip card reads: " + cardWords + ")", topps != null && cardWords.contains("built in"));
+        assertTrue("the menu says which cards come with the app (the Puddle card reads: " + cardWords + ")", topps != null && cardWords.contains("built in"));
     }
     /** All the words of a card: its own text and description and those of everything inside it, lower case. */
     private static String allWords(android.view.accessibility.AccessibilityNodeInfo n) {

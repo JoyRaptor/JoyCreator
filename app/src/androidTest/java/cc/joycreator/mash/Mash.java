@@ -110,6 +110,7 @@ final class Mash {
         // half the pixels, the same layout: the emulator draws in software, and at full size the whole system answered too late (an ANR that is not ours)
         shell("wm size " + half("wm size"));
         shell("wm density " + half("wm density"));
+        watch();
         launch();
         long end = SystemClock.uptimeMillis() + (long) (minutes * 60_000);
         int n = 0;
@@ -137,6 +138,26 @@ final class Mash {
         }
         Log.i(TAG, "mash " + room + ": " + n + " steps, " + found.size() + " findings, " + doors[0] + " doors, " + slow + " slow");
         return null;
+    }
+
+    /** Asks the main thread for a sign of life all the time; when it is busy for over 1.5 s, what it is doing goes to the log (an ANR ends the test at 5 s, with no word of why). */
+    private void watch() {
+        final long[] beat = {SystemClock.uptimeMillis()};
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        Thread t = new Thread(() -> {
+            while (true) {
+                h.post(() -> beat[0] = SystemClock.uptimeMillis());
+                SystemClock.sleep(500);
+                long quiet = SystemClock.uptimeMillis() - beat[0];
+                if (quiet < 1500) continue;
+                StringBuilder b = new StringBuilder("mash " + room + " BUSY " + quiet + " ms:");
+                StackTraceElement[] st = android.os.Looper.getMainLooper().getThread().getStackTrace();
+                for (int i = 0; i < Math.min(28, st.length); i++) b.append("\n    ").append(st[i]);
+                Log.w(TAG, b.toString());
+            }
+        }, "mash-watch");
+        t.setDaemon(true);
+        t.start();
     }
 
     /** The screen's own size ("540x1140") or density halved. */

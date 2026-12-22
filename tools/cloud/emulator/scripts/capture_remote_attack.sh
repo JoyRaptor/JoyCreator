@@ -71,9 +71,9 @@ curl -s -o "$OUT/startB.txt" -b "$B" -X POST -H "$JSON" -d '{"want":"start"}' "$
 wait
 settle 14
 curl -s -b "$A" "$BASE/status" > "$OUT/status_rec.json"
-grep -q '"isRecording": true' "$OUT/status_rec.json" && say "PASS two Starts at once leave one take running" || say "FAIL no take is running after two Starts"
+grep -q -E '"isRecording": ?true' "$OUT/status_rec.json" && say "PASS two Starts at once leave one take running" || say "FAIL no take is running after two Starts"
 code_of -b "$B" -X POST -H "$JSON" -d '{"want":"start"}' "$BASE/recording/toggle" >/dev/null; settle 6
-curl -s -b "$A" "$BASE/status" | grep -q '"isRecording": true' && say "PASS a late Start does not stop the take" || say "FAIL a late Start stopped the take"
+curl -s -b "$A" "$BASE/status" | grep -q -E '"isRecording": ?true' && say "PASS a late Start does not stop the take" || say "FAIL a late Start stopped the take"
 
 # 6. The picture really plays in a real browser, with the internet out of reach. The stream is kept to look at.
 mkdir -p "$OUT/stream"
@@ -121,9 +121,9 @@ PY
 python3 /tmp/live.py "$BASE" "$CODE" "$OUT" > "$OUT/live_run.txt" 2>&1 || say "FAIL the browser run could not complete (live_run.txt)"
 grep -E '^(PASS|FAIL|INFO)' "$OUT/live_run.txt" | tee -a "$OUT/result.txt"
 code_of -b "$A" -X POST -H "$JSON" -d '{"want":"stop"}' "$BASE/recording/toggle" >/dev/null; settle 8
-curl -s -b "$A" "$BASE/status" | grep -q '"isRecording": false' && say "PASS Stop stops the take" || say "FAIL the take is still running after Stop"
+curl -s -b "$A" "$BASE/status" | grep -q -E '"isRecording": ?false' && say "PASS Stop stops the take" || say "FAIL the take is still running after Stop"
 code_of -b "$B" -X POST -H "$JSON" -d '{"want":"stop"}' "$BASE/recording/toggle" >/dev/null; settle 6
-curl -s -b "$A" "$BASE/status" | grep -q '"isRecording": false' && say "PASS a late Stop does not start the camera" || say "FAIL a late Stop started the camera"
+curl -s -b "$A" "$BASE/status" | grep -q -E '"isRecording": ?false' && say "PASS a late Stop does not start the camera" || say "FAIL a late Stop started the camera"
 
 # 7. A crowd of idle connections: the phone keeps its head.
 PID=$(adb shell pidof "$PKG" | tr -d '\r')

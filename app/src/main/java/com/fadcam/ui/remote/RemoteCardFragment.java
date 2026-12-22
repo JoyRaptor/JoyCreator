@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -50,6 +51,7 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import cc.joycreator.fleet.AddPhoneSheet;
 import cc.joycreator.fleet.FleetPanel;
 import cc.joycreator.fleet.JoinCameraActivity;
+import cc.joycreator.remote.RemoteStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,7 +68,7 @@ public class RemoteCardFragment extends BaseFragment {
     private static final long TICK_MS = 1000L;
 
     private RemoteRingView ring;
-    private TextView note, address, code, legend;
+    private TextView note, address, code, legend, who;
     private TextView copy;
     private LensRow lensRow;
     private FleetPanel fleet;
@@ -161,6 +163,10 @@ public class RemoteCardFragment extends BaseFragment {
         copy = chip(c, getString(R.string.remote_card_copy_address), getString(R.string.remote_card_copy_address));
         copy.setOnClickListener(v -> copyAddress());
         card.addView(copy, wrap(0, 6, d));
+
+        who = text(c, "", 12f, Studio.INK_FAINT, true);
+        who.setGravity(Gravity.CENTER);
+        card.addView(who, wrap(0, 12, d));
 
         TextView codeLabel = text(c, getString(R.string.remote_card_code_label), 11f, Studio.INK_FAINT, true);
         card.addView(codeLabel, wrap(0, 16, d));
@@ -311,10 +317,9 @@ public class RemoteCardFragment extends BaseFragment {
                 || (service != null && bound && service.isServerRunning());
         ring.setOn(running);
         if (running) {
-            RemoteStreamManager m = RemoteStreamManager.getInstance();
             BatteryManager bm = (BatteryManager) c.getSystemService(Context.BATTERY_SERVICE);
             float level = bm == null ? 0f : bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) / 100f;
-            ring.setLevels(level, 1f - m.getStorageAvailableFraction(), 1f - m.getMemoryAvailableFraction(c));
+            ring.setLevels(level, 1f - RemoteStatus.storageFree(), 1f - RemoteStatus.memoryFree(c));
             String ip = service != null ? service.getDeviceIpWithPort() : null;
             address.setText(ip == null ? "" : "http://" + ip);
             note.setVisibility(View.GONE);
@@ -326,6 +331,14 @@ public class RemoteCardFragment extends BaseFragment {
         }
         address.setVisibility(running && address.length() > 0 ? View.VISIBLE : View.GONE);
         copy.setVisibility(address.getVisibility());
+        // Who is in: the owner should never have to wonder whether somebody is watching.
+        int in = RemoteAuthManager.getInstance(c).signedInCount();
+        int watching = RemoteStreamManager.getInstance().watchers.now(SystemClock.elapsedRealtime());
+        who.setVisibility(running ? View.VISIBLE : View.GONE);
+        who.setText(getString(R.string.remote_card_who, watching == 0 ? getString(R.string.remote_card_nobody)
+                        : getResources().getQuantityString(R.plurals.remote_watching, watching, watching),
+                getResources().getQuantityString(R.plurals.remote_card_signed_in, in, in)));
+        who.setTextColor(watching > 0 ? Studio.INK : Studio.INK_FAINT);
         // Cameras cannot change in the middle of a take (the recorder refuses it): grey the row.
         boolean take = SharedPreferencesManager.getInstance(c).isRecordingInProgress();
         lensRow.setEnabled(!take);

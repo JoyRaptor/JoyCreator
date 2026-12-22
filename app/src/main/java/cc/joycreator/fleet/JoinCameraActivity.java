@@ -42,6 +42,8 @@ import com.fadcam.ui.faditor.StudioDialog;
 import java.util.List;
 import java.util.Map;
 
+import cc.joycreator.net.LanAddress;
+
 /**
  * "Join as a camera" (REM-fleet, FLD-e): this phone becomes a camera for another one on the same Wi-Fi. While this
  * screen is open the phone can be found, and a phone its owner let in can see its picture and start and stop takes.
@@ -204,7 +206,7 @@ public class JoinCameraActivity extends AppCompatActivity implements PhoneCamera
         boolean ok = camera.allowed();
         allow.setVisibility(ok ? View.GONE : View.VISIBLE);
         forget.setVisibility(known.isEmpty() || fleet.busy() ? View.GONE : View.VISIBLE);
-        String at = FleetFinder.address();
+        String at = LanAddress.now();
         if (server == null || at == null) {
             state.setText(R.string.fleet_no_wifi);
             where.setText("");

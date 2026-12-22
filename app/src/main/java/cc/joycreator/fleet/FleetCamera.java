@@ -31,6 +31,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import cc.joycreator.remote.RemoteStatus;
+
 /**
  * What a joined phone may ask of this one: {@link FleetHost.Camera} over the real camera. The calls come from the
  * server's threads; everything about the recorder happens on the main thread.
@@ -66,9 +68,8 @@ final class FleetCamera implements FleetHost.Camera {
         FleetStore.put(o, "allowed", camera.allowed());
         FleetStore.put(o, "dual", camera.dual());
         FleetStore.put(o, "battery", battery(app));
-        com.fadcam.streaming.RemoteStreamManager m = com.fadcam.streaming.RemoteStreamManager.getInstance();
-        FleetStore.put(o, "storage", Math.round(100 * (1f - m.getStorageAvailableFraction())) / 100.0);
-        FleetStore.put(o, "memory", Math.round(100 * (1f - m.getMemoryAvailableFraction(app))) / 100.0);
+        FleetStore.put(o, "storage", Math.round(100 * (1f - RemoteStatus.storageFree())) / 100.0);
+        FleetStore.put(o, "memory", Math.round(100 * (1f - RemoteStatus.memoryFree(app))) / 100.0);
         List<Lens> row = LensList.read(app);
         JSONArray a = new JSONArray();
         for (Lens l : row) {

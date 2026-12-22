@@ -62,8 +62,7 @@
             const r = await api('/auth/login', { password: $('logininput').value, mode: viaPassword ? 'password' : 'code' });
             if (r.ok) { $('logininput').value = ''; $('login').hidden = true; start(); return; }
             if (r.status === 429) {
-                const m = /(\d+)\s*seconds/.exec((r.json && r.json.message) || '');
-                msg.textContent = T('login.wait', { seconds: m ? m[1] : '30' });
+                msg.textContent = T('login.wait', { seconds: (r.json && r.json.waitSeconds) || 30 });
             } else {
                 msg.textContent = T('login.wrong');
             }
@@ -118,7 +117,7 @@
         const pb = $('pause');
         pb.firstElementChild.textContent = T(paused ? 'rec.resume' : 'rec.pause');
         pb.title = pb.firstElementChild.textContent; pb.setAttribute('aria-label', pb.title);
-        $('torch').setAttribute('aria-pressed', String(s.torchState === true || s.torchState === 'on' || s.torchState === 'ON'));
+        $('torch').setAttribute('aria-pressed', String(!!s.torchState));
         zoomRatio = s.zoomRatio || zoomRatio;
         // trend samples for Joybot's warnings
         const now = Date.now();
@@ -134,9 +133,8 @@
         while (list.length && list[0].t < cutoff) list.shift();
     }
     function renderDetails(s, stor) {
-        const up = (s.uptimeDetails && s.uptimeDetails.formatted) || (s.uptimeSeconds != null ? s.uptimeSeconds + ' s' : '-');
         const rows = [
-            ['detail.uptime', up],
+            ['detail.uptime', s.uptime || '-'],
             ['detail.data', (s.totalDataTransferredMb != null ? s.totalDataTransferredMb : '-') + ' MB'],
             ['detail.watchers', s.activeConnections != null ? s.activeConnections : '-'],
             ['detail.network', s.networkType || '-'],

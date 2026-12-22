@@ -28,4 +28,23 @@
     <string name="remote_card_trust_on">This Wi-Fi is trusted: browsers on it open without a code.</string>
     <string name="remote_card_trust_off">Trust is off: a code is needed.</string>
     <string name="remote_card_lens_wait">Cameras cannot change during a take.</string>
+    <!-- Who is in, on the card and in the notice -->
+    <plurals name="remote_watching">
+        <item quantity="one">%1$d watching</item>
+        <item quantity="other">%1$d watching</item>
+    </plurals>
+    <plurals name="remote_card_signed_in">
+        <item quantity="one">%1$d browser signed in</item>
+        <item quantity="other">%1$d browsers signed in</item>
+    </plurals>
+    <string name="remote_card_nobody">Nobody watching</string>
+    <string name="remote_card_who">%1$s  ·  %2$s</string>
+    <!-- The notice while Remote is on -->
+    <string name="remote_notice_channel">Shown while Remote is on</string>
+    <string name="remote_notice_on">Remote is on</string>
+    <string name="remote_notice_starting">Starting</string>
+    <string name="remote_notice_no_wifi">No Wi-Fi, so nobody can reach this phone</string>
+    <string name="remote_notice_ringing">Ringing this phone from Remote</string>
+    <string name="remote_notice_quiet">Stop the ring</string>
+    <string name="remote_notice_off">Turn off</string>
 </resources>

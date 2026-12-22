@@ -116,32 +116,10 @@ public class WatchRemoteFragment extends Fragment {
         }
     }
 
-    /**
-     * Returns the real local HLS URL using the device's Wi-Fi address and the
-     * actual streaming port saved by RemoteStreamService in SharedPreferences.
-     */
+    /** The address a browser on the same Wi-Fi opens, as on the phone's Remote screen. */
     private String buildLocalUrl() {
-        try {
-            // Get the Wi-Fi IP (works on watch + phone, doesn't return 127.0.0.1)
-            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager)
-                    requireContext().getApplicationContext()
-                            .getSystemService(Context.WIFI_SERVICE);
-            int rawIp = wm.getConnectionInfo().getIpAddress();
-            String ipStr = String.format(java.util.Locale.US, "%d.%d.%d.%d",
-                    (rawIp & 0xff),
-                    (rawIp >> 8  & 0xff),
-                    (rawIp >> 16 & 0xff),
-                    (rawIp >> 24 & 0xff));
-
-            // Use the port saved by RemoteStreamService (default 8080)
-            int port = com.fadcam.SharedPreferencesManager
-                    .getInstance(requireContext())
-                    .sharedPreferences
-                    .getInt("stream_server_port", 8080);
-
-            return "http://" + ipStr + ":" + port + "/";
-        } catch (Exception e) {
-            return "http://[device-ip]:8080/";
-        }
+        String at = cc.joycreator.net.LanAddress.now();
+        return at == null ? "" : "http://" + at + ":" + com.fadcam.SharedPreferencesManager.getInstance(requireContext())
+                .sharedPreferences.getInt("stream_server_port", 8080);
     }
 }

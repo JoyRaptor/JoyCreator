@@ -1612,6 +1612,37 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
      * atlas slots (texel origins), so the frames they sit out, some of an odd number of water steps (the brush-first frame
      * takes one), cannot leave them reading a half that is a step behind when they run again.
      */
+    /**
+     * ATL-e step 3: the window's [holdStill]. Both halves of the water (w0, w1, flux) and of the paint (p0, p1, paper) get the
+     * current values over [rects] (cells, layer px at full resolution), so a still pool that sits out frames of either parity
+     * reads its own current state when it runs again. Called before a job starts (paint in state[0], water in ws[wc]).
+     */
+    private fun holdStillRects(rects: List<IntArray>) {
+        val ws = wet ?: return
+        val a = ws[wc]; val b = ws[1 - wc]
+        for (r in rects) {
+            val x0 = max(0, r[0]); val y0 = max(0, r[1]); val x1 = min(w, r[2]); val y1 = min(h, r[3])
+            if (x1 <= x0 || y1 <= y0) continue
+            for ((src, dst) in listOf(a.w0 to b.w0, a.w1 to b.w1, a.flux to b.flux))
+                blit(src, x0 / wf, y0 / wf, (x1 + wf - 1) / wf, (y1 + wf - 1) / wf, dst, x0 / wf, y0 / wf, (x1 + wf - 1) / wf, (y1 + wf - 1) / wf)
+            for ((src, dst) in listOf(state[0].p0 to state[1].p0, state[0].p1 to state[1].p1, state[0].paper to state[1].paper))
+                blit(src, x0, y0, x1, y1, dst, x0, y0, x1, y1)
+        }
+        poolHeldRects += rects.size
+    }
+
+    /**
+     * ATL-e step 3, a trial (⋯ "Standing water"; bench `jb_pool_rates`): still pools step on one frame in [poolEvery]. Off by
+     * default: today's water. Window engines with [cullWater] only (the wet sheet).
+     */
+    var poolRates = poolRatesDefault
+    /** How often a still pool runs (frames). */
+    var poolEvery = 3
+    private var poolFrames = 0L
+    /** Jobs that left a still pool out, and rectangles held still (bench report). */
+    @JvmField var poolSkippedJobs = 0L
+    @JvmField var poolHeldRects = 0L
+
     fun holdStill(slotOrigins: List<Pair<Int, Int>>) {
         finishWaterJob()   // it reads or writes what a water job does
         val ws = wet ?: return
@@ -1855,9 +1886,16 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         // The newest measurement is [waterSteps] - [measuredAtSteps] steps old, and this job runs [ran] more: water may have
         // spread a cell a step past what it found (the seam, Note 9 2026-12-06).
         val reach = (waterSteps - measuredAtSteps + ran).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
-        val parts = if (host != null || evapOverride != null) null else culler()?.parts(cellsI, reach = reach)?.map {
+        val c = if (host != null || evapOverride != null) null else culler()
+        // ATL-e step 3 (trial, [poolRates]): still pools sit out [poolEvery] - 1 frames in [poolEvery], whole, held exactly
+        // (tasks/joybrush/specs/WATER_POOL_RATES_20261222.md); the running water keeps every step.
+        val plan = if (c == null || !poolRates) null else c.schedule(poolFrames++, poolEvery, reach).takeIf { it.any }
+        if (plan != null && plan.pause.isNotEmpty()) mediaTrace("JB.media.wet.hold") { holdStillRects(plan.pause) }
+        val parts = c?.parts(cellsI, reach = reach, skip = plan?.skip)?.map {
             floatArrayOf(it[0].toFloat(), it[1].toFloat(), it[2].toFloat(), it[3].toFloat())
         }
+        c?.applied(if (parts != null) plan?.skip else null)
+        if (plan != null && parts != null) poolSkippedJobs++
         lastWaterParts = parts
         val beadParts = if (parts == null || hr == null) null else {
             // Each part on the half grid with the field's margin; when those together are most of the field, the field whole.
@@ -2574,6 +2612,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var fastPaintDefault = false
         /** What new engines take for [quickTilt] (ATL-e step 1 trial; bench `jb_quick_tilt`). Off by default. */
         @Volatile @JvmStatic var quickTiltDefault = false
+        /** What new engines take for [poolRates] (ATL-e step 3 trial; ⋯ "Standing water", bench `jb_pool_rates`). Off by default. */
+        @Volatile @JvmStatic var poolRatesDefault = false
         /**
          * P034: how readily oil hairs pick up the colour of the layer's own pixels they cross (ink, stamp paint, set paint),
          * times the brush's `mix`. 1 = on (the owner's wish: "picking up bits of colour from beneath"), 0 = as before 12-09.

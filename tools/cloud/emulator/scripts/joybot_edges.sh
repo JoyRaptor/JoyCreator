@@ -76,7 +76,7 @@ for n in ET.parse("/tmp/ui.xml").iter("node"):
 PY
 )
 [ -n "$FIELD" ] || res "FAIL keyboard: no message box found"
-tap $FIELD; settle 3; adb shell input text "and%sa%ssunny%sone"; settle 1; shot keyboard_over_chat; vdump
+tap $FIELD; settle 3; for w in and a sunny one; do adb shell input text "$w"; [ $w = one ] || adb shell input keyevent KEYCODE_SPACE; settle 1; done; shot keyboard_over_chat; vdump
 grep -q "and a sunny one" /tmp/ui.xml && res "PASS keyboard: the words being typed show above it" || res "LOOK keyboard: typed words not in the dump"
 tap_text "=Send" >/dev/null 2>&1; tap_text "=Send" >/dev/null 2>&1; settle 1; shot sent_while_busy; vdump
 grep -q "and a sunny one" /tmp/ui.xml && res "PASS twice: the second message is kept while he works" || res "FAIL twice: the second message is gone"

@@ -4839,7 +4839,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         FrameLayout wrapper = new FrameLayout(this);
         wrapper.setTag(isUser ? "user" : "bot");
 
-        TextView tv = new TextView(this);
+        TextView tv = new com.fadcam.ui.faditor.ai.joybot.BubbleText(this, dp(isUser ? 24 : 52), dp(12));
         tv.setText(isUser ? text : JoybotChatViews.styled(text));
         tv.setTextIsSelectable(true);
         // Joybot's answer carries the colour; your own words fade back (owner, 10-28).

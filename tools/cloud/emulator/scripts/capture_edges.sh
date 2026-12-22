@@ -22,13 +22,13 @@ crashed() { adb logcat -d -b crash 2>/dev/null | grep -aq "$PKG"; }
 newest() { adb shell "find $CAM -type f -name '*.mp4' -exec stat -c '%Y %s %n' {} +" 2>/dev/null | tr -d '\r' | sort -rn | head -1; }
 # film <name>: starts a take and waits until footage is really on the disk, so the fault that follows hits a real take.
 # This emulator is sometimes too slow to start the recorder's picture engine: then says so and tries again.
-film() {
+film() {   # really filming = pictures are on the disk; 1160 bytes is only the empty head of a file
     local try i b n0
     for try in 1 2 3; do
         n0=$(ntakes); tap $REC
-        for i in $(seq 1 14); do
+        for i in $(seq 1 25); do
             sleep 1; [ "$(ntakes)" -gt "$n0" ] || continue
-            b=$(newest | cut -d' ' -f2); [ "${b:-0}" -gt 0 ] && { settle 5; echo "film $1: try $try, $(newest | cut -d' ' -f2) bytes on disk before the fault"; return 0; }
+            b=$(newest | cut -d' ' -f2); [ "${b:-0}" -gt 5000 ] && { settle 5; echo "film $1: try $try, $(newest | cut -d' ' -f2) bytes on disk before the fault"; return 0; }
         done
         res "INFO $1: try $try, the recorder wrote nothing (services $(svc RecordingService))"
         [ "$(svc RecordingService)" != 0 ] && { tap $REC; settle 6; }

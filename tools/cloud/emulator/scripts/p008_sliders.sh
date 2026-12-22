@@ -63,7 +63,11 @@ PY
     put_project "$OUT/${kind}_set.json"
     open_project || { say "FAIL $kind: no timeline"; return; }
     picture_box; seek 30
-    if [ "$kind" = sound ]; then
+    if [ "$kind" = viz ]; then     # by its row: a double-tap in the picture is the text editor's and the film's too
+        t=$(( TY0 + (TY1 - TY0) * 45 / 100 ))
+        tap $(( (TX0 + TX1) / 2 )) $t; settle 2; tap_text "=Got it" >/dev/null 2>&1; settle 1
+        drawer_up || { dtap $(( (TX0 + TX1) / 2 )) $t; settle 4; }
+    elif [ "$kind" = sound ]; then
         for t in 85 78 92 70; do
             hold $(( (TX0 + TX1) / 2 )) $(( TY0 + (TY1 - TY0) * t / 100 )) 1100; settle 4
             drawer_up && { dump try; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -qi "sound" && break; key KEYCODE_BACK; settle 2; }
@@ -77,7 +81,7 @@ PY
         open_drawer $PX $PY
     fi
     drawer_up || { say "FAIL $kind: its drawer did not open"; shot "${kind}_no_drawer"; return; }
-    for k in 1 2; do tap_text "=Got it" >/dev/null 2>&1; done
+    for k in 1 2 3; do tap_seen "=Got it" >/dev/null; settle 1; done
     drag_look "${kind}_first"
     tabs_named > /tmp/tabs.txt; mapfile -t NAMES < /tmp/tabs.txt
     say "INFO $kind tabs: ${NAMES[*]}"
@@ -88,5 +92,5 @@ PY
     done
     adb shell am start -n "$DOOR" -e room studio-cleanup-test --es project "'TEST p008_$kind'" >/dev/null; settle 3
 }
-for k in title viz pip sound; do one $k; done
+for k in viz pip sound title; do one $k; done
 finish

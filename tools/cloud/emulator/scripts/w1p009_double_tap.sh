@@ -28,20 +28,26 @@ for k in 1 2; do tap_text "=Got it" >/dev/null 2>&1; settle 1; done
 shot chosen
 frames() { adb shell dumpsys gfxinfo "$PKG" | grep -m1 "Total frames rendered" | grep -oE "[0-9]+"; }
 
-# until_drawer <up|down> <x> <y>: double-taps until the drawer is so; prints how many it took (0 = never)
+# until_drawer <up|down> <x> <y>: double-taps until the APP says one arrived; prints what it did (closed / opened / none).
+# (the drawer's state is not read from a dump alone: an empty dump read as "closed" while the picture showed it, 51087135561)
 until_drawer() {
-    local k
-    for k in 1 2 3 4; do
-        dtap "$2" "$3"; settle 4
-        if drawer_up; then [ "$1" = up ] && { echo $k; return; }; else [ "$1" = down ] && { echo $k; return; }; fi
+    local k was
+    for k in 1 2 3 4 5 6; do
+        adb logcat -c; dtap "$2" "$3"; settle 5
+        was=$(adb logcat -d | grep -oE "Double-tap on [^ ]*: (closed|opened).*" | tail -1)
+        [ -n "$was" ] || continue
+        echo "$was" >> "$OUT/taps.txt"
+        echo "$was" | grep -oE "(closed|opened)" | head -1; return
     done
-    echo 0
+    echo none
 }
+# a single tap may have left it open: start closed
+drawer_up && { tap_text "=Close" >/dev/null 2>&1; settle 3; }
 for round in 1 2; do
     picture_box
     N=$(until_drawer up $PX $PY)
-    check "W1-P009 round $round: a double-tap on the text opened its drawer (try $N)" "$([ "$N" != 0 ] && echo 1)"
-    [ "$N" = 0 ] && break
+    check "W1-P009 round $round: a double-tap on the text opened its drawer ($N)" "$([ "$N" = opened ] && echo 1)"
+    [ "$N" = opened ] || break
     [ $round = 1 ] && { wake_picture; picture_box; }
     F0=$(frames)
     shot "open_$round"
@@ -50,10 +56,10 @@ for round in 1 2; do
     N=$(until_drawer down $PX $PY)
     F1=$(frames)
     shot "closed_$round"
-    check "W1-P009 round $round: a second double-tap on the text closed it (try $N)" "$([ "$N" != 0 ] && echo 1)"
+    check "W1-P009 round $round: a second double-tap on the text closed it ($N)" "$([ "$N" = closed ] && echo 1)"
     check "W1-P009 round $round: the picture shows it closed too" "$(same_as_last || echo 1)"
     say "INFO frames drawn by the app across the close: $F0 -> $F1; screenshot the same as before: $(same_as_last && echo yes || echo no)"
-    [ "$N" = 0 ] && { vt stuck; dump stuck; break; }
+    [ "$N" = closed ] || { vt stuck; dump stuck; break; }
 done
 adb shell am start -n "$DOOR" -e room studio-cleanup-test --es project "'TEST rows_dtap'" >/dev/null; settle 3
 finish

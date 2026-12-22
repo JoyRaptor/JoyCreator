@@ -44,6 +44,22 @@ public interface JoyFs {
     /** Rename in place (same folder). False when the name is taken or the rename failed. */
     boolean rename(String rel, String newName) throws IOException;
 
+    /**
+     * BR-slow: writes a file the caller knows is not there yet (its name checked against one listing of the folder), by a
+     * temp name renamed into place, and returns it as written. A folder that answers each look-up by listing its whole
+     * parent (Android's picked folder) overrides this, so adding hundreds of files does not list the folder hundreds of times.
+     */
+    default Entry writeNew(String rel, byte[] data) throws IOException {
+        String tmp = rel + JoyFolder.TMP_SUFFIX;
+        try (java.io.OutputStream out = create(tmp)) {
+            out.write(data);
+        }
+        if (!rename(tmp, Placement.nameOf(rel))) throw new IOException("Could not move " + tmp + " into place");
+        Entry e = stat(rel);
+        if (e == null) throw new IOException("Not written: " + rel);
+        return e;
+    }
+
     /** Move into another folder, keeping the name. False when the name is taken there. */
     boolean move(String rel, String newParentRel) throws IOException;
 

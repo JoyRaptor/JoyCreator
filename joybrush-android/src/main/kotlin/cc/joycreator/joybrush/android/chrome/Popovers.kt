@@ -115,8 +115,9 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         // A drawer slides up from the bottom EDGE (owner, BRUSH-UI §L, 11-27): it sits on the edge with square bottom
         // corners, round only on top, and the margins and padding a floating card had go to its content.
         val avail = host.width - host.paddingLeft - host.paddingRight
-        val w = minOf(avail, kit.dpi(maxWidthDp))
-        val full = w >= avail
+        // JBO-14: with no room for a margin on both sides it is full width; a sheet a pixel short of the screen slid off its edge.
+        val full = kit.dpi(maxWidthDp) + 2 * kit.dpi(6f) > avail
+        val w = if (full) avail else kit.dpi(maxWidthDp)
         val strip = sheetStripPx()
         val beside = strip > 0 && avail - w >= strip + 2 * kit.dpi(6f)
         sheetBesideStrip = beside

@@ -244,3 +244,12 @@ reached on a small screen; "Choose several" was pushed off a small Library (`Tit
 their ends at large text; the free-space line shrank to a sliver; a long name in Space ran into its size; the player's
 message covered the file name; the intro's words ran under its arrows and lost the top of the app's name on a small screen.
 Seen in code only: the player's message, and Joybot stepping off the intro's name (added after that run).
+
+A full phone, first run and the SD card, same day (emulator 51125625231 failing, 51141630343 passing):
+- Words typed in a note on a full phone went with the screen: neither the folder nor the app's own copy had room. A little room
+  is now set aside for them (`DocDrafts`, `run-docdrafts.sh` 12/12); if even that is too small, Back asks first (not seen running).
+- Studio closed the app on a full phone: the web view for animated slides was made with the screen. It is made for the first slide.
+- The app closed when a page change arrived just after it went to the background; it now waits for the return.
+- A write refused for lack of room left its half-written `.joytmp` in the folder; it is removed.
+- Backup and restore said "write failed"; they now say there is no room left (added after the passing run).
+- SD card out with a note open, and back in: nothing lost, no crash (5/5).

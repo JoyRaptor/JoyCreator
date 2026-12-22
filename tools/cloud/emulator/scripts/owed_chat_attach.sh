@@ -21,16 +21,16 @@ pick_in_picker() {
 seed_project TEST-p071 "TEST p071" "$three_titles"
 open_studio TEST-p071
 tap_text btn_ai_assistant >/dev/null 2>&1; settle 6; shot p071_chat
-attach() {   # <chooser row> <file> <name for pictures>
+attach() {   # <chooser row y> <file> <name for pictures>
     tap_text chat_attach >/dev/null 2>&1; settle 4; shot "p071_${3}_chooser"
-    tap_text "$1" >/dev/null 2>&1; settle 6; shot "p071_${3}_picker"
+    tap 250 "$1"; settle 8; shot "p071_${3}_picker"
     pick_in_picker "$2" || return 1
     settle 20; shot "p071_${3}_attached"; listing "p071_${3}" 60
 }
-if attach "A video" owedclip.mp4 video; then
+if attach 1888 owedclip.mp4 video; then
     has "shown as" && pass "P071 an attached video is shown to the AI as frames" || fail "P071 no frames after attaching a video"
 else fail "P071 could not pick the video"; fi
-if attach "A sound or a file" owedtone.wav sound; then
+if attach 1984 owedtone.wav sound; then
     has "Kept the sound" && pass "P071 an attached sound is kept" || fail "P071 no word about the sound"
 else fail "P071 could not pick the sound"; fi
 adb shell "ls -lR /sdcard/Joy* 2>/dev/null | grep -i owed; run-as $PKG find files -name '*owed*' 2>/dev/null"

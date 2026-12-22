@@ -22,7 +22,16 @@ public class FleetTest {
         return mine.secret(theirs, mine.half, theirs);
     }
 
-    public static void main(String[] a) throws Exception {
+    public static void main(String[] a) {
+        try {
+            all();
+        } catch (Throwable t) {          // a test that cannot go on is a failed test
+            System.out.println("FAIL: stopped by " + t);
+            System.exit(1);
+        }
+    }
+
+    static void all() throws Exception {
         long now = 1_000_000L;
         String GO = "POST /fleet/record?want=start";
         FleetGuard cam = new FleetGuard();

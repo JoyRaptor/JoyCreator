@@ -6,8 +6,6 @@ param([string]$Out)
 # Touches only TEST projects; nothing uninstalled or cleared; no setting changed. Uses the queue's looks-lib.ps1.
 
 . 'C:\Temp\phone-queue\lib\looks-lib.ps1'
-# the library names a session's own copy, which goes when that folder is cleaned up; the main folder's stays
-$Phone = 'C:\+Projects\JoyCreator\tools\phone.ps1'
 $Apk = '@@APK@@'
 $pyCmd = Get-Command python -ErrorAction SilentlyContinue
 if (-not $pyCmd -or -not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Add-Result 'FAIL setup: python or ffmpeg missing'; exit 0 }

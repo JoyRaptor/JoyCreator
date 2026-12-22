@@ -58,6 +58,15 @@ public final class PushMove {
         floor = -Math.min(room, f >= 0 ? gap : roomOnLanes());
     }
 
+    /** Is there anything to push from here? */
+    public static boolean anything(@NonNull Timeline tl, long atMs) {
+        long from = atMs - NEAR_MS;
+        for (int i = FilmState.realCount(tl) - 1; i >= 0 && tl.getClipStartMs(i) >= from; i--) {
+            if (!FilmState.isGap(tl.getClip(i))) return true;
+        }
+        return !Riders.startingFrom(tl, from).isEmpty();
+    }
+
     public boolean isEmpty() { return firstFilm < 0 && riders.isEmpty(); }
 
     public int count() { return filmCount + riders.starts.size(); }

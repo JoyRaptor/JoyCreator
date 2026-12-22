@@ -1263,6 +1263,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val next = stackUi.select(id)
         if (next === stackUi) return
         editingMask = false
+        emptyLayerTold = null
         stackUi = next
         activeLayer = next.activeId
         onLayersChanged?.invoke(next)
@@ -3190,10 +3191,28 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val target = strokeLayerId
         val watercolorOptions=strokeWatercolour?.spec
         val watercolorSeed=strokeSeed
+        noteEmptyLayer(target, when {
+            strokeOnMask -> null
+            eraseBlend -> cc.joycreator.joybrush.core.chrome.EmptyLayerHint.Does.ERASE
+            liquify != null -> cc.joycreator.joybrush.core.chrome.EmptyLayerHint.Does.WARP
+            smudge != null && !smudge.paint -> cc.joycreator.joybrush.core.chrome.EmptyLayerHint.Does.SMUDGE
+            else -> null
+        })
         boardStrokeWork { if (!eraseBlend) engine.reopenRoomRefusal()?.let { throw IllegalStateException(it) }   // ATL-j
             engine.beginStroke(target, argb, opacity, accumulate,
             strokeBlend(p, eraseBlend), tip, grain, smudge, tuft, watercolorOptions, watercolorSeed, liquify = liquify) }
     }
+
+    /** JBO-10: a smudge, warp or eraser on an empty layer changes nothing; say where the paint is, once each time a layer is picked. */
+    private fun noteEmptyLayer(target: String, does: cc.joycreator.joybrush.core.chrome.EmptyLayerHint.Does?) {
+        if (does == null || emptyLayerTold == target) return
+        val others = stackUi.layers.filter { it.visible && it.id != target }.map { it.id }
+        onGl {
+            val said = cc.joycreator.joybrush.core.chrome.EmptyLayerHint.sentence(does, engine.hasTiles(target), others.any { engine.hasTiles(it) })
+            if (said != null) post { emptyLayerTold = target; onNotice?.invoke(said) }
+        }
+    }
+    private var emptyLayerTold: String? = null
 
     /**
      * A brush's live preview only (owner, 2026-10-27): the strokes the person draws on this canvas, in SCREEN px of it, kept

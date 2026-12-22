@@ -41,6 +41,19 @@ class CloneToolTest {
         assertTrue(sources.isEmpty())
     }
 
+    /** JBO-9 (12-22, emulator walk job_photo): a quick clone stroke came out as a row of separate dots. */
+    @Test fun aQuickStrokeHasNoGaps() {
+        val t = tool(holdMs = 60_000)
+        t.down(ev(MotionEvent.ACTION_DOWN, 100f, 100f), 0, view)
+        t.event(ev(MotionEvent.ACTION_MOVE, 400f, 500f), view)
+        t.event(ev(MotionEvent.ACTION_UP, 700f, 100f), view)
+        val s = strokes.single()
+        val widest = s.zipWithNext { a, b -> kotlin.math.hypot(b.first - a.first, b.second - a.second) }.max()
+        assertTrue("widest gap $widest", widest <= 5.01)
+        assertEquals(700.0, s.last().first, 0.01); assertEquals(100.0, s.last().second, 0.01)
+        assertTrue("it goes by way of the point reported between", s.any { kotlin.math.abs(it.first - 400) < 0.01 && kotlin.math.abs(it.second - 500) < 0.01 })
+    }
+
     @Test fun aTapIsOneDab() {
         val t = tool(holdMs = 60_000)
         t.down(ev(MotionEvent.ACTION_DOWN, 50f, 60f), 0, view)

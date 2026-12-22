@@ -164,4 +164,13 @@ class LineTransformTest {
         val collapsed = Homography.scale(0.0, 1.0, Pt(0.0, 0.0))
         assertNull(LineTransform.apply(record(), collapsed, LineTransform.Weight.SCALE))
     }
+
+    @Test
+    fun aLineScaledVeryFarIsAsWideOnTheScreenAsWhenItIsOpenedAgain() {
+        for (s in listOf(0.02, 60.0)) {
+            val out = assertNotNull(LineTransform.apply(record(), Homography(doubleArrayOf(s, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 1.0)), LineTransform.Weight.SCALE))
+            val back = cc.joycreator.joybrush.core.stroke.StrokeCodec.decodeAll(cc.joycreator.joybrush.core.stroke.StrokeCodec.encodeAll(listOf(out))).single()
+            assertEquals(back.widthScale, out.widthScale, "scaled by $s")
+        }
+    }
 }

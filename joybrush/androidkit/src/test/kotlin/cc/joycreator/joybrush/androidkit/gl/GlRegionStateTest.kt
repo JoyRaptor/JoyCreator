@@ -121,4 +121,49 @@ class GlRegionStateTest {
         assertTrue(e.previewFrames.isEmpty())
         assertEquals(removed, e.boardDocument)
     }
+
+    // Edge hunt 12-22: the screen works a layer change out from the stack it last heard of, and an Undo or a Merge still on
+    // its way to the graphics thread has changed it by then. The stale snapshot used to be written over the engine's stack.
+    @Test fun aLayerAddedBeforeAnUndoneDeleteIsHeardOfKeepsBoth() {
+        val first=doc();val a=first.layers.single();val e=GlPaintEngine();e.addLayer(a.id);e.setBoardDocument(first)
+        val one=e.stack(a.id);val two=one.add("b");e.pushStackStep(one,two)
+        val b=e.boardDocument!!.layers.first{it.id=="b"}
+        e.undo.push(UndoLog.Step(listOf(UndoLog.TileChange("b",0,null,77,b.sharedCelId))));assertTrue(e.undoStep());assertTrue(e.redoStep())
+        val without=two.delete("b")!!;e.deleteLayerStep("b",two,without)
+        assertTrue(e.undoStep())                                        // b is back; the screen has not heard yet
+        e.pushStackStep(without,without.add("c"))                       // so its + starts from a stack with no b
+        assertEquals(setOf(a.id,"b","c"),e.boardDocument!!.layers.map{it.id}.toSet())
+        assertEquals(e.stack(null).layers.map{it.id},e.boardDocument!!.layers.map{it.id},"the drawing a save writes is the one on the screen")
+        assertTrue(e.undoStep());assertEquals(listOf(a.id,"b"),e.stack(null).layers.map{it.id})
+        assertEquals(listOf(0L),e.celTileKeys("b",b.sharedCelId!!))
+    }
+
+    @Test fun aLayerAddedBeforeADeleteIsHeardOfDoesNotBringAGhostBack() {
+        val first=doc();val a=first.layers.single();val e=GlPaintEngine();e.addLayer(a.id);e.setBoardDocument(first)
+        val one=e.stack(a.id);val two=one.add("b");e.pushStackStep(one,two)
+        e.deleteLayerStep("b",two,two.delete("b")!!)
+        e.pushStackStep(two,two.add("c"))
+        assertEquals(listOf(a.id,"c"),e.stack(null).layers.map{it.id})
+        assertTrue(e.undoStep());assertTrue(e.undoStep());assertEquals(listOf(a.id,"b"),e.stack(null).layers.map{it.id})
+        assertEquals(e.stack(null).layers.map{it.id},e.boardDocument!!.layers.map{it.id})
+    }
+
+    @Test fun clearingAnAnimatedLayerThatHoldsALineEmptiesOnlyTheFrameOnShowAsWithoutOne() {
+        val first=doc();val layer=first.layers.single()
+        val next=RegionDocumentOps.addFrame(first,first.boards.last().id,NewFrame.BLANK,::ids).doc
+        val frames=next.layers.single().regions.single().frameCel
+        val shown=frames.getValue(next.boards.last().currentFrameId!!)
+        val other=frames.values.first{it!=shown}
+        val e=GlPaintEngine();e.addLayer(layer.id);e.setBoardDocument(next)
+        e.undo.push(UndoLog.Step(listOf(UndoLog.TileChange(layer.id,0,null,42,shown),UndoLog.TileChange(layer.id,0,null,43,other))))
+        assertTrue(e.undoStep());assertTrue(e.redoStep())
+        val lines=GlPaintEngine::class.java.getDeclaredField("nativeLines").also{it.isAccessible=true}.get(e) as cc.joycreator.joybrush.androidkit.gl.lines.NativeLines
+        fun plane(cel:String)=cc.joycreator.joybrush.androidkit.lines.LinePlane(layer.id,cel)
+        lines.setSlab(plane(shown),2,0L,50,"normal");lines.setSlab(plane(other),2,0L,51,"normal")
+        e.clearLayer(layer.id)
+        assertTrue(e.celTileKeys(layer.id,shown).isEmpty(),"the frame on show is empty")
+        assertFalse(lines.hasItems(plane(shown)),"its lines went too")
+        assertEquals(listOf(0L),e.celTileKeys(layer.id,other),"the frame nobody saw keeps its paint")
+        assertTrue(lines.hasItems(plane(other)),"and its lines")
+    }
 }

@@ -376,4 +376,17 @@ class SelectionSyncTest {
         SelectionSync.afterLinesChanged(b.tool, b.rig.host)
         assertNull(b.tool.selection)
     }
+
+    @Test fun aCopyOfAGroupIsAGroupOfItsOwn() {
+        val b = Bench()
+        b.select("a", "b")
+        assertTrue(b.tool.groupSelection("pair"))
+        var n = 0
+        assertTrue(b.tool.duplicate { "copy-${++n}" })
+        val copies = (b.rig.canvas.submitted.last().first as LineEdit.Add).records.map { it.record }
+        assertEquals(2, copies.size)
+        assertEquals("the copies move together", 1, copies.map { it.groupId }.toSet().size)
+        assertNotNull(copies[0].groupId)
+        assertFalse("and never take the original with them", copies[0].groupId == "pair")
+    }
 }

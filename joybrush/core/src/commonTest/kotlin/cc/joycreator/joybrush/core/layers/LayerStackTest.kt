@@ -179,4 +179,12 @@ class LayerStackTest {
         assertFalse(locked.withLocked("a", false)["a"]!!.locked)
         assertEquals(abc, abc.withLocked("a", false), "unlocking an unlocked layer changes nothing")
     }
+
+    @Test
+    fun aNewLayerNeverComesBetweenAClippedLayerAndWhatItIsClippedTo() {
+        val clipped = LayerStack(listOf(LayerState("shape", "Shape"), LayerState("colour", "Colour", clip = true), LayerState("top", "Top")), "shape")
+        assertEquals(listOf("shape", "colour", "n", "top"), clipped.add("n").layers.map { it.id })
+        assertEquals("n", clipped.add("n").activeId)
+        assertEquals(listOf("shape", "colour", "n", "top"), clipped.select("colour").add("n").layers.map { it.id })
+    }
 }

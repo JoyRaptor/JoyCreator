@@ -10,7 +10,8 @@ $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $res = Join-Path $Out "result.txt"
 function Add-Result([string]$l) { Add-Content -LiteralPath $res -Value $l }
-$inst = & $ph install $Apk 2>&1 | Out-String
+# Every line of adb's answer: the first run lost the reason, the Note 9 dropped off adb right after.
+$inst = (& $ph install $Apk 2>&1 | ForEach-Object { "$_" }) -join " / "
 if ($inst -notmatch "Success|skipped") { Add-Result "FAIL install: $inst"; exit 0 }
 Add-Result "PASS install d4b61b835"
 function Read-Log { return (& $ph adb logcat -d -s JoyBrushPerf 2>&1 | Out-String) }

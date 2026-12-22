@@ -321,11 +321,11 @@ public class RemoteCardFragment extends BaseFragment {
             float level = bm == null ? 0f : bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) / 100f;
             ring.setLevels(level, 1f - RemoteStatus.storageFree(), 1f - RemoteStatus.memoryFree(c));
             String ip = service != null ? service.getDeviceIpWithPort() : null;
-            address.setText(ip == null ? "" : "http://" + ip);
+            say(address, ip == null ? "" : "http://" + ip);
             note.setVisibility(View.GONE);
             legend.setVisibility(View.VISIBLE);
         } else {
-            address.setText("");
+            say(address, "");
             note.setVisibility(View.VISIBLE);
             legend.setVisibility(View.GONE);
         }
@@ -335,7 +335,7 @@ public class RemoteCardFragment extends BaseFragment {
         int in = RemoteAuthManager.getInstance(c).signedInCount();
         int watching = RemoteStreamManager.getInstance().watchers.now(SystemClock.elapsedRealtime());
         who.setVisibility(running ? View.VISIBLE : View.GONE);
-        who.setText(getString(R.string.remote_card_who, watching == 0 ? getString(R.string.remote_card_nobody)
+        say(who, getString(R.string.remote_card_who, watching == 0 ? getString(R.string.remote_card_nobody)
                         : getResources().getQuantityString(R.plurals.remote_watching, watching, watching),
                 getResources().getQuantityString(R.plurals.remote_card_signed_in, in, in)));
         who.setTextColor(watching > 0 ? Studio.INK : Studio.INK_FAINT);
@@ -351,6 +351,11 @@ public class RemoteCardFragment extends BaseFragment {
             settingTrust = false;
         }
         trustShownOn = auth.isTrustOn();
+    }
+
+    /** Only what changed: a screen that says itself again every second is never quiet for a screen reader. */
+    private static void say(TextView t, String words) {
+        if (!words.contentEquals(t.getText())) t.setText(words);
     }
 
     // ---- cameras: the shared row and the shared switch ----

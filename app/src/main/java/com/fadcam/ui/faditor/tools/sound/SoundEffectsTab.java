@@ -410,6 +410,7 @@ public final class SoundEffectsTab {
                     Object before = t.snapshot();
                     t.apply(result.bakedFile, name);
                     recordBake(ctx, t, host, name, before);
+                    if (!result.levelled) JoyToast.warn(ctx, ctx.getString(R.string.vox_not_levelled), android.widget.Toast.LENGTH_LONG).show();
                     if (fill[0] != null) fill[0].run();
                 }));
     }

@@ -1,6 +1,6 @@
 """ICON-b + VOX-3f: turn the drawings in draw.py into the option set, and the owner's picks into app drawables.
 
-    python build.py                      the options, the page, the moving Rendering icon
+    python build.py                      the options, the page, the Rendering animation from the owner's sketch
     python build.py --install <dir>      also write the owner's picks into <dir> (studiokit/src/main/res/drawable)
                                          under their plain names: ic_nav_setup.xml, ic_fx_noise.xml, ...
 
@@ -11,8 +11,9 @@ white path on a 24 dp grid, holes real. Unlike it, a drawing is kept where it wa
 Writes, beside this file:
   svg/<stem>_<a|b|c..>.svg        the source of each option (one path, opens anywhere)
   drawable/<stem>_<a|b|c..>.xml   the same as an Android vector drawable (options, not in the app)
-  svg/ic_fx_rendering_anim.svg    the moving Rendering icon, for a browser
-  drawable/ic_fx_rendering_anim.xml   the same as an Android animated vector
+  svg/rendering_film_<calm|lively>.svg        the Rendering animation traced from the owner's sketch (film/), for a browser
+  drawable/rendering_film_<calm|lively>.xml   the same as Android animated vectors (NOT in the app until he has seen it)
+  svg/rendering_film_still.svg, drawable/rendering_film_still.xml   its still, for when animations are off
   icons.json                      every option, with its path
   ../UI-Sound-and-setup-icon-options.html   the owner's options page (page.html with the icons poured in)
 """
@@ -23,10 +24,13 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'icons-build'))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, 'film'))
 
 import pathops  # noqa: E402
 import icons_to_android as house  # noqa: E402
 import draw  # noqa: E402
+import film  # noqa: E402
+import icon as film_icon  # noqa: E402
 
 HEAD_OPTION = '''<!-- {job}: {name}, option {letter} "{title}". {what}.
      An OPTION for the owner to pick from, not in the app. White on a 24 dp grid; the app tints it (zinc when off;
@@ -53,19 +57,14 @@ SVG = '''<!-- {job}: {name}, option {letter} "{title}". {what}. One path, holes 
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="192" height="192" color="#000"><path d="{d}" fill="currentColor"/></svg>
 '''
 
-LOOP_MS = 1800      # one piece's journey into the press
-FILM_MS = 900       # the film moving on by one frame
-PRESS = (draw.GATE[0] + draw.GATE[2] / 2, 12.0)
-#        fraction, size, how far along the way to the press
-KEYS = [(0.0, 0.0, 0.0), (0.2, 1.0, 0.0), (0.45, 1.0, 0.0), (1.0, 0.2, 1.0)]
-
-
 def write(path, text):
     with open(path, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write(text)
 
 
 def one_path(body):
+    if isinstance(body, pathops.Path):                 # already one outline (the icon cut from the owner's sketch)
+        return body, house.path_data(body)
     svg = '<svg viewBox="0 0 24 24">%s</svg>' % body
     frame = pathops.Path()
     frame.moveTo(0, 0); frame.lineTo(24, 0); frame.lineTo(24, 24); frame.lineTo(0, 24); frame.close()
@@ -78,6 +77,10 @@ def main():
         os.makedirs(os.path.join(HERE, sub), exist_ok=True)
     out = []
     for iid, group, name, stem, where, options in draw.ICONS:
+        if iid == 'rendering':
+            options = options + [('E', 'His sketch', 'Loose pieces pulled into the curling mouth of a film strip and coming out '
+                                  'in its frames: traced from the owner\'s own sketch, cut down to what reads small',
+                                  film_icon.path())]
         job = 'ICON-b' if group == 'nav' else 'VOX-3f'
         opts = []
         for letter, title, what, body in options:
@@ -98,9 +101,8 @@ def main():
     slim = [dict(i, opts=[{k: o[k] for k in ('k', 'title', 'what', 'd')} for o in i['opts']]) for i in out]
     page = page.replace('/*ICONS*/[]', json.dumps(slim, separators=(',', ':')).replace('</', '<' + chr(92) + '/'))
     page = page.replace('/*REC*/{}', json.dumps(draw.PICKS))
+    page = page.replace('<!--FILM-->', film_section())
     write(os.path.join(HERE, '..', 'UI-Sound-and-setup-icon-options.html'), page)
-    write(os.path.join(HERE, 'drawable', 'ic_fx_rendering_anim.xml'), rendering_avd())
-    write(os.path.join(HERE, 'svg', 'ic_fx_rendering_anim.svg'), rendering_smil())
     if '--install' in sys.argv:
         install(out, sys.argv[sys.argv.index('--install') + 1])
 
@@ -112,118 +114,58 @@ def install(icons, outdir):
         head = HEAD_FINAL.format(job=job, name=i['name'], letter=o['k'], title=o['title'], what=o['what'])
         write(os.path.join(outdir, i['stem'] + '.xml'), VECTOR.format(head=head, d=o['d']))
         print('installed %s.xml  (%s "%s")' % (i['stem'], o['k'], o['title']))
-    write(os.path.join(outdir, 'ic_fx_rendering_anim.xml'), rendering_avd())
-    print('installed ic_fx_rendering_anim.xml')
 
 
-# ---------- Rendering, moving ----------
+# ---------- Rendering, moving: the owner's sketch (film/) ----------
 
-def moving_parts():
-    pieces = [(name, c, one_path(body)[1]) for name, c, body in draw.PIECES]
-    film = one_path(draw.film(draw.FILM_X0 - draw.FILM_STEP, draw.FILM_X1))[1]
-    return pieces, film, one_path(draw.gate())[1]
+FILM_NOTE = ('VOX-3f: Rendering, moving ({look}). Traced from the owner\'s sketch of 12-22: loose pieces drift in, are pulled into '
+             'the curling mouth of a film strip, squash as they pass and turn up in its frames while the strip runs right.\n'
+             '     One loop is {ms} ms and joins itself. NOT in the app yet: the owner sees it first. Before it is started it shows the '
+             'still.\n     Start with ((Animatable) drawable).start(); where animations are off use rendering_film_still. White; the app tints it.\n'
+             '     Generated by tasks/design/icons-sound-setup/build.py from film/film.py: change it there, not here.')
 
-
-AVD = '''<?xml version="1.0" encoding="utf-8"?>
-<!-- VOX-3f: Rendering, moving (the owner's ask 12-22). A star, a dot and a note are drawn into a press and come out
-     as one strip of film that keeps running: the parts of a project becoming one tape. Until it is started it shows the still
-     icon ic_fx_rendering; use that still where animations are switched off or the icon is under 20 dp.
-     Start it with ((Animatable) drawable).start(). White; the app tints it.
-     Generated by tasks/design/icons-sound-setup/build.py from draw.py: change the drawing there, not here. -->
-<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt">
-    <aapt:attr name="android:drawable">
-        <vector
-            android:width="24dp"
-            android:height="24dp"
-            android:viewportWidth="24"
-            android:viewportHeight="24">
-{groups}
-            <group>
-                <clip-path android:pathData="{clip}" />
-                <group android:name="film">
-                    <path android:fillColor="@android:color/white" android:pathData="{film}" />
-                </group>
-            </group>
-            <path android:fillColor="@android:color/white" android:pathData="{gate}" />
-        </vector>
-    </aapt:attr>
-{targets}
-    <target android:name="film">
-        <aapt:attr name="android:animation">
-            <objectAnimator
-                android:duration="{film_ms}"
-                android:propertyName="translateX"
-                android:valueFrom="0"
-                android:valueTo="{step}"
-                android:valueType="floatType"
-                android:repeatCount="infinite"
-                android:interpolator="@android:interpolator/linear" />
-        </aapt:attr>
-    </target>
-</animated-vector>
+STILL = '''<?xml version="1.0" encoding="utf-8"?>
+<!-- VOX-3f: Rendering, the still of the animation traced from the owner's sketch of 12-22 (for when animations are off).
+     NOT in the app yet. One path, holes real. Generated by tasks/design/icons-sound-setup/build.py from film/film.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="{wdp}dp"
+    android:height="{hdp}dp"
+    android:viewportWidth="{w}"
+    android:viewportHeight="{h}">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="{d}" />
+</vector>
 '''
 
-AVD_GROUP = '''            <group android:name="{name}" android:pivotX="{cx}" android:pivotY="{cy}">
-                <path android:fillColor="@android:color/white" android:pathData="{d}" />
-            </group>'''
 
-AVD_TARGET = '''    <target android:name="{name}">
-        <aapt:attr name="android:animation">
-            <objectAnimator
-                android:duration="{ms}"
-                android:startOffset="{offset}"
-                android:repeatCount="infinite"
-                android:interpolator="@android:interpolator/linear">
-{holders}
-            </objectAnimator>
-        </aapt:attr>
-    </target>'''
-
-AVD_HOLDER = '''                <propertyValuesHolder android:propertyName="{prop}" android:valueType="floatType">
-{frames}
-                </propertyValuesHolder>'''
-
-
-def rendering_avd():
-    """ic_fx_rendering_anim: the Rendering icon, moving. Its first frame is the still icon."""
-    pieces, film, gate = moving_parts()
-    groups, targets = [], []
-    for i, (name, (cx, cy), d) in enumerate(pieces):
-        groups.append(AVD_GROUP.format(name=name, cx=draw.f(cx), cy=draw.f(cy), d=d))
-        holders = []
-        for prop, at in (('scaleX', lambda k: k[1]), ('scaleY', lambda k: k[1]),
-                         ('translateX', lambda k: k[2] * (PRESS[0] - cx)), ('translateY', lambda k: k[2] * (PRESS[1] - cy))):
-            frames = '\n'.join('                    <keyframe android:fraction="%s" android:value="%.3f" />' % (draw.f(k[0]), at(k))
-                               for k in KEYS)
-            holders.append(AVD_HOLDER.format(prop=prop, frames=frames))
-        targets.append(AVD_TARGET.format(name=name, ms=LOOP_MS, offset=LOOP_MS * i // len(pieces), holders='\n'.join(holders)))
-    clip = 'M%s,%sH%sV%sH%sZ' % tuple(draw.f(v) for v in (draw.FILM_X0, draw.FILM_Y0, draw.FILM_X1, draw.FILM_Y1, draw.FILM_X0))
-    return AVD.format(groups='\n'.join(groups), clip=clip, film=film, gate=gate, targets='\n'.join(targets),
-                      film_ms=FILM_MS, step=draw.f(draw.FILM_STEP))
-
-
-def rendering_smil():
-    """The same motion as an animated SVG, to look at in a browser."""
-    pieces, film, gate = moving_parts()
-    times = ';'.join(draw.f(k[0]) for k in KEYS)
-    out = []
-    for i, (name, (cx, cy), d) in enumerate(pieces):
-        begin = '%ss' % draw.f(LOOP_MS * i / len(pieces) / 1000)
-        move = ';'.join('%.3f %.3f' % (k[2] * (PRESS[0] - cx), k[2] * (PRESS[1] - cy)) for k in KEYS)
-        size = ';'.join('%.3f' % k[1] for k in KEYS)
-        anim = ('<animateTransform attributeName="transform" type="%s" values="%s" keyTimes="' + times
-                + '" dur="%dms" begin="' + begin + '" repeatCount="indefinite"/>')
-        out.append('<g>' + anim % ('translate', move, LOOP_MS)
-                   + '<g transform="translate(%s %s)"><g>' % (draw.f(cx), draw.f(cy)) + anim % ('scale', size, LOOP_MS)
-                   + '<path transform="translate(%s %s)" d="%s"/></g></g></g>' % (draw.f(-cx), draw.f(-cy), d))
-    return ('<!-- VOX-3f: Rendering, moving. The same parts and timing as ic_fx_rendering_anim.xml, for a browser. -->\n'
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="192" height="192" fill="currentColor">'
-            '<clipPath id="strip"><rect x="%s" y="%s" width="%s" height="%s"/></clipPath>%s'
-            '<g clip-path="url(#strip)"><g><animateTransform attributeName="transform" type="translate" from="0 0" to="%s 0" '
-            'dur="%dms" repeatCount="indefinite"/><path d="%s"/></g></g><path d="%s"/></svg>\n'
-            % (draw.f(draw.FILM_X0), draw.f(draw.FILM_Y0), draw.f(draw.FILM_X1 - draw.FILM_X0),
-               draw.f(draw.FILM_Y1 - draw.FILM_Y0), ''.join(out), draw.f(draw.FILM_STEP), FILM_MS, film, gate))
+def film_section():
+    """Writes the animation's files and returns its part of the page."""
+    w, h = film.size()
+    still = film.data(film.frame(film.LOOKS['calm'][0], 0.0))
+    write(os.path.join(HERE, 'drawable', 'rendering_film_still.xml'),
+          STILL.format(wdp=220, hdp=round(220 * h / w), w=film.f(w), h=film.f(h), d=still))
+    still_svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s %s" fill="currentColor"><path d="%s"/></svg>' % (film.f(w), film.f(h), still)
+    write(os.path.join(HERE, 'svg', 'rendering_film_still.svg'), still_svg + '\n')
+    cards = []
+    words = dict(calm='Calm', lively='Lively')
+    for look, (model, ms) in film.LOOKS.items():
+        write(os.path.join(HERE, 'drawable', 'rendering_film_%s.xml' % look), film.avd(model, ms, FILM_NOTE.format(look=look, ms=ms)))
+        moving = film.svg(model, ms, uid='film-' + look)
+        write(os.path.join(HERE, 'svg', 'rendering_film_%s.svg' % look), moving + '\n')
+        cards.append('<figure><div class="stage">%s</div><figcaption><button class="fpick" data-film="%s" aria-pressed="false">%s</button>'
+                     '<span>One loop in %s seconds%s</span></figcaption></figure>'
+                     % (moving, words[look], words[look], film.f(ms / 1000.0),
+                        ', a slow tumble.' if look == 'calm' else ', more spin and a bigger pop as each piece arrives.'))
+    icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#rendering_E"/></svg>'
+    cards.append('<figure><div class="stage">%s</div><figcaption><span>The still, for when animations are switched off.</span></figcaption></figure>' % still_svg)
+    cards.append('<figure><div class="stage cy">%s</div><figcaption><span>The still cut out of cyan, and the small icon '
+                 '(option E under Rendering below) at 24, 20 and 16 dp.</span><span class="smalls"><span class="b40">%s</span>'
+                 '<span class="b40 on">%s</span><span class="tile big">%s</span><span class="tile lit big">%s</span><span class="tile">%s</span></span></figcaption></figure>'
+                 % (still_svg, icon, icon, icon, icon, icon))
+    return ('<h2 class="band">Rendering, moving: from your sketch</h2><p>Your drawing, traced, with the strip one frame shorter so it sits on an '
+            'upright phone. The pieces drift in with a little spin, the mouth takes them, and each turns up in the next frame as the strip '
+            'runs right. Two timings; tap the one you want. It is not in the app until you have seen it.</p><div class="film">%s</div>' % ''.join(cards))
 
 
 if __name__ == '__main__':

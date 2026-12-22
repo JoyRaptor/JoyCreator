@@ -639,8 +639,9 @@ REC = dict(setup='A', remote='A', detect='A', space='A', trash='B',
            before_after='C', rendering='C')
 
 # The owner's picks (12-22). D is a redraw from his notes: Bleep (cartoon swearing in a jagged bubble), Before / After
-# ("A (ear) B") and Rendering (pieces pressed into film; it also has a moving version, ic_fx_rendering_anim).
+# ("A (ear) B") and Rendering D (pieces pressed into film). Rendering E replaced D the same day: the small icon cut
+# from the owner's own sketch (film/icon.py; build.py adds it, and film/film.py is the animation it belongs to).
 PICKS = dict(setup='A', remote='A', detect='B', space='A', trash='B',
              noise='A', wind='A', room_echo='C', hum='A', mic='A', all='A', loud='A',
              eq='B', tone='A', echo='A', reverb='A', bleep='D', speed='A', fade='B',
-             before_after='D', rendering='D')
+             before_after='D', rendering='E')

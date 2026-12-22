@@ -9,6 +9,7 @@ small_heap() {
         sleep 3
     done
     sleep 20
+    adb shell "svc power stayon true; settings put system screen_off_timeout 1800000"
     adb shell wm dismiss-keyguard; adb shell input keyevent 82; sleep 3
     echo "heap growth limit now $(adb shell getprop dalvik.vm.heapgrowthlimit | tr -d '\r')"
 }
@@ -19,7 +20,7 @@ bench_steps() {
     adb shell am force-stop "$PKG" >/dev/null 2>&1
     adb logcat -G 16M >/dev/null 2>&1 || true
     adb logcat -c
-    ( command adb logcat -v time JoyBrushPerf:V AndroidRuntime:E '*:S' > "$log" 2>&1 ) &
+    ( command adb logcat -v time JoyBrushPerf:V JoyBrushSave:V PowerManagerService:I ActivityManager:I AndroidRuntime:E '*:S' > "$log" 2>&1 ) &
     local lc=$!
     adb shell "am start -n $PKG/com.fadcam.joybrush.JoyBrushBenchActivity --es jb_bench band0 --es jb_bench_brushes joybrush.ink --ei jb_bench_runs 1 --es jb_bench_then 'wait 3000;$steps;wait 1000;cover end'" >/dev/null
     local t=0

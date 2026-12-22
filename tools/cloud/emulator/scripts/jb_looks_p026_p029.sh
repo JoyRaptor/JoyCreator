@@ -21,6 +21,7 @@ joybot_row() {   # <row>: opens Joybot's menu and taps a row; slides the menu if
     local k
     has "New drawing" || tap_text "Joybot" >/dev/null; settle 3
     has "New drawing" || { tap_text "Joybot" >/dev/null; settle 3; }
+    has "$1" || { tap_text "=Files" >/dev/null; settle 2; }   # the menu opens on the group used last
     for k in 1 2 3; do has "$1" && { tap_text "$1"; settle 3; return 0; }; swipe 540 1700 540 900 400; settle 2; done
     return 1
 }
@@ -32,7 +33,7 @@ adb shell "run-as $PKG mkdir -p $D && run-as $PKG cp /data/local/tmp/TEST_p027_p
 BEFORE=$(pic); echo "before: $BEFORE"
 open_studio "$ID"; shot p027_studio
 dump p027_studio
-xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=IMG"); [ -n "$xy" ] || xy="650 1693"
+xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=IMG"); [ -n "$xy" ] || xy="650 1890"   # the bar is drawn, not a node: its place on a 1080x2220 screen
 x=$(( ${xy%% *} + 150 )); y=${xy##* }; echo "picture bar at $x,$y"
 tap $x $y; settle 2; hold $x $y 900; settle 3
 shot p027_drawer
@@ -83,10 +84,10 @@ for c in ink:joybrush.ink:40 dashes:unibrush:dashes:40 sable:joybrush.sable:40 f
     extra=""; [ "$size" -gt 0 ] && extra="--ef jb_bench_size_px $size"
     adb shell am force-stop "$PKG"; settle 2; adb logcat -c
     adb shell am start -n "$PKG/com.fadcam.joybrush.JoyBrushBenchActivity" --es jb_bench scribble --es jb_bench_brushes "$brush" \
-        --ei jb_bench_runs 1 $extra --ez jb_editable_lines false --ei jb_symmetry 6 --el jb_hold_ms 15000 --el jb_settle_ms 1000 >/dev/null
+        --ei jb_bench_runs 1 $extra --ez jb_editable_lines false --ei jb_symmetry 6 --el jb_hold_ms 60000 --el jb_settle_ms 1000 >/dev/null
     held=""
     for i in $(seq 1 60); do adb logcat -d -s JoyBrushPerf:V | grep -q "hold [0-9]" && { held=1; break; }; sleep 2; done
-    settle 2
+    settle 40   # software drawing lags the pen by many seconds, and taper and dashes are put in at the lift
     if [ -n "$held" ]; then shot "p029_$name"; else fail "P029 $name never drew"; fi
     for i in $(seq 1 20); do adb logcat -d -s JoyBrushPerf:V | grep -q ": done" && break; sleep 2; done
     hand=$(adb logcat -d -s JoyBrushPerf:V | grep -o '"brushInHand":"[^"]*"' | tail -1); echo "$name $hand"

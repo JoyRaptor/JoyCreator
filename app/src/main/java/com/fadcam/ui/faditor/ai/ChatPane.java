@@ -1529,10 +1529,21 @@ public final class ChatPane extends android.content.ContextWrapper {
             runIdea(here, false);
             return;
         }
-        Idea match = matchIdea(text, !online);
+        // Asked, not told ("how do I cut the pauses", "why is it paused"): the words are answered, with a button that does
+        // it. Run straight away, a question used to change the project (12-22).
+        boolean asking = HelpBook.asksOnly(text);
+        Idea match = matchIdea(text, !online && !asking);
         if (match != null) {
             runIdea(match, false);
             return;
+        }
+        if (asking && !online) {
+            Idea can = matchIdea(text, true);
+            if (answerFromHelpBook(text, can)) return;
+            if (can != null) {
+                offerIdea(can);
+                return;
+            }
         }
         // "Help me make a slide" with nothing more to go on gets the four questions; a detailed
         // request ("a bold title that says Beach Day") goes to the model, which can build it.
@@ -1556,10 +1567,13 @@ public final class ChatPane extends android.content.ContextWrapper {
      * A "how do I…" with a known answer: said instantly (no AI, no cost), with a way to act —
      * Joybot does it, or takes them there. True when it answered.
      */
-    private boolean answerFromHelpBook(@NonNull String text) {
+    private boolean answerFromHelpBook(@NonNull String text) { return answerFromHelpBook(text, null); }
+
+    /** {@code can}: something Joybot can do about it, offered as Do it for me when the topic names nothing of its own. */
+    private boolean answerFromHelpBook(@NonNull String text, @Nullable Idea can) {
         // P074: a question in Joybot's language finds its topic by that language's words too, and is answered in it.
         com.fadcam.ui.faditor.ai.joybot.JoybotWords words = com.fadcam.ui.faditor.ai.joybot.JoybotWordsFiles.now(this);
-        HelpBook.Topic t = HelpBook.find(text, words);
+        HelpBook.Topic t = HelpBook.find(text, words, room);
         // Debug builds: the phone checks read which topic answered and its words (BOT2-a), not the screen.
         if (com.fadcam.BuildConfig.DEBUG) android.util.Log.i("JoybotHelp", (t == null ? "topic none" : "topic " + t.id)
                 + " | asked " + text + (t == null ? "" : " | " + words.help(t).replace('\n', ' ')));
@@ -1569,6 +1583,8 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (t.doIt != null && currentOffer != null) {
             for (Idea i : currentOffer.ideas) if (i.key.equals(t.doIt)) { doIt = i; break; }
         }
+        if (doIt == null && t.doIt == null) doIt = can != null ? can : room == IdeaEngine.Room.PLAYER
+                ? com.fadcam.ui.faditor.ai.joybot.PlayerEditIdeas.typed(text) : null;
         if (doIt != null) {
             final Idea run = doIt;
             card.buttons.addView(JoybotChatViews.cardButton(this, "Do it for me", run.hint,
@@ -1611,6 +1627,15 @@ public final class ChatPane extends android.content.ContextWrapper {
             conversationHistory.add(new JSONObject().put("role", "assistant").put("content", t.answer));
         } catch (Exception ignored) { }
         return true;
+    }
+
+    /** A question the book has no page for, about something Joybot can do: the offer, and nothing done until it is tapped. */
+    private void offerIdea(@NonNull Idea idea) {
+        JoybotChatViews.Card card = JoybotChatViews.resultCard(this, "I can do that for you: " + idea.hint + ".", null);
+        card.buttons.addView(JoybotChatViews.cardButton(this, "Do it for me", idea.hint, v -> runIdea(idea, true)));
+        messagesContainer.addView(card.root);
+        messageViews.add(card.root);
+        scrollToBottom();
     }
 
     private void handleOfflineQuery(@NonNull String query) {

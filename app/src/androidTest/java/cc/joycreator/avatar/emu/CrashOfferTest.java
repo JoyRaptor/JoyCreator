@@ -144,9 +144,11 @@ public class CrashOfferTest {
             Emu.sleep(3000);
             room = Emu.resumed(cc.joycreator.textlab.TextLabDebugActivity.class, 60_000);
             check(find(title, 10_000) != null, "it also asks over a plain-themed screen");
+            Emu.sleep(1500);   // the card arrives with an animation
             Emu.save(Emu.screen(), new File(out, "2b-plain-theme.png"));
             tap(app.getString(com.fadcam.R.string.crash_offer_not_now));
             Emu.sleep(800);
+            check(CrashCatcher.pending(app) == null, "...and Not now works there too");
 
             // 4. nothing waiting, nothing asked
             room = reopen(app, room);

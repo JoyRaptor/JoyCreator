@@ -525,14 +525,62 @@ public final class SoundEffectsTab {
             fill[0].run();
         }));
         card.addView(head);
+        if (time != null) {   // a group's cards are heard in the export only: nothing to light them
+            if (c.live == null) {
+                c.live = new com.fadcam.ui.faditor.audio.fx.EqLive();
+                host.refreshCards();
+            }
+            card.addView(new CardLevel(ctx, c.live));
+        }
+        if (!folded && AudioFxTypes.TONE.equals(c.id)) card.addView(waveRow(ctx, clip, host, fill, index));
         if (!folded && AudioFxTypes.EQ.equals(c.id)) {
             card.addView(EqPanel.build(ctx, clip, host, index, time));
         } else if (!folded && type != null) {
-            for (AudioFxTypes.Param p : type.params) card.addView(paramRow(ctx, clip, host, index, p, time));
+            for (AudioFxTypes.Param p : type.params) if (hasRow(c, p)) card.addView(paramRow(ctx, clip, host, index, p, time));
         }
         // a sound group's cards have no clock of their own, so no keys there
         if (!folded && time != null && CardKeys.canKey(c)) card.addView(CardKeys.row(ctx, clip, host, index, name, time));
         return card;
+    }
+
+    /** A knob with a slider of its own: not a tone's kind of wave, nor the pitch of noise, which has none. */
+    private static boolean hasRow(@NonNull AudioFxCard c, @NonNull AudioFxTypes.Param p) {
+        return !p.name.equals("wave") && !p.name.equals("bleep")
+                && !(p.name.equals("hz") && AudioFxTypes.TONE.equals(c.id) && c.get("wave") >= com.fadcam.ui.faditor.audio.fx.ToneProcessor.WHITE);
+    }
+
+    /** GEN-1: which wave the Tone card plays. */
+    @NonNull
+    private static View waveRow(@NonNull Context ctx, @NonNull StackRef clip, @NonNull CardHost host, @NonNull Runnable[] fill, int index) {
+        int[] names = {R.string.gen1_sine, R.string.gen1_triangle, R.string.gen1_square, R.string.gen1_saw, R.string.gen1_white, R.string.gen1_pink};
+        LinearLayout row = new LinearLayout(ctx);
+        AudioFxCard c = clip.getOrCreateAudioFx().get(index);
+        int now = c == null ? 0 : Math.round(c.get("wave"));
+        for (int w = 0; w < names.length; w++) {
+            final int wave = w;
+            WaveButton b = new WaveButton(ctx, w);
+            b.set(w == now);
+            String name = ctx.getString(names[w]);
+            b.setTooltipText(name);
+            b.setContentDescription(name);
+            b.setOnClickListener(v -> {
+                changeStack(ctx, clip, host, name, s -> s.setParam(index, "wave", wave));
+                fill[0].run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(ctx, 40), 1f);
+            lp.setMarginEnd(dp(ctx, 5));
+            row.addView(b, lp);
+        }
+        return row;
+    }
+
+    /** Where a value sits on its slider, 0..1: a pitch by ear, the rest evenly. */
+    private static float along(@NonNull AudioFxTypes.Param p, float v) {
+        return p.ratio ? (float) (Math.log(v / p.min) / Math.log(p.max / p.min)) : (v - p.min) / (p.max - p.min);
+    }
+
+    private static float valueAt(@NonNull AudioFxTypes.Param p, float t) {
+        return p.ratio ? (float) (p.min * Math.pow(p.max / p.min, t)) : p.min + (p.max - p.min) * t;
     }
 
     @NonNull
@@ -549,7 +597,7 @@ public final class SoundEffectsTab {
         bar.setMax(1000);
         AudioFxCard c = clip.getOrCreateAudioFx().get(index);
         float v0 = time == null ? c.get(p.name) : c.getAt(p.name, time.now());
-        bar.setProgress(Math.round((v0 - p.min) / (p.max - p.min) * 1000f));
+        bar.setProgress(Math.round(along(p, v0) * 1000f));
         TextView value = ObjectDrawer.Kit.rowLabel(ctx, paramValue(ctx, p.name, v0), 56);
         value.setGravity(Gravity.END);
         bar.setContentDescription(label + " " + value.getText());
@@ -558,7 +606,7 @@ public final class SoundEffectsTab {
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
                 if (!fromUser) return;
-                float v = p.min + (p.max - p.min) * progress / 1000f;
+                float v = valueAt(p, progress / 1000f);
                 AudioFxCard live = clip.getOrCreateAudioFx().get(index);
                 if (live == null) return;
                 if (time == null) live.set(p.name, v); else live.setAt(p.name, v, time.now());
@@ -586,7 +634,7 @@ public final class SoundEffectsTab {
             AudioFxCard live = clip.getOrCreateAudioFx().get(index);
             if (live == null || !live.hasKeys() || bar.isPressed()) return;
             float v = live.getAt(p.name, time.now());
-            int at = Math.round((v - p.min) / (p.max - p.min) * 1000f);
+            int at = Math.round(along(p, v) * 1000f);
             if (at == bar.getProgress()) return;
             bar.setProgress(at);
             value.setText(paramValue(ctx, p.name, v));
@@ -720,6 +768,7 @@ public final class SoundEffectsTab {
             case TONE: return ctx.getString(R.string.aud1_family_tone);
             case SPACE: return ctx.getString(R.string.aud1_family_space);
             case OLDER: return ctx.getString(R.string.aud1_family_older);
+            case MAKE: return ctx.getString(R.string.gen1_family);
             default: return ctx.getString(R.string.aud1_family_character);
         }
     }
@@ -744,6 +793,7 @@ public final class SoundEffectsTab {
             case "de_ess": return ctx.getString(R.string.aud1_fx_de_ess);
             case "reverb": return ctx.getString(R.string.aud1_fx_reverb);
             case "echo": return ctx.getString(R.string.aud1_fx_echo);
+            case "tone": return ctx.getString(R.string.gen1_tone);
             case "pitch": return ctx.getString(R.string.aud1_fx_pitch);
             case "telephone": return ctx.getString(R.string.aud1_fx_telephone);
             case "megaphone": return ctx.getString(R.string.aud1_fx_megaphone);
@@ -770,6 +820,7 @@ public final class SoundEffectsTab {
             case "reverb": return ctx.getString(R.string.aud1_fx_reverb_hover);
             case "echo": return ctx.getString(R.string.aud1_fx_echo_hover);
             case "eq": return ctx.getString(R.string.eq1_hover);
+            case "tone": return ctx.getString(R.string.gen1_tone_hover);
             default: return entryName(ctx, key);
         }
     }
@@ -794,6 +845,7 @@ public final class SoundEffectsTab {
             case "reverb": return "waves";
             case "echo": return "repeat";
             case "eq": return "equalizer";
+            case "tone": return "show_chart";
             default: return null;
         }
     }
@@ -890,12 +942,16 @@ public final class SoundEffectsTab {
             case "mix": return ctx.getString(R.string.aud1_param_mix);
             case "roomSize": return ctx.getString(R.string.aud1_param_room);
             case "damping": return ctx.getString(R.string.aud1_param_damping);
+            case "hz": return ctx.getString(R.string.gen1_pitch);
+            case "level": return ctx.getString(R.string.gen1_level);
+            case "cover": return ctx.getString(R.string.gen1_cover);
             default: return param;
         }
     }
 
     @NonNull
     private static String paramValue(@NonNull Context ctx, @NonNull String param, float v) {
+        if ("hz".equals(param)) return EqGraphView.hz(v);
         if ("delayMs".equals(param)) return ctx.getString(R.string.aud1_value_ms, Math.round(v));
         return ctx.getString(R.string.aud1_value_pct, Math.round(v * 100f));
     }

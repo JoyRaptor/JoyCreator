@@ -3,9 +3,9 @@
 printf '<!DOCTYPE html><html><body style="margin:0;background:#c0f"><h1 style="color:#fff;font-size:120px">TEST SLIDE</h1></body></html>' > /tmp/owed_slide.html
 make_test_png /tmp/owed_pin.png
 adb push /tmp/owed_slide.html /sdcard/Download/owed_slide.html >/dev/null
-adb shell mkdir -p /sdcard/Documents/OwedAssets
-adb push /tmp/owed_pin.png /sdcard/Documents/OwedAssets/owed_a.png >/dev/null
-adb push /tmp/owed_pin.png /sdcard/Documents/OwedAssets/owed_b.png >/dev/null
+adb shell mkdir -p /sdcard/Download/OwedAssets
+adb push /tmp/owed_pin.png /sdcard/Download/OwedAssets/owed_a.png >/dev/null
+adb push /tmp/owed_pin.png /sdcard/Download/OwedAssets/owed_b.png >/dev/null
 through_intro; settle 3
 adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1 || true
 counts() { project_json "$1" | python3 -c 'import json,sys; t=json.load(sys.stdin)["timeline"]; print({k:len(v) for k,v in t.items() if isinstance(v,list) and v})'; }
@@ -17,7 +17,7 @@ pick_in_picker() {   # <file name>
 seed_project TEST-p023 "TEST p023" '{"clips":[],"rippleMode":"ripple","textOverlays":[{"id":"TEST-t1","text":"ONE","colorInt":-1,"centerX":0.5,"centerY":0.2,"sizeFraction":0.1,"startMs":0,"endMs":5000}]}'
 open_studio TEST-p023
 echo "before: $(counts TEST-p023)"
-tap_text "=Add" >/dev/null 2>&1; settle 3; shot p023_add
+listing p023_start 130; tap_text tool_add_asset >/dev/null 2>&1; settle 3; shot p023_add
 has "AI slide" || { swipe 540 1900 540 900 400; settle 2; }
 if tap_text "AI slide" >/dev/null 2>&1; then
     settle 3; shot p023_sheet; listing p023_sheet 30
@@ -37,9 +37,8 @@ open_studio TEST-p023
 if tap_text "Asset browser" >/dev/null 2>&1; then
     settle 4; shot p024_browser; listing p024_browser 50
     has "Pin this folder" || { tap_text "push_pin" >/dev/null 2>&1; settle 4; shot p024_picker; listing p024_picker 30
-        tap_text "Show roots" >/dev/null 2>&1; settle 2; shot p024_roots
-        tap_text "=Documents" >/dev/null 2>&1 || tap_text "sdk_gphone" >/dev/null 2>&1; settle 3
-        tap_text "Documents" >/dev/null 2>&1; settle 3; tap_text "OwedAssets" >/dev/null 2>&1; settle 3
+        has "OwedAssets" || { tap_text "Show roots" >/dev/null 2>&1; settle 2; tap_text "=Downloads" >/dev/null 2>&1; settle 3; }
+        tap_text "OwedAssets" >/dev/null 2>&1; settle 3; shot p024_in_folder
         tap_text "ALLOW ACCESS TO" >/dev/null 2>&1 || tap_text "USE THIS FOLDER" >/dev/null 2>&1 || tap_text "Use this folder" >/dev/null 2>&1; settle 3
         tap_text "=ALLOW" >/dev/null 2>&1; settle 5; }
     shot p024_folder; listing p024_folder 50

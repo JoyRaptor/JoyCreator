@@ -3,6 +3,9 @@ package com.fadcam.ui.faditor.ai.joybot;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Which two pictures a result card shows as "Before" and "After" (BOT-4 M6).
  *
@@ -41,13 +44,17 @@ public final class BeforeAfter {
     /** The pair to show, or null when the picture did not visibly change or cannot be shown. */
     @Nullable
     public static Pair plan(@NonNull ProjectFacts before, @NonNull ProjectFacts after) {
-        int n = Math.max(before.spine.size(), after.spine.size());
+        // Compare what plays, not which objects play it: a split hands both halves new ids (W1-P072, "split + delete").
+        List<ProjectFacts.ClipFacts> was = joined(before.spine), now = joined(after.spine);
+        int n = Math.max(was.size(), now.size());
         for (int i = 0; i < n; i++) {
-            ProjectFacts.ClipFacts b = i < before.spine.size() ? before.spine.get(i) : null;
-            ProjectFacts.ClipFacts a = i < after.spine.size() ? after.spine.get(i) : null;
+            ProjectFacts.ClipFacts b = i < was.size() ? was.get(i) : null;
+            ProjectFacts.ClipFacts a = i < now.size() ? now.get(i) : null;
             if (sameClip(b, a)) continue;
             Shot sb, sa;
-            if (b != null && a != null && b.id.equals(a.id) && b.sourceUri.equals(a.sourceUri) && b.inMs == a.inMs) {
+            if (b != null && a != null && b.sourceUri.equals(a.sourceUri) && b.inMs == a.inMs) {
+                // A still picture shown longer or shorter looks the same on both sides.
+                if (b.still && a.still) continue;
                 // Cut or extended at the end: the shorter side's last frame against the first frame past it.
                 long lo = Math.min(b.durationMs, a.durationMs);
                 long inMs = b.inMs;
@@ -67,13 +74,34 @@ public final class BeforeAfter {
         return null;
     }
 
-    @Nullable
-    private static Shot shot(@NonNull String uri, long ms) {
-        return uri.isEmpty() ? null : new Shot(uri, ms);
+    /** The spine with neighbouring pieces that carry straight on in the same source read as one. */
+    @NonNull
+    private static List<ProjectFacts.ClipFacts> joined(@NonNull List<ProjectFacts.ClipFacts> spine) {
+        List<ProjectFacts.ClipFacts> out = new ArrayList<>(spine.size());
+        for (ProjectFacts.ClipFacts c : spine) {
+            ProjectFacts.ClipFacts last = out.isEmpty() ? null : out.get(out.size() - 1);
+            if (last != null && !c.sourceUri.isEmpty() && c.sourceUri.equals(last.sourceUri)
+                    && Math.abs(c.inMs - (last.inMs + last.durationMs)) <= 2) {
+                last.durationMs += c.durationMs;
+                continue;
+            }
+            ProjectFacts.ClipFacts copy = new ProjectFacts.ClipFacts();
+            copy.sourceUri = c.sourceUri;
+            copy.inMs = c.inMs;
+            copy.durationMs = c.durationMs;
+            copy.still = c.still;
+            out.add(copy);
+        }
+        return out;
     }
 
     private static boolean sameClip(@Nullable ProjectFacts.ClipFacts b, @Nullable ProjectFacts.ClipFacts a) {
         if (b == null || a == null) return false;
-        return b.id.equals(a.id) && b.sourceUri.equals(a.sourceUri) && b.inMs == a.inMs && b.durationMs == a.durationMs;
+        return b.sourceUri.equals(a.sourceUri) && b.inMs == a.inMs && b.durationMs == a.durationMs;
+    }
+
+    @Nullable
+    private static Shot shot(@NonNull String uri, long ms) {
+        return uri.isEmpty() ? null : new Shot(uri, ms);
     }
 }

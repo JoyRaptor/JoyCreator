@@ -54,6 +54,20 @@ public class BeforeAfterTest {
         ProjectFacts c = facts(clip("a", "u1", 0, 0, 5000)); c.audio.add(clip("m", "s1", 1000, 0, 4000));
         check("audio-only change has no pair", BeforeAfter.plan(b, c) == null);
 
+        // W1-P072: trim by split + delete. A split gives both halves NEW ids (Clip copy), so ids must not decide.
+        p = BeforeAfter.plan(facts(clip("a", "u1", 0, 0, 10000)), facts(clip("x", "u1", 0, 0, 4000)));
+        check("split + delete of a video gives a pair", p != null && p.before != null && p.after != null && p.before.ms != p.after.ms);
+        check("its before picture is from the part that went", p != null && p.before.ms >= 4000);
+
+        // A split alone changes nothing on screen: no strip.
+        p = BeforeAfter.plan(facts(clip("a", "u1", 0, 0, 10000)), facts(clip("x", "u1", 0, 0, 4000), clip("y", "u1", 4000, 4000, 6000)));
+        check("a split alone has no pair", p == null);
+
+        // A still picture trimmed: the same picture on both sides is no news.
+        ProjectFacts.ClipFacts s0 = clip("a", "i1", 0, 0, 10000), s1 = clip("x", "i1", 0, 0, 4000);
+        s0.still = true; s1.still = true;
+        check("a trimmed still picture has no pair", BeforeAfter.plan(facts(s0), facts(s1)) == null);
+
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

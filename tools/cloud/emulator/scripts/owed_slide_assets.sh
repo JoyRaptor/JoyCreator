@@ -9,8 +9,11 @@ adb push /tmp/owed_pin.png /sdcard/Download/OwedAssets/owed_b.png >/dev/null
 through_intro; settle 3
 adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1 || true
 counts() { project_json "$1" | python3 -c 'import json,sys; t=json.load(sys.stdin)["timeline"]; print({k:len(v) for k,v in t.items() if isinstance(v,list) and v})'; }
-pick_in_picker() {   # <file name>
-    if ! has "$1"; then tap_text "Show roots" >/dev/null 2>&1; settle 2; tap_text "=Downloads" >/dev/null 2>&1 || tap_text "Downloads" >/dev/null 2>&1; settle 3; fi
+pick_in_picker() {   # <file name>: go to Downloads if the picker opened elsewhere, and only say yes when the file is there
+    listing picker 30
+    if ! has "$1"; then tap_text "Show roots" >/dev/null 2>&1 || tap 70 110; settle 3; shot picker_roots
+        tap_text "=Downloads" >/dev/null 2>&1 || tap_text "Downloads" >/dev/null 2>&1; settle 4; shot picker_downloads; fi
+    has "$1" || return 1
     tap_text "$1" >/dev/null 2>&1
 }
 

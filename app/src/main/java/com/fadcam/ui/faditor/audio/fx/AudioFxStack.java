@@ -103,6 +103,22 @@ public final class AudioFxStack {
         if (c != null) c.set(name, value);
     }
 
+    /** The clip's front moved: every card's keys keep their place on the sound (EQ-1b). */
+    public void moveKeys(long byMs) { for (AudioFxCard c : cards) c.moveKeys(byMs); }
+
+    /** Put another stack's keys onto the same cards here (a trim being dragged reads from where it began). */
+    public void takeKeys(@NonNull AudioFxStack from) {
+        for (int i = 0; i < cards.size(); i++) for (AudioFxCard f : from.cards) {
+            if (f.slot != cards.get(i).slot || !f.id.equals(cards.get(i).id)) continue;
+            cards.get(i).copyKeys(f);
+        }
+    }
+
+    public boolean hasKeys() {
+        for (AudioFxCard c : cards) if (c.hasKeys()) return true;
+        return false;
+    }
+
     /** The cards' type ids in order: what decides whether a live chain can be re-tuned in place. */
     @NonNull
     String shape() {

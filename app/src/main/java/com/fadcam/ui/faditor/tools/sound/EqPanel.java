@@ -27,6 +27,7 @@ final class EqPanel implements EqGraphView.Edit {
     private final SoundEffectsTab.StackRef clip;
     private final SoundEffectsTab.CardHost host;
     private final int index;
+    @Nullable private final CardKeys.Time time;
     private final SharedPreferences prefs;
     private final EqGraphView graph;
     private final EqShapeButton[] shapes = new EqShapeButton[EqBand.TYPES];
@@ -35,7 +36,8 @@ final class EqPanel implements EqGraphView.Edit {
     @Nullable private AudioFxStack before;
     private boolean spectrum;
 
-    private EqPanel(Context ctx, SoundEffectsTab.StackRef clip, SoundEffectsTab.CardHost host, int index) {
+    private EqPanel(Context ctx, SoundEffectsTab.StackRef clip, SoundEffectsTab.CardHost host, int index, @Nullable CardKeys.Time time) {
+        this.time = time;
         this.ctx = ctx;
         this.clip = clip;
         this.host = host;
@@ -50,8 +52,9 @@ final class EqPanel implements EqGraphView.Edit {
     }
 
     @NonNull
-    static View build(@NonNull Context ctx, @NonNull SoundEffectsTab.StackRef clip, @NonNull SoundEffectsTab.CardHost host, int index) {
-        return new EqPanel(ctx, clip, host, index).view();
+    static View build(@NonNull Context ctx, @NonNull SoundEffectsTab.StackRef clip, @NonNull SoundEffectsTab.CardHost host, int index,
+                      @Nullable CardKeys.Time time) {
+        return new EqPanel(ctx, clip, host, index, time).view();
     }
 
     @NonNull private AudioFxCard card() {
@@ -134,7 +137,7 @@ final class EqPanel implements EqGraphView.Edit {
     /** One undo step for a change to the picked point. */
     private void one(java.util.function.Consumer<EqBand> change) {
         int i = live().selected;
-        EqBand b = EqBand.of(card(), i);
+        EqBand b = bands()[i];
         if (!b.on) return;
         change.accept(b);
         begin();
@@ -156,7 +159,7 @@ final class EqPanel implements EqGraphView.Edit {
             for (int i = 0; i < EqBand.MAX; i++) {
                 EqBand b = i < from.length ? from[i] : EqBand.of(c, i);
                 if (i >= from.length) b.on = false;
-                b.to(c, i);
+                b.to(c, i, now());
             }
         });
         live().selected = 0;
@@ -178,7 +181,10 @@ final class EqPanel implements EqGraphView.Edit {
 
     // ── what the graph asks ──
 
-    @NonNull @Override public EqBand[] bands() { return EqBand.all(card()); }
+    @NonNull @Override public EqBand[] bands() { return EqBand.all(card(), now()); }
+
+    /** The playhead on the clip's clock; a group's EQ has none. */
+    private long now() { return time == null ? 0 : Math.max(0, time.now()); }
 
     @NonNull @Override public EqLive live() {
         AudioFxCard c = card();
@@ -189,7 +195,7 @@ final class EqPanel implements EqGraphView.Edit {
     @Override public void begin() { before = clip.getOrCreateAudioFx().copy(); }
 
     @Override public void set(int i, @NonNull EqBand b) {
-        b.to(card(), i);
+        b.to(card(), i, now());
         host.refreshCards();
     }
 

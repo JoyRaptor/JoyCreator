@@ -48,6 +48,7 @@ public final class ClipPieceSound {
         // Voice clean-up, then the cards (AudioFxChainFactory.addPreVolumeTo), so volume and fades
         // shape the cleaned, effected sound.
         AudioFxChainFactory.addPreVolumeTo(out, clip, fxBypassed, clip.isVoiceFxEnabled(), sampleRate);
+        AudioFxChainFactory.startCardsAt(out, clipLocalStartMs);
         VolumeAudioProcessor vp = VolumeAudioProcessor.forPiece(clip, clipLocalStartMs);
         if (vp != null) out.add(vp);
         if (groupGain != 1f) {

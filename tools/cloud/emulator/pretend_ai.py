@@ -5,7 +5,8 @@ pretend_ai.py <port> <turns.json> <work dir>
 A turn: {"text": "..."} and/or {"calls": [{"name": ..., "args": {...}}]}; "holdFor": "<flag>" makes it write
 <flag>.waiting in the work dir and wait (sending a word now and then, up to 3 minutes) until the file <flag> appears.
 Misbehaving on purpose: "body": "<html>" with "status": 502 (and "type") answers with that code and text; "delay": n waits
-n seconds in silence first; "drop": true sends the text and hangs up without ending the reply; "text": "" is an empty answer.
+n seconds in silence first; "drop": true sends the text and hangs up without ending the reply; "text": "" is an empty answer;
+"pieces": [...] sends the text in these pieces, one a second.
 Every chat request is saved as req_<n>.json; "finished" is written when the last turn has been sent."""
 import json, os, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -78,6 +79,9 @@ class H(BaseHTTPRequestHandler):
                        "function": {"name": c["name"], "arguments": json.dumps(c.get("args", {}))}}
                       for i, c in enumerate(calls)]
         if stream:
+            for piece in turn.get("pieces", []):
+                chunk({"content": piece})
+                time.sleep(1)
             if turn.get("text"):
                 chunk({"content": turn["text"]})
             if turn.get("drop"):

@@ -248,4 +248,16 @@
         android:textColor="@color/s_ink"
         android:textSize="14sp"
         android:visibility="gone" />
+
+    <!-- VOX-3f: the Rendering animation under the "Making it" words while a quick edit is rendered. Small, so the
+         film that is playing stays in view. -->
+    <com.fadcam.ui.faditor.rendering.RenderingFilmView
+        android:id="@+id/player_film"
+        android:layout_width="112dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="114dp"
+        android:background="@drawable/player_film_back"
+        android:padding="10dp"
+        android:visibility="gone" />
 </FrameLayout>

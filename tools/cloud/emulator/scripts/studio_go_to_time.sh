@@ -9,7 +9,9 @@ yes_no() { if [ "$2" = 1 ]; then say "PASS $1"; else say "FAIL $1"; fi; }
 fresh() { adb shell rm -f /sdcard/ui.xml; dump "$1"; }
 open_studio TEST-time
 for i in 1 2 3; do tap_text "Got it" >/dev/null 2>&1 || break; settle 1; done
-tap_text open_with >/dev/null 2>&1; settle 3; shot panel
+for i in 1 2 3 4; do has "=open_with" && break; swipe 918 2120 300 2120 300; settle 2; done   # Move is further along the strip
+tap_text =open_with >/dev/null 2>&1; settle 3; see panel
+has move_go && r=1 || r=0; yes_no "the Move panel is open" $r
 # go <typed> <expected ms> <what>: type it, press the green arrow, read the panel's own clock
 go() {
     tap_text move_target_input >/dev/null 2>&1; settle 1

@@ -949,6 +949,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                     engine.replaceTiles(target, changes, wrappedBoardId = tileBoard?.id, fill = FillRequest(shape, argb, 1f, mode, colours))
                     if (changes.isNotEmpty()) reportHistory() else post { onRefused?.invoke(TapFillRaster.NOTHING) }
                 }
+            } catch (_: OutOfMemoryError) {   // JBO-16: the shape is worked out on a 16 MB picture; it closed JoyBrush
+                post { onRefused?.invoke(NO_ROOM) }
             } catch (e: Exception) {
                 post { onRefused?.invoke(e.message ?: "That fill could not be painted") }
             } finally {
@@ -957,6 +959,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
     private var tapFilling = false
+    /** JBO-16: said when a bucket tap or a clone or heal stroke finds no memory left; nothing was painted. */
+    private val NO_ROOM = "There isn't enough memory for that right now, so nothing was changed. Close the drawing, open it again and try once more."
 
     /**
      * GOTO-a: fill the whole page of the active layer with [shade] (a gradient laid over the page's bounds), ONE undo step,
@@ -1540,14 +1544,21 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 }
                 return copies
             }
-            val own = copiesOf(target)
-            val layers = seenIds.map { (id, opacity) -> val c = if (id == target) own else copiesOf(id); opacity to c }
+            val (own, layers) = try {
+                val own = copiesOf(target)
+                own to seenIds.map { (id, opacity) -> opacity to (if (id == target) own else copiesOf(id)) }
+            } catch (_: OutOfMemoryError) {   // JBO-16: nothing has changed yet, so it is said and the drawing stands
+                post { onRefused?.invoke(NO_ROOM); done(false) }
+                return@onGl
+            }
             Thread({
                 val read: (Long) -> ByteArray? = { own[it] }
                 val seen = cc.joycreator.joybrush.core.heal.CloneHeal.over(layers.map { (o, c) -> o to { k: Long -> c[k] } })
-                val src = if (spot) cc.joycreator.joybrush.core.heal.CloneHeal.autoSource(seen, dabs, radiusPx) else dx to dy
-                val result = if (src == null) cc.joycreator.joybrush.core.heal.CloneHeal.Result.Refused("There is no paint around that spot to heal it from.")
+                val result = try {
+                    val src = if (spot) cc.joycreator.joybrush.core.heal.CloneHeal.autoSource(seen, dabs, radiusPx) else dx to dy
+                    if (src == null) cc.joycreator.joybrush.core.heal.CloneHeal.Result.Refused("There is no paint around that spot to heal it from.")
                     else cc.joycreator.joybrush.core.heal.CloneHeal.stroke(read, dabs, radiusPx, src.first, src.second, hardness, heal || spot, sample = seen)
+                } catch (_: OutOfMemoryError) { cc.joycreator.joybrush.core.heal.CloneHeal.Result.Refused(NO_ROOM) }
                 onGl {
                     when (result) {
                         is cc.joycreator.joybrush.core.heal.CloneHeal.Result.Refused -> post { onRefused?.invoke(result.sentence); done(false) }

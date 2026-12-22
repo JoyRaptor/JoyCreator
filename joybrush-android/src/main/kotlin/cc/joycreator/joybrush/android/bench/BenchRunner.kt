@@ -932,9 +932,21 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         }
     }
 
+    /** PP-b: the log names the device this run is on (read on the graphics thread, once the surface is up). */
+    private fun logDevice() {
+        val memory = android.app.ActivityManager.MemoryInfo()
+        (canvas.context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(memory)
+        canvas.queueEvent {
+            Log.i(TAG, cc.joycreator.joybrush.core.bench.DeviceLine.of(android.os.Build.MODEL, android.os.Build.HARDWARE,
+                android.opengl.GLES30.glGetString(android.opengl.GLES30.GL_RENDERER), android.opengl.GLES30.glGetString(android.opengl.GLES30.GL_VERSION),
+                memory.totalMem shr 20, android.os.Build.VERSION.SDK_INT))
+        }
+    }
+
     private fun startAfterSurface() {
         // Let startup settle (paper bakes, first frames, media prewarm); then, when asked, most of the graphics memory is
         // taken away before the first stroke (`jb_gpu_hog_mb`: the lost-tile hunt).
+        logDevice()
         ui.postDelayed({
             val hog = spec.gpuHogMb
             val begin = { if (hog == null) next() else canvas.benchHogGpu(hog) { said -> Log.i(TAG, said); next() } }

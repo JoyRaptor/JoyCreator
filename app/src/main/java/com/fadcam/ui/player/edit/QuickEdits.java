@@ -62,6 +62,16 @@ public final class QuickEdits {
         List<QuickEdit> a = new ArrayList<>();
         a.add(sound(CLEAN_VOICE, "Clean my voice", "record_voice_over", "Clean up my voice",
                 "Noise, room echo, hum, a good-mic sound and even loudness, in one go", "clean voice"));
+        a.add(sound(CUT_BEFORE, "Delete before here", "sports_score", "Delete everything before here",
+                "Keeps from the playhead to the end", "trimmed", at("at", "Start at", -1)));
+        a.add(sound(CUT_AFTER, "Delete after here", "sports_score", "Delete everything after here",
+                "Keeps from the start to the playhead", "trimmed", at("at", "End at", -1)));
+        a.add(sound(CUT_BIT, "Cut out this bit", "content_cut", "Cut out a bit in the middle",
+                "Mark where it starts and ends; the rest closes up", "cut",
+                at("from", "From", -1), at("to", "To", -4)));
+        a.add(sound(SILENCES, "Remove the silences", "graphic_eq", "Remove the silences",
+                "The quiet gaps close up, a little air kept around words", "no silences",
+                new Value("strength", "How much", "%", 10, 100, 5, 50, false, Preview.NONE)));
         // PTK-16: Studio's own loudness pass, after quiet words are brought up to meet the loud ones
         a.add(sound(EVEN_SOUND, "Even out the sound", "volume_up", "Even out the loudness",
                 "Quiet words come up, and it plays as loud as other videos", "evened",
@@ -74,16 +84,6 @@ public final class QuickEdits {
                 Arrays.asList(new Value("level", "Music level", "%", 5, 100, 5, 40, false, Preview.NONE),
                         new Value("duck", "Quieter under the voice", "%", 0, 100, 10, 80, false, Preview.NONE)),
                 Collections.singletonList(new QuickEdit.Text("file", "Choose the music", QuickEdit.Text.Kind.SOUND)), true, false, 2));
-        a.add(sound(CUT_BEFORE, "Delete before here", "sports_score", "Delete everything before here",
-                "Keeps from the playhead to the end", "trimmed", at("at", "Start at", -1)));
-        a.add(sound(CUT_AFTER, "Delete after here", "sports_score", "Delete everything after here",
-                "Keeps from the start to the playhead", "trimmed", at("at", "End at", -1)));
-        a.add(sound(CUT_BIT, "Cut out this bit", "content_cut", "Cut out a bit in the middle",
-                "Mark where it starts and ends; the rest closes up", "cut",
-                at("from", "From", -1), at("to", "To", -4)));
-        a.add(sound(SILENCES, "Remove the silences", "graphic_eq", "Remove the silences",
-                "The quiet gaps close up, a little air kept around words", "no silences",
-                new Value("strength", "How much", "%", 10, 100, 5, 50, false, Preview.NONE)));
         a.add(picture(TURN_RIGHT, "Turn right", "rotate_right", "Turn it a quarter right",
                 "A quarter turn clockwise", "turned"));
         a.add(picture(TURN_LEFT, "Turn left", "rotate_left", "Turn it a quarter left",

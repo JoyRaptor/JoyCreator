@@ -112,7 +112,8 @@ on $P2; see "the camera phone films too" "Keep this screen open"; shot filming_c
 is "a stranger still cannot stop it" "$(code_of -X POST "$C/fleet/record?want=stop")" 401
 on $P1; settle 4
 tap_text "Stop on every phone" >/dev/null 2>&1
-wait_for "Cut the angles in Studio" 150 >/dev/null 2>&1; ok "the other phone's film came over" $?
+wait_for "Cut the angles in Studio" 45 >/dev/null 2>&1; CAME=$?; (exit $CAME); ok "the other phone's film came over" $CAME
+if [ $CAME != 0 ]; then on $P2; shot camera_after_stop; adb logcat -d > "$OUT/logcat_camera_after_stop.txt" 2>/dev/null; on $P1; fi
 shot take_home
 on $P1; FILES=$(adb shell "find /sdcard/Android/data/$PKG /sdcard/Download /sdcard/DCIM /data/data/$PKG/files -name '*.mp4' -size +10k" 2>/dev/null | tr -d '\r'); echo "$FILES"
 [ "$(echo "$FILES" | grep -c mp4)" -ge 2 ]; ok "two recordings are on the filming phone" $?

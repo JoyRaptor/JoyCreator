@@ -458,6 +458,9 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             // docexport <path to a .joybrush>: the first document board in it is exported as a PNG with and without its page under
             // the paint (DOC-1h), and the two pictures are compared; the page's words must be what differs.
             "docexport" -> benchDocExport(arg)
+            // brushimport <path to a brush file> (PP-d): the import the app runs, then the brushes written into Supplies and
+            // deleted again, with the heap's peak.
+            "brushimport" -> benchBrushImport(arg)
             // openwhole 1/0: the check after a leave-save reads the whole file into the heap (the old way) instead of as the app opens it.
             "openwhole" -> benchWholeCheck = arg == "1"
             // reopenline off/on: whether a drawing may grow past what the phone can open (ATL-j's line); off to measure past it.
@@ -635,6 +638,37 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     }
     private var benchLeaveMemo: cc.joycreator.joybrush.androidkit.io.JbArchive.SaveMemo? = null
     private var benchWholeCheck = false
+
+    private fun benchBrushImport(path: String) {
+        System.gc()
+        val h0 = benchHeapMb()
+        val peak = java.util.concurrent.atomic.AtomicLong(h0.toLong())
+        val sampling = java.util.concurrent.atomic.AtomicBoolean(true)
+        Thread({ while (sampling.get()) { peak.updateAndGet { maxOf(it, benchHeapMb().toLong()) }; try { Thread.sleep(15) } catch (_: InterruptedException) { } } }, "bench-heap-peak").also { it.isDaemon = true }.start()
+        Thread({
+            val msg = try {
+                val file = java.io.File(path)
+                val t0 = android.os.SystemClock.elapsedRealtime()
+                val read = file.inputStream().use { cc.joycreator.joybrush.androidkit.BrushFileImport.readCapped(it, file.length()) }
+                val bytes = read.bytes ?: throw IllegalStateException(read.sentence ?: "not read")
+                val outcome = cc.joycreator.joybrush.androidkit.BrushFileImport.run(file.name, bytes)
+                val t1 = android.os.SystemClock.elapsedRealtime()
+                val jf = com.fadcam.joyfolder.android.JoyFolderHome.open(canvas.context)
+                var wrote = 0; var removed = 0
+                if (jf != null) {
+                    val added = cc.joycreator.joybrush.android.library.SuppliesBrushes.addCounted(jf, outcome.brushes)
+                    wrote = added.written.size
+                    for (rel in added.written) if (jf.fs.delete(rel)) removed++   // nothing of this run stays in the folder
+                }
+                val t2 = android.os.SystemClock.elapsedRealtime()
+                "brushimport: ${file.length() shr 20} MB, ${outcome.brushes.size} brushes read in ${t1 - t0} ms; " +
+                    (if (jf == null) "no Joy folder, nothing written" else "$wrote written and $removed removed in ${t2 - t1} ms") +
+                    "; heap $h0 -> peak ${peak.get()} MB of ${Runtime.getRuntime().maxMemory() shr 20}" + (if (outcome.brushes.isEmpty()) "; ${outcome.sentence}" else "")
+            } catch (x: Throwable) { "brushimport: failed ${x.javaClass.simpleName}: ${x.message}; heap peak ${peak.get()} MB" }
+            sampling.set(false)
+            ui.post { Log.i(TAG, "then: $msg") }
+        }, "bench-brushimport").start()
+    }
 
     private fun benchDocExport(path: String) {
         fun say(m: String) { ui.post { Log.i(TAG, "then: docexport: $m") } }

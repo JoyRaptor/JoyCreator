@@ -59,6 +59,10 @@ data class ToolMemory(val active: ToolSlot, val slots: Map<ToolSlot, SlotState>)
         return sized(p, s.sizePx, s.opacity)
     }
 
+    /** The brush the [slot] button holds, in the hand or not (its own picture on the strip), or null when it holds none from [library]. */
+    fun presetIn(slot: ToolSlot, library: List<BrushPreset>): BrushPreset? =
+        slots[slot]?.let { s -> library.firstOrNull { it.id == s.brushId } }
+
     /** Several lines of text for the preferences file; [decode] reads them back. The brush id goes LAST: it may hold spaces. */
     fun encode(): String = buildString {
         append("active ").append(active.name)

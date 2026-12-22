@@ -60,6 +60,9 @@ tap_text "Keep" >/dev/null 2>&1; settle 2
 echo "deleted: $(state $P)"
 undo; settle 3; echo "undone once: $(state $P)"; shot delete_undone
 
+# back to how it starts, so what runs next sees the defaults
+hold_text btn_select_mode 900; settle 2; tap_text "Above it" >/dev/null; settle 1; tap_text "Opens its drawer" >/dev/null; settle 1; shot settings_default; key 4; settle 1
+
 # 7. forty things
 seed_project TEST-grp40 "TEST grp40" "$(pick_timeline 40)"
 open_studio TEST-grp40; timeline_box; shot forty_open

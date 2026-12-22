@@ -1,4 +1,7 @@
-# Note 9 bench portfolio, 2026-12-22 (PP-a)
+# Note 9 bench portfolio, 2026-12-22: measured 12-22, not adopted, the owner has to lift the hold
+
+**Not the accepted baseline.** The PP row says a re-baseline needs the owner to lift "no new benchmark admission", and they
+have not. It was run at 3:33 before that correction arrived. `BENCH_BASELINE_20261016.md` stays the baseline.
 
 Build: joy-creator `3d87a5f52`, cloud `defaultDebug` arm64. Device (from the log itself): SM-N960U, qcom, Adreno (TM) 630,
 OpenGL ES 3.2, 7580 MB RAM, API 29. Unsaved bench documents. Entry: `tools/phone-queue/entries/jb-pp-a-baseline-note9.ps1`.
@@ -33,3 +36,10 @@ reopen are covered by ATL-j / ATL-k (12-19).
 ## Not covered here
 
 Matrix (132 cells, `DEVICE_MATRIX_20261017.md`), Note 20 (the owner's phone), a second GPU family (no tablet or Fold attached).
+
+## Other PP workloads run the same night (same status: measured, not adopted)
+
+- **PP-d brush import** (31 MB synthetic `.abr`, 500 brushes): read and converted in 8.7 s; 227 written into Supplies and removed
+  in 144 s (about 0.6 s a brush); heap peak 77 of 512 MB.
+- **PP-g sustained load** (8 cases, ink + watercolour + oil, 10 runs, 726 s): 240 case rows, no slowdown from run 1 to run 10
+  (ink busy p50 10.2 -> 9.9 ms, watercolour 31-40, oil 29-38); battery 28.2 -> 29.4 C.

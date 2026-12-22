@@ -2843,8 +2843,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * the leftover, shrinks to that. The slot used to be put away altogether (until 12-22), but
      * a few sounds do not fill a screen: at the first play the play button and the tools jumped
      * to the top and left the lower half, where the thumb is, unused (W1-P014h). Re-evaluated
-     * with every edit and playhead tick, and self-reversing: the moment a spine clip exists
-     * again (video added, undo of a delete), the user's own band size is back.
+     * on every playhead tick (not sooner: the cap is trimmed to the rows' own height, which is
+     * unknown before the first layout) and self-reversing: the moment a spine clip exists again
+     * (video added, undo of a delete), the user's own band size is back.
      */
     private void updateAudioOnlyLayout() {
         if (project == null || editorTimeline == null) return;
@@ -19261,7 +19262,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Every edit funnels through here, deletes and undos included: followers re-find
             // their parents (a deleted parent leaves the link inert until an undo restores it).
             tl.resolveSpaceLinks();
-            updateAudioOnlyLayout();
             // STU-8g: the Lanes tab's up/down chips grey or un-grey with the lanes' new contents.
             if (laneChipsRefresh != null) {
                 // Only while a drawer is up: a closed drawer's chips are nobody's, and its row is let go of.

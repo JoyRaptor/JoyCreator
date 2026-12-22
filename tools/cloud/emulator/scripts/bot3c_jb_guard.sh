@@ -16,9 +16,12 @@ serve() {   # serve <name>: the turns come on stdin
     python3 "$HERE_LIB/pretend_ai.py" 18080 "$W/turns.json" "$W" > "$W/service.txt" 2>&1 & SRV=$!
     sleep 1; adb reverse tcp:18080 tcp:18080 >/dev/null
 }
-ask() { adb shell "am start -n $PKG/com.fadcam.ui.RoomDoorActivity -e room joybot-chat --es chat_room JOYBRUSH --es ask '$1'" >/dev/null; }
+# over_studio: open over the screen that is there (without it the door closes JoyBrush first)
+ask() { adb shell "am start -n $PKG/com.fadcam.ui.RoomDoorActivity -e room joybot-chat --es chat_room JOYBRUSH --ez over_studio true --es ask '$1'" >/dev/null; }
 wait_file() { local i; for i in $(seq 1 "$2"); do [ -e "$1" ] && return 0; sleep 1; done; return 1; }
-to_canvas() { local i; for i in 1 2 3; do seen "$PLUS" && return 0; key KEYCODE_BACK; settle 2; done; seen "$PLUS"; }
+# The screen in front, asked of the system: a screen dump fails while Joybot is moving and then shows the one before it.
+in_front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -q "$1"; }
+to_canvas() { local i; for i in 1 2 3 4; do in_front JoyBrushActivity && return 0; key KEYCODE_BACK; settle 2; done; in_front JoyBrushActivity; }
 
 through_intro; settle 3
 # point Joybot at the pretend service, as "your own server" in his settings does
@@ -29,8 +32,9 @@ import os, xml.etree.ElementTree as ET
 p = "/tmp/prefs.xml"
 root = ET.parse(p).getroot() if os.path.getsize(p) else ET.Element("map")
 for e in list(root):
-    if e.get("name") == "ai_base_url": root.remove(e)
-e = ET.SubElement(root, "string", name="ai_base_url"); e.text = "http://127.0.0.1:18080/v1"
+    if e.get("name") in ("ai_base_url", "ai_model"): root.remove(e)
+for k, v in (("ai_base_url", "http://127.0.0.1:18080/v1"), ("ai_model", "pretend/model")):   # a server of your own needs a model picked
+    e = ET.SubElement(root, "string", name=k); e.text = v
 ET.ElementTree(root).write(p, encoding="utf-8", xml_declaration=True)
 PY
 adb push /tmp/prefs.xml /data/local/tmp/app_prefs.xml >/dev/null
@@ -41,6 +45,7 @@ for l in "Got it" "Not now" "Skip"; do tap_text "$l" >/dev/null 2>&1 && settle 2
 seen "$PLUS" || { tap_text "=Layers" >/dev/null 2>&1; settle 3; }
 shot canvas
 seen "$PLUS" || { python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60 > "$OUT/canvas.txt"; res "FAIL setup: the layer column's + is not on screen"; exit 0; }
+PLUS_AT=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$PLUS" 0 | head -1); echo "+ is at: $PLUS_AT"
 
 serve control <<'J'
 [{"calls": [{"name": "joybrush_describe"}]},
@@ -62,7 +67,7 @@ serve guard <<'J'
 J
 ask "Please put in a layer named Held"
 if wait_file "$W/person_done.waiting" 90; then
-    to_canvas && tap_text "$PLUS" >/dev/null 2>&1 && res "a person taps + while the answer is on its way" \
+    to_canvas && tap $PLUS_AT && res "a person taps + while the answer is on its way" \
         || res "FAIL setup: could not tap + mid-run"
     settle 3; shot person_added_layer
 else res "FAIL guard: Joybot never sent his second request"; fi

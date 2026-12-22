@@ -600,7 +600,8 @@
             app:show_buffering="when_playing"
             app:surface_type="texture_view"
             app:resize_mode="fit"
-            app:use_controller="false" />
+            app:use_controller="false"
+            app:player_layout_id="@layout/studio_player_view" />
 
         <!-- Live adjustment-layer FX, rendered in GL directly over the player's own surface.
              GONE until a project actually has a layer that renders something, so a project that

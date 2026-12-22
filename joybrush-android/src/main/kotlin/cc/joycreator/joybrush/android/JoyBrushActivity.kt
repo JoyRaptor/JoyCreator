@@ -4083,6 +4083,14 @@ class JoyBrushActivity : Activity() {
                 pastePictureFromClipboard()
             } catch (e: Exception) { android.util.Log.w("JoyBrushImport", "test clip not set", e) }
         }
+        // `jb_test_brush_import`: a brush file in the same folder brought in as the brush drawer's Import… picker's answer
+        // is (BIM-e's "Remove these N" and IMP-b checks on a phone, with no system picker).
+        intent?.getStringExtra("jb_test_brush_import")?.takeIf { it.isNotBlank() }?.let { name ->
+            intent.removeExtra("jb_test_brush_import")
+            val f = File(dir, File(name).name)
+            if (!f.isFile) android.util.Log.w("JoyBrushImport", "test brush file missing: $f")
+            else brushImports.bringIn(androidx.core.content.FileProvider.getUriForFile(this, "$packageName.provider", f))
+        }
         val names = intent?.getStringExtra("jb_test_import")?.takeIf { it.isNotBlank() } ?: return
         intent.removeExtra("jb_test_import")
         val files = names.split(',').map { File(dir, it.trim()) }

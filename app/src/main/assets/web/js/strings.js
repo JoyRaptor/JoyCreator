@@ -23,6 +23,7 @@ const STRINGS = {
     'status.paused': 'PAUSED',
     'status.idle': 'IDLE',
     'status.live': 'LIVE',
+    'status.nostart': 'Recording did not start. Press Record again.',
     'status.waiting': 'waiting for the camera',
     'status.unsupported': 'this browser cannot show the phone\'s video format',
     'status.battery': 'BAT {percent}%',

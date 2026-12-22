@@ -15,9 +15,12 @@ SR = 48000
 
 
 def decode(path):
-    raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+    # Both channels, averaged here: ffmpeg's own "-ac 1" adds the two at -3 dB each in float, so the same sound came out 3 dB louder.
+    raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-vn", "-af", "aformat=channel_layouts=stereo|mono", "-ar", str(SR), "-f", "f32le", "-"],
                          check=True, capture_output=True).stdout
-    return np.frombuffer(raw, "<f4").astype(np.float64)
+    ch = int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=channels", "-of", "csv=p=0", path],
+                            check=True, capture_output=True, text=True).stdout.strip().strip(","))
+    return np.frombuffer(raw, "<f4").astype(np.float64).reshape(-1, min(ch, 2)).mean(axis=1)
 
 
 def lane(folder, ident):
@@ -35,7 +38,8 @@ def lane(folder, ident):
     if notes["rate"] != SR:
         raise SystemExit(f"FAIL lane {ident} ran at {notes['rate']} Hz")
     inside = [f for f in flushes if 0 < f < len(pcm) * 2 * ch]
-    return notes["offsetMs"], pcm, inside
+    # the lane starts where the editor put it: at its clip's edge, or a tick later and as much further into the clip
+    return round((notes["offsetMs"] + notes.get("startUs", 0) / 1000) * SR / 1000), pcm, inside
 
 
 def line_up(part, whole, at, reach=9600):
@@ -52,6 +56,22 @@ def alike(a, b):
     return np.dot(a, b) / max(1e-12, np.sqrt(np.dot(a, a) * np.dot(b, b))), 20 * np.log10(max(1e-6, abs(g)))
 
 
+def quarter(x):
+    """x a quarter of a wave on: with x itself, any phase of the same sound."""
+    n = 1 << int(np.ceil(np.log2(len(x) + 1)))
+    f = np.fft.rfft(x, n)
+    f[0] = f[-1] = 0
+    return np.fft.irfft(f * -1j, n)[:len(x)]
+
+
+def fit(parts, heard):
+    """How alike the best mix of the parts is to what is heard, and how loud each part is in it."""
+    m = np.stack(parts, axis=1)
+    g = np.linalg.lstsq(m, heard, rcond=None)[0]
+    made = m @ g
+    return np.dot(made, heard) / max(1e-12, np.sqrt(np.dot(made, made) * np.dot(heard, heard))), g
+
+
 def main():
     folder, exported, voice_id, tone_id, wav = sys.argv[1:6]
     bad = 0
@@ -63,11 +83,15 @@ def main():
 
     out = decode(exported)
     preview = np.zeros(max(len(out), 24 * SR) + SR)
+    laid = {}
     for name, ident in (("voice", voice_id), ("tone", tone_id)):
         off, pcm, cuts = lane(folder, ident)
         say(not cuts, f"{name}: the preview played {len(pcm) / SR:.2f} s in one piece ({len(cuts)} breaks)")
-        a = off * SR // 1000
-        preview[a:a + len(pcm)] += pcm
+        n = min(len(pcm), len(preview) - off)
+        preview[off:off + n] += pcm[:n]
+        laid[name] = np.zeros_like(preview)
+        laid[name][off:off + n] = pcm[:n]
+    turned = quarter(laid["tone"])
     raw = decode(wav)[2 * SR:20 * SR]
     plain = np.zeros_like(preview)
     plain[SR:SR + len(raw)] = raw
@@ -77,8 +101,20 @@ def main():
         if np.sqrt(np.mean(part ** 2)) < 1e-3:
             continue
         at = line_up(part, out, s * SR)
-        same, gain = alike(part, out[at:at + SR])
         lags.append(at - s * SR)
+        tone = laid["tone"][s * SR:(s + 1) * SR]
+        if np.sqrt(np.mean(tone ** 2)) < 1e-3:
+            # the editor starts a lane a moment after the playhead reaches it, in step: compare from where it is heard
+            first = int(np.argmax(np.abs(part) > 0))
+            same, gain = alike(part[first:], out[at + first:at + SR])
+        else:
+            # A tone's wave starts from zero wherever the player starts it, so its phase is its own (nobody hears that);
+            # its pitch, its level and its place beside the voice are not. The voice says where the second stands.
+            at = s * SR + int(np.median(lags[:2]))
+            lags[-1] = at - s * SR
+            same, g = fit([laid["voice"][s * SR:(s + 1) * SR], tone, turned[s * SR:(s + 1) * SR]], out[at:at + SR])
+            both = 20 * np.log10(np.maximum(1e-6, [abs(g[0]), np.hypot(g[1], g[2])]))
+            gain = both[np.argmax(np.abs(both))]
         worst, level = min(worst, same), max(level, abs(gain))
         base = plain[s * SR:(s + 1) * SR]
         k = line_up(base, out, s * SR)

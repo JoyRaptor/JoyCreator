@@ -134,4 +134,4 @@ Order. Each lands only with a fail-first test and green Studio suites.
   8v closed. Found and fixed on the way: no Move tab on a visualiser or an adjustment layer; Split while playing cut another
   frame than the one shown; a PiP or sprite's selection box stayed behind its slider; small panels lay over the open drawer;
   the Move tool's arrows acted on the film clip with a title selected; a quick double-tap on the picture was lost when the
-  app was busy. Open: STU-8ah (a pale box left inside the frame after a PiP is slid past the edge). STU-8w stays (touch feel).
+  app was busy. STU-8w stays (touch feel).

@@ -129,7 +129,9 @@ public class RecordingService extends Service {
     private CameraDevice cameraDevice;
     /** Lets each take initialise once (the double start on the Z Fold 4, queue 287). */
     private final TakeStartGate takeStartGate = new TakeStartGate();
-    private final EmptyTake emptyTake = new EmptyTake();
+    private volatile EmptyTake emptyTake = new EmptyTake();   // one for each take
+    /** The last take is being finished and closed. A new one begun now would be closed with it. */
+    private volatile boolean puttingAway;
     /** REC-uw: when this take was asked for (elapsedRealtime), and whether it already fell over to the main lens. */
     private long takeAskedAtMs = -1L;
     private boolean earlyFailoverTried, failoverRestarting;
@@ -1201,8 +1203,8 @@ public class RecordingService extends Service {
             lastStartAttemptTime = currentTime;
             
             // ----- Check for camera resource cooldown -----
-            // Check if camera resources are still being released
-            if (isCameraResourceReleasing) {
+            // Check if camera resources are still being released, or the last take is still being closed
+            if (isCameraResourceReleasing || puttingAway) {
                 FLog.w(TAG, "START_RECORDING rejected - camera resources still being released");
                 // Show toast on UI thread
                 mainHandler.post(() -> {
@@ -1869,6 +1871,8 @@ public class RecordingService extends Service {
 
         // First update the state to prevent any new operations
         final boolean began = recordingState != RecordingState.STARTING;
+        final EmptyTake ending = emptyTake;     // this take's own file, whatever starts next
+        puttingAway = true;
         recordingState = RecordingState.NONE;
         sharedPreferencesManager.setRecordingInProgress(false);
         com.fadcam.ActiveRecordingStats.clearActiveSegment();
@@ -1932,7 +1936,7 @@ public class RecordingService extends Service {
                     }
                 }
 
-                final boolean kept = !emptyTake.removeIfEmpty(this, safRecordingPfd) && began;
+                final boolean kept = !ending.removeIfEmpty(this, safRecordingPfd) && began;
 
                 // Delete temporary file if in STREAM_ONLY mode
                 if (currentSegmentFile != null && currentSegmentFile.exists()) {
@@ -2062,6 +2066,7 @@ public class RecordingService extends Service {
 
                     // Reset stopping flag
                     isStopping = false;
+                    puttingAway = false;
 
                     // Clear any pending recording start flag
                     pendingStartRecording = false;
@@ -2085,6 +2090,7 @@ public class RecordingService extends Service {
                 FLog.e(TAG, "Error in stopRecording cleanup thread", e);
                 mainHandler.post(() -> {
                     isStopping = false;
+                    puttingAway = false;
                     pendingStartRecording = false;
 
                     // Send broadcast even on error so RecordsFragment can refresh and clear any
@@ -6220,7 +6226,7 @@ public class RecordingService extends Service {
         }
         stopRecording();
         final android.content.Context app = getApplicationContext();
-        mainHandler.postDelayed(() -> {
+        whenPutAway(SystemClock.elapsedRealtime() + 12_000, () -> {
             try {
                 if (failedFile != null && failedFile.exists() && EarlyFailover.emptyTake(failedFile.length())) {
                     long bytes = failedFile.length();
@@ -6236,6 +6242,14 @@ public class RecordingService extends Service {
             } catch (Exception e) {
                 FLog.e(TAG, "REC-uw: could not start the take again on the main lens", e);
             }
+        });
+    }
+
+    /** In 1.8 s, or as soon after as the last take is closed: a Start before that is turned away. */
+    private void whenPutAway(long latest, Runnable then) {
+        mainHandler.postDelayed(() -> {
+            if (puttingAway && SystemClock.elapsedRealtime() < latest) whenPutAway(latest, then);
+            else then.run();
         }, 1800);
     }
 
@@ -6873,6 +6887,7 @@ public class RecordingService extends Service {
                 currentSegmentUriString = safUri.toString();
                 currentSegmentPath = safUri.toString();
                 currentSegmentFile = null;
+                emptyTake = new EmptyTake();
                 emptyTake.made(null, safUri);
                 com.fadcam.ActiveRecordingStats.setActiveSegment(null, safUri.toString());
                 // Track SAF URI for STREAM_ONLY cleanup (0-byte files created but no data written)
@@ -6950,6 +6965,7 @@ public class RecordingService extends Service {
                 if (!roomToStartOrRefuse(com.fadcam.utils.StorageProbe.freeBytes(outputFile), videoBitrate)) return;
 
                 // Track initial segment file for streaming
+                emptyTake = new EmptyTake();
                 emptyTake.made(outputFile, null);
                 currentSegmentFile = outputFile;
                 currentSegmentPath = outputFile.getAbsolutePath();

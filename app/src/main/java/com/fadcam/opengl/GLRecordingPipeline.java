@@ -889,6 +889,8 @@ public class GLRecordingPipeline {
     // Tracks whether video/audio EOS has been received from encoders
     private volatile boolean videoEosReceived = false;
     private volatile boolean audioEosReceived = false;
+    /** The sound encoder has been told that the sound is over. */
+    private volatile boolean audioEosQueued = false;
 
     /**
      * PRODUCTION-GRADE encoder drain that waits for actual EOS from encoders.
@@ -976,6 +978,7 @@ public class GLRecordingPipeline {
         startTime = System.currentTimeMillis();
         while (!audioEosReceived && (System.currentTimeMillis() - startTime < safetyTimeoutMs)) {
             try {
+                tellAudioItIsOver();
                 audioEosReceived = drainAudioEncoderUntilEos();
                 if (!audioEosReceived) {
                     Thread.sleep(1);
@@ -993,6 +996,22 @@ public class GLRecordingPipeline {
         }
 
         FLog.d(TAG, "Encoder drain completed - videoEos=" + videoEosReceived + ", audioEos=" + audioEosReceived);
+    }
+
+    /**
+     * The sound thread gives up telling the encoder when all its buffers are full, which they are on a slow phone, and the
+     * end was then waited for in vain for ten seconds. Emptying makes room, so it is told here instead.
+     */
+    private void tellAudioItIsOver() {
+        if (audioEosQueued || audioEncoder == null || !audioEncoderStarted || (audioThread != null && audioThread.isAlive())) return;
+        int in = audioEncoder.dequeueInputBuffer(0);
+        if (in < 0) return;
+        long now;
+        synchronized (timestampLock) {
+            now = Math.max(0, (System.nanoTime() - recordingStartSystemTimeNanos - totalPauseDurationNanos) / 1000L);
+        }
+        audioEncoder.queueInputBuffer(in, 0, 0, now, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+        audioEosQueued = true;
     }
 
     /**
@@ -2957,6 +2976,7 @@ public class GLRecordingPipeline {
         if (!audioRecordingEnabled || audioThreadRunning)
             return;
         audioThreadRunning = true;
+        audioEosQueued = false;
         audioThread = new Thread(() -> {
             try {
                 audioRecord.startRecording();
@@ -3067,6 +3087,7 @@ public class GLRecordingPipeline {
                                     MediaCodec.BUFFER_FLAG_END_OF_STREAM);
                             FLog.d(TAG, "Audio EOS queued at PTS=" + eosPtsUs + "us (" + (eosPtsUs / 1000000.0) + "s)");
                             eosQueued = true;
+                            audioEosQueued = true;
                         }
                     } else {
                         eosRetries--;

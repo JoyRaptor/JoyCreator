@@ -1,0 +1,50 @@
+# HYG5-a 12-22: a project moved to Trash from its Library sheet comes back with Undo, whole. Emulator only. Sourced by run.sh.
+. "$HERE_LIB/lib_app.sh"
+adb shell pm clear "$PKG" >/dev/null 2>&1; adb logcat -b all -c 2>/dev/null; adb shell settings put system user_rotation 0
+RES="$OUT/result.txt"; : > "$RES"
+say() { echo "$1" | tee -a "$RES"; }
+F=/sdcard/Documents/JoyCreatorTest
+overlay() { adb shell am start -n "$PKG/com.fadcam.MainActivity" --es open_overlay "$1" >/dev/null 2>&1; settle "${2:-6}"; }
+P=files/faditor/projects/TEST-film
+there() { adb shell "run-as $PKG ls $P/project.json" 2>/dev/null | grep -q project.json; }
+adb shell mkdir -p "$F/Clips"
+adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 10
+through_intro; settle 2
+choose_folder || echo "choose_folder stopped early"
+command -v ffmpeg >/dev/null 2>&1 || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
+ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1280x720:rate=30:duration=8" -c:v libx264 -preset veryfast -pix_fmt yuv420p /tmp/s.mp4
+adb push /tmp/s.mp4 "$F/Clips/TEST_film.mp4" >/dev/null
+python3 - <<'PY'
+import json
+link = "content://com.android.externalstorage.documents/tree/home%3AJoyCreatorTest/document/home%3AJoyCreatorTest%2FClips%2FTEST_film.mp4"
+c = {"id": "TU1", "sourceUri": link, "imageClip": False, "inPointMs": 0, "outPointMs": 8000, "sourceDurationMs": 8000, "speedMultiplier": 1.0,
+     "audioMuted": False, "volumeLevel": 1.0, "rotationDegrees": 0, "flipHorizontal": False, "flipVertical": False, "cropPreset": "none",
+     "cropLeft": 0.0, "cropTop": 0.0, "cropRight": 1.0, "cropBottom": 1.0, "captionsEnabled": False, "captionStyleId": "pop",
+     "captionCenterX": 0.5, "captionCenterY": 0.82, "captionSizeFraction": 0.06, "loopMode": 0, "loopBeforeMs": 0, "loopAfterMs": 0}
+json.dump({"schemaVersion": 7, "id": "TEST-film", "name": "TEST film", "createdAt": 1796689329454, "lastModified": 1796689706543,
+           "timeline": {"clips": [c], "rippleMode": "ripple", "textOverlays": []}, "canvasPreset": "original",
+           "exportSettings": {"resolution": "ORIGINAL", "quality": "HIGH", "format": "MP4", "cleanAudio": False}}, open("/tmp/l.json", "w"))
+PY
+adb push /tmp/l.json /data/local/tmp/l.json >/dev/null; adb shell chmod 644 /data/local/tmp/l.json
+adb shell "run-as $PKG mkdir -p files/faditor/projects/TEST-film && run-as $PKG cp /data/local/tmp/l.json files/faditor/projects/TEST-film/project.json"
+
+
+
+adb shell am force-stop "$PKG"; launch_app; settle 9; overlay library 8; tap_text "Projects" >/dev/null 2>&1; settle 3; shot before
+there && echo "the project is there before" || say "FAIL 0 the TEST project was not seeded"
+adb shell "run-as $PKG cat $P/project.json" | tr -d '\r' > /tmp/before.json
+hold_text "TEST film" 1200; settle 3
+tap_text "Move to Trash" >/dev/null 2>&1 || { swipe 540 1700 540 700 300; settle 1; tap_text "Move to Trash" >/dev/null 2>&1; }
+settle 1; shot asked; tap_text "Tap again" >/dev/null 2>&1; settle 2; shot trashed
+there && G=still || G=gone; echo "after Move to Trash: $G"
+tap_text "=Undo" >/dev/null 2>&1 && U=1 || U=0
+settle 5; shot undone; dump undone; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -24
+[ "$G" = gone ] && say "PASS 1 Move to Trash takes the project away" || say "FAIL 1 the project is still there after Move to Trash"
+[ "$U" = 1 ] && say "PASS 2 an Undo is offered" || say "FAIL 2 no Undo offered"
+there && say "PASS 3 Undo brings the project back" || say "FAIL 3 the project did not come back"
+adb shell "run-as $PKG cat $P/project.json" | tr -d '\r' > /tmp/after.json
+python3 -c "import json; a, b = (json.load(open('/tmp/%s.json' % n)) for n in ('before', 'after')); assert a['timeline']['clips'][0]['sourceUri'] == b['timeline']['clips'][0]['sourceUri'] and a['name'] == b['name']" && say "PASS 4 with its name and clip" || say "FAIL 4 it came back changed"
+find_ui "TEST film" >/dev/null 2>&1 && say "PASS 5 its card is on the Library again" || say "FAIL 5 its card is not on the Library"
+cat "$RES"
+echo "script done"
+! grep -q "^FAIL" "$RES"

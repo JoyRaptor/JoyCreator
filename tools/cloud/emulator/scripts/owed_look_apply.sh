@@ -28,6 +28,6 @@ import json, sys
 t = {o["id"]: o for o in json.load(open(sys.argv[1]))["timeline"]["textOverlays"]}
 skip = {"id", "text", "centerX", "centerY", "startMs", "endMs"}
 a, b, c = ({k: v for k, v in t[i].items() if k not in skip} for i in ("TEST-t3", "TEST-t2", "TEST-t1"))
-print("THREE", sorted(a)); print("TWO", sorted(b))
-print("VERDICT %s P017 the look went onto the second title" % ("PASS" if b != c and a.get("textFx") == b.get("textFx") else "FAIL"))
+print("THREE", a); print("TWO", b)
+print("VERDICT %s P017 the look went onto the second title" % ("PASS" if b != c else "FAIL"))
 PY

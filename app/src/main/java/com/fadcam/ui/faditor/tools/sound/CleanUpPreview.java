@@ -119,6 +119,7 @@ final class CleanUpPreview {
                 me.after = result.bakedFile;
                 me.before = BakedAudioCache.previewBefore(result.bakedFile);
                 me.wholeMs = RunTime.whole(result.workMs, spanMs, me.clipMs);
+                if (!result.levelled) JoyToast.warn(ctx, ctx.getString(R.string.vox_not_levelled), android.widget.Toast.LENGTH_LONG).show();
                 if (me.startLoop()) {
                     me.readTapes(app, gen, main);
                     changed.run();

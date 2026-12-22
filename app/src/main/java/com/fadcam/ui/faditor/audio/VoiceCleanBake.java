@@ -35,8 +35,11 @@ final class VoiceCleanBake {
     /** One neural render at a time on the whole app: they are heavy and share the CPU. */
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
 
-    /** {@code workMs}: how long the work itself took, without the wait for its turn. */
-    interface Done { void finished(@Nullable String error, @Nullable String found, long workMs); }
+    /**
+     * {@code levelled}: false when a chain that evens the loudness could not measure it, so the cleaned sound is whole but
+     * at the level it was. {@code workMs}: how long the work itself took, without the wait for its turn.
+     */
+    interface Done { void finished(@Nullable String error, @Nullable String found, boolean levelled, long workMs); }
 
     private VoiceCleanBake() {}
 
@@ -60,15 +63,16 @@ final class VoiceCleanBake {
         WORKER.execute(() -> {
             String found = null;
             final long began = System.nanoTime();
+            final boolean[] levelled = {true};
             try {
                 if (CANCELS.get() != gen) throw new InterruptedException("Cancelled");
-                found = render(app, input, request, tmp, progress, () -> CANCELS.get() != gen);
+                found = render(app, input, request, tmp, progress, () -> CANCELS.get() != gen, levelled);
             } catch (Throwable t) {
                 FLog.e(TAG, "voice clean-up failed: " + t);
-                done.finished(t.getMessage() != null ? t.getMessage() : t.toString(), null, 0);
+                done.finished(t.getMessage() != null ? t.getMessage() : t.toString(), null, false, 0);
                 return;
             }
-            done.finished(null, found, (System.nanoTime() - began) / 1_000_000);
+            done.finished(null, found, levelled[0], (System.nanoTime() - began) / 1_000_000);
         });
     }
 
@@ -76,7 +80,7 @@ final class VoiceCleanBake {
     @Nullable
     private static String render(Context app, String input, BakedAudioCache.Request request, File tmp,
                                  @Nullable BakedAudioCache.ProgressListener progress,
-                                 DeepFilterNet.Cancel cancel) throws Exception {
+                                 DeepFilterNet.Cancel cancel, boolean[] levelled) throws Exception {
         List<VoiceCleanChains.Step> steps = VoiceCleanChains.steps(request.chain);
         long spanMs = request.endMs - request.startMs;
         long rawBytes = (spanMs + 1000) * 48L * 4 * (steps.contains(VoiceCleanChains.Step.NOISE) ? 2 : 1)
@@ -94,7 +98,7 @@ final class VoiceCleanBake {
                     "-ss", String.format(Locale.US, "%.3f", BakedAudioCache.coarseSeekS(request)),
                     "-i", input, "-vn", "-af", BakedAudioCache.spanTrim(request),
                     "-ac", "1", "-ar", "48000", "-c:a", "pcm_f32le", "-f", "f32le", raw.getPath()},
-                    null, progress, request.endMs, 0f, 0.08f);
+                    progress, request.endMs, 0f, 0.08f);
             if (raw.length() < 4 * 480) throw new IOException("No audio in this span");
             if (request.previewFromMs >= 0) {
                 // VOX-3b: the "before" of a preview, the same seconds untouched, cut from the same extracted sound
@@ -102,12 +106,12 @@ final class VoiceCleanBake {
                 run(rawInput(raw, "-af", String.format(Locale.US, "atrim=start=%.3f,asetpts=PTS-STARTPTS",
                                 (request.previewFromMs - request.startMs) / 1000.0),
                         "-c:a", "aac", "-b:a", "192k", "-f", "mp4", BakedAudioCache.beforeTmp(tmp).getPath()),
-                        null, null, 0, 0f, 0f);
+                        null, 0, 0f, 0f);
             }
             File sound = raw;
             if (steps.contains(VoiceCleanChains.Step.WIND_CUT)) {
                 run(rawInput(raw, "-af", VoiceCleanChains.WIND_LOW_CUT, "-c:a", "pcm_f32le", "-f", "f32le", calm.getPath()),
-                        null, null, 0, 0.08f, 0f);
+                        null, 0, 0.08f, 0f);
                 sound = calm;
             }
             if (steps.contains(VoiceCleanChains.Step.NOISE)) {
@@ -124,7 +128,7 @@ final class VoiceCleanBake {
             if (steps.contains(VoiceCleanChains.Step.ECHO)) {
                 // VOX-2: the echo model hears a 16 kHz copy; its mask goes on the 48 kHz voice (RoomEcho)
                 run(rawInput(sound, "-ar", "16000", "-c:a", "pcm_f32le", "-f", "f32le", voice16.getPath()),
-                        null, progress, 0, 0.5f, 0f);
+                        progress, 0, 0.5f, 0f);
                 long t0 = System.nanoTime();
                 try (EchoModel model = loadEchoModel(app)) {
                     RoomEcho.processFile(voice16, sound, dry, model,
@@ -145,12 +149,21 @@ final class VoiceCleanBake {
             report(progress, 0.82f);
             String filters = VoiceCleanChains.filters(request.chain, notches);
             if (steps.contains(VoiceCleanChains.Step.LOUDNESS)) {
-                StringBuilder logs = new StringBuilder();
-                run(rawInput(sound, "-af", filters + ",loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json",
-                        "-f", "null", "-"), logs, progress, spanMs, 0.82f, 0.08f);
-                BakedAudioCache.Measured m = BakedAudioCache.parseMeasured(logs.toString());
-                if (m == null) throw new IOException("Could not measure the loudness");
-                filters = filters + ",loudnorm=" + m.asApplyParams();
+                BakedAudioCache.Measured m = null;
+                try {
+                    // the session's own text, which waits for what is still on its way from FFmpeg's thread: read from the
+                    // log callback it was now and then not there yet, and the finished clean-up was lost (12-22)
+                    m = BakedAudioCache.parseMeasured(run(rawInput(sound, "-af",
+                            filters + ",loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"),
+                            progress, spanMs, 0.82f, 0.08f).getAllLogsAsString());
+                } catch (IOException e) {
+                    FLog.w(TAG, "loudness: the measuring step failed: " + e.getMessage());
+                }
+                // Not measured, or silence (no loudness to set): keep the cleaned sound at its own level, and say so.
+                // Everything before this can be a quarter of an hour's work.
+                levelled[0] = m != null && m.usable();
+                if (levelled[0]) filters = filters + ",loudnorm=" + m.asApplyParams();
+                else FLog.w(TAG, "loudness left as it was: " + (m == null ? "not measured" : m.asApplyParams()));
             }
             // A bake runs on the source's clock (alignment silence before the span); a preview is cut to just its
             // seconds after the model's warm-up, starting at 0 (VOX-3b).
@@ -159,7 +172,7 @@ final class VoiceCleanBake {
                     : request.startMs > 0 ? ",adelay=delays=" + request.startMs + ":all=1" : "";
             long t1 = System.nanoTime();
             run(rawInput(sound, "-af", filters + align, "-c:a", "aac", "-b:a", "192k", "-f", "mp4", tmp.getPath()),
-                    null, progress, BakedAudioCache.writtenEndMs(request), 0.9f, 0.1f);
+                    progress, BakedAudioCache.writtenEndMs(request), 0.9f, 0.1f);
             // This step logged nothing: on the owner's Note 20 (12-21) it was a silent 4.8 minutes for 53 minutes of
             // sound, while folder mirrors held the disk.
             FLog.i(TAG, String.format(Locale.US, "saved as AAC: %.1f s of audio in %.1f s (%d KB)",
@@ -206,12 +219,14 @@ final class VoiceCleanBake {
         try { p.onProgress(Math.max(0f, Math.min(1f, v))); } catch (RuntimeException ignored) { }
     }
 
-    /** Runs FFmpeg with an argument list (no quoting), progress mapped into [base, base+weight]. */
-    private static void run(String[] args, @Nullable StringBuilder logs,
+    /**
+     * Runs FFmpeg with an argument list (no quoting), progress mapped into [base, base+weight]. What it said is in the
+     * session: ask that ({@code getAllLogsAsString}), never a log callback, whose text can arrive after this returns.
+     */
+    private static FFmpegSession run(String[] args,
                             @Nullable BakedAudioCache.ProgressListener progress, long clockMs,
                             float base, float weight) throws IOException, InterruptedException {
-        FFmpegSession session = FFmpegSession.create(args, null,
-                log -> { if (logs != null && log != null && log.getMessage() != null) logs.append(log.getMessage()); },
+        FFmpegSession session = FFmpegSession.create(args, null, null,
                 stats -> {
                     if (clockMs > 0 && stats != null)
                         report(progress, base + weight * Math.min(1f, (float) (stats.getTime() / clockMs)));
@@ -229,5 +244,6 @@ final class VoiceCleanBake {
             String tail = all == null ? "" : all.substring(Math.max(0, all.length() - 400));
             throw new IOException("FFmpeg step failed (" + session.getReturnCode() + "): " + tail);
         }
+        return session;
     }
 }

@@ -1520,7 +1520,7 @@ public final class HelpBook {
                             + "pick A little, Medium or A lot, then tap Down, Up, Left or Right. The pin moves with the "
                             + "loudness of the sound; one Undo removes it. It isn't offered for Dangle or Stiff pins.",
                     "studio", null),
-            new Topic("studio_trim_selected", "trim selected|trim several|trim multiple|trim many objects|trim all selected|trim them all"
+            new Topic("studio_trim_selected", "trim selected|trim several|trim multiple|trim many objects|trim all selected|trim them all|select several|pick several"
                     + "|trim at the playhead",
                     "Use Select to pick several pictures, titles, sprites or visualizers, then long-press the "
                             + "selection and tap Trim selected…. Choose Trim the start or Trim the end, then To the playhead "

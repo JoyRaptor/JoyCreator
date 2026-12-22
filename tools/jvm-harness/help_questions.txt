@@ -103,6 +103,7 @@ how do I delete a character	AVATAR	avatar_delete
 why is the mouth not moving	AVATAR	avatar_mouth_still
 where is the move tab	STUDIO	studio_move_tab
 how do I hide a layer	STUDIO	studio_hide_lock
+how do I select several things	STUDIO	studio_trim_selected
 how do I bleep a swear word	STUDIO	sound_bleep
 my voice sounds muddy	STUDIO	sound_eq
 how do I make a beep	STUDIO	sound_tone

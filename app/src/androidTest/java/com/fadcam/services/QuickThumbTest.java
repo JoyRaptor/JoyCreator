@@ -108,6 +108,30 @@ public class QuickThumbTest {
         assertTrue("the first take and the last one film: " + made, film >= 2);
     }
 
+    /**
+     * A Start that crosses the end of the last take: Android has it, the recorder has not seen it yet, and the recorder is
+     * closing itself down. It used to go down with the Start unanswered, and Android ended the app.
+     */
+    @Test public void startCrossesTheEndOfTheLastTake() {
+        for (int i = 0; i < 3; i++) {
+            send(Constants.INTENT_ACTION_START_RECORDING);
+            SystemClock.sleep(6000);
+            send(Constants.INTENT_ACTION_STOP_RECORDING);
+            SystemClock.sleep(400);
+            // Hold the main thread until the take is closed and "shut down" waits in its queue; the Start is sent just before it runs.
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+                SystemClock.sleep(4000);
+                send(Constants.INTENT_ACTION_START_RECORDING);
+            });
+            SystemClock.sleep(8000);
+            send(Constants.INTENT_ACTION_STOP_RECORDING);
+            SystemClock.sleep(5000);
+            assertFalse("round " + i + ": the app still says it is recording", prefs.isRecordingInProgress());
+            assertEquals("round " + i + ": the last word is that it stopped: " + heard, Constants.BROADCAST_ON_RECORDING_STOPPED,
+                    heard.get(heard.size() - 1));
+        }
+    }
+
     private Set<File> videos() {
         Set<File> out = new HashSet<>();
         walk(app.getExternalFilesDir(null), out);

@@ -30,10 +30,17 @@ adb shell "run-as $PKG mkdir -p files/faditor/projects/TEST-film && run-as $PKG 
 
 
 
-adb shell am force-stop "$PKG"; launch_app; settle 9; overlay library 8; tap_text "Projects" >/dev/null 2>&1; settle 3; shot before
+adb shell am force-stop "$PKG"; launch_app; settle 9; tap_text "Open the library" >/dev/null 2>&1 || overlay library 6; settle 5; shot before
+# The first run (51162966343) sat in the Studio throughout and took the Studio's own Undo button for the offer.
+seen() { find_ui "$1" | grep -q .; }   # find_ui by itself always says yes
+studio() { dump where; grep -q "btn_ripple_mode" /tmp/ui.xml; }
+studio && { say "FAIL 0 this is the Studio, not the Library"; exit 1; }
+seen "TEST film" || { say "FAIL 0 no TEST film card on the Library"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; exit 1; }
 there && echo "the project is there before" || say "FAIL 0 the TEST project was not seeded"
 adb shell "run-as $PKG cat $P/project.json" | tr -d '\r' > /tmp/before.json
 hold_text "TEST film" 1200; settle 3
+shot sheet; dump sheet; studio && { say "FAIL 0 holding the card opened the Studio"; exit 1; }
+seen "Move to Trash" || python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40
 tap_text "Move to Trash" >/dev/null 2>&1 || { swipe 540 1700 540 700 300; settle 1; tap_text "Move to Trash" >/dev/null 2>&1; }
 settle 1; shot asked; tap_text "Tap again" >/dev/null 2>&1; settle 2; shot trashed
 there && G=still || G=gone; echo "after Move to Trash: $G"
@@ -44,7 +51,7 @@ settle 5; shot undone; dump undone; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml 
 there && say "PASS 3 Undo brings the project back" || say "FAIL 3 the project did not come back"
 adb shell "run-as $PKG cat $P/project.json" | tr -d '\r' > /tmp/after.json
 python3 -c "import json; a, b = (json.load(open('/tmp/%s.json' % n)) for n in ('before', 'after')); assert a['timeline']['clips'][0]['sourceUri'] == b['timeline']['clips'][0]['sourceUri'] and a['name'] == b['name']" && say "PASS 4 with its name and clip" || say "FAIL 4 it came back changed"
-find_ui "TEST film" >/dev/null 2>&1 && say "PASS 5 its card is on the Library again" || say "FAIL 5 its card is not on the Library"
+! studio && seen "TEST film" && say "PASS 5 its card is on the Library again" || say "FAIL 5 its card is not on the Library"
 cat "$RES"
 echo "script done"
 ! grep -q "^FAIL" "$RES"

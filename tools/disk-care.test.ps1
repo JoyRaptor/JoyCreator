@@ -1,0 +1,222 @@
+# Tests of disk-care.ps1 on made-up folders and a throwaway git project; nothing real is looked at or touched.
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\disk-care.test.ps1
+$ErrorActionPreference = 'Continue'
+$tool = Join-Path $PSScriptRoot 'disk-care.ps1'
+$base = Join-Path ([IO.Path]::GetTempPath()) ('TEST-disk-care-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$base = (New-Item -ItemType Directory -Path $base).FullName
+$pass = 0; $fail = 0
+function Check([string]$what, [bool]$ok, [string]$more = '') { if ($ok) { $script:pass++; Write-Output "PASS  $what" } else { $script:fail++; Write-Output "FAIL  $what   $more" } }
+function Put([string]$path, [double]$hoursOld = 48, [int]$bytes = 2000, [string]$text = '') {
+    New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
+    if ($text) { [IO.File]::WriteAllText($path, $text) } else { $fs = [IO.File]::Create($path); $fs.SetLength($bytes); $fs.Dispose() }
+    Age $path $hoursOld
+    $path
+}
+function Age([string]$path, [double]$hoursOld) { $t = (Get-Date).AddHours(-$hoursOld); $i = Get-Item -LiteralPath $path -Force; $i.CreationTime = $t; $i.LastWriteTime = $t }
+function Git { & git.exe @args 2>$null | Out-Null }
+
+# ---- a project with a server ----
+$repo = Join-Path $base 'project'; $srv = Join-Path $base 'server.git'; $temp = Join-Path $base 'Temp'; $queue = Join-Path $temp 'phone-queue'
+$scratch = Join-Path $base 'claude'; $pad = Join-Path $scratch 's\111\scratchpad'
+foreach ($d in 'pending', 'pending-any', 'held', 'running', 'staging', 'results', 'apk') { New-Item -ItemType Directory -Force (Join-Path $queue $d) | Out-Null }
+New-Item -ItemType Directory -Force $pad | Out-Null
+Git init -q --bare $srv; Git init -q $repo
+Git -C $repo config user.email t@example.com; Git -C $repo config user.name test; Git -C $repo config core.autocrlf false; Git -C $repo remote add origin $srv
+Put (Join-Path $repo '.gitignore') 48 0 "build/`nsecret.txt`n.claude/`n" | Out-Null
+Put (Join-Path $repo 'a.txt') 48 0 'one' | Out-Null
+Git -C $repo add .; Git -C $repo commit -qm one; Git -C $repo push -q origin HEAD:joy-creator
+$sha = (& git.exe -C $repo rev-parse HEAD).Trim(); $s9 = $sha.Substring(0, 9)
+if ($s9 -notmatch '[a-f]' -or $s9 -notmatch '\d') { $s9 = $sha.Substring(0, 20) }
+
+function Run([switch]$Apply, [double]$Free = 500, [string]$Q = $queue) {
+    $a = @{ Temp = $temp; Scratch = $scratch; Repo = $repo; Queue = $Q; FreeGB = $Free }
+    if ($Apply) { $a.Apply = $true }
+    @(& $tool @a | ForEach-Object { "$_" })
+}
+function Line($out, [string]$path) { @($out | Where-Object { $_ -like "*GB  $path  <- *" }) -join ' // ' }
+function Goes($out, [string]$path) { (Line $out $path) -like 'WOULD REMOVE*' }
+function Stays($out, [string]$path, [string]$why) { $l = Line $out $path; $l -like 'KEEP*' -and $l -like "*$why*" }
+
+try {
+    # ---- builds ----
+    $b = @{}
+    $b.old = Put "$temp\one-$s9.apk"; $b.side = Put "$temp\one-$s9.apk.idsig"
+    $b.young = Put "$temp\young-$s9.apk" 20
+    $b.fetched = Put "$temp\fetched-$s9.apk" 20; (Get-Item $b.fetched).LastWriteTime = (Get-Date).AddDays(-30)   # old date, fetched today
+    $b.nocommit = Put "$temp\mystery.apk"
+    $b.unknown = Put "$temp\other-abc1234de.apk"                     # looks like a commit, is none of ours
+    $b.date = Put "$temp\look-20261211.apk"
+    $b.named = Put "$temp\x\named-build-$s9.apk"
+    $b.path = Put "$temp\bypath-$s9\app.apk"
+    $b.held = Put "$queue\held\held-$s9.apk"
+    $b.door = Put "$temp\phone-queue-apk\door-e24ec6719\$s9\app.apk"
+    $b.owner = Put "$temp\owner-things\$s9\app.apk"
+    $b.genesis = Put "$pad\genesis\$s9\app.apk"
+    $b.pad = Put "$pad\apk-$s9\app.apk"
+    $b.notpad = Put "$scratch\s\111\elsewhere\apk-$s9\app.apk"
+    $b.take = Put "$pad\takes\verse-$s9.wav"
+    $b.text = Put "$temp\notes-$s9.txt"
+    $b.checkout = Put "$temp\jc-work\build\app-$s9.apk"; Put "$temp\jc-work\.git" 48 0 'gitdir: x' | Out-Null
+    $b.zip = Put "$pad\emulator-$s9.zip"; $b.otherzip = Put "$pad\photos-$s9.zip"
+    $folder = "$temp\jc-cloud-cache\joycreator-defaultDebug-$s9"
+    Put "$folder\app-default-arm64-v8a-debug.apk" | Out-Null; Put "$folder\COMMIT.txt" 48 0 $sha | Out-Null; Put "$folder\.complete" | Out-Null
+    $fsound = "$pad\joycreator-snd-$s9"; Put "$fsound\a.apk" | Out-Null; Put "$fsound\take.wav" | Out-Null
+    $fodd = "$pad\joycreator-odd-$s9"; Put "$fodd\a.apk" | Out-Null; Put "$fodd\drawing.png" | Out-Null
+    $flie = "$pad\joycreator-lie-$s9"; Put "$flie\a.apk" | Out-Null; Put "$flie\COMMIT.txt" 48 0 ('b' * 40) | Out-Null
+    Put "$queue\pending\1-a.ps1" 1 0 "install 'named-build-$s9.apk'" | Out-Null          # names it by file, and by commit
+    # the commit rule would hide every other one, so the queue names builds by words from here on
+    $o = Run
+    Check 'a commit named by a waiting entry keeps every build of it' (Stays $o $b.old 'a queue entry names it')
+    Check 'a build among held entries stays' (Stays $o $b.held 'waiting, held or running')
+    [IO.File]::Delete($b.held)   # its name holds the commit all the others share
+    Put "$queue\pending\1-a.ps1" 1 0 "install `"x\named-build-`$c.apk`"; # bypath-folder" | Out-Null
+    $o = Run
+    Check 'an old build with its commit in git goes' (Goes $o $b.old) (Line $o $b.old)
+    Check 'its small companion file goes with it' (@($o | Where-Object { $_ -like "*file  $($b.side)" }).Count -eq 1)
+    Check 'under 24 hours stays' (Stays $o $b.young 'under 24 hours')
+    Check 'fetched today with an old date stays' (Stays $o $b.fetched 'under 24 hours')
+    Check 'no commit in its name stays' (Stays $o $b.nocommit 'no commit')
+    Check 'a commit git does not know stays' (Stays $o $b.unknown 'no commit')
+    Check 'a date is not taken for a commit' (Stays $o $b.date 'no commit')
+    Check 'the Note 20 build stays' (Stays $o $b.door 'its name says')
+    Check 'an owner folder stays' (Stays $o $b.owner 'its name says')
+    Check 'a Genesis folder stays' (Stays $o $b.genesis 'its name says')
+    Check 'a build in a session scratchpad goes' (Goes $o $b.pad) (Line $o $b.pad)
+    Check 'outside the scratchpad is not looked at' ((Line $o $b.notpad) -eq '')
+    Check 'a sound recording is never listed' (-not @($o | Where-Object { $_ -like 'WOULD*' -and $_ -like '*.wav*' }).Count)
+    Check 'a text file is never listed' (-not @($o | Where-Object { $_ -like "*$($b.text)*" }).Count)
+    Check 'a git checkout in Temp is skipped whole' ((Line $o $b.checkout) -eq '' -and (Stays $o "$temp\jc-work" 'a git checkout'))
+    Check 'a fetched emulator zip goes' (Goes $o $b.zip) (Line $o $b.zip)
+    Check 'any other zip is never listed' ((Line $o $b.otherzip) -eq '')
+    Check 'a fetched build folder goes whole' (Goes $o $folder) (Line $o $folder)
+    Check 'a folder with a sound file in it stays' (Stays $o $fsound 'sound file')
+    Check 'a folder with a drawing in it stays' (Stays $o $fodd 'no build')
+    Check 'a folder whose note names an unknown commit stays' (Stays $o $flie 'no commit')
+    foreach ($where in 'pending', 'pending-any', 'held', 'running', 'staging') {
+        Put "$queue\$where\2-n.ps1" 1 0 "cp $($b.path.Replace('\', '/')) x" | Out-Null
+        Check "an entry in $where naming its path keeps it" (Stays (Run) $b.path 'a queue entry names it')
+        [IO.File]::Delete("$queue\$where\2-n.ps1")
+    }
+    Check 'once no entry names it, it goes' (Goes (Run) $b.path)
+    $h = [IO.File]::Open((Put "$queue\pending\3-busy.ps1" 1 0 'x'), 'Open', 'ReadWrite', 'None')
+    $o = Run; $h.Dispose(); [IO.File]::Delete("$queue\pending\3-busy.ps1")
+    Check 'an entry that cannot be read: no build goes' ((Stays $o $b.old 'could not be read') -and -not @($o | Where-Object { $_ -like 'WOULD REMOVE  BUILD*' }).Count)
+    Check 'no queue folder: no build goes' (-not @((Run -Q "$temp\nowhere") | Where-Object { $_ -like 'WOULD REMOVE  BUILD*' }).Count)
+
+    # ---- helpers' project copies ----
+    $wt = Join-Path $repo '.claude\worktrees'
+    function Copy-Project([string]$name, [double]$days = 5) {
+        $p = Join-Path $wt $name
+        Git -C $repo worktree add -q -b "wt-$name" $p HEAD
+        Quiet $p $days
+        $p
+    }
+    function Quiet([string]$p, [double]$days) {
+        Get-ChildItem -LiteralPath $p -Recurse -File -Force | ForEach-Object { Age $_.FullName ($days * 24) }
+        $l = Join-Path $repo ".git\worktrees\$(Split-Path $p -Leaf)\logs\HEAD"; if (Test-Path $l) { Age $l ($days * 24) }
+    }
+    $w = @{}
+    $w.ok = Copy-Project 'agent-ok'; Put "$($w.ok)\build\out.bin" 200 | Out-Null
+    $w.recent = Copy-Project 'agent-recent' 2
+    $w.loose = Copy-Project 'agent-loose'; Put "$($w.loose)\new.txt" 200 0 'mine' | Out-Null
+    $w.edited = Copy-Project 'agent-edited'; Put "$($w.edited)\a.txt" 200 0 'changed' | Out-Null
+    $w.ignored = Copy-Project 'agent-ignored'; Put "$($w.ignored)\secret.txt" 200 0 'keep me' | Out-Null
+    $w.sound = Copy-Project 'agent-sound'; Put "$($w.sound)\build\take.wav" 200 | Out-Null
+    $w.ahead = Copy-Project 'agent-ahead'; Put "$($w.ahead)\b.txt" 200 0 'b' | Out-Null; Git -C $w.ahead add .; Git -C $w.ahead commit -qm ahead; Quiet $w.ahead 5
+    $w.gone = Copy-Project 'agent-gone'; Put "$($w.gone)\c.txt" 200 0 'c' | Out-Null; Git -C $w.gone add .; Git -C $w.gone commit -qm gone
+    Git -C $w.gone push -q origin HEAD:short; Git -C $repo fetch -q origin; Git -C $srv update-ref -d refs/heads/short; Quiet $w.gone 5
+    $w.pushed = Copy-Project 'agent-pushed'; Put "$($w.pushed)\d.txt" 200 0 'd' | Out-Null; Git -C $w.pushed add .; Git -C $w.pushed commit -qm d; Git -C $w.pushed push -q origin HEAD:kept; Quiet $w.pushed 5
+    $w.locked = Copy-Project 'agent-locked'; Git -C $repo worktree lock $w.locked
+    $w.link = Copy-Project 'agent-link'; New-Item -ItemType Directory -Force "$base\outside", "$($w.link)\build" | Out-Null; Put "$base\outside\precious.txt" 200 | Out-Null
+    New-Item -ItemType Junction -Path "$($w.link)\build\j" -Target "$base\outside" | Out-Null
+    $w.busy = Copy-Project 'agent-busy'
+    $w.session = Copy-Project 'happy-session'
+    $w.stray = Join-Path $wt 'agent-stray'; Put "$($w.stray)\x.txt" 200 | Out-Null
+    $proc = Start-Process powershell -ArgumentList '-NoProfile', '-Command', "Start-Sleep 600 # $($w.busy)" -WindowStyle Hidden -PassThru
+    $o = Run
+    Check 'a quiet copy with everything on the server goes' (Goes $o $w.ok) (Line $o $w.ok)
+    Check 'its own commit pushed: goes' (Goes $o $w.pushed) (Line $o $w.pushed)
+    Check 'activity 2 days ago stays' (Stays $o $w.recent 'under 3 days')
+    Check 'a new file stays' (Stays $o $w.loose 'uncommitted')
+    Check 'an edited file stays' (Stays $o $w.edited 'uncommitted')
+    Check 'an ignored file that is no build output stays' (Stays $o $w.ignored 'not build output')
+    Check 'a sound among build output stays' (Stays $o $w.sound 'sound file')
+    Check 'a commit not on the server stays' (Stays $o $w.ahead 'no branch of the server')
+    Check 'a commit whose branch was deleted on the server stays' (Stays $o $w.gone 'no branch of the server')
+    Check 'a locked copy stays' (Stays $o $w.locked 'locked')
+    Check 'a copy with a link inside stays' (Stays $o $w.link 'a link')
+    Check 'a copy a program is using stays' (Stays $o $w.busy 'running program')
+    Check 'a folder git does not know stays' (Stays $o $w.stray 'does not know')
+    Check 'a session''s own copy is never looked at' ((Line $o $w.session) -eq '')
+    Git -C $repo remote set-url origin "$base\no-such-server"
+    Check 'the server out of reach: no copy goes' (Stays (Run) $w.ok 'could not be listed')
+    Git -C $repo remote set-url origin $srv
+
+    # ---- old results ----
+    $r = @{}
+    $r.old = Put "$queue\results\900-old\clip.mp4" 200 6MB; $r.pcm = Put "$queue\results\900-old\s.pcm" 200 6MB
+    $r.png = Put "$queue\results\900-old\shot.png" 200 6MB; $r.txt = Put "$queue\results\900-old\result.txt" 200 6MB; $r.wav = Put "$queue\results\900-old\s.wav" 200 6MB
+    $r.small = Put "$queue\results\900-old\tiny.mp4" 200 1000
+    $r.new = Put "$queue\results\901-new\clip.mp4" 100 6MB
+    $r.named = Put "$queue\results\902-used\clip.mp4" 200 6MB; Put "$queue\held\9.ps1" 1 0 'compare with results\902-used' | Out-Null
+    $r.owner = Put "$queue\results\903-owner-take\clip.mp4" 200 6MB
+    $o = Run
+    Check 'an old video result goes' (Goes $o $r.old) (Line $o $r.old)
+    Check 'an old pcm result goes' (Goes $o $r.pcm)
+    Check 'pictures, text, sound and small files are never listed' (-not @($o | Where-Object { $_ -like 'WOULD*' -and $_ -match 'shot\.png|result\.txt|s\.wav|tiny\.mp4' }).Count)
+    Check 'under 7 days stays' (Stays $o $r.new 'under 7 days')
+    Check 'a result an entry names stays' (Stays $o $r.named 'names')
+    Check 'an owner''s take stays' (Stays $o $r.owner 'its name says')
+
+    # ---- the dry run is the default, and the refusals before anything starts ----
+    $all = @(Get-ChildItem $base -Recurse -File -Force | Where-Object { $_.FullName -notmatch '\\\.git\\|server\.git' }).Count
+    $null = Run
+    Check 'a dry run removes nothing' (@(Get-ChildItem $base -Recurse -File -Force | Where-Object { $_.FullName -notmatch '\\\.git\\|server\.git' }).Count -eq $all)
+    foreach ($bad in '', ' ', 'C:\', 'Temp', '\\') {
+        $threw = $false; try { & $tool -Temp $bad -Scratch $scratch -Repo $repo -Queue $queue | Out-Null } catch { $threw = $true }
+        Check "an empty or wrong root is refused: '$bad'" $threw
+    }
+
+    # ---- for real, on the made-up folders ----
+    $inuse = Put "$temp\inuse-$s9.apk"; $h = [IO.File]::Open($inuse, 'Open', 'Read', 'Read')
+    $o = Run -Apply -Free 42
+    $h.Dispose()
+    Check 'removed: the build and its companion' (-not (Test-Path $b.old) -and -not (Test-Path $b.side))
+    Check 'removed: the fetched folder' (-not (Test-Path $folder))
+    Check 'removed: the quiet copy, and git knows' (-not (Test-Path $w.ok) -and -not ((& git.exe -C $repo worktree list) -match 'agent-ok'))
+    Check 'its branch is still there' ((& git.exe -C $repo branch --list wt-agent-ok) -match 'wt-agent-ok')
+    Check 'removed: the old raw results' (-not (Test-Path $r.old) -and -not (Test-Path $r.pcm))
+    Check 'a build in use is left' (Test-Path $inuse)
+    $must = @($b.young, $b.fetched, $b.nocommit, $b.unknown, $b.date, $b.door, $b.owner, $b.genesis, $b.notpad, $b.take, $b.text, $b.checkout, $b.otherzip,
+        $fsound, $fodd, $flie, $w.recent, "$($w.loose)\new.txt", "$($w.edited)\a.txt", "$($w.ignored)\secret.txt", $w.sound, $w.ahead, $w.gone, $w.locked, "$base\outside\precious.txt",
+        $w.busy, $w.stray, $w.session, $r.png, $r.txt, $r.wav, $r.small, $r.new, $r.named, $r.owner)
+    $lost = @($must | Where-Object { -not (Test-Path -LiteralPath $_) })
+    Check "everything else is still there ($($must.Count) looked at)" ($lost.Count -eq 0) ($lost -join '; ')
+    $log = [IO.File]::ReadAllText("$queue\disk-care.log")
+    Check 'the log says what was freed and what is left' ($log -match 'freed [\d.]+ GB in \d+ items' -and $log -match 'C: free 42 GB')
+    Check 'under 100 GB: a warning file' ((Test-Path "$queue\DISK-UNDER-100GB.txt") -and [IO.File]::ReadAllText("$queue\DISK-UNDER-100GB.txt") -match 'only 42 GB')
+    $null = Run -Free 240
+    Check 'room again: the warning goes away' (-not (Test-Path "$queue\DISK-UNDER-100GB.txt"))
+    $h = [IO.File]::Open("$queue\disk-care.lock", 'OpenOrCreate', 'ReadWrite', 'None')
+    Check 'two at once: the second does nothing' ((Run -Apply) -match 'another run')
+    $h.Dispose()
+
+    # ---- things that change between the plan and the removal ----
+    $src = [IO.File]::ReadAllText($tool)
+    $hook = "    foreach (`$p in (`$script:plan | Sort-Object"
+    Check 'the place for the in-between test is found' ($src.Contains($hook))
+    $late = Join-Path $base 'late.ps1'
+    $l1 = Put "$temp\late-$s9.apk"; $l2 = Copy-Project 'agent-late'
+    [IO.File]::WriteAllText($late, $src.Replace($hook, "    [IO.File]::WriteAllText('$queue\pending\7-late.ps1', 'late-$s9.apk'); [IO.File]::WriteAllText('$l2\typed.txt', 'just now')`r`n$hook"))
+    $o = @(& $late -Temp $temp -Scratch $scratch -Repo $repo -Queue $queue -FreeGB 500 -Apply)
+    Check 'queued after the plan: the build stays' (Test-Path $l1)
+    Check 'worked on after the plan: the copy stays' (Test-Path "$l2\typed.txt")
+} finally {
+    if ($proc) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+    if ($base -match '\\TEST-disk-care-[0-9a-f]{8}$') {
+        $j = Join-Path $base 'project\.claude\worktrees\agent-link\build\j'; if (Test-Path -LiteralPath $j) { [IO.Directory]::Delete($j) }   # the link itself, first
+        Remove-Item -LiteralPath $base -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+Write-Output "disk-care tests: $pass passed, $fail failed"
+if ($fail) { exit 1 }

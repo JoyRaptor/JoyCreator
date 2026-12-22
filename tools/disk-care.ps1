@@ -1,0 +1,337 @@
+# disk-care.ps1: hourly, careful clean-up of what our own builds and helpers leave on C: (owner, 2026-12-22: the disk hit zero).
+#
+#   .\tools\disk-care.ps1            DRY RUN (the default): lists every file it would remove and why, and what it keeps and why.
+#   .\tools\disk-care.ps1 -Apply     removes them, and logs what was freed.
+#
+# It removes three kinds of thing, each only when every condition holds. Anything else, and anything in doubt, stays:
+#   BUILD     an app build (.apk with its .idsig/.sha256, a fetched joycreator-* folder, an emulator/build zip) under C:\Temp or a
+#             session's scratchpad: over 24 h old, its commit is in git, and no waiting, held, staged or running queue entry names it.
+#   WORKTREE  .claude\worktrees\agent-*: quiet for over 3 days, nothing uncommitted, nothing ignored but build output, every commit
+#             on a branch the server has right now. Only by "git worktree remove", never with force.
+#   RESULT    big raw files (video, pcm, traces) in phone-queue\results over 7 days old. Text and pictures stay.
+# Never: sound files, links, git checkouts inside C:\Temp, folders named owner/backup/rescue/note20/genesis, Downloads, other projects.
+# If the queue or git cannot be read, it removes nothing of the kind that depends on it.
+# Tests with made-up folders: tools\disk-care.test.ps1
+param(
+    [switch]$Apply,
+    [string]$Temp = 'C:\Temp',
+    [string]$Scratch = (Join-Path $env:LOCALAPPDATA 'Temp\claude'),
+    [string]$Repo = 'C:\+Projects\JoyCreator',
+    [string]$Queue = 'C:\Temp\phone-queue',
+    [string]$Report = '',
+    [double]$WarnGB = 100,
+    [double]$FreeGB = -1          # tests only: pretend this much is free
+)
+$ErrorActionPreference = 'Stop'
+$now = Get-Date
+$SOUND = '.wav', '.mp3', '.m4a', '.flac', '.ogg', '.opus', '.aac', '.aif', '.aiff', '.wma', '.amr'
+$RAW = '.mp4', '.mkv', '.webm', '.mov', '.pcm', '.yuv', '.rgba', '.h264', '.trace', '.pftrace', '.perfetto-trace'
+$BIG = 5MB
+# "door-e24ec6719" is the Note 20's build and "filler-current" the lobby filler's: the runner has always kept both.
+$KEEPNAME = 'owner|backup|rescue|note20|genesis|door-e24ec6719|filler-current'
+$QUEUEDIRS = '^(pending.*|staging.*|held|running|retry|parked-owed)$'
+$GENERIC = 'apk', 'apks', 'build', 'cloud', 'scratchpad', 'artifacts', 'phone-queue', 'phone-queue-apk', 'app', 'tests', 'debug', 'release',
+    'temp', 'app-default-arm64-v8a-debug', 'app-default-debug-androidtest', 'jc-cloud-cache', 'results'
+$script:plan = New-Object System.Collections.ArrayList
+$script:kept = New-Object System.Collections.ArrayList
+$script:errors = New-Object System.Collections.ArrayList
+
+function Get-Root([string]$p, [string]$what) {
+    # Every deletion is measured against one of these, so none may be empty, relative or a whole drive.
+    if ([string]::IsNullOrWhiteSpace($p) -or $p -notmatch '^[A-Za-z]:\\[^\\]') { throw "disk-care: the $what folder is not a full path: '$p'" }
+    [IO.Path]::GetFullPath($p).TrimEnd('\')
+}
+$Temp = Get-Root $Temp 'temp'; $Scratch = Get-Root $Scratch 'scratch'; $Repo = Get-Root $Repo 'project'; $Queue = Get-Root $Queue 'queue'
+
+function Test-Inside([string]$path, [string]$root) { $path.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase) }
+function Get-Age($i) { $t = $i.LastWriteTime; if ($i.CreationTime -gt $t) { $t = $i.CreationTime }; $now - $t }   # a fetched file can carry an old date
+function Test-Link($i) { [bool]($i.Attributes -band [IO.FileAttributes]::ReparsePoint) }
+function Add-Keep([string]$kind, [string]$path, [string]$why, [long]$bytes = 0) { [void]$script:kept.Add([pscustomobject]@{ Kind = $kind; Path = $path; Why = $why; Bytes = $bytes }) }
+function Add-Plan([string]$kind, [string]$path, $files, [string]$why, [string]$root, [string]$commit) {
+    $b = [long](($files | Measure-Object Length -Sum).Sum)
+    [void]$script:plan.Add([pscustomobject]@{ Kind = $kind; Path = $path; Files = @($files | ForEach-Object { $_.FullName }); Why = $why; Bytes = $b; Root = $root; Commit = $commit })
+}
+function Invoke-Git([string]$dir, [string[]]$a, [string]$stdin = $null) {
+    # git's words on stderr are not an error in themselves; the exit code decides.
+    $ErrorActionPreference = 'Continue'
+    if ($stdin) { $o = $stdin -split "`n" | & git.exe -C $dir @a 2>$null } else { $o = & git.exe -C $dir @a 2>$null }
+    [pscustomobject]@{ Ok = ($LASTEXITCODE -eq 0); Out = @($o | ForEach-Object { "$_" }) }
+}
+
+# ---- what the queue still needs ----
+function Read-Queue {
+    # Everything the queue still needs, as one text. $null when any of it could not be read: then no build is removed.
+    if (-not (Test-Path -LiteralPath $Queue)) { return $null }
+    $sb = New-Object Text.StringBuilder
+    try {
+        for ($round = 0; $round -lt 2; $round++) {   # twice: an entry can move from waiting to running between two looks
+            foreach ($d in (Get-ChildItem -LiteralPath $Queue -Force | Where-Object { $_.Name -match $QUEUEDIRS -or $_.Name -like 'staging*' -or $_.Name -eq 'sweep' })) {
+                $fs = if ($d.PSIsContainer) { Get-ChildItem -LiteralPath $d.FullName -Recurse -File -Force } else { $d }
+                foreach ($f in $fs) {
+                    [void]$sb.AppendLine($f.Name)
+                    if ($f.Extension -notin '.ps1', '.txt', '.cmd', '.bat', '.sh', '.py', '.json' -or $f.Length -gt 5MB) { continue }
+                    try { [void]$sb.AppendLine([IO.File]::ReadAllText($f.FullName)) }
+                    catch [IO.FileNotFoundException] { }   # moved on since the listing; the second round reads it where it went
+                }
+            }
+        }
+    } catch { [void]$script:errors.Add("the queue could not be read: $($_.Exception.Message)"); return $null }
+    $sb.ToString().ToLowerInvariant().Replace('/', '\')
+}
+# $queueText is never typed [string]: PowerShell would turn "could not be read" ($null) into an empty, harmless-looking text.
+function Get-Naming([string]$path, [string]$root, [string]$commit, $queueText) {
+    # The word by which the queue names this build, or '' when it does not.
+    $full = $path.ToLowerInvariant()
+    if ($queueText.Contains($full)) { return 'its path' }
+    if ($commit -and $queueText.Contains($commit.Substring(0, 7).ToLowerInvariant())) { return "its commit $($commit.Substring(0, 7))" }
+    $from = if (Test-Inside $path $Queue) { $Queue } else { $root }
+    foreach ($w in $full.Substring($from.Length + 1).Split('\')) {
+        foreach ($n in @($w, [IO.Path]::GetFileNameWithoutExtension($w))) {
+            if ($n.Length -ge 5 -and $n -notin $GENERIC -and ($n -replace '\.apk$', '') -notin $GENERIC -and $queueText.Contains($n)) { return "'$n'" }
+        }
+    }
+    ''
+}
+
+# ---- which commit a build is of ----
+$script:known = @{}
+function Test-Commit([string]$c) {
+    if (-not $script:known.ContainsKey($c)) { $script:known[$c] = (Invoke-Git $Repo @('cat-file', '-e', "$c^{commit}")).Ok }
+    $script:known[$c]
+}
+function Get-Commit([string]$path, [string]$root) {
+    $dir = if ([IO.Directory]::Exists($path)) { $path } else { [IO.Path]::GetDirectoryName($path) }
+    $note = Join-Path $dir 'COMMIT.txt'
+    if ([IO.File]::Exists($note)) {
+        $c = [IO.File]::ReadAllText($note).Trim()
+        if ($c -match '^[0-9a-f]{40}$' -and (Test-Commit $c)) { return $c }
+        return ''   # the note says something git does not know: the name is not believed either
+    }
+    $parts = $path.Substring($root.Length + 1).Split('\'); [array]::Reverse($parts)
+    foreach ($p in $parts) {
+        foreach ($m in [regex]::Matches($p, '(?<![0-9A-Za-z])[0-9a-f]{7,40}(?![0-9A-Za-z])')) {
+            if ($m.Value -notmatch '[a-f]' -or $m.Value -notmatch '\d') { continue }   # a date or a run number is not a commit
+            if (Test-Commit $m.Value) { return $m.Value }
+        }
+    }
+    ''
+}
+
+# ---- 1: app builds ----
+function Test-Build([string]$path, $files, [string]$root, $queueText) {
+    # Decides one build; '' and a commit when it may go, else the reason it stays.
+    $r = [pscustomobject]@{ Keep = ''; Commit = '' }
+    $rel = $path.Substring($root.Length + 1)
+    if ($rel -match "(?i)$KEEPNAME") { $r.Keep = "its name says it is kept ('$($Matches[0])')"; return $r }
+    if ((Test-Inside $path $Queue) -and ($path.Substring($Queue.Length + 1).Split('\')[0] -match $QUEUEDIRS)) { $r.Keep = 'it lies among waiting, held or running entries'; return $r }
+    if (@($files | Where-Object { Test-Link $_ }).Count) { $r.Keep = 'a link, not a real file'; return $r }
+    if (@($files | Where-Object { $_.Extension.ToLowerInvariant() -in $SOUND }).Count) { $r.Keep = 'there is a sound file in it'; return $r }
+    $young = @($files | Where-Object { (Get-Age $_).TotalHours -le 24 })
+    if ($young.Count) { $r.Keep = 'under 24 hours old'; return $r }
+    $r.Commit = Get-Commit $path $root
+    if (-not $r.Commit) { $r.Keep = 'no commit in git can be tied to it, so it may not be rebuildable'; return $r }
+    if ($null -eq $queueText) { $r.Keep = 'the phone queue could not be read'; return $r }
+    $n = Get-Naming $path $root $r.Commit $queueText
+    if ($n) { $r.Keep = "a queue entry names it ($n)"; return $r }
+    $r
+}
+function Get-Unit([IO.DirectoryInfo]$d, [IO.FileInfo]$apk) {   # a build and the two small files that belong to it
+    @($apk) + @(foreach ($e in '.idsig', '.sha256') { $p = $apk.FullName + $e; if ([IO.File]::Exists($p)) { Get-Item -LiteralPath $p -Force } })
+}
+function Find-Builds([string]$root, [bool]$scratchOnly, $queueText) {
+    if (-not [IO.Directory]::Exists($root)) { return }
+    $stack = New-Object System.Collections.Stack
+    $stack.Push((New-Object IO.DirectoryInfo $root))
+    while ($stack.Count) {
+        $d = $stack.Pop()
+        try { $subs = $d.GetDirectories(); $fs = $d.GetFiles() } catch { continue }   # not ours to read, so not ours to clean
+        if ($d.FullName -ne $root -and ($fs.Name -contains '.git' -or $subs.Name -contains '.git')) { Add-Keep 'BUILD' $d.FullName 'a git checkout: a session may be working in it'; continue }
+        $inScope = (-not $scratchOnly) -or ($d.FullName.Substring($root.Length) -match '(?i)\\scratchpad(\\|$)')
+        foreach ($s in $subs) {
+            if (Test-Link $s) { continue }
+            if ($inScope -and $s.Name -like 'joycreator-*') {
+                $all = @(Get-ChildItem -LiteralPath $s.FullName -Recurse -File -Force)
+                if (@(Get-ChildItem -LiteralPath $s.FullName -Recurse -Force | Where-Object { Test-Link $_ }).Count) { Add-Keep 'BUILD' $s.FullName 'there is a link in it'; continue }
+                if ($all.Count -and @($all | Where-Object { $_.Name -match '\.apk(\.part)?$' }).Count) {
+                    $t = Test-Build $s.FullName $all $root $queueText
+                    $odd = @($all | Where-Object { $_.Name -notmatch '\.(apk|part|idsig|sha256|aab)$' -and $_.Name -notin '.complete', 'COMMIT.txt', 'output-metadata.json' })
+                    if (-not $t.Keep -and $odd.Count) { $t.Keep = "it also holds something that is no build ($($odd[0].Name))" }
+                    if ($t.Keep) { Add-Keep 'BUILD' $s.FullName $t.Keep ([long]($all | Measure-Object Length -Sum).Sum) }
+                    else { Add-Plan 'BUILD' $s.FullName $all "fetched build of $($t.Commit.Substring(0, 7)), over 24 h old, no queue entry names it" $root $t.Commit }
+                    continue
+                }
+            }
+            $stack.Push($s)
+        }
+        if (-not $inScope) { continue }
+        foreach ($f in $fs) {
+            $isApk = $f.Extension -eq '.apk'
+            if (-not $isApk -and -not ($f.Extension -eq '.zip' -and $f.Name -match '^(emulator-|joycreator-|stu7-motion-emulator-)')) { continue }
+            $unit = if ($isApk) { Get-Unit $d $f } else { @($f) }
+            $t = Test-Build $f.FullName $unit $root $queueText
+            if ($t.Keep) { Add-Keep 'BUILD' $f.FullName $t.Keep $f.Length }
+            else { Add-Plan 'BUILD' $f.FullName $unit "build of $($t.Commit.Substring(0, 7)), over 24 h old, no queue entry names it" $root $t.Commit }
+        }
+    }
+}
+
+# ---- 2: helpers' project copies ----
+function Get-LiveTips {
+    # The commits at the tip of every branch the server has NOW (a branch deleted there can linger here). $null when it cannot be asked.
+    $r = Invoke-Git $Repo @('ls-remote', '--heads', 'origin')
+    if (-not $r.Ok -or -not $r.Out.Count) { [void]$script:errors.Add('the server''s branches could not be listed'); return $null }
+    @($r.Out | ForEach-Object { ($_ -split '\s+')[0] } | Where-Object { $_ -match '^[0-9a-f]{40}$' -and (Test-Commit $_) })
+}
+function Test-Worktree([string]$w, $tips, [string]$running) {
+    # '' when the copy may go, else why it stays.
+    if (-not [IO.Directory]::Exists($w)) { return 'its folder is not there' }
+    if (Test-Link (Get-Item -LiteralPath $w -Force)) { return 'a link, not a real folder' }
+    if ($running.Contains($w.ToLowerInvariant())) { return 'a running program is using it' }
+    $g = Invoke-Git $w @('rev-parse', '--absolute-git-dir')
+    if (-not $g.Ok -or $g.Out[0] -notmatch '[\\/]worktrees[\\/][^\\/]+$') { return 'git does not see it as a helper''s copy' }
+    $gd = $g.Out[0].Replace('/', '\')
+    if (Test-Path -LiteralPath (Join-Path $gd 'locked')) { return 'locked' }
+    foreach ($m in 'MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'BISECT_LOG') { if (Test-Path -LiteralPath (Join-Path $gd $m)) { return "in the middle of a git step ($m)" } }
+    $items = @(Get-ChildItem -LiteralPath $w -Recurse -Force)
+    if (@($items | Where-Object { Test-Link $_ }).Count) { return 'there is a link in it' }
+    # Git's own index is touched by a mere look at the status, so only what a person or helper does counts.
+    $last = @($items | Where-Object { -not $_.PSIsContainer } | ForEach-Object { $_.LastWriteTime })
+    $log = Join-Path $gd 'logs\HEAD'; if (Test-Path -LiteralPath $log) { $last += (Get-Item -LiteralPath $log -Force).LastWriteTime }
+    $newest = ($last | Measure-Object -Maximum).Maximum
+    if ($null -eq $newest -or ($now - $newest).TotalDays -le 3) { return "last activity under 3 days ago" }
+    $s = Invoke-Git $w @('--no-optional-locks', 'status', '--porcelain', '--untracked-files=all', '--ignored=matching')
+    if (-not $s.Ok) { return 'git could not say whether anything is uncommitted' }
+    foreach ($l in ($s.Out | Where-Object { $_ })) {
+        if ($l -notlike '!! *') { return "something uncommitted ($($l.Trim()))" }
+        # "git worktree remove" deletes ignored files without a word, so only build output may be there.
+        $p = $l.Substring(3).Trim('"')
+        if ($p -notmatch '(^|/)(build|\.gradle|\.cxx|\.kotlin|__pycache__|\.externalNativeBuild|out-[^/]+)/' -and $p -notmatch '(^|/)local\.properties$|\.(class|pyc)$') { return "an ignored file that is not build output ($p)" }
+    }
+    $snd = @($items | Where-Object { -not $_.PSIsContainer -and $_.Extension.ToLowerInvariant() -in $SOUND -and $_.FullName -match '\\(build|out-[^\\]+)\\' })
+    if ($snd.Count) { return "a sound file among its build output ($($snd[0].Name))" }
+    if ($null -eq $tips) { return 'the server''s branches could not be listed' }
+    $r = Invoke-Git $w @('rev-list', '--max-count=1', 'HEAD', '--stdin') ((@($tips | ForEach-Object { "^$_" }) -join "`n"))
+    if (-not $r.Ok) { return 'git could not compare it with the server' }
+    if (@($r.Out | Where-Object { $_ }).Count) { return "a commit that is on no branch of the server ($($r.Out[0].Substring(0, 9)))" }
+    ''
+}
+function Get-Running { try { (@(Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine }) -join "`n").ToLowerInvariant().Replace('/', '\') } catch { $null } }
+function Find-Worktrees {
+    $base = Join-Path $Repo '.claude\worktrees'
+    if (-not [IO.Directory]::Exists($base)) { return }
+    $l = Invoke-Git $Repo @('worktree', 'list', '--porcelain')
+    if (-not $l.Ok) { [void]$script:errors.Add('git could not list the project copies'); return }
+    $reg = @($l.Out | Where-Object { $_ -like 'worktree *' } | ForEach-Object { $_.Substring(9).Replace('/', '\') })
+    $running = Get-Running
+    if ($null -eq $running) { [void]$script:errors.Add('the running programs could not be listed'); return }
+    $tips = $null; $asked = $false
+    foreach ($d in (Get-ChildItem -LiteralPath $base -Directory -Force | Where-Object { $_.Name -like 'agent-*' })) {
+        if ($reg -notcontains $d.FullName) { Add-Keep 'WORKTREE' $d.FullName 'git does not know this folder as a project copy'; continue }
+        if (-not $asked) { $tips = Get-LiveTips; $asked = $true }
+        $why = Test-Worktree $d.FullName $tips $running
+        if ($why) { Add-Keep 'WORKTREE' $d.FullName $why; continue }
+        Add-Plan 'WORKTREE' $d.FullName @(Get-ChildItem -LiteralPath $d.FullName -Recurse -File -Force) 'quiet for over 3 days, nothing uncommitted, every commit on the server' $base ''
+    }
+}
+
+# ---- 3: old raw results ----
+function Find-Results($queueText) {
+    $base = Join-Path $Queue 'results'
+    if (-not [IO.Directory]::Exists($base)) { return }
+    foreach ($r in (Get-ChildItem -LiteralPath $base -Directory -Force)) {
+        if (Test-Link $r) { continue }
+        foreach ($f in (Get-ChildItem -LiteralPath $r.FullName -Recurse -File -Force)) {
+            if ($f.Extension.ToLowerInvariant() -notin $RAW -or $f.Length -lt $BIG) { continue }
+            $why = ''
+            if (Test-Link $f) { $why = 'a link, not a real file' }
+            elseif ($f.FullName.Substring($base.Length) -match "(?i)$KEEPNAME") { $why = "its name says it is kept ('$($Matches[0])')" }
+            elseif ((Get-Age $f).TotalDays -le 7) { $why = 'under 7 days old' }
+            elseif ($null -eq $queueText) { $why = 'the phone queue could not be read' }
+            elseif ($queueText.Contains($r.Name.ToLowerInvariant())) { $why = "a queue entry names '$($r.Name)'" }
+            if ($why) { Add-Keep 'RESULT' $f.FullName $why $f.Length } else { Add-Plan 'RESULT' $f.FullName @($f) 'raw recording of a finished check, over 7 days old; its text and pictures stay' $base '' }
+        }
+    }
+}
+
+# ---- removing ----
+function Remove-OneFile([string]$path, [string]$root) {
+    if ([string]::IsNullOrWhiteSpace($path) -or [string]::IsNullOrWhiteSpace($root)) { throw 'an empty path' }
+    if ([IO.Path]::GetFullPath($path) -ne $path -or -not (Test-Inside $path $root)) { throw "not a full path inside $root" }
+    $i = Get-Item -LiteralPath $path -Force
+    if ($i.PSIsContainer -or (Test-Link $i)) { throw 'not a plain file' }
+    if ($i.Extension.ToLowerInvariant() -in $SOUND) { throw 'a sound file' }
+    [IO.File]::Delete($path)
+}
+function Remove-Planned($p) {
+    # Looked at again right before it goes: the plan can be minutes old. Returns the bytes freed.
+    if ($p.Kind -eq 'WORKTREE') {
+        $run = Get-Running; if ($null -eq $run) { throw 'the running programs could not be listed' }
+        $script:now = Get-Date
+        $why = Test-Worktree $p.Path (Get-LiveTips) $run
+        if ($why) { throw "changed since the plan: $why" }
+        $r = Invoke-Git $Repo @('-c', 'core.longpaths=true', 'worktree', 'remove', $p.Path)   # no --force, ever
+        if (-not $r.Ok) { throw 'git would not remove it' }
+        return $p.Bytes
+    }
+    $q = Read-Queue
+    if ($null -eq $q) { throw 'the phone queue could not be read' }
+    if ($p.Kind -eq 'BUILD') {
+        $files = if ([IO.Directory]::Exists($p.Path)) { @(Get-ChildItem -LiteralPath $p.Path -Recurse -File -Force) } else { @($p.Files | ForEach-Object { Get-Item -LiteralPath $_ -Force }) }
+        if (@($files | Where-Object { $p.Files -notcontains $_.FullName }).Count) { throw 'changed since the plan: a new file in it' }
+        $t = Test-Build $p.Path $files $p.Root $q
+        if ($t.Keep) { throw "changed since the plan: $($t.Keep)" }
+    } elseif ($q.Contains($p.Path.Substring($p.Root.Length + 1).Split('\')[0].ToLowerInvariant())) { throw 'changed since the plan: a queue entry names it' }
+    foreach ($f in $p.Files) {   # in use by anything? then none of it goes
+        $h = [IO.File]::Open($f, 'Open', 'Read', 'None'); $h.Dispose()
+    }
+    foreach ($f in $p.Files) { Remove-OneFile $f $p.Root }
+    if ([IO.Directory]::Exists($p.Path)) {   # only folders that are empty now; nothing is swept away with them
+        foreach ($d in (@(Get-ChildItem -LiteralPath $p.Path -Recurse -Directory -Force | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object { $_.FullName }) + $p.Path)) { [IO.Directory]::Delete($d, $false) }
+    }
+    $p.Bytes
+}
+function GB([double]$b) { '{0:N2} GB' -f ($b / 1GB) }
+function Get-Free { if ($FreeGB -ge 0) { return $FreeGB }; [math]::Round((New-Object IO.DriveInfo ($Temp.Substring(0, 1))).AvailableFreeSpace / 1GB, 1) }
+
+# ---- the run ----
+if (-not (Test-Path -LiteralPath $Queue)) { [void]$script:errors.Add("no queue folder at $Queue") }
+$lock = $null
+try { if (Test-Path -LiteralPath $Queue) { $lock = [IO.File]::Open((Join-Path $Queue 'disk-care.lock'), 'OpenOrCreate', 'ReadWrite', 'None') } }
+catch { Write-Output 'disk-care: another run is still going; nothing done.'; exit 0 }
+try {
+    $before = Get-Free
+    $q = Read-Queue
+    Find-Builds $Temp $false $q
+    if (-not (Test-Inside $Scratch $Temp)) { Find-Builds $Scratch $true $q }
+    Find-Worktrees
+    Find-Results $q
+
+    $out = New-Object System.Collections.ArrayList
+    $mode = if ($Apply) { 'REMOVING' } else { 'DRY RUN, nothing removed' }
+    [void]$out.Add("disk-care $($now.ToString('yyyy-MM-dd HH:mm:ss'))  $mode  C: free $before GB")
+    foreach ($e in $script:errors) { [void]$out.Add("CAREFUL  $e") }
+    $freed = [double]0; $n = 0; $failed = 0
+    foreach ($p in ($script:plan | Sort-Object Kind, @{ Expression = 'Bytes'; Descending = $true })) {
+        $word = 'WOULD REMOVE'
+        if ($Apply) {
+            try { $freed += Remove-Planned $p; $word = 'REMOVED'; $n++ } catch { $word = "LEFT ($($_.Exception.Message))"; $failed++ }
+        }
+        [void]$out.Add(('{0}  {1,-8}  {2,9}  {3}  <- {4}' -f $word, $p.Kind, (GB $p.Bytes), $p.Path, $p.Why))
+        if ($p.Files.Count -gt 1 -and $p.Kind -ne 'WORKTREE') { foreach ($f in $p.Files) { [void]$out.Add("                 file  $f") } }
+        elseif ($p.Kind -eq 'WORKTREE') { [void]$out.Add("                 $($p.Files.Count) files, by git worktree remove") }
+    }
+    foreach ($k in ($script:kept | Sort-Object Kind, @{ Expression = 'Bytes'; Descending = $true })) { [void]$out.Add(('KEEP          {0,-8}  {1,9}  {2}  <- {3}' -f $k.Kind, (GB $k.Bytes), $k.Path, $k.Why)) }
+    $after = Get-Free
+    foreach ($g in ($script:plan | Group-Object Kind)) { [void]$out.Add(('TOTAL  {0,-8}  {1} items, {2}' -f $g.Name, $g.Count, (GB ($g.Group | Measure-Object Bytes -Sum).Sum))) }
+    $sum = if ($Apply) { "freed $(GB $freed) in $n items" + $(if ($failed) { ", $failed left" } else { '' }) } else { "would free $(GB ([double]($script:plan | Measure-Object Bytes -Sum).Sum)) in $($script:plan.Count) items" }
+    [void]$out.Add("$sum; C: free $after GB")
+    if ($Report) { [IO.File]::WriteAllLines($Report, [string[]]$out) }
+    $out
+    if (Test-Path -LiteralPath $Queue) {
+        if ($Apply) { [IO.File]::AppendAllText((Join-Path $Queue 'disk-care.log'), ((@($out | Where-Object { $_ -notlike 'KEEP*' }) -join "`r`n") + "`r`n")) }
+        $warn = Join-Path $Queue 'DISK-UNDER-100GB.txt'
+        if ($after -lt $WarnGB) {
+            [IO.File]::WriteAllText($warn, "WARNING: C: has only $after GB free (the line is $WarnGB GB; normal is about 240 GB).`r`nChecked $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss')) by tools\disk-care.ps1. This file goes away by itself once there is room.`r`nIt only removes what it can rebuild; the rest needs a person or the session it belongs to.`r`n")
+        } elseif (Test-Path -LiteralPath $warn) { [IO.File]::Delete($warn) }
+    }
+} finally { if ($lock) { $lock.Dispose() } }

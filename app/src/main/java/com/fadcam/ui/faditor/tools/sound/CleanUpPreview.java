@@ -349,15 +349,12 @@ final class CleanUpPreview {
         return card;
     }
 
-    /** The picked Rendering icon at work beside its words; still where the phone's animations are off. */
+    /** The Rendering icon beside its words, still for now: the owner has not seen the moving one yet (VOX-3f). */
     @NonNull
     private static View renderingNote(@NonNull Context ctx) {
-        boolean moves = android.animation.ValueAnimator.areAnimatorsEnabled();
-        android.widget.ImageView at = art(ctx, moves ? com.fadcam.studiokit.R.drawable.ic_fx_rendering_anim : com.fadcam.studiokit.R.drawable.ic_fx_rendering);
-        if (at.getDrawable() instanceof android.graphics.drawable.Animatable) ((android.graphics.drawable.Animatable) at.getDrawable()).start();
         LinearLayout row = new LinearLayout(ctx);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(at);
+        row.addView(art(ctx, com.fadcam.studiokit.R.drawable.ic_fx_rendering));
         row.addView(note(ctx, ctx.getString(R.string.vox3_rendering)));
         return row;
     }

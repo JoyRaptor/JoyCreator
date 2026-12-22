@@ -128,7 +128,7 @@ public final class SoundEffectsTab {
             AudioFxStack fx = clip.getAudioFx();
             int cards = fx == null ? 0 : fx.size();
             if (SoundEffectCatalog.showPickerOnly(hasCleanUp, clip.isVoiceFxEnabled(), cards)) {
-                root.addView(ObjectDrawer.Kit.note(ctx, ctx.getString(R.string.aud1_fx_empty)));
+                if (pv == null) root.addView(ObjectDrawer.Kit.note(ctx, ctx.getString(R.string.aud1_fx_empty)));
                 root.addView(picker(ctx, clip, host, fill));
                 root.addView(AudioDrawerTabs.fxTab(ctx, host, null));   // beat link + compressor meter, kept
                 return;

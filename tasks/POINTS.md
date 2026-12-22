@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 488 points**
+**Total open: 468 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 62 |
+| Studio | 43 |
 | JoyBrush | 73 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -30,19 +30,19 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 70 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
-| Library/files/safety | 20 |
+| Library/files/safety | 19 |
 | App-wide UI | 25 |
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **488** |
+| **Total** | **468** |
 
-**Owner (needs the owner): 128 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 360.
+**Owner (needs the owner): 130 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 338.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (62)
+## Studio (43)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -74,15 +74,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
 | VOX-1f | Owner bug 12-21 (Note 20): Remove noise and Do it all on a 54-minute screen recording failed after 15 minutes ("no valid file"): its sound track ends 19 s before the picture and the cache threw away any bake shorter than the clip. **Fixed 12-21**: the span is padded with silence to the clip's end, a short bake is kept and logged (never thrown away on length alone), the toast says what went wrong in plain words, the silent 4.8-minute AAC save step is now timed in the log. Proof: CleanAudioAlignTest 40/0 (16 s of sound baked as a 20 s clip: 16000 ms before, 20000 ms after), Studio suite 405/0 (cloud 50874986426). The cloud emulator cannot run the app's FFmpeg (SIGILL under ARM translation), so the device test VoiceCleanShortTrackTest is queued for any phone: 1243 (old build, should fail) and 1244 (fix). Left: those runs and the owner's retry on his own clip | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
 | VOX-1g | Owner bug 12-21 (Note 20, build ae9e8596d): the long clean-up was killed four times mid-bake, "depends on provider ExternalStorageProvider in dying proc": the app sat in the background, the storage provider it read through was ranked low and killed. **Fixed 12-21**: a foreground service with "Cleaning up voice — N%" and Cancel while any clean-up runs; the source read by its path when readable; Cancel stops every step; a clean-up stopped mid-way is said plainly when the project opens. The bake already streamed in chunks (DeepFilterNetTest: live memory 1 min = 6 min). Left: the owner's retry on his clip, a queue-phone memory read when phones are back | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
-| VOX-3a | Every effect on a clip is a card in its effect stack with its own icon and its own bake progress (placeholder icons) | 3 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| VOX-3a | Effect cards: **built 12-22**: icon tile on every card, lit while on; a clean-up's card has its own bar with the time left and a stop. Left: the phone look; Speed and Fade are not cards yet (they keep their own tabs) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-3b | Preview before Apply: **built 12-21** (tap a clean-up, incl. Do it all: about 5 s from the playhead through the same code as the full bake, 10 s model warm-up, loops; Before / After at the same moment; tap again = another spot; Cancel; "Apply to the whole clip"; files in the cache folder, deleted when it ends). VoicePreviewTest 14/0 (preview vs the same seconds of the full bake 25-41 dB, control 250 ms off -3.2 dB). Left: the Note 9 look when a queue phone is back | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| VOX-3c | One 4-band tape waveform labelled "Before / After noise removal" that switches with the sound (two-up only as a setting if it reads better on the Note 9) | 3 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| VOX-3d | Before Apply on a long clip: how long the full run will take, from the preview's own speed | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| VOX-3e | Do it all gets the same preview | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| VOX-3c | One 4-band tape for the preview: **built 12-22**: Before and After on one scale (own-peak scaling hid the change), a sliding switch melts one into the other, slide along it to hear a moment again. PreviewTapeTest 11/0. Left: the phone look | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| VOX-3d | Run time before Apply, from the preview's own speed: **built 12-22** (PreviewTapeTest). Left: check the estimate against a real long run on a phone | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | VOX-3f | Fable art session: final icons for the effect cards and the before/after toggle (list on the VOX-3 card) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| EQ-1 | Parametric EQ effect card (owner 12-21, paused 12-21 for budget): log 20 Hz-20 kHz graph, up to 8 bands (peak, shelves, cuts), drag/pinch, readout over the finger, faint band curves with the bright sum line, live spectrum at the playhead (before fill, after line, 2 s peak ghost, tick-box toggle), band listen, level-matched before/after, situation-named starters, Natural and Linear-phase modes. Build on `audio/fx/EqProcessor`; fail-first: curve maths = processor response within 0.1 dB, sum = product of bands. Brief in the orchestrator's 12-21 messages | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| EQ-1b | EQ keyframes (after EQ-1): Studio diamonds and carets, interpolation in log Hz / dB / log Q, fixed band list, per-64-sample smoothed coefficients (fail-first: a 20 Hz-20 kHz sweep has no clicks), Linear phase by crossfaded FIR blocks or Natural-only said plainly, graph follows the playhead | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| GEN-1 | Sound generators as effect cards (owner ruling 12-21, after EQ-1): Tone card (sine/square/triangle/saw, white/pink noise, keyframed pitch/volume/mix), stack order top to bottom with drag-reorder, cards light with their level, standalone sound object like a Solid, audio adjustment layers (replace the tag bus), transcript Bleep, echo/delay card if missing. Follow the visual generator cards and adjustment layers. Fail-first: stack-order maths, generator sample-exact at keyframes; Note 9 proof | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| EQ-1 | Parametric EQ card: **built 12-22**: graph in the tape's colours, up to 8 points (hill, shelves, cuts), drag and pinch, readout over the finger, live spectrum before / after with peak ghost, hear one point, Before at After's loudness, starting points named by problem, Natural and Linear phase. EqCardTest: drawn = heard within 0.001 dB (Linear 0.024). Left: the phone look (queue 1261) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| EQ-1b | Keys on EQ, echo, reverb and tone cards: **built 12-22**: Studio diamond and carets, one key holds the whole card, pitch and width travel by ratio; sample-exact on sound lanes and in export, Linear phase crossfades; cuts and trims keep keys on their sound. EqCardTest 29/0. Left: key marks on the timeline itself; the film and picture-in-picture preview follow the playhead's tick (as pan does), export is exact; the phone look | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| GEN-1 | Sound generators: **built 12-22**: Tone card (sine, triangle, square, saw, white and pink noise; keyed pitch, volume, cover), cards lit by the sound they let out, a tone on its own lane from Add, Bleep on a word in the transcript drawer. ToneCardTest 23/0. Left: audio adjustment layers in place of the tag bus, dragging cards to reorder (arrows today), the phone look | 4 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
 ## JoyBrush (73)
 
@@ -246,11 +246,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (20)
+## Library/files/safety (19)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| JF-MIR | Joy folder mirror cost: on the owner's Note 20 (12-21) each mirror of a project holding a 1.8 GB raw recording ran 5-73 s while a voice clean-up baked (cause not found from the log: no StudioMirror lines). The pile-up is fixed (at most one mirror waits per project; 60 had queued behind auto-saves, waits of 9 minutes); the per-run cost is the Joy folder lane's | 2 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | worker |
+| JF-MIR | Joy folder copy cost: **cause found and fixed 12-22**: it asked the folder about the recording once for every clip cut from it, and each question lists the whole folder. Now once per file; each copy logs its time. ProjectRefsTest 6/0 (120 cuts: 132 questions to 2). Left: the logged time on his Note 20 | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
 | SAFE-a | The work-loss report's owed phone checks still left: SpriteLab (1) sidecar import + Undo / Home and kill, (2) two removed sheets' Put back chips, (3) a full phone's "Couldn't save" choice, (4) a new sheet picture on Home; VisLab (6) a part saved with the folder away. Damaged drawing and TextLab done 12-17 | 2 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | FILE-a | JoyBrush half of the Joy Creator folder: **built 12-11** (animation frame in the picture was done 12-09; "Use this view as the Library picture" built, jb-android 831/0; doc name on rename decided). Left: the Note 9 look of the new File-menu row and its picture | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-b | Roots still outside the folder: old FadCam recordings bring-forward (owner call), Avatar scene drops, settings files; the two moved roots seen on a device (JoyBrush working copies done 12-17) | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
@@ -939,3 +939,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-21 stu-bake: owner asks recorded and paused (orchestrator, budget 96%): EQ-1 (+8), EQ-1b (+5), GEN-1 (+8) under Studio; UX-GRP (+2) under App-wide UI. Net +23
 - 2026-12-21 stu-bake VOX-1g: owner bug, the long clean-up killed when he left the app (storage provider died with us as its background client): +3 ticket, -2 fixed and landed (foreground service + Cancel, direct path, stopped notice), 1 left for his retry. Net +1
 - 2026-12-21 stu-bake VOX-3b built (preview before Apply, un-paused by the owner): 5 -> 1, the Note 9 look left. -4
+- 2026-12-22 stu-bake (owner: build everything planned for Studio sound): VOX-3a 3 -> 1, 3c 3 -> 1, 3e done (-2; Do it all's preview proven, VoicePreviewTest 19/0), EQ-1 8 -> 1, EQ-1b 5 -> 2, GEN-1 8 -> 4, JF-MIR 2 -> 1; VOX-4 Windy outside new (+1). Net -20. On branch claude/stu-bake-short-audio, not on joy-creator yet

@@ -2281,7 +2281,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        final com.fadcam.ui.faditor.util.OpeningClock openClock = new com.fadcam.ui.faditor.util.OpeningClock();
         super.onCreate(savedInstanceState);
+        openClock.mark("super");
 
         // SPEC K flight recorder: gesture forensics that outlive logcat churn.
         com.fadcam.ui.faditor.transform.TransformDiag.init(getFilesDir());
@@ -2424,7 +2426,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
 
+        openClock.mark("launchers");
         setContentView(R.layout.activity_faditor_editor);
+        openClock.mark("layout");
+        openClock.reportAfterFirstFrame(getWindow().getDecorView());
         handoffArrival = cc.joycreator.handoff.HandoffArrival.attach(this, savedInstanceState);
         // TAB-1 K5: every small top drawer opening or closing is a layout pass; one listener places
         // them beside the picture on a wide window, so none of their seven open paths changes.
@@ -2511,7 +2516,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             FaditorProject loaded = openBackup
                     ? projectStorage.loadBackupOnly(projectId)
                     : projectStorage.load(projectId);
+            openClock.mark("project read");
             if (loaded != null) {                initViews();   // E2: any saved project opens, even one with nothing left in it
+                openClock.mark("views");
                 project = loaded;
                 warnIfProjectIsReadOnly(loaded);
                 warnIfItemsSkipped(loaded, projectId, openBackup);
@@ -2676,7 +2683,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 showRemuxProgress();
                 if (remuxProgressText != null) remuxProgressText.setText(
                         getString(R.string.studio_project_opening));
+                openClock.mark("checks");
                 continueLoadFromSavedProject();
+                openClock.mark("player and timeline");
                 FLog.d(TAG, "Editor opened saved project: " + projectId);
                 dropCharacterFromIntent();
                 dropSceneFromIntent();

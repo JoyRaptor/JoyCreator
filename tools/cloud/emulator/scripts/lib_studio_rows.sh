@@ -14,6 +14,25 @@ finish() {
     exit "$([ "$FAILS" = 0 ] && echo 0 || echo 1)"
 }
 
+# tap_seen <needle>: tap the first match that is really on screen (a hidden view reports a zero box at 0,0: run
+# 51045441606 tapped the Back arrow that way and left the editor); returns 1 when none is
+tap_seen() {
+    local xy
+    dump
+    xy=$(python3 - /tmp/ui.xml "$HERE_LIB" "$1" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[2])
+import uia
+for n in uia.match(uia.nodes(sys.argv[1]), sys.argv[3]):
+    x0, y0, x1, y1 = n["b"]
+    if x1 - x0 > 4 and y1 - y0 > 4 and y0 > 60:
+        print(n["cx"], n["cy"]); break
+PY
+)
+    [ -n "$xy" ] || return 1
+    echo "tap '$1' at $xy"; tap $xy
+}
+
 need_ffmpeg() { command -v ffmpeg >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null; }; }
 # film <name> <seconds> <tone Hz>: a TEST film with a running picture and a tone, pushed where the app can read it
 film() {
@@ -131,7 +150,7 @@ PY
     return 1
 }
 # press <needle> <label>: a button by its description; a picture once its toast is up
-press() { tap_text "$1" >/dev/null 2>&1 || { say "FAIL no button '$1'"; return 1; }; settle 1; shot "$2"; settle 4; }
+press() { tap_seen "$1" >/dev/null 2>&1 || { say "FAIL no button '$1'"; return 1; }; settle 1; shot "$2"; settle 4; }
 # jq-like read of the saved project: field <python expression on p (the project)>
 field() { pj > /tmp/pj.json; python3 -c "import json; p = json.load(open('/tmp/pj.json')); tl = p['timeline']; print($1)" 2>/dev/null; }
 

@@ -16,8 +16,9 @@
 - **12-22:** Play manifest tidied and version 1.0.0 (SH2-d). The bundle's base is now about 321 MB against Play's 200 MB (SH1-c).
 - **12-22, SH1-b:** a missing MediaPipe library closed the app from the face bench; fixed (runs 51047063383 before, 51052747665 after).
   `capture_sh1b_play` cannot prove speech or faces on the cloud emulator: ffmpeg-kit and MediaPipe ship no x86_64 library. Both need
-  an arm64 test phone: build `playReleaseApk`, sign it with the project's debug key, then run a clip with speech through Transcript >
-  Fast timing and put a person in front of the camera.
+  an arm64 test phone. Speech: `tools/play/speech-check/build.sh` signs a `playReleaseApk` copy and a small in-app check with the
+  project's debug key (never the upload key); `tools/phone-checks/sh1b_play_speech_note9.ps1` runs it with no taps and removes both
+  packages afterwards. **Not run yet:** the Note 9 was off the computer on 12-22. Faces still need a person in front of the camera.
 
 ## 12-11 (Sonnet 5.5, build/CI side session)
 

@@ -108,10 +108,12 @@ for n in uia.nodes(sys.argv[1]):
 PY
 }
 # move_tab: tap the drawer's Move tab, swiping the tab strip along until it shows
-move_tab() {
+move_tab() { open_tab Move; }
+# open_tab <description>: the same for any drawer tab
+open_tab() {
     local i xy
     for i in 1 2 3 4 5; do
-        dump; xy=$(tab_xy Move)
+        dump; xy=$(tab_xy "$1")
         [ -n "$xy" ] && { tap $xy; settle 2; return 0; }
         xy=$(python3 - /tmp/ui.xml "$HERE_LIB" <<'PY'
 import sys
@@ -132,3 +134,12 @@ PY
 press() { tap_text "$1" >/dev/null 2>&1 || { say "FAIL no button '$1'"; return 1; }; settle 1; shot "$2"; settle 4; }
 # jq-like read of the saved project: field <python expression on p (the project)>
 field() { pj > /tmp/pj.json; python3 -c "import json; p = json.load(open('/tmp/pj.json')); tl = p['timeline']; print($1)" 2>/dev/null; }
+
+# share <png> <colour: red|any> : the share (per thousand) of the picture box's pixels that are strongly red
+share_red() {
+    ffmpeg -v error -i "$1" -vf "crop=$((PX1 - PX0)):$((PY1 - PY0)):$PX0:$PY0,scale=160:-1" -f rawvideo -pix_fmt rgb24 -y /tmp/crop.rgb \
+        && python3 -c "
+d = open('/tmp/crop.rgb', 'rb').read(); n = len(d) // 3
+print(sum(1 for i in range(0, len(d), 3) if d[i] > 180 and d[i + 1] < 70 and d[i + 2] < 70) * 1000 // max(1, n))"
+}
+picture_box() { vt; vbox player_container > /tmp/pbox; read -r PX0 PY0 PX1 PY1 < /tmp/pbox; PX=$(( (PX0 + PX1) / 2 )); PY=$(( (PY0 + PY1) / 2 )); }

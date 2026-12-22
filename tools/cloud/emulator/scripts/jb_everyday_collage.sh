@@ -109,7 +109,11 @@ read rn rx ry rx0 ry0 rx1 ry1 <<< "$(colour "$(last_shot)" 220 20 20)"
 read un ux uy ux0 uy0 ux1 uy1 <<< "$(colour "$(last_shot)" 20 40 220)"
 say "INFO blue (last placed, current layer) $un px at $ux,$uy [$ux0,$uy0 - $ux1,$uy1]"
 say "INFO green $gn px at $gx,$gy [$gx0,$gy0 - $gx1,$gy1]; red $rn px at $rx,$ry"
-if has_ui "=Bend"; then say "INFO the last-placed picture shows its box (Bend pill) straight after bringing in"; else say "INFO no Bend pill straight after bringing in (the last picture is not shown selected)"; fi
+if has_ui "More actions"; then say "INFO the last-placed picture shows its box (More) straight after bringing in"; else say "INFO no More button straight after bringing in (the last picture is not shown selected)"; fi
+
+# Bend is in the selection's More menu (12-22); More is there only while something is selected.
+selected() { has_ui "More actions"; }
+bend() { tap_ui "More actions" && settle 2 && tap_ui "=$1"; }
 
 # ---- 2 a loop round the green picture
 tap 540 300; settle 2
@@ -117,17 +121,17 @@ pts=$(loop_pts "$gx" "$gy" $(( (gx1 - gx0) * 6 / 10 + 20 )) $(( (gy1 - gy0) * 6 
 motion_path $pts
 settle 3
 shot 11_loop
-if has_ui "=Bend"; then say "INFO a loop round the green picture (another layer) selected it"; else say "INFO a loop round the green picture (another layer) selected nothing"; fi
+if selected; then say "INFO a loop round the green picture (another layer) selected it"; else say "INFO a loop round the green picture (another layer) selected nothing"; fi
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/11_words.txt"
 tap 540 300; settle 2
 motion_path $(loop_pts "$ux" "$uy" $(( (ux1 - ux0) * 6 / 10 + 20 )) $(( (uy1 - uy0) * 6 / 10 + 20 )))
 settle 3
 shot 11b_loop_blue
-if has_ui "=Bend"; then ok "a finger loop round the blue picture (current layer) selects it (Bend pill shows)"; else bad "no Bend pill after a loop round the blue picture (current layer)"; fi
+if selected; then ok "a finger loop round the blue picture (current layer) selects it (More shows)"; else bad "no More button after a loop round the blue picture (current layer)"; fi
 gn=$un; gx=$ux; gy=$uy; gx0=$ux0; gy0=$uy0; gx1=$ux1; gy1=$uy1   # Bend and Adjust colour work on blue from here
 
 # ---- 3 Bend
-if tap_ui "=Bend"; then
+if bend "Bend"; then
     settle 2; shot 12_bend_net
     motion_path $(line_pts "$gx" "$gy" "$gx" $((gy + 160)) 12)
     settle 3; shot 13_bent
@@ -135,7 +139,7 @@ if tap_ui "=Bend"; then
     say "INFO blue after the bend: $bn px, centre $bx,$by (was $gx,$gy), bottom $by1 (was $gy1)"
     if [ "$by" -gt $((gy + 20)) ] || [ "$by1" -gt $((gy1 + 20)) ]; then ok "Bend: dragging the middle dot bent the picture down"; else bad "Bend: the picture did not move down"; fi
     if adb logcat -d | grep -qi "can't bend"; then bad "Bend refused (logcat)"; fi
-    tap_ui "=Bend" >/dev/null; settle 2
+    bend "Bend: on" >/dev/null || bad "could not turn Bend off again"; settle 2
 else bad "could not tap Bend"; fi
 
 # ---- 4 Adjust colour

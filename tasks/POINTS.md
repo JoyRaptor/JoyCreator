@@ -18,27 +18,27 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 471 points**
+**Total open: 463 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 62 |
+| Studio | 42 |
 | JoyBrush | 71 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
-| Joybot | 67 |
+| Joybot | 70 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 47 |
-| Library/files/safety | 19 |
-| App-wide UI | 23 |
+| FadCam freedom | 48 |
+| Library/files/safety | 18 |
+| App-wide UI | 24 |
 | Play build | 7 |
 | Store and legal | 26 |
-| Wave 1 (owner picks, after the current list) | 106 |
-| **Total** | **471** |
+| Wave 1 (owner picks, after the current list) | 114 |
+| **Total** | **463** |
 
-**Owner (needs the owner): 130 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 341.
+**Owner (needs the owner): 132 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 331.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -166,7 +166,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (67)
+## Joybot (70)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -217,7 +217,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (47)
+## FadCam freedom (48)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -245,7 +245,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (19)
+## Library/files/safety (18)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -265,7 +265,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (23)
+## App-wide UI (24)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -319,7 +319,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-m | Store text and bundled What's New use the final room names (MusicScape, TitleScreen) once the rename lands | 1 | [listing](launch/store/store-listing.md) | worker |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (106)
+## Wave 1 (114)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -942,3 +942,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 jb-checks: DOC-1h closed (-2: Note 9 page scroll, lock, collapse, reopen; export shows the page and a pen stroke on top, the stroke made by the bench's pen, not a hand-held S Pen). FILE-a closed (-1: Note 9 File menu row pins and unpins). APP-theme added (+1)
 - 2026-12-22 stu4-phonecheck STU-1s: Extract audio put the sound at 0:00 at the source's full length and 1x while muting its clip (any trimmed, sped or later clip went out of step): +2 found, -2 fixed and landed (the sound starts where its clip starts, with its trim, speed, level, fades and pan; one Undo; `run-extractsound.sh` 15 pass, old making fails 12 of 14; Studio suite 406 of 406; phone build 1603a1597). Not checked by hand on a device. A time-linked sound or picture-in-picture still has no Unlink of its own: left to UX-GRP, no row
 - 2026-12-22 stu-bake (owner: build everything planned for Studio sound): VOX-3a 3 -> 1, 3c 3 -> 1, 3e done (-2; Do it all's preview proven, VoicePreviewTest 19/0), EQ-1 8 -> 1, EQ-1b 5 -> 2, GEN-1 8 -> 3, JF-MIR 2 -> 1; VOX-4 Windy outside new (+1). Net -21. On branch claude/stu-bake-short-audio, not on joy-creator yet
+- 2026-12-22 stu-bake: recounted from the rows after combining with joy-creator. Its header said 471 but its rows add up to 484 (an older header had come back in: Wave 1 106 for 114, Joybot 67 for 70, FadCam freedom 47 for 48, App-wide UI 23 for 24). 484 - 21 = 463, no row changed. Net 0

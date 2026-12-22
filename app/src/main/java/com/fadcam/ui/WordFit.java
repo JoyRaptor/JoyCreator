@@ -46,19 +46,13 @@ public final class WordFit {
     }
 
     /**
-     * Runs {@code check} just before drawing, once per new set of lines. A layout listener is not enough: new words in a
-     * label of fixed width make new lines without a layout pass (Story Board's title stayed "Story B...").
+     * Runs {@code check} before each draw. A layout listener is not enough: new words in a label of fixed width make new
+     * lines without a layout pass (Story Board's title stayed "Story B..."). Nor can a check be skipped while getLayout()
+     * is the same object: TextView reuses its one-line layout, so the words stopped shrinking after one step.
      */
     private static void watch(@NonNull TextView tv, @NonNull Runnable check) {
-        final Layout[] seen = {null};
-        final int[] width = {-1};
         final ViewTreeObserver.OnPreDrawListener look = () -> {
-            Layout now = tv.getLayout();
-            if (now != null && (now != seen[0] || tv.getWidth() != width[0])) {
-                seen[0] = now;
-                width[0] = tv.getWidth();
-                check.run();
-            }
+            check.run();
             return true;
         };
         tv.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {

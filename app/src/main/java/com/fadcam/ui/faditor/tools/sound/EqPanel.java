@@ -172,6 +172,8 @@ final class EqPanel implements EqGraphView.Edit {
     private View tick(int words, int hover, boolean on, Ticked t) {
         com.google.android.material.checkbox.MaterialCheckBox box = com.fadcam.ui.faditor.SheetKit.tickBox(ctx);
         box.setText(words);
+        box.setTextSize(12);
+        box.setTextColor(com.fadcam.ui.faditor.Studio.DRAWER_LABEL);
         box.setChecked(on);
         box.setTooltipText(ctx.getString(hover));
         box.setContentDescription(ctx.getString(words) + ". " + ctx.getString(hover));

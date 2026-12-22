@@ -33,7 +33,7 @@ frames() { adb shell dumpsys gfxinfo "$PKG" | grep -m1 "Total frames rendered" |
 until_drawer() {
     local k was
     for k in 1 2 3 4 5 6; do
-        adb logcat -c; dtap "$2" "$3"; settle 5
+        adb logcat -c; dtap "$2" "$3" >&2; settle 5
         was=$(adb logcat -d | grep -oE "Double-tap on [^ ]*: (closed|opened).*" | tail -1)
         [ -n "$was" ] || continue
         echo "$was" >> "$OUT/taps.txt"

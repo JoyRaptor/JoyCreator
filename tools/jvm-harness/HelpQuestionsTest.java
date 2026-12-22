@@ -1,0 +1,128 @@
+import com.fadcam.ui.faditor.ai.joybot.HelpBook;
+import com.fadcam.ui.faditor.ai.joybot.IdeaEngine;
+import com.fadcam.ui.faditor.ai.joybot.JoybotWords;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * What a new person asks first gets the right answer, and the buttons the answers name are really called that.
+ * Two lists: help_questions.txt (question, room, topic) and help_labels.txt (topic, words, file, text in the file).
+ * Rename a button and this fails, naming the answer that still says the old name. Run by run-helppick.sh.
+ */
+public final class HelpQuestionsTest {
+    private static int pass, fail;
+
+    private static void check(String what, boolean ok, String detail) {
+        if (ok) { pass++; return; }
+        fail++;
+        System.out.println("FAIL  " + what + "  [" + detail + "]");
+    }
+
+    private static List<String> lines(String file) throws IOException {
+        return Files.readAllLines(Paths.get("tools/jvm-harness/" + file), StandardCharsets.UTF_8);
+    }
+
+    private static String read(String file) throws IOException {
+        return new String(Files.readAllBytes(Paths.get(file)), StandardCharsets.UTF_8);
+    }
+
+    /** Same words, whatever the capitals, the dots after them or the spaces between them. */
+    private static String plain(String s) {
+        return s.toLowerCase(java.util.Locale.ROOT).replace('’', '\'').replace("…", "").replace("...", "")
+                .replace('＋', '+').replaceAll("\\s+", " ").trim();
+    }
+
+    /** The text is in the file on a line that is not a comment. */
+    private static boolean written(String source, String text) {
+        for (String l : source.split("\n")) {
+            String t = l.trim();
+            if (l.contains(text) && !t.startsWith("//") && !t.startsWith("*") && !t.startsWith("/*") && !t.startsWith("<!--")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void main(String[] argv) throws IOException {
+        Map<String, HelpBook.Topic> topics = new HashMap<>();
+        for (HelpBook.Topic t : HelpBook.TOPICS) topics.put(t.id, t);
+
+        int asked = 0;
+        Set<String> answered = new HashSet<>();
+        for (String line : lines("help_questions.txt")) {
+            if (line.isEmpty() || line.startsWith("#")) continue;
+            String[] c = line.split("\t");
+            asked++;
+            HelpBook.Topic t = HelpBook.find(c[0], JoybotWords.english(), IdeaEngine.Room.valueOf(c[1]));
+            check("'" + c[0] + "' in " + c[1], t != null && t.id.equals(c[2]),
+                    "want " + c[2] + ", got " + (t == null ? "no answer" : t.id));
+            answered.add(c[2]);
+        }
+        check("60 questions or more", asked >= 60, String.valueOf(asked));
+
+        Map<String, String> files = new HashMap<>();
+        Set<String> labelled = new HashSet<>();
+        for (String line : lines("help_labels.txt")) {
+            if (line.isEmpty() || line.startsWith("#")) continue;
+            String[] c = line.split("\t");
+            HelpBook.Topic t = topics.get(c[0]);
+            check("topic " + c[0], t != null, "gone from HelpBook");
+            if (t == null) continue;
+            labelled.add(c[0]);
+            check(c[0] + " names " + c[1], plain(t.answer).contains(plain(c[1])),
+                    "the answer no longer says it: update help_labels.txt");
+            String src = files.get(c[2]);
+            if (src == null) {
+                Path p = Paths.get(c[2]);
+                src = Files.exists(p) ? new String(Files.readAllBytes(p), StandardCharsets.UTF_8) : "";
+                files.put(c[2], src);
+            }
+            check(c[0] + " says '" + c[1] + "'", written(src, c[3]), "renamed or moved: " + c[3] + " is not in " + c[2]
+                    + ". Fix the answer in HelpBook, then the row");
+        }
+        // Answers with no button to check are few, and each is known here.
+        Set<String> none = new HashSet<>(java.util.Arrays.asList("ai", "app_cost", "hands_free", "joybot", "joybot_private",
+                "joybrush_colour", "joybrush_hide_ui", "joybrush_turn_page", "joybrush_undo", "offline_use", "sound_layer",
+                "speed", "joybot_clear_chat"));
+        for (String id : answered) {
+            check(id + " has its buttons checked", labelled.contains(id) || none.contains(id), "add rows to help_labels.txt");
+        }
+
+        // Wrong once, never again.
+        for (HelpBook.Topic t : HelpBook.TOPICS) {
+            check(t.id + ": no “more” button", !t.answer.contains("tap “more”"), "the Studio's tools are a swipe up on the strip");
+        }
+
+        // "Do it for me" and "Show me how" name an idea and a button the app has (a wrong name shows no button, silently).
+        String ideas = read("app/src/main/java/com/fadcam/ui/faditor/ai/joybot/IdeaEngine.java")
+                + read("app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java");
+        String tools = read("app/src/main/java/com/fadcam/ui/faditor/tools/FaditorToolRegistry.java");
+        for (HelpBook.Topic t : HelpBook.TOPICS) {
+            if (t.doIt != null && !"slide".equals(t.doIt)) {
+                check(t.id + " can do " + t.doIt, ideas.contains("(\"" + t.doIt + "\""), "no such idea");
+            }
+            if (t.tool != null) check(t.id + " points at " + t.tool, tools.contains("add(t, \"" + t.tool + "\""), "no such tool");
+        }
+
+        // A question is answered; it never sets off a change.
+        for (String q : new String[]{"why is it paused", "how do I cut the silences", "what is a crossfade", "where is undo",
+                "can I reverse a video"}) {
+            check("only asks: " + q, HelpBook.asksOnly(q), "taken as an order");
+        }
+        for (String q : new String[]{"cut the silences", "make this vertical", "undo that", "add captions"}) {
+            check("an order: " + q, !HelpBook.asksOnly(q), "taken as a question");
+        }
+        System.out.println("HelpQuestionsTest: " + asked + " questions, " + labelled.size() + " answers' buttons; "
+                + pass + " passed, " + fail + " failed");
+        if (fail > 0) System.exit(1);
+    }
+}

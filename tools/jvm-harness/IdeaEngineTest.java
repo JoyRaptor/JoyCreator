@@ -139,6 +139,17 @@ public class IdeaEngineTest {
             eq("fillers: opener quotes the count",
                     "“Talk” still has 12 filler words (um, uh) in it. Want me to cut them?", o.opener);
             eq("fillers: undo label", "Cut 12 filler words", o.ideas.get(0).undoLabel);
+            // 12-22: help's "Do it for me" is there for any job this project allows, not only the three buttons shown.
+            c.captionsOn = false;
+            o = IdeaEngine.offer(facts(c), IdeaEngine.Room.STUDIO, FLOWS, NONE);
+            eq("help can do: cut the ums", "cut_ums", o.canDo("cut_ums").key);
+            eq("help can do: captions from the words already there", "captions_on", o.canDo("captions_new").key);
+            eq("help can do: long pauses when none are marked", "tighten",
+                    o.canDo("silences") == null ? null : o.canDo("silences").key);
+            eq("help can do: nothing it can't", null, o.canDo("transitions"));
+            Set<String> away = new HashSet<>(Arrays.asList("captions_on"));
+            eq("help can do: a button put away still answers when asked", "captions_on",
+                    IdeaEngine.offer(facts(c), IdeaEngine.Room.STUDIO, FLOWS, away).canDo("captions_new").key);
             c.fillersLeft = 1;
             o = IdeaEngine.offer(facts(c), IdeaEngine.Room.STUDIO, FLOWS, NONE);
             eq("fillers: singular", "“Talk” still has 1 filler word (um, uh) in it. Want me to cut it?", o.opener);

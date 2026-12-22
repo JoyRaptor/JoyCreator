@@ -149,6 +149,28 @@ PY
     done
     return 1
 }
+# tool_xy <id>: where a bottom tool is, swiping the tool bar until it is whole. The bar lies under the system bar that a screen
+# dump brings up (its nodes are cut at 2125 of 2220 and its labels report no box at all: a "=Split" tap went to 0,0), so
+# only x is taken from the dump.
+tool_xy() {
+    local i x
+    for i in 1 2 3 4 5 6; do
+        dump; x=$(python3 - /tmp/ui.xml "$HERE_LIB" "$1" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[2])
+import uia
+for n in uia.nodes(sys.argv[1]):
+    if n["rid"].endswith("/" + sys.argv[3]) or n["rid"] == sys.argv[3]:
+        if n["b"][2] - n["b"][0] >= 90 and n["b"][0] >= 0 and n["b"][2] <= 1080: print(n["cx"])
+        break
+PY
+)
+        [ -n "$x" ] && { echo "$x 2150"; return 0; }
+        adb shell input swipe 900 2150 420 2150 500; settle 2
+    done
+    return 1
+}
+tool_tap() { local xy; xy=$(tool_xy "$1") || return 1; echo "tool $1 at $xy"; tap $xy; }
 # press <needle> <label>: a button by its description; a picture once its toast is up
 press() { tap_seen "$1" >/dev/null 2>&1 || { say "FAIL no button '$1'"; return 1; }; settle 1; shot "$2"; settle 4; }
 # jq-like read of the saved project: field <python expression on p (the project)>

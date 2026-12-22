@@ -977,11 +977,12 @@ public final class PerformPanel extends LinearLayout {
      */
     private static void shortWhenNarrow(TextView t, String full, String brief) {
         t.addOnLayoutChangeListener((v, l, top, r, b, ol, ot, or, ob) -> {
-            int room = (r - l) - t.getPaddingLeft() - t.getPaddingRight();
-            if (room <= 0) return;
+            android.graphics.drawable.Drawable d = t.getCompoundDrawablesRelative()[0];      // (the padding only centres the two: the words have the rest)
+            int room = (r - l) - (d == null ? 0 : d.getBounds().width() + t.getCompoundDrawablePadding());
+            if (r - l <= 0) return;
             android.text.TextPaint p = new android.text.TextPaint(t.getPaint());
             p.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 10, t.getResources().getDisplayMetrics()));
-            String want = p.measureText(full) <= room ? full : brief;
+            String want = p.measureText(full) <= room ? full : p.measureText(brief) <= room || d == null ? brief : "";   // not even the short word: its picture alone, never "T..."
             if (!want.contentEquals(t.getText())) t.post(() -> t.setText(want));
         });
     }

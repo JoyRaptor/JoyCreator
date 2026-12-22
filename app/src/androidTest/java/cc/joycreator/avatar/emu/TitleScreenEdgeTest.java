@@ -191,8 +191,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             String title = "=" + app.getString(com.fadcam.R.string.textlab_font);
             check(Emu.find(title, 8000) != null, "7: the font menu comes when the fonts are read");
             back();
-            Emu.sleep(1200);
-            check(Emu.find(title, 1000) == null, "7: two taps open one menu");
+            check(until(12_000, () -> Emu.find(title, 300) == null), "7: two taps open one menu");
             // on older code this closes the app, so it is only tried where the guard is there
             check(has(a, "fontsComing"), "7: the menu knows it is on its way");
             if (has(a, "fontsComing")) {

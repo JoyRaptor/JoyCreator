@@ -143,6 +143,7 @@ public class AvatarSceneExportTest {
             assertFalse("the set ticked off: no backdrop in the file", noSetText.contains("\"kind\":\"back\""));
             assertTrue("the character stays", noSetText.contains("\"kind\":\"cast\""));
             assertTrue("deleted", noSet.delete());
+            Emu.sleep(2500);                                     // (the file is there before the share sheet: a Back too early is the scene's, and closes it)
             Emu.shell("input keyevent 4");                       // out of the share sheet
             Emu.sleep(1500);
             Emu.tap(byDesc(root, "Export:"));
@@ -163,6 +164,7 @@ public class AvatarSceneExportTest {
             Log.i(Emu.TAG, "export frame " + b.getWidth() + "x" + b.getHeight() + " distinct colours " + distinct);
             assertTrue("the picture is the scene, not a blank (distinct colours " + distinct + ")", distinct > 6 && b.getWidth() > 200);
             Emu.save(b, new File(out, "2-the-frame-exported.png"));
+            Emu.sleep(2500);                                     // (the file is there before the share sheet: a Back too early is the scene's, and closes it)
             Emu.shell("input keyevent 4");                       // out of the share sheet
             Emu.sleep(1500);
             // the scene's own file

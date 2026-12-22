@@ -104,19 +104,20 @@ for i in $(seq 1 40); do settle 1; adb logcat -d | grep -q "placed 3 of 3 pictur
 settle 4
 shot 10_three_in
 if adb logcat -d | grep -q "placed 3 of 3 pictures"; then ok "three pictures in, one layer each"; else bad "three pictures were not placed"; fi
+if has_ui "More actions"; then say "INFO the last-placed picture shows its box (More) straight after bringing in"; else say "INFO no More button straight after bringing in (the last picture is not shown selected)"; fi
+# The placed picture is selected, which fades the others: put it down before reading where each picture is.
+tap 540 300; settle 2; shot 10b_put_down
 read gn gx gy gx0 gy0 gx1 gy1 <<< "$(colour "$(last_shot)" 20 200 20)"
 read rn rx ry rx0 ry0 rx1 ry1 <<< "$(colour "$(last_shot)" 220 20 20)"
 read un ux uy ux0 uy0 ux1 uy1 <<< "$(colour "$(last_shot)" 20 40 220)"
 say "INFO blue (last placed, current layer) $un px at $ux,$uy [$ux0,$uy0 - $ux1,$uy1]"
 say "INFO green $gn px at $gx,$gy [$gx0,$gy0 - $gx1,$gy1]; red $rn px at $rx,$ry"
-if has_ui "More actions"; then say "INFO the last-placed picture shows its box (More) straight after bringing in"; else say "INFO no More button straight after bringing in (the last picture is not shown selected)"; fi
 
 # Bend is in the selection's More menu (12-22); More is there only while something is selected.
 selected() { has_ui "More actions"; }
 bend() { tap_ui "More actions" && settle 2 && tap_ui "=$1"; }
 
 # ---- 2 a loop round the green picture
-tap 540 300; settle 2
 pts=$(loop_pts "$gx" "$gy" $(( (gx1 - gx0) * 6 / 10 + 20 )) $(( (gy1 - gy0) * 6 / 10 + 20 )))
 motion_path $pts
 settle 3

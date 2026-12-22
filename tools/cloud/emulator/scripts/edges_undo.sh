@@ -30,10 +30,11 @@ adb shell "run-as $PKG mkdir -p files/faditor/projects/TEST-film && run-as $PKG 
 
 
 
-adb shell am force-stop "$PKG"; launch_app; settle 9; tap_text "Open the library" >/dev/null 2>&1 || overlay library 6; settle 5; shot before
+adb shell am force-stop "$PKG"; launch_app; settle 9; overlay library 8; tap_text "=All" >/dev/null 2>&1; settle 3; shot before
 # The first run (51162966343) sat in the Studio throughout and took the Studio's own Undo button for the offer.
 seen() { find_ui "$1" | grep -q .; }   # find_ui by itself always says yes
 studio() { dump where; grep -q "btn_ripple_mode" /tmp/ui.xml; }
+seen "Search by name" || { say "FAIL 0 the Library did not open"; exit 1; }
 studio && { say "FAIL 0 this is the Studio, not the Library"; exit 1; }
 seen "TEST film" || { say "FAIL 0 no TEST film card on the Library"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; exit 1; }
 there && echo "the project is there before" || say "FAIL 0 the TEST project was not seeded"
@@ -48,6 +49,7 @@ tap_text "=Undo" >/dev/null 2>&1 && U=1 || U=0
 settle 5; shot undone; dump undone; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -24
 [ "$G" = gone ] && say "PASS 1 Move to Trash takes the project away" || say "FAIL 1 the project is still there after Move to Trash"
 [ "$U" = 1 ] && say "PASS 2 an Undo is offered" || say "FAIL 2 no Undo offered"
+[ "$G$U" = gone1 ] || { cat "$RES"; echo "nothing was in the Trash, so Undo proves nothing"; exit 1; }
 there && say "PASS 3 Undo brings the project back" || say "FAIL 3 the project did not come back"
 adb shell "run-as $PKG cat $P/project.json" | tr -d '\r' > /tmp/after.json
 python3 -c "import json; a, b = (json.load(open('/tmp/%s.json' % n)) for n in ('before', 'after')); assert a['timeline']['clips'][0]['sourceUri'] == b['timeline']['clips'][0]['sourceUri'] and a['name'] == b['name']" && say "PASS 4 with its name and clip" || say "FAIL 4 it came back changed"

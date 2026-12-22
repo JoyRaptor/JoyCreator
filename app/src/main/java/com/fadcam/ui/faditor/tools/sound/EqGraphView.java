@@ -166,7 +166,7 @@ final class EqGraphView extends View {
         float top = dp(14);
         shape(dryNow, base, top, true);
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(Studio.alpha(Studio.INK, 0x1E));
+        paint.setColor(Studio.alpha(Studio.INK, 0x16));
         c.drawPath(spec, paint);
         shape(peak, base, top, false);
         paint.setStyle(Paint.Style.STROKE);
@@ -175,12 +175,18 @@ final class EqGraphView extends View {
         c.drawPath(spec, paint);
         shape(wetNow, base, top, true);
         paint.setStyle(Paint.Style.FILL);
-        paint.setShader(across(0x38));
+        // full colour at the top of the sound, sinking into the dark below it
+        paint.setShader(across(0xB0));
+        c.drawPath(spec, paint);
+        paint.setShader(new LinearGradient(0, top, 0, base, Studio.alpha(Studio.GROUND, 0x18), Studio.alpha(Studio.GROUND, 0xE0), Shader.TileMode.CLAMP));
         c.drawPath(spec, paint);
         shape(wetNow, base, top, false);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(dp(1.4f));
-        paint.setShader(across(0xB0));
+        paint.setStrokeWidth(dp(4.5f));
+        paint.setShader(across(0x30));
+        c.drawPath(spec, paint);
+        paint.setStrokeWidth(dp(1.5f));
+        paint.setShader(across(0xF0));
         c.drawPath(spec, paint);
         paint.setShader(null);
     }

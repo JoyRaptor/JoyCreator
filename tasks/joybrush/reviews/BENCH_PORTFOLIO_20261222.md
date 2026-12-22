@@ -43,3 +43,6 @@ Matrix (132 cells, `DEVICE_MATRIX_20261017.md`), Note 20 (the owner's phone), a 
   in 144 s (about 0.6 s a brush); heap peak 77 of 512 MB.
 - **PP-g sustained load** (8 cases, ink + watercolour + oil, 10 runs, 726 s): 240 case rows, no slowdown from run 1 to run 10
   (ink busy p50 10.2 -> 9.9 ms, watercolour 31-40, oil 29-38); battery 28.2 -> 29.4 C.
+- **PP-c big canvas** (4096 x 4096; `then bigcanvas;savefile`, build `f5257c3d6`): ink on 7 layers (the eighth is refused: "This
+  phone has room for 7 layers"), a watercolour stroke, a ring and a fill inside it; 30 picture tiles, written in 1.2 s (1.3 MB),
+  read back and opened with 0 tiles differing; heap peak 87 of 512 MB.

@@ -8,6 +8,7 @@ param([string]$Out)
 $wt = "C:\+Projects\JoyCreator\.claude\worktrees\blissful-leavitt-fb144b"
 $ph = "$wt\tools\phone.ps1"; $pkg = "com.fadcam.beta"
 $apk = "APK_PATH"
+$only = ""     # "talk" = only captions, music, title and looks (about 2 minutes instead of 14)
 New-Item -ItemType Directory -Force $Out | Out-Null; $res = Join-Path $Out "result.txt"; Set-Content -Path $res -Value @() -Encoding utf8
 function Add-Result([string]$l) { Add-Content -Path $res -Value $l -Encoding utf8 }
 function Temp-Line([string]$at) { $t = ((& $ph adb shell dumpsys battery | Out-String) -split "`n" | Where-Object { $_ -match 'temperature' } | Select-Object -First 1); Add-Content (Join-Path $Out "temps.txt") "$at $($t.Trim())" }
@@ -24,7 +25,8 @@ Temp-Line "start"
 $bench = "/sdcard/Android/data/$pkg/files/ptk/bench.txt"
 & $ph key KEYCODE_HOME | Out-Null; & $ph adb shell am force-stop $pkg | Out-Null; Start-Sleep 2
 & $ph adb logcat -c | Out-Null
-& $ph shell-write am start -n "$pkg/com.fadcam.ui.player.edit.QuickEditBenchActivity" | Out-Null
+$extra = @(); if ($only) { $extra = @("--es", "only", $only) }
+& $ph shell-write am start -n "$pkg/com.fadcam.ui.player.edit.QuickEditBenchActivity" @extra | Out-Null
 $done = $false
 $shots = @{}
 $gone = 0
@@ -48,6 +50,7 @@ for ($i = 0; $i -lt 50 * 60; $i += 5) {
 $txt = (& $ph adb shell cat $bench 2>$null | Out-String)
 $txt | Out-File (Join-Path $Out "bench.txt") -Encoding utf8
 foreach ($l in ($txt -split "`r?`n")) { if ($l -match '^(PASS|FAIL|INFO)') { Add-Result $l } }
+foreach ($n in "captions", "title", "styled-title") { & $ph adb pull "/sdcard/Android/data/$pkg/files/ptk/frame-$n.png" (Join-Path $Out "frame-$n.png") | Out-Null }
 if (-not $done) { Add-Result "FAIL the bench did not finish" }
 (& $ph adb logcat -d -s PTKBENCH:* QuickEditRunner:* PlayerEdits:* PlayerActivity:* PlayerHolder:I EditStackStore:* LibraryEditCopies:* MediaProbe:* VoiceCleanBake:* VoiceCleanFile:* DeepFilterNet:* RoomEcho:* ffmpeg-kit:* | Out-String) | Out-File (Join-Path $Out "log.txt") -Encoding utf8
 $crash = (& $ph adb logcat -d -b crash | Out-String)

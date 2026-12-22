@@ -186,7 +186,7 @@
 # MediaPipe logs through Flogger, which finds its caller by walking the stack. Without this the shrinker folds
 # FluentLogger's lookup into the caller and MediaPipe dies in Graph's static setup ("no caller found on the
 # stack"), so in the Play build neither Smart Detection nor the avatar's face tracking would start (SHOW-1, 12-05).
--keep class com.google.common.flogger.** { *; }
+# SH1-b CONTROL ONLY (never merge): -keep class com.google.common.flogger.** { *; }
 -dontwarn com.google.common.flogger.**
 -dontwarn com.google.protobuf.**
 -dontwarn com.google.auto.value.**

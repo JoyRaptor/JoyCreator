@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 319 points**
+**Total open: 314 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 41 |
+| Studio | 36 |
 | JoyBrush | 60 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 42 |
-| **Total** | **319** |
+| **Total** | **314** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 151.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (41)
+## Studio (36)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -75,15 +75,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-1f | Owner bug 12-21 (Note 20): Remove noise and Do it all on a 54-minute screen recording failed after 15 minutes ("no valid file"): its sound track ends 19 s before the picture and the cache threw away any bake shorter than the clip. **Fixed 12-21**: the span is padded with silence to the clip's end, a short bake is kept and logged (never thrown away on length alone), the toast says what went wrong in plain words, the silent 4.8-minute AAC save step is now timed in the log. Proof: CleanAudioAlignTest 40/0 (16 s of sound baked as a 20 s clip: 16000 ms before, 20000 ms after), Studio suite 405/0 (cloud 50874986426). The cloud emulator cannot run the app's FFmpeg (SIGILL under ARM translation), so the device test VoiceCleanShortTrackTest is queued for any phone: 1243 (old build, should fail) and 1244 (fix). Left: those runs and the owner's retry on his own clip | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
 | VOX-1g | Owner bug 12-21 (Note 20, build ae9e8596d): the long clean-up was killed four times mid-bake, "depends on provider ExternalStorageProvider in dying proc": the app sat in the background, the storage provider it read through was ranked low and killed. **Fixed 12-21**: a foreground service with "Cleaning up voice — N%" and Cancel while any clean-up runs; the source read by its path when readable; Cancel stops every step; a clean-up stopped mid-way is said plainly when the project opens. The bake already streamed in chunks (DeepFilterNetTest: live memory 1 min = 6 min). Left: the owner's retry on his clip, a queue-phone memory read when phones are back | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
 | VOX-3a | Effect cards: **built 12-22**: icon tile on every card, lit while on; a clean-up's card has its own bar with the time left and a stop; looks right on the Note 9 (queue 1264, 1265). Speed and Fade stay as they are (why: the VOX-3 card). Left: progress on a long clip seen on a phone | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| VOX-3b | Preview before Apply: **built 12-21** (tap a clean-up, incl. Do it all: about 5 s from the playhead through the same code as the full bake, 10 s model warm-up, loops; Before / After at the same moment; tap again = another spot; Cancel; "Apply to the whole clip"; files in the cache folder, deleted when it ends). VoicePreviewTest 14/0 (preview vs the same seconds of the full bake 25-41 dB, control 250 ms off -3.2 dB). Left: the Note 9 look when a queue phone is back | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| VOX-3c | One 4-band tape for the preview: **built 12-22**: Before and After on one scale (own-peak scaling hid the change), a sliding switch melts one into the other, slide along it to hear a moment again. PreviewTapeTest 11/0. Left: the phone look | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-3d | Run time before Apply, from the preview's own speed: **built 12-22** (PreviewTapeTest). Left: check the estimate against a real long run on a phone | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | VOX-3f | Final icons for the sound cards and the Before / After switch. **Owner picked 12-22; the 16 drawables are in studiokit** (`ic_fx_noise`, `ic_fx_wind`, `ic_fx_room_echo`, `ic_fx_hum`, `ic_fx_mic_polish`, `ic_fx_do_it_all`, `ic_fx_loudness`, `ic_fx_eq`, `ic_fx_tone`, `ic_fx_echo`, `ic_fx_reverb`, `ic_fx_bleep`, `ic_fx_speed`, `ic_fx_fade`, `ic_fx_before_after`, `ic_fx_rendering`); Bleep and Before / After are redraws from his notes (picture `tasks/design/icons-sound-setup/redraws-20261222.png`), not yet seen by him. `ic_fx_rendering` is now cut from his own sketch of 12-22 (the earlier moving `ic_fx_rendering_anim` is gone). **The Rendering animation traced from that sketch** (pieces into the curling mouth of a film strip; calm and lively timings, a still) is built in `tasks/design/icons-sound-setup/film/` and on the options page, **not in the app until he has seen it**. **Left:** the studio-voice lane swaps them in for the placeholder glyphs in the sound drawer (told 12-22), then a Note 9 look; once he picks a timing the Rendering animation goes on the export and rendering screens and has to be seen running on a device **Wired 12-22 (0ed8e9919)** at 20 dp: picker, cards, preview, Before / After, Bleep; the still Rendering icon until he has seen the moving one. Speed and Fade have no card to wear theirs. Left: a phone look | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-late | Exported sound sits 43 ms behind the picture: exactly the 2048 samples the phone's sound encoder puts in front, with nothing in the file telling a player to skip them (measured 12-22 on the Note 9: every second of the export of queue 1260, against the original recording). Not yet compared on other phones or an export from before the sound work | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| EQ-1 | Parametric EQ card: **built 12-22**: graph in the tape's colours, up to 8 points (hill, shelves, cuts), drag and pinch, readout over the finger, live spectrum before / after with peak ghost, hear one point, Before at After's loudness, starting points named by problem, Natural and Linear phase. EqCardTest: drawn = heard within 0.001 dB (Linear 0.024). Left: the phone look (queue 1261) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| EQ-1b | Keys on EQ, echo, reverb and tone cards: **built 12-22**: Studio diamond and carets, one key holds the whole card, pitch and width travel by ratio; sample-exact on sound lanes and in export; cuts and trims keep keys on their sound; key marks on the timeline (lanes, layers, film clips), a bleeped word as a bar. EqCardTest 29/0, SoundLayerTest 26/0. The film and picture-in-picture preview follow the playhead's tick (as pan does), export is exact. Left: the phone proof in a real project (queue 1278) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| GEN-1 | Sound generators: **built 12-22**: Tone card (six waves; keyed pitch, volume, cover), cards lit by their sound, carried by a handle to reorder, a tone on its own lane from Add, Bleep on a word, and **adjustment layers for sound**: a layer's Sound tab holds EQ, reverb and echo for all the sound beneath it (film, sound lanes, picture-in-picture on lanes below), live in the preview and in the export. ToneCardTest 23/0, SoundLayerTest 26/0 (within 3 of 32768 of the same cards on the mix). Not on a layer: Tone (it would be made once per sound beneath). Sound groups stay as they were. Left: the phone proof in a real project, preview against export (queue 1271) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
 ## JoyBrush (60)
 
@@ -959,3 +954,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 stu-bake: Studio sound combined with joy-creator again (5e70038ef), every row kept from both sides, totals recounted from the rows. Net 0
 - 2026-12-22 stu-bake: Studio sound landed on joy-creator (0ed8e9919; full suite 411/0). Opened and closed on the way: a tone, echo, room or EQ started over at every speed nudge in the preview (a click); a cleaned sound clip dragged wider was silent there (5 s spare each side, Clean the rest); x on one clean-up stopped them all; files left by a killed clean-up stayed for good; a trimmed video was previewed from the file's start; raw errors for a missing file, no sound and a full phone; uneven times in clean-ups of a trimmed piece; the word drawer over the title bar and the transcript's buttons. AUD-late new. Net +2
 - 2026-12-22 jb-tools IMP-d closed (-1): a pack's brush read on the Note 9 (12-22), then chosen from the shelf and painted on the emulator (run 51188979728, 4/0). It sits on the shelf of its kind (Paint), not Imported. Known limit seen on the way: a tip texture that is the pack's own picture is not drawn (only the four built-in ones are; no importer makes one). JoyBrush seen from the outside: fourteen faults fixed in all (JBO-15, 16 since the last line). Total 319
+- 2026-12-22 stu-bake: EQ-1, EQ-1b, GEN-1, VOX-3b and VOX-3c closed (-5): real-project run on the Note 9 on the landed build (0ed8e9919, queue 1262) passed every check: a tone from Add, its cards carried and undone, a word bleeped, a sound layer, and the export the same as the preview in every second (0.986 or better, within 0.1 dB). The preview card and its tape were seen there in queue 1260 to 1265

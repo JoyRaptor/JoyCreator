@@ -22,7 +22,7 @@ switch before and after, and only then run the whole clip, with the card showing
 - [ ] STATE.md row updated (voice clean-up entry), phone-queue look on the Note 9, owner try.
 
 ## Where it stands
-Built and landed 12-22 (0ed8e9919; full suite 411/0, phone looks seen, real-project run queued as 1278): the preview with its 4-band tape and run time
+Built and landed 12-22 (0ed8e9919; full suite 411/0, phone looks seen, real-project run on the Note 9 passed, queue 1262): the preview with its 4-band tape and run time
 (`CleanUpPreview`, `PreviewTape`), icon tiles and progress on cards (`BakeBar`), Windy outside (`VoiceCleanChains.WIND`), the EQ
 (`EqBand`, `EqCardProcessor`, `EqGraphView`), keys on every live card (`AudioFxCard`, `CardKeys`), the Tone card and bleeps
 (`ToneProcessor`, `Bleep`). `SoundFxLookActivity` (debug) works the real drawer by itself and saves pictures: looks preview, eq, gen.

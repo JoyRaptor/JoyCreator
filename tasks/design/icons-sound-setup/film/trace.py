@@ -31,10 +31,9 @@ BOTTOM = [(551, 522), (617, 531), (668, 536), (716, 532), (772, 536), (834, 538)
 # round-ended slot, so a hole grows out of the ink and shrinks back into it.
 BAND = (318, 497)                       # rows the frames run in
 FRAME_ENDS = (600, 775)                 # left of this the window is his first frame, right of this his last
-ROWS = dict(                            # round-ended slots: (x0, y0), (x1, y1), half height
-    bottom=((566, 533), (792, 533), 17),
-    top_b=((724, 305), (795, 305), 15),
-    top_a=((550, 270.2), (640, 296.8), 14))   # the three that climb the flare; still ink is left between it and top_b
+ROWS = dict(                            # the ink the moving holes are cut in: a line of points, half height
+    bottom=([(552, 533), (806, 533)], 19),
+    top=([(538, 267), (668, 305), (812, 305)], 18))
 OVERLAP = 3                             # the lanes are shown this much past the cut, so no hairline opens
 # Loose pieces: every ink blob whose box sits inside the given box (x0, y0, x1, y1).
 PIECES = dict(bell=(255, 90, 340, 170), note=(135, 222, 262, 356), open_star=(270, 215, 362, 376),
@@ -107,20 +106,19 @@ def main():
     frames = ((first & (xx < FRAME_ENDS[0])) | ((xx >= FRAME_ENDS[0]) & (xx <= FRAME_ENDS[1])) | (last & (xx > FRAME_ENDS[1])))
     frames = frames & (rows >= BAND[0]) & (rows <= BAND[1])
 
-    def slot(a, b, r):
+    def slot(points, r):
         im = Image.new('1', (w, h), 0)
         dr = ImageDraw.Draw(im)
-        dr.line([a, b], fill=1, width=int(2 * r))
-        for cx, cy in (a, b):                 # long pointed ends: a hole shows first as a dot on the centre line
-            dr.ellipse([cx - 2.2 * r, cy - r, cx + 2.2 * r, cy + r], fill=1)
-        return np.array(im, bool)
+        dr.line(points, fill=1, width=int(2 * r))
+        for cx, cy in points:
+            dr.ellipse([cx - r, cy - r, cx + r, cy + r], fill=1)
+        return np.array(im, bool) & solid
 
-    flat = frames | slot(*ROWS['bottom']) | slot(*ROWS['top_b'])
-    climb = slot(*ROWS['top_a'])
-    cut = flat | climb
+    bands = slot(*ROWS['bottom']) | slot(*ROWS['top'])
+    cut = frames | bands
     print('window pixels outside the strip:', int((cut & ~solid).sum()))
-    out['clip_flat'] = trace(ni.binary_dilation(flat, iterations=OVERLAP))
-    out['clip_climb'] = trace(ni.binary_dilation(climb, iterations=OVERLAP))
+    out['clip_flat'] = trace(ni.binary_dilation(frames, iterations=OVERLAP))
+    out['bands'] = trace(ni.binary_dilation(bands, iterations=OVERLAP) & solid)
     out['strip'] = trace(solid & ~cut)
 
     for name, (x0, y0, x1, y1) in PIECES.items():

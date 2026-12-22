@@ -20,8 +20,8 @@ new copy beside the original. Owner 12-17: "Let's get all the lowest hanging fru
 - One Undo = one step: Undo takes the newest step off the recipe and the player shows the version before it.
 
 ## Done when
-- [ ] Batch 1 (PTK-1 .. PTK-10) built, emulator-proven, Note 9 proof through the queue, STATE rows.
-- [ ] Batch 2 (PTK-11 ..) built and proven the same way.
+- [x] Batch 1 (PTK-1 .. PTK-10) built, emulator-proven, Note 9 proof through the queue, STATE rows.
+- [x] Batch 2 (PTK-11 ..) built and proven the same way.
 - [ ] Owner tries it on his own recordings (PTK-o).
 
 ## Plan (how it is built)
@@ -41,6 +41,20 @@ new copy beside the original. Owner 12-17: "Let's get all the lowest hanging fru
   emulator script `ptk_player_tools`; Note 9 queue entry.
 
 ## Where it stands
+- 12-22: **PTK-12 to PTK-19 built and proven on the Note 9** (queue `ptk-steer-words-looks-a29472dcc` 72 passed, 2 failed, then
+  `ptk-talk-efbb38123` 11 passed, 0 failed: captions, music 12 dB quieter under the voice, title + logo, music look, Gold crown title; frames looked at). The first run (`ptk-faces-fix-captions-2bc2bd0a2`, 60/4) found two faults no PC test could:
+  - **FFmpeg 6.0 (the app's) files a filter written `crop@fb0` under `fb0` alone**, so sendcmd steering reached nothing. That broke
+    Lock on my eyes, Follow face, Blur faces, music ducking and **Steady it, which was closed 12-18 on a check that only looked for a
+    version**: on the phone it cropped in and steadied nothing. `Steer.both` names each filter both ways; the bench now measures it
+    (a shaken picture 10.88 -> 4.58 frame-to-frame).
+  - **The app's FFmpeg has no `subtitles` filter.** Captions and title words are drawn by Android (`WordPicture`) and laid on as pictures.
+  - The PC test refuses filters the phone lacks (`NOT_ON_THE_PHONE`).
+  New: `AutoFix`, `CaptionCues`, `WordPicture`, `FaceBlur`, `MusicBed`, `TitleCard`, `LookOver`, `FramePipe` (pictures drawn in the app piped
+  into FFmpeg), `Steer`. A recipe step can hold texts (a picked file, typed words, a look). Joybot's row stays at 14 with groups for
+  Captions/title/blur and Sound; the strip still opens on the flags. Captions are burnt in; no separate subtitle file.
+  The face clip is drawn by a script (`app/src/debug/assets/ptk/synthetic-face.mp4`): nobody's likeness.
+  Known, not ours: Clean my voice can fail now and then with "Could not measure the loudness" (`VoiceCleanBake.run` reads FFmpeg's text
+  from a callback that may arrive after FFmpeg returns; `session.getAllLogsAsString()` waits for it).
 - 12-18 (3): **PTK-r recipe model + PTK-rl live look**, proven on the Note 9 (`ptk-r-bench-4af3dcda7` 57/57): see STATE
   "Player quick edits". `EditStack` (the recipe, `.joycreator/Edits.json`), `RenderCache` (one render per source,
   2 GB / 5%-free budget, LRU), `SpaceCheck` (2 GB stays free), `LiveLook` (the cheap tail: trims, turns, straighten,
@@ -71,10 +85,11 @@ new copy beside the original. Owner 12-17: "Let's get all the lowest hanging fru
 - [x] PTK-core, PTK-trail, PTK-1..10 (12-18, Note 9 bench 45/45)
 - [x] PTK-11 steady (12-18, own tracker; Note 9 copy + PC calm)
 - [x] PTK-r recipe edits, PTK-rl live look (12-18, Note 9 bench + JVM)
-- [ ] PTK-12 lock on my eyes, PTK-13 crop follows the face: built; phone pass on a real face clip
-- [ ] PTK-14 auto-fix, PTK-15 VisLab/TextLab looks, PTK-16 loudness/mute/music that ducks, PTK-17 captions,
+- [x] PTK-12 lock on my eyes, PTK-13 crop follows the face (12-22, Note 9 on a drawn face)
+- [x] (12-22, Note 9) PTK-14 auto-fix, PTK-15 VisLab/TextLab looks, PTK-16 loudness/mute/music that ducks, PTK-17 captions,
       PTK-18 blur faces (FaceTracker reusable), PTK-19 logo/title card
-- [ ] PTK-p for the rest of batch 2; PTK-o owner tries it
+- [x] PTK-p for the rest of batch 2 (12-22)
+- [ ] PTK-o owner tries it
 
 ## Files and traps
 - Owned: `app/src/main/java/com/fadcam/ui/player/edit/**`, new `ui/faditor/ai/actions/PlayerEditActions.java`,

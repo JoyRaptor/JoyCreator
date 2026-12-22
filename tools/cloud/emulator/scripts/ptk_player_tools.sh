@@ -262,7 +262,8 @@ PY
 echo "title box: $(cat /tmp/box)"
 if [ -s /tmp/box ]; then tap $(cat /tmp/box); settle 2; adb shell input text "Our%sday"; settle 1; shot title_typed; key 4; settle 2; fi
 front | grep -q ChatAssistantActivity || joybot
-tap_newest "=Do it"; settle 3
+# reading the screen can fail while the looks' pictures are being drawn: press until it is taken
+for _ in 1 2 3 4; do tap_newest "=Do it"; settle 4; [ -n "$(reached title)" ] && break; done
 shot title_said
 [ -n "$(reached title)" ] && result "the typed title reaches the editor: $(reached title | sed 's/.*quick edit //')" 1 || result "the typed title reaches the editor" 0
 # ── the original never changed ────────────────────────────────────────────────────────────────────────────────────

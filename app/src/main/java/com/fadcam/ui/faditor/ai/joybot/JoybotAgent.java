@@ -755,7 +755,7 @@ public final class JoybotAgent {
             List<String> helpBefore;
             synchronized (history) { helpBefore = history.isEmpty() ? null : LAST_HELP.get(ask.key()); }
             helpTopics.addAll(HelpPick.choose(ask.text, ask.situation.room, helpBefore));
-            LAST_HELP.put(ask.key(), HelpPick.carry(ask.text, helpBefore));
+            LAST_HELP.put(ask.key(), HelpPick.carry(ask.text, helpBefore, ask.situation.room));
             AIChatState.liveAsk = ask.text;
             AIChatState.liveReplyBefore = lastReply();
             JSONObject retained = new JSONObject().put("role", "user").put("content", ask.imageDataUrl == null

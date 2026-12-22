@@ -2880,21 +2880,24 @@ class JoyBrushActivity : Activity() {
             setPadding(dp(8), 0, dp(8), 0)
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
             kit.label(this, "Layer name")
-            // A blank name is said no to once, and the field goes back to the name the layer keeps (so the focus loss that
-            // follows the Done key sees an unchanged name and stays quiet).
-            fun commitName(v: android.widget.EditText) {
-                val typed = v.text.toString()
-                canvas.renameLayer(id, typed)
-                if (typed.isBlank()) v.setText(canvas.layers[id]?.name ?: layer.name)
-            }
-            setOnEditorActionListener { v, _, _ ->
-                commitName(v as android.widget.EditText)
-                v.clearFocus()
-                false
-            }
-            setOnFocusChangeListener { v, has -> if (!has) commitName(v as android.widget.EditText) }
         }
-        box.addView(name, LinearLayout.LayoutParams(MATCH, dp(40)))
+        // A blank name is said no to once, and the field goes back to the name the layer keeps (so the focus loss that
+        // follows the Done key sees an unchanged name and stays quiet). An unchanged name is never sent (no empty undo step).
+        fun commitName() {
+            val typed = name.text.toString()
+            if (typed == canvas.layers[id]?.name) return
+            canvas.renameLayer(id, typed)
+            if (typed.isBlank()) name.setText(canvas.layers[id]?.name ?: layer.name)
+        }
+        name.setOnEditorActionListener { v, _, _ -> commitName(); v.clearFocus(); false }
+        name.setOnFocusChangeListener { _, has -> if (!has) commitName() }
+        // UI-JBRAND X/Cancel/Done: layer options are a LIVE panel (every row acts at once), so they close with a ✓ at top
+        // right, never an ✕; closing any way (✓, a tap outside) keeps a name still being typed.
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        top.addView(name, LinearLayout.LayoutParams(0, dp(40), 1f))
+        top.addView(kit.doneTick("Done: close the layer options. Every change is already made; Undo takes it back") { popovers.close() },
+            LinearLayout.LayoutParams(WRAP, WRAP))
+        box.addView(top, LinearLayout.LayoutParams(MATCH, WRAP))
 
         // Opacity: shown live while the finger is on it, ONE undo step when it lets go.
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -2998,7 +3001,7 @@ class JoyBrushActivity : Activity() {
             endSelection(); canvas.clearCanvas()
         })
         box.addView(menuRow("Delete layer", "Delete this layer — Undo brings it back", dot = kit.p.stateDestroy) { canvas.deleteLayer(id) })
-        popovers.show(box, anchor, Popovers.Side.BESIDE, widthDp = 220f)
+        popovers.show(box, anchor, Popovers.Side.BESIDE, widthDp = 220f, onClosed = { if (canvas.layers[id] != null) commitName() })
     }
 
     /** All 27 blend modes, in the groups painters know, the current one ringed. Picking one is ONE undo step. */

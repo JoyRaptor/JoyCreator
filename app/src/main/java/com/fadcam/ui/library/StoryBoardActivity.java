@@ -190,12 +190,14 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
         title = LibraryViews.line(this, 20f, Studio.INK, false, Type.BOLD);
         Type.display(title, Type.BOLD);
+        com.fadcam.ui.WordFit.shrinkWhenCut(title, 12f);   // large text on a small phone read "Story B..."
         titleRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView more = LibraryViews.glyph(this, 22f, Studio.INK_DIM);
         more.setText("expand_more");
         titleRow.addView(more);
         names.addView(titleRow);
         crumb = LibraryViews.line(this, 10f, Studio.INK_FAINT, true, Type.MEDIUM);
+        com.fadcam.ui.WordFit.hideWhenCut(crumb, null);
         names.addView(crumb);
         names.setOnClickListener(v -> boardSheet());
         label(names, getString(R.string.storyboard_switch_tip));

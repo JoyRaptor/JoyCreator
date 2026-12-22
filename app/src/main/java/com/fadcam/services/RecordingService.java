@@ -1284,6 +1284,10 @@ public class RecordingService extends Service {
                 // Start foreground service
                 setupRecordingInProgressNotification();
 
+                // Notify UI that we're starting. Before the camera is asked: a refusal says "stopped" at once, from another
+                // thread, and "started" arriving after it left every screen on Recording with nothing recording.
+                broadcastOnRecordingStarted();
+
                 // Begin camera/recording setup
                 if (cameraDevice == null) {
                     pendingStartRecording = true;
@@ -1291,9 +1295,6 @@ public class RecordingService extends Service {
                 } else {
                     attemptStartRecordingIfReady();
                 }
-
-                // Notify UI that we're starting (unless the camera already refused, which has been told)
-                if (recordingState != RecordingState.NONE) broadcastOnRecordingStarted();
 
                 return START_STICKY;
             } else {

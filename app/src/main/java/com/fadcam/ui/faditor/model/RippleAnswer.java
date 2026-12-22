@@ -105,7 +105,7 @@ public final class RippleAnswer {
         }
         for (Clip c : tl.getOverlayClips()) t.spans.put("p:" + c.getId(), new long[]{c.getOverlayStartMs()});
         for (AudioClip a : tl.getAudioClips()) t.spans.put("a:" + a.getId(), new long[]{a.getOffsetMs()});
-        for (AdjustmentLayer l : tl.getAdjustmentLayers()) t.spans.put("l:" + l.getId(), new long[]{l.getStartMs()});
+        for (AdjustmentLayer l : tl.getAdjustmentLayers()) t.spans.put("l:" + l.getId(), new long[]{l.getStartMs(), l.getDurationMs()});
         for (WaveformOverlayInstance w : tl.getWaveformOverlays()) {
             t.spans.put("w:" + w.getId(), new long[]{w.getStartMs(), w.getEndMs()});
         }
@@ -135,7 +135,9 @@ public final class RippleAnswer {
         }
         for (AdjustmentLayer l : tl.getAdjustmentLayers()) {
             long[] v = t.spans.get("l:" + l.getId());
-            if (v != null) l.setStartMs(v[0]);
+            if (v == null) continue;
+            l.setStartMs(v[0]);
+            l.setDurationMs(v[1]);
         }
         for (WaveformOverlayInstance w : tl.getWaveformOverlays()) {
             long[] v = t.spans.get("w:" + w.getId());

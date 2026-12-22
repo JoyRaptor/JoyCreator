@@ -184,19 +184,29 @@ public class Transcript {
         }
     }
 
-    /** Auto-strike common filler words and immediate single-word repeats. */
+    /**
+     * Little words nobody says twice on purpose: "the the" is a stumble. "Very very", "no no" and "bye bye" are meant,
+     * and "that that", "had had" and "is is" can be right, so those stay (W1-P014c).
+     */
+    private static final java.util.Set<String> STUMBLES = new java.util.HashSet<>(
+            java.util.Arrays.asList(
+                    "the", "an", "and", "but", "or", "if", "of", "to", "at", "for", "from", "with", "as",
+                    "we", "he", "she", "it", "they", "you", "my", "your", "his", "our", "their", "its",
+                    "im", "ive", "ill", "youre", "were", "theyre", "dont", "was", "are"));
+
+    /** Auto-strike common filler words and stumbles: a little word said twice in a row in one sentence. */
     public int strikeFillers() {
         int count = 0;
         String prevKept = null;
         for (TranscriptWord w : words) {
             String norm = w.text.toLowerCase().replaceAll("[^a-z]", "");
             boolean filler = FILLERS.contains(norm);
-            boolean repeat = prevKept != null && prevKept.equals(norm) && norm.length() > 1;
+            boolean repeat = prevKept != null && prevKept.equals(norm) && STUMBLES.contains(norm);
             if (filler || repeat) {
                 if (!w.struck) count++;
                 w.struck = true;
             } else if (!w.struck) {
-                prevKept = norm;
+                prevKept = w.text.matches(".*[.!?]\\W*$") ? null : norm;   // a new sentence may start with the same word
             }
         }
         return count;

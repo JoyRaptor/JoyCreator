@@ -10,7 +10,7 @@ done
 RES="$OUT/result.txt"; : > "$RES"
 say() { echo "$1" | tee -a "$RES"; }
 F=/sdcard/Documents/JoyCreatorTest
-crashes() { adb logcat -d -b crash | grep -c "FATAL EXCEPTION"; }
+crashes() { adb logcat -d -b crash | grep -c "Process: $PKG"; }   # this app only: others fall over on a full phone
 front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -oE '[A-Za-z0-9_.]+/[A-Za-z0-9_.]+' | tr -d '\r'; }
 see() { shot "$1"; dump "$1"; echo "-- $1  front: $(front)"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -"${2:-14}"; }
 overlay() { adb shell am start -n "$PKG/com.fadcam.MainActivity" --es open_overlay "$1" >/dev/null 2>&1; settle "${2:-6}"; }

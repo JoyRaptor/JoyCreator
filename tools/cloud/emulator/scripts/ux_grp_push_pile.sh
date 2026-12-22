@@ -61,13 +61,22 @@ check "resting on the tab moves nothing" "$(state $P)" "$START"
 # 2. the pile: two titles on top of each other, over the film
 read -r VL VT VR VB <<< "$(bounds player_container)"; echo "picture: $VL $VT $VR $VB"
 CX=$(((VL + VR) / 2)); TY=$((VT + (VB - VT) * 30 / 100))
-tap $CX $TY; sleep 1; shot pile_chip; listing pile_chip 80 | grep -i "here" || fail "no chip on a pile"
-tap_text "3 here" >/dev/null; settle 1; shot pile_open; listing pile_open 80 | grep -iE "TWO|UNDER|clip|picture|^B" || true
-tap_text "=TWO" >/dev/null; settle 2; shot pile_chosen_two; back $P
-tap $CX $TY; sleep 1; tap_text "3 here" >/dev/null; settle 1; tap_text "=UNDER" >/dev/null; settle 2; shot pile_chosen_under; back $P
+# The chip stays four seconds and reading the screen takes about as long: tap it by its place, 28 dp right of the finger.
+chip() { tap $CX $TY; sleep 1; [ -n "${1:-}" ] && shot "$1"; tap $((CX + 115)) $TY; settle 1; }
+row() { tap_text "=$1" >/dev/null || fail "the list has no $1"; settle 2; }
+rows() { listing "$1" 80 | grep -ciE "Close the list" || true; }
+chip pile_chip; shot pile_open
+check "the chip opens the list" "$(rows pile_open)" "1"
+listing pile_open 80 | grep -E "TWO|UNDER|TEST|Clip" || true
+row UNDER; shot pile_chosen_under
+check "choosing closes it" "$(rows pile_chosen)" "0"
+park $P
+chip; key 4; settle 1; shot pile_back; check "Back closes the list" "$(rows pile_back)" "0"
+studio_front && pass "and stays in Studio" || fail "Back left Studio"
+park $P
 # a single thing over the film brings no chip
-tap_text btn_select_mode >/dev/null; settle 1; tap $CX $TY; sleep 1; shot pile_while_picking
-tap_text "3 here" >/dev/null; settle 1; tap_text "=TWO" >/dev/null; settle 1; shot pile_picking_open; echo "picked: $(picked)"
+tap_text btn_select_mode >/dev/null; settle 2; chip pile_while_picking
+shot pile_picking_open; row UNDER; shot pile_picking_toggled; key 4; settle 1; echo "picked: $(picked)"
 back $P; [ -n "$(picked)" ] && back $P
 no_crash
 echo "script done"

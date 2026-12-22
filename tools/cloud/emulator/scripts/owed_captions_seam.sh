@@ -21,6 +21,7 @@ PY
     echo "first word at ${X:-none} ${Y:-none}"
     echo "words before: $(word0)"
     hold "${X:-200}" "${Y:-1400}" 900; settle 5; if has "Got it"; then tap_text "Got it"; settle 2; fi; shot cap_word_editor
+    has "Bold in captions" || { tap 55 82; settle 5; shot cap_edit_word; }
     if has "Bold in captions"; then
         echo "VERDICT PASS P016 the word editor offers Bold in captions"
         tap_text "Bold in captions"; settle 4; shot cap_bold_on
@@ -41,12 +42,12 @@ PY
 adb push /tmp/kbd_project.json /data/local/tmp/kbd_project.json >/dev/null
 clips() { saved | python3 -c 'import json,sys; print([(c["id"][-6:], c["inPointMs"], c["outPointMs"]) for c in json.load(sys.stdin)["timeline"]["clips"]])'; }
 fresh 0; shot seam_open
-adb shell input tap 700 1805; settle 5; shot seam_selected
+adb shell input tap 700 1934; settle 5; shot seam_selected
 echo "clips before: $(clips)"
 # trim the first clip's end (about 2.5 s in), and look while the finger is down
 read -r X <<< "$(echo 780)"
-adb shell input swipe 790 1805 680 1805 12000 >/dev/null 2>&1 & drag=$!; sleep 7; shot seam_trimming; wait $drag; settle 6; shot seam_trimmed
+adb shell input swipe 818 1934 700 1934 12000 >/dev/null 2>&1 & drag=$!; sleep 7; shot seam_trimming; wait $drag; settle 6; shot seam_trimmed
 echo "clips after trim: $(clips)"
 # carry the second clip in front of the first
-adb shell input draganddrop 900 1805 330 1805 12000 >/dev/null 2>&1 & drag=$!; sleep 9; shot seam_carrying; wait $drag; settle 6; shot seam_dropped
+adb shell input draganddrop 950 1934 330 1934 12000 >/dev/null 2>&1 & drag=$!; sleep 9; shot seam_carrying; wait $drag; settle 6; shot seam_dropped
 echo "clips after drop: $(clips)"

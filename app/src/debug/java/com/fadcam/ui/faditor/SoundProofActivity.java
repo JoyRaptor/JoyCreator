@@ -234,9 +234,17 @@ public final class SoundProofActivity extends Activity {
             step(() -> ((com.fadcam.ui.faditor.tools.ObjectDrawer) field("objectDrawer")).selectTab(1));
             pause(900);
             step(() -> say(inEditor(ed.getString(R.string.gen1_layer_note)) != null, "the layer's Sound tab shows its cards"));
+            step(() -> {
+                View panel = ed.findViewById(R.id.transcript_panel), drawer = (View) field("objectDrawer");
+                View first = firstShown((ViewGroup) panel);
+                say(panel.getVisibility() != View.VISIBLE || first != null && top(first) >= top(drawer) + drawer.getHeight(),
+                        "no transcript shows through the drawer (" + (panel.getVisibility() == View.VISIBLE ? "it starts below" : "it stepped aside") + ")");
+            });
             shot("07b_layer_sound");
             step(() -> ((com.fadcam.ui.faditor.tools.ObjectDrawer) field("objectDrawer")).hide());
             pause(600);
+            step(() -> say(ed.findViewById(R.id.transcript_panel).getVisibility() == View.VISIBLE && ed.findViewById(R.id.transcript_panel).getPaddingTop() < 60,
+                    "the drawer is gone: the transcript is back in its place"));
             shot("07c_marks");
             // ── play it all and write down what comes out ──
             step(() -> call(field("editorTimeline"), "seekToTimelineMs", 0L));

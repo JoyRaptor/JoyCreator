@@ -8,26 +8,40 @@ import androidx.annotation.Nullable;
 import com.fadcam.R;
 
 /**
- * Room for the word drawer above the transcript. The drawer drops down over the top of the window and is see-through, so
- * its chips stood on the transcript's own row (Commit, search, the magnet) and neither could be read or tapped (Note 9,
- * 12-22). While it is open the transcript starts below it; its words scroll as before.
+ * Room for the transcript under a drawer that drops down over the top of the window. Those drawers are see-through, so the
+ * word drawer's chips stood on the transcript's own row (Commit, search, the magnet), and its words showed through an
+ * effect drawer's controls (Note 9, 12-22). While one is open the transcript starts below it; when that leaves no room to
+ * read it steps aside, still open, and is back when the drawer goes.
  */
 public final class WordBarRoom {
 
     private WordBarRoom() {}
 
-    /** How far down the panel's own content must start: 0 when the drawer is shut or does not reach it. */
-    public static int needed(boolean open, int drawerBottom, int panelTop) { return open ? Math.max(0, drawerBottom - panelTop) : 0; }
+    /** Too little of the transcript left to read. */
+    public static final int STEP_ASIDE = -1;
 
-    /** @param open the drawer is dropped down over the top (not standing beside the picture on a wide window) */
-    public static void give(@Nullable View drawer, @Nullable View panel, boolean open) {
-        if (drawer == null || panel == null) return;
+    /**
+     * How far down the panel's own content starts under drawers that reach down to {@code coveredTo} (0 = none), or
+     * {@link #STEP_ASIDE} when less than {@code least} would be left of it.
+     */
+    public static int room(int coveredTo, int panelTop, int panelHeight, int least) {
+        int down = Math.max(0, coveredTo - panelTop);
+        return down > 0 && panelHeight > 0 && panelHeight - down < least ? STEP_ASIDE : down;
+    }
+
+    /** @param drawers the drawers dropped down over the top now; a null or one standing elsewhere is left out by the caller */
+    public static void give(@Nullable View panel, int least, @NonNull View... drawers) {
+        if (panel == null || panel.getVisibility() == View.GONE) return;
+        int to = 0;
+        for (View d : drawers) if (d != null) to = Math.max(to, restingTop(d) + d.getHeight());
         Object kept = panel.getTag(R.id.word_scrub_drawer);
         int own = kept instanceof Integer ? (Integer) kept : panel.getPaddingTop();
         if (kept == null) panel.setTag(R.id.word_scrub_drawer, own);
-        int top = own + needed(open, restingTop(drawer) + drawer.getHeight(), restingTop(panel));
-        if (panel.getPaddingTop() == top) return;
-        panel.setPadding(panel.getPaddingLeft(), top, panel.getPaddingRight(), panel.getPaddingBottom());
+        int room = room(to, restingTop(panel), panel.getHeight(), least);
+        panel.setVisibility(room == STEP_ASIDE ? View.INVISIBLE : View.VISIBLE);
+        int top = own + Math.max(0, room);
+        if (room != STEP_ASIDE && panel.getPaddingTop() != top)
+            panel.setPadding(panel.getPaddingLeft(), top, panel.getPaddingRight(), panel.getPaddingBottom());
     }
 
     /** Where the view stands in the window once its slide is over. */

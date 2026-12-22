@@ -694,9 +694,15 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                     canvas.preset = wet
                     say("a watercolour stroke started ${canvas.drawStrokeAsPen(line(side * 0.5f), 0.9f)}")
                     ui.postDelayed({
+                        // a closed ring below the other strokes, then a fill tapped inside it
                         canvas.preset = ink
-                        canvas.tapFill(side * 0.9f, side * 0.1f)
-                        ui.postDelayed({ say("filled") }, 8_000)
+                        val r = side * 0.04f
+                        val ring = (0..72).map { i -> val a = i * Math.PI / 36; (side * 0.5f + r * Math.cos(a).toFloat()) to (side * 0.93f + r * Math.sin(a).toFloat()) }
+                        say("a ring started ${canvas.drawStrokeAsPen(ring, 0.9f)}")
+                        ui.postDelayed({
+                            canvas.tapFill(side * 0.5f, side * 0.93f)
+                            ui.postDelayed({ say("fill step over (a refusal is logged above if it did not fill)") }, 8_000)
+                        }, 3_000)
                     }, 10_000)
                     return
                 }

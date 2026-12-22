@@ -75,6 +75,13 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <!-- The sound cards in the real editor, on a TEST project of its own; what each lane's player puts out is written down
+             (SoundProofActivity): adb shell am start -n com.fadcam.beta/com.fadcam.ui.faditor.SoundProofActivity -e wav (path) -->
+        <activity
+            android:name="com.fadcam.ui.faditor.SoundProofActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
         <!-- The sound drawer's Effects tab on its own, driving itself and saving pictures of each step (no project, nothing
              of the user's): adb shell am start -n com.fadcam.beta/com.fadcam.ui.faditor.tools.sound.SoundFxLookActivity
              -e look preview -e wav <abs path the app can read>; logcat SOUNDLOOK, files/soundlook/ -->

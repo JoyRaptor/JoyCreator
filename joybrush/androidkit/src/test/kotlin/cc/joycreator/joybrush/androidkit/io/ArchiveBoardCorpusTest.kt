@@ -441,7 +441,7 @@ class ArchiveBoardCorpusTest {
         )
         assertEquals(
             "\"document.json\" cannot be read: this file has \"futureSetting\", " +
-                "which this version of JoyBrush does not know, at \$",
+                "which this version of Joy Brush does not know, at \$",
             refusal(archive),
         )
     }

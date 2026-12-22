@@ -59,4 +59,9 @@ class MergeDownPlanTest {
         assertTrue(refused(MergeDownPlan.decide(u, l.copy(hasMask = true))).contains("mask"))
         assertTrue(refused(MergeDownPlan.decide(u, l.copy(clip = true))).contains("clipped"))
     }
+
+    @Test fun aLayerOthersAreClippedToIsNotMergedAwayUnderThem() {
+        assertTrue(refused(MergeDownPlan.decide(u.copy(clipsAbove = true), l)).contains("clipped to \"Ink\""))
+        assertEquals(Result.Merge(Way.PIXELS), MergeDownPlan.decide(u.copy(clipsAbove = true, clip = true), l), "one of the clipped ones may: they keep their base")
+    }
 }

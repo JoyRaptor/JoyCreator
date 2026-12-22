@@ -932,6 +932,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         tapFilling = true
         onGl {
             try {
+                mediaCanvas.settleSheet()   // a wash still wet is part of the picture the fill reads and writes over
                 val sources = stack.layers.filter { it.visible }.map { l ->
                     TapFillRaster.Source(l.opacity) { key -> engine.readTile(l.id, key) }
                 }
@@ -978,6 +979,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 val colours = shade(area)
                 val ownership = engine.boardDocument?.let { RegionDocumentOps.paintPlans(it, emptyMap())[target] }
                 val mode = MaskPaintMode.FILL
+                mediaCanvas.settleSheet(target)
                 val changes = FillPenRaster.plan(mask, argb, 1f, mode, ownership, colours, FillPenRaster.PAGE_TILES) { engine.readTile(target, it) }
                 engine.replaceTiles(target, changes, wrappedBoardId = tileBoard?.id, fill = FillRequest(mask, argb, 1f, mode, colours))
                 if (changes.isNotEmpty()) reportHistory() else post { onRefused?.invoke(TapFillRaster.NOTHING) }
@@ -1261,6 +1263,15 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     @Volatile var linesBakedBySmudge = 0
         private set
 
+    /** Every layer id this drawing has had on the screen: a new layer never takes the id of one an Undo may bring back. */
+    private val usedLayerIds = HashSet<String>()
+    private fun newLayerId(): String {
+        usedLayerIds += stackUi.layers.map { it.id }
+        var n = stackUi.size + 1
+        while ("layer-$n" in usedLayerIds) n++
+        return "layer-$n".also { usedLayerIds += it }
+    }
+
     fun selectLayer(id: String) {
         val next = stackUi.select(id)
         if (next === stackUi) return
@@ -1275,16 +1286,16 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     fun addLayer(): Boolean {
         if (penIsDown() || !roomForAnother()) return false
         val before = stackUi
-        commitStack(before, before.add(before.freshId()))
+        commitStack(before, before.add(newLayerId()))
         return true
     }
 
     fun duplicateLayer(id: String): Boolean {
         if (penIsDown() || !roomForAnother()) return false
         val before = stackUi
-        val newId = before.freshId()
+        val newId = newLayerId()
         val after = before.duplicate(id, newId) ?: return false
-        adopt(after)
+        adopt(after); numberStackEdit()
         onGl {
             try {
                 engine.duplicateLayerStep(id, newId, before, after)
@@ -1305,13 +1316,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** False for the last layer: a drawing always has somewhere to paint. */
     fun deleteLayer(id: String): Boolean {
         if (penIsDown()) return false
+        if (layerLocked(id)) { onRefused?.invoke(lockedSentence(id)); return false }
         val before = stackUi
         val after = before.delete(id)
         if (after == null) {
             onRefused?.invoke("A drawing needs at least one layer, so the last one stays.")
             return false
         }
-        adopt(after)
+        adopt(after); numberStackEdit()
         onGl { engine.deleteLayerStep(id, before, after); reportHistory() }
         tellIfUnclipped(before, after)
         return true
@@ -1338,6 +1350,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 }
             }
         }
+        val asked = stackEditSeq
         // On an animation board, only the frame being worked on merges (owner, 2026-10-18).
         val frameBoard = animationBoardId?.takeIf { b -> boardDocument?.boards?.any { it.id == b && it.kind == BoardKind.ANIMATION } == true }
         onBeforeHistoryChange?.invoke()
@@ -1346,6 +1359,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             // and nothing stale can flush into the merged layer later (audit 2026-10-18).
             mediaCanvas.releaseWindow()
             val plan = try {
+                check(engine.stack(before.activeId).layers.map { it.id } == before.layers.map { it.id }) { LAYERS_CHANGED }
                 cc.joycreator.joybrush.androidkit.layers.MergeDownPlan.decide(engine.mergeSide(upper, frameBoard), lower?.let { engine.mergeSide(it, frameBoard) })
             } catch (e: Exception) { cc.joycreator.joybrush.androidkit.layers.MergeDownPlan.Result.Refused(e.message ?: "Those layers could not be merged") }
             when (plan) {
@@ -1356,7 +1370,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                     val media = engine.mergeDownStep(id, lower!!.id, plan.way, plan.sheetOp, plan.flattenLower, before, after, frameBoard)
                     reportHistory(); publishLines()
                     post {
-                        if (frameBoard == null) adopt(after)
+                        if (frameBoard == null && stackEditSeq == asked) adopt(after)
                         listOfNotNull(plan.said ?: if (frameBoard != null) "This frame of \"${upper.name}\" merged down; its other frames stay." else null, media)
                             .joinToString(" ").ifEmpty { null }?.let { onNotice?.invoke(it) }
                     }
@@ -1388,10 +1402,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     fun flattenLower(id: String) {
         if (penIsDown()) return
         val before = stackUi
+        val asked = stackEditSeq
         onBeforeHistoryChange?.invoke()
         onGl {
             try {
-                check(engine.stack(before.activeId) == before) { "Those layers changed. Open the layer menu again." }
+                check(engine.stack(before.activeId) == before) { LAYERS_CHANGED }
                 when (val plan = cc.joycreator.joybrush.core.select.SelectionLayerActions.flattenLower(before, id) {
                     engine.mergeSide(before[it]!!).hasFrames
                 }) {
@@ -1401,7 +1416,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                         val after = plan.after.withText(plan.targetId, null)   // GOTO-d: flattened paint keeps no words
                         engine.flattenStep(plan.targetId, plan.merged, plan.discarded, before, after)
                         reportHistory(); publishLines()
-                        post { adopt(after); onNotice?.invoke("Flattened this layer and the layers below. Undo brings them back.") }
+                        post { if (stackEditSeq == asked) adopt(after); onNotice?.invoke("Flattened this layer and the layers below. Undo brings them back.") }
                     }
                 }
             } catch (e: Exception) { post { onRefused?.invoke(e.message ?: "Those layers could not be flattened.") } }
@@ -1415,10 +1430,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     fun flatten(discardHidden: Boolean) {
         if (penIsDown()) return
         val before = stackUi
+        val asked = stackEditSeq
         onBeforeHistoryChange?.invoke()
         onGl {
             mediaCanvas.releaseWindow()   // its live state written back first; nothing stale flushes into the result later
             val plan = try {
+                check(engine.stack(before.activeId).layers.map { it.id } == before.layers.map { it.id }) { LAYERS_CHANGED }
                 cc.joycreator.joybrush.androidkit.layers.FlattenPlan.decide(before, discardHidden) { id ->
                     cc.joycreator.joybrush.androidkit.layers.FlattenPlan.Facts(hasFrames = before[id]?.let { engine.mergeSide(it).hasFrames } == true)
                 }
@@ -1430,7 +1447,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                     val combined=engine.flattenStep(plan.targetId, plan.merged, plan.discarded, before, after)
                     reportHistory(); publishLines()
                     val name = before[plan.targetId]?.name ?: "one layer"
-                    post { adopt(after); combined?.let { onNotice?.invoke(it) }; onNotice?.invoke("Flattened into \"$name\". Undo brings the layers back.") }
+                    post { if (stackEditSeq == asked) adopt(after); combined?.let { onNotice?.invoke(it) }; onNotice?.invoke("Flattened into \"$name\". Undo brings the layers back.") }
                 } catch (e: Exception) {
                     post { onRefused?.invoke(e.message ?: "The layers could not be flattened") }
                 }
@@ -1580,7 +1597,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      */
     fun previewLayerOpacity(id: String, opacity: Float) {
         if (drawing) return // nothing is shown that the release could not keep: it says "Lift the pen first." once, at commit
-        stackUi = stackUi.withOpacity(id, opacity)
+        stackUi = stackUi.withOpacity(id, opacity); numberStackEdit()
         val v = stackUi[id]?.opacity ?: return
         onGl { engine.setLayerOpacity(id, v) }
     }
@@ -1626,7 +1643,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (before[id]?.hasMask != true) return
         val after = before.withMask(id, false)
         if (id == before.activeId) editingMask = false
-        adopt(after)
+        adopt(after); numberStackEdit()
         onGl { engine.deleteMaskStep(id, before, after); reportHistory() }
     }
 
@@ -1643,7 +1660,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     /** Shown or hidden. Not an undo step: it changes no pixel (JB-2.04 Decision 7). It IS saved. */
     fun setLayerVisible(id: String, visible: Boolean) {
-        stackUi = stackUi.withVisible(id, visible)
+        stackUi = stackUi.withVisible(id, visible); numberStackEdit()
         onGl { engine.setLayerVisible(id, visible); reportHistory() }
     }
 
@@ -1770,11 +1787,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** A stack-only change as ONE undo step. Shown at once; the engine confirms through [reportHistory]. */
     private fun commitStack(before: LayerStack, after: LayerStack) {
         if (penIsDown()) return
-        adopt(after)
-        val seq = ++stackEditSeq
-        // The number is taken in even when a lost GL context drops the step itself, or the UI would never take the
-        // engine's stack again; the step's own block follows it in the same queue.
-        onGl(allowLost = true) { glStackSeq = seq }
+        adopt(after); numberStackEdit()
         onGl { engine.pushStackStep(before, after); reportHistory() }
     }
 
@@ -1785,6 +1798,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * back. It briefly made another layer active and ended the last picture's selection.
      */
     private var stackEditSeq = 0
+    /** Right after the screen changed its own stack, and before the change itself is queued. */
+    private fun numberStackEdit() {
+        val seq = ++stackEditSeq
+        // The number is taken in even when a lost GL context drops the step itself, or the UI would never take the
+        // engine's stack again; the step's own block follows it in the same queue.
+        onGl(allowLost = true) { glStackSeq = seq }
+    }
     @Volatile private var glStackSeq = 0
     @Volatile private var viewW = 1
     @Volatile private var viewH = 1
@@ -2138,6 +2158,21 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val editRevision = paperRevision; val historyRevision = ++paperHistoryRevision
         onGl { mediaCanvas.settleOwed(); redoOneOrGroup(); reportHistory(editRevision,historyRevision) }
     }
+    /** Clear drawing: every layer that is not locked, as ONE undo step; a locked one stays and is named. */
+    fun clearDrawing() {
+        if (penIsDown()) return
+        if (contentLost) { onRefused?.invoke("This drawing cannot be cleared while it is awaiting recovery."); return }
+        val kept = stackUi.layers.filter { it.locked }
+        val ids = stackUi.layers.filterNot { it.locked }.map { it.id }
+        if (ids.isEmpty()) { onRefused?.invoke("Every layer is locked. Unlock a layer from its menu to clear it."); return }
+        onBeforeHistoryChange?.invoke()
+        onGl {
+            mediaCanvas.releaseWindow()
+            engine.clearLayers(ids); reportHistory(); publishLines()
+            if (kept.isNotEmpty()) post { onNotice?.invoke("${kept.joinToString(", ") { "\"${it.name}\"" }} is locked, so it stayed.") }
+        }
+    }
+
     /** Empties the layer being painted on, as one undo step. */
     fun clearCanvas() {
         val id = activeLayer
@@ -3326,6 +3361,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                         // An armed Tile board fills the repeat: the shape is folded back into the board rectangle (R50).
                         val tileBoard=engine.tileBoardId?.let { id -> engine.boardDocument?.boards?.firstOrNull { it.id == id } }
                         val shape=if(tileBoard == null) mask else mask.foldInto(tileBoard.rect)
+                        mediaCanvas.settleSheet(target)
                         val changes=FillPenRaster.plan(shape,argb,opacity,mode,ownership) { engine.readTile(target,it) }
                         // A tile board never gets here with a line (LineAdmission); copies that overlap stay pixels, since
                         // separate lines would paint their shared pixels twice (the pixel fill paints them once).
@@ -5666,6 +5702,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         override fun writeFill(layerId: String, mask: cc.joycreator.joybrush.core.select.SelectionMask, argb: Int,
                                mode: MaskPaintMode): Boolean {
             val ownership = engine.boardDocument?.let { RegionDocumentOps.paintPlans(it, emptyMap())[layerId] }
+            mediaCanvas.settleSheet(layerId)
             val changes = FillPenRaster.plan(mask, argb, 1f, mode, ownership) { engine.readTile(layerId, it) }
             if (changes.isEmpty()) return false
             engine.replaceTiles(layerId, changes, fill = FillRequest(mask, argb, 1f, mode))
@@ -6001,9 +6038,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             // The engine is the truth after an undo or a redo: the UI takes its stack, and keeps its own brush layer if
             // that layer is still there. An answer sent before the UI's latest stack change reached the GL thread is skipped.
             if (stackSeen == stackEditSeq) {
-                stackUi = stack
-                activeLayer = stack.activeId
-                onLayersChanged?.invoke(stack)
+                // A layer tapped while the answer was on its way stays the one in hand.
+                val taken = stack.select(activeLayer)
+                stackUi = taken
+                activeLayer = taken.activeId
+                onLayersChanged?.invoke(taken)
             }
             onHistoryChanged?.invoke(u, r)
         }
@@ -6012,6 +6051,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     companion object {
         /** SET-b mirror: said when a symmetry stroke's copies cross, so it is kept as pixels (the fill pen's own words). */
         const val COPIES_CROSS_NOTICE = "These copies overlap, so they were kept as pixels, not editable lines."
+        /** A merge or flatten asked for from a layer list that had changed by the time it ran. */
+        const val LAYERS_CHANGED = "Those layers changed. Open the layer menu again."
         /** DRG-d, JB-5.20e D23's words (the smudge drops the piece of a line it touched). */
         const val SMUDGE_TAKES_LINES_NOTICE = "That line became pixels where the smudge touched it. Undo brings it back."
         /** L6: how long a failed graphics start waits before its next try. */

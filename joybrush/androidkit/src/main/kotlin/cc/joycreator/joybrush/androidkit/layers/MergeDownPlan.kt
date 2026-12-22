@@ -30,6 +30,8 @@ object MergeDownPlan {
         val itemsAllNormal: Boolean = true,
         /** It animates in a board (frame cels): L4. */
         val hasFrames: Boolean = false,
+        /** The layer right above it is clipped to it. */
+        val clipsAbove: Boolean = false,
         /** It holds pencil, watercolour or oil state: L5. */
         val hasMedia: Boolean = false,
         /**
@@ -65,6 +67,8 @@ object MergeDownPlan {
             if (upper.animatesHere != true) return Result.Refused("\"${upper.name}\" doesn't animate on this board, so there is no frame of it to merge.")
             if (lower.animatesHere != true) return Result.Refused("\"${lower.name}\" doesn't animate on this board yet. Merging a frame into a still layer is coming next.")
         } else if (upper.hasFrames || lower.hasFrames) return Result.Refused("These layers have animation frames. Pick the animation board to merge the frame you're on.")
+        // What is clipped to U would be clipped to all of L after it, and spill over the picture there (as Flatten Lower says).
+        if (upper.clipsAbove && !upper.clip) return Result.Refused("The layer above is clipped to \"${upper.name}\". Unclip it, or merge it down first.")
         // L's own whole-layer settings would also act on U's pixels once they are in L: the picture would change.
         if (lower.clip) return Result.Refused("\"${lower.name}\" is clipped. Unclip it to merge into it.")
         if (lower.blend != BlendMode.NORMAL) return Result.Refused("\"${lower.name}\" uses the ${blendWord(lower.blend)} blend. Set it to Normal to merge into it.")

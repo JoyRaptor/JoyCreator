@@ -2103,7 +2103,7 @@ class JoyBrushActivity : Activity() {
             })
             // The one destructive row carries the one colour allowed to mean "something is lost", as a dot: red TEXT over a
             // see-through panel was hard to read on the Note 9. Undo brings the drawing back.
-            box.addView(menuRow("Clear drawing", "Clear the drawing — Undo brings it back", dot = kit.p.stateDestroy) { endSelection(); canvas.clearCanvas() })
+            box.addView(menuRow("Clear drawing", "Empty every layer. Undo brings it all back", dot = kit.p.stateDestroy) { endSelection(); canvas.clearDrawing() })
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.SCREEN) {
             // TAB-1 K11: only where the brush panels can stand open (a wide window).
@@ -3027,7 +3027,7 @@ class JoyBrushActivity : Activity() {
         })
         box.addView(menuRow("Duplicate", "Make a copy of this layer above it") { canvas.duplicateLayer(id) })
         if (canvas.layers.indexOf(id) > 0) {
-            box.addView(menuRow("Merge down", "Merge this layer into the one under it; the picture stays the same. Undo brings both back") {
+            box.addView(menuRow("Merge down", "Merge this layer into the one under it. Undo brings both back") {
                 popovers.close(); canvas.mergeDown(id, boardController?.selectedBoardId)
             })
         }
@@ -3845,7 +3845,7 @@ class JoyBrushActivity : Activity() {
                             val removeEmpty: () -> Boolean = if (dest.uri.scheme == "content") remove else ({ false })
                             val bytes = cc.joycreator.joybrush.android.board.ExportWrite.prepare({
                                 if (contents.doc.id != dest.target.documentId) throw JbArchiveException("the drawing changed; choose the board to export again")
-                                exportBytes(cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents), dest.target) { warned.add(it) }
+                                exportBytes(contents, dest.target) { warned.add(it) }
                             }, removeEmpty)
                             cc.joycreator.joybrush.android.board.ExportWrite.write(bytes,
                                 open = { contentResolver.openOutputStream(dest.uri, "wt") },
@@ -4622,15 +4622,14 @@ class JoyBrushActivity : Activity() {
         return { boardId, sample -> canvas.tweenExportTiles(boardId, clips.getValue(boardId), sample) }
     }
 
-    private fun exportBytes(shown: JbContents, t: PngTarget, onWarning: (String) -> Unit = {}): ByteArray {
+    private fun exportBytes(contents: JbContents, t: PngTarget, onWarning: (String) -> Unit = {}): ByteArray {
         val board = t.boardId
         if (t.svg) {
-            val region = if (board == null) cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown)
-                else shown.doc.boards.first { it.id == board }.rect
-            val svg = cc.joycreator.joybrush.androidkit.io.SvgDrawingExport.encode(shown, region, t.frameId)
+            val svg = cc.joycreator.joybrush.androidkit.io.SvgDrawingExport.encodeDrawing(contents, board, t.frameId)
             if (svg.warnings.isNotEmpty()) onWarning(svg.warnings.joinToString(". "))
             return svg.svg.toByteArray(Charsets.UTF_8)
         }
+        val shown = cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents)
         if (!t.layered) {
             // EVD-p: rendered in bands straight into the file, so any page up to ExportPicture.MAX_PICTURE_PX exports whole.
             return if (board == null) cc.joycreator.joybrush.androidkit.io.AndroidStillEncoder.encodeRegion(shown,

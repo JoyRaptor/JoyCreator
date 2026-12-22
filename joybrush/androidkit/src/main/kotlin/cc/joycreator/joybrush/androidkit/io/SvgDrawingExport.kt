@@ -63,7 +63,7 @@ object SvgDrawingExport {
     fun encodeDrawing(contents: JbContents, boardId: String?, frameId: String?): Result {
         val shown = ExportPicture.asShown(contents)
         val region = if (boardId == null) ExportPicture.wholeDrawing(shown) else shown.doc.boards.first { it.id == boardId }.rect
-        return encode(shown, region, frameId)
+        return encode(contents, region, frameId)   // not [shown]: there the lines are already pixels
     }
 
     private fun withOpacity(argb: Int, opacity: Float): Int {

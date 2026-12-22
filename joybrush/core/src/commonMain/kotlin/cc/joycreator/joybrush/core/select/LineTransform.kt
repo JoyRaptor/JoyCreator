@@ -2,6 +2,7 @@ package cc.joycreator.joybrush.core.select
 
 import cc.joycreator.joybrush.core.input.PenSample
 import cc.joycreator.joybrush.core.shape.Pt
+import cc.joycreator.joybrush.core.stroke.StrokeEdit
 import cc.joycreator.joybrush.core.stroke.StrokeRecord
 import cc.joycreator.joybrush.core.stroke.SourcePlacement
 import cc.joycreator.joybrush.core.stroke.CapturedStrokeRules
@@ -76,7 +77,8 @@ object LineTransform {
         return r.copy(
             samples = out,
             screenPerDoc = (r.screenPerDoc / s).toFloat(),
-            widthScale = if (weight == Weight.SCALE) (r.widthScale * s).toFloat() else r.widthScale,
+            // Kept to what the file holds: past it a line was one width on the screen and another when it was opened again.
+            widthScale = if (weight == Weight.SCALE) (r.widthScale * s).toFloat().coerceIn(StrokeEdit.MIN_WIDTH_SCALE, StrokeEdit.MAX_WIDTH_SCALE) else r.widthScale,
             washFrame = washFrame,
         )
     }

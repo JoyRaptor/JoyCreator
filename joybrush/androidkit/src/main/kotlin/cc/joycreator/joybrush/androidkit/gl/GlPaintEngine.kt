@@ -1181,10 +1181,19 @@ class GlPaintEngine(
         }
     }
 
+    /**
+     * [known] -> [wanted] made on the stack as it is NOW ([LayerStack.replay]). The screen's stack can be one Undo, delete or
+     * merge behind when a finger is quick: written over the engine's as it was, that left the drawing's list and the
+     * layers unlike each other, and every save after it failed ("Layer metadata is missing", edge hunt 12-22).
+     */
+    private fun onThisStack(known: LayerStack, wanted: LayerStack): Pair<LayerStack, LayerStack>? =
+        if (layers.isEmpty()) known to wanted else stack(known.activeId).replay(known, wanted)
+
     /** A change to the stack alone (add, move, rename, opacity, blend) as ONE undo step. */
-    fun pushStackStep(before: LayerStack, after: LayerStack) {
+    fun pushStackStep(known: LayerStack, wanted: LayerStack) {
         requireLocalPaint()
         checkStrokeEnded("a layer change during a stroke would be undone out of order")
+        val (before, after) = onThisStack(known, wanted) ?: return
         val oldDoc = boardDocument
         val next = oldDoc?.let { documentForStack(it, after) }
         applyStack(after)
@@ -1201,8 +1210,9 @@ class GlPaintEngine(
     }
 
     /** Deletes [id] (as [after] says) as ONE undo step: its tiles go into the step, so undo brings the pixels back. */
-    fun deleteLayerStep(id: String, before: LayerStack, after: LayerStack) {
+    fun deleteLayerStep(id: String, known: LayerStack, wanted: LayerStack) {
         requireLocalPaint()
+        val (before, after) = onThisStack(known, wanted) ?: return
         settleLift()   // a lifted line's tiles are put back before they move into this step
         checkStrokeEnded("a layer change during a stroke would be undone out of order")
         beforeLayerWrite?.invoke(id)
@@ -1233,8 +1243,9 @@ class GlPaintEngine(
     }
 
     /** Deletes [id]'s mask (as [after] says) as ONE undo step: its tiles go into the step. */
-    fun deleteMaskStep(id: String, before: LayerStack, after: LayerStack) {
+    fun deleteMaskStep(id: String, known: LayerStack, wanted: LayerStack) {
         requireLocalPaint()
+        val (before, after) = onThisStack(known, wanted) ?: return
         checkStrokeEnded("a layer change during a stroke would be undone out of order")
         val m = layers[id]?.mask ?: return
         val oldDoc = boardDocument
@@ -1247,8 +1258,10 @@ class GlPaintEngine(
     }
 
     /** Copies [sourceId]'s pixels into the new layer [newId] that [after] adds, as ONE undo step. Copied on the GPU, tile by tile. */
-    fun duplicateLayerStep(sourceId: String, newId: String, before: LayerStack, after: LayerStack) {
+    fun duplicateLayerStep(sourceId: String, newId: String, known: LayerStack, wanted: LayerStack) {
         requireLocalPaint()
+        if (sourceId !in layers) return   // it went meanwhile: nothing to copy
+        val (before, after) = onThisStack(known, wanted) ?: return
         settleLift()   // copy the tiles as they are, not with a line lifted out
         checkStrokeEnded("a layer change during a stroke would be undone out of order")
         beforeLayerWrite?.invoke(sourceId)
@@ -1347,6 +1360,7 @@ class GlPaintEngine(
         return MergeDownPlan.Side(state.name, state.blend, state.opacity, state.hasMask, state.clip, state.locked, state.visible,
             hasItems = planes.isNotEmpty(), itemsAllNormal = allNormal,
             hasFrames = layer?.plan?.frames?.isNotEmpty() == true || docLayer?.regions?.isNotEmpty() == true,
+            clipsAbove = layers.values.toList().let { all -> all.getOrNull(all.indexOfFirst { it.id == state.id } + 1)?.clip == true },
             hasMedia = hasMediaState(state.id),
             animatesHere = frameBoardId?.let { b -> layer?.plan?.frames?.any { it.boardId == b } == true })
     }
@@ -2040,18 +2054,48 @@ class GlPaintEngine(
     fun layerBlend(id: String): BlendMode = layers[id]?.blend ?: BlendMode.NORMAL
     fun tileCount(id: String): Int = layers[id]?.let { physicalDisplayTiles(it, null).size } ?: 0
 
+    /**
+     * The cels [layer] shows now: its own plane and each animation board's current frame (null: it has no frames, all of
+     * it shows). Clear empties these; the frames nobody is looking at keep their paint, with lines or without.
+     */
+    private fun shownCels(layer: Layer): Set<String>? = layer.plan?.takeIf { it.frames.isNotEmpty() }?.physicalCelIds
+
+    /**
+     * Clear drawing: what shows on every layer of [ids], ONE undo step. Masks, locked layers and other frames are the
+     * caller's to leave out or keep.
+     */
+    fun clearLayers(ids: List<String>) {
+        paintWaitingTileStroke()
+        requireLocalPaint()
+        beforeLayerWrite?.invoke(null)
+        var steps = 0
+        for (id in ids) {
+            val last = undo.peekUndo()
+            clearLayer(id)
+            if (undo.peekUndo() !== last) steps++
+        }
+        if (steps > 1) undo.mergeNewest(steps)
+    }
+
     /** Empties a layer as one undoable step. */
     fun clearLayer(id: String) {
         paintWaitingTileStroke()
         requireLocalPaint()
         settleLift()
+        // A wash still wet goes into the layer first, so it is cleared (and undone) with the rest: printed later it came
+        // back into the empty layer, or only the tiles that had held paint before it were cleared (edge hunt 12-22).
+        beforeLayerWrite?.invoke(id)
         val layer = storeOf(id) ?: return
-        if (!layer.isMask && nativeLines.hasItemsOnLayer(id)) { clearLayerWithLines(layer); return }
+        val shown = shownCels(layer)
+        if (!layer.isMask && nativeLines.itemPlanes().any { it.layerId == id && (shown == null || it.celId in shown) }) { clearLayerWithLines(layer, shown); return }
         if (layer.planes().all { (_, p) -> p.values.all { it.isEmpty() } }) { replaceTiles(id,visibleTiles(layer).keys.associateWith{null}); return }
         // A layer with media: its payload is emptied in the same step as its look, or the next look render brings it back.
         val changes = ArrayList<UndoLog.TileChange<Int>>()
-        for ((plane, p) in layer.planes()) p.forEach { (store, tiles) -> tiles.forEach { (k, t) -> changes.add(UndoLog.TileChange(MediaStores.id(id, store), k, t, null, plane)) } }
-        layer.floats.clear(); layer.celFloats.clear()
+        for ((plane, p) in layer.planes()) if (shown == null || plane == null || plane in shown) p.forEach { (store, tiles) ->
+            tiles.forEach { (k, t) -> changes.add(UndoLog.TileChange(MediaStores.id(id, store), k, t, null, plane)) }
+        }
+        layer.floats.clear()
+        if (shown == null) layer.celFloats.clear() else layer.celFloats.keys.removeAll(shown)
         forgetAgreements(id)
         undo.push(UndoLog.Step(changes))
         if (replaceTiles(id, visibleTiles(layer).keys.associateWith { null }) > 0) undo.mergeNewest(2)
@@ -3695,15 +3739,15 @@ class GlPaintEngine(
         LineItems.apply(nativeLines, slabs, lines, forward, footprints, ::changePlane)
 
     /** Clear on a layer with lines or slabs: its pixels, its items and their bases go together, as ONE step (nothing comes back). */
-    private fun clearLayerWithLines(layer: Layer) {
+    private fun clearLayerWithLines(layer: Layer, shown: Set<String>?) {
         settleWatercolourFade()
         val tiles = ArrayList<UndoLog.TileChange<Int>>()
         var items = LineItems.Changes.NONE
-        for (plane in nativeLines.itemPlanes().filter { it.layerId == layer.id }) {
+        for (plane in nativeLines.itemPlanes().filter { it.layerId == layer.id && (shown == null || it.celId in shown) }) {
             items += LineItems.removal(nativeLines, plane, layer.id, engineCel(layer, plane))
         }
         val planes: Map<String?, HashMap<Long, Int>> =
-            if (layer.sharedCel == null) mapOf(null to layer.tiles) else layer.cels.mapKeys { it.key }
+            if (layer.sharedCel == null) mapOf(null to layer.tiles) else layer.cels.filterKeys { shown == null || it in shown }.mapKeys { it.key }
         for ((cel, map) in planes) for ((key, tex) in map) tiles += UndoLog.TileChange(layer.id, key, tex, null, cel)
         for (c in tiles) put(c.layerId, c.key, null, c.celId)
         applyItemChanges(items.slabs, items.lines, forward = true)

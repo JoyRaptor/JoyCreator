@@ -33,6 +33,8 @@ public final class QuickEdits {
     public static final String CROP_WIDE = "crop_wide";
     public static final String AUTO_FIX = "auto_fix";
     public static final String CAPTIONS = "captions";
+    public static final String EVEN_SOUND = "even_sound";
+    public static final String MUTE = "mute";
     public static final String BLUR_FACES = "blur_faces";
     public static final String LOOK_BW = "look_bw";
     public static final String LOOK_WARM = "look_warm";
@@ -57,6 +59,12 @@ public final class QuickEdits {
         List<QuickEdit> a = new ArrayList<>();
         a.add(sound(CLEAN_VOICE, "Clean my voice", "record_voice_over", "Clean up my voice",
                 "Noise, room echo, hum, a good-mic sound and even loudness, in one go", "clean voice"));
+        // PTK-16: Studio's own loudness pass, after quiet words are brought up to meet the loud ones
+        a.add(sound(EVEN_SOUND, "Even out the sound", "volume_up", "Even out the loudness",
+                "Quiet words come up, and it plays as loud as other videos", "evened",
+                new Value("amount", "How much", "%", 20, 100, 10, 60, false, Preview.NONE)));
+        a.add(picture(MUTE, "Take out the sound", "volume_off", "Take out the sound",
+                "Only the picture is left", "no sound"));
         a.add(sound(CUT_BEFORE, "Delete before here", "sports_score", "Delete everything before here",
                 "Keeps from the playhead to the end", "trimmed", at("at", "Start at", -1)));
         a.add(sound(CUT_AFTER, "Delete after here", "sports_score", "Delete everything after here",

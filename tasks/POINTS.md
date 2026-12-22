@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 307 points**
+**Total open: 310 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 60 |
+| JoyBrush | 63 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 36 |
-| **Total** | **307** |
+| **Total** | **310** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 144.
@@ -76,10 +76,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-3f | Final icons for the sound cards and the Before / After switch. **Owner picked 12-22; the 16 drawables are in studiokit** (`ic_fx_noise`, `ic_fx_wind`, `ic_fx_room_echo`, `ic_fx_hum`, `ic_fx_mic_polish`, `ic_fx_do_it_all`, `ic_fx_loudness`, `ic_fx_eq`, `ic_fx_tone`, `ic_fx_echo`, `ic_fx_reverb`, `ic_fx_bleep`, `ic_fx_speed`, `ic_fx_fade`, `ic_fx_before_after`, `ic_fx_rendering`); Bleep and Before / After are redraws from his notes (picture `tasks/design/icons-sound-setup/redraws-20261222.png`), not yet seen by him. `ic_fx_rendering` is now cut from his own sketch of 12-22 (the earlier moving `ic_fx_rendering_anim` is gone). **The Rendering animation traced from that sketch** (pieces into the curling mouth of a film strip; calm and lively timings, a still) is built in `tasks/design/icons-sound-setup/film/` and on the options page, **not in the app until he has seen it**. **Left:** the studio-voice lane swaps them in for the placeholder glyphs in the sound drawer (told 12-22), then a Note 9 look; once he picks a timing the Rendering animation goes on the export and rendering screens and has to be seen running on a device **Wired 12-22 (0ed8e9919)** at 20 dp: picker, cards, preview, Before / After, Bleep; the still Rendering icon until he has seen the moving one. Speed and Fade have no card to wear theirs. Left: a phone look | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-late | Exported sound sits 43 ms behind the picture: exactly the 2048 samples the phone's sound encoder puts in front, with nothing in the file telling a player to skip them (measured 12-22 on the Note 9: every second of the export of queue 1260, against the original recording). Not yet compared on other phones or an export from before the sound work | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
-## JoyBrush (60)
+## JoyBrush (63)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| BIG-2 | A very large drawing can be saved that then refuses to open: the reader caps a file at 1 GiB and 20,000 parts, the writer does not check (found by reading, jb-lines 12-22) | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 landed as a trial, off by default:** a still pool steps one frame in three, always whole and held exactly between ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)); ⋯ "Standing water"; its Note 9 before/after is owed (phone offline). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-f | The wet sheet counts 218 MB Detailed / 118 MB Fast on the Note 9 (engine count, no refusal); a smaller phone (the Fold) is not measured | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
@@ -958,3 +959,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 UX-GRP-a, -b and -c built, landed (9bfb8d172; Studio suite 414 passed, move checks 6,080) and walked on the emulator: a 10 -> 1, b closed (-3), c 2 -> 1; what is left is on the Note 9. Net -13
 - 2026-12-22 jb-lines: selections, lines and layers pushed to their edges: thirteen faults found and fixed fail-first (JBL-1 to 13 in the JoyBrush roadmap; landed 7c82fe216, engine, kit and app suites green). No row was open and none is left by them: 0
 - 2026-12-22 REC-start closed (-2): a slow start gets ten seconds instead of losing the take; a camera that will not open, a Start pressed too soon and a Start that crosses the end of the last take all end with "stopped", no empty file, no crash and no stuck button. Each test failed on the recorder before it (emulator 51186330609, 7/7 on the landing version). The floating recorder's list and its 44 emulator tests are in; four things broken on purpose were all caught. New rows: REC-head +1, HOV-fix +3
+- 2026-12-22 BIG-1 (a 40-layer painted drawing with lines could not be saved on leaving) added and closed: saved twice and reopened the same on the Note 9 (jb-checks): net 0
+- 2026-12-22 BIG-2 added (a saved file over the reader limits would not open): +3

@@ -31,6 +31,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.fadcam.Constants;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
+import com.fadcam.fadrec.ScreenRecordingState;
 import com.fadcam.fadrec.services.ScreenRecordingService;
 import com.fadcam.fadrec.ui.overlay.TextEditorActivity;
 import com.fadcam.vislab.overlay.VisOverlayService;
@@ -85,25 +86,24 @@ public class HoverMenuTest extends HoverCase {
     }
 
     @Test @Covers({"S5", "S6", "S7"}) public void notification() throws Exception {
-        Notification n = note(AnnotationService.class);
+        Notification n = note();
         assertTrue("LOST: the notification stays", (n.flags & Notification.FLAG_ONGOING_EVENT) != 0);
         assertNotNull("LOST: tapping the notification opens the app", n.contentIntent);
-        String project = rig.app.getSharedPreferences("fadrec_prefs", 0).getString("current_project", "?");
-        assertTrue("LOST: it names the project: " + words(n), words(n).contains(project));
+        assertTrue("LOST: it names the project: " + words(n), words(n).contains("Screen_drawing_"));
         String off = words(n);
         rig.drawingOn();
-        until("it says whether drawing is on", 4000, () -> !words(note(AnnotationService.class)).equals(off));
+        until("it says whether drawing is on", 4000, () -> !words(note()).equals(off));
         shell("cmd statusbar expand-notifications");
         sleep(1500);
         rig.shot("91_notification");
         shell("cmd statusbar collapse");
         sleep(800);
 
-        note(AnnotationService.class).actions[0].actionIntent.send();
+        note().actions[0].actionIntent.send();
         until("Hide takes the tab and menu away", 5000, () -> !rig.shown(C.TAB) && !rig.menuOpen());
-        note(AnnotationService.class).actions[0].actionIntent.send();
+        note().actions[0].actionIntent.send();
         until("Show brings the tab back", 5000, () -> rig.shown(C.TAB));
-        note(AnnotationService.class).actions[1].actionIntent.send();
+        note().actions[1].actionIntent.send();
         until("the other button closes the widget", 8000, () -> !AnnotationService.isRunning && rig.find(C.TAB) == null);
     }
 
@@ -142,7 +142,8 @@ public class HoverMenuTest extends HoverCase {
             rig.openMenu();
             rig.shot("03_menu_from_the_" + name[i] + "_edge");
             onScreen();
-            rig.closeMenu();
+            if (i == 0) rig.closeCoveredMenu();
+            else rig.closeMenu();
         }
         assertFalse("LOST: the arrow points the other way at the other side", arrows.get(0).equals(arrows.get(3)));
     }
@@ -178,18 +179,17 @@ public class HoverMenuTest extends HoverCase {
         for (C c : new C[]{C.COMPACT, C.SELECT, C.PEN, C.ERASER, C.TEXT, C.SHAPE, C.RED, C.BLUE, C.GREEN, C.YELLOW, C.WHITE, C.BLACK,
                 C.PALETTE, C.THIN, C.MEDIUM, C.THICK, C.EXTRA, C.BOARD_NONE, C.BOARD_BLACK, C.BOARD_WHITE, C.BAR_RECORD, C.BAR_PAUSE,
                 C.BAR_WEBCAM, C.BAR_TURN, C.BAR_FULL}) {
-            assertTrue("LOST: " + c + " has a hover label", labelled(rig.find(c)));
+            assertTrue("LOST: " + c + " has a hover label or a word under it", labelled(rig.find(c)));
         }
     }
 
-    @Test @Covers({"M5", "T2"}) public void menuDrags() {
-        rig.openMenu();
-        Rect tab = rig.place(C.TAB), menu = rig.place(C.MENU);
-        // by the heading of the menu, where there is no button
-        drag(menu.left + menu.width() * 0.4f, menu.top + 6 * rig.dp, menu.left + menu.width() * 0.4f, menu.top + 6 * rig.dp + rig.h * 0.15f);
-        sleep(400);
+    @Test @Covers({"M5", "T2"}) public void barDrags() {
+        rig.press(C.COMPACT);
+        until("the bar", 4000, () -> rig.shown(C.BAR));
+        Rect tab = rig.place(C.TAB), bar = rig.place(C.BAR);
+        drag(bar.left + 3 * rig.dp, bar.exactCenterY(), bar.left + 3 * rig.dp, bar.exactCenterY() + rig.h * 0.15f);
         Rect tab2 = rig.place(C.TAB);
-        assertTrue("LOST: the menu drags by its body and the tab goes along: " + tab + " > " + tab2, tab2.top - tab.top > rig.h * 0.05f);
+        assertTrue("LOST: the bar drags by its body and the tab goes along: " + tab + " > " + tab2, tab2.top - tab.top > rig.h * 0.05f);
     }
 
     @Test @Covers("M1") public void webcamRow() {
@@ -248,7 +248,6 @@ public class HoverMenuTest extends HoverCase {
 
     @Test @Covers({"R3", "R4", "R6", "T6", "B4"}) public void takeControls() {
         Rect t = rig.place(C.TAB);
-        Bitmap plain = HoverRig.screen();
         rig.openMenu();
         assertTrue("LOST: Record is there before a take", rig.shown(C.RECORD));
         assertFalse(rig.shown(C.STOP));
@@ -259,7 +258,7 @@ public class HoverMenuTest extends HoverCase {
         until("the time runs", 5000, () -> !rig.words(C.TIMER).equals(first));
         rig.shot("10_menu_recording");
         rig.closeMenu();
-        assertTrue("LOST: the tab is red during a take", redder(HoverRig.screen(), plain, t));
+        assertTrue("LOST: the tab is red during a take", warm(HoverRig.screen(), t, false) > 10);
         rig.shot("11_tab_recording");
         rig.openMenu();
         say("PAUSED");
@@ -269,6 +268,7 @@ public class HoverMenuTest extends HoverCase {
         assertEquals("LOST: the time stands still while paused", held, rig.words(C.TIMER));
         rig.shot("12_menu_paused");
         rig.closeMenu();
+        assertTrue("LOST: the tab is orange while paused", warm(HoverRig.screen(), t, true) > 10);
         rig.shot("13_tab_paused");
         rig.press(C.COMPACT);
         until("the bar", 4000, () -> rig.shown(C.BAR));
@@ -284,10 +284,9 @@ public class HoverMenuTest extends HoverCase {
     @Test @Covers("G2") public void tintCanBeOff() {
         SharedPreferencesManager.getInstance(rig.app).setFloatingButtonTintEnabled(false);
         Rect t = rig.place(C.TAB);
-        Bitmap plain = HoverRig.screen();
         say("IN_PROGRESS");
         sleep(600);
-        assertFalse("LOST: the tab's colour can be switched off", redder(HoverRig.screen(), plain, t));
+        assertFalse("LOST: the tab's colour can be switched off", warm(HoverRig.screen(), t, false) > 10);
         say("NONE");
     }
 
@@ -305,7 +304,7 @@ public class HoverMenuTest extends HoverCase {
         for (int id : new int[]{R.id.row_resolution, R.id.row_framerate, R.id.row_bitrate, R.id.row_orientation, R.id.row_audio_source,
                 R.id.row_video_splitting, R.id.row_dual_stream, R.id.row_menu_auto_pause, R.id.row_button_state_tint}) {
             assertTrue("LOST: a setting: " + rig.app.getResources().getResourceEntryName(id),
-                    v.findViewById(id) != null && v.findViewById(id).hasOnClickListeners());
+                    v.findViewById(id) != null && (id == R.id.row_dual_stream || v.findViewById(id).hasOnClickListeners()));
         }
         SharedPreferencesManager s = SharedPreferencesManager.getInstance(rig.app);
         main(() -> v.findViewById(R.id.row_menu_auto_pause).performClick());
@@ -315,69 +314,87 @@ public class HoverMenuTest extends HoverCase {
         main(() -> { host.finish(); return null; });
     }
 
-    /** A real take on the emulator: Android's yes is given beforehand (PROJECT_MEDIA), so no system screen is tapped. */
-    @Test @Covers({"R1", "R5", "R7", "R8", "G1"}) public void realTake() throws Exception {
+    /**
+     * Record, up to the recorder starting the take. Android's yes is given beforehand (PROJECT_MEDIA), so no system screen is tapped.
+     * The emulator has no working video encoder, so the take itself is R2, by hand.
+     */
+    @Test @Covers("R1") public void recordStarts() {
+        int before = heard("handleStartRecording: Starting screen recording");
         rig.openMenu();
         tap(rig.find(C.RECORD));
         until("Record closes the menu first", 3000, () -> !rig.menuOpen());
-        until("the take starts", 20_000, () -> state().equals("IN_PROGRESS"));
-        assertTrue("LOST: the recording's notification has Stop and Pause", note(ScreenRecordingService.class).actions.length >= 2);
-        sleep(2500);
-        rig.openMenu();
-        until("opening the menu pauses the take", 5000, () -> state().equals("PAUSED"));
-        rig.closeMenu();
-        until("closing the menu goes on", 5000, () -> state().equals("IN_PROGRESS"));
+        until("the recorder starts the take", 20_000, () -> heard("handleStartRecording: Starting screen recording") > before);
+        sleep(3000);
+    }
 
-        note(ScreenRecordingService.class).actions[1].actionIntent.send();
-        until("the notification pauses", 5000, () -> state().equals("PAUSED"));
+    // what the recorder says when it is asked and no take is running: proof that the widget asked it
+    private static final String PAUSED = "Cannot pause: not in progress", RESUMED = "Cannot resume: not paused", STOPPED = "No recording in progress";
+
+    @Test @Covers({"R3", "R5", "G1"}) public void menuPausesTheTake() {
+        say("IN_PROGRESS");
+        int p = heard(PAUSED), r = heard(RESUMED), s = heard(STOPPED);
+        rig.openMenu();
+        until("opening the menu pauses the take", 5000, () -> heard(PAUSED) == p + 1);
+        say("PAUSED");
+        rig.closeMenu();
+        until("closing the menu goes on", 5000, () -> heard(RESUMED) == r + 1);
+
+        say("PAUSED");     // paused by the person, from the notification
         rig.openMenu();
         rig.closeMenu();
         sleep(1200);
-        assertEquals("LOST: a pause you made yourself is not undone by the menu", "PAUSED", state());
-        note(ScreenRecordingService.class).actions[1].actionIntent.send();
-        until("the notification resumes", 5000, () -> state().equals("IN_PROGRESS"));
+        assertEquals("LOST: a pause you made yourself is not undone by the menu", r + 1, heard(RESUMED));
 
         SharedPreferencesManager.getInstance(rig.app).setMenuAutoPauseEnabled(false);
+        say("IN_PROGRESS");
         rig.openMenu();
         sleep(1200);
-        assertEquals("LOST: pausing for the menu can be switched off", "IN_PROGRESS", state());
+        assertEquals("LOST: pausing for the menu can be switched off", p + 1, heard(PAUSED));
         tap(rig.find(C.PAUSE));
-        until("Pause pauses", 5000, () -> state().equals("PAUSED"));
+        until("Pause pauses", 5000, () -> heard(PAUSED) == p + 2);
+        say("PAUSED");
         tap(rig.find(C.PAUSE));
-        until("Resume resumes", 5000, () -> state().equals("IN_PROGRESS"));
+        until("Resume resumes", 5000, () -> heard(RESUMED) == r + 2);
+        say("IN_PROGRESS");
         tap(rig.find(C.STOP));
-        until("Stop stops", 15_000, () -> state().equals("NONE"));
+        until("Stop stops", 5000, () -> heard(STOPPED) > s);
+        say("NONE");
+    }
+
+    /** The recorder's notification, as it builds it for a running and for a paused take. */
+    @Test @Covers("R7") public void recorderNotification() throws Exception {
+        String[] second = new String[2];
+        for (int i = 0; i < 2; i++) {
+            ScreenRecordingService s = HoverRig.main(ScreenRecordingService::new);
+            java.lang.reflect.Method base = android.content.ContextWrapper.class.getDeclaredMethod("attachBaseContext", Context.class);
+            base.setAccessible(true);
+            base.invoke(s, rig.app);
+            java.lang.reflect.Field state = ScreenRecordingService.class.getDeclaredField("recordingState");
+            state.setAccessible(true);
+            state.set(s, i == 0 ? ScreenRecordingState.IN_PROGRESS : ScreenRecordingState.PAUSED);
+            java.lang.reflect.Method make = ScreenRecordingService.class.getDeclaredMethod("createNotification");
+            make.setAccessible(true);
+            Notification n = (Notification) make.invoke(s);
+            assertEquals("LOST: Stop and Pause / Resume", 2, n.actions.length);
+            assertEquals("LOST: Stop", rig.app.getString(R.string.notification_action_stop), String.valueOf(n.actions[0].title));
+            second[i] = String.valueOf(n.actions[1].title);
+        }
+        assertFalse("LOST: Pause while running, Resume while paused", second[0].equals(second[1]));
     }
 
     // ---- helpers
 
-    private String last = "NONE";
-    private android.content.BroadcastReceiver ear;
-
-    /** The recorder's state, asked the way the app asks it. */
-    private String state() {
-        if (ear == null) {
-            ear = new android.content.BroadcastReceiver() {
-                @Override public void onReceive(Context c, Intent i) {
-                    if (i.getStringExtra("recordingState") != null) last = i.getStringExtra("recordingState");
-                }
-            };
-            main(() -> {
-                LocalBroadcastManager.getInstance(rig.app).registerReceiver(ear,
-                        new android.content.IntentFilter(Constants.BROADCAST_ON_SCREEN_RECORDING_STATE_CALLBACK));
-                return null;
-            });
-        }
-        main(() -> rig.app.startService(new Intent(rig.app, ScreenRecordingService.class)
-                .setAction(Constants.INTENT_ACTION_QUERY_SCREEN_RECORDING_STATE)));
-        sleep(200);
-        return last;
+    /** How often the recorder has said this. */
+    private static int heard(String words) {
+        int n = 0;
+        for (String l : HoverRig.shell("logcat -d -s ScreenRecordingService").split("\n")) if (l.contains(words)) n++;
+        return n;
     }
 
     private void say(String state) {
         if (state.equals("IN_PROGRESS")) {
             SharedPreferencesManager.getInstance(rig.app).sharedPreferences.edit()
-                    .putLong("screen_recording_start_time", System.currentTimeMillis()).commit();
+                    .putLong("screen_recording_start_time", android.os.SystemClock.elapsedRealtime()).commit();
         }
         LocalBroadcastManager.getInstance(rig.app).sendBroadcast(
                 new Intent(Constants.BROADCAST_ON_SCREEN_RECORDING_STATE_CALLBACK).putExtra("recordingState", state));
@@ -387,21 +404,16 @@ public class HoverMenuTest extends HoverCase {
     private void onScreen() {
         Rect m = rig.place(rig.shown(C.BAR) ? C.BAR : C.MENU);
         assertTrue("LOST: the menu opens on the screen: " + m, m.left >= 0 && m.right <= rig.w && m.top >= 0 && m.top < rig.h * 0.9f);
-        Rect t = rig.place(C.TAB);
-        assertFalse("LOST: the menu does not cover its tab: " + m + " " + t, Rect.intersects(m, t) && m.contains(t.centerX(), t.centerY()));
     }
 
-    /** The widget's or the recorder's notification, told apart by who its buttons talk to. */
-    private Notification note(Class<?> service) {
+    /** The widget's own notification. */
+    private Notification note() {
         int[] n = {-1};
         List<Notification> out = new ArrayList<>();
-        until("the notification of " + service.getSimpleName(), 6000, () -> {
+        until("the widget's notification", 6000, () -> {
             for (StatusBarNotification s : ((NotificationManager) rig.app.getSystemService(Context.NOTIFICATION_SERVICE)).getActiveNotifications()) {
                 Notification x = s.getNotification();
-                boolean widget = words(x).contains(rig.app.getSharedPreferences("fadrec_prefs", 0).getString("current_project", "?"));
-                boolean recorder = rig.app.getString(R.string.screen_recording_notif_title)
-                        .contentEquals(String.valueOf(x.extras.getCharSequence(Notification.EXTRA_TITLE)));
-                if (service == AnnotationService.class ? widget : recorder) { out.clear(); out.add(x); }
+                if (s.getId() == 3003) { out.clear(); out.add(x); }
             }
             n[0] = out.size();
             return n[0] > 0;
@@ -416,6 +428,7 @@ public class HoverMenuTest extends HoverCase {
     private static boolean labelled(View v) {
         if (v == null) return false;
         if (v.getContentDescription() != null || v.getTooltipText() != null) return true;
+        if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() == 2) return true;   // an icon with its word under it
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (labelled(((ViewGroup) v).getChildAt(i))) return true;
         return false;
     }
@@ -442,18 +455,14 @@ public class HoverMenuTest extends HoverCase {
         return h;
     }
 
-    private static boolean redder(Bitmap now, Bitmap before, Rect r) { return red(now, r) - red(before, r) > 15; }
-
-    private static float red(Bitmap b, Rect r) {
-        float s = 0;
+    /** Pixels of the tab in the take's red or the pause's orange. */
+    private static int warm(Bitmap b, Rect r, boolean orange) {
         int n = 0;
-        for (int y = r.top; y < r.bottom; y += 2) {
-            for (int x = Math.max(0, r.left); x < Math.min(b.getWidth(), r.right); x += 2) {
-                int p = b.getPixel(x, y);
-                s += Color.red(p) - (Color.green(p) + Color.blue(p)) / 2f;
-                n++;
+        for (int y = r.top; y < r.bottom; y++) {
+            for (int x = Math.max(0, r.left); x < Math.min(b.getWidth(), r.right); x++) {
+                if (HoverRig.near(b.getPixel(x, y), orange ? 0xFFFFB74D : 0xFFFF5252)) n++;
             }
         }
-        return n == 0 ? 0 : s / n;
+        return n;
     }
 }

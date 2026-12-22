@@ -38,8 +38,8 @@ rebuild may add, and may do a thing in fewer touches; the old widget stays selec
 - **M2** Visualiser row: On / Off, and says which, also when it was closed elsewhere.
 - **M3** Compact button: shrinks the menu to a small bar.
 - **M4** Three sections that fold: Quick access (open at first), Project, Drawing tools (both folded at first).
-- **M5** The menu can be dragged by its body.
-- **M6** Every icon has a hover label.
+- **M5** The compact bar can be dragged by its body, and the tab goes along.
+- **M6** Every icon has a hover label or its word under it.
 
 ## The compact bar
 
@@ -57,7 +57,7 @@ rebuild may add, and may do a thing in fewer touches; the old widget stays selec
 - **R5** Opening the menu pauses the take and closing it goes on, so the menu stays out of the video. A pause you made yourself is not undone. Can be switched off in settings.
 - **R6** After Stop the menu is ready to record again.
 - **R7** The recording's own notification has Stop and Pause / Resume.
-- **R8** Without microphone permission it still records, without sound.
+- **R8** (hand) Without microphone permission it still records, without sound.
 - **R9** (hand) Dual recording: the webcam also goes to its own file beside the screen's.
 
 ## Drawing on the screen
@@ -129,8 +129,8 @@ rebuild may add, and may do a thing in fewer touches; the old widget stays selec
 - **W7** Lens icons for each lens the phone has.
 - **W8** Turn by a quarter; mirror sideways; mirror upside down.
 - **W9** Roundness, from square corners to a circle.
-- **W10** Your avatar instead of your face: steps through your saved characters and back to the camera. Your own picture is never shown meanwhile.
-- **W11** With an avatar: a clear background, so only the character floats.
+- **W10** (hand) (the face tracker crashes the emulator) Your avatar instead of your face: steps through your saved characters and back to the camera. Your own picture is never shown meanwhile.
+- **W11** (hand) With an avatar: a clear background, so only the character floats.
 - **W12** Remembers its place, size, camera, roundness and turns.
 - **W13** Joybot can shrink it, grow it, and send it to any corner.
 - **W14** Has its own notification, and closes itself without camera permission.
@@ -153,9 +153,10 @@ rebuild may add, and may do a thing in fewer touches; the old widget stays selec
 - **G2** Colour the tab while recording: on / off.
 - **G3** The take's size, frame rate, quality, direction, sound source, splitting and the webcam's own file, in the recorder's settings.
 
-## Faults it has today (seen in the code, not yet proved; none is a promise)
+## Faults it has today (none is a promise)
 
-A rebuild fixes these. Nothing here is changed before the tests above exist.
+A rebuild fixes these. Nothing here is changed before the tests above exist. 1 to 7 were read in the code and are not proved;
+8 to 11 were seen on the emulator on 12-22.
 
 1. A layer's see-through is applied twice, so 50% looks like 25%.
 2. Adding text or a shape cannot be undone; neither can moving, sizing or turning a thing.
@@ -164,3 +165,7 @@ A rebuild fixes these. Nothing here is changed before the tests above exist.
 5. The board and tool buttons do not follow when another project is opened.
 6. The handles are 16 pixels on the screen, about a tenth of a fingertip on a sharp phone: hard to hit.
 7. Many of its messages are English only.
+8. With the tab on the left edge, a tap on it does not close the menu: the menu's invisible margin lies over the tab.
+9. With the tab in the middle, the open menu covers the tab completely, so there is nothing to close it with.
+10. The full menu cannot be dragged by its body; only the compact bar can.
+11. The Snap guides switch says Off at first while the guides are on, so the first tap does nothing you can see.

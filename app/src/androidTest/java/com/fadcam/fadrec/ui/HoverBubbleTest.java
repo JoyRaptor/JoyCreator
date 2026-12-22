@@ -30,8 +30,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
 import com.fadcam.ui.capture.LensRow;
-import com.fadcam.ui.faditor.avatar.AvatarLibrary;
-import com.fadcam.ui.faditor.avatar.AvatarRig;
 import com.fadcam.vislab.overlay.VisOverlayService;
 
 import org.junit.FixMethodOrder;
@@ -39,7 +37,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.MethodSorters;
 
-import java.util.ArrayList;
 
 /** The hover widget's contract: the webcam bubble and the floating visualiser. */
 @RunWith(AndroidJUnit4.class)
@@ -157,27 +154,6 @@ public class HoverBubbleTest extends HoverCase {
         float round = main(() -> ((CardView) byIdHere(R.id.webcamCard)).getRadius());
         assertTrue("LOST: roundness: " + square + " > " + round, round > square * 2);
         rig.shot("63_webcam_round");
-    }
-
-    @Test @Covers({"W10", "W11"}) public void avatarInsteadOfYou() {
-        AvatarRig me = AvatarRig.create("TEST Puppet");
-        AvatarLibrary.save(rig.app, me, new ArrayList<>());
-        try {
-            webcam();
-            press(R.id.btnWebcamAvatar);
-            sleep(1200);
-            assertTrue("LOST: the character is chosen", saved().getString("avatarEntryDir", "").contains("Puppet"));
-            assertFalse("LOST: your own picture is not shown behind the character", shown(byId(R.id.webcamPreview)));
-            rig.shot("64_avatar");
-            press(R.id.btnWebcamAvatarBg);
-            assertTrue("LOST: a clear background", saved().getBoolean("avatarBgClear", false));
-            sleep(6500);
-            rig.shot("65_avatar_clear");
-            press(R.id.btnWebcamAvatar);
-            until("and back to the camera", 8000, () -> !saved().contains("avatarEntryDir") && shown(byId(R.id.webcamPreview)));
-        } finally {
-            AvatarLibrary.delete(rig.app, me.getId());
-        }
     }
 
     @Test @Covers({"W13", "W14"}) public void joybotPlacesIt() {

@@ -11,6 +11,7 @@ import sys
 import tempfile
 import urllib.request
 
+MAIN = sys.argv[1] if len(sys.argv) > 1 else "VoicePreviewTest"   # or VoiceWindTest (Windy outside)
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
 A = ROOT / "app/src/main/java/com/fadcam/ui/faditor/audio"
@@ -118,9 +119,24 @@ with tempfile.TemporaryDirectory() as tmp:
     out.mkdir()
     cp = str(ORT)
     subprocess.run(["javac", "-nowarn", "-encoding", "UTF-8", "-d", str(out), "-cp", cp, *files,
-                    *map(str, app), str(TOOLS / "VoicePreviewTest.java")], check=True)
+                    *map(str, app), str(TOOLS / "VoicePreviewTest.java"), str(TOOLS / "VoiceWindTest.java")], check=True)
     props = []
+    if MAIN == "VoiceWindTest":
+        # The noise model only keeps real speech, so the voice is spoken: JC_SPEECH_WAV, or Windows' own David voice.
+        spoken = Path(os.environ.get("JC_SPEECH_WAV") or temp / "spoken.wav")
+        if not spoken.is_file():
+            if os.name != "nt":
+                sys.exit("VoiceWindTest needs speech: set JC_SPEECH_WAV to a clean spoken wav of 24 s or more")
+            subprocess.run(["powershell", "-NoProfile", "-Command",
+                "Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+                "$s.SelectVoiceByHints('Male'); $s.SetOutputToWaveFile('%s'); $s.Speak('%s'); $s.Dispose()" % (spoken,
+                "We walked up to the top of the hill this morning. The path was steep, and the view was worth it. "
+                "You can see the whole bay from here, all the way out to the lighthouse. Down on the left is the old "
+                "harbour, where the fishing boats come in. Later we will follow the coast road back, stop for lunch, "
+                "and look at the ruins behind the church. If the weather holds, tomorrow we take the ferry across. "
+                "Bring a warm coat, because it gets cold out on the water, even in the summer.")], check=True)
+        props += ["-Dspoken=" + str(spoken), "-Dgust=" + os.environ.get("GUST", "9")]
     if os.environ.get("VOICE_PREVIEW_WARM") is not None:
         props.append("-Dvoice.preview.warm=" + os.environ["VOICE_PREVIEW_WARM"])
     sys.exit(subprocess.run(["java", "-Xmx2g", *props, "-cp", str(out) + os.pathsep + cp,
-                             "com.fadcam.ui.faditor.audio.VoicePreviewTest", str(temp)]).returncode)
+                             "com.fadcam.ui.faditor.audio." + MAIN, str(temp)]).returncode)

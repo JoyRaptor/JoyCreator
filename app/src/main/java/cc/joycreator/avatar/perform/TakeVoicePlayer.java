@@ -90,6 +90,11 @@ public final class TakeVoicePlayer {
         }
     }
 
+    /** Where the take's clock should be this frame, before {@link #frame} is asked: caught up with the sound, except when the loop just came round. */
+    public double follow(double ph) {
+        return ph < lastPh - 0.1 ? ph : VoiceSync.follow(ph, heardAt(), seconds());
+    }
+
     /** The voice's length, seconds (0: none loaded). */
     public double seconds() {
         return track == null ? 0 : seconds;

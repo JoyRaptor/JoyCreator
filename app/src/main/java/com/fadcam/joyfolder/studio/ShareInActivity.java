@@ -62,6 +62,26 @@ public class ShareInActivity extends AppCompatActivity {
     private TextView title, body;
     private LinearLayout buttons;
 
+    /**
+     * JBO-15: this pop-up stays out of the recent apps, and a task keeps that for good: a room opened from it (a drawing
+     * made from a shared screenshot, a project) was missing there after Home. Whatever opens from here gets its card back.
+     */
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
+        try {
+            android.app.ActivityManager am = getSystemService(android.app.ActivityManager.class);
+            for (android.app.ActivityManager.AppTask t : am.getAppTasks()) {
+                android.app.ActivityManager.RecentTaskInfo info = t.getTaskInfo();
+                @SuppressWarnings("deprecation") int id = info == null ? -1
+                        : android.os.Build.VERSION.SDK_INT >= 29 ? info.taskId : info.id;
+                if (id == getTaskId()) t.setExcludeFromRecents(false);
+            }
+        } catch (RuntimeException e) {
+            android.util.Log.w("ShareIn", "the recent apps card could not be put back", e);
+        }
+        super.startActivityForResult(intent, requestCode, options);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -534,7 +554,9 @@ public class ShareInActivity extends AppCompatActivity {
                 && saved.get(0).mime != null && saved.get(0).mime.startsWith("image/")) {
             final Uri picture = saved.get(0).uri;
             addButton("Paint in JoyBrush", false, v -> {
-                startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.fromPicture(this, picture));
+                // In Joy Creator's own task, as the projects above: not inside the card of the app it was shared from.
+                startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.fromPicture(this, picture)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 finish();
             });
         }

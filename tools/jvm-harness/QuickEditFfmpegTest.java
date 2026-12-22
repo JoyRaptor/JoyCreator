@@ -1,4 +1,5 @@
 import com.fadcam.ui.player.edit.AutoFix;
+import com.fadcam.ui.player.edit.CaptionCues;
 import com.fadcam.ui.player.edit.EditRecipe;
 import com.fadcam.ui.player.edit.KeepCut;
 import com.fadcam.ui.player.edit.MediaFacts;
@@ -132,6 +133,28 @@ public final class QuickEditFfmpegTest {
                     "Auto fix (" + fix.words() + ") brightens the dark blue shot and takes the cast off: " + dimS + " -> " + fixS + String.format(java.util.Locale.ROOT, " (cast %.0f%% -> %.0f%%)", castBefore * 100, castAfter * 100));
             size(fixed, 640, 360, "Auto fix keeps the size");
             len(fixed, 4.0, "Auto fix keeps the length");
+            // PTK-17 Captions: lines burnt on with the app's font, near the bottom, white; the rest of the picture untouched
+            File plain = new File(dir, "plain.mp4");
+            sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x203040:s=640x360:r=30:d=4", "-f", "lavfi", "-i", "sine=f=330:d=4",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", plain.getPath());
+            List<CaptionCues.Word> heard = new ArrayList<>();
+            heard.add(new CaptionCues.Word("Hello", 0.2, 0.6));
+            heard.add(new CaptionCues.Word("from", 0.7, 0.9));
+            heard.add(new CaptionCues.Word("the", 0.95, 1.05));
+            heard.add(new CaptionCues.Word("bench.", 1.1, 3.5));
+            File assFile = new File(dir, "lines, Joy's.ass");   // a comma and a quote in the name, a colon in the drive: all escaped
+            Files.write(assFile.toPath(), CaptionCues.ass(CaptionCues.of(heard), 640, 360, "Ubuntu").getBytes(StandardCharsets.UTF_8));
+            File fonts = new File(dir, "fonts");
+            fonts.mkdirs();
+            Files.copy(new File("app/src/main/assets/ubuntu_regular.ttf").toPath(), new File(fonts, "ubuntu_regular.ttf").toPath());
+            File capped = out("captions", "mp4");
+            runPlan(EditRecipe.captions(probe(plain), plain.getPath(), capped.getPath(), assFile.getPath(), fonts.getPath()), "captions");
+            double[] band = bands(capped, 2.0);
+            double[] was = bands(plain, 2.0);
+            check(band[2] > 300 && was[2] == 0 && Math.abs(band[0] - was[0]) < 3,
+                    String.format(java.util.Locale.ROOT, "Captions burn white words into the bottom band only (%.0f white pixels there, none before; top %.0f -> %.0f)", band[2], was[0], band[0]));
+            len(capped, 4.0, "Captions keep the length");
+            if (System.getenv("PTK_KEEP") != null) Files.copy(capped.toPath(), new File(System.getenv("PTK_KEEP"), "captions.mp4").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             check(src.exists() && Math.abs(probe(src).seconds() - 12) < 0.1, "the source is untouched");
         } finally {
             for (File f : dir.listFiles()) f.delete();
@@ -158,6 +181,21 @@ public final class QuickEditFfmpegTest {
         return Files.readAllBytes(raw.toPath());
     }
 
+    /** Average brightness of the top third and of the bottom fifth of one frame at {@code atS}, and the bottom's white pixels. */
+    static double[] bands(File clip, double atS) throws Exception {
+        File raw = new File(dir, "band-" + System.nanoTime() + ".gray");
+        sh("ffmpeg", "-v", "error", "-y", "-ss", String.valueOf(atS), "-i", clip.getPath(), "-frames:v", "1", "-vf", "scale=640:360",
+                "-f", "rawvideo", "-pix_fmt", "gray", raw.getPath());
+        byte[] g = Files.readAllBytes(raw.toPath());
+        double top = 0, bottom = 0, white = 0;
+        int nt = 0, nb = 0;
+        for (int y = 0; y < 360; y++) for (int x = 0; x < 640; x++) {
+            int v = g[y * 640 + x] & 0xff;
+            if (y < 120) { top += v; nt++; } else if (y >= 288) { bottom += v; nb++; if (v > 200) white++; }
+        }
+        return new double[]{top / nt, bottom / nb, white};
+    }
+
     static File out(String tool, String ext) { return new File(dir, tool + "-" + System.nanoTime() + "." + ext); }
 
     /** The runner's rule: each try in turn, the first that works wins. */
@@ -171,7 +209,7 @@ public final class QuickEditFfmpegTest {
             cmd.addAll(a);
             String res = sh(cmd.toArray(new String[0]));
             if (res == null) return;
-            errors.add(res.length() > 200 ? res.substring(res.length() - 200) : res);
+            errors.add(res.length() > 900 ? res.substring(res.length() - 900) : res);
         }
         check(false, what + ": no try worked " + errors);
     }

@@ -29,6 +29,40 @@ final class Fixtures {
         write(ctx, dir, "studio-locked", basic(true, false));
         write(ctx, dir, "studio-two-logos", basic(false, true));
         write(ctx, dir, "studio-sprite", sprite());
+        write(ctx, dir, "studio-duck", duck());
+    }
+
+    /**
+     * A fixture as JSON, built now (for fixtures with no file in fixtures/): the same build and id swap as
+     * --make-fixtures. Null when there is no such fixture.
+     */
+    static String json(android.content.Context ctx, String name) {
+        Built b;
+        switch (name) {
+            case "studio-duck": b = duck(); break;
+            default: return null;
+        }
+        return named(ctx, b);
+    }
+
+    /**
+     * The basic project plus a voice-over on its own lane ("v-voice", lane "voice", 4 s to 12 s) with a
+     * transcript: words at 1-2 s and 3-4 s of the clip (BOT1-a: set_ducking dips the music under them).
+     */
+    private static Built duck() {
+        Built b = basic(false, false);
+        AudioClip voice = new AudioClip(Uri.parse("file:///bench/media/voice.m4a"), 8_000);
+        voice.setLabel("voice.m4a");
+        voice.setLayerId("voice");
+        voice.setOffsetMs(4_000);
+        com.fadcam.ui.faditor.transcript.Transcript t = new com.fadcam.ui.faditor.transcript.Transcript();
+        t.words.add(new com.fadcam.ui.faditor.transcript.TranscriptWord("hello", 1_000, 1_600));
+        t.words.add(new com.fadcam.ui.faditor.transcript.TranscriptWord("there", 1_700, 2_000));
+        t.words.add(new com.fadcam.ui.faditor.transcript.TranscriptWord("welcome", 3_000, 4_000));
+        voice.addTranscript(new com.fadcam.ui.faditor.transcript.NamedTranscript("tr-voice", "Voice", "vosk", t));
+        b.p.getTimeline().addAudioClip(voice);
+        b.ids.put(voice.getId(), "v-voice");
+        return b;
     }
 
     /**
@@ -105,10 +139,15 @@ final class Fixtures {
     }
 
     private static void write(android.content.Context ctx, File dir, String name, Built b) throws Exception {
-        String json = new ProjectStorage(ctx).toJson(b.p);
-        for (Map.Entry<String, String> e : b.ids.entrySet()) json = json.replace(e.getKey(), e.getValue());
+        String json = named(ctx, b);
         // Readable ids only: any other random id left in the file would differ on each rebuild.
         Files.write(new File(dir, name + ".project.json").toPath(), pretty(json).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String named(android.content.Context ctx, Built b) {
+        String json = new ProjectStorage(ctx).toJson(b.p);
+        for (Map.Entry<String, String> e : b.ids.entrySet()) json = json.replace(e.getKey(), e.getValue());
+        return json;
     }
 
     private static String pretty(String json) {

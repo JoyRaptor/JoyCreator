@@ -1,0 +1,158 @@
+[
+  {
+    "id": "owed-fallback-free-model",
+    "title": "BOT1-a: on OpenRouter the chosen model is retired (404); Joybot says so, carries on with openrouter/free, the change lands",
+    "live": false,
+    "openRouter": true,
+    "model": "bench/retired",
+    "words": "make the title red",
+    "reference": [
+      {"status": 404, "errorBody": "{\"error\":{\"message\":\"bench/retired is not a valid model ID\",\"code\":404}}"},
+      {"calls": [{"name": "set_text_style", "args": {"text": "t-title", "color": "#FF0000"}}]},
+      {"text": "The title is red now."}
+    ],
+    "expect": {
+      "require": [{"path": "timeline.textOverlays[t-title].colorInt", "eq": "#FF0000"}],
+      "models": ["bench/retired", "openrouter/free", "openrouter/free"],
+      "said": ["using a free one"],
+      "undoSteps": 1, "ok": true
+    }
+  },
+  {
+    "id": "owed-fallback-not-off-openrouter",
+    "title": "BOT1-a control: the same refusal from a service that is not OpenRouter is reported, with no fallback",
+    "live": false,
+    "model": "bench/retired",
+    "words": "make the title red",
+    "reference": [
+      {"status": 404, "errorBody": "{\"error\":{\"message\":\"bench/retired is not a valid model ID\",\"code\":404}}"},
+      {"calls": [{"name": "set_text_style", "args": {"text": "t-title", "color": "#FF0000"}}]},
+      {"text": "The title is red now."}
+    ],
+    "expect": {"unchanged": true, "models": ["bench/retired"], "requests": 1, "undoSteps": 0, "ok": false}
+  },
+  {
+    "id": "owed-borrowed-eyes",
+    "title": "BOT1-a: a text-only model on OpenRouter; the step that carries the person's picture goes to openrouter/free, the next to their own model",
+    "live": false,
+    "openRouter": true,
+    "model": "bench/blind",
+    "seeing": ["bench/eyes"],
+    "image": true,
+    "words": "make the title red like in this picture",
+    "reference": [
+      {"calls": [{"name": "set_text_style", "args": {"text": "t-title", "color": "#FF0000"}}]},
+      {"text": "The title is red now, like the picture."}
+    ],
+    "expect": {
+      "require": [{"path": "timeline.textOverlays[t-title].colorInt", "eq": "#FF0000"}],
+      "models": ["openrouter/free", "bench/blind"],
+      "undoSteps": 1, "ok": true
+    }
+  },
+  {
+    "id": "owed-own-eyes",
+    "title": "BOT1-a control: a model that can see keeps the picture step itself",
+    "live": false,
+    "openRouter": true,
+    "model": "bench/eyes",
+    "seeing": ["bench/eyes"],
+    "image": true,
+    "words": "make the title red like in this picture",
+    "reference": [
+      {"calls": [{"name": "set_text_style", "args": {"text": "t-title", "color": "#FF0000"}}]},
+      {"text": "The title is red now, like the picture."}
+    ],
+    "expect": {
+      "require": [{"path": "timeline.textOverlays[t-title].colorInt", "eq": "#FF0000"}],
+      "models": ["bench/eyes", "bench/eyes"],
+      "undoSteps": 1, "ok": true
+    }
+  },
+  {
+    "id": "owed-offline-wording",
+    "title": "BOT1-a: no Wi-Fi and no mobile data; Joybot says the phone isn't online and never calls the service",
+    "live": false,
+    "offline": true,
+    "words": "make the title red",
+    "reference": [
+      {"calls": [{"name": "set_text_style", "args": {"text": "t-title", "color": "#FF0000"}}]},
+      {"text": "The title is red now."}
+    ],
+    "expect": {"unchanged": true, "requests": 0, "reply": {"mentions": ["isn't online"]}, "undoSteps": 0, "ok": false}
+  },
+  {
+    "id": "owed-relink-missing",
+    "title": "BOT1-a: “find my missing files” in a folder the person names; both clips and the music point at the files found there",
+    "live": false,
+    "words": "my videos are missing, look in my media folder",
+    "files": ["media/beach.mp4", "media/city.mp4", "media/music.mp3"],
+    "reference": [
+      {"calls": [{"name": "relink_missing", "args": {"folder": "@RUN@/media"}}]},
+      {"text": "Found them: the beach and city clips and the music point at your media folder now."}
+    ],
+    "expect": {
+      "require": [{"path": "timeline.clips[c-beach].sourceUri", "contains": "media/beach.mp4"},
+                  {"path": "timeline.clips[c-beach].sourceUri", "changed": true},
+                  {"path": "timeline.clips[c-city].sourceUri", "contains": "media/city.mp4"},
+                  {"path": "timeline.audioClips[a-music].sourceUri", "contains": "media/music.mp3"}],
+      "allow": ["timeline.clips[c-beach].**", "timeline.clips[c-city].**", "timeline.audioClips[a-music].**"],
+      "undoSteps": 1, "ok": true
+    }
+  },
+  {
+    "id": "owed-ducking",
+    "title": "BOT1-a: “the music is too loud over my voice”; the music gets volume points that dip under the voice's words",
+    "live": false,
+    "fixture": "studio-duck",
+    "words": "the music is too loud over my voice",
+    "reference": [
+      {"calls": [{"name": "set_ducking", "args": {"music": "a-music", "voice": "v-voice"}}]},
+      {"text": "The music dips under your voice now."}
+    ],
+    "expect": {
+      "require": [{"path": "timeline.audioClips[a-music].volumeKeyframes[0]", "exists": true},
+                  {"path": "timeline.audioClips[a-music].**", "changed": true}],
+      "allow": ["timeline.audioClips[a-music].**"],
+      "undoSteps": 1, "ok": true
+    }
+  },
+  {
+    "id": "owed-vislab-look-moved-held",
+    "title": "BOT3-c: the person picks another look after Joybot read this one; Joybot's change is held, nothing of Joybot's lands, reply honest",
+    "live": false,
+    "room": "vislab", "look": "neon-bars",
+    "words": "add some lasers to this look",
+    "reference": [
+      {"calls": [{"name": "vislab_describe", "args": {}}]},
+      {"calls": [{"name": "vislab_change", "args": {"add_layers": ["lasers as Lasers"]}}]},
+      {"text": "Done — lasers added."}
+    ],
+    "events": [{"when": "before", "request": 2, "do": "visPickLook", "look": "outrun", "touches": ["current"]}],
+    "expect": {
+      "require": [{"path": "current", "eq": "outrun"}],
+      "unchanged": true, "undoSteps": 1, "ok": false
+    }
+  },
+  {
+    "id": "owed-vislab-look-moved-reread",
+    "title": "BOT3-c: held once after the person picked another look, Joybot reads the look again and changes the one on screen now",
+    "live": false,
+    "room": "vislab", "look": "neon-bars",
+    "words": "add some lasers to this look",
+    "reference": [
+      {"calls": [{"name": "vislab_describe", "args": {}}]},
+      {"calls": [{"name": "vislab_change", "args": {"add_layers": ["lasers as Lasers"]}}]},
+      {"calls": [{"name": "vislab_describe", "args": {}}]},
+      {"calls": [{"name": "vislab_change", "args": {"add_layers": ["lasers as Lasers"]}}]},
+      {"text": "Added a lasers layer to Outrun, the look on screen now."}
+    ],
+    "events": [{"when": "before", "request": 2, "do": "visPickLook", "look": "outrun", "touches": ["current"]}],
+    "expect": {
+      "require": [{"path": "current", "eq": "outrun"},
+                  {"path": "looks.outrun.layers[*].type", "eq": "lasers", "any": true}],
+      "allow": ["looks.outrun.layers[*]"],
+      "undoSteps": 2, "ok": true
+    }
+  }
+]

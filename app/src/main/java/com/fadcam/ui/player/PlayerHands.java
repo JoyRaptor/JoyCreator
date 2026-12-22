@@ -71,7 +71,9 @@ public final class PlayerHands {
          * write their file instead (the undo bins it).
          */
         void quickEdit(@NonNull com.fadcam.ui.player.edit.QuickEdit e, @NonNull java.util.Map<String, Double> values,
-                       @NonNull Then then);
+                       @NonNull java.util.Map<String, String> texts, @NonNull Then then);
+        /** Android's file picker for a sound or a picture; {@code then} gets its uri and name (never called on a cancel). */
+        void pickFile(boolean sound, @NonNull java.util.function.BiConsumer<String, String> then);
         /** A slider in the chat is being dragged: show its value on the player (a time, a speed, a tilt). */
         void preview(@NonNull com.fadcam.ui.player.edit.QuickEdit.Preview kind, double value);
         /** The drag ended: the player goes back to how it was (the playhead stays where it was dragged). */

@@ -131,9 +131,15 @@ public final class QuickEditRunner {
      */
     public static void run(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull QuickEdit e,
                            @NonNull Map<String, Double> values, double playheadS, @NonNull Listener l) {
+        run(c, source, uri, e, values, java.util.Collections.emptyMap(), playheadS, l);
+    }
+
+    /** @param texts words typed or files picked for it ({@link QuickEdit#texts}) */
+    public static void run(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull QuickEdit e,
+                           @NonNull Map<String, Double> values, @NonNull Map<String, String> texts, double playheadS, @NonNull Listener l) {
         final Context app = c.getApplicationContext();
         job(e.id, l, () -> QuickEdits.writesFile(e) ? sendFile(app, source, uri, e, values, playheadS, l)
-                : addStep(app, source, uri, new EditStack.Step(e.id, values, playheadS), e, l));
+                : addStep(app, source, uri, new EditStack.Step(e.id, values, texts, playheadS), e, l));
     }
 
     /** What the player should play for this file now (made again when the cache let it go). */
@@ -547,6 +553,14 @@ public final class QuickEditRunner {
                     extra[0] = faceEdit(app, src, f, e, values, cache, t0, made, l);
                     break;
                 }
+                case QuickEdits.MUSIC: {
+                    music(app, src, f, step, cache, t0, made, l);
+                    break;
+                }
+                case QuickEdits.TITLE: {
+                    title(app, src, f, step, cache, t0, made, l);
+                    break;
+                }
                 case QuickEdits.BLUR_FACES: {
                     extra[0] = blurFaces(app, src, f, values, cache, t0, made, l);
                     break;
@@ -751,6 +765,121 @@ public final class QuickEditRunner {
         }
         int pct = samples.isEmpty() ? 0 : seen * 100 / samples.size();
         return pct < 70 ? " (I could see a face in " + pct + "% of it; the rest follows the nearest look)" : null;
+    }
+
+    /** Copies a picked file into {@code to}; a plain refusal when it is gone or the phone won't let the app read it. */
+    private static void fetch(Context app, String uri, File to, String what) throws Exception {
+        try (InputStream in = app.getContentResolver().openInputStream(Uri.parse(uri));
+             java.io.OutputStream o = new FileOutputStream(to)) {
+            if (in == null) throw new java.io.FileNotFoundException(uri);
+            byte[] buf = new byte[1 << 16];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+        } catch (java.io.IOException | SecurityException e) {
+            FLog.w(TAG, "picked file: " + e);
+            throw new EditRecipe.Refused("I can't open that " + what + " any more: pick it again.");
+        }
+    }
+
+    /** PTK-16: the song under the clip, stepping back where Studio's Ducker hears the voice. */
+    private static void music(Context app, java.util.function.Supplier<String> src, MediaFacts f, EditStack.Step step,
+                              File cache, long t0, File made, @Nullable Listener l) throws Exception {
+        String uri = step.texts.get("file");
+        if (uri == null) throw new EditRecipe.Refused("Pick the music first.");
+        double level = (step.values.containsKey("level") ? step.values.get("level") : 40.0) / 100.0;
+        double duck = (step.values.containsKey("duck") ? step.values.get("duck") : 80.0) / 100.0;
+        File song = new File(cache, "song-" + t0), voice = new File(cache, "voice-" + t0 + ".s16"), bed = new File(cache, "bed-" + t0 + ".txt");
+        try {
+            fetch(app, uri, song, "song");
+            List<double[]> points = new ArrayList<>();
+            if (f.hasAudio && duck > 0.01) {
+                FFmpegSession s = FFmpegKit.executeWithArguments(new String[]{"-nostdin", "-v", "error", "-y", "-i", src.get(), "-map", "0:a:0",
+                        "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", voice.getPath()});
+                if (!ReturnCode.isSuccess(s.getReturnCode())) throw new IllegalStateException("couldn't listen to the voice");
+                com.fadcam.ui.faditor.audio.Ducker.Params p = new com.fadcam.ui.faditor.audio.Ducker.Params();
+                p.duckMultiplier = (float) (1 - duck);
+                for (com.fadcam.ui.faditor.model.VolumeKeyframe k : com.fadcam.ui.faditor.audio.Ducker.compute(
+                        envelope(voice), MusicBed.SLICES_A_SECOND, 0, 0, f.durationMs, p))
+                    points.add(new double[]{k.timeMs / 1000.0, k.volume});
+                FLog.i(TAG, "music: ducks at " + points.size() / 4 + " places");
+            }
+            progress(l, 20);
+            try (Writer w = new OutputStreamWriter(new FileOutputStream(bed), StandardCharsets.UTF_8)) {
+                w.write(MusicBed.commands(points, level, f.seconds()));
+            }
+            runPlan(EditRecipe.music(f, SOURCE, song.getPath(), bed.getPath(), made.getPath()), src, f.durationMs, l, 20, 99);
+        } finally {
+            song.delete(); voice.delete(); bed.delete();
+        }
+    }
+
+    /** The voice's loudness, {@link MusicBed#SLICES_A_SECOND} a second, read a minute at a time (an hour is 58 MB). */
+    private static int[] envelope(File s16) throws java.io.IOException {
+        int slice = 8000 / MusicBed.SLICES_A_SECOND;
+        int[] all = new int[(int) (s16.length() / 2 / slice)];
+        byte[] buf = new byte[slice * 2 * MusicBed.SLICES_A_SECOND * 60];
+        int at = 0;
+        try (java.io.DataInputStream in = new java.io.DataInputStream(new FileInputStream(s16))) {
+            while (at < all.length) {
+                byte[] part = all.length - at >= buf.length / 2 / slice ? buf : new byte[(all.length - at) * slice * 2];
+                in.readFully(part);
+                int[] e = MusicBed.envelope(part, slice);
+                System.arraycopy(e, 0, all, at, e.length);
+                at += e.length;
+            }
+        }
+        return all;
+    }
+
+    /** PTK-19: words, a logo, or both over the opening seconds. */
+    private static void title(Context app, java.util.function.Supplier<String> src, MediaFacts f, EditStack.Step step,
+                              File cache, long t0, File made, @Nullable Listener l) throws Exception {
+        String words = step.texts.get("words"), pic = step.texts.get("logo");
+        if (words == null && pic == null) throw new EditRecipe.Refused("Type a title or pick a logo first.");
+        double seconds = Math.min(f.seconds(), step.values.containsKey("seconds") ? step.values.get("seconds") : 3.0);
+        File raw = new File(cache, "logo-" + t0), png = new File(cache, "logo-" + t0 + ".png"), ass = new File(cache, "title-" + t0 + ".ass");
+        try {
+            if (pic != null) {
+                fetch(app, pic, raw, "picture");
+                logoPng(raw, png);
+            }
+            if (words != null) try (Writer w = new OutputStreamWriter(new FileOutputStream(ass), StandardCharsets.UTF_8)) {
+                w.write(TitleCard.ass(words, FrameMath.even(f.width), FrameMath.even(f.height), seconds, pic != null, "Ubuntu"));
+            }
+            runPlan(EditRecipe.title(f, SOURCE, pic == null ? null : png.getPath(), made.getPath(), words == null ? null : ass.getPath(),
+                    fonts(app).getPath(), seconds), src, f.durationMs, l, 5, 99);
+        } finally {
+            raw.delete(); png.delete(); ass.delete();
+        }
+    }
+
+    /** Any picture Android can open (HEIC and WebP too, turned the right way up) as a PNG no bigger than 1280, see-through kept. */
+    private static void logoPng(File raw, File png) throws Exception {
+        android.graphics.Bitmap b = null;
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                b = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(raw), (d, info, s) -> {
+                    int big = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                    d.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+                    if (big > 1280) d.setTargetSampleSize((int) Math.ceil(big / 1280.0));
+                });
+            } else {
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                android.graphics.BitmapFactory.decodeFile(raw.getPath(), o);
+                o.inSampleSize = Math.max(1, (int) Math.ceil(Math.max(o.outWidth, o.outHeight) / 1280.0));
+                o.inJustDecodeBounds = false;
+                b = android.graphics.BitmapFactory.decodeFile(raw.getPath(), o);
+            }
+        } catch (java.io.IOException e) {
+            FLog.w(TAG, "logo: " + e);
+        }
+        if (b == null) throw new EditRecipe.Refused("I couldn't read that picture: try a PNG or a JPG.");
+        try (java.io.OutputStream o = new FileOutputStream(png)) {
+            b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+        } finally {
+            b.recycle();
+        }
     }
 
     /** PTK-18: find every face in every frame, then blur a window that follows each ({@link FaceBlur}). */

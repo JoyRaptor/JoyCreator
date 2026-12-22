@@ -233,8 +233,13 @@ final class PlayerVideo implements PlayerHands.Video {
     @Override public void revert(@NonNull PlayerHands.Then then) { a.edits().revert(then); }
 
     @Override public void quickEdit(@NonNull com.fadcam.ui.player.edit.QuickEdit e,
-                                    @NonNull java.util.Map<String, Double> values, @NonNull PlayerHands.Then then) {
-        a.edits().make(e, values, then);
+                                    @NonNull java.util.Map<String, Double> values,
+                                    @NonNull java.util.Map<String, String> texts, @NonNull PlayerHands.Then then) {
+        a.edits().make(e, values, texts, then);
+    }
+
+    @Override public void pickFile(boolean sound, @NonNull java.util.function.BiConsumer<String, String> then) {
+        a.pickFile(sound, then);
     }
 
     @Override public void preview(@NonNull com.fadcam.ui.player.edit.QuickEdit.Preview kind, double value) {

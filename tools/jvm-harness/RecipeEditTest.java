@@ -86,6 +86,22 @@ public final class RecipeEditTest {
         check(r.edited("uri:content://x/1"), "a file outside the folder keeps its recipe too");
         check(!EditStack.parse("{broken").edited("a.mp4") && !EditStack.parse(null).edited("a.mp4"),
                 "a damaged or missing file reads as no recipes, never a crash");
+        // PTK-16/19: a step can hold a chosen file or words (music, a title), and a step without them reads as before
+        java.util.Map<String, String> tx = new java.util.HashMap<>();
+        tx.put("file", "content://music/1");
+        tx.put("name", "a \"song\"; b=c.mp3");
+        EditStack m = new EditStack();
+        m.add("a.mp4", new EditStack.Step("music", null, tx, 0), 1);
+        EditStack m2 = EditStack.parse(m.toJson());
+        check(tx.equals(m2.steps("a.mp4").get(0).texts), "a step keeps its file and words, quotes and all");
+        check(m2.fingerprint("a.mp4").equals(m.fingerprint("a.mp4")), "and its fingerprint");
+        tx.put("file", "content://music/2");
+        EditStack m3 = new EditStack();
+        m3.add("a.mp4", new EditStack.Step("music", null, tx, 0), 1);
+        check(!m3.fingerprint("a.mp4").equals(m.fingerprint("a.mp4")), "another song is another render");
+        check(EditStack.fingerprintOf(java.util.Collections.singletonList(step("look_bw", 100)))
+                .equals(EditStack.fingerprintOf(java.util.Collections.singletonList(new EditStack.Step("look_bw", step("look_bw", 100).values, null, 1.5)))),
+                "a step without words keeps the fingerprint it had: old renders stay good");
         check(s.toJson().contains("\n"), "the recipe file is readable (one step to a line)");
     }
 

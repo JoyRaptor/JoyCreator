@@ -110,6 +110,10 @@ public final class EditRecipe {
             }
             case QuickEdits.EVEN_SOUND:
                 throw new IllegalStateException("Even out the sound is two passes: see EditRecipe.evenSound");
+            case QuickEdits.MUSIC:
+                throw new IllegalStateException("Add music needs its song and the voice found first: see EditRecipe.music");
+            case QuickEdits.TITLE:
+                throw new IllegalStateException("Title or logo needs its files first: see EditRecipe.title");
             case QuickEdits.STEADY:
                 throw new IllegalStateException("Steady it needs the tracked path first: see EditRecipe.steady");
             case QuickEdits.BLUR_FACES:
@@ -196,6 +200,46 @@ public final class EditRecipe {
         a.addAll(Arrays.asList("-map", "0:a:0", "-vn", "-af", String.format(Locale.ROOT, "dynaudnorm=f=200:g=9:p=0.9:m=%.1f", evenGain(amount)),
                 "-ar", "48000", "-c:a", "flac", outFlac));
         return new Plan(Collections.singletonList(a), "flac");
+    }
+
+    /**
+     * Add music: {@code song} looped under the whole clip at the level {@code bedFile} says ({@link MusicBed}), faded
+     * out at the end. The picture is copied as it is; a limiter keeps voice plus music from clipping.
+     */
+    public static Plan music(MediaFacts f, String in, String song, String bedFile, String out) {
+        double len = f.seconds(), fade = Math.min(2, len / 4);
+        String even = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo";
+        String g = "[1:a:0]" + even + ",atrim=0:" + n(len) + ",asetnsamples=n=960:p=0,asendcmd=f=" + filterPath(bedFile)
+                + ",volume@bed=volume=0,afade=t=out:st=" + n(len - fade) + ":d=" + n(fade)
+                + (f.hasAudio ? "[bed];[0:a:0]" + even + "[own];[own][bed]amix=inputs=2:duration=longest:normalize=0," : ",")
+                + "alimiter=limit=0.95:level=0[a]";
+        List<String> a = new ArrayList<>(Arrays.asList("-nostdin", "-y", "-i", in, "-stream_loop", "-1", "-i", song, "-filter_complex", g));
+        if (f.hasVideo) a.addAll(Arrays.asList("-map", "0:v:0", "-c:v", "copy"));
+        a.addAll(Arrays.asList("-map", "[a]", "-c:a", "aac", "-b:a", "192k", "-t", n(len), "-map_metadata", "0"));
+        String ext = f.hasVideo ? "mp4" : "m4a";
+        a.addAll(tail(out, ext));
+        return new Plan(Collections.singletonList(a), ext);
+    }
+
+    /** Title or logo over the first {@code seconds} ({@link TitleCard}); {@code logo} or {@code assFile} may be null, not both. */
+    public static Plan title(MediaFacts f, String in, String logo, String out, String assFile, String fontsDir, double seconds) {
+        double s = Math.min(seconds, f.seconds());
+        int w = FrameMath.even(f.width), h = FrameMath.even(f.height);
+        List<List<String>> tries = new ArrayList<>();
+        for (String enc : ENCODERS) {
+            List<String> a = new ArrayList<>(Arrays.asList("-nostdin", "-y", "-i", in));
+            if (logo != null) a.addAll(Arrays.asList("-loop", "1", "-framerate", "30", "-t", n(s), "-i", logo));
+            a.addAll(Arrays.asList("-filter_complex", TitleCard.filter(assFile, fontsDir, w, h, s, logo != null), "-map", "[v]"));
+            if (f.hasAudio) {
+                a.addAll(Arrays.asList("-map", "0:a:0"));
+                a.addAll("aac".equals(f.audioCodec) ? Arrays.asList("-c:a", "copy") : Arrays.asList("-c:a", "aac", "-b:a", "192k"));
+            }
+            a.addAll(venc(enc, FrameMath.bitrate(f, w, h), f.fps));
+            a.addAll(Arrays.asList("-fps_mode", "vfr", "-map_metadata", "0"));
+            a.addAll(tail(out, "mp4"));
+            tries.add(a);
+        }
+        return new Plan(tries, "mp4");
     }
 
     /** Captions, once the words are heard ({@link CaptionCues}): the subtitle file burnt on in the app's font. */

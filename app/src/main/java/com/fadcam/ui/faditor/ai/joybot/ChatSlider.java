@@ -28,7 +28,7 @@ public final class ChatSlider {
     /** What the chat does with the answer. */
     public interface Host {
         /** Runs the tool with these values (one app action). */
-        void run(@NonNull String tool, @NonNull Map<String, Double> values);
+        void run(@NonNull String tool, @NonNull Map<String, Double> values, @NonNull Map<String, String> texts);
         /** The chat's whole view, for stepping aside. */
         @NonNull View root();
         /** Never mind: the chat's usual buttons come back. */
@@ -43,10 +43,15 @@ public final class ChatSlider {
         PlayerHands.Video video = PlayerHands.open();
         double lengthS = video != null ? video.durationMs() / 1000.0 : 0;
         double atS = video != null ? video.positionMs() / 1000.0 : 0;
-        JoybotChatViews.Card card = JoybotChatViews.resultCard(c, e.say, c.getString(R.string.ptk_slider_hint));
+        JoybotChatViews.Card card = JoybotChatViews.resultCard(c, e.say, c.getString(e.values.isEmpty() ? R.string.ptk_pick_hint : R.string.ptk_slider_hint));
         SoloView solo = new SoloView();
         Map<String, Double> values = new LinkedHashMap<>();
         int at = card.root.indexOfChild(card.buttons);
+        Map<String, String> texts = new LinkedHashMap<>();
+        for (QuickEdit.Text t : e.texts) {
+            View ask = t.kind == QuickEdit.Text.Kind.WORDS ? words(c, t, texts) : file(c, t, texts);
+            card.root.addView(ask, at < 0 ? card.root.getChildCount() : at++);
+        }
         for (QuickEdit.Value v : e.values) {
             double start = v.start(atS, lengthS);
             values.put(v.arg, start);
@@ -57,11 +62,15 @@ public final class ChatSlider {
         card.buttons.addView(JoybotChatViews.cardButton(c, c.getString(R.string.ptk_slider_do_it),
                 c.getString(R.string.ptk_slider_do_it_hint), b -> {
                     if (done[0]) return;
+                    if (!e.texts.isEmpty() && texts.isEmpty()) {      // nothing picked or typed yet: say so, keep the card
+                        android.widget.Toast.makeText(c, R.string.ptk_pick_first, android.widget.Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     done[0] = true;
                     if (video != null) video.previewEnd();
                     card.buttons.setAlpha(0.4f);
                     com.fadcam.FLog.i("ChatSlider", "do it: " + e.action() + " " + values);
-                    host.run(e.action(), new LinkedHashMap<>(values));
+                    host.run(e.action(), new LinkedHashMap<>(values), new LinkedHashMap<>(texts));
                 }));
         card.buttons.addView(JoybotChatViews.cardButton(c, c.getString(R.string.ptk_slider_never_mind),
                 c.getString(R.string.ptk_slider_never_mind_hint), b -> {
@@ -73,6 +82,63 @@ public final class ChatSlider {
                     host.dismissed();
                 }));
         return card.root;
+    }
+
+    /** A box to type in. */
+    private static View words(@NonNull Context c, @NonNull QuickEdit.Text t, @NonNull Map<String, String> texts) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        android.widget.EditText box = new android.widget.EditText(c);
+        box.setHint(t.label);
+        box.setContentDescription(t.label);
+        box.setTextColor(c.getResources().getColor(R.color.s_ink, c.getTheme()));
+        box.setHintTextColor(c.getResources().getColor(R.color.s_ink_faint, c.getTheme()));
+        box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        box.setMaxLines(3);
+        box.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});
+        box.setBackground(plate(dp));
+        int pad = Math.round(10 * dp);
+        box.setPadding(pad, pad, pad, pad);
+        box.setLayoutParams(under(dp));
+        box.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int n) { }
+            @Override public void afterTextChanged(android.text.Editable s) {
+                if (s.toString().trim().isEmpty()) texts.remove(t.arg); else texts.put(t.arg, s.toString().trim());
+            }
+        });
+        return box;
+    }
+
+    /** A button that opens Android's file picker and then shows what was picked. */
+    private static View file(@NonNull Context c, @NonNull QuickEdit.Text t, @NonNull Map<String, String> texts) {
+        TextView b = JoybotChatViews.cardButton(c, t.label, t.label, v -> {
+            PlayerHands.Video video = PlayerHands.open();
+            if (video == null) return;
+            video.pickFile(t.kind == QuickEdit.Text.Kind.SOUND, (uri, name) -> {
+                texts.put(t.arg, uri);
+                texts.put(t.arg + "_name", name);
+                ((TextView) v).setText(name);
+                v.setContentDescription(t.label + ": " + name);
+            });
+        });
+        b.setSingleLine(true);
+        b.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        b.setLayoutParams(under(c.getResources().getDisplayMetrics().density));
+        return b;
+    }
+
+    private static GradientDrawable plate(float dp) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xCC0B0B0D);
+        bg.setCornerRadius(12 * dp);
+        return bg;
+    }
+
+    private static LinearLayout.LayoutParams under(float dp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Math.round(6 * dp);
+        return lp;
     }
 
     private static View row(@NonNull Context c, @NonNull QuickEdit.Value v, double start, double lengthS,

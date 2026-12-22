@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 432 points**
+**Total open: 427 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 62 |
-| JoyBrush | 70 |
+| JoyBrush | 66 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 16 |
-| App-wide UI | 23 |
+| App-wide UI | 22 |
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 111 |
-| **Total** | **432** |
+| **Total** | **427** |
 
 **Owner (needs the owner): 160 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 272.
@@ -84,7 +84,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | EQ-1b | EQ keyframes (after EQ-1): Studio diamonds and carets, interpolation in log Hz / dB / log Q, fixed band list, per-64-sample smoothed coefficients (fail-first: a 20 Hz-20 kHz sweep has no clicks), Linear phase by crossfaded FIR blocks or Natural-only said plainly, graph follows the playhead | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | GEN-1 | Sound generators as effect cards (owner ruling 12-21, after EQ-1): Tone card (sine/square/triangle/saw, white/pink noise, keyframed pitch/volume/mix), stack order top to bottom with drag-reorder, cards light with their level, standalone sound object like a Solid, audio adjustment layers (replace the tag bus), transcript Bleep, echo/delay card if missing. Follow the visual generator cards and adjustment layers. Fail-first: stack-order maths, generator sample-exact at keyframes; Note 9 proof | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
-## JoyBrush (70)
+## JoyBrush (66)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -121,11 +121,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L6 | Unibrush: speed and the Note 20 (the Note 9 real-driver commit-retry probe passed 12-18, queue jblines-l6q-note9 2/2) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
-| L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality. **12-16: the Boards / Tile / Sprite sweep is done** (Note 9 queue 365: Image, Animation, Sprite 2x2 and Tile boards made from Tools and painted with the real GPU; emulator 49942150885 for the chrome); **dark canvas seen** (emulator 49970993810, black paper: top-bar icons, undo and the greyed redo all read; nit: the black paper swatch in the layer column nearly vanishes into the dark panel) and **tile seam wrap seen** (Note 9 queue 370, strokes really crossing the bottom and right edges reappear on the far side); nit (0 points): the black paper swatch at the foot of the layer column has no edge and nearly disappears into the dark panel on black paper (a thin grey ring in PaperCell.onDraw would fix it, LayerColumnView.kt; not landed, not verifiable on the emulator's prebuilt app); left: physical pencil quality (S Pen, owner eyes) **12-22: only the S Pen pencil quality is left, and it needs the owner's hand and eyes.** | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality. **12-16: the Boards / Tile / Sprite sweep is done** (Note 9 queue 365: Image, Animation, Sprite 2x2 and Tile boards made from Tools and painted with the real GPU; emulator 49942150885 for the chrome); **dark canvas seen** (emulator 49970993810, black paper: top-bar icons, undo and the greyed redo all read; nit: the black paper swatch in the layer column nearly vanishes into the dark panel) and **tile seam wrap seen** (Note 9 queue 370, strokes really crossing the bottom and right edges reappear on the far side); nit (0 points): the black paper swatch at the foot of the layer column has no edge and nearly disappears into the dark panel on black paper (a thin grey ring in PaperCell.onDraw would fix it, LayerColumnView.kt; **landed 12-22**, not yet looked at on a screen); left: physical pencil quality (S Pen, owner eyes) **12-22: only the S Pen pencil quality is left, and it needs the owner's hand and eyes.** | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | BIM | Brush import: a real Photoshop/Procreate file through the picker waits on the owner sending one; a phone look at the new "Remove these N" button (BIM-e landed 9bd2eda1b) | 1 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
-| PP | Device workload portfolio gaps from the L11 audit (PP-a to PP-h): log hardware identity in each probe, a current Note 9 re-baseline (needs the owner to lift "no new benchmark admission"), big-canvas and brush-import benches, a sustained-load run, a second GPU family, a Note 20 pass, a portfolio index | 8 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
+| PP | Device workload portfolio, what is left of PP: (a) a Note 9 re-baseline, **owner**: he has to lift "no new benchmark admission" (a run on 12-22 is measured, not adopted); (e) a Note 20 pass (**owner** phone); (f) a second GPU family (tablet or Fold not attached). Done 12-22: hardware identity in every probe log, big-canvas and brush-import workloads, a sustained-load run, the [index](joybrush/BENCH_PORTFOLIO_INDEX.md) | 3 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
+| BR-slow | Adding imported brushes to the Joy folder takes about 0.6 s each (Note 9, 12-22: 227 brushes in 144 s), so a 500-brush file is about five minutes | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
 | GOTO-a | Owner try: gradient fill (hold the paint bucket, Linear or Radial, drag across a photo or a shape). Built and emulator-proven 12-17 (jb_gradient run 50190234930) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
@@ -254,7 +255,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (23)
+## App-wide UI (22)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -262,7 +263,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | UX-GRP | Picking, moving, grouping and linking rethink. **Design done 12-22, waiting on the owner's picks:** try the page (`tasks/design/UI-Select-group-move-options.html`, https://claude.ai/artifact/Dmn5A4J4Wz93fwW1hFygdX), then send the picks line; recommended `A1 B1 C3 D1 E1 F3 G2 H1`. No app code yet; the picks become build rows (31 for the whole mix, 10 for the first three steps) | 2 | [design notes](design/UX-GRP_research_and_design_20261222.md) | owner |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet. **12-22: blocked, the tablet is not attached (only the Note 9 is)** | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
-| APP-theme | The app closed with "The style on this component requires your app theme to be Theme.MaterialComponents" (MaterialAlertDialogBuilder) on the Note 9, 12-22 01:47 (system crash record); not a Joy Brush screen (Joy Brush does not use that dialog); which screen is not known | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-e | Lobby search palette on a wide window: the card ran edge to edge across the 2560 px tablet (DR2-e wide shots, tasks/screens/dr2e-wide-20261211); keep it to the centred reading column Settings uses, phone upright unchanged. **Done 12-11:** `ContentColumn` on the palette; emulator palette_column tablet33 4/4 (48762629537), old build fails (48761211844), phone 3/3 (48760853555) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | ICON-b | The missing icons (Setup, Remote, Detect, Space, Recently deleted). **Drawn 12-22, waiting on the owner's picks:** three drawings each on the options page (`tasks/design/UI-Sound-and-setup-icon-options.html`, https://claude.ai/artifact/Cqcaq1PdYVdKkGKbpAUkuP); he sends the picks line. Options only (`tasks/design/icons-sound-setup/`); nothing in the app yet. After the picks: copy the picked drawables into studiokit and wire the lobby floor words and the two settings rows | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
@@ -941,3 +941,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 BOT1-a stub proofs landed (fallback, borrowed-eyes routing, relink, ducking, offline wording); what needs a key stays as BOT1-a (1, owner), add_media split out as BOT1-f (1): -1
 - 2026-12-22 BOT3-c VisLab half proven on the bench and its dead end after a hold fixed (`AgentTools.isRead`); JoyBrush left: -1
 - 2026-12-22 LIB-x3 closed (-1): a pull on the Library grid shows the spinner and reaches the refresh listener (cloud emulator 51060941948, owed_library_chat: log line and mid-pull picture looked at)
+- 2026-12-22 jb-checks: PP 8 -> 3 (b, c, d, g, h done; 12-22 numbers measured, not adopted). APP-theme closed (-1): the "Send this crash report?" pop-up closed the app over a plain-themed screen; emulator test failed without the fix (51059106107) and passed with it (51061386032). BR-slow added (+1)

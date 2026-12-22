@@ -3502,6 +3502,7 @@ public class ExportManager {
         // this pass had no voice chain, so a long or sound-only export lost it everywhere).
         ClipPieceSound.addTo(aps, clip, com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, clipInMs),
                 fxBypassedSnapshot, projectSampleRate, filmBusGain());
+        addSoundLayers(aps, clip, com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, clipInMs));
         if (!aps.isEmpty()) {
             eb.setEffects(new Effects(aps, Collections.emptyList()));
         }
@@ -3532,6 +3533,7 @@ public class ExportManager {
                                                   @Nullable final String stem, long stemLengthMsIn) {
         Timeline timeline = project.getTimeline();
         busPlan = com.fadcam.ui.faditor.audio.bus.AudioBusPlan.of(timeline.getAudioGroups(), stem);
+        readSoundLayers(timeline);
         File silenceFile = getOrCreateSilenceFile();
         Uri silenceUri = silenceFile != null ? Uri.fromFile(silenceFile) : null;
 
@@ -4374,6 +4376,7 @@ public class ExportManager {
                                          @Nullable FrameExportDirective frameDirective) {
         Timeline timeline = project.getTimeline();
         busPlan = com.fadcam.ui.faditor.audio.bus.AudioBusPlan.of(timeline.getAudioGroups(), null);
+        readSoundLayers(timeline);
         // STU-7 step 3: the blur each object takes from an effect layer above it, worked out on the
         // very project being exported (a loaded copy already has it; a live one may have changed).
         com.fadcam.ui.faditor.motion.MotionLayers.resolve(timeline);
@@ -4564,6 +4567,7 @@ public class ExportManager {
                                     + Math.min(frameDirective.coveringNaturalCompMs,
                                             frameDirective.clampLocalMs));
                         }
+                        loopRepEditorMs = extEditorStartMs;
                         EditedMediaItem extItem = buildLoopExtensionItem(project, clip,
                                 extMs, trimmedPlayMs, reps, r,
                                 timelineCursorMs, outW, outH, canvasDims,
@@ -4754,6 +4758,7 @@ public class ExportManager {
                                     + Math.min(frameDirective.coveringNaturalCompMs,
                                             frameDirective.clampLocalMs));
                         }
+                        loopRepEditorMs = extEditorStartMs;
                         EditedMediaItem extItem = buildLoopExtensionItem(project, clip,
                                 extMs, trimmedPlayMs, reps, r,
                                 timelineCursorMs, outW, outH, canvasDims,
@@ -5582,6 +5587,7 @@ public class ExportManager {
             // Cards, then volume curve and fades, then the voice chain: one helper for every piece of
             // a clip, so the body, the piece under a transition and the sound-only pass agree (E5).
             ClipPieceSound.addTo(audioProcessors, clip, clipLocalStartMs, fxBypassedSnapshot, projectSampleRate, filmBusGain());
+            addSoundLayers(audioProcessors, clip, clipLocalStartMs);
         }
 
         List<Effect> videoEffects = assembleClipVideoEffects(
@@ -5707,6 +5713,7 @@ public class ExportManager {
             ClipPieceSound.addTo(aps, clip,
                     com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, transInMs),
                     fxBypassedSnapshot, projectSampleRate, filmBusGain());
+            addSoundLayers(aps, clip, com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, transInMs));
         }
 
         if (!aps.isEmpty() || !videoEffects.isEmpty()) {
@@ -5821,6 +5828,7 @@ public class ExportManager {
                 vp.setChannelMode(clip.getChannelMode());
                 audioProcessors.add(vp);
             }
+            com.fadcam.ui.faditor.audio.bus.SoundLayers.addTo(audioProcessors, soundLayers, loopRepEditorMs, playedMs);
             addBusGain(audioProcessors, filmBusGain());
         }
 
@@ -6890,6 +6898,8 @@ public class ExportManager {
             if (clipSampleRate > 0 && clipSampleRate != projectSampleRate) {
                 FLog.d(TAG, "A6: audio clip " + ac.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
             }
+            // GEN-1: the adjustment layers above, on what the lane plays
+            com.fadcam.ui.faditor.audio.bus.SoundLayers.addTo(processors, soundLayers, ac.getOffsetMs() + localStartMs, timelineMs);
             // W1-P020: the lane's group volume, last, like a fader on the group (1 = no group).
             addBusGain(processors, busPlan.sourceGain(
                     com.fadcam.ui.faditor.audio.bus.AudioGroups.laneSource(ac.getLayerId())));
@@ -6898,6 +6908,32 @@ public class ExportManager {
             }
             return editBuilder.build();
         }
+    }
+
+    // ── GEN-1 adjustment layers for sound ──
+
+    /** The layers over the film and the sound lanes in the composition being built (SoundLayers). */
+    @NonNull private List<com.fadcam.ui.faditor.audio.fx.SoundLayerChain.Span> soundLayers = com.fadcam.ui.faditor.audio.fx.SoundLayerChain.none();
+    @NonNull private final java.util.Map<String, Long> filmStartMs = new java.util.HashMap<>();
+    /** Editor start of the loop repeat being built. */
+    private long loopRepEditorMs;
+
+    private void readSoundLayers(@NonNull Timeline timeline) {
+        soundLayers = com.fadcam.ui.faditor.audio.bus.SoundLayers.over(timeline, null);
+        filmStartMs.clear();
+        if (soundLayers.isEmpty()) return;
+        com.fadcam.ui.faditor.model.TimeMap map = com.fadcam.ui.faditor.model.TimeMap.of(timeline);
+        for (int i = 0; i < timeline.getClipCount(); i++) {
+            Clip c = timeline.getClip(i);
+            // a clip's own pass begins after the repeats before it
+            filmStartMs.put(c.getId(), map.clipEditorStartMs(i) + (c.hasLoopExtension() && !c.isImageClip() ? c.getLoopBeforeMs() : 0L));
+        }
+    }
+
+    /** The layers over a film piece that starts {@code clipLocalMs} into its clip. */
+    private void addSoundLayers(@NonNull List<AudioProcessor> aps, @NonNull Clip clip, long clipLocalMs) {
+        Long at = filmStartMs.get(clip.getId());
+        if (at != null) com.fadcam.ui.faditor.audio.bus.SoundLayers.addTo(aps, soundLayers, at + clipLocalMs, clip.getVisualDurationMs());
     }
 
     // ── W1-P020 sound groups ───────────────────────────────────────────────────────
@@ -7222,6 +7258,8 @@ public class ExportManager {
                 if (kr[0] > pipEditorStart) vp.setEnvelopeStartMs(kr[0] - pipEditorStart);
                 processors.add(vp);
             }
+            com.fadcam.ui.faditor.audio.bus.SoundLayers.addTo(processors,
+                    com.fadcam.ui.faditor.audio.bus.SoundLayers.over(timeline, c), kr[0], kr[1] - kr[0]);
             if (!processors.isEmpty()) {
                 eb.setEffects(new Effects(processors, Collections.emptyList()));
             }

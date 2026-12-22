@@ -52,6 +52,12 @@
     <string name="eq1_spectrum_hover">Show the sound that is playing behind the curve</string>
     <string name="eq1_linear">Linear phase</string>
     <string name="eq1_linear_hover">Changes the tone without shifting anything in time. Best for music; leave it off for voices</string>
+    <string name="eq1_no_keys">The same all the way through. Tap the diamond to make it change over time</string>
+    <string name="eq1_one_key">1 key. Move the playhead and change something for the next</string>
+    <string name="eq1_keys">%1$d keys. The sound travels from one to the next</string>
+    <string name="eq1_key_hover">Add a key here that holds this card\'s whole setting, or take the one here away</string>
+    <string name="eq1_undo_key_add">Add %1$s key</string>
+    <string name="eq1_undo_key_remove">Remove %1$s key</string>
     <string name="eq1_undo_starter">EQ: %1$s</string>
     <string name="eq1_starters">Start from what you hear</string>
     <string name="eq1_s_muddy">Voice is muddy</string>

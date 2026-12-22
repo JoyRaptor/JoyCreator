@@ -99,6 +99,13 @@ public final class SoundEffectsTab {
         root.setPadding(pad, dp(ctx, 4), pad, dp(ctx, 8));
         final Runnable[] fill = new Runnable[1];
         final String[] shown = {""};
+        final java.util.List<Runnable> ticks = new java.util.ArrayList<>();
+        final CardKeys.Time time = new CardKeys.Time() {
+            @Override public long now() { return host.playheadMs() - clip.getOffsetMs(); }
+            @Override public void go(long clipMs) { host.seekTo(clip.getOffsetMs() + clipMs); }
+            @Override public long lengthMs() { return clip.getTrimmedDurationMs(); }
+            @Override public void follow(@NonNull Runnable r) { ticks.add(r); }
+        };
         // VOX-3b: leaving the Effects tab (or the drawer) ends a preview: it stops playing and its files go
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(@NonNull View v) { }
@@ -106,6 +113,7 @@ public final class SoundEffectsTab {
         });
         fill[0] = () -> {
             root.removeAllViews();
+            ticks.clear();
             shown[0] = signature(clip);
             root.addView(header(ctx, host));
             // VOX-3b: a clean-up being previewed sits on top, with Before / After, Cancel and Apply
@@ -127,7 +135,7 @@ public final class SoundEffectsTab {
             }
             if (hasCleanUp) root.addView(cleanUpCard(ctx, clip, cleanUp, host, fill));
             if (clip.isVoiceFxEnabled()) root.addView(voiceCard(ctx, clip, host, fill));
-            for (int i = 0; i < cards; i++) root.addView(liveCard(ctx, clip::getOrCreateAudioFx, host, fill, i, cards));
+            for (int i = 0; i < cards; i++) root.addView(liveCard(ctx, clip::getOrCreateAudioFx, host, fill, i, cards, time));
             LinearLayout pickerHolder = new LinearLayout(ctx);
             pickerHolder.setOrientation(LinearLayout.VERTICAL);
             TextView add = ObjectDrawer.Kit.chip(ctx, ctx.getString(R.string.aud1_fx_add));
@@ -154,6 +162,7 @@ public final class SoundEffectsTab {
         // redraws only when something it shows actually changed.
         root.setTag(R.id.faditor_tag_row_refresh, (Runnable) () -> {
             if (!signature(clip).equals(shown[0])) fill[0].run();
+            else for (Runnable r : ticks) r.run();   // EQ-1b: what follows the playhead
         });
         return root;
     }
@@ -468,7 +477,7 @@ public final class SoundEffectsTab {
 
     @NonNull
     static View liveCard(@NonNull Context ctx, @NonNull StackRef clip, @NonNull CardHost host,
-                                 @NonNull Runnable[] fill, int index, int count) {
+                                 @NonNull Runnable[] fill, int index, int count, @Nullable CardKeys.Time time) {
         AudioFxCard c = clip.getOrCreateAudioFx().get(index);
         AudioFxTypes.Type type = c.type();
         SoundEffectCatalog.Entry entry = SoundEffectCatalog.forCardType(c.id);
@@ -517,16 +526,18 @@ public final class SoundEffectsTab {
         }));
         card.addView(head);
         if (!folded && AudioFxTypes.EQ.equals(c.id)) {
-            card.addView(EqPanel.build(ctx, clip, host, index));
+            card.addView(EqPanel.build(ctx, clip, host, index, time));
         } else if (!folded && type != null) {
-            for (AudioFxTypes.Param p : type.params) card.addView(paramRow(ctx, clip, host, index, p));
+            for (AudioFxTypes.Param p : type.params) card.addView(paramRow(ctx, clip, host, index, p, time));
         }
+        // a sound group's cards have no clock of their own, so no keys there
+        if (!folded && time != null && CardKeys.canKey(c)) card.addView(CardKeys.row(ctx, clip, host, index, name, time));
         return card;
     }
 
     @NonNull
     private static View paramRow(@NonNull Context ctx, @NonNull StackRef clip, @NonNull CardHost host,
-                                 int index, @NonNull AudioFxTypes.Param p) {
+                                 int index, @NonNull AudioFxTypes.Param p, @Nullable CardKeys.Time time) {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -537,7 +548,7 @@ public final class SoundEffectsTab {
         ObjectDrawer.Kit.styleSlider(bar);
         bar.setMax(1000);
         AudioFxCard c = clip.getOrCreateAudioFx().get(index);
-        float v0 = c.get(p.name);
+        float v0 = time == null ? c.get(p.name) : c.getAt(p.name, time.now());
         bar.setProgress(Math.round((v0 - p.min) / (p.max - p.min) * 1000f));
         TextView value = ObjectDrawer.Kit.rowLabel(ctx, paramValue(ctx, p.name, v0), 56);
         value.setGravity(Gravity.END);
@@ -548,7 +559,9 @@ public final class SoundEffectsTab {
             @Override public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
                 if (!fromUser) return;
                 float v = p.min + (p.max - p.min) * progress / 1000f;
-                clip.getOrCreateAudioFx().setParam(index, p.name, v);
+                AudioFxCard live = clip.getOrCreateAudioFx().get(index);
+                if (live == null) return;
+                if (time == null) live.set(p.name, v); else live.setAt(p.name, v, time.now());
                 value.setText(paramValue(ctx, p.name, v));
                 s.setContentDescription(label + " " + value.getText());
                 host.refreshCards();
@@ -569,6 +582,15 @@ public final class SoundEffectsTab {
         });
         row.addView(bar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(value);
+        if (time != null && p.keyed) time.follow(() -> {   // with keys, the slider travels with the playhead
+            AudioFxCard live = clip.getOrCreateAudioFx().get(index);
+            if (live == null || !live.hasKeys() || bar.isPressed()) return;
+            float v = live.getAt(p.name, time.now());
+            int at = Math.round((v - p.min) / (p.max - p.min) * 1000f);
+            if (at == bar.getProgress()) return;
+            bar.setProgress(at);
+            value.setText(paramValue(ctx, p.name, v));
+        });
         return row;
     }
 

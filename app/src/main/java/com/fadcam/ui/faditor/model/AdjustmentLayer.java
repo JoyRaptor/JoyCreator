@@ -54,6 +54,15 @@ public final class AdjustmentLayer implements com.fadcam.ui.faditor.motion.Motio
     /** The effect stack this layer runs over everything beneath it. */
     @NonNull private FxStack fx = new FxStack();
 
+    /** GEN-1: sound cards run on all the sound beneath this layer (audio/bus/SoundLayers). Empty = none. */
+    @NonNull private com.fadcam.ui.faditor.audio.fx.AudioFxStack audioFx = new com.fadcam.ui.faditor.audio.fx.AudioFxStack();
+
+    /**
+     * How far into its sound cards' own clock the layer starts. Moving the layer carries their keys along (0 stays 0);
+     * trimming its front leaves them where they are on the sound, so the layer then starts part-way in.
+     */
+    private long soundShiftMs;
+
     /**
      * How the graded result combines with the original, past plain opacity mix — the same
      * {@code BlendModes.ALL} vocabulary a PiP's overlay blend uses ({@code Clip#overlayBlendMode}).
@@ -80,6 +89,22 @@ public final class AdjustmentLayer implements com.fadcam.ui.faditor.motion.Motio
 
     public long getStartMs() { return startMs; }
     public void setStartMs(long v) { startMs = Math.max(0L, v); }
+
+    /** Trim: a new start that leaves the sound cards' keys on their sound. {@link #setStartMs} moves them with the layer. */
+    public void trimStartMs(long v) {
+        long before = startMs;
+        startMs = Math.max(0L, v);
+        soundShiftMs += startMs - before;
+        if (soundShiftMs < 0) {   // pulled out past where the keys began: they come later on the longer layer
+            audioFx.moveKeys(soundShiftMs);
+            soundShiftMs = 0;
+        }
+    }
+
+    @NonNull public com.fadcam.ui.faditor.audio.fx.AudioFxStack getAudioFx() { return audioFx; }
+
+    /** Timeline time where the sound cards' clock (their keys) reads 0. */
+    public long soundKeysFromMs() { return startMs - soundShiftMs; }
 
     public long getDurationMs() { return durationMs; }
     public void setDurationMs(long v) { durationMs = Math.max(0L, v); }
@@ -183,6 +208,8 @@ public final class AdjustmentLayer implements com.fadcam.ui.faditor.motion.Motio
         if (locked) o.addProperty("locked", true);
         if (!compositing.isEmpty()) o.add("compositing", compositing.toJson());
         if (!fx.isEmpty()) o.add("fx", fx.toJson());
+        if (!audioFx.isEmpty()) o.add("audioFx", audioFx.toJson());
+        if (soundShiftMs != 0) o.addProperty("soundShiftMs", soundShiftMs);
         if (!"NORMAL".equals(blendMode)) o.addProperty("blendMode", blendMode);
         if (transform != null && !transform.isEmpty()) {
             o.add("transform", KeyframeCodec.toJson(transform));
@@ -207,6 +234,10 @@ public final class AdjustmentLayer implements com.fadcam.ui.faditor.motion.Motio
         if (o.has("fx") && o.get("fx").isJsonObject()) {
             a.fx = FxStack.fromJson(o.getAsJsonObject("fx"));
         }
+        if (o.has("audioFx") && o.get("audioFx").isJsonObject()) {
+            a.audioFx = com.fadcam.ui.faditor.audio.fx.AudioFxStack.fromJson(o.getAsJsonObject("audioFx"));
+        }
+        if (o.has("soundShiftMs")) a.soundShiftMs = Math.max(0L, o.get("soundShiftMs").getAsLong());
         if (o.has("blendMode")) a.blendMode = o.get("blendMode").getAsString();
         if (o.has("transform") && o.get("transform").isJsonObject()) {
             a.transform = KeyframeCodec.fromJson(o.getAsJsonObject("transform"));
@@ -226,6 +257,8 @@ public final class AdjustmentLayer implements com.fadcam.ui.faditor.motion.Motio
         c.locked = locked;
         c.compositing = compositing.copy();
         c.fx = fx.copy();
+        c.audioFx = audioFx.copy();
+        c.soundShiftMs = soundShiftMs;
         c.blendMode = blendMode;
         c.transform = transform == null ? null : transform.copy();
         c.motionBlur = motionBlur;

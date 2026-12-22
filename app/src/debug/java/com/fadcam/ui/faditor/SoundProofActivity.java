@@ -206,6 +206,28 @@ public final class SoundProofActivity extends Activity {
             shot("07_bleep");
             step(() -> press(ed.findViewById(R.id.word_scrub_close), "Close"));
             pause(500);
+            // ── an adjustment layer over the tone's stretch, with an echo and an EQ on everything beneath it ──
+            step(() -> {
+                com.fadcam.ui.faditor.model.AdjustmentLayer l = new com.fadcam.ui.faditor.model.AdjustmentLayer();
+                l.setLayerId("test-layer");
+                l.setStartMs(10_000);
+                l.setDurationMs(4_000);
+                new EqBand(EqBand.HIGH_CUT, true, 1_500, 0, 0.8).to(l.getAudioFx().add(AudioFxTypes.EQ), 0);
+                l.getAudioFx().get(0).addKey(500);
+                l.getAudioFx().get(0).addKey(3_000);
+                l.getAudioFx().add(AudioFxTypes.ECHO);
+                ((FaditorProject) field("project")).getTimeline().addAdjustmentLayer(l);
+                invoke("syncTimelineOverlays");
+                invoke("showAdjustmentDrawer", com.fadcam.ui.faditor.model.AdjustmentLayer.class, l);
+            });
+            pause(900);
+            step(() -> ((com.fadcam.ui.faditor.tools.ObjectDrawer) field("objectDrawer")).selectTab(1));
+            pause(900);
+            step(() -> say(inEditor(ed.getString(R.string.gen1_layer_note)) != null, "the layer's Sound tab shows its cards"));
+            shot("07b_layer_sound");
+            step(() -> ((com.fadcam.ui.faditor.tools.ObjectDrawer) field("objectDrawer")).hide());
+            pause(600);
+            shot("07c_marks");
             // ── play it all and write down what comes out ──
             step(() -> call(field("editorTimeline"), "seekToTimelineMs", 0L));
             pause(1_500);

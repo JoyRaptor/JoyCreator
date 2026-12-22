@@ -198,6 +198,7 @@ jobs:
           adb -e shell settings put global window_animation_scale 0
           adb -e shell settings put global transition_animation_scale 0
           adb -e shell settings put global animator_duration_scale 0
+          adb -e shell settings put global hide_error_dialogs 1   # "Pixel Launcher is not responding" covered a dialog under test
           adb -e shell svc power stayon true
           adb -e shell input keyevent 82 || true
           echo "abi: $(adb -e shell getprop ro.product.cpu.abilist | tr -d '\r')"

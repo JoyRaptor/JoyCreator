@@ -26038,7 +26038,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @NonNull com.fadcam.ui.faditor.tools.VizDrawerGrid.Setter onChange) {
         final String[] before = {null};
         return com.fadcam.ui.faditor.tools.VizDrawerGrid.slider(ctx, label, name, min, max, value, format,
-                onChange, new com.fadcam.ui.faditor.tools.VizDrawerGrid.Gesture() {
+                onChange, null /* FAULT: no drag gesture */ == null ? null : new com.fadcam.ui.faditor.tools.VizDrawerGrid.Gesture() {
                     @Override public void onStart() {
                         before[0] = visualizerWorkingStyle == null ? null
                                 : com.fadcam.ui.faditor.waveform.WaveformStyleIO.toJson(visualizerWorkingStyle);

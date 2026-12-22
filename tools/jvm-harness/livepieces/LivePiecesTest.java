@@ -70,6 +70,10 @@ public class LivePiecesTest {
         check(p.lacksWholePicture(), "nobody can begin near now: ask for a whole picture");
         p.add(4, keyed, 2000);
         check(!p.lacksWholePicture(), "it came");
+        for (int i = 5; i <= 14; i++) p.add(i, changes, 2000);
+        check(p.list().contains("SEQUENCE:4\n"), "the list reaches back to the last whole picture");
+        for (int i = 15; i <= 40; i++) p.add(i, changes, 2000);
+        check(p.list().contains("SEQUENCE:33\n"), "or is the usual length when there is none");
         p.clear();
         check(!p.lacksWholePicture(), "nothing to ask for when nothing is filmed");
         p.newTake(b(4));

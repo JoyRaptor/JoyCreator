@@ -1,0 +1,42 @@
+package com.fadcam.ui.faditor.audio.fx;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.media3.common.audio.AudioProcessor;
+
+import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.ECHO;
+import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.EQ;
+import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.REVERB;
+import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.TONE;
+
+/** The processor behind each card type ({@link AudioFxTypes}), and handing it the card's values. */
+final class AudioFxRunners {
+    private AudioFxRunners() {}
+
+    /** A fresh processor for a known card type, or null for an unknown one. */
+    @Nullable
+    static AudioProcessor newProcessor(@NonNull String id) {
+        switch (id) {
+            case ECHO: return new EchoProcessor();
+            case REVERB: return new ReverbProcessor();
+            case EQ: return new EqCardProcessor();
+            case TONE: return new ToneProcessor();
+            default: return null;
+        }
+    }
+
+    /** Push a card's values into a processor {@link #newProcessor} made for its type. */
+    static void applyParams(@NonNull AudioProcessor p, @NonNull AudioFxCard card) {
+        if (p instanceof EchoProcessor) {
+            ((EchoProcessor) p).setParams(card.get("delayMs"), card.get("feedback"),
+                    card.get("mix"));
+        } else if (p instanceof ReverbProcessor) {
+            ((ReverbProcessor) p).setParams(card.get("roomSize"), card.get("damping"),
+                    card.get("mix"));
+        } else if (p instanceof EqCardProcessor) {
+            ((EqCardProcessor) p).setCard(card);
+        } else if (p instanceof ToneProcessor) {
+            ((ToneProcessor) p).setCard(card);
+        }
+    }
+}

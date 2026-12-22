@@ -1,6 +1,7 @@
 package com.fadcam.ui.faditor.audio;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.ItemOpsBind;
@@ -35,16 +36,24 @@ public final class AudioSilenceCut {
         for (long[] r : keepRanges) {
             long in = Math.max(r[0], original.getInPointMs());
             long end = Math.min(r[1], original.getOutPointMs());
-            if (end <= in) continue;
-            AudioClip[] halves = ItemOpsBind.cut(original, original.sourceToTimelineMs(in), 1);
-            AudioClip piece = halves != null ? halves[1] : new AudioClip(original);
-            piece.setInPointMs(in);
-            piece.setOutPointMs(end);
-            piece.setOffsetMs(at);
+            AudioClip piece = piece(original, in, end, at);
+            if (piece == null) continue;
             at += piece.getTrimmedDurationMs();
             out.add(piece);
         }
         if (out.size() <= 1) out.clear();
         return out;
+    }
+
+    /** One piece: {@code original}'s source from {@code in} to {@code end}, laid at {@code atMs}; null when empty. */
+    @Nullable
+    static AudioClip piece(@NonNull AudioClip original, long in, long end, long atMs) {
+        if (end <= in) return null;
+        AudioClip[] halves = ItemOpsBind.cut(original, original.sourceToTimelineMs(in), 1);
+        AudioClip piece = halves != null ? halves[1] : new AudioClip(original);
+        piece.setInPointMs(in);
+        piece.setOutPointMs(end);
+        piece.setOffsetMs(atMs);
+        return piece;
     }
 }

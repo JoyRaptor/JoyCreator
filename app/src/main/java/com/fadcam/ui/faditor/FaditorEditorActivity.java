@@ -2839,21 +2839,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private float preAudioOnlyBandDp = -1f;
 
     /**
-     * Make the TIMELINE the subject of an audio-only project. A blank start otherwise opens
-     * a video-shaped editor around an empty spine: half the screen is a black player that
-     * can never show anything. When there is no picture, {@code player_container} goes away
-     * entirely — the timeline band (whose audio rows ARE waveforms) takes the whole middle —
-     * and the band cap widens so the extra room is actually usable. Re-evaluated lazily on
-     * every playhead tick and self-reversing: the moment a spine clip exists again (video
-     * added, undo of a delete), the editor reverts to the standard split with the user's own
-     * prior band size.
+     * Make the TIMELINE the subject of an audio-only project: the band cap widens, so its rows
+     * (which ARE waveforms) take what they need of the screen, and the picture slot, which has
+     * the leftover, shrinks to that. The slot used to be put away altogether (until 12-22), but
+     * a few sounds do not fill a screen: at the first play the play button and the tools jumped
+     * to the top and left the lower half, where the thumb is, unused (W1-P014h). Re-evaluated
+     * with every edit and playhead tick, and self-reversing: the moment a spine clip exists
+     * again (video added, undo of a delete), the user's own band size is back.
      */
     private void updateAudioOnlyLayout() {
         if (project == null || editorTimeline == null) return;
         boolean want = isAudioOnlyProject();
         if (want == audioOnlyLayoutApplied) return;
         audioOnlyLayoutApplied = want;
-        placePictureSlot();
+        fitTranscriptWidth();
         if (want) {
             if (preAudioOnlyBandDp < 0) {
                 preAudioOnlyBandDp = editorTimeline.getLayerBandMaxHeightDp();
@@ -2869,16 +2868,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private int transcriptWidthWithPicture = 0;
 
     /**
-     * W1-P014d: with no film the picture slot is put away, and the transcript drawer lives in it, so cutting by words
-     * could not be reached in a sound-only project. While the drawer is out the slot comes back for it, above the
-     * play button and the timeline as always, and the drawer takes its whole width: there is no picture to share with.
+     * W1-P014d: with no film the transcript drawer takes the whole width of the picture slot, since there is no picture
+     * to share it with; its own width comes back with the film, or when the preview pops out.
      */
-    private void placePictureSlot() {
-        View slot = findViewById(R.id.player_container);
-        if (slot == null) return;
+    private void fitTranscriptWidth() {
         boolean words = audioOnlyLayoutApplied && transcriptPanelOpen
                 && (previewPip == null || !previewPip.isPromoted());   // popped out: the drawer stands in the root
-        slot.setVisibility(audioOnlyLayoutApplied && !words ? View.GONE : View.VISIBLE);
         if (transcriptPanel == null || words == (transcriptWidthWithPicture != 0)) return;
         ViewGroup.LayoutParams lp = transcriptPanel.getLayoutParams();
         if (words) {
@@ -19285,6 +19280,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Every edit funnels through here, deletes and undos included: followers re-find
             // their parents (a deleted parent leaves the link inert until an undo restores it).
             tl.resolveSpaceLinks();
+            updateAudioOnlyLayout();
             // STU-8g: the Lanes tab's up/down chips grey or un-grey with the lanes' new contents.
             if (laneChipsRefresh != null) {
                 // Only while a drawer is up: a closed drawer's chips are nobody's, and its row is let go of.
@@ -19692,7 +19688,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 // to - the shift means nothing in a popped-out shell). Put the
                                 // correct one back immediately, or the container keeps its
                                 // reflow while the panel does not and the two disagree.
-                                if (audioOnlyLayoutApplied) placePictureSlot();
+                                fitTranscriptWidth();
                                 placeTranscriptPanel();
                                 applyTranscriptReflow(false);
                             }
@@ -47271,20 +47267,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         transcriptReopenTab.setOnClickListener(v -> showTranscriptPanel(true));
         findViewById(R.id.transcript_clean).setOnClickListener(v -> {
             if (currentTranscript == null) return;
-            java.util.List<Boolean> before = captureTranscriptStrikes();
-            int n = currentTranscript.strikeFillers();
-            transcriptView.invalidate();
-            syncRemovedSpansAsEdit();
-            java.util.List<Boolean> after = captureTranscriptStrikes();
-            if (!before.equals(after) && n > 0) {
-                if (undoManager != null) {
-                    undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction(
-                            currentTranscript, before, after));
-                }
-                lastTranscriptStrikesSnapshot = new java.util.ArrayList<>(after);
-            }
-            JoyToast.done(this, getString(R.string.faditor_transcript_cleaned, n),
-                    Toast.LENGTH_SHORT).show();
+            com.fadcam.ui.faditor.transcript.FillerList.show(this, currentTranscript, this::strikeWords);
         });
         findViewById(R.id.transcript_apply).setOnClickListener(v -> commitTranscript());
 
@@ -53123,7 +53106,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (transcriptPanel == null) return;
         ViewGroup.LayoutParams lp = transcriptPanel.getLayoutParams();
         int screenW = getResources().getDisplayMetrics().widthPixels;
-        if (lp.width >= 0 && lp.width < screenW * 0.20f) {   // below 0 = the whole slot (placePictureSlot)
+        if (lp.width >= 0 && lp.width < screenW * 0.20f) {   // below 0 = the whole slot (fitTranscriptWidth)
             lp.width = (int) (screenW * 0.60f);
             transcriptPanel.setLayoutParams(lp);
         }
@@ -53144,7 +53127,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             transcriptPanelOpen = true;
             if (masterMeter != null) syncMasterMeterVisibility(masterMeter);
             updateAudioOnlyLayout();   // it waits for a playhead tick, which a project just opened has not had
-            if (audioOnlyLayoutApplied) placePictureSlot();
+            fitTranscriptWidth();
             applyTranscriptReflow(true);
             placeTranscriptPanel();
             transcriptPanel.setVisibility(View.VISIBLE);
@@ -53180,7 +53163,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         // now that the container itself is back at 0.
                         transcriptPanel.setTranslationX(0f);
                         transcriptReopenTab.setTranslationX(0f);
-                        if (audioOnlyLayoutApplied) placePictureSlot();
+                        fitTranscriptWidth();
                         placeTranscriptPanel();
                     })
                     .start();
@@ -53192,6 +53175,24 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * Non-destructive and live: preview skips these, the timeline draws them dark,
      * and export bakes them out. The clip stays a single editable unit.
      */
+    /** Take these words out as one edit and one Undo (the ticked rows of FillerList). */
+    private void strikeWords(@NonNull com.fadcam.ui.faditor.transcript.Transcript of, @NonNull List<Integer> which) {
+        if (of != currentTranscript) return;   // another sound's words were opened meanwhile
+        java.util.List<Boolean> before = captureTranscriptStrikes();
+        for (int i : which) of.setStruck(i, true);
+        if (transcriptView != null) transcriptView.invalidate();
+        syncRemovedSpansAsEdit();
+        java.util.List<Boolean> after = captureTranscriptStrikes();
+        if (!before.equals(after)) {
+            if (undoManager != null) {
+                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction(
+                        of, before, after));
+            }
+            lastTranscriptStrikesSnapshot = new java.util.ArrayList<>(after);
+        }
+        JoyToast.done(this, getString(R.string.faditor_transcript_cleaned, which.size()), Toast.LENGTH_SHORT).show();
+    }
+
     /**
      * STU-8 C-3: the person struck, unstruck or edited words: the cut spans change through the one edit bracket.
      * A struck word is a jump (STU-B3), so the clip keeps its length and no layer moves; the bracket's check confirms
@@ -53442,13 +53443,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
         preview.setTextSize(12);
         preview.setPadding(0, pad / 3, 0, 0);
         root.addView(preview);
+        quietHeard.clear();
         final Runnable scan = () -> {
             final int gen = ++silencePreviewGen;
             preview.setText(R.string.studio_text_scanning);
-            detectAudioSilence(target, seek.getProgress() / 100f, (keep, gaps, saved) -> {
+            detectAudioSilence(target, seek.getProgress() / 100f, plan -> {
                 if (gen != silencePreviewGen || isFinishing()) return;
-                preview.setText(gaps == 0 ? getString(R.string.studio_silence_none)
-                        : getString(R.string.studio_silence_summary, gaps, (saved / 1000)));
+                String say = plan.gaps == 0 ? getString(R.string.studio_silence_none)
+                        : getString(R.string.studio_silence_summary, plan.gaps, (plan.savedMs / 1000));
+                if (plan.cuts.size() > 1) say += "\n" + getString(R.string.studio_silence_together, plan.cuts.size() - 1);
+                if (plan.kept > 0) say += "\n" + getString(R.string.studio_silence_kept, plan.kept);
+                preview.setText(say);
             }, () -> {
                 if (gen != silencePreviewGen || isFinishing()) return;
                 preview.setText(R.string.studio_text_couldn_t_scan_the_audio);
@@ -53468,7 +53473,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     ++silencePreviewGen; // a late preview must not write into a closed dialog
                     JoyToast.makeText(this, R.string.faditor_silence_analyzing, Toast.LENGTH_SHORT).show();
                     detectAudioSilence(target, seek.getProgress() / 100f,
-                            (keep, gaps, saved) -> cutAudioSilences(target, keep, gaps, saved),
+                            plan -> cutAudioSilences(target, plan),
                             () -> Toast.makeText(this, R.string.faditor_silence_none,
                                     Toast.LENGTH_SHORT).show());
                 })
@@ -53476,18 +53481,60 @@ public class FaditorEditorActivity extends AppCompatActivity {
         scan.run();
     }
 
-    private interface AudioSilenceResult { void onResult(List<long[]> keep, int gaps, long savedMs); }
+    private interface AudioSilenceResult {
+        void onResult(@NonNull com.fadcam.ui.faditor.audio.QuietTogether.Plan plan);
+    }
 
+    /** What each sound keeps at a sensitivity, so moving the slider back or pressing Cut does not listen again. */
+    private final java.util.Map<String, List<long[]>> quietHeard = new java.util.HashMap<>();
+
+    /**
+     * W1-P014f: the gaps of {@code clip}, then of every sound playing across them, then what to cut in each. Over film
+     * (or in gap mode) the layers stay on their footage, so there only this sound is cut.
+     */
     private void detectAudioSilence(@NonNull AudioClip clip, float sensitivity,
                                     @NonNull AudioSilenceResult onResult,
                                     @NonNull Runnable onError) {
+        hearQuiet(clip, sensitivity, keep -> {
+            if (project == null) return;
+            Timeline tl = project.getTimeline();
+            List<AudioClip> others = com.fadcam.ui.faditor.model.SoundCutRipple.layersFollow(tl)
+                    ? com.fadcam.ui.faditor.audio.QuietTogether.across(clip, keep, tl.getAudioClips())
+                    : new java.util.ArrayList<>();
+            hearOthers(clip, keep, others, 0, new java.util.LinkedHashMap<>(), sensitivity, onResult);
+        }, onError);
+    }
+
+    private void hearOthers(@NonNull AudioClip clip, @NonNull List<long[]> keep, @NonNull List<AudioClip> others, int i,
+                            @NonNull java.util.Map<AudioClip, List<long[]>> heard, float sensitivity,
+                            @NonNull AudioSilenceResult onResult) {
+        if (i == others.size()) {
+            onResult.onResult(com.fadcam.ui.faditor.audio.QuietTogether.plan(clip, keep, heard));
+            return;
+        }
+        AudioClip o = others.get(i);
+        hearQuiet(o, sensitivity, k -> {
+            heard.put(o, k);
+            hearOthers(clip, keep, others, i + 1, heard, sensitivity, onResult);
+        }, () -> {   // it cannot be read: taken as heard all through
+            heard.put(o, java.util.Collections.singletonList(new long[]{o.getInPointMs(), o.getOutPointMs()}));
+            hearOthers(clip, keep, others, i + 1, heard, sensitivity, onResult);
+        });
+    }
+
+    private void hearQuiet(@NonNull AudioClip clip, float sensitivity,
+                           @NonNull androidx.core.util.Consumer<List<long[]>> onKeep, @NonNull Runnable onError) {
+        String key = clip.getSourceUri() + "|" + clip.getInPointMs() + "|" + clip.getOutPointMs() + "|" + sensitivity;
+        List<long[]> known = quietHeard.get(key);
+        if (known != null) { onKeep.accept(known); return; }
         if (silenceDetector == null) silenceDetector = new SilenceDetector(this);
         silenceDetector.detect(clip.getSourceUri(), clip.getInPointMs(), clip.getOutPointMs(),
                 sensitivity, new SilenceDetector.Callback() {
                     @Override
                     public void onResult(@NonNull List<long[]> keepRanges,
                                          int gapsRemoved, long msSaved) {
-                        onResult.onResult(keepRanges, gapsRemoved, msSaved);
+                        quietHeard.put(key, keepRanges);
+                        onKeep.accept(keepRanges);
                     }
 
                     @Override
@@ -53495,52 +53542,65 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 });
     }
 
-    /** Swap the clip for its kept pieces: one undo step, the first piece stays selected. */
-    private void cutAudioSilences(@NonNull AudioClip original, @NonNull List<long[]> keep,
-                                  int gaps, long savedMs) {
+    /** Swap each sound the plan cuts for its pieces: one undo step, the first piece stays selected. */
+    private void cutAudioSilences(@NonNull AudioClip original,
+                                  @NonNull com.fadcam.ui.faditor.audio.QuietTogether.Plan plan) {
         if (project == null) return;
         final Timeline timeline = project.getTimeline();
-        if (!timeline.getAudioClips().contains(original)) return; // deleted while scanning
-        final List<AudioClip> pieces =
-                com.fadcam.ui.faditor.audio.AudioSilenceCut.pieces(original, keep);
-        if (pieces.isEmpty()) {
+        if (!timeline.getAudioClips().contains(original)
+                || !timeline.getAudioClips().containsAll(plan.cuts.keySet())) return; // deleted while scanning
+        final List<AudioClip> pieces = plan.cuts.get(original);
+        if (pieces == null) {
             JoyToast.warn(this, R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
             return;
         }
         playerManager.pause();
-        // Same place in the list both ways, so the clip keeps its row (Note 9, 11-13: the
-        // pieces, and the undo, landed in a new bottom row).
-        final int at = timeline.getAudioClips().indexOf(original);
         // W1-P014a: what comes after a gap follows the cut (or, over film, stays on its footage), with the other
         // answer one tap away and in the same undo step: the film's ripple check.
         final com.fadcam.ui.faditor.model.RippleAnswer.Times before =
                 com.fadcam.ui.faditor.model.RippleAnswer.capture(timeline);
-        timeline.removeAudioClip(original);
-        timeline.insertAudioClips(at, pieces);
+        final List<AudioClip> inPlace = new java.util.ArrayList<>();
+        final Runnable swapIn = () -> {
+            for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : plan.cuts.entrySet()) {
+                swapSounds(timeline, java.util.Collections.singletonList(e.getKey()), e.getValue());
+            }
+        };
+        for (List<AudioClip> made : plan.cuts.values()) inPlace.addAll(made);
+        swapIn.run();
         final com.fadcam.ui.faditor.model.RippleAnswer.Outcome layers =
-                com.fadcam.ui.faditor.model.SoundCutRipple.close(timeline, original, pieces);
+                com.fadcam.ui.faditor.model.SoundCutRipple.close(timeline, original, pieces, inPlace);
         final long changeMs = pieces.get(pieces.size() - 1).getEndOnTimelineMs() - original.getEndOnTimelineMs();
         final Runnable cut = () -> {
-            timeline.removeAudioClip(original);
-            for (AudioClip p : pieces) timeline.removeAudioClip(p);   // the first run: they are in already
-            timeline.insertAudioClips(at, pieces);
+            swapIn.run();   // the first run: they are in already, and nothing happens
             com.fadcam.ui.faditor.model.RippleAnswer.restore(timeline, layers.asDone);
             afterAudioClipsReplaced(pieces.get(0).getId());
         };
         final Runnable uncut = () -> {
-            for (AudioClip p : pieces) timeline.removeAudioClip(p);
-            timeline.insertAudioClips(at, java.util.Collections.singletonList(original));
+            for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : plan.cuts.entrySet()) {
+                swapSounds(timeline, e.getValue(), java.util.Collections.singletonList(e.getKey()));
+            }
             com.fadcam.ui.faditor.model.RippleAnswer.restore(timeline, before);
             afterAudioClipsReplaced(original.getId());
         };
         undoManager.recordAction(new EditActions.LambdaAction(
                 getString(R.string.faditor_tool_silence), cut, uncut));
         cut.run();
-        JoyToast.done(this, getString(R.string.faditor_silence_result, gaps, savedMs / 1000f),
+        JoyToast.done(this, getString(R.string.faditor_silence_result, plan.gaps, plan.savedMs / 1000f),
                 Toast.LENGTH_LONG).show();
         if (com.fadcam.ui.faditor.model.RippleCheck.ENABLED && layers.layersThatDiffer() > 0) {
             com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), layers, changeMs);
         }
+    }
+
+    /**
+     * {@code in} takes the place of {@code out} in the sound list, so the clip keeps its row both ways (Note 9, 11-13:
+     * the pieces, and the undo, landed in a new bottom row). Nothing happens when {@code out} is not there.
+     */
+    private static void swapSounds(@NonNull Timeline timeline, @NonNull List<AudioClip> out, @NonNull List<AudioClip> in) {
+        int at = timeline.getAudioClips().indexOf(out.get(0));
+        if (at < 0) return;
+        for (AudioClip a : out) timeline.removeAudioClip(a);
+        timeline.insertAudioClips(at, in);
     }
 
     /**

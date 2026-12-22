@@ -18,8 +18,8 @@ import java.util.Set;
  * it they stay on their footage (a sound's cut does not shorten the film). Either way the editor offers the other
  * answer in one tap, the same line a film cut gets ({@code tools/RippleAnswerLine}).</p>
  *
- * <p><b>Limit.</b> A sound on another lane that plays ACROSS a gap is not cut, so what it says after the gap is late
- * by that gap. Only cutting it too could keep it in step.</p>
+ * <p>A recording on another lane that plays ACROSS a gap is cut with this one ({@code audio/QuietTogether}); its pieces
+ * come here already in their places.</p>
  */
 public final class SoundCutRipple {
 
@@ -70,17 +70,30 @@ public final class SoundCutRipple {
         return false;
     }
 
-    /**
-     * Called with the pieces already in the timeline and every other layer still where it was: works out both answers
-     * and leaves the timeline in the default one.
-     */
+    /** True when the layers go with the sound by default: there is only sound to be in step with, and no gap mode. */
+    public static boolean layersFollow(@NonNull Timeline tl) {
+        return !hasFilm(tl) && !"gap".equals(tl.getRippleMode());
+    }
+
     @NonNull
     public static RippleAnswer.Outcome close(@NonNull Timeline tl, @NonNull AudioClip original,
                                              @NonNull List<AudioClip> pieces) {
+        return close(tl, original, pieces, pieces);
+    }
+
+    /**
+     * Called with the pieces already in the timeline and every other layer still where it was: works out both answers
+     * and leaves the timeline in the default one.
+     *
+     * @param inPlace every piece the cut made, of this sound and of those cut with it: they stay where they were laid
+     */
+    @NonNull
+    public static RippleAnswer.Outcome close(@NonNull Timeline tl, @NonNull AudioClip original,
+                                             @NonNull List<AudioClip> pieces, @NonNull List<AudioClip> inPlace) {
         RippleAnswer.Times stay = RippleAnswer.capture(tl);
-        of(original, pieces).move(tl, pieces);
+        of(original, pieces).move(tl, inPlace);
         RippleAnswer.Times go = RippleAnswer.capture(tl);
-        boolean moved = !hasFilm(tl) && !"gap".equals(tl.getRippleMode());
+        boolean moved = layersFollow(tl);
         if (!moved) RippleAnswer.restore(tl, stay);
         return new RippleAnswer.Outcome(new Timeline.AnchorShiftResult(), moved ? go : stay, moved ? stay : go, moved);
     }

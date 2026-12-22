@@ -76,4 +76,12 @@ class SvgDrawingExportTest {
         val e = assertFailsWith<JbArchiveException> { SvgDrawingExport.encode(c, RectPx(0, 0, 200, 100), null) }
         assertTrue("line" in e.message!!.lowercase(), e.message)
     }
+
+    // Edge hunt 12-22: the export menu hands over the drawing "as shown", whose lines are already pixels, so every drawing
+    // with lines was refused as having none.
+    @Test fun theExportMenusSvgHoldsTheLines() {
+        val r = SvgDrawingExport.encodeDrawing(contents(listOf(layer("l")), mapOf("l" to listOf(stroke("a", 1, 10f)))), "b", null)
+        assertEquals(1, Regex("<path").findAll(r.svg).count())
+        assertTrue(r.warnings.isEmpty(), r.warnings.toString())
+    }
 }

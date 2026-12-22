@@ -123,4 +123,13 @@ class NativeLinesFootprintTest {
         assertTrue(Tiles.key(1, 0) in tiles && Tiles.key(2, 1) in tiles)
         assertFalse(Tiles.key(0, 3) in tiles, "nowhere near the path")
     }
+
+    @Test fun oneLineWithABigBrushIsNotGuessedSoWideThatItCannotBeChangedOrDeleted() {
+        val preset = pen(1000f)
+        val record = stroke(points = (0..80).map { 600f + it * 50f to 1500f })
+        val cpu = NativeLines.cpuFootprint(record, preset)
+        assertTrue(cpu.containsAll(replayTiles(record, preset)), "still every tile it draws on")
+        // A recolour holds the line's own tiles once and the composed ones twice (GlPaintEngine.editLines).
+        assertNull(LineEditBudget.refusal(LineEditBudget.bytes(cpu.size.toLong(), 2L * cpu.size)), "${cpu.size} tiles for one line")
+    }
 }

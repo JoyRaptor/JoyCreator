@@ -38,17 +38,16 @@ import fi.iki.elonen.NanoHTTPD;
  * auto-compression when clients send Accept-Encoding: gzip headers, avoiding "Unexpected
  * token" JSON parse errors in browsers that receive compressed bytes but expect plain text.
  */
-    public class LiveM3U8Server extends NanoHTTPD {
+    public class LiveM3U8Server extends cc.joycreator.net.SteadyServer {
         private static final String TAG = "LiveM3U8Server";
         
         private final RemoteStreamManager streamManager;
         private final android.content.Context context;
         
         public LiveM3U8Server(android.content.Context context, int port) throws IOException {
-            super("0.0.0.0", port);  // CRITICAL FIX: Bind to ALL interfaces (0.0.0.0), not just localhost
+            super(port, 64, "Remote connection");
             this.context = context.getApplicationContext();
             this.streamManager = RemoteStreamManager.getInstance();
-            setAsyncRunner(new BoundedRunner());
 
             FLog.i(TAG, "✅ [HTTP Server] Listening on ALL interfaces (0.0.0.0:" + port + ")");
             FLog.i(TAG, "✅ [HTTP Server] Now ACCESSIBLE from other devices on hotspot!");

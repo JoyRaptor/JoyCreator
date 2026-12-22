@@ -42,7 +42,7 @@ hands-on tries, accounts). They are part of the total above, not added to it; wo
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (43)
+## Studio (42)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -937,3 +937,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 joybot-rows: BOT3-b and BOT4-d worker -> owner, points unchanged: all that a stand-in model can show is proven; BOT3-b needs a live OpenRouter key on the phone, BOT4-d an OpenRouter key with a picture model. Net 0
 - 2026-12-22 W1-P049 quick moves and W1-P050 mesh detail closed (-2): Note 9 queue 1250 on 6f27d4b45 (the repaired Topps), AvatarWave1LookTest every check PASS (Wave on for its moment and let go, Jump leaves the ground, Laugh goes Cheery and back; Coarse and Fine each one undo step, Undo back), pictures judged. W1-P048 lip match: everything but a real voice passes on the Note 9; now owner (say Ah, Ee, Oo, Ss). W1-P055 puppet blur: only the owner's look is left; now owner. STY-b 3 -> 2 (-1): the Avatar leftovers: the pins' cyan is Studio.ARMED (check_palette_hex lists no Avatar file), Act from video's ticks are SheetKit.tickBox (AvatarActSheetTickTest: 8 plain check boxes on joy-creator, 0 with the fix, emulator).
 - 2026-12-22 stu-bake (owner: build everything planned for Studio sound): VOX-3a 3 -> 1, 3c 3 -> 1, 3e done (-2; Do it all's preview proven, VoicePreviewTest 19/0), EQ-1 8 -> 1, EQ-1b 5 -> 2, GEN-1 8 -> 4, JF-MIR 2 -> 1; VOX-4 Windy outside new (+1). Net -20. On branch claude/stu-bake-short-audio, not on joy-creator yet
+- 2026-12-22 stu-bake (owner: build everything planned for Studio sound): VOX-3a 3 -> 1, 3c 3 -> 1, 3e done (-2; Do it all's preview proven, VoicePreviewTest 19/0), EQ-1 8 -> 1, EQ-1b 5 -> 2, GEN-1 8 -> 3, JF-MIR 2 -> 1; VOX-4 Windy outside new (+1). Net -21. On branch claude/stu-bake-short-audio, not on joy-creator yet

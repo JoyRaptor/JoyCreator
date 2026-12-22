@@ -296,6 +296,12 @@ def new_drawing(extra=""):
         shot("no_page")
         finish()
     time.sleep(2)
+    # A walk before this one may have left the eraser in hand. A tap takes the brush; if it was in hand already, the drawer opens.
+    if tap("tap again for the brushes"):
+        time.sleep(1)
+        if find("Hold for its settings.", ui()):
+            back()
+        check(in_jb(), "the brush is in hand and JoyBrush in front")
 
 
 def reopen(kill=True):
@@ -316,7 +322,11 @@ def comeback():
     key("KEYCODE_APP_SWITCH")
     time.sleep(3)
     w, h = size_now
-    tap_xy(w // 2, h // 2)
+    card = [n for n in ui() if "joy creator" in (n.text + n.desc).lower()]
+    if card:
+        tap_xy(card[0].cx, card[0].cy)
+    else:
+        tap_xy(w // 2, h // 2)
     time.sleep(3)
     ok = in_jb()
     if not ok:
@@ -773,7 +783,7 @@ def walk_tiny():
     say("INFO", "a stroke across the tiny page changed %.2f %%" % (ink * 100))
     hold("Paint bucket")
     n = step("tiny bucket settings", look=True)
-    tap("Linear", n)
+    check(tap("straight gradient", n), "the bucket is set to a straight gradient")
     back()
     stroke(.15, .2, .9, .9, 700)      # from the empty paper, not from the blob
     step("tiny gradient", look=True)

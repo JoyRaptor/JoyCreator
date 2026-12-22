@@ -46,3 +46,15 @@ Matrix (132 cells, `DEVICE_MATRIX_20261017.md`), Note 20 (the owner's phone), a 
 - **PP-c big canvas** (4096 x 4096; `then bigcanvas;savefile`, build `f5257c3d6`): ink on 7 layers (the eighth is refused: "This
   phone has room for 7 layers"), a watercolour stroke, a ring and a fill inside it; 30 picture tiles, written in 1.2 s (1.3 MB),
   read back and opened with 0 tiles differing; heap peak 87 of 512 MB.
+
+## Which of these runs the late-brush fault touched (jb-paint's find, fix `38e27f8e2`)
+
+With the 273 leftover "Bench brush" files in the folder (from 03:33), brushes load late and the app put the last-used brush back
+over the bench's. Checked from the logs:
+
+- **PP-a** (03:07-03:32): before the leftovers. All 64 rows painted with their engine (`JB.paint.dabs` for ink, `wet.*` phases
+  for watercolour, `mediaFrames` for pencil and oil). **Valid.**
+- **PP-g** (04:23-04:35): all 240 rows painted with their engine. **Valid** (timing with the extra files loading at the start).
+- **PP-c** big canvas: the log does not say which brush painted each stroke. **Unproven: re-run owed** with the fix in the build.
+- **PP-d**: the import paints nothing, but the second run met the 273 files of the first: it **wrote 227 and recognised 273 as
+  repeats in 144 s**. The "0.6 s a brush" above is wrong: that is 0.29 s per brush of the 500, and writing was not timed apart.

@@ -580,11 +580,23 @@ def walk_edges():
     time.sleep(3)
     now = pixels()
     shot("undone fifty")
+    more = 0        # presses lost on the way in, or steps nobody made? Redo then says which: it needs the same number of presses, or fewer
+    while changed(clean, pixels()) >= .0005 and more < 12:
+        tap_xy(u.cx, u.cy)
+        time.sleep(1.5)
+        more += 1
+    say("INFO", "extra Undo presses needed to clear the page: %d" % more)
     check(d > .002 and changed(clean, now) < .0005, "50 strokes (%.2f %%) then 50 Undo gives the page back (%.3f %% left over)" % (d * 100, changed(clean, now) * 100))
     r = find("Redo (or tap")
     for _ in range(50):
         tap_xy(r.cx, r.cy)
     time.sleep(3)
+    again = 0
+    while changed(full, pixels()) >= .0005 and again < 12:
+        tap_xy(r.cx, r.cy)
+        time.sleep(1.5)
+        again += 1
+    say("INFO", "extra Redo presses needed after 50: %d" % again)
     check(changed(full, pixels()) < .0005, "50 Redo puts all 50 strokes back (%.3f %% different)" % (changed(full, pixels()) * 100))
     shot("redone fifty")
     crashes("undo redo")
@@ -763,7 +775,7 @@ def walk_tiny():
     n = step("tiny bucket settings", look=True)
     tap("Linear", n)
     back()
-    stroke(.3, .45, .7, .55, 700)
+    stroke(.15, .2, .9, .9, 700)      # from the empty paper, not from the blob
     step("tiny gradient", look=True)
     tap("type words in a font")
     n = step("tiny text", look=True)

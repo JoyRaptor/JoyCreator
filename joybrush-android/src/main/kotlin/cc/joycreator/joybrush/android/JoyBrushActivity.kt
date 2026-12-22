@@ -1126,6 +1126,10 @@ class JoyBrushActivity : Activity() {
             topInsetPx = kit.dpi(TOP_RESERVE_DP) - kit.dpi(6f)
             endInsetPx = { if (this@JoyBrushActivity::column.isInitialized) column.edgeInsetPx(columnOpen) else 0 }   // TAB-b: not while it floats
             onSheetMoved = { overlays.post { placeStrip() } }
+            sheetStripPx = {   // JBO-7: the strip, and on the right the open layer column it stands beside
+                if (!this@JoyBrushActivity::strip.isInitialized || !strip.isShown) 0
+                else strip.width + if (placement.edge == StripPlacement.Edge.RIGHT) column.edgeInsetPx(columnOpen) else 0
+            }
             onOpenChanged = { backWatch.sync() }
         }
         ring = EyedropperRingView(this)

@@ -30,8 +30,15 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
      */
     var onSheetMoved: (() -> Unit)? = null
 
-    /** The open bottom sheet's top edge in the host (px), or null with none open or not laid out yet. */
-    fun sheetTopPx(): Int? = sheet?.takeIf { it.isLaidOut }?.top
+    /** The open bottom sheet's top edge in the host (px), or null with none open, not laid out yet, or standing beside the strip. */
+    fun sheetTopPx(): Int? = sheet?.takeIf { it.isLaidOut && !sheetBesideStrip }?.top
+
+    /**
+     * JBO-7: the width of the tool strip on the side a sheet opens from (px). With the phone sideways there is no height to
+     * move the strip above a sheet, and the see-through sheet lay over its tools; there is width, so the sheet stands beside it.
+     */
+    var sheetStripPx: () -> Int = { 0 }
+    private var sheetBesideStrip = false
 
     val isOpen: Boolean get() = card != null
 
@@ -110,6 +117,9 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         val avail = host.width - host.paddingLeft - host.paddingRight
         val w = minOf(avail, kit.dpi(maxWidthDp))
         val full = w >= avail
+        val strip = sheetStripPx()
+        val beside = strip > 0 && avail - w >= strip + 2 * kit.dpi(6f)
+        sheetBesideStrip = beside
         val frame = FrameLayout(host.context).apply {
             setPadding(kit.dpi(6f), kit.dpi(6f), kit.dpi(6f), kit.dpi(2f))
             val r = kit.dp(16f)
@@ -123,7 +133,8 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         val lp = FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             gravity = android.view.Gravity.BOTTOM or (if (alignEnd) android.view.Gravity.END else android.view.Gravity.START)
             val side = if (full) 0 else kit.dpi(6f)
-            setMargins(side, kit.dpi(6f), side, 0)
+            val stripSide = if (beside) strip + kit.dpi(6f) else side
+            setMargins(if (alignEnd) side else stripSide, kit.dpi(6f), if (alignEnd) stripSide else side, 0)
         }
         host.addView(frame, lp)
         card = frame

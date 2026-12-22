@@ -36,6 +36,12 @@ class CoarseRunWiringTest {
         assertTrue("if (dryReadings >= 2 && e.wetActive && fineHeld == null)" in sheet, "the wash dries on full detail only")
     }
 
+    @Test fun theFlowIsMeasuredAlikeOnBothGrids() {
+        assertTrue("val waterFlow: Float get() = (cull?.maxFlow ?: 0f) * wf" in engine, "a coarse cell counts half the flow")
+        assertTrue("WaterCull.STILL_FLOW / wf)" in engine, "and a still pool is still by the same speed")
+        assertTrue("fresh, cur.waterFlow)" in sheet)
+    }
+
     @Test fun theBrushNeverPaintsOnTheCoarseGrid() {
         val gate = body("private fun coarseGate(", sheet)
         assertTrue("val brush = (batch?.count ?: 0) > 0 || lively > 0" in gate)

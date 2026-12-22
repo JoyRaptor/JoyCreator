@@ -1,6 +1,7 @@
 package cc.joycreator.joybrush.core.media
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -8,31 +9,31 @@ import kotlin.test.assertTrue
 class CoarseRunTest {
     @Test fun runningWaterOnATiltedPageGoesCoarseOnlyWithThePenUp() {
         val g = CoarseRun()
-        assertFalse(g.frame(on = true, brush = true, tilted = true, reading = true, moving = true), "the brush paints on full detail")
-        assertFalse(g.frame(on = true, brush = false, tilted = true, reading = false, moving = false), "nothing measured yet")
-        assertTrue(g.frame(on = true, brush = false, tilted = true, reading = true, moving = true))
-        assertTrue(g.frame(on = true, brush = false, tilted = true, reading = false, moving = false), "kept between measurements")
+        assertFalse(g.frame(on = true, brush = true, tilted = true, reading = true, flow = 5f), "the brush paints on full detail")
+        assertFalse(g.frame(on = true, brush = false, tilted = true, reading = false, flow = 0.3f), "nothing measured yet")
+        assertTrue(g.frame(on = true, brush = false, tilted = true, reading = true, flow = 5f))
+        assertTrue(g.frame(on = true, brush = false, tilted = true, reading = false, flow = 0.3f), "kept between measurements")
     }
 
     @Test fun itComesBackWhenTheWaterCalmsTheBrushReturnsOrThePageLiesFlat() {
         val g = CoarseRun()
-        g.frame(true, false, true, true, true)
-        assertTrue(g.frame(true, false, true, true, false), "one calm reading is not enough")
-        assertFalse(g.frame(true, false, true, true, false), "two calm readings: full detail")
-        g.frame(true, false, true, true, true)
-        assertFalse(g.frame(true, true, true, false, false), "the brush: back at once")
-        g.frame(true, false, true, true, true)
-        assertFalse(g.frame(true, false, false, false, false), "a flat page: back at once")
-        g.frame(true, false, true, true, true)
-        assertFalse(g.frame(false, false, true, true, true), "the trial off: back at once")
+        g.frame(true, false, true, true, 5f)
+        assertTrue(g.frame(true, false, true, true, 0.3f), "one calm reading is not enough")
+        assertFalse(g.frame(true, false, true, true, 0.3f), "two calm readings: full detail")
+        g.frame(true, false, true, true, 5f)
+        assertFalse(g.frame(true, true, true, false, 0.3f), "the brush: back at once")
+        g.frame(true, false, true, true, 5f)
+        assertFalse(g.frame(true, false, false, false, 0.3f), "a flat page: back at once")
+        g.frame(true, false, true, true, 5f)
+        assertFalse(g.frame(false, false, true, true, 5f), "the trial off: back at once")
     }
 
     @Test fun aRunningReadingRestartsTheCalmCount() {
         val g = CoarseRun()
-        g.frame(true, false, true, true, true)
-        g.frame(true, false, true, true, false)
-        g.frame(true, false, true, true, true)
-        assertTrue(g.frame(true, false, true, true, false), "calm count restarted by the running reading between")
+        g.frame(true, false, true, true, 5f)
+        g.frame(true, false, true, true, 0.3f)
+        g.frame(true, false, true, true, 5f)
+        assertTrue(g.frame(true, false, true, true, 0.3f), "calm count restarted by the running reading between")
     }
 
     @Test fun offByDefaultAndTiltNeedsMoreThanAFewDegrees() {
@@ -41,11 +42,20 @@ class CoarseRunTest {
         assertTrue(CoarseRun.tilted(floatArrayOf(0f, 0.2f)))
     }
 
-    @Test fun theCullSaysWhetherWaterRuns() {
+    @Test fun aSlowingDripDoesNotBounceBetweenTheGrids() {
+        val g = CoarseRun()
+        g.frame(true, false, true, true, 1.2f)
+        repeat(20) { assertTrue(g.frame(true, false, true, true, 0.7f), "still running: slower than it started, faster than a settling pool") }
+        g.frame(true, false, true, true, 0.3f)
+        assertFalse(g.frame(true, false, true, true, 0.3f), "settling: full detail")
+        assertFalse(g.frame(true, false, true, true, 0.7f), "and it takes a real run to go coarse again")
+    }
+
+    @Test fun theCullReportsTheFastestWater() {
         val c = WaterCull(2, 1)
-        c.reading(floatArrayOf(1f, 1f, 5f, 0f, 0f, 0f, 0f, 0f))
-        assertTrue(c.moving, "5 mm/s out of a block: running")
-        c.reading(floatArrayOf(1f, 1f, 0.3f, 0f, 0f, 0f, 0f, 0f))
-        assertFalse(c.moving, "a settling pool (0.3 mm/s) is not running")
+        c.reading(floatArrayOf(1f, 1f, 0.3f, 0f, 1f, 1f, 5f, 0f))
+        assertEquals(5f, c.maxFlow)
+        c.reset()
+        assertEquals(0f, c.maxFlow, "nothing is known after a reset")
     }
 }

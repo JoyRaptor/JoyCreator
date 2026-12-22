@@ -128,7 +128,7 @@ public final class VoicePreviewTest {
     /** f32 mono 48 kHz samples of an audio file, by the desktop ffmpeg. */
     static float[] decode(File f) throws Exception {
         Process p = new ProcessBuilder("ffmpeg", "-nostdin", "-v", "error", "-i", f.getPath(), "-ac", "1", "-ar", "48000",
-                "-f", "f32le", "-").start();
+                "-f", "f32le", "-").redirectError(ProcessBuilder.Redirect.DISCARD).start();
         p.getOutputStream().close();
         byte[] b;
         try (InputStream in = p.getInputStream()) { b = in.readAllBytes(); }

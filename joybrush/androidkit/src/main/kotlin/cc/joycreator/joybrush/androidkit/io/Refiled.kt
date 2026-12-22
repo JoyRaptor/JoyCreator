@@ -9,14 +9,17 @@ class Refiled<K> : AbstractMap<K, ByteArray>(), TileStream<K> {
     private class Src(val map: Map<Any?, ByteArray>?, val from: Any?, val bytes: ByteArray?, val size: Int, val make: (() -> ByteArray)?)
 
     private val items = LinkedHashMap<K, Src>()
-    private val sources = LinkedHashSet<TileStream<*>>()
+    private val sources = ArrayList<TileStream<*>>()
+
+    /** By identity: a map's own hashCode reads every tile it holds. */
+    private fun from(map: Map<*, ByteArray>) { if (map is TileStream<*> && sources.none { it === map }) sources.add(map) }
 
     operator fun set(key: K, bytes: ByteArray) { items[key] = Src(null, null, bytes, bytes.size, null) }
 
     /** [key] here is [from] of [other]. */
     @Suppress("UNCHECKED_CAST")
     fun <J> takeFrom(key: K, other: Map<J, ByteArray>, from: J) {
-        if (other is TileStream<*>) sources.add(other)
+        from(other)
         items[key] = Src(other as Map<Any?, ByteArray>, from, null, -1, null)
     }
 
@@ -71,7 +74,7 @@ class Refiled<K> : AbstractMap<K, ByteArray>(), TileStream<K> {
     companion object {
         /** Every tile of [map], under its own name. */
         fun <K> of(map: Map<K, ByteArray>): Refiled<K> = Refiled<K>().also { r ->
-            if (map is TileStream<*>) r.sources.add(map)
+            r.from(map)
             for (key in map.keys) r.takeFrom(key, map, key)
         }
     }

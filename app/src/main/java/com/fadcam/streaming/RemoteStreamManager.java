@@ -85,7 +85,7 @@ public final class RemoteStreamManager {
     }
 
     /** Somebody asked for the list: if they would have nothing to begin with, ask the recorder for a whole picture. */
-    public void watched() {
+    public synchronized void watched() {
         long now = SystemClock.elapsedRealtime();
         if (now - askedAt < ASK_AGAIN_MS || !pieces.lacksWholePicture()) return;
         askedAt = now;

@@ -30,8 +30,8 @@ put_project "$OUT/1_set.json"
 open_project || { say "FAIL no timeline"; shot no_timeline; finish; }
 shot opened
 
-PC=$(idxy player_container); read -r PX PY <<<"$PC"
-vbox player_container > /tmp/pbox; read -r PX0 PY0 PX1 PY1 < /tmp/pbox
+for k in 1 2; do tap_text "=Got it" >/dev/null 2>&1; settle 1; done
+picture_box
 TXY="$PX $(( PY0 + (PY1 - PY0) * 30 / 100 ))"
 say "INFO picture box $PX0 $PY0 $PX1 $PY1, text at $TXY, timeline $TX0 $TY0 $TX1 $TY1"
 txt() { field "tl['textOverlays'][0].get('$1', $2)"; }
@@ -39,6 +39,7 @@ txt() { field "tl['textOverlays'][0].get('$1', $2)"; }
 # the text: chosen at ~3.4 s by a tap on it; its drawer by a double-tap on it (W1-P009 then closes it the same way)
 seek 17
 tap $TXY; settle 2
+for k in 1 2; do tap_text "=Got it" >/dev/null 2>&1; settle 1; done
 shot text_chosen
 open_drawer $TXY || { say "FAIL the text's drawer did not open"; shot no_text_drawer; finish; }
 shot text_drawer

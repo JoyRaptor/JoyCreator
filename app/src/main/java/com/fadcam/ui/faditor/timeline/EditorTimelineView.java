@@ -4498,7 +4498,8 @@ public class EditorTimelineView extends View {
      */
     private void drawMinimapLayerLines(Canvas canvas, float margin, float stripW) {
         int lines = minimapLayerLineCount();
-        if (lines == 0 || totalEffectiveMs <= 0) return;
+        final long spanMs = drawnSpanMs();
+        if (lines == 0 || spanMs <= 0) return;
 
         String selectedId = layerGestureController != null
                 ? layerGestureController.getSelectedItemId() : null;
@@ -4534,14 +4535,14 @@ public class EditorTimelineView extends View {
 
             for (com.fadcam.ui.faditor.layers.TimedItem item : t.getItems()) {
                 long start = item.getTimelineStartMs();
-                long dur = item.getDisplayDurationMs(totalEffectiveMs);
+                long dur = item.getDisplayDurationMs(spanMs);
                 // Clip to the master length — an object may legitimately be parked past the
                 // end mid-drag, and it must not paint outside the strip.
-                long s = Math.max(0, Math.min(totalEffectiveMs, start));
-                long e = Math.max(0, Math.min(totalEffectiveMs, start + Math.max(0, dur)));
+                long s = Math.max(0, Math.min(spanMs, start));
+                long e = Math.max(0, Math.min(spanMs, start + Math.max(0, dur)));
                 if (e <= s) continue;
-                float x0 = margin + (s / (float) totalEffectiveMs) * stripW;
-                float x1 = margin + (e / (float) totalEffectiveMs) * stripW;
+                float x0 = margin + (s / (float) spanMs) * stripW;
+                float x1 = margin + (e / (float) spanMs) * stripW;
                 int color = ObjectPalette.forItem(item, t.getKind());
                 if (audioLane || color == ObjectPalette.AUDIO) color = audioTape;
                 if (selectedId != null && selectedId.equals(item.getId())) {
@@ -4565,9 +4566,15 @@ public class EditorTimelineView extends View {
                 | ((int) (ag + (bg - ag) * t) << 8) | (int) (ab + (bb - ab) * t);
     }
 
+    /** The strip has something to show and to jump along: film, or sounds without film (W1-P014e). */
+    private boolean minimapShows() {
+        return drawnSpanMs() > 0 && (!segments.isEmpty() || !audioClips.isEmpty());
+    }
+
     private void drawMinimap(Canvas canvas, int viewW) {
         minimapMetersAnimating = false;
-        if (totalEffectiveMs <= 0 || segments.isEmpty()) return;
+        if (!minimapShows()) return;
+        final long spanMs = drawnSpanMs();
         float margin = 8f * density;
         // The master tape keeps its original 16dp slot at the BOTTOM of the strip; the
         // per-layer lines (F-MINIMAP) occupy the adaptive band above it, so adding layers
@@ -4578,13 +4585,25 @@ public class EditorTimelineView extends View {
         if (stripW <= 0) return;
         drawMinimapLayerLines(canvas, margin, stripW);
 
+        // W1-P014e: no film, so the sounds are the spine: they take its slot, in the sound's own colour.
+        if (segments.isEmpty()) {
+            int[] ramp = ObjectPalette.gradientFor(com.fadcam.ui.faditor.layers.TrackKind.AUDIO);
+            minimapBlockPaint.setColor(blendColors(ramp[0], ramp[1], 0.5f));
+            for (com.fadcam.ui.faditor.model.AudioClip a : audioClips) {
+                float x0 = margin + (Math.min(spanMs, a.getOffsetMs()) / (float) spanMs) * stripW;
+                float x1 = margin + (Math.min(spanMs, a.getEndOnTimelineMs()) / (float) spanMs) * stripW;
+                float hair = Math.min(1f * density, (x1 - x0) / 8f);
+                canvas.drawRoundRect(x0, top, Math.max(x0 + 1, x1 - hair), bot, 2f * density, 2f * density, minimapBlockPaint);
+            }
+        }
+
         // Clip blocks
-        float gap = Math.min(1.5f * density, stripW / (segments.size() * 8f));
+        float gap = Math.min(1.5f * density, stripW / (Math.max(1, segments.size()) * 8f));
         for (int i = 0; i < segments.size(); i++) {
             SegmentData sd = segments.get(i);
-            float x0 = margin + (sd.startMs / (float) totalEffectiveMs) * stripW;
+            float x0 = margin + (sd.startMs / (float) spanMs) * stripW;
             long cumul = sd.startMs + sd.effectiveMs;   // this block's end (STU-5: its own start, not a running sum)
-            float x1 = margin + (cumul / (float) totalEffectiveMs) * stripW;
+            float x1 = margin + (cumul / (float) spanMs) * stripW;
             // LOADING METERS (JoyRaptor spec, 2026-07-16): a block whose thumbnails aren't in
             // yet draws in a DARKER shade of its own color (dark green selected / dark
             // gray unselected) with a soft pulse while extraction runs, snapping to full
@@ -4692,10 +4711,10 @@ public class EditorTimelineView extends View {
 
         // Viewport window (visible content range)
         long tLeft = Math.max(0, xToTime(scrollOffsetPx));
-        long tRight = Math.min(totalEffectiveMs, xToTime(scrollOffsetPx + viewW));
+        long tRight = Math.min(spanMs, xToTime(scrollOffsetPx + viewW));
         if (tRight > tLeft) {
-            float vx0 = margin + (tLeft / (float) totalEffectiveMs) * stripW;
-            float vx1 = margin + (tRight / (float) totalEffectiveMs) * stripW;
+            float vx0 = margin + (tLeft / (float) spanMs) * stripW;
+            float vx1 = margin + (tRight / (float) spanMs) * stripW;
             // ── WHAT YOU ARE LOOKING AT ──────────────────────────────────────
             // JoyRaptor: "currently the selection preview range is white and only over the
             // spine in the minimap. it should extend the hight of the full minimap (which is
@@ -4724,7 +4743,7 @@ public class EditorTimelineView extends View {
     private boolean handleMinimapTouch(MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                if (e.getY() > minimapHeightPx || segments.isEmpty() || totalEffectiveMs <= 0) {
+                if (e.getY() > minimapHeightPx || !minimapShows()) {
                     return false;
                 }
                 minimapDragging = true;
@@ -4749,7 +4768,7 @@ public class EditorTimelineView extends View {
         float margin = 8f * density;
         float stripW = getWidth() - margin * 2;
         float frac = Math.max(0f, Math.min(1f, (screenX - margin) / stripW));
-        long time = (long) (frac * totalEffectiveMs);
+        long time = (long) (frac * drawnSpanMs());
         updatePlayheadFromX(timeToX(time));
     }
 

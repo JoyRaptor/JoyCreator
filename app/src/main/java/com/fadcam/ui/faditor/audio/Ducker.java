@@ -87,15 +87,24 @@ public final class Ducker {
             long keyStartMs, long targetStartMs, long targetDurationMs,
             @NonNull Params p) {
 
-        List<VolumeKeyframe> out = new ArrayList<>();
-        if (keyEnvelope.length == 0 || framesPerSecond <= 0 || targetDurationMs <= 0) return out;
-        // A duck multiplier of 1.0 means "do not duck". Returning NO keyframes rather than a
-        // flat line of 1.0s leaves the clip's envelope genuinely untouched.
-        if (p.duckMultiplier >= 1.0f) return out;
+        List<long[]> regions = new ArrayList<>();
+        addSpeech(regions, keyEnvelope, framesPerSecond, keyStartMs, Long.MIN_VALUE, Long.MAX_VALUE, p);
+        return curve(regions, targetStartMs, targetDurationMs, p);
+    }
+
+    /**
+     * Adds where ONE voice clip speaks (timeline ms) to {@code regions}, from its amplitude envelope. A lane's voice may
+     * be many clips (a recording with its gaps cut): add them all, then ask for one {@link #curve} (W1-P014b).
+     *
+     * @param fromMs {@code toMs} the clip's own span on the timeline: an envelope may reach past the clip's trim.
+     */
+    public static void addSpeech(@NonNull List<long[]> regions, @NonNull int[] keyEnvelope, double framesPerSecond,
+                                 long keyStartMs, long fromMs, long toMs, @NonNull Params p) {
+        if (keyEnvelope.length == 0 || framesPerSecond <= 0) return;
 
         int peak = 0;
         for (int v : keyEnvelope) peak = Math.max(peak, Math.abs(v));
-        if (peak <= 0) return out;                    // digital silence: nothing to duck under
+        if (peak <= 0) return;                    // digital silence: nothing to duck under
 
         // The threshold is measured from the track's FLOOR up to its peak, not from zero.
         //
@@ -109,32 +118,49 @@ public final class Ducker {
         // quietest has nothing in it worth ducking under, and the honest answer is no keyframes.
         int floor = floorOf(keyEnvelope);
         final double range = peak - floor;
-        if (range < peak * MIN_CONTRAST) return out;
+        if (range < peak * MIN_CONTRAST) return;
         final double thresh = floor + range * p.thresholdFraction;
         final double msPerFrame = 1000.0 / framesPerSecond;
 
         // 1. Frames where the voice is present, collapsed into [startMs,endMs] regions on the
         //    TIMELINE (not yet clipped to the target).
-        List<long[]> regions = new ArrayList<>();
         int runStart = -1;
         for (int i = 0; i < keyEnvelope.length; i++) {
             boolean loud = Math.abs(keyEnvelope[i]) > thresh;
             if (loud && runStart < 0) runStart = i;
             if (!loud && runStart >= 0) {
-                regions.add(new long[]{
-                        keyStartMs + Math.round(runStart * msPerFrame),
-                        keyStartMs + Math.round(i * msPerFrame)});
+                addClipped(regions, keyStartMs + Math.round(runStart * msPerFrame),
+                        keyStartMs + Math.round(i * msPerFrame), fromMs, toMs);
                 runStart = -1;
             }
         }
         if (runStart >= 0) {
-            regions.add(new long[]{
-                    keyStartMs + Math.round(runStart * msPerFrame),
-                    keyStartMs + Math.round(keyEnvelope.length * msPerFrame)});
+            addClipped(regions, keyStartMs + Math.round(runStart * msPerFrame),
+                    keyStartMs + Math.round(keyEnvelope.length * msPerFrame), fromMs, toMs);
         }
-        if (regions.isEmpty()) return out;
+    }
 
-        return fromRegions(regions, targetStartMs, targetDurationMs, p);
+    private static void addClipped(@NonNull List<long[]> regions, long start, long end, long fromMs, long toMs) {
+        start = Math.max(start, fromMs);
+        end = Math.min(end, toMs);
+        if (end > start) regions.add(new long[]{start, end});
+    }
+
+    /**
+     * The one curve for {@code regions}, in any order (they may come from several voice clips): keyframes in
+     * target-clip-local ms. Empty when nobody speaks.
+     */
+    @NonNull
+    public static List<VolumeKeyframe> curve(@NonNull List<long[]> regions, long targetStartMs, long targetDurationMs,
+                                             @NonNull Params p) {
+        // A duck multiplier of 1.0 means "do not duck". Returning NO keyframes rather than a
+        // flat line of 1.0s leaves the clip's envelope genuinely untouched.
+        if (regions.isEmpty() || targetDurationMs <= 0 || p.duckMultiplier >= 1.0f) return new ArrayList<>();
+        // Words arrive in order, but a merged or re-ordered transcript, or several clips, need not be, and the
+        // bridging pass below assumes ascending starts.
+        List<long[]> sorted = new ArrayList<>(regions);
+        sorted.sort((a, b) -> Long.compare(a[0], b[0]));
+        return fromRegions(sorted, targetStartMs, targetDurationMs, p);
     }
 
     /**
@@ -173,25 +199,25 @@ public final class Ducker {
             long keyStartMs, long keyInPointMs, float keySpeed,
             long targetStartMs, long targetDurationMs,
             @NonNull Params p) {
-        final double sp = keySpeed > 0f ? keySpeed : 1.0;
-
-        List<VolumeKeyframe> out = new ArrayList<>();
-        if (words.isEmpty() || targetDurationMs <= 0) return out;
-        if (p.duckMultiplier >= 1.0f) return out;
-
         List<long[]> regions = new ArrayList<>();
+        addWords(regions, words, keyStartMs, keyInPointMs, keySpeed, Long.MIN_VALUE, Long.MAX_VALUE);
+        return curve(regions, targetStartMs, targetDurationMs, p);
+    }
+
+    /**
+     * Adds where ONE voice clip speaks, from its words. {@code fromMs} and {@code toMs} are the clip's span on the
+     * timeline: every piece of a cut recording carries the whole transcript, and only the words it plays count.
+     */
+    public static void addWords(@NonNull List<long[]> regions,
+            @NonNull List<? extends com.fadcam.ui.faditor.transcript.TranscriptWord> words,
+            long keyStartMs, long keyInPointMs, float keySpeed, long fromMs, long toMs) {
+        final double sp = keySpeed > 0f ? keySpeed : 1.0;
         for (com.fadcam.ui.faditor.transcript.TranscriptWord w : words) {
             if (w.struck) continue;                       // deleted: never heard, never ducks
             if (w.endMs <= w.startMs) continue;
-            regions.add(new long[]{
-                    keyStartMs + Math.round((w.startMs - keyInPointMs) / sp),
-                    keyStartMs + Math.round((w.endMs - keyInPointMs) / sp)});
+            addClipped(regions, keyStartMs + Math.round((w.startMs - keyInPointMs) / sp),
+                    keyStartMs + Math.round((w.endMs - keyInPointMs) / sp), fromMs, toMs);
         }
-        if (regions.isEmpty()) return out;
-        // Words arrive in order, but a merged or re-ordered transcript need not be, and the
-        // bridging pass below assumes ascending starts.
-        regions.sort((a, b) -> Long.compare(a[0], b[0]));
-        return fromRegions(regions, targetStartMs, targetDurationMs, p);
     }
 
     /**
@@ -213,7 +239,7 @@ public final class Ducker {
         for (int i = 1; i < regions.size(); i++) {
             long[] r = regions.get(i);
             if (r[0] - cur[1] <= p.bridgeGapMs) {
-                cur[1] = r[1];
+                cur[1] = Math.max(cur[1], r[1]);
             } else {
                 merged.add(cur);
                 cur = new long[]{r[0], r[1]};

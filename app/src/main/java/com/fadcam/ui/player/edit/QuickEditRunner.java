@@ -530,6 +530,22 @@ public final class QuickEditRunner {
                     extra[0] = faceEdit(app, src, f, e, values, cache, t0, made, l);
                     break;
                 }
+                case QuickEdits.CAPTIONS: {
+                    if (!f.hasAudio) throw new EditRecipe.Refused("There's no sound in it to caption.");
+                    List<CaptionCues.Cue> cues = CaptionCues.of(hear(app, uri, f, l));
+                    if (cues.isEmpty()) throw new EditRecipe.Refused("I didn't hear any words to caption.");
+                    File ass = new File(cache, "captions-" + t0 + ".ass");
+                    try (Writer w = new OutputStreamWriter(new FileOutputStream(ass), StandardCharsets.UTF_8)) {
+                        w.write(CaptionCues.ass(cues, FrameMath.even(f.width), FrameMath.even(f.height), "Ubuntu"));
+                    }
+                    try {
+                        extra[0] = " (" + cues.size() + (cues.size() == 1 ? " line" : " lines") + ")";
+                        runPlan(EditRecipe.captions(f, input, made.getPath(), ass.getPath(), fonts(app).getPath()), src, f.durationMs, l, 60, 99);
+                    } finally {
+                        ass.delete();
+                    }
+                    break;
+                }
                 case QuickEdits.AUTO_FIX: {
                     double amount = (values.containsKey("amount") ? values.get("amount") : 80.0) / 100.0;
                     AutoFix.Stats st = AutoFix.stats(sampleRgb(src.get(), f, cache, t0), SAMPLE_PIXELS);
@@ -579,6 +595,59 @@ public final class QuickEditRunner {
         long limitS = Math.max(180, f.durationMs / 1000 * 20);
         if (!done.await(limitS, TimeUnit.SECONDS)) throw new IllegalStateException("the clean-up took too long");
         if (error.get() != null) throw new IllegalStateException(error.get());
+    }
+
+    /**
+     * The words said in a clip, with their times, by Studio's offline speech engine (the model already on this phone,
+     * else the small fast one, fetched once with progress). 0..60% of the step.
+     */
+    private static List<CaptionCues.Word> hear(Context app, Uri uri, MediaFacts f, @Nullable Listener l) throws Exception {
+        com.fadcam.ui.faditor.transcript.TranscriptionEngine engine = new com.fadcam.ui.faditor.transcript.TranscriptionEngine(app);
+        com.fadcam.ui.faditor.transcript.TranscriptionEngine.ModelType model = engine.anyReadyModel();
+        if (model == null) model = com.fadcam.ui.faditor.transcript.TranscriptionEngine.ModelType.FAST;
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<com.fadcam.ui.faditor.transcript.Transcript> got = new AtomicReference<>();
+        AtomicReference<String> error = new AtomicReference<>();
+        FLog.i(TAG, "captions: hearing with " + model);
+        try {
+            engine.transcribe(uri, 0, f.durationMs, model, new com.fadcam.ui.faditor.transcript.TranscriptionEngine.Callback() {
+                @Override public void onProgress(@NonNull String status, float fraction) {
+                    if (fraction >= 0) progress(l, Math.round(fraction * 60));
+                }
+
+                @Override public void onResult(@NonNull com.fadcam.ui.faditor.transcript.Transcript t) { got.set(t); done.countDown(); }
+
+                @Override public void onError(@NonNull String message) { error.set(message); done.countDown(); }
+            });
+            long limitS = Math.max(300, f.durationMs / 1000 * 6);
+            if (!done.await(limitS, TimeUnit.SECONDS)) throw new IllegalStateException("hearing the words took too long");
+        } finally {
+            engine.shutdown();
+        }
+        if (error.get() != null) throw new IllegalStateException(error.get());
+        List<CaptionCues.Word> out = new ArrayList<>();
+        if (got.get() != null) {
+            for (com.fadcam.ui.faditor.transcript.TranscriptWord w : got.get().words)
+                out.add(new CaptionCues.Word(w.text, w.startMs / 1000.0, w.endMs / 1000.0));
+        }
+        FLog.i(TAG, "captions: heard " + out.size() + " words");
+        return out;
+    }
+
+    /** The app's caption font where FFmpeg's subtitle renderer can find it (copied out of the app once). */
+    private static File fonts(Context app) throws java.io.IOException {
+        File dir = new File(app.getCacheDir(), "ptk-fonts");
+        File ttf = new File(dir, "ubuntu_regular.ttf");
+        if (ttf.isFile() && ttf.length() > 0) return dir;
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("no room for the caption font");
+        File part = new File(dir, "ubuntu_regular.part");
+        try (InputStream in = app.getAssets().open("ubuntu_regular.ttf"); java.io.OutputStream o = new FileOutputStream(part)) {
+            byte[] buf = new byte[1 << 16];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+        }
+        if (!part.renameTo(ttf)) throw new java.io.IOException("the caption font could not be kept");
+        return dir;
     }
 
     /** Auto fix looks at eight small frames spread over the clip. */

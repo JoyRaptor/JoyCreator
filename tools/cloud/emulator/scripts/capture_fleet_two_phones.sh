@@ -68,6 +68,17 @@ sees "Keep this screen open"; [ $? != 0 ]; ok "and nothing is filming" $?
 
 # ---- joining ----
 on $P1
+# A phone found nearby has a button of its own above; the one beside the typed number is the lowest.
+tap_lowest() { dump; set -- $(python3 - "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+best = None
+for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
+    if sys.argv[1] in (n.get('text', ''), n.get('content-desc', '')):
+        a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds')))
+        if best is None or b > best[1]: best = ((a + c) // 2, (b + d) // 2)
+print(*(best or ()))
+PY
+); [ -n "$2" ] && adb shell input tap "$1" "$2"; }
 join() {
     for k in 1 2 3; do sees "Add a phone" && break; adb shell input swipe 500 1700 500 700 300; settle 1; done
     tap_text "Add a phone" >/dev/null 2>&1; settle 2
@@ -75,7 +86,7 @@ join() {
     adb shell input text 10.0.2.2:18096; settle 1
     key 111; settle 1          # the keyboard away, the sheet stays
     sees "Let it join" || { tap_text "Add a phone" >/dev/null 2>&1; settle 1; }
-    tap_text "Let it join" >/dev/null 2>&1; settle 4
+    tap_lowest "Let it join"; settle 4
 }
 figures() { dump "$1"; python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
@@ -103,7 +114,7 @@ if ! sees "can film with this phone"; then      # why it went away: Android's ow
     adb shell dumpsys activity exit-info "$PKG" > "$OUT/exit_info_camera.txt" 2>/dev/null
     adb root >/dev/null 2>&1; settle 3
     adb shell 'cat /data/anr/anr_* 2>/dev/null' | head -c 3000000 > "$OUT/anr_camera.txt"
-    on $P1; exit 1
+    on $P1; key 4; settle 1; adb shell am force-stop "$PKG"; adb -s $P2 emu kill >/dev/null 2>&1; exit 1
 fi
 shot join_ready
 on $P1; wait_for "Film on the ticked phones" 60 >/dev/null 2>&1

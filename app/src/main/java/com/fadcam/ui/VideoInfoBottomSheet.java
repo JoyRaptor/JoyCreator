@@ -717,7 +717,7 @@ public class VideoInfoBottomSheet extends BottomSheetDialogFragment {
             return videoUri.getPath();
         }
         // For content:// URIs, try to extract the path from the URI
-        String path = videoUri.getPath();
+        String path = com.fadcam.joyfolder.StorageIds.plainUriPath(videoUri.getPath());
         if (path != null && path.contains(":")) {
             // SAF URIs often have format /tree/primary:FadCam/document/primary:FadCam/file.mp4
             // or /document/primary:Android/data/.../file.mp4
@@ -766,7 +766,7 @@ public class VideoInfoBottomSheet extends BottomSheetDialogFragment {
      */
     @Nullable
     private String tryGetActualFilePath() {
-        String path = videoUri.getPath();
+        String path = com.fadcam.joyfolder.StorageIds.plainUriPath(videoUri.getPath());
         if (path == null || !path.contains(":")) {
             return null;
         }

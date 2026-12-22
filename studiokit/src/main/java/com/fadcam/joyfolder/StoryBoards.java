@@ -181,6 +181,7 @@ public final class StoryBoards {
             return unsafe(path) ? null : path;
         }
         if (treeDocId == null) return null;
+        treeDocId = StorageIds.plain(treeDocId);
         int colon = treeDocId.indexOf(':');
         if (colon < 0) return null;
         String volume = treeDocId.substring(0, colon);

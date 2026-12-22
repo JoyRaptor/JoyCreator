@@ -224,7 +224,7 @@ public class StorageSettingsFragment extends Fragment implements com.fadcam.ui.s
             if (idx >= 0) {
                 String after = uriString.substring(idx + 5); // skip 'tree/'
                 // Decode percent encodings
-                String decoded = java.net.URLDecoder.decode(after, "UTF-8");
+                String decoded = com.fadcam.joyfolder.StorageIds.plain(java.net.URLDecoder.decode(after, "UTF-8"));
                 // Map primary: to /storage/emulated/0/
                 if (decoded.startsWith("primary:")) {
                     decoded = decoded.replaceFirst("primary:", "/storage/emulated/0/");

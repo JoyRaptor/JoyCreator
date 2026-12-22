@@ -1465,7 +1465,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         // Parse SAF content:// URI — handles both primary and SD card storage IDs
         // URI path format: /document/STORAGE_ID:relative/path/to/file.mp4
         // STORAGE_ID is "primary" for internal storage or e.g. "ABCD-1234" for SD card
-        String uriPath = uri.getPath();
+        String uriPath = com.fadcam.joyfolder.StorageIds.plainUriPath(uri.getPath());
         if (uriPath != null && uriPath.contains(":")) {
             try {
                 int lastColon = uriPath.lastIndexOf(':');

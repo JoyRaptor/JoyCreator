@@ -27,7 +27,7 @@ public final class SafPaths {
     /** The filesystem path a storage document link points at, or null when it isn't one. */
     @Nullable
     public static String pathOf(@NonNull Uri uri) {
-        String uriPath = uri.getPath();
+        String uriPath = com.fadcam.joyfolder.StorageIds.plainUriPath(uri.getPath());
         if (uriPath == null || !uriPath.contains(":")) return null;
         try {
             int lastColon = uriPath.lastIndexOf(':');

@@ -271,7 +271,7 @@ public class AssetScanner {
     public static String getDisplayPath(@NonNull String treeUriStr) {
         try {
             Uri uri = Uri.parse(treeUriStr);
-            String docId = DocumentsContract.getTreeDocumentId(uri);
+            String docId = com.fadcam.joyfolder.StorageIds.plain(DocumentsContract.getTreeDocumentId(uri));
             // docId format: "primary:Path/To/Folder" or "ABCD-1234:Path/To/Folder"
             int colon = docId.indexOf(':');
             if (colon >= 0) {

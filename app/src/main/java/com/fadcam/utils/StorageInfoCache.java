@@ -91,7 +91,7 @@ public class StorageInfoCache {
                 
                 // Heuristics for determining if custom storage is on primary volume
                 try {
-                    String docId = android.provider.DocumentsContract.getTreeDocumentId(treeUri);
+                    String docId = com.fadcam.joyfolder.StorageIds.plain(android.provider.DocumentsContract.getTreeDocumentId(treeUri));
                     if (docId != null) {
                         if (docId.startsWith("primary:")) {
                             customIsOnPrimary = true;
@@ -118,7 +118,7 @@ public class StorageInfoCache {
                     } else {
                         String docId = null;
                         try {
-                            docId = android.provider.DocumentsContract.getTreeDocumentId(treeUri);
+                            docId = com.fadcam.joyfolder.StorageIds.plain(android.provider.DocumentsContract.getTreeDocumentId(treeUri));
                         } catch (Exception ignored) {
                         }
                         File resolvedVolumePath = resolvePathFromTreeDocId(context, docId);

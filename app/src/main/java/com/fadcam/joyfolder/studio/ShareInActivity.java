@@ -677,7 +677,7 @@ public class ShareInActivity extends AppCompatActivity {
     private long freeBytes() {
         try {
             Uri tree = JoyFolderHome.treeUri(this);
-            if (tree == null || !android.provider.DocumentsContract.getTreeDocumentId(tree).startsWith("primary:")) return -1;
+            if (tree == null || !com.fadcam.joyfolder.StorageIds.plain(android.provider.DocumentsContract.getTreeDocumentId(tree)).startsWith("primary:")) return -1;
             return new StatFs(Environment.getExternalStorageDirectory().getPath()).getAvailableBytes();
         } catch (RuntimeException e) {
             return -1;

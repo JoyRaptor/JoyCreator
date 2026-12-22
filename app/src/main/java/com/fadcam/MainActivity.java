@@ -1066,6 +1066,15 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         return view;
     }
 
+    /** The page asked for while the app was in the background, or -1. */
+    private int pageOnReturn = -1;
+
+    @Override
+    protected void onResumeFragments() {
+        super.onResumeFragments();
+        if (pageOnReturn >= 0) switchFragment(pageOnReturn, false);
+    }
+
     private void handleWidgetIntent() {
         Intent intent = getIntent();
         if (intent != null) {
@@ -2154,6 +2163,14 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
      */
     public void switchFragment(int position, boolean animate) {
         FLog.d("FragmentNav", "switchFragment: Called with position=" + position + ", animate=" + animate + ", current=" + currentFragmentPosition);
+
+        // Android refuses a page change once it has put the screen away, and the app closed (edge hunt 12-22: the phone
+        // locked, or another app in front, within a moment of a notification's tap).
+        if (getSupportFragmentManager().isStateSaved()) {
+            pageOnReturn = position;
+            return;
+        }
+        pageOnReturn = -1;
 
         // FREE-1 (12-06): every ordinary door to the classic FadCam Records and Studio list (a
         // swipe, the recording-saved notification, the shortcut, Joybot) lands on the Library.

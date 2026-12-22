@@ -7,9 +7,10 @@ stop_srv() { [ -n "$SRV" ] && kill "$SRV" 2>/dev/null; SRV=""; }
 trap stop_srv EXIT
 serve() {   # serve <name>: the turns come on stdin
     [ -n "$SRV" ] && { kill "$SRV" 2>/dev/null; wait "$SRV" 2>/dev/null; }; SRV=""   # gone before the next one listens
+    PORT=$((${PORT:-18080} + 1))   # each case its own port here: an old service must never answer the next question
     W="$OUT/$1"; mkdir -p "$W"; cat > "$W/turns.json"
-    python3 "$HERE_LIB/pretend_ai.py" 18080 "$W/turns.json" "$W" > "$W/service.txt" 2>&1 & SRV=$!
-    sleep 1; adb reverse tcp:18080 tcp:18080 >/dev/null
+    python3 "$HERE_LIB/pretend_ai.py" "$PORT" "$W/turns.json" "$W" > "$W/service.txt" 2>&1 & SRV=$!
+    sleep 1; adb reverse tcp:18080 "tcp:$PORT" >/dev/null
 }
 wait_file() { local i; for i in $(seq 1 "$2"); do [ -e "$1" ] && return 0; sleep 1; done; return 1; }
 # The screen in front, asked of the system: a screen dump can fail while Joybot is moving and then shows the one before.

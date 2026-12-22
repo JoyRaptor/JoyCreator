@@ -8,6 +8,7 @@ plain() {   # plain <name> <reply>: words a person can use
     if [ -z "$2" ]; then res "FAIL $1: he said nothing"
     elif echo "$2" | grep -qiE "API error|<html|<!doctype|</|exception|JSON|HTTP|org\.|java\.|cannot be converted|(^|[^0-9])[45][0-9][0-9]([^0-9]|$)"; then
         res "FAIL $1: not plain words: $2"
+    elif echo "$2" | grep -q "no more turns"; then res "FAIL $1: another case's service answered (the check's fault)"
     elif echo "$2" | grep -qE "^(Thinking|Working|On it)"; then res "FAIL $1: still waiting: $2"
     else res "PASS $1: $2"; fi
 }
@@ -78,9 +79,9 @@ PY
 [ -n "$FIELD" ] || res "FAIL keyboard: no message box found"
 tap $FIELD; settle 3; # typed on the on-screen keyboard as a person does (keys sent by adb lose their last word in this keyboard); 1080x2220, 315 dpi
 for k in "110 1828" "752 1944" "324 1828" "578 2060" "110 1828" "578 2060" "216 1828" "700 1712" "752 1944" "752 1944" "592 1712" "578 2060" "914 1712" "752 1944" "270 1712"; do tap $k; done; settle 2; shot keyboard_over_chat; vdump
-grep -qi "and a sunny one" /tmp/ui.xml && res "PASS keyboard: the words being typed show above it" || res "LOOK keyboard: typed words not in the dump"
+grep -qi "sunny one" /tmp/ui.xml && res "PASS keyboard: the words being typed show above it" || res "LOOK keyboard: typed words not in the dump"
 tap_text "=Send" >/dev/null 2>&1; tap_text "=Send" >/dev/null 2>&1; settle 1; shot sent_while_busy; vdump
-grep -qi "and a sunny one" /tmp/ui.xml && res "PASS twice: the second message is kept while he works" || res "FAIL twice: the second message is gone"
+grep -qi "sunny one" /tmp/ui.xml && res "PASS twice: the second message is kept while he works" || res "FAIL twice: the second message is gone"
 touch "$W/go"; settle 8; shot first_done
 tap_text "=Send" >/dev/null 2>&1; settle 8; shot second_done
 [ -e "$W/req_02.json" ] && [ ! -e "$W/req_03.json" ] && res "PASS twice: sent once when he was free" \

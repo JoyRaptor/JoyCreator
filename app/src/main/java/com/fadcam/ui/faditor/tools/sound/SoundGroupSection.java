@@ -145,7 +145,7 @@ public final class SoundGroupSection {
             @Override public void onChanged() { host.onChanged(); }
         };
         int n = fx.size();
-        for (int i = 0; i < n; i++) root.addView(SoundEffectsTab.liveCard(ctx, ref, cards, fill, i, n));
+        for (int i = 0; i < n; i++) root.addView(SoundEffectsTab.liveCard(ctx, ref, cards, fill, i, n, null));
         if (fx.hasActive()) root.addView(ObjectDrawer.Kit.note(ctx, ctx.getString(R.string.p020_group_export_only)));
         LinearLayout addRow = new LinearLayout(ctx);
         addRow.setOrientation(LinearLayout.HORIZONTAL);

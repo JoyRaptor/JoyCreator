@@ -39,6 +39,8 @@ public final class ItemOpsBind {
         @NonNull public final ItemOps.Window window;
         @NonNull final ItemOps.Keys volume, opacity, pan;
         final long fadeInMs, fadeOutMs;
+        /** The sound cards as they were, for their keys (EQ-1b); null = no cards. */
+        @Nullable com.fadcam.ui.faditor.audio.fx.AudioFxStack fx;
 
         PipState(@NonNull ItemOps.Window window, @NonNull ItemOps.Keys volume, @NonNull ItemOps.Keys opacity,
                  @NonNull ItemOps.Keys pan, long fadeInMs, long fadeOutMs) {
@@ -59,8 +61,10 @@ public final class ItemOpsBind {
 
     @NonNull
     public static PipState state(@NonNull Clip c) {
-        return new PipState(of(c), volumeKeys(c), opacityKeys(c), panKeys(c), c.getMasterFadeInMs(),
+        PipState s = new PipState(of(c), volumeKeys(c), opacityKeys(c), panKeys(c), c.getMasterFadeInMs(),
                 c.getMasterFadeOutMs());
+        s.fx = cards(c);
+        return s;
     }
 
     /** Put a state back exactly as it was read. */
@@ -69,6 +73,7 @@ public final class ItemOpsBind {
         setVolumeKeys(c, s.volume);
         setOpacityKeys(c, s.opacity);
         setPanKeys(c, s.pan);
+        cardKeys(c, s.fx, 0);
         c.setMasterFadeInMs(s.fadeInMs);
         c.setMasterFadeOutMs(s.fadeOutMs);
     }
@@ -83,6 +88,7 @@ public final class ItemOpsBind {
         setVolumeKeys(c, ItemOps.keysMoved(from.volume, front));
         setOpacityKeys(c, ItemOps.keysMoved(from.opacity, front));
         setPanKeys(c, ItemOps.keysMoved(from.pan, front));
+        cardKeys(c, from.fx, front);
     }
 
     /**
@@ -106,6 +112,7 @@ public final class ItemOpsBind {
         setVolumeKeys(right, ItemOps.keysAfterCut(volumeKeys(right), leftLen));
         setOpacityKeys(right, ItemOps.keysAfterCut(opacityKeys(right), leftLen));
         setPanKeys(right, ItemOps.keysAfterCut(panKeys(right), leftLen));
+        cardKeys(right, cards(right), leftLen);
         c.setMasterFadeOutMs(0);
         right.setMasterFadeInMs(0);
         return right;
@@ -168,6 +175,21 @@ public final class ItemOpsBind {
         p.setPanKeys(out);
     }
 
+    /** A copy of the clip's sound cards when any has keys; null otherwise. */
+    @Nullable
+    private static com.fadcam.ui.faditor.audio.fx.AudioFxStack cards(@NonNull AudioParams p) {
+        com.fadcam.ui.faditor.audio.fx.AudioFxStack s = p.getAudioFx();
+        return s == null || !s.hasKeys() ? null : s.copy();
+    }
+
+    /** The cards' keys as they were in {@code from}, moved with the clip's front, so they keep their place on the sound. */
+    private static void cardKeys(@NonNull AudioParams p, @Nullable com.fadcam.ui.faditor.audio.fx.AudioFxStack from, long front) {
+        com.fadcam.ui.faditor.audio.fx.AudioFxStack s = p.getAudioFx();
+        if (from == null || s == null) return;
+        s.takeKeys(from);
+        s.moveKeys(front);
+    }
+
     private static boolean same(@NonNull ItemOps.Keys a, @NonNull ItemOps.Keys b) {
         return java.util.Arrays.equals(a.timeMs, b.timeMs) && java.util.Arrays.equals(a.value, b.value);
     }
@@ -186,6 +208,7 @@ public final class ItemOpsBind {
         @NonNull public final ItemOps.Window window;
         @NonNull public final ItemOps.Keys keys;
         @NonNull final ItemOps.Keys pan;
+        @Nullable com.fadcam.ui.faditor.audio.fx.AudioFxStack fx;
 
         SoundState(@NonNull ItemOps.Window window, @NonNull ItemOps.Keys keys, @NonNull ItemOps.Keys pan) {
             this.window = window;
@@ -201,7 +224,9 @@ public final class ItemOpsBind {
 
     @NonNull
     public static SoundState state(@NonNull AudioClip a) {
-        return new SoundState(of(a), keys(a), panKeys(a));
+        SoundState s = new SoundState(of(a), keys(a), panKeys(a));
+        s.fx = cards(a);
+        return s;
     }
 
     /** Put a state back exactly as it was read. */
@@ -209,6 +234,7 @@ public final class ItemOpsBind {
         writeTiming(a, s.window);
         setKeys(a, s.keys);
         setPanKeys(a, s.pan);
+        cardKeys(a, s.fx, 0);
     }
 
     /**
@@ -220,6 +246,7 @@ public final class ItemOpsBind {
         long front = w.startMs - from.window.startMs;
         setKeys(a, ItemOps.keysAfterTrim(from.keys, from.window.lengthMs(), front, w.lengthMs()));
         setPanKeys(a, ItemOps.keysMoved(from.pan, front));
+        cardKeys(a, from.fx, front);
     }
 
     /**
@@ -240,6 +267,7 @@ public final class ItemOpsBind {
         writeTiming(right, h[1]);
         setKeys(right, ItemOps.keysAfterCut(k, h[0].lengthMs()));
         setPanKeys(right, ItemOps.keysAfterCut(panKeys(a), h[0].lengthMs()));
+        cardKeys(right, cards(a), h[0].lengthMs());
         return new AudioClip[] {left, right};
     }
 

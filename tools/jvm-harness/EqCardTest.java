@@ -187,8 +187,89 @@ public final class EqCardTest {
         for (float v : seen) fed |= v != 0;
         check(fed && !new String(lc.toJson().toString()).contains("live") && lc.copy().live == lc.live && lc.copy().equals(card2(lc)), "the spectrum is fed; the wire is shared by copies, never saved or compared");
 
+        keys();
         System.out.println("EqCardTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
+    }
+
+    // ── EQ-1b: keys ──
+
+    static void keys() throws Exception {
+        AudioFxStack st = new AudioFxStack();
+        AudioFxCard c = st.add(AudioFxTypes.EQ);
+        new EqBand(EqBand.PEAK, true, 200, -12, 1).to(c, 0);
+        c.addKey(1000);
+        new EqBand(EqBand.PEAK, true, 3200, 12, 4).to(c, 0, 3000);
+        check(c.keyTimes().equals(java.util.Arrays.asList(1000L, 3000L)), "changing a card with a key, elsewhere, makes the next key");
+        EqBand mid = EqBand.all(c, 2000)[0], early = EqBand.all(c, 0)[0], late = EqBand.all(c, 9000)[0];
+        check(Math.abs(mid.hz - 800) < 1 && Math.abs(mid.gainDb) < 0.01 && Math.abs(mid.q - 2) < 0.01,
+                f("half-way in time is half-way by ear: 200 to 3200 Hz passes 800, -12 to +12 passes 0, Q 1 to 4 passes 2 (%.0f, %.2f, %.2f)", mid.hz, mid.gainDb, mid.q));
+        check(Math.abs(early.hz - 200) < 0.1 && Math.abs(late.hz - 3200) < 0.1, "before the first and after the last it holds");
+        check(AudioFxCard.fromJson(c.toJson()).equals(c) && c.copy().equals(c) && !AudioFxCard.fromJson(c.at(2000).toJson()).equals(c), "keys are saved, loaded and copied");
+        AudioFxCard cut = c.copy();
+        cut.moveKeys(2000);
+        check(cut.keyTimes().equals(java.util.Arrays.asList(0L, 1000L)) && Math.abs(EqBand.all(cut, 0)[0].hz - 800) < 1 && Math.abs(EqBand.all(cut, 500)[0].hz - EqBand.all(c, 2500)[0].hz) < 1,
+                "cut at 2 s: the second half starts where the sweep was and carries on");
+        AudioFxCard one = c.copy();
+        one.removeKey(3000);
+        one.removeKey(1000);
+        check(!one.hasKeys() && Math.abs(EqBand.of(one, 0).hz - 200) < 0.1, "taking the last key away leaves its setting, not a jump");
+
+        // the sound: a 1 kHz tone while a deep notch-like dip sweeps past it; heard as the graph says at each moment
+        AudioFxStack s2 = new AudioFxStack();
+        AudioFxCard k = s2.add(AudioFxTypes.EQ);
+        new EqBand(EqBand.PEAK, true, 1000, 0, 1).to(k, 0);
+        k.addKey(0);
+        new EqBand(EqBand.PEAK, true, 1000, 12, 1).to(k, 0, 4000);
+        for (int mode = 0; mode < 3; mode++) {
+            AudioFxCardChain ch = new AudioFxCardChain(s2);
+            if (mode == 1) ch.setStartMs(1000);
+            k.set("linear", mode == 2 ? 1 : 0);
+            if (mode == 2) ch = new AudioFxCardChain(s2);
+            ch.configure(new AudioProcessor.AudioFormat(SR, 1, C.ENCODING_PCM_16BIT));
+            ch.flush();
+            short[] tone = new short[SR * 3];
+            for (int i = 0; i < tone.length; i++) tone[i] = (short) Math.round(4000 * Math.sin(2 * Math.PI * 1000 * i / SR));
+            short[] out = run(ch, tone, 1, null);
+            double worst = 0;
+            for (int ms = 400; ms <= 2600; ms += 200) {
+                int at = ms * 48 - 960;
+                double heard = 20 * Math.log10(level(out, 1000, at, 1920) / level(tone, 1000, at, 1920));
+                worst = Math.max(worst, Math.abs(heard - (ms + (mode == 1 ? 1000 : 0)) * 12 / 4000.0));
+            }
+            check(worst < 0.25, f("%s: the sound follows the keys (worst %.2f dB from the graph)", mode == 0 ? "a clip" : mode == 1 ? "a piece that starts 1 s in" : "Linear phase", worst));
+        }
+        // 20 Hz to 20 kHz between two keys, a second apart, with no clicks
+        AudioFxCard sw = card(false, new EqBand(EqBand.PEAK, true, 20, 12, 2));
+        sw.addKey(500);
+        new EqBand(EqBand.PEAK, true, 20000, 12, 2).to(sw, 0, 1500);
+        AudioFxStack s3 = new AudioFxStack();
+        AudioFxCard c3 = s3.add(AudioFxTypes.EQ);
+        for (int i = 0; i < EqBand.MAX; i++) EqBand.of(sw, i).to(c3, i);
+        c3.copyKeys(sw);
+        AudioFxCardChain ch = new AudioFxCardChain(s3);
+        ch.configure(new AudioProcessor.AudioFormat(SR, 1, C.ENCODING_PCM_16BIT));
+        ch.flush();
+        short[] in = new short[SR * 2];
+        for (int i = 0; i < in.length; i++) in[i] = (short) Math.round(4000 * Math.sin(2 * Math.PI * 200 * i / SR));
+        short[] out = run(ch, in, 1, null);
+        double jolt = 0;
+        for (int i = 3; i < out.length; i++) jolt = Math.max(jolt, Math.abs(out[i] - 3.0 * out[i - 1] + 3.0 * out[i - 2] - out[i - 3]) / 4000);
+        check(jolt < 0.02, f("a keyed sweep from 20 Hz to 20 kHz in a second has no clicks (%.4f)", jolt));
+        // a reverb's mix can be keyed too
+        AudioFxStack s4 = new AudioFxStack();
+        AudioFxCard e = s4.add(AudioFxTypes.ECHO);
+        e.set("mix", 0);
+        e.addKey(0);
+        e.setAt("mix", 1, 2000);
+        AudioFxCardChain ec = new AudioFxCardChain(s4);
+        ec.configure(new AudioProcessor.AudioFormat(SR, 1, C.ENCODING_PCM_16BIT));
+        ec.flush();
+        short[] clicks = new short[SR * 2];
+        clicks[2400] = clicks[SR + 24000] = 10000;
+        short[] eo = run(ec, clicks, 1, null);
+        int d = 300 * 48;
+        check(Math.abs(eo[2400 + d]) < 2300 && Math.abs(eo[SR + 24000 + d]) > 8000, "an echo keyed from none to full grows (" + eo[2400 + d] + " then " + eo[SR + 24000 + d] + ")");
     }
 
     static AudioFxCard card2(AudioFxCard c) { return AudioFxCard.fromJson(c.toJson()); }

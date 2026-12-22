@@ -28,6 +28,8 @@ internal object MediaAtlasLedgerProbe {
     private const val SAMPLES_PER_FRAME = 5
     /** Frames the water may run on after the last stroke; the same in both runs. */
     private const val DRY_FRAMES = 600
+    private const val ROOM_MB = 600L
+    private const val ROOM_WAIT_S = 40
     /** L2: frames traced from the first tile that leaves the squeezed atlas. */
     private const val TRACE_FRAMES = 90
 
@@ -46,6 +48,7 @@ internal object MediaAtlasLedgerProbe {
         val parkBefore = MediaAtlasPark.units
         val sheetBefore = WetSheet.enabled
         report.put("wetSheetWas", sheetBefore)
+        room.clear()
         try {
             MediaAtlasGl.enabled = true
             MediaAtlasPark.units = 0
@@ -133,6 +136,7 @@ internal object MediaAtlasLedgerProbe {
             MediaWaterJobs.on = false
             WetSheet.enabled = sheetBefore
         }
+        report.put("roomMb", room.joinToString(", "))
         return report.toString()
     }
 
@@ -147,6 +151,22 @@ internal object MediaAtlasLedgerProbe {
         val read = Read(keepRaw, against, diff, trace, traceSqueezed)
         return if (fixedClock) MediaSimClock.fixed({ clock.ms * 1_000_000L }) { paintAt(paper, presets, memory, grid, clock, read) }
             else paintAt(paper, presets, memory, grid, clock, read)
+    }
+
+    /** Free memory at the start of each run, MB beyond twice the low-memory mark (what LayerBudget.fits counts), and the seconds waited. */
+    private val room = ArrayList<String>()
+
+    /**
+     * The runs come one after another, and what the last one held is given back late: the squeezed run was refused for want
+     * of memory (Note 9, 12-22), which says nothing about parity. Waits until [ROOM_MB] are free, at most [ROOM_WAIT_S].
+     */
+    private fun awaitRoom(memory: () -> Pair<Long, Long>) {
+        GLES30.glFinish()
+        fun free() = memory().let { (avail, low) -> (avail - 2 * low) shr 20 }
+        var waited = 0
+        val at = free()
+        while (free() < ROOM_MB && waited < ROOM_WAIT_S) { System.gc(); Thread.sleep(1000); waited++ }
+        room += "$at>${free()} (${waited}s)"
     }
 
     /** How a run's tiles are read at its end: hashed always; kept ([keep]); measured against another run's bytes ([against]). */
@@ -209,6 +229,7 @@ internal object MediaAtlasLedgerProbe {
     private class SimTime { var ms = 1_000L }
 
     private fun paintAt(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?, clock: SimTime, read: Read): Run {
+        awaitRoom(memory)
         val engine = GlPaintEngine()
         val canvas = MediaCanvas(engine, memory)
         var parked = 0; var misses = 0; var blocks = 0; var evictions = 0; var wet = false; var slots = NO_ATLAS; var firstEviction = -1

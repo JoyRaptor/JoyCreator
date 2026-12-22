@@ -51,11 +51,10 @@ class CoarseRunTest {
         assertFalse(g.frame(true, false, true, true, 0.7f), "and it takes a real run to go coarse again")
     }
 
-    @Test fun theCullReportsTheFastestWater() {
-        val c = WaterCull(2, 1)
-        c.reading(floatArrayOf(1f, 1f, 0.3f, 0f, 1f, 1f, 5f, 0f))
-        assertEquals(5f, c.maxFlow)
-        c.reset()
-        assertEquals(0f, c.maxFlow, "nothing is known after a reset")
+    @Test fun theFlowComesFromTheMeasurementAndCountsAlikeOnBothGrids() {
+        val a = floatArrayOf(1f, 1f, 0.3f, 0f, 1f, 9f, 5f, 7f)
+        assertEquals(5f, CoarseRun.flow(a, 1), "the fastest block's outflow, not its depth, dampness or padding")
+        assertEquals(10f, CoarseRun.flow(a, 2), "a coarse cell counts half the flow")
+        assertEquals(0f, CoarseRun.flow(FloatArray(8), 2))
     }
 }

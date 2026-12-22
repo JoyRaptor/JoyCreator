@@ -52,7 +52,7 @@ class PasteBandPairsTest {
     @Test fun bandedStepsPairAndTheProbeChecksIt() {
         val e = src("joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/gl/media/MediaLayerEngine.kt")
         val step = e.substringAfter("fun pasteStep(").substringBefore("\n    }\n")
-        assertTrue("if (bands != null) { if (!pairBands) pasteSettle(); pasteBandedSteps++ }" in step, "a banded step no longer settles the pair")
+        assertTrue("if (bands != null) { if (!pairBands) pasteSettle(); pasteBandedSteps++;" in step, "a banded step no longer settles the pair")
         assertTrue("PasteRegions.minusAll(drawn.map { PasteRegions.grow(it, MediaAtlasPlacement.PASTE_REACH.toFloat()) }, held)" in step,
             "the strip: what B reads (its grown bands) less what A left")
         assertTrue("val back = PasteRegions.minusAll(held!!, drawn!!, Int.MAX_VALUE)!!" in step, "the copy-back: A's bands less B's")

@@ -37,7 +37,9 @@ class CoarseRunWiringTest {
     }
 
     @Test fun theFlowIsMeasuredAlikeOnBothGrids() {
-        assertTrue("val waterFlow: Float get() = (cull?.maxFlow ?: 0f) * wf" in engine, "a coarse cell counts half the flow")
+        // The coarse engine never makes a cull map (culler() is null for it): the flow must not be asked of one.
+        assertTrue("if (actGen == cullGen) waterFlow = cc.joycreator.joybrush.core.media.CoarseRun.flow(out, wf)" in engine)
+        assertFalse("cull?.maxFlow" in engine)
         assertTrue("WaterCull.STILL_FLOW / wf)" in engine, "and a still pool is still by the same speed")
         assertTrue("fresh, cur.waterFlow)" in sheet)
     }

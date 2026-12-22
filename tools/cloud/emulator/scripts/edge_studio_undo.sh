@@ -12,7 +12,7 @@ echo "######## undo and redo"
 proj TEST-undo "$THREE"; adb logcat -c; C0=0; open_studio TEST-undo
 for s in 1 2 3 4 5 6; do has "=Duplicate" && break; adb shell input swipe 800 2105 450 2105 800; settle 2; done; see undo_bar
 has "=Duplicate" || say "walk: never found Duplicate"
-for i in $(seq 1 12); do tap 870 2060; settle 2; done   # the dump gives this button no bounds
+for i in $(seq 1 12); do tap 857 2150; settle 2; done   # the dump gives this button no bounds
 see undo_before; echo "clips after 12 duplicates: $(saved TEST-undo)"
 see undo_reopened
 read ux uy <<<"$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml btn_undo)"; read rx ry <<<"$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml btn_redo)"

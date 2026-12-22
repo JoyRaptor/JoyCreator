@@ -70,6 +70,7 @@ public final class AudioClipPreviewPlayer {
     /** The drift lock's last rate nudge (1 = none); the clip's own speed is applied on top. */
     private float trim = 1f;
     @NonNull private final PreviewStreamClock streamClock = new PreviewStreamClock();
+    @Nullable private com.fadcam.ui.faditor.audio.fx.SoundLayerChain soundLayers;
     /** Debug builds' sound proof only: a last processor that writes down what this lane plays. Null in every other run. */
     @Nullable public static volatile java.util.function.Function<AudioClip, AudioProcessor> debugTail;
 
@@ -122,6 +123,11 @@ public final class AudioClipPreviewPlayer {
 
             final java.util.function.Function<AudioClip, AudioProcessor> tail = debugTail;
             final AudioProcessor recorder = tail == null ? null : tail.apply(clip);
+            // GEN-1: the adjustment layers above, last, on what this lane plays
+            soundLayers = new com.fadcam.ui.faditor.audio.fx.SoundLayerChain(com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::beneathAll, null);
+            soundLayers.place(clip.getOffsetMs(), clip.getSpeed(), streamClock);
+            chain = new java.util.ArrayList<>(chain);
+            chain.add(soundLayers);
             androidx.media3.exoplayer.DefaultRenderersFactory rf =
                     new androidx.media3.exoplayer.DefaultRenderersFactory(context) {
                         @Override
@@ -373,6 +379,7 @@ public final class AudioClipPreviewPlayer {
     public void refresh() {
         if (chain != null) {
             AudioFxChainFactory.refreshLaneChain(chain, clip);
+            if (soundLayers != null) soundLayers.place(clip.getOffsetMs(), clip.getSpeed(), streamClock);
         }
         applyGate();
     }

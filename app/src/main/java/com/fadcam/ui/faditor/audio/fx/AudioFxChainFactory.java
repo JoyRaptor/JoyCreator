@@ -126,6 +126,13 @@ public final class AudioFxChainFactory {
         return voice == null ? new AudioProcessor[] {cards, pan} : new AudioProcessor[] {voice, cards, pan};
     }
 
+    /** GEN-1: the same, then the adjustment layers above this sound ({@link SoundLayerChain}). */
+    @NonNull
+    public static AudioProcessor[] previewSinkChain(@Nullable AudioProcessor voice, @NonNull AudioFxCardChain cards,
+                                                    @NonNull AudioProcessor pan, @NonNull SoundLayerChain layers) {
+        return voice == null ? new AudioProcessor[] {cards, pan, layers} : new AudioProcessor[] {voice, cards, pan, layers};
+    }
+
     /**
      * A card chain for a PREVIEW player, mounted even when the clip has no cards yet: a preview
      * chain is built once, and a card added later must still be heard (call

@@ -111,6 +111,13 @@ public final class OnboardingWelcomeFragment extends Fragment {
         // steps down to one line; every page that fits keeps it as drawn (edge hunt 12-22).
         TextView name = v.findViewById(R.id.welcome_wordmark);
         View stage = v.findViewById(R.id.welcome_stage);
+        View joybot = v.findViewById(R.id.welcome_bot);
+        stage.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> {
+            // The words are pulled up over the stage; with no room above them Joybot stood on the name, so he sits this one out.
+            int words = b - t + ((ViewGroup.MarginLayoutParams) ((View) name.getParent()).getLayoutParams()).topMargin;
+            int want = joybot.getBottom() > words ? View.INVISIBLE : View.VISIBLE;
+            if (joybot.getVisibility() != want) joybot.post(() -> joybot.setVisibility(want));
+        });
         v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> {
             float room = ((View) name.getParent()).getWidth() - ((View) name.getParent()).getPaddingLeft()
                     - ((View) name.getParent()).getPaddingRight();

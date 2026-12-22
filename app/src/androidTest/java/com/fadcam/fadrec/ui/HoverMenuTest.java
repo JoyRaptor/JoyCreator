@@ -79,8 +79,10 @@ public class HoverMenuTest extends HoverCase {
         main(() -> { OverlayLauncher.explainThenAsk(host, null); return null; });
         String why = rig.app.getString(R.string.floating_controls_permission_message);
         until("it explains why before asking", 5000, () -> textShown(why));
-        sleep(1500);            // it is there before it is on the screen
+        rig.floorAside(true);       // the pretend app floats, so it would cover this box, which is our own app's
+        sleep(1000);
         rig.shot("90_permission_explained");
+        rig.floorAside(false);
         main(() -> { host.finish(); return null; });
         assertTrue("LOST: it starts by itself after a yes", main(() -> OverlayLauncher.onPermissionResult(rig.app)));
         until("the widget comes up after a yes", 10_000, () -> rig.shown(C.TAB));

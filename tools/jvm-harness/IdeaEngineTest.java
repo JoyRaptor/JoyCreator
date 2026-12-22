@@ -710,6 +710,7 @@ public class IdeaEngineTest {
                     {"there is a hum in my recording", "voice_room"},
                     {"how do I use the eq", "sound_eq"},
                     {"how do I add more bass", "sound_eq"},
+                    {"how do I put an effect on all the audio", "sound_layer"},
                     {"how do I add white noise", "sound_tone"},
                     {"how do I bleep out a word", "sound_bleep"},
                     {"how do I remove wind noise", "voice_wind"},

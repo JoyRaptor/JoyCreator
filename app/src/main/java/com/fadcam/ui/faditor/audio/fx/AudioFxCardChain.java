@@ -71,6 +71,16 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
         return m / 32768f;
     }
 
+    /** Whoever runs this chain says where its next buffer stands on the cards' clock (an adjustment layer's, SoundLayerChain). */
+    void nextAt(double ms, double msPerFrame) {
+        toldMs = ms;
+        toldPer = msPerFrame;
+        told = true;
+    }
+
+    private double toldMs, toldPer;
+    private boolean told;
+
     private void drive(int i, @NonNull AudioProcessor p, @NonNull AudioFxCard c, @NonNull ByteBuffer in) {
         AudioFormat f = format;
         int frame = f == null ? 2 : 2 * f.channelCount;
@@ -80,8 +90,8 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
             fed[i] += frames;
             return;
         }
-        double per = tickMs >= 0 ? 0 : 1000.0 / f.sampleRate / sourceRate;
-        double ms = tickMs >= 0 ? tickMs : startMs + originMs / (double) sourceRate + fed[i] * per;
+        double per = told ? toldPer : tickMs >= 0 ? 0 : 1000.0 / f.sampleRate / sourceRate;
+        double ms = told ? toldMs : tickMs >= 0 ? tickMs : startMs + originMs / (double) sourceRate + fed[i] * per;
         if (p instanceof EqCardProcessor) ((EqCardProcessor) p).clock(c, ms, per);
         else if (p instanceof ToneProcessor) ((ToneProcessor) p).clock(c, ms, per);
         else AudioFxTypes.applyParams(p, c.at(ms + frames * per / 2));

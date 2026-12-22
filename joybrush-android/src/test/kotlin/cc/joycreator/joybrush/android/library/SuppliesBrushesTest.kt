@@ -185,4 +185,15 @@ class SuppliesBrushesTest {
         assertTrue("looked ${fs.looks} times taking 60 back", fs.looks <= 20)
         assertEquals(30, SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).size)
     }
+
+    @Test fun anImportToldToStopWritesNoMoreAndSaysSoAndCanBeTakenBack() {
+        val jf = JoyFolder.open(FileJoyFs(tmp.root))
+        val seen = ArrayList<Int>()
+        val added = SuppliesBrushes.addCounted(jf, (1..20).map { imported("Set $it") }) { done, total -> seen += done; assertEquals(20, total); done < 7 }
+        assertTrue(added.stopped)
+        assertEquals(7, added.written.size)
+        assertEquals((0..7).toList(), seen)
+        assertEquals(7, SuppliesBrushes.takeBack(jf, added).removed)
+        assertEquals(0, SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).size)
+    }
 }

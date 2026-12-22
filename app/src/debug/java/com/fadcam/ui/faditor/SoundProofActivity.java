@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -391,13 +390,17 @@ public final class SoundProofActivity extends Activity {
         void step(Runnable r) { steps.add(() -> { r.run(); MAIN.post(this::next); }); }
         void pause(long ms) { steps.add(() -> MAIN.postDelayed(this::next, ms)); }
 
+        /** What the screen really shows: drawing the views by hand leaves out the picture whenever a layer draws it on the graphics chip. */
         void shot(String name) {
-            step(() -> {
+            steps.add(() -> {
                 View v = ed.getWindow().getDecorView();
                 Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888);
-                try { v.draw(new Canvas(b)); } catch (RuntimeException e) { Log.w(TAG, "shot " + e); }
-                try (FileOutputStream o = new FileOutputStream(new File(out, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
-                catch (java.io.IOException e) { Log.w(TAG, "shot " + e); }
+                android.view.PixelCopy.request(ed.getWindow(), b, how -> {
+                    if (how != android.view.PixelCopy.SUCCESS) Log.w(TAG, name + ": no picture (" + how + ")");
+                    try (FileOutputStream f = new FileOutputStream(new File(out, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, f); }
+                    catch (java.io.IOException e) { Log.w(TAG, "shot " + e); }
+                    next();
+                }, MAIN);
             });
         }
 

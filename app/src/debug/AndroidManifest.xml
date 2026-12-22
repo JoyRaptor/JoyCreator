@@ -54,6 +54,12 @@
         <!-- AUD-1c: a video item marked with a clean-up copy plays the video's picture and the copy's sound
              (tools/cloud/emulator/scripts/aud1c_clean_video.sh); adb shell am broadcast -n
              com.fadcam.beta/com.fadcam.ui.faditor.audio.CleanSoundProbe -e video <mp4> -e copy <m4a> -->
+        <!-- DR2-e: the live strip's TRANSCRIBE and AI pills on a real phone: a real transcription or an AI job started
+             through the app's own entry points (adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.livestrip.LiveJobProbe
+             -e do transcribe -e file <mp4> | -e do ai -e secs N); results: adb logcat -s LiveJobProbe -->
+        <receiver
+            android:name="com.fadcam.ui.livestrip.LiveJobProbe"
+            android:exported="true" />
         <receiver
             android:name="com.fadcam.ui.faditor.audio.CleanSoundProbe"
             android:exported="true" />

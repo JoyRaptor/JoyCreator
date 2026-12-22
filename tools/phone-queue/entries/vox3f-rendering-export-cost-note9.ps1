@@ -12,7 +12,7 @@ param([string]$Out)
 # nothing is uninstalled or cleared, no monkey, no rotation.
 $ErrorActionPreference = "Continue"
 [System.Threading.Thread]::CurrentThread.CurrentCulture = [System.Globalization.CultureInfo]::InvariantCulture
-$phone  = "C:\+Projects\JoyCreator\.claude\worktrees\agent-a1a539fb6782b13bd\tools\phone.ps1"
+$phone  = "C:\+Projects\JoyCreator\tools\phone.ps1"
 $apk    = "C:\Temp\phone-queue\apk\PLACEHOLDER\app-default-arm64-v8a-debug.apk"
 $assets = "C:\Temp\phone-queue\assets-stu5e"
 $adb    = Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe"

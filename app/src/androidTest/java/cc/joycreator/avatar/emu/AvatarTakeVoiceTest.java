@@ -44,7 +44,7 @@ public class AvatarTakeVoiceTest {
             Emu.tap(tabs[3]);
             Emu.sleep(1500);
             Emu.ins().runOnMainSync(() -> a[0].toggleRecord());
-            Emu.sleep(2000);
+            Emu.sleep(6000);   // (well over the 1.3 s measured below: a 1.4 s take came round its loop in between and read as going back)
             Emu.ins().runOnMainSync(() -> a[0].toggleRecord());
             Emu.sleep(800);
             Take t = ((cc.joycreator.avatar.perform.Inputs) field(a[0], "inputs")).recorder.take();

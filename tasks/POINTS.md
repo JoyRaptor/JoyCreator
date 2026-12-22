@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 468 points**
+**Total open: 467 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 43 |
+| Studio | 42 |
 | JoyBrush | 73 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **468** |
+| **Total** | **467** |
 
 **Owner (needs the owner): 130 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 338.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 337.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (43)
+## Studio (42)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -82,7 +82,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-3f | Fable art session: final icons for the effect cards and the before/after toggle (list on the VOX-3 card) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | EQ-1 | Parametric EQ card: **built 12-22**: graph in the tape's colours, up to 8 points (hill, shelves, cuts), drag and pinch, readout over the finger, live spectrum before / after with peak ghost, hear one point, Before at After's loudness, starting points named by problem, Natural and Linear phase. EqCardTest: drawn = heard within 0.001 dB (Linear 0.024). Left: the phone look (queue 1261) | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | EQ-1b | Keys on EQ, echo, reverb and tone cards: **built 12-22**: Studio diamond and carets, one key holds the whole card, pitch and width travel by ratio; sample-exact on sound lanes and in export, Linear phase crossfades; cuts and trims keep keys on their sound. EqCardTest 29/0. Left: key marks on the timeline itself; the film and picture-in-picture preview follow the playhead's tick (as pan does), export is exact; the phone look | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| GEN-1 | Sound generators: **built 12-22**: Tone card (sine, triangle, square, saw, white and pink noise; keyed pitch, volume, cover), cards lit by the sound they let out, a tone on its own lane from Add, Bleep on a word in the transcript drawer. ToneCardTest 23/0. Left: audio adjustment layers in place of the tag bus, dragging cards to reorder (arrows today), the phone look | 4 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| GEN-1 | Sound generators: **built 12-22**: Tone card (sine, triangle, square, saw, white and pink noise; keyed pitch, volume, cover), cards lit by the sound they let out, a tone on its own lane from Add, Bleep on a word in the transcript drawer, cards carried by a handle to reorder. ToneCardTest 23/0. Left: audio adjustment layers in place of the tag bus, the phone look | 3 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
 ## JoyBrush (73)
 
@@ -939,4 +939,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-21 stu-bake: owner asks recorded and paused (orchestrator, budget 96%): EQ-1 (+8), EQ-1b (+5), GEN-1 (+8) under Studio; UX-GRP (+2) under App-wide UI. Net +23
 - 2026-12-21 stu-bake VOX-1g: owner bug, the long clean-up killed when he left the app (storage provider died with us as its background client): +3 ticket, -2 fixed and landed (foreground service + Cancel, direct path, stopped notice), 1 left for his retry. Net +1
 - 2026-12-21 stu-bake VOX-3b built (preview before Apply, un-paused by the owner): 5 -> 1, the Note 9 look left. -4
-- 2026-12-22 stu-bake (owner: build everything planned for Studio sound): VOX-3a 3 -> 1, 3c 3 -> 1, 3e done (-2; Do it all's preview proven, VoicePreviewTest 19/0), EQ-1 8 -> 1, EQ-1b 5 -> 2, GEN-1 8 -> 4, JF-MIR 2 -> 1; VOX-4 Windy outside new (+1). Net -20. On branch claude/stu-bake-short-audio, not on joy-creator yet
+- 2026-12-22 stu-bake (owner: build everything planned for Studio sound): VOX-3a 3 -> 1, 3c 3 -> 1, 3e done (-2; Do it all's preview proven, VoicePreviewTest 19/0), EQ-1 8 -> 1, EQ-1b 5 -> 2, GEN-1 8 -> 3, JF-MIR 2 -> 1; VOX-4 Windy outside new (+1). Net -21. On branch claude/stu-bake-short-audio, not on joy-creator yet

@@ -1096,6 +1096,37 @@ def walk_frozen(rounds=7):
     check(stuck == 0, "the screen kept up with the app every time (%d of %d stuck)" % (stuck, rounds))
 
 
+def walk_share_paint():
+    """JBO-15: a picture shared into Joy Creator as from a screenshot (its own task), painted in JoyBrush, left by Home, found
+    in the recent apps. Needs the folder chosen first (the script does)."""
+    bands("/tmp/shared.png", 600, 800)
+    push("/tmp/shared.png", "shared.png")
+    sh("am force-stop " + PKG)
+    time.sleep(2)
+    sh("am start -n %s/com.fadcam.joyfolder.studio.ShareInActivity -a android.intent.action.SEND -t image/png "
+       "--eu android.intent.extra.STREAM file:///sdcard/Android/data/%s/files/shared.png" % (PKG, PKG))
+    for _ in range(20):
+        time.sleep(2)
+        if find("Paint in JoyBrush"):
+            break
+    step("shared", look=True, expect_jb=False)
+    if not check(tap("Paint in JoyBrush"), "a shared picture offers Paint in JoyBrush"):
+        return
+    time.sleep(8)
+    wait_page()
+    check(in_jb(), "the picture opens in JoyBrush")
+    stroke(.2, .5, .8, .5)
+    time.sleep(3)
+    last = pixels()
+    key("KEYCODE_HOME")
+    time.sleep(5)
+    check(comeback(), "JoyBrush is in the recent apps after a share")
+    time.sleep(2)
+    d = changed(last, pixels())
+    check(d < .01, "the drawing is as it was left (%.2f %% different)" % (d * 100))
+    step("back from recents", look=True)
+
+
 def walk_mash(seed=7, n=420):
     """A toddler: random taps, holds, drags and Backs all over JoyBrush (this walk's own finger, not the system's tool)."""
     rng = random.Random(seed)

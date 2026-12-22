@@ -32,6 +32,9 @@ public class FleetTest {
     }
 
     static void all() throws Exception {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) names.add(AngleNames.free("Pixel 8", names));
+        check(names.equals(java.util.Arrays.asList("Pixel 8", "Pixel 8 (2)", "Pixel 8 (3)")), "phones of one model get names of their own");
         long now = 1_000_000L;
         String GO = "POST /fleet/record?want=start";
         FleetGuard cam = new FleetGuard();

@@ -139,6 +139,7 @@ public final class QuickEditBenchActivity extends Activity {
             forget(vkey, skey);   // nothing left from an earlier run (a recipe, a render, saved versions counted)
             int r0 = mp4s(renders);
             for (QuickEdit e : QuickEdits.forFile(true)) {
+                if (QuickEdits.AUTO_FIX.equals(e.id)) continue;   // section 9, on a dim clip made for it
                 Map<String, Double> v = values(e);
                 Result r = edit(video, e, v);
                 if (QuickEdits.LOCK_EYES.equals(e.id) || QuickEdits.FOLLOW_TALL.equals(e.id) || QuickEdits.FOLLOW_SQUARE.equals(e.id)) {
@@ -342,6 +343,42 @@ public final class QuickEditBenchActivity extends Activity {
                 job(QuickEditRunner::undo, face);
             }
             forget(fkey);
+
+            // 9. Auto fix on a dim, blue evening shot made here: brighter and the cast mostly gone
+            File dimClip = new File(work, "dim.mp4");
+            boolean madeDim = false;
+            for (String enc : EditRecipe.ENCODERS) {
+                String[] vf = enc.contains("/") ? enc.split("/") : new String[]{enc, "yuv420p"};
+                madeDim = ff("-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=6", "-f", "lavfi", "-i",
+                        String.format(Locale.ROOT, tone, 6), "-vf", "colorchannelmixer=rr=0.35:gg=0.45:bb=0.75,eq=gamma=0.8",
+                        "-c:v", vf[0], "-b:v", "8M", "-g", "30", "-pix_fmt", vf[1], "-c:a", "aac", "-shortest", dimClip.getPath());
+                if (madeDim) break;
+            }
+            LibraryItem dim = madeDim ? LibraryEditCopies.save(this, stray, dimClip, "TESTPTK dim.mp4") : null;
+            if (dim == null) {
+                check(false, "the dim test clip could be made and filed");
+            } else {
+                made.add(dim);
+                String dkey = LibraryEditCopies.keyOf(dim);
+                forget(dkey);
+                MediaFacts df = facts(Uri.parse(dim.uri), dim.name);
+                AutoFix.Stats ds = AutoFix.stats(QuickEditRunner.sampleRgb(MediaProbe.input(this, Uri.parse(dim.uri)), df, work, 1),
+                        QuickEditRunner.SAMPLE_PIXELS);
+                QuickEdit af = QuickEdits.byId(QuickEdits.AUTO_FIX);
+                Result r = edit(dim, af, values(af));
+                if (!r.changed || r.version == null) {
+                    check(false, "auto fix on the dim clip became a step (" + r.said + ")");
+                } else {
+                    MediaFacts rf = facts(Uri.fromFile(r.version), r.version.getName());
+                    AutoFix.Stats fs = AutoFix.stats(QuickEditRunner.sampleRgb(r.version.getPath(), rf, work, 2), QuickEditRunner.SAMPLE_PIXELS);
+                    double cb = (ds.b - ds.r) / ((ds.r + ds.g + ds.b) / 3), ca = (fs.b - fs.r) / ((fs.r + fs.g + fs.b) / 3);
+                    check(fs.mid > ds.mid * 1.25 && Math.abs(ca) < cb * 0.5 && rf != null && rf.width == 1280 && near(rf.seconds(), 6, 0.3),
+                            String.format(Locale.ROOT, "auto fix in %.1f s: \"%s\" %s -> %s (cast %.0f%% -> %.0f%%)", r.ms / 1000.0, r.said, ds, fs, cb * 100, ca * 100));
+                    Result again = edit(dim, af, values(af));
+                    line("INFO auto fix a second time: " + (again.changed ? "a gentle second step" : "\"" + again.said + "\""));
+                }
+                forget(dkey);
+            }
 
             // 7. the source never changed
             check(before.equals(md5(video)), "the source's bytes never changed");

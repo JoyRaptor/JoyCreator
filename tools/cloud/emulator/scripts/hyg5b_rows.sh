@@ -23,7 +23,7 @@ python3 -c "import segno; segno.make('TEST-QR-hello-1222').save('/tmp/TEST_qr.pn
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/TEST_qr.png >/dev/null 2>&1
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.fadcam.MainActivity" --ez open_shortcuts_widgets true >/dev/null; settle 8
 key 4; settle 3; shot settings; dump settings
-for i in 1 2 3 4 5 6 7 8; do has "=QR scanner" && break; swipe 540 1700 540 800 400; settle 1; done
+tap 540 2060; settle 2; adb shell input text "barcode"; settle 2; key 4; settle 2; shot qr_found   # rows off the screen are in the reading too, so search
 tap_text "=QR scanner" >/dev/null 2>&1; settle 5; shot qr_open; listing qr_open 24
 adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -q QRScannerActivity && say "PASS 1 the QR scanner opens" || say "FAIL 1 the QR scanner did not open"
 tap_text "qr_gallery" >/dev/null 2>&1; settle 5; shot qr_picker; listing qr_picker 24
@@ -33,8 +33,7 @@ has "TEST-QR-hello-1222" && say "PASS 1 it reads the words of a QR code in a pic
 
 echo "######## 2: Clock widget"
 adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.fadcam.MainActivity" --ez open_shortcuts_widgets true >/dev/null; settle 8; shot shortcuts
-for i in 1 2 3 4 5 6; do has "Clock widget" && break; swipe 540 1700 540 800 400; settle 1; done
-tap_text "Clock widget" >/dev/null 2>&1; settle 3; shot clock_sheet
+tap 540 1640; settle 3; shot clock_sheet
 tap_text "Add to Home screen" >/dev/null 2>&1; settle 4; shot clock_asks; listing clock_asks 16
 tap_text "Add to home screen" >/dev/null 2>&1 || tap_text "Add automatically" >/dev/null 2>&1; settle 5
 adb shell dumpsys appwidget > "$OUT/appwidget.txt"
@@ -62,7 +61,7 @@ key 279; settle 6; shot prompt_pasted; key 4; settle 1; key 4; settle 5
 N=$(adb shell cat "$F/TEST_clip.md" | wc -c); echo "the prompt on the clipboard: $N letters"
 [ "$N" -gt 500 ] && adb shell grep -qi "gsap" "$F/TEST_clip.md" && say "PASS 3 the slide prompt is on the clipboard ($N letters)" || say "FAIL 3 the prompt is not on the clipboard ($N letters)"
 note TEST_slide.md; tap_text "=Edit" >/dev/null 2>&1; settle 1; tap 500 700; settle 1
-hold 300 300 1200; settle 2; tap_text "Select all" >/dev/null 2>&1; settle 2; shot html_selected; tap_text "=Copy" >/dev/null 2>&1; settle 2; shot html_copied; key 4; settle 1; key 4; settle 4
+hold 300 300 1200; settle 2; tap 754 155; settle 2; shot html_selected; key 278; settle 2; shot html_copied; key 4; settle 1; key 4; settle 4
 open_studio TEST-paste; slide_sheet; tap_text "Paste slide HTML" >/dev/null 2>&1; settle 25; shot slide_pasted; listing slide_pasted 60
 key 3; settle 4
 project_json TEST-paste > "$OUT/paste.json"
@@ -84,7 +83,7 @@ adb push /tmp/dope.json /data/local/tmp/dope.json >/dev/null; adb push "$HERE_LI
 P=files/faditor/projects/TEST-dope
 adb shell "run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/dope.json $P/project.json && run-as $PKG cp /data/local/tmp/dope.png $P/sheet.png"
 open_studio TEST-dope; shot dope_studio; tap 540 760; settle 4; shot dope_selected; listing dope_selected 90
-has "Dope sheet" || { tap 180 2060;   # Sprites, second on the bar once a sprite is chosen
+has "Dope sheet" || { tap 181 2112;   # Sprites, second on the bar once a sprite is chosen
  settle 4; shot dope_palette; listing dope_palette 90; }
 if has "Dope sheet"; then tap_text "Dope sheet" >/dev/null 2>&1; settle 4; shot dope_open; listing dope_open 60; echo "LOOK 4 dope_open: the Dope sheet was tapped"; else say "FAIL 4 no Dope sheet button"; fi
 

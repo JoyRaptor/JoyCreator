@@ -22,6 +22,11 @@ import java.io.RandomAccessFile
 class SpillingTiles<K>(
     private val spillDir: File?,
     private val keepInMemoryBytes: Long,
+    /**
+     * The same tiles are read by more than one save (the picture kept at a pause, the lines of a drawing): [finished]
+     * leaves them, and the file, already unlinked, goes with the map.
+     */
+    private val reusable: Boolean = false,
 ) : AbstractMap<K, ByteArray>(), TileStream<K> {
     private class Held(val size: Int, val bytes: ByteArray?, val offset: Long)
 
@@ -56,6 +61,8 @@ class SpillingTiles<K>(
         val f = File.createTempFile("jbspill", ".tmp", spillDir)
         f.deleteOnExit()
         file = f
+        // Android keeps an unlinked open file readable and frees it when the map is gone.
+        if (reusable) f.delete()
         return RandomAccessFile(f, "rw").also { raf = it }
     }
 
@@ -78,6 +85,7 @@ class SpillingTiles<K>(
 
     /** The save has ended, written or refused: the spill file is not needed any more. */
     @Synchronized override fun finished() {
+        if (reusable) return
         try { raf?.close() } catch (_: java.io.IOException) { }
         raf = null
         file?.delete()

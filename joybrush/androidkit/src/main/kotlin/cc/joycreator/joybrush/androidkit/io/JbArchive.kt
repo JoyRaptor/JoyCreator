@@ -268,6 +268,7 @@ object JbArchive {
     private inline fun <T> ended(contents: JbContents, save: () -> T): T = try { save() } finally {
         (contents.tiles as? TileStream<*>)?.finished()
         (contents.looks as? TileStream<*>)?.finished()
+        (contents.slabs as? TileStream<*>)?.finished()
         (contents.mediaTiles as? TileStream<*>)?.finished()
     }
 
@@ -362,7 +363,7 @@ object JbArchive {
 
     private class PreparedEntries(
         val tiles: List<Pair<String, Payload>>,
-        val slabs: List<Pair<String, ByteArray>>,
+        val slabs: List<Pair<String, Payload>>,
         val looks: List<Pair<String, Payload>>,
         val media: List<Pair<String, Payload>>,
         val strokes: List<Pair<String, ByteArray>>,
@@ -415,11 +416,13 @@ object JbArchive {
         }
 
         // Slabs above the bottom one and saved looks (v10), both directions like the tiles.
-        val slabEntries = ArrayList<Pair<String, ByteArray>>()
+        val slabEntries = ArrayList<Pair<String, Payload>>()
         val slabsDeclared = declaredSlabs(doc)
         for (key in contents.slabs.keys.sortedWith(SLAB_ORDER)) {
-            checkSlab(key, contents.slabs.getValue(key).size, slabsDeclared)
-            keep(slabEntries, slabPath(key), contents.slabs.getValue(key))
+            val payload = payloadOf(contents.slabs, key)
+            checkSlab(key, payload.size, slabsDeclared)
+            val path = slabPath(key)
+            if (retainEntries) slabEntries.add(path to payload)
         }
         for ((cel, listed) in slabsDeclared) for ((key, seq) in listed) {
             if (SlabKey(cel.first, cel.second, key, seq) !in contents.slabs) {
@@ -559,12 +562,7 @@ object JbArchive {
                 zos.closeEntry()
                 entry.second.close()
             }
-            for (entry in entries.slabs) {
-                zos.putNextEntry(ZipEntry(entry.first))
-                zos.write(entry.second)
-                zos.closeEntry()
-            }
-            for (entry in entries.looks) {
+            for (entry in entries.slabs + entries.looks) {
                 zos.putNextEntry(ZipEntry(entry.first))
                 zos.write(entry.second.open())
                 zos.closeEntry()
@@ -780,8 +778,7 @@ object JbArchive {
         items += Item(MIMETYPE_NAME, held(JB_MIMETYPE.toByteArray(Charsets.US_ASCII)), -1)
         items += Item(DOCUMENT_NAME, held(DocJson.encode(doc).toByteArray(Charsets.UTF_8)), ARCHIVE_DEFLATE_LEVEL)
         for (e in entries.tiles) items += Item(e.first, e.second, ARCHIVE_DEFLATE_LEVEL)
-        for (e in entries.slabs) items += Item(e.first, held(e.second), ARCHIVE_DEFLATE_LEVEL)
-        for (e in entries.looks) items += Item(e.first, e.second, ARCHIVE_DEFLATE_LEVEL)
+        for (e in entries.slabs + entries.looks) items += Item(e.first, e.second, ARCHIVE_DEFLATE_LEVEL)
         for (e in entries.media) items += Item(e.first, e.second, ArchiveMediaDeflate.level)
         for (e in entries.strokes) items += Item(e.first, held(e.second), ARCHIVE_DEFLATE_LEVEL)
         for (e in entries.brushes) items += Item(e.first, held(e.second), ARCHIVE_DEFLATE_LEVEL)
@@ -900,7 +897,7 @@ object JbArchive {
         read(input, legacyBrushes, null)
 
     fun read(input: InputStream, legacyBrushes: ((String) -> BrushPreset?)?,
-             pngVerifier: FrozenBrushAssets.PngVerifier?): JbContents = read(input, legacyBrushes, pngVerifier, null, null)
+             pngVerifier: FrozenBrushAssets.PngVerifier?): JbContents = read(input, legacyBrushes, pngVerifier, null, null, null, null)
 
     /**
      * [deferred] not null: every check is made exactly as without it, on every byte, but a media tile's bytes are let go
@@ -909,7 +906,9 @@ object JbArchive {
      */
     private fun read(input: InputStream, legacyBrushes: ((String) -> BrushPreset?)?,
                      pngVerifier: FrozenBrushAssets.PngVerifier?, deferred: MutableMap<MediaTileKey, DeferredMedia.Entry>?,
-                     deferredTiles: MutableMap<Triple<String, String, String>, DeferredMedia.Entry>?): JbContents {
+                     deferredTiles: MutableMap<Triple<String, String, String>, DeferredMedia.Entry>?,
+                     deferredLooks: MutableMap<Triple<String, String, String>, DeferredMedia.Entry>?,
+                     deferredSlabs: MutableMap<SlabKey, DeferredMedia.Entry>?): JbContents {
         val zis = ZipInputStream(input)
         val names = HashSet<String>()
         val budget = ByteBudget(MAX_TOTAL_BYTES)
@@ -1029,7 +1028,8 @@ object JbArchive {
                         if (bytes.size != TILE_BYTES) {
                             throw JbArchiveException("look \"$name\" is ${bytes.size} bytes, a look tile is $TILE_BYTES")
                         }
-                        looks[Triple(parts[1], parts[2], stem)] = bytes
+                        val at = Triple(parts[1], parts[2], stem)
+                        looks[at] = if (deferredLooks == null) bytes else DeferredMedia.note(deferredLooks, at, name, bytes)
                     }
 
                     name.startsWith("$LAYERS_DIR/") && name.endsWith(TILE_EXT) && SLAB_STEM.matches(name.substringAfterLast('/').dropLast(TILE_EXT.length)) -> {
@@ -1047,7 +1047,7 @@ object JbArchive {
                             throw JbArchiveException("slab \"$name\" is ${bytes.size} bytes, a slab is $TILE_BYTES")
                         }
                         val key = SlabKey(parts[1], parts[2], m.groupValues[1], seq)
-                        if (slabs.put(key, bytes) != null) throw JbArchiveException("this archive keeps slab \"$key\" twice")
+                        if (slabs.put(key, if (deferredSlabs == null) bytes else DeferredMedia.note(deferredSlabs, key, name, bytes)) != null) throw JbArchiveException("this archive keeps slab \"$key\" twice")
                     }
 
                     name.startsWith("$BRUSHES_DIR/") && name.endsWith(BRUSH_EXT) -> {
@@ -1306,15 +1306,20 @@ object JbArchive {
             try {
                 val noted = LinkedHashMap<MediaTileKey, DeferredMedia.Entry>()
                 val notedTiles = LinkedHashMap<Triple<String, String, String>, DeferredMedia.Entry>()
-                val contents = FileInputStream(file).use { read(it, legacyBrushes, null, noted, notedTiles) }
-                if (noted.isEmpty() && notedTiles.isEmpty()) return contents
-                if (!DeferredMedia.agrees(zip, noted) || !DeferredMedia.agrees(zip, notedTiles)) return open(file, legacyBrushes)
+                val notedLooks = LinkedHashMap<Triple<String, String, String>, DeferredMedia.Entry>()
+                val notedSlabs = LinkedHashMap<SlabKey, DeferredMedia.Entry>()
+                val contents = FileInputStream(file).use { read(it, legacyBrushes, null, noted, notedTiles, notedLooks, notedSlabs) }
+                val all = listOf(noted, notedTiles, notedLooks, notedSlabs)
+                if (all.all { it.isEmpty() }) return contents
+                if (!all.all { DeferredMedia.agrees(zip, it) }) return open(file, legacyBrushes)
                 handedOver = true
                 // One open file for both maps; it is closed when both have let go.
                 val source = DeferredMedia.Source(file, zip)
                 contents.copy(
                     tiles = if (notedTiles.isEmpty()) contents.tiles else DeferredMedia(source, notedTiles),
-                    mediaTiles = if (noted.isEmpty()) contents.mediaTiles else DeferredMedia(source, noted))
+                    mediaTiles = if (noted.isEmpty()) contents.mediaTiles else DeferredMedia(source, noted),
+                    looks = if (notedLooks.isEmpty()) contents.looks else DeferredMedia(source, notedLooks),
+                    slabs = if (notedSlabs.isEmpty()) contents.slabs else DeferredMedia(source, notedSlabs))
             } finally {
                 if (!handedOver) try { zip.close() } catch (_: Exception) {}
             }

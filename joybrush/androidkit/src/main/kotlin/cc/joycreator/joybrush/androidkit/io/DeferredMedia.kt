@@ -124,10 +124,12 @@ internal class DeferredMedia<K>(
         /** The file [contents] still reads from, when any of its tiles are deferred. */
         fun fileOf(contents: JbContents): File? =
             (contents.mediaTiles as? DeferredMedia<*>)?.file ?: (contents.tiles as? DeferredMedia<*>)?.file
+                ?: (contents.looks as? DeferredMedia<*>)?.file ?: (contents.slabs as? DeferredMedia<*>)?.file
 
         /** Lets go of every hold [contents] has on its file. */
         fun release(contents: JbContents) {
             (contents.mediaTiles as? Closeable)?.close(); (contents.tiles as? Closeable)?.close()
+            (contents.looks as? Closeable)?.close(); (contents.slabs as? Closeable)?.close()
         }
     }
 }

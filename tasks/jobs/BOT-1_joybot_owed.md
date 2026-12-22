@@ -44,8 +44,11 @@ Ledger: [plan B6](../joybot/JOYBOT_PLAN_20261014.md), [audit fixes](../audits/20
       82/82): the free-model fallback (and none off OpenRouter), borrowed-eyes routing (and none when the model sees),
       `relink_missing`, `set_ducking`, the "isn't online" wording with no request sent. Fail-first run 51049598546 for
       fallback, eyes and offline; relink and ducking are new coverage of working code. Not covered: the "isn't reaching
-      the internet" wording, the `look` tool's own frame, `add_media` (POINTS BOT1-f).
-- [ ] **Phone, never tried:** the free-model fallback and borrowed eyes (F9); `add_media`, `relink_missing`;
+      the internet" wording, the `look` tool's own frame.
+- [x] **`add_media`** (BOT1-f, 12-22, cloud emulator 51068584713, `bot1f_add_media.sh` 4/4): a picture in Assets, called
+      over the computer bridge, lands on top in its own lane; one Undo takes it off. Not on a physical phone; a video or
+      sound file was not tried.
+- [ ] **Phone, never tried:** the free-model fallback and borrowed eyes (F9); `relink_missing`;
       ducking on a music + voice project; the hands-free voice loop (needs the owner's voice: owner check).
       `list_items` ✅ 10-28 (agent, Note 9, free model): "list everything on the timeline of my last project"
       ran the tool and answered by kind in plain words ([evidence](../joybot/evidence/list_items_live_20261028.png)).

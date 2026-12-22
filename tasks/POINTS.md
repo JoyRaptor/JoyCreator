@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 421 points**
+**Total open: 418 points**
 
 | Wing | Points |
 |---|---|
@@ -27,7 +27,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
-| Joybot | 26 |
+| Joybot | 23 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 16 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 108 |
-| **Total** | **421** |
+| **Total** | **418** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 258.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 255.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -167,18 +167,16 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (26)
+## Joybot (23)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | BOT1-a | Live looks only (needs an **OpenRouter key**, the app's own connection): the free-model fallback and borrowed eyes against the real free router, and one look at add_marker undo. Proven 12-22 with the pretend service, no key: fallback, borrowed-eyes routing, relink, ducking, offline wording (bench `owed-*`, cloud run 51056958131) | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | owner |
-| BOT1-f | `add_media` through Joybot, never tried: needs the Joy Creator folder or a recording, which the PC bench has no stand-in for. No key needed: call the tool over the computer bridge on an emulator or queue phone with a picture in Assets, check the clip and one Undo | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | worker |
 | BOT1-b | S14: an OpenRouter key on the PC (or about $10 credit) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT2-f | Mouse / S Pen hover look: hold the S Pen over a few buttons (Studio's Joybot, JoyBrush's tools) and see each hover label. A phone shell cannot hover (sendevent is refused on the Note 9, `input` has no hover), so it is an owner look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | owner |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model. Needs a live OpenRouter key on the phone (the free router is enough). Everything a stand-in model can show is proven on the bench (honest-claim ledger, Director review, size budget, Kill and Carry on); Studio guard and request sizes live 12-17 | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | owner |
-| BOT3-c | Revision guard in JoyBrush, seen working: it needs the real canvas, so an emulator run with the app pointed at a pretend service (`adb reverse`, no key), or a live OpenRouter key. Studio proven live 12-17; VisLab proven 12-22 on the bench, which found and fixed a real fault (after one hold Joybot was refused even the re-read, so he could never carry on) | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker (Joybot lane) |
 | BOT4-d | Placed reference pictures: the open drawing goes to the picture model, result on its own layer (built 12-10); a live-model check owed. Needs an OpenRouter key with a picture model (may be paid: the owner's yes); the size cap, kept pictures and wording are proven (PictureRefsTest 34, emulator joybot_jb_hands) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | owner |
 | BOT4-f | Avatar: Joybot's four room tools built 12-10 (characters, open, pose/head, mic; emulator 18 checks + fault): a real voice on his phone with avatar_mic, and the mic-refusal wording seen | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | owner |
 | BOT4-h | S15: confirm paid-picture defaults (Klein, always ask, read-aloud) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -942,3 +940,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 W1-P070 closed (-1): a question asked in project A's Joybot chat came back after the app was force-stopped, and project B's chat does not have it (cloud emulator 51064673204, pictures looked at)
 - 2026-12-22 store lane: SH2-d closed (-1), the Play bundle has no HIGH_SAMPLING_RATE_SENSORS and is version 1.0.0 (code 100); check_play_bundle.py failed the old bundle (run 51043714342) and passed the new one (51043750348). SH2-m closed (-1), the bundled What's New uses the final room names (UpdatesTest 79/6 before, 85/0 after). SH2-g 3 -> 2, seven draft screenshots (emulator run 51065047287). New and fixed (+1 -1): the Play build closed when the face library was missing (runs 51047063383 before, 51052747665 after). SH1-b stays 2. Totals re-added by script.
 - 2026-12-22 W1-P024 closed (-1): the folder star fills and gives a pinned-folder chip, and pinning the second file by its badge moves it first (cloud emulator 51070492687 and 51064673204, pictures looked at)
+- 2026-12-22 BOT1-f closed (-1): `add_media` over the computer bridge put a picture from Assets on top in its own lane, and one Undo took it off (cloud emulator 51068584713, `bot1f_add_media.sh` 4/4, pictures looked at)
+- 2026-12-22 BOT3-c closed (-2): JoyBrush's guard on the real canvas with a pretend AI service, no key: a person's new layer mid-answer held Joybot's next step, he re-read and carried on; closing the chat without touching anything held nothing (cloud emulator 51073868607, `bot3c_jb_guard.sh` 9/9). Break test with JoyBrush's guard off: the step went in, 3 of 9 failed (51074626088)

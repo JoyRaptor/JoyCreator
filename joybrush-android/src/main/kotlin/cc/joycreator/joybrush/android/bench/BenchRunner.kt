@@ -1065,7 +1065,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val t0 = android.os.SystemClock.elapsedRealtime()
         Thread({
             try {
-                val back = cc.joycreator.joybrush.androidkit.io.JbArchive.open(file)
+                val back = if (benchWholeCheck) cc.joycreator.joybrush.androidkit.io.JbArchive.open(file) else cc.joycreator.joybrush.androidkit.io.JbArchive.openDeferringMedia(file)
                 val t1 = android.os.SystemClock.elapsedRealtime()
                 val h1 = benchHeapMb()
                 val differ = saved.storesDiffering(SaveSums(back))

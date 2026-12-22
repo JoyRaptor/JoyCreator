@@ -5,7 +5,7 @@ param([string]$Out)
 # with the heap's peak. The file is made by tools/make_test_abr.py and removed from the phone afterwards.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\jbchecks-ppd-800329c64.apk"
+$Apk = "C:\Temp\phone-queue\apk\jbchecks-ppc-29cdc8ae5.apk"
 $Abr = "C:\Temp\phone-queue\apk\bench500.abr"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null

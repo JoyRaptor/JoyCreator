@@ -1,5 +1,7 @@
 package cc.joycreator.avatar.ui;
 
+import com.fadcam.ui.faditor.Studio;
+
 import cc.joycreator.avatar.file.CharacterDoc;
 
 import org.json.JSONException;
@@ -38,7 +40,7 @@ public final class BodyPins {
     }
 
     /** The pilot's colours: Ground and Size violet, Chest the default cyan, Hips amber. */
-    public static final int VIOLET = 0xFFA78BFA, CYAN = 0xFF22D3EE, AMBER = 0xFFFBBF24;
+    public static final int VIOLET = 0xFFA78BFA, CYAN = Studio.ARMED, AMBER = 0xFFFBBF24;
 
     /** The paths a body pin writes (read back by {@link #move}). */
     public static final String CHEST = "breathe.c", SIZE = "breathe.r", HIPS = "pivot", GROUND = "settings.walk.groundY";

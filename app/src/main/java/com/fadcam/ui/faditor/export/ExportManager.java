@@ -6658,7 +6658,7 @@ public class ExportManager {
         VideoEncoderSettings timed = "media3".equals(perf) ? null : withTimingPerf(video, perf);
         if (timed != null) video = timed;
         if (video != null) b.setRequestedVideoEncoderSettings(video);
-        return new OnTimeEncoders(context, b.build(), soundBitrate);
+        return b.build();   // CONTROL: the fix taken out
     }
 
     /**

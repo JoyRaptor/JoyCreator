@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 359 points**
+**Total open: 355 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 62 |
-| JoyBrush | 65 |
+| JoyBrush | 62 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 21 |
 | Play build | 7 |
 | Store and legal | 23 |
-| Wave 1 | 51 |
-| **Total** | **359** |
+| Wave 1 | 50 |
+| **Total** | **355** |
 
-**Owner (needs the owner): 175 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 184.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -84,7 +84,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | EQ-1b | EQ keyframes (after EQ-1): Studio diamonds and carets, interpolation in log Hz / dB / log Q, fixed band list, per-64-sample smoothed coefficients (fail-first: a 20 Hz-20 kHz sweep has no clicks), Linear phase by crossfaded FIR blocks or Natural-only said plainly, graph follows the playhead | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | GEN-1 | Sound generators as effect cards (owner ruling 12-21, after EQ-1): Tone card (sine/square/triangle/saw, white/pink noise, keyframed pitch/volume/mix), stack order top to bottom with drag-reorder, cards light with their level, standalone sound object like a Solid, audio adjustment layers (replace the tag bus), transcript Bleep, echo/delay card if missing. Follow the visual generator cards and adjustment layers. Fail-first: stack-order maths, generator sample-exact at keyframes; Note 9 proof | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
-## JoyBrush (65)
+## JoyBrush (62)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -108,7 +108,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | BUI-b | Hover outline and picture-tip stroke with a real pen (the "pattern has to be set" part closed 12-17 with BUI-d item 6) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | BUI-d | Rest of the card: items 1, 4, 7 seen; **item 6 closed 12-17**: the "pattern has to be set" refusal is in no source file or commit, every importer names its tip pictures, and the 47-brush Note 9 sweep (12-09) met no refusal. **Item 2 built 12-17:** the hover outline now shows the brush's largest mark (pressure, speed, tilt and jitter swept through its own curves; `HoverReach`, failing first), with a Look-sheet setting for the smallest. Left: the owner looks at it with the S Pen (adb cannot hover) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
-| IMP-b | A real Procreate brush file imports | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
+| IMP-b | One real Procreate file brought in by the owner. The reader now follows Procreate's saved-file layout (it was wrong before: files written that way were refused, or a brush came in named "$archiver") and files written that way come in on the Note 9, but Procreate's own setting names and scales can only be checked with a file Procreate exported. **Needed from the owner:** in Procreate, Brush Library, swipe left on any brush, Share, save the `.brush` to Drive (or share a whole set as `.brushset`) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | IMP-d | Pack brushes on the phone (shelf, choose, paint) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | JBR-a | Owner look at JoyBrush on brand, and the Look-sheet calls | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
@@ -124,7 +124,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality. **12-16: the Boards / Tile / Sprite sweep is done** (Note 9 queue 365: Image, Animation, Sprite 2x2 and Tile boards made from Tools and painted with the real GPU; emulator 49942150885 for the chrome); **dark canvas seen** (emulator 49970993810, black paper: top-bar icons, undo and the greyed redo all read; nit: the black paper swatch in the layer column nearly vanishes into the dark panel) and **tile seam wrap seen** (Note 9 queue 370, strokes really crossing the bottom and right edges reappear on the far side); nit (0 points): the black paper swatch at the foot of the layer column has no edge and nearly disappears into the dark panel on black paper (a thin grey ring in PaperCell.onDraw would fix it, LayerColumnView.kt; **landed 12-22**, not yet looked at on a screen); left: physical pencil quality (S Pen, owner eyes) **12-22: only the S Pen pencil quality is left, and it needs the owner's hand and eyes.** | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
-| BIM | Brush import: a real Photoshop/Procreate file through the picker waits on the owner sending one; a phone look at the new "Remove these N" button (BIM-e landed 9bd2eda1b) | 1 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | PP | Device workload portfolio, what is left of PP: (a) a Note 9 re-baseline, **owner**: he has to lift "no new benchmark admission" (a run on 12-22 is measured, not adopted); (e) a Note 20 pass (**owner** phone); (f) a second GPU family (tablet or Fold not attached). Done 12-22: hardware identity in every probe log, big-canvas and brush-import workloads, a sustained-load run, the [index](joybrush/BENCH_PORTFOLIO_INDEX.md) | 3 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | BR-slow | Adding imported brushes to the Joy folder takes about 0.6 s each (Note 9, 12-22: 227 brushes in 144 s), so a 500-brush file is about five minutes | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -304,7 +303,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (51)
+## Wave 1 (50)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -330,7 +329,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P022 | Studio: Same landing feel for trims and moves. Built 12-09 (purple landing seam on reorder drops and clip/object trim edges), cloud-tested; Note 9 check owed. Lanes move by menu only. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P022 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
 | W1-P017 | Studio: Save as preset, everywhere. Built 12-09 (shared preset store + 'Saved looks' row; first on the text drawer's whole box look), cloud-tested; Note 9 check owed. Other drawers add theirs on the same row. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P017 | worker |
-| W1-P064 | JoyBrush: Joybot the brush maker. Built 12-10 (joybrush_brush_knobs / tune_brush / make_brush: tunes through the settings sheet's own sliders, makes new brushes into Supplies/Brushes, each tried with an offscreen trial stroke and refused if it draws nothing or breaks apart), cloud-tested; emulator joybot_jb_hands 83/0 (run 48484692134: tuned Ink, refused Flow 0, made and drew with a new brush); device check queued (pending-any 80). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P064 | worker |
 | AUD-1 | Studio: one sound drawer for every clip that makes sound. Built 12-10 (owner picks A1 B1 C1 D3 E1 F1 G1: Sound / Effects / Move tabs, clean-up cards, sectioned picker, video clip and PiP Sound tab + shelf door, channel chips + keyable pan, A/V Sync in settings, Hear dry; emulator walk run 48596534635); Note 9 check left | 1 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | AUD-1b | Studio: pan + channel chips + pan keys for a video clip's and picture-in-picture's sound: built (b936da17b), Note 9 listen left | 1 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | AUD-1c | Studio: clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and picture-in-picture's sound: **built 12-11** (one route for preview and export: the clip's item carries its copy, `audio/CleanSoundSource` plays the file's picture with the copy's sound; card On/Off/x/Undo as on sound clips; saved; ping-pong backward legs play the copy reversed). Emulator 48752991935: export On = copy, Off = video's own, picture identical, preview players read the copy. **Note 9 queue 1015 (12-11): ping-pong passes** (forward and backward legs: copy 1320 Hz -21 dB, video's own 440 Hz -89 to -93 dB; reversed copy made) | 0 | [card](jobs/AUD-1_sound_drawer.md) | worker |
@@ -342,7 +340,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P030 | JoyBrush: S Pen side button does brush tricks. Press the pen's button to switch a knife between laying and scraping, or load a new colour pair. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 | built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
-| JB-CONNECT | JoyBrush: Connected-line brushes. Webs and Chrome draw faint threads back to nearby earlier points of the same stroke, so going back over a stroke spins webby shading (Krita's Elemental webs and chrome sketching). Built 12-10 as an opt-in brush setting; fast as Sketchy on the Note 9; left: the threads' look on a stroke that doubles back, and the owner's look | 1 | [card](jobs/JB-CONNECT_connected_lines.md) | worker |
+| JB-CONNECT | Webs and Chrome threads: the owner's look. Agent-checked on the Note 9 12-10 (queue 119: turns and a doubled-back scribble at 3 and 8 px, nothing refused; [picture](screens/jb-connect-20261210/turns-corners-webs8-chrome8-webs3-chrome3.jpg)); threads show where the stroke comes back near itself, faint, clearer at 3 px | 1 | [card](jobs/JB-CONNECT_connected_lines.md) | owner |
 | W1-P048 | Avatar & puppets: Lip calibration. Built 12-09 (Lip match chip; e76d6cf28); Note 9 12-22 (queue 1250): the sheet, Cancel, a made-up Ah/Ee/Oo/Ss learnt on the phone, Standard lips all PASS. Owner: in the Avatar room, Perform, tap Lip match and say Ah, Ee, Oo, Ss; then talk and say if the mouth matches better (Standard lips undoes it). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | owner |
 | W1-P055 | Avatar & puppets: Live motion blur on puppets. On by default since 12-11, Note 9 judged cheap (60 frames/s on and off, no extra memory churn). Owner: in the Avatar room drag Topps across the stage fast and say if the faint smear looks right (Menu, untick "Motion blur on the puppet" to compare). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 | owner |
 | W1-P062 | SpriteLab: Web SpriteLab on the website. Built, and a file from the web page's own export opens on the Note 9 (12-22, queue 1252). Owner: turn the website on (GitHub Settings > Pages > Deploy from a branch, joy-creator /docs), then the joycreator.cc address: steps 1 and 5 of [OWNER_CLICKS](store/OWNER_CLICKS.md) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 | owner |
@@ -937,3 +935,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 DR3-c stays 1, now `owner` (front door + files): the Play build's fresh install walked on the cloud emulator at the Note 9's size and Android 10, 13/13 with a wiped-data control (51080766896); a folder picked through Documents no longer reads as an SD card (836afba47, found in the first run's pictures, 51076448670). HYG5-a: the drawer edits row is green (two emulator tests, fail-first); the trash Undo run is still in the phone queue: 0
 - 2026-12-22 W1-P016 closed (-1): 'Bold in captions' sat in a dialog nothing opens; the word drawer's B now does it (4f8fb3f86), bold saved and one undo takes it off (cloud emulator 51089047176)
 - 2026-12-22 Light mode W1-P100a..j moved to Deferred by the owner ("don't build it unless explicitly asked to by me"): -52. Totals re-added from the rows
+- 2026-12-22 jb-tools: W1-P064 closed (-1): Joybot the brush maker on the Note 9 (queue jbtools-rows-n9, every maker check PASS: made a brush at Hardness 70, tuned it to 40, read back, drew with it; unknown setting, Flow 0 and a used name refused). BIM closed (-1): "Remove these 3" seen on the Note 9 and one tap took all three back (jbtools-rows2-n9); its real-file half is IMP-b. IMP-b 3 -> 1 and now the owner's (-2): the Procreate reader's archive layout fixed (ProcreateRealLayoutTest 3 failed first; jb-core 3346/0). JB-CONNECT worker -> owner, look only. Totals re-added by script.

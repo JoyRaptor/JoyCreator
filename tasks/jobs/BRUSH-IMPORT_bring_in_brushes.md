@@ -143,3 +143,9 @@ Val's realistic ink pen V2, as imported on 11-14 (`Supplies/Brushes/!! Val's rea
 pen is a finger, which pans once a pen has been seen). Build 4bcc3805f, queue `jbtools-impa-impd`: a slow C (600 ms) and a
 fast C (120 ms, about 15 px/ms) both leave a clean line; ink pixels 1595 slow, 1752 fast. The fast stroke no longer
 vanishes. Shots in the queue's results folder. IMP-d is still open: no pack brush is on the phone to try.
+
+## 12-22 Procreate, take-back, packs (jb-tools)
+- IMP-b: the reader took the archive's object numbers for positions in the file. Files in the real layout (`tools/make_test_procreate.py`, written by Python's own plist library) were refused or misnamed; fixed 0d4ba4157, 3 tests failed first. Left: one file exported by Procreate itself (owner).
+- BIM: "Remove these 3" on the Note 9: readable, one tap took back all three.
+- IMP-d still open: the pack brush was read by the app (folder brushes log) but no run has yet picked it from the shelf and painted. Runs 1 and 2 stopped in the test script (it closed the drawer itself); run 3, `jbtools-rows3-n9`, waits for the Note 9 to be plugged in.
+- `input motionevent` draws nothing on the Note 9 (Android 10): draw over the Joybot bridge or with a bench instead.

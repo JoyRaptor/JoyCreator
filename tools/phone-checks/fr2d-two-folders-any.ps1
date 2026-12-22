@@ -37,7 +37,7 @@ try {
     for ($k = 0; $k -lt 2; $k++) { if (Tap-Re '^Got it') { Start-Sleep 2 } }
     if (-not (Tap-Re 'Open the library')) { Save-Lab "lobby" (Get-Nodes); Shot "lobby"; Add-Result "FAIL no 'Open the library' on the lobby (lobby.txt)"; exit 0 }
     Start-Sleep 6
-    if (-not (Tap-Re 'Search by name')) { Save-Lab "library" (Get-Nodes); Shot "library"; Add-Result "FAIL no search box in the Library (library.txt)"; exit 0 }
+    if (-not (Tap-Re 'Search by name|^Search$')) { Save-Lab "library" (Get-Nodes); Shot "library"; Add-Result "FAIL no search box in the Library (library.txt)"; exit 0 }
     Start-Sleep 1; & $ph text "FR2d" | Out-Null; Start-Sleep 3
     & $ph key KEYCODE_BACK | Out-Null; Start-Sleep 2          # the keyboard down, the filter kept
     $nodes = Get-Nodes; Save-Lab "library-search" $nodes; Shot "library-search"

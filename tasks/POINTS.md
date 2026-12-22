@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 355 points**
+**Total open: 353 points**
 
 | Wing | Points |
 |---|---|
@@ -30,15 +30,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 23 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
-| Library/files/safety | 19 |
+| Library/files/safety | 17 |
 | App-wide UI | 19 |
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 49 |
-| **Total** | **355** |
+| **Total** | **353** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 192.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 190.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -233,7 +233,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (19)
+## Library/files/safety (17)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -241,8 +241,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
 | BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
-| EDGE-a | Rename or move a clip while an export is reading it: never tried (edge hunt 12-22) | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
-| EDGE-b | A backup file with a damaged spot: what comes before it is restored and listed, what comes after is not. Read on past the damage, or say how much could not be read | 2 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
+| EDGE-a | Rename or move a clip while an export is reading it: **built 12-22**, the Library refuses with "An export is using your clips" until it is done (compiles, not tried). Left: seen once on a phone during a real export | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | EDGE-c | An export of a raw recording cut in a folder picked through Documents: fails without 836afba47 and is prepared with it (emulator 51093481209 / 51093409333), but the emulator has no FFmpeg, so a finished file has to be seen on a phone | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
@@ -944,3 +943,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 Joybot edge cases (no row, 0): service trouble (502, 404, 403), a web page answering and an answer cut halfway now read as plain words; Copy and Report no longer sit on a bubble's last words; `add_media` takes a video when FFmpeg won't load. New emulator checks `joybot_edges`, `joybot_media_edges`, `room_controls_sweep`, `capture_edges`; 3 bench tasks in `trouble.json`. Emulator only, not on a phone
 - 2026-12-22 jb-checks: BR-slow closed (-1): the import lists the Joy folder once; 500 brushes write in 57 s on the Note 9, with progress and Stop
 - 2026-12-22 jb-checks: FULL-1 added (+1). Fixed on the way: a full phone repeated a long autosave message every 12 s; it now says the new marks are not saved, at most once a minute, and says when it saves again
+- 2026-12-22 EDGE-b closed (-2): a restore reads on past a damaged place in the backup, loses only the file it is in and names what is lost; a backup cut short says so too (`run-folderbackup.sh` 53/53, three kinds of damage). EDGE-a built, stays 1 until seen on a phone. A project file that cannot be read still counts as using its files

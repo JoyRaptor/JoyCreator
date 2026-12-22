@@ -236,4 +236,4 @@ test; **C** = read in the code only):
 - **C** The player stayed dead after an error, and after the video being watched was renamed.
 - **C** The Move list and Earlier versions arriving after their screen closed; a double tap opening two screens.
 
-Left: EDGE-a, EDGE-b, EDGE-c in POINTS.
+EDGE-b closed (BAK-1). Left: EDGE-a (built, to be seen on a phone) and EDGE-c in POINTS.

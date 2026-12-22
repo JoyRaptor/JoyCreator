@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Several phones as cameras (REM-fleet, FLD-e; owner picks 12-11 A3 B3 C2 D1 E3 F1). -->
+    <string name="fleet_more">More phones</string>
+    <string name="fleet_more_note">Film with up to four phones at once. On the other phone, open Remote and tap Join as a camera.</string>
+    <string name="fleet_add">Add a phone</string>
+    <string name="fleet_join">Join as a camera</string>
+    <string name="fleet_join_hover">Let another phone on this Wi-Fi film with this one</string>
+
+    <!-- the phone that joins -->
+    <string name="fleet_leave">Leave. This phone stops being a camera.</string>
+    <string name="fleet_allow_camera">Allow the camera</string>
+    <string name="fleet_needs_camera">This phone needs your OK to use its camera</string>
+    <string name="fleet_no_wifi">Connect this phone to Wi-Fi first</string>
+    <string name="fleet_dual">Front and back together cannot join. Pick one camera below.</string>
+    <string name="fleet_waiting">Waiting for the other phone</string>
+    <string name="fleet_ready">Ready. %1$s can film with this phone.</string>
+    <string name="fleet_where">Shows up as %1$s\nNot found? Type %2$s there.</string>
+    <string name="fleet_filming">Filming</string>
+    <string name="fleet_filming_note">Keep this screen open. Leaving it stops the take.</string>
+    <string name="fleet_finishing">Putting the take away</string>
+    <string name="fleet_forget_bases">Forget the phones I let in</string>
+    <string name="fleet_forgotten">Forgotten. They have to ask again.</string>
+    <string name="fleet_ask_title">Let %1$s use this camera?</string>
+    <string name="fleet_ask">Both phones should show %1$s. If the other phone shows another number, say no.\n\nIt will see through this phone, film with it and get those recordings, but only while this screen is open.</string>
+    <string name="fleet_ask_yes">Let it in</string>
+    <string name="fleet_ask_no">No</string>
+    <string name="fleet_ask_late">That phone stopped asking. Ask again from there.</string>
+
+    <!-- the phone that films with the others -->
+    <string name="fleet_this_phone">This phone</string>
+    <string name="fleet_films">Film with %1$s</string>
+    <string name="fleet_record">Film on the ticked phones</string>
+    <string name="fleet_stop">Stop on every phone</string>
+    <plurals name="fleet_films_on">
+        <item quantity="one">Films on %d phone</item>
+        <item quantity="other">Films on %d phones</item>
+    </plurals>
+    <string name="fleet_none_ticked">Tick a phone to film with</string>
+    <string name="fleet_state_away">Not here</string>
+    <string name="fleet_state_filming">Filming</string>
+    <string name="fleet_state_finishing">Finishing</string>
+    <string name="fleet_state_camera">Camera not allowed there</string>
+    <string name="fleet_state_dual">Pick one camera</string>
+    <string name="fleet_state_forgotten">Ask it again</string>
+    <string name="fleet_state_arriving">Sending %1$d%%</string>
+    <string name="fleet_state_home">Sent</string>
+    <string name="fleet_away_note">%1$s still has its part of the last take. Open Join as a camera there and it comes over.</string>
+    <string name="fleet_studio">Cut the angles in Studio</string>
+    <!-- Studio: a take from several phones (FLD-e) -->
+    <string name="angle_lining_up">Lining up the angles…</string>
+    <string name="angle_by_clock">Lined up by the clocks, not by sound: %1$s. Check their timing in Studio.</string>
+    <string name="angle_cannot">These recordings could not be read</string>
+    <string name="angle_project">Angles</string>
+    <string name="angle_sound">Take sound</string>
+    <string name="angle_cut_to">Cut to %1$s</string>
+    <string name="angle_undo">Cut to another angle</string>
+    <string name="angle_not_filming">%1$s was not filming then</string>
+    <string name="fleet_remove">Remove %1$s</string>
+    <string name="fleet_remove_title">Remove %1$s?</string>
+    <string name="fleet_remove_note">It stops being one of your cameras. What it filmed stays on it.</string>
+    <string name="fleet_remove_yes">Remove</string>
+    <string name="fleet_cancel">Cancel</string>
+
+    <!-- adding a phone -->
+    <string name="fleet_near_title">Phones nearby</string>
+    <string name="fleet_near_none">Looking. On the other phone, open Remote and tap Join as a camera. Both phones need the same Wi-Fi.</string>
+    <string name="fleet_near_let">Let it join</string>
+    <string name="fleet_type_hint">Or type the number it shows</string>
+    <string name="fleet_type_bad">That is not a number a phone shows, like 192.168.1.20</string>
+    <string name="fleet_asking">Asking the other phone</string>
+    <string name="fleet_number">Say yes on %1$s if it shows</string>
+    <string name="fleet_joined">%1$s joined</string>
+    <string name="fleet_not_closed">Open Join as a camera on that phone first.</string>
+    <string name="fleet_not_no">The other phone said no.</string>
+    <string name="fleet_not_busy">That phone is busy with another one. Try again in a moment.</string>
+    <string name="fleet_not_late">Nobody answered on the other phone.</string>
+    <string name="fleet_not_full">Four phones is the most. Remove one first.</string>
+    <string name="fleet_not_away">That phone did not answer. Are both on the same Wi-Fi?</string>
+</resources>

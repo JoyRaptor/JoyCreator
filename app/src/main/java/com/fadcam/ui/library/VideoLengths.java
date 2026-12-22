@@ -25,7 +25,7 @@ import java.util.function.BooleanSupplier;
  * MediaMetadataRetriever: our recordings are fragmented MP4, whose header length MMR reads wrong, and a
  * wrong length saved here would also show in the classic list. No answer means no length on the card.</p>
  */
-final class VideoLengths {
+public final class VideoLengths {
 
     private static final String TAG = "LibraryLengths";
 
@@ -100,7 +100,7 @@ final class VideoLengths {
     }
 
     /** FFprobe's length in ms, or -1. A file link by its path; a content link through an open descriptor. */
-    private static long probe(@NonNull Context c, @NonNull Uri u) {
+    public static long probe(@NonNull Context c, @NonNull Uri u) {
         try {
             if ("file".equals(u.getScheme())) {
                 return u.getPath() == null ? -1L : ffprobe(u.getPath());

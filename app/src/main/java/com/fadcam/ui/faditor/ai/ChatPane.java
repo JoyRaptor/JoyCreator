@@ -4846,7 +4846,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         FrameLayout wrapper = new FrameLayout(this);
         wrapper.setTag(isUser ? "user" : "bot");
 
-        TextView tv = new com.fadcam.ui.faditor.ai.joybot.BubbleText(this, dp(isUser ? 24 : 52), dp(12));
+        TextView tv = new com.fadcam.ui.faditor.ai.joybot.BubbleText(this, dp(isUser ? 28 : 56), dp(12));
         tv.setText(isUser ? text : JoybotChatViews.styled(text));
         tv.setTextIsSelectable(true);
         // Joybot's answer carries the colour; your own words fade back (owner, 10-28).
@@ -4874,7 +4874,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         copyBtn.setTypeface(materialIcons);
         copyBtn.setText("content_copy");
         copyBtn.setTextColor(isUser ? Studio.alpha(Studio.LABEL, 0x66) : Studio.alpha(Studio.ON_GO, 0x66));
-        copyBtn.setTextSize(13);
+        copyBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13); // dp: BubbleText keeps room for this size at any text size
         copyBtn.setPadding(dp(6), dp(6), dp(6), dp(6));
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -4899,7 +4899,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             flag.setTypeface(materialIcons);
             flag.setText("outlined_flag");
             flag.setTextColor(Studio.alpha(Studio.ON_GO, 0x66));
-            flag.setTextSize(13);
+            flag.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
             flag.setPadding(dp(6), dp(6), dp(6), dp(6));
             FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.WRAP_CONTENT,

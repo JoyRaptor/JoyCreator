@@ -22,6 +22,12 @@ public final class BubbleText extends TextView {
         this.growPx = growPx;
     }
 
+    /** An answer that grows along the same line asks for no new measure by itself, and its end slid under the icons. */
+    @Override protected void onTextChanged(CharSequence t, int start, int before, int count) {
+        super.onTextChanged(t, start, before, count);
+        requestLayout();
+    }
+
     @Override protected void onMeasure(int w, int h) {
         super.onMeasure(w, h);
         Layout l = getLayout();

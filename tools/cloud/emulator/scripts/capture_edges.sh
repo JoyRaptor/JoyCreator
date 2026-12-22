@@ -19,6 +19,23 @@ open_capture() { adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e 
 place() { dump; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" 0 | head -1; }
 alive() { [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ]; }
 crashed() { adb logcat -d -b crash 2>/dev/null | grep -aq "$PKG"; }
+newest() { adb shell "find $CAM -type f -name '*.mp4' -exec stat -c '%Y %s %n' {} +" 2>/dev/null | tr -d '\r' | sort -rn | head -1; }
+# film <name>: starts a take and waits until footage is really on the disk, so the fault that follows hits a real take.
+# This emulator is sometimes too slow to start the recorder's picture engine: then says so and tries again.
+film() {
+    local try i b n0
+    for try in 1 2 3; do
+        n0=$(ntakes); tap $REC
+        for i in $(seq 1 14); do
+            sleep 1; [ "$(ntakes)" -gt "$n0" ] || continue
+            b=$(newest | cut -d' ' -f2); [ "${b:-0}" -gt 0 ] && { settle 5; echo "film $1: try $try, $(newest | cut -d' ' -f2) bytes on disk before the fault"; return 0; }
+        done
+        res "INFO $1: try $try, the recorder wrote nothing (services $(svc RecordingService))"
+        [ "$(svc RecordingService)" != 0 ] && { tap $REC; settle 6; }
+        settle 3
+    done
+    res "VOID $1: never really filming, so this case proves nothing"; return 1
+}
 # leaves <name> <files before>: waits for the take to be finished, then reports it
 leaves() {
     local i n
@@ -27,6 +44,8 @@ leaves() {
     if [ "$n" -gt "$2" ]; then
         local f; f=$(adb shell "find $CAM -type f -name '*.mp4' -exec stat -c '%Y %n' {} +" | tr -d '\r' | sort -rn | head -1 | cut -d' ' -f2-)
         adb pull "$f" "$OUT/takes/$1.mp4" >/dev/null 2>&1
+        # no ffprobe on the runner: then only the size is reported, and the take is measured on the PC afterwards
+        command -v ffprobe >/dev/null && { ffprobe -v error "$OUT/takes/$1.mp4" >/dev/null 2>&1 && res "PASS $1: the take plays" || res "FAIL $1: the take does not open"; }
         res "TAKE $1: $((n - $2)) new, $(stat -c %s "$OUT/takes/$1.mp4" 2>/dev/null) bytes, $(basename "$f")"
     else res "FAIL $1: the take left no file"; fi
 }
@@ -35,7 +54,8 @@ for p in POST_NOTIFICATIONS WRITE_EXTERNAL_STORAGE READ_EXTERNAL_STORAGE; do adb
 through_intro; settle 3
 
 # the app's own words, kept from start to end (logcat -c below only empties the phone's buffer)
-adb logcat -v time 2>/dev/null | grep --line-buffered -aE "RecordingService|CaptureC|CaptureF|CameraService|GLRecording|FATAL|AndroidRuntime.*(fadcam|Exception)" > "$OUT/recorder_log.txt" &
+adb logcat -G 16M >/dev/null 2>&1
+(while :; do adb logcat -v time -T 1 2>/dev/null; sleep 0.3; done) | grep --line-buffered -aE "RecordingService|CaptureC|CaptureF|CameraService|GLRecording|FATAL|AndroidRuntime.*(fadcam|Exception)" > "$OUT/recorder_log.txt" &
 
 open_capture 8; tap_text "Not now" >/dev/null 2>&1; settle 1
 see "Hide the picture" && { tap_text "Hide the picture" >/dev/null 2>&1; settle 3; }
@@ -43,7 +63,7 @@ shot ready; dump ready; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/cont
 REC=$(place "Start recording"); [ -n "$REC" ] || { res "FAIL setup: no record button"; exit 0; }
 echo "record button at $REC"
 # a plain take first: when this one fails, nothing below means anything
-n=$(ntakes); tap $REC; settle 10; shot plain_take; tap $REC; leaves plain "$n"
+film plain; n=$(($(ntakes) - 1)); shot plain_take; tap $REC; leaves plain "$n"
 
 # 2. A one-second take
 n=$(ntakes); tap $REC; settle 2; tap $REC; leaves one_second "$n"; shot one_second
@@ -72,14 +92,15 @@ n=$(ntakes); tap $REC; settle 4; adb emu gsm call 5551234 >/dev/null; settle 4; 
 adb emu gsm cancel 5551234 >/dev/null; settle 3; open_capture 3
 [ "$(svc RecordingService)" != 0 ] && res "PASS call: still recording after it" || res "FAIL call: the take stopped"
 tap $REC; leaves phone_call "$n"
-n=$(ntakes); tap $REC; settle 4; adb shell am start -a android.media.action.STILL_IMAGE_CAMERA >/dev/null 2>&1; settle 7; shot other_camera
+adb shell pm grant com.android.camera2 android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1; adb shell pm grant com.android.camera2 android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
+film other_camera; n=$(($(ntakes) - 1)); adb shell am start -a android.media.action.STILL_IMAGE_CAMERA >/dev/null 2>&1; settle 7; shot other_camera
 key KEYCODE_HOME; settle 3; open_capture 5; shot back_from_camera; dump back_from_camera
 res "INFO other camera: recorder services $(svc RecordingService)"
 [ "$(svc RecordingService)" != 0 ] && { tap $REC; settle 3; }
 leaves other_camera "$n"
 
 # 6. The app is killed mid-take: the take must still be there and playable, and Capture must open ready to record
-n=$(ntakes); tap $REC; settle 8
+film killed; n=$(($(ntakes) - 1))
 P=$(adb shell pidof "$PKG" | tr -d '\r'); adb shell "kill -9 $P"; settle 4
 open_capture 8; shot after_kill; dump after_kill
 leaves killed "$n"
@@ -89,7 +110,7 @@ echo "on the phone: $(takes)"
 adb shell am force-stop "$PKG"; settle 2; open_capture 8; see "Start recording" || res "FAIL setup: Capture is not in front for the full-phone steps"
 
 # 7. The phone fills up during a take, then there is no room to start
-n=$(ntakes); tap $REC; settle 4
+film full_phone; n=$(($(ntakes) - 1))
 FREE=$(adb shell "df -k /data | tail -1" | awk '{print $4}'); FILL=$((FREE - 40 * 1024)); echo "free $FREE k, filling $FILL k"
 adb shell "fallocate -l ${FILL}K /data/local/tmp/fill.bin" ; adb shell "df -k /data | tail -1"
 settle 8; shot full_phone

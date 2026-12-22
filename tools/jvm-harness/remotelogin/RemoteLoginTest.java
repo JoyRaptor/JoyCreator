@@ -149,11 +149,11 @@ public class RemoteLoginTest {
         try {
             String src = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(System.getProperty("server"))), "UTF-8");
             int gate = src.indexOf("RemoteGate.check(");
-            int first = src.indexOf("response = servePlaylist()");
+            int first = src.indexOf("return post ? act(uri, body(session), session, from) : show(uri, session, from);");
             check(gate > 0 && first > gate, "every request passes the gate before any route runs");
             check(src.contains("if (verdict != RemoteGate.Verdict.OK) {"), "and is refused unless the gate says OK");
-            check(!src.contains("token.getToken(), token.getExpiresAtMs()"), "the session key is never in a page's reach");
-            check(!src.contains("handleTrustSet") && !src.contains("\"/trust/set\".equals(uri)"), "no browser route sets trust");
+            check(src.contains("return cookie(say(Response.Status.OK, \"in\"), in.getToken(), SIGNED_IN_S)"), "the session key is never in a page's reach");
+            check(!src.contains("/trust") && !src.contains("trustThisNetwork"), "no browser route sets trust");
         } catch (Exception e) { check(false, "could not read the server source: " + e); }
         System.out.println((fails == 0 ? "PASS" : "FAIL") + " RemoteLoginTest " + passes + "/" + (passes + fails));
         System.exit(fails == 0 ? 0 : 1);

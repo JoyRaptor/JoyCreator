@@ -13,10 +13,8 @@ import com.fadcam.FLog;
 
 import java.net.Inet4Address;
 import java.net.InetAddress;
-import java.net.NetworkInterface;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
-import java.util.Collections;
 import java.util.Map;
 
 /**
@@ -192,26 +190,5 @@ final class FleetFinder {
         if (n == null || !n.startsWith("joy-") || n.length() < 36) return null;
         String id = n.substring(4, 36);
         return FleetGuard.isId(id) ? id : null;
-    }
-
-    /** This phone's number on its Wi-Fi, to type on the other phone when it cannot be found by name; or null. */
-    @Nullable
-    static String address() {
-        String other = null;
-        try {
-            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (!n.isUp() || n.isLoopback() || n.isPointToPoint()) continue;
-                for (InetAddress a : Collections.list(n.getInetAddresses())) {
-                    if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
-                    if (n.getName().startsWith("wlan") || n.getName().startsWith("ap") || n.getName().startsWith("swlan")) {
-                        return a.getHostAddress();
-                    }
-                    if (!n.getName().startsWith("rmnet") && !n.getName().startsWith("ccmni")) other = a.getHostAddress();
-                }
-            }
-        } catch (Exception e) {
-            return null;
-        }
-        return other;
     }
 }

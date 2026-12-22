@@ -15,8 +15,8 @@ import androidx.annotation.Nullable;
 import com.fadcam.R;
 
 import cc.joycreator.angles.AnglesReady;
+import cc.joycreator.remote.RemoteStatus;
 
-import com.fadcam.streaming.RemoteStreamManager;
 import com.fadcam.ui.capture.LensList;
 import com.fadcam.ui.capture.LensRule;
 import com.fadcam.ui.capture.LensRule.Lens;
@@ -149,9 +149,8 @@ public final class FleetPanel extends LinearLayout implements FleetBase.Listener
                     : mine != null && mine.dual() ? text(R.string.fleet_state_dual) : "", rolling ? Studio.LIVE : Studio.INK_DIM, false);
             me.films.setEnabled(!filming);
             me.showLenses(myLenses, Lenses.activeId(getContext(), myLenses), !rolling);
-            RemoteStreamManager m = RemoteStreamManager.getInstance();
-            me.showLevels(FleetCamera.battery(getContext()) / 100f, 1f - m.getStorageAvailableFraction(),
-                    1f - m.getMemoryAvailableFraction(getContext()));
+            me.showLevels(FleetCamera.battery(getContext()) / 100f, 1f - RemoteStatus.storageFree(),
+                    1f - RemoteStatus.memoryFree(getContext()));
         }
         for (FleetBase.Phone p : phones) {
             FleetTile t = tiles.get(p.id);

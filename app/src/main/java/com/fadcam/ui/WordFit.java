@@ -36,12 +36,13 @@ public final class WordFit {
 
     /** Step a row's title down until {@code last}, the row's fixed-size last button, is wholly inside the row. */
     public static void shrinkToKeep(@NonNull TextView title, @NonNull View last, float minSp) {
-        last.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (!(v.getParent() instanceof ViewGroup)) return;
-            ViewGroup row = (ViewGroup) v.getParent();
-            int want = v.getLayoutParams() == null ? 0 : v.getLayoutParams().width;
-            boolean squeezed = want > 0 && r - l < want;
-            if (squeezed || r > row.getWidth() - row.getPaddingRight()) stepDown(title, minSp);
+        watch(title, () -> {
+            if (!(last.getParent() instanceof ViewGroup) || last.getVisibility() == View.GONE) return;
+            ViewGroup row = (ViewGroup) last.getParent();
+            if (row.getWidth() == 0) return;
+            int want = last.getLayoutParams() == null ? 0 : last.getLayoutParams().width;
+            boolean squeezed = want > 0 && last.getWidth() < want;
+            if (squeezed || last.getRight() > row.getWidth() - row.getPaddingRight()) stepDown(title, minSp);
         });
     }
 

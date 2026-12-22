@@ -59,7 +59,13 @@ public final class CharacterAssets {
         CharacterDoc doc = CharacterDoc.parse(new String(out.toByteArray(), StandardCharsets.UTF_8));
         StarterSet.Entry e = set(c).ofAsset(assetPath);
         if (e != null) doc.json.put("demo", e.id);                             // (which built-in it is, whatever tool saved the file)
-        if (assetPath.startsWith(StarterSet.MINE)) doc.json.remove("uid");     // (saved on the owner's phone: a person's copy is their own)
+        if (assetPath.startsWith(StarterSet.MINE)) {
+            doc.json.remove("uid");                                            // (saved on the owner's phone: a person's copy is their own)
+            if (e != null && !e.name.equals(doc.name)) {                       // the file's name is the character's, in the bar as on its card
+                doc.json.put("name", e.name);
+                doc = CharacterDoc.parse(doc.json.toString());
+            }
+        }
         if (!Js.truthy(Js.get(doc.json, "uid"))) doc.json.put("uid", java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 12));   // one uid for every save of this copy
         return doc;
     }

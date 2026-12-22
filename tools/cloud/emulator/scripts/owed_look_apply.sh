@@ -20,8 +20,10 @@ grip_down
 for i in 1 2 3 4; do has "Put on the look" && break; swipe 540 1200 540 700 500; settle 2; done
 shot la_chip
 listing la_chip 90
-if tap_text "Put on the look" >/dev/null 2>&1; then settle 6; shot la_two_after; settle 15; shot la_two_later; listing la_two_later 30; key 4; settle 3; shot la_two_back1; key 4; settle 3; shot la_two_back2; dtap 540 738; shot la_two_reopened; else fail "P017 no saved chip in the drawer"; fi
-key 4; settle 3; key 4; settle 6
+# a plain tap where the chip is drawn, nothing reading the screen in between: what a finger sees
+tap 253 625; settle 3; shot la_two_after; settle 10; shot la_two_later
+echo "--- the file, 13 s after the tap"; project_json TEST-p017b | python3 -c "import json,sys; print([(o['text'], o['colorInt']) for o in json.load(sys.stdin)['timeline']['textOverlays']])"
+open_studio TEST-p017b; shot la_two_reopened
 echo "--- saved"; project_json TEST-p017b > "$OUT/p017_after.json"
 python3 - "$OUT/p017_after.json" <<'PY'
 import json, sys

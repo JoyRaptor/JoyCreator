@@ -8,6 +8,7 @@ Runs the label and word checks that already exist, one after another, and fails 
   - no new raw technical error shown to the person                         (check_plain_errors)
   - no new action that changes the work without an undo step               (check_undo_steps)
   - part previews stay where they were done                                (check_part_previews)
+  - every promise of the hover widget keeps its test                       (check_hover_contract)
 Each check keeps its own baseline file, so an old gap never fails the gate; only a NEW one does.
 
 Usage: python -B tools/check_ui_gate.py            (from anywhere in the repo; exit 0 = all clear)
@@ -30,6 +31,7 @@ CHECKS = [
     ("part previews", "check_part_previews.py"),
     ("removed FadCam leftovers stay removed", "check_dead_fadcam.py"),
     ("debug-only hooks stay out of release", "check_debug_only_hooks.py"),
+    ("the hover widget's promises have tests", "check_hover_contract.py"),
 ]
 
 

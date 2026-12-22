@@ -179,6 +179,7 @@ public class HoverPanelsTest extends HoverCase {
         until("the rename box opens", 5000, () -> shown(byId(R.id.inputName)));
         main(() -> { ((EditText) byIdHere(R.id.inputName)).setText(to); return null; });
         rig.shot("43_rename");
+        sleep(1500);        // the keyboard comes up in its own time and moves the box
         tap(byId(android.R.id.button1));
     }
 

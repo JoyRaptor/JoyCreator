@@ -331,11 +331,38 @@ final class HoverRig {
         sleep(350);
     }
 
+    /** Where it is once it has stopped moving: the keyboard slides a box up while a test reaches for its button. */
+    private static Rect settled(View v) {
+        Rect was = place(v);
+        for (int same = 0, i = 0; same < 3 && i < 40; i++) {
+            sleep(150);
+            Rect is = place(v);
+            same = is.equals(was) ? same + 1 : 0;
+            was = is;
+        }
+        return was;
+    }
+
+    /** A short swipe sent in one go, for a control that may leave while a stalled screen works through a slow one. */
+    static void quickDrag(float x0, float y0, float x1, float y1) {
+        long t = SystemClock.uptimeMillis();
+        for (int i = 0; i <= 5; i++) {
+            float k = Math.min(i, 4) / 4f;
+            MotionEvent e = MotionEvent.obtain(t, t + i * 40, i == 0 ? MotionEvent.ACTION_DOWN : i == 5 ? MotionEvent.ACTION_UP
+                    : MotionEvent.ACTION_MOVE, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 0);
+            e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            ui().injectInputEvent(e, false);
+            e.recycle();
+        }
+        main(() -> null);
+        sleep(600);
+    }
+
     static void tap(View v) {
         if (v == null) throw new AssertionError("LOST: the control to tap is not there");
         main(() -> v.requestRectangleOnScreen(new Rect(0, 0, v.getWidth(), v.getHeight()), true));
         sleep(200);
-        Rect r = place(v);
+        Rect r = settled(v);
         DisplayMetrics m = new DisplayMetrics();
         ((WindowManager) v.getContext().getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(m);
         if (!shown(v) || !new Rect(0, 0, m.widthPixels, m.heightPixels).contains(r.centerX(), r.centerY())) {

@@ -28,7 +28,8 @@ Together, drop to join, stitches, After, cards. Page: `tasks/design/UI-Select-gr
   `applyPendingPositionRestore()`. The harness models that same order; keep it that way.
 - A set holding film is drawn as ghosts plus the purple line and only applied on release.
 - Emulator walk: `tools/cloud/emulator/scripts/ux_grp_pick.sh`. Push tab and pile: `ux_grp_push_pile.sh`. Note 9:
-  `tools/phone-queue/entries/ux_grp_forty_note9.ps1` (40 things against a plain scrub; how long the film goes black).
+  `tools/phone-queue/entries/ux_grp_forty_note9.ps1` (40 things against a plain scrub; how long the film goes black);
+  `ux_grp_pile_note9.ps1` (how long the pile's list stays up after a choice: the emulator stops drawing there).
 - Moving a film clip on the picture for the first time starts the effects engine (a plain Flip does not; a clip tapped on the timeline gets no handles on the picture, on the build without this work too, so there is no older drag to compare), and the picture is black until it is up. The swap is
   in `FxLivePreviewController`, which this job does not touch.
 

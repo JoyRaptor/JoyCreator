@@ -2672,7 +2672,9 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
          * MED-c 2 (12-22, bench `jb_pair_bands` A/B): banded paste steps pair as boxes do (one copy-back per two steps, thin
          * strips for the rest). Bit for bit the same (MediaAtlasProbe pastePairs vs pasteCopy). false = every banded step copies back.
          */
-        @Volatile @JvmStatic var pairBands = true
+        @Volatile @JvmStatic var pairBands = PAIR_BANDS_SHIPPED
+        /** Off until the Note 9 has proved it (atlas probe 0 px, knife speed; the 12-22 runs were lost with the phone). */
+        const val PAIR_BANDS_SHIPPED = false
         /** The bench's `jb_atlas_rows` A/B: MediaAtlasGl.rowPasses (2 shipped, 0 = one pass). */
         @JvmStatic var atlasRowPasses: Int
             get() = MediaAtlasGl.rowPasses

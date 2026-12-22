@@ -57,7 +57,7 @@ class PasteBandPairsTest {
             "the strip: what B reads (its grown bands) less what A left")
         assertTrue("val back = PasteRegions.minusAll(held!!, drawn!!, Int.MAX_VALUE)!!" in step, "the copy-back: A's bands less B's")
         assertTrue("pastePairs -> pasteHeld = drawn" in step, "an A step holds its bands")
-        assertTrue("@Volatile @JvmStatic var pairBands = true" in e)
+        assertTrue("@Volatile @JvmStatic var pairBands = PAIR_BANDS_SHIPPED" in e)
         val p = src("joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/gl/media/MediaAtlasProbe.kt")
         assertTrue("engines[2].pastePairedBandSteps > 0L" in p, "the parity probe fails if no banded pair ran")
     }

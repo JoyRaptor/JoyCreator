@@ -59,6 +59,16 @@ public final class SceneStore {
         return out;
     }
 
+    /** The path of the scene with this uid, or null. Reads the files one by one, the one touched last first. */
+    public static String byUid(Context c, String uid) {
+        if (uid == null || uid.isEmpty()) return null;
+        for (Entry e : list(c)) {
+            SceneFile.Parsed p = read(c, e.path);
+            if (p != null && p.ok() && uid.equals(p.scene.doc.optString("uid"))) return e.path;
+        }
+        return null;
+    }
+
     /** Reads one scene by its path; null (and a line in the log) when it cannot be read. {@code problems} of the result says what is wrong with a damaged file. */
     public static SceneFile.Parsed read(Context c, String path) {
         try {

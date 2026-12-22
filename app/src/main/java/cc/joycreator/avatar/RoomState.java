@@ -13,6 +13,8 @@ final class RoomState {
     String uid, path, demo;
     /** The open scene's file, or null. */
     String scene;
+    /** Its own uid: how it is found when it was left before it had a file. */
+    String sceneUid;
     int stage = 3;
     /** The character or scene the room was asked to open had not come yet: ask again. */
     boolean door;
@@ -26,6 +28,7 @@ final class RoomState {
         b.putString("path", path);
         b.putString("demo", demo);
         b.putString("scene", scene);
+        b.putString("sceneUid", sceneUid);
         b.putInt("stage", stage);
         b.putBoolean("door", door);
         b.putString("bodyFor", bodyFor);
@@ -46,6 +49,7 @@ final class RoomState {
         s.path = b.getString("path");
         s.demo = b.getString("demo");
         s.scene = b.getString("scene");
+        s.sceneUid = b.getString("sceneUid");
         s.stage = Math.max(0, Math.min(3, b.getInt("stage", 3)));
         s.door = b.getBoolean("door");
         s.bodyFor = b.getString("bodyFor");

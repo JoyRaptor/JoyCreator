@@ -8,9 +8,12 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.os.Handler;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -56,6 +59,7 @@ public class AvatarEdgeTest {
     private final StringBuilder log = new StringBuilder("the Avatar room's edges\n");
     private final List<String> failed = new ArrayList<>();
     private Context app;
+    private File out;
     private int count;
 
     private interface Body {
@@ -66,10 +70,14 @@ public class AvatarEdgeTest {
         void run() throws Exception;
     }
 
+    private interface Probe {
+        boolean yes() throws Exception;
+    }
+
     @Test
     public void edges() throws Exception {
         app = Emu.ins().getTargetContext();
-        File out = Emu.dir("edge");
+        out = Emu.dir("edge");
         Emu.turn();
         AvatarSendToStudioTest.chooseFolder(app, out, log);
         try {
@@ -91,6 +99,7 @@ public class AvatarEdgeTest {
             room("11 the microphone refused", this::micRefused);
             room("12 Android closed the room behind a picker", this::cameBack);
             room("12 and with a scene in it", this::cameBackToAScene);
+            room("12 and with a scene that had no file yet", this::cameBackToANewScene);
             room("13 leaving a scene right after a change", this::sceneSavedOnLeaving);
         } finally {
             JoyFolderHome.debugAway = false;
@@ -115,9 +124,9 @@ public class AvatarEdgeTest {
         } finally {
             busy.countDown();
         }
-        Emu.sleep(2500);
+        settle(a);
         ui(() -> a.setSettingText("edgeNote", "after", "a test edit"));
-        Emu.sleep(4500);
+        settle(a);
         List<CharacterStore.Entry> files = characters(name);
         check(files.size() == 1, "one file, not a second copy: " + names(files));
         check("after".equals(note(files.get(0).path)), "the file has the last edit: " + note(files.get(0).path));
@@ -132,12 +141,12 @@ public class AvatarEdgeTest {
         take(scenes, ids[0]);
         Emu.sleep(500);
         ui(() -> a.setSettingText("edgeNote", "slow", "a test edit"));
-        Emu.sleep(5000);
+        settle(a);
         check(characters(one).size() == 1, "an edit in the scene makes no second file: " + names(characters(one)));
         check("slow".equals(note(characters(one).get(0).path)), "it is in the character's own file: " + note(characters(one).get(0).path));
         ui(() -> a.setSettingText("edgeNote", "quick", "a test edit"));
         take(scenes, ids[1]);                                                     // another in hand before the edit saved itself
-        Emu.sleep(4000);
+        settle(a);
         check("quick".equals(note(characters(one).get(0).path)), "an edit just before another is taken in hand is kept: " + note(characters(one).get(0).path));
         check(characters(one).size() == 1 && characters(two).size() == 1, "still one file each: " + names(characters(one)) + names(characters(two)));
     }
@@ -150,7 +159,8 @@ public class AvatarEdgeTest {
         ui(a::toggleRecord);
         Emu.sleep(1600);
         ui(() -> a.openBuiltIn(CharacterAssets.PIP));                              // still recording
-        Emu.sleep(5000);
+        check(until(() -> !name.equals(((CharacterDoc) get(a, "character")).name), 30_000), "the other one came");
+        settle(a);
         JSONObject take = CharacterStore.read(app, path).json.optJSONObject("take");
         check(take != null && take.optInt("n") > 5, "the pass is kept on the one it was made with: " + (take == null ? "no take" : take.optInt("n") + " frames"));
         JSONObject other = ((CharacterDoc) get(a, "character")).json.optJSONObject("take");
@@ -206,17 +216,12 @@ public class AvatarEdgeTest {
         JoyFolderHome.debugAway = true;
         try {
             ui(() -> a.setSettingText("edgeNote", "away", "a test edit"));
-            check(Emu.find("“" + name + "”", 8000) != null, "a save that did not work by itself is said");
+            check(banner(a, "5-not-saved", 15_000, "“" + name + "”"), "a save that did not work by itself is said");
             check(Boolean.TRUE.equals(get(a, "unsaved")), "the dot still says not saved");
         } finally {
             JoyFolderHome.debugAway = false;
         }
-        String[] now = {null};
-        for (int i = 0; i < 16 && !"away".equals(now[0]); i++) {
-            Emu.sleep(1000);
-            now[0] = note(path);
-        }
-        check("away".equals(now[0]), "the folder is back: the save is tried again by itself (" + now[0] + ")");
+        check(until(() -> "away".equals(note(path)), 40_000), "the folder is back: the save is tried again by itself (" + note(path) + ")");
     }
 
     private void folderAwayThenAnother(ActivityScenario<AvatarRoomActivity> sc, AvatarRoomActivity a) throws Exception {
@@ -231,12 +236,7 @@ public class AvatarEdgeTest {
         } finally {
             JoyFolderHome.debugAway = false;
         }
-        String[] now = {null};
-        for (int i = 0; i < 16 && !"left".equals(now[0]); i++) {
-            Emu.sleep(1000);
-            now[0] = note(path);
-        }
-        check("left".equals(now[0]), "its last change reaches its file once the folder is back (" + now[0] + ")");
+        check(until(() -> "left".equals(note(path)), 40_000), "its last change reaches its file once the folder is back (" + note(path) + ")");
     }
 
     private void requestCodes() throws Exception {
@@ -256,15 +256,15 @@ public class AvatarEdgeTest {
         String path = shelf(was);
         stage(a, CharacterStore.read(app, path), path, false);
         ui(() -> a.characterAction(entry(path), "rename", is));
-        Emu.sleep(4000);
+        settle(a);
         check(characters(was).isEmpty() && characters(is).size() == 1, "one card, under the new name: " + names(characters(was)) + names(characters(is)));
         ui(() -> a.setSettingText("edgeNote", "since", "a test edit"));
-        Emu.sleep(4000);
+        settle(a);
         check(characters(was).isEmpty() && characters(is).size() == 1, "an edit does not bring the old name back: " + names(characters(was)) + names(characters(is)));
         CharacterDoc d = CharacterStore.read(app, characters(is).get(0).path);
         check(is.equals(d.name) && "since".equals(note(characters(is).get(0).path)), "the file has the new name and the edit: " + d.name);
         ui(() -> a.characterAction(characters(is).get(0), "rename", is));
-        Emu.sleep(3000);
+        settle(a);
         check(characters(is).size() == 1 && characters(is).get(0).name.equals(is), "the same name again changes nothing: " + names(characters(is)));
     }
 
@@ -273,7 +273,7 @@ public class AvatarEdgeTest {
         String path = shelf(was);
         String uid = CharacterStore.read(app, path).json.optString("uid");
         ui(() -> a.characterAction(entry(path), "rename", is));
-        Emu.sleep(4000);
+        settle(a);
         check(characters(was).isEmpty() && characters(is).size() == 1, "one card, under the new name: " + names(characters(was)) + names(characters(is)));
         CharacterDoc old = CharacterStore.read(app, path);
         check(old != null && uid.equals(old.json.optString("uid")), "who kept its old place (a Studio project, the lobby) still finds it");
@@ -287,25 +287,23 @@ public class AvatarEdgeTest {
             d.json.put("name", is);
             d.json.getJSONObject("root").put("name", is);
         }));
-        Emu.sleep(4500);
+        settle(a);
         check(characters(was).isEmpty() && characters(is).size() == 1, "its file follows its name: " + names(characters(was)) + names(characters(is)));
         check(characters(is).get(0).path.equals(get(a, "characterPath")), "the room knows where it is: " + get(a, "characterPath"));
         ui(() -> peek(a, "edit").getClass().getMethod("undo").invoke(peek(a, "edit")));
-        Emu.sleep(4500);
+        settle(a);
         check(characters(was).size() == 1 && characters(is).isEmpty(), "Undo gives both their old name: " + names(characters(was)) + names(characters(is)));
     }
 
     private void sceneRename(ActivityScenario<AvatarRoomActivity> sc, AvatarRoomActivity a) throws Exception {
         String was = fresh("Meadow"), is = fresh("Park");
         SceneRoom scenes = (SceneRoom) get(a, "sceneRoom");
-        ui(() -> scenes.create("meadow", was));
-        Emu.sleep(4000);
-        String old = scenes.pathNow();
+        String old = scene(a, was);
         ui(() -> {
             scenes.scene().rename(is);
             call(scenes, "edited");
         });
-        Emu.sleep(4500);
+        settle(a);
         check(scenes(was).isEmpty() && scenes(is).size() == 1, "its file follows its name: " + scenes(was) + scenes(is));
         check(!scenes(is).isEmpty() && scenes(is).get(0).equals(scenes.pathNow()), "the open scene knows where it is: " + scenes.pathNow());
         check(SceneStore.read(app, old) != null, "its old place still leads to it");
@@ -315,20 +313,16 @@ public class AvatarEdgeTest {
     private void picturesStayInTheirScene(ActivityScenario<AvatarRoomActivity> sc, AvatarRoomActivity a) throws Exception {
         String second = fresh("Second");
         SceneRoom scenes = (SceneRoom) get(a, "sceneRoom");
-        ui(() -> scenes.create("meadow", fresh("Pictures")));
-        Emu.sleep(3000);
+        String first = scene(a, fresh("Pictures"));
         ui(() -> {                                                                // as the picker's answer puts one in
             ((Map<String, String>) peek(scenes, "pictureData")).put("iEDGE", "data:image/png;base64,iVBORw0KGgo=");
             scenes.scene().addPictures("obj", java.util.Collections.singletonList("iEDGE"), 100, null, 0.5);
             call(scenes, "edited");
         });
-        Emu.sleep(3500);
-        String first = scenes.pathNow();
+        settle(a);
         SceneFile.Parsed p = SceneStore.read(app, first);
         check(p != null && p.pictures.containsKey("iEDGE"), "a picture put in a scene is in its file");
-        ui(() -> scenes.create("meadow", second));
-        Emu.sleep(3500);
-        p = SceneStore.read(app, scenes.pathNow());
+        p = SceneStore.read(app, scene(a, second));
         check(p != null && !p.pictures.containsKey("iEDGE"), "the next scene's file does not carry it");
         p = SceneStore.read(app, first);
         check(p != null && p.pictures.containsKey("iEDGE"), "the first one's still does");
@@ -391,9 +385,15 @@ public class AvatarEdgeTest {
         f.setAccessible(true);
         final int code = f.getInt(null);
         ui(() -> a.onRequestPermissionsResult(code, new String[]{android.Manifest.permission.RECORD_AUDIO}, new int[]{android.content.pm.PackageManager.PERMISSION_DENIED}));
-        check(Emu.find("Joy Creator may not use the microphone", 4000) != null, "a refused microphone says so");
         boolean asks = a.shouldShowRequestPermissionRationale(android.Manifest.permission.RECORD_AUDIO);
-        check(asks || Emu.find("Open settings", 2000) != null, "with the way to the app's settings when Android will not ask again (will ask: " + asks + ")");
+        String words = "Joy Creator may not use the microphone";
+        boolean said = asks ? banner(a, "11-refused", 4000, words) : banner(a, "11-refused", 4000, words, "Open settings");
+        boolean bare = !said && banner(a, "11-refused-bare", 0, words);               // (the words without the button)
+        long t = android.os.SystemClock.uptimeMillis();
+        Emu.find("words that are nowhere", 0);
+        log.append("one walk of the room through accessibility: ").append(android.os.SystemClock.uptimeMillis() - t).append(" ms\n");
+        check(said || bare, "a refused microphone says so");
+        check(said, "with the way to the app's settings when Android will not ask again (will ask: " + asks + ")");
     }
 
     private void cameBack(ActivityScenario<AvatarRoomActivity> sc, AvatarRoomActivity a) throws Exception {
@@ -411,27 +411,39 @@ public class AvatarEdgeTest {
         check(Integer.valueOf(1).equals(get(b, "stageIndex")), "on the same stage: " + get(b, "stageIndex"));
         check("edgeSet".equals(get(b, "bodyFor")) && "left".equals(get(b, "bodyView")) && "front".equals(get(b, "scenePicKind")), "and the picture being picked still knows what it is for");
         ui(() -> b.setSettingText("edgeNote", "back", "a test edit"));
-        Emu.sleep(4000);
+        settle(b);
         check(characters(name).size() == 1 && "back".equals(note(path)), "an edit goes to its own file: " + names(characters(name)));
     }
 
     private void cameBackToAScene(ActivityScenario<AvatarRoomActivity> sc, AvatarRoomActivity a) throws Exception {
-        SceneRoom scenes = (SceneRoom) get(a, "sceneRoom");
-        ui(() -> scenes.create("meadow", fresh("Kept")));
-        Emu.sleep(4000);
+        String path = scene(a, fresh("Kept"));
         ui(() -> call(a, "selectStage", 1));
-        String path = scenes.pathNow();
         AvatarRoomActivity b = again(sc, a);
         SceneRoom now = (SceneRoom) get(b, "sceneRoom");
         check(path != null && path.equals(now.pathNow()) && now.isOpen(), "the scene is open again: " + now.pathNow());
         check(Integer.valueOf(1).equals(get(b, "stageIndex")), "on the same stage: " + get(b, "stageIndex"));
     }
 
+    private void cameBackToANewScene(ActivityScenario<AvatarRoomActivity> sc, AvatarRoomActivity a) throws Exception {
+        String name = fresh("Young");
+        CountDownLatch busy = busyFolder();
+        AvatarRoomActivity b;
+        try {
+            ui(() -> ((SceneRoom) peek(a, "sceneRoom")).create("meadow", name));
+            sc.recreate();                                                        // its first save still waits for its turn
+        } finally {
+            busy.countDown();
+        }
+        b = back(sc, a);
+        SceneRoom now = (SceneRoom) get(b, "sceneRoom");
+        check(now.isOpen() && name.equals(now.scene().name()), "the scene is open again: " + (now.isOpen() ? now.scene().name() : "none"));
+        settle(b);
+        check(scenes(name).size() == 1, "in one file: " + scenes(name));
+    }
+
     private void sceneSavedOnLeaving(ActivityScenario<AvatarRoomActivity> sc, AvatarRoomActivity a) throws Exception {
         SceneRoom scenes = (SceneRoom) get(a, "sceneRoom");
-        ui(() -> scenes.create("meadow", fresh("Leaving")));
-        Emu.sleep(4000);
-        String path = scenes.pathNow();
+        String path = scene(a, fresh("Leaving"));
         int had = SceneStore.read(app, path).scene.items().length();
         ui(() -> {                                                                // a change, and the room is left at once; then the app is gone (nothing waits any more)
             scenes.scene().addCast("Extra", null, "pip");
@@ -439,7 +451,8 @@ public class AvatarEdgeTest {
             Emu.ins().callActivityOnPause(a);
             ((Handler) peek(scenes, "main")).removeCallbacks((Runnable) peek(scenes, "saveLater"));
         });
-        Emu.sleep(2500);
+        io(() -> {                                                                // (leaving asked for the save there and then, or nobody did: what waits on the folder's thread is done now)
+        });
         int has = SceneStore.read(app, path).scene.items().length();
         ui(() -> Emu.ins().callActivityOnResume(a));
         check(has == had + 1, "the change is in the scene's file (" + had + " things, then " + has + ")");
@@ -515,11 +528,89 @@ public class AvatarEdgeTest {
     /** The room closed by Android and made again from what it saved. */
     private AvatarRoomActivity again(ActivityScenario<AvatarRoomActivity> sc, AvatarRoomActivity a) throws Exception {
         sc.recreate();
+        return back(sc, a);
+    }
+
+    /** The room that came after {@code a}, once what it had is back in it. */
+    private AvatarRoomActivity back(ActivityScenario<AvatarRoomActivity> sc, AvatarRoomActivity a) throws Exception {
         AvatarRoomActivity[] b = {null};
         sc.onActivity(x -> b[0] = x);
         check(b[0] != null && b[0] != a, "the room was made again");
-        Emu.sleep(9000);
+        Emu.sleep(1000);
+        if (has(b[0], "comingBack")) until(() -> get(b[0], "comingBack") == null, 60_000);
+        else Emu.sleep(9000);
+        Emu.sleep(500);
         return b[0];
+    }
+
+    /** A new scene in the room, once it is in its file. Returns the file. */
+    private String scene(AvatarRoomActivity a, String name) throws Exception {
+        SceneRoom scenes = (SceneRoom) get(a, "sceneRoom");
+        ui(() -> scenes.create("meadow", name));
+        check(until(() -> scenes.pathNow() != null, 60_000), "the new scene gets its file");
+        settle(a);
+        return scenes.pathNow();
+    }
+
+    /** Waits until the room has nothing left to save by itself and the folder's thread has done all it was asked (at most 40 s; the checks then say what is wrong). */
+    private void settle(AvatarRoomActivity a) throws Exception {
+        Object scenes = get(a, "sceneRoom");
+        boolean tells = has(scenes, "waiting");                                    // (the code before the fixes does not say whether a scene waits)
+        Emu.sleep(tells ? 500 : 2500);
+        until(() -> {
+            io(() -> {
+            });
+            return Boolean.FALSE.equals(get(a, "unsaved")) && !(tells && Boolean.TRUE.equals(get(scenes, "waiting")));
+        }, 40_000);
+        for (int i = 0; i < 2; i++) {                                             // (a save's answer comes to the main thread, and may ask for one more thing)
+            io(() -> {
+            });
+            ui(() -> {
+            });
+        }
+    }
+
+    private static boolean until(Probe p, long ms) throws Exception {
+        long end = android.os.SystemClock.uptimeMillis() + ms;
+        while (true) {
+            if (p.yes()) return true;
+            if (android.os.SystemClock.uptimeMillis() > end) return false;
+            Emu.sleep(250);
+        }
+    }
+
+    /**
+     * True once the room's banner stands on the screen with all of these words in it: attached, shown, faded in, inside the window. Read
+     * from the views themselves: a walk of the whole room through accessibility can outlast a banner (3.5 s) on the emulator; row 11 logs how long one takes.
+     */
+    private boolean banner(AvatarRoomActivity a, String shot, long ms, String... words) throws Exception {
+        boolean seen = until(() -> {
+            boolean[] on = {false};
+            ui(() -> {
+                View b = a.findViewById(com.fadcam.R.id.dialogkit_banner);
+                if (!(b instanceof ViewGroup) || ((ViewGroup) b).getChildCount() == 0 || ((ViewGroup) b).getChildAt(0).getAlpha() < 0.9f) return;
+                for (String w : words) if (!says(b, w)) return;
+                on[0] = true;
+            });
+            return on[0];
+        }, ms);
+        Emu.save(Emu.screen(), new File(out, shot + (seen ? ".png" : "-missing.png")));
+        return seen;
+    }
+
+    private static boolean says(View v, String words) {
+        if (v instanceof TextView && ((TextView) v).getText().toString().contains(words)) return v.isShown() && v.getGlobalVisibleRect(new Rect());
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (says(((ViewGroup) v).getChildAt(i), words)) return true;
+        return false;
+    }
+
+    private static boolean has(Object o, String field) {
+        try {
+            o.getClass().getDeclaredField(field);
+            return true;
+        } catch (NoSuchFieldException e) {
+            return false;
+        }
     }
 
     private CountDownLatch busyFolder() {
@@ -633,7 +724,7 @@ public class AvatarEdgeTest {
             } catch (Throwable t) {
                 bad[0] = t;
             }
-        }).get(60, java.util.concurrent.TimeUnit.SECONDS);
+        }).get(90, java.util.concurrent.TimeUnit.SECONDS);
         if (bad[0] != null) throw new Exception(bad[0]);
     }
 

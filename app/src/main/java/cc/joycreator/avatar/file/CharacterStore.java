@@ -60,17 +60,35 @@ public final class CharacterStore {
         try {
             JoyFolder jf = JoyFolderHome.open(c);
             if (jf == null) return null;
-            return CharacterAssets.upgradeOldTopps(c, CharacterOpen.read(new String(jf.readAll(RenamedFiles.now(c, path)), StandardCharsets.UTF_8)), path);   // TOPPS-1
+            String at = RenamedFiles.now(c, path);
+            CharacterDoc d = CharacterAssets.upgradeOldTopps(c, CharacterOpen.read(new String(jf.readAll(at), StandardCharsets.UTF_8)), path);   // TOPPS-1
+            seen(jf, at, d);
+            return d;
         } catch (IOException | RuntimeException | OutOfMemoryError e) {
             Log.w(TAG, "character not read: " + path, e);
             return null;
         }
     }
 
+    /** Whose file each path was when it was last read here (the entry's name is the uid), so a search by uid need not read them all again. */
+    private static final java.util.Map<String, Entry> SEEN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** True when the file is known to be another character's than {@code uid}'s: read here before, and not written since. */
+    public static boolean isAnother(Entry e, String uid) {
+        Entry had = SEEN.get(e.path);
+        return had != null && had.modified == e.modified && !had.name.equals(uid);
+    }
+
+    private static void seen(JoyFolder jf, String path, CharacterDoc d) {
+        FolderIndex.Item it = d == null ? null : jf.index.get(path);
+        if (it != null) SEEN.put(path, new Entry(path, d.json.optString("uid"), it.modified));
+    }
+
     /** The character with this uid, or null. Reads the files one by one, the one touched last first. Call on the folder thread. */
     public static Entry byUid(Context c, String uid) {
         if (uid == null || uid.isEmpty()) return null;
         for (Entry e : list(c)) {
+            if (isAnother(e, uid)) continue;
             CharacterDoc d = read(c, e.path);
             if (d != null && uid.equals(d.json.optString("uid"))) return e;
         }

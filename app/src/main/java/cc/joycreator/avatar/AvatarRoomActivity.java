@@ -4463,6 +4463,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             if (characterPath == null && !unsaved) s.demo = character.json.optString("demo", null);
         }
         s.scene = sceneRoom == null ? null : sceneRoom.pathNow();
+        s.sceneUid = sceneRoom == null ? null : sceneRoom.uidNow();
         s.bodyFor = bodyFor;
         s.bodyView = bodyView;
         s.lookFor = lookFor;
@@ -4501,6 +4502,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }
             final CharacterDoc back = d;
             final String at = path;
+            final String place = s.scene != null ? s.scene : cc.joycreator.avatar.ui.SceneStore.byUid(this, s.sceneUid);     // (left before its first save was done: it has its file by now)
             final boolean asShipped = at != null && cc.joycreator.avatar.file.FreshMark.of(this, d);
             main.post(() -> {
                 if (isFinishing()) return;
@@ -4514,7 +4516,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     if (at != null) fresh = asShipped;
                     showCharacter();
                 } else JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
-                if (s.scene != null && sceneRoom != null) sceneRoom.open(s.scene, () -> restored(s));
+                if (place != null && sceneRoom != null) sceneRoom.open(place, () -> restored(s));
                 else restored(s);
             });
         });

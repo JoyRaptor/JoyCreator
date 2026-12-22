@@ -301,7 +301,10 @@ public final class SceneRoom {
             sel = it.optString("id");                               // show() forgets the selection: take the one who walked in in hand
             pushCast();
         }
-        scheduleSave(0);
+        final cc.joycreator.avatar.scene.SceneKeep k = keep;
+        main.postDelayed(() -> {
+            if (k == keep) keepPicture(k.path());                   // (its save can be done before the scene is drawn for the first time)
+        }, 2000);
     }
 
     /**
@@ -399,6 +402,7 @@ public final class SceneRoom {
             }
         }
         gl.addPictures(pictures);
+        if (p == null) saveNow();                                   // a new scene has its file before the shelf is searched for its characters (that can take seconds)
         loadCast();
         view.setVisibility(View.VISIBLE);
         cardScroll.setVisibility(View.VISIBLE);
@@ -464,6 +468,7 @@ public final class SceneRoom {
                     else if (it.has("uid")) {
                         if (mine == null) mine = CharacterStore.list(c);
                         for (CharacterStore.Entry e : mine) {
+                            if (CharacterStore.isAnother(e, it.optString("uid"))) continue;
                             CharacterDoc x = CharacterStore.read(c, e.path);
                             if (x != null && it.optString("uid").equals(x.json.optString("uid"))) {
                                 host.found(it.optString("uid"), e.path, x.name);           // a change made to it here is saved there
@@ -1179,20 +1184,8 @@ public final class SceneRoom {
             return;
         }
         JoyFolderHome.io().execute(() -> {                              // one of yours: its own file, by its uid
-            String path = null;
-            for (CharacterStore.Entry e : CharacterStore.list(c)) {
-                CharacterDoc x;
-                try {
-                    x = CharacterStore.read(c, e.path);
-                } catch (Exception ex) {
-                    x = null;
-                }
-                if (x != null && uid.equals(x.json.optString("uid"))) {
-                    path = e.path;
-                    break;
-                }
-            }
-            final String found = path;
+            CharacterStore.Entry kept = CharacterStore.byUid(c, uid);
+            final String found = kept == null ? null : kept.path;
             main.post(() -> {
                 if (scene == s && ask == diveAsk && dive == null && docs.containsKey(id)) diveNow(id, found, st);
             });
@@ -1663,6 +1656,11 @@ public final class SceneRoom {
     /** The open scene's place in the folder, itself: its path is known once its first save is done, and follows a new name. Null without a scene. */
     public cc.joycreator.avatar.scene.SceneKeep place() {
         return keep;
+    }
+
+    /** The open scene's own uid, or null: finds its file when it was left before its first save was done. */
+    public String uidNow() {
+        return scene == null ? null : scene.doc.optString("uid", null);
     }
 
     /** Where this scene is kept in the folder (null until its first save); the lobby's door reopens it. */

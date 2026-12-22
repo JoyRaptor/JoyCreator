@@ -6881,6 +6881,7 @@ public class ExportManager {
                         ((VolumeAudioProcessor) ap).setEnvelopeStartMs(localStartMs);
                     }
                 }
+                AudioFxChainFactory.startCardsAt(processors, localStartMs);
             }
             // First, so the lane's envelope and FX run on sound already fitted to its span.
             SonicAudioProcessor fit = speedAndFit(ac.getSpeed(), audioClockFit(
@@ -7194,6 +7195,7 @@ public class ExportManager {
             // is PER-CLIP, same as the master and lane paths.
             AudioFxChainFactory.addPreVolumeTo(processors, c, fxBypassedSnapshot,
                     c.isVoiceFxEnabled(), projectSampleRate);
+            if (kr[0] > pipEditorStart) AudioFxChainFactory.startCardsAt(processors, kr[0] - pipEditorStart);
             // W1-P015: the fade handles ramp the sound too (they already faded the picture),
             // multiplied with the curve and offset for a cut piece the same way.
             if (c.hasVolumeKeyframes() || c.hasMasterFade()

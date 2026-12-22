@@ -97,6 +97,10 @@ public final class AudioClipPreviewPlayer {
                     clip, sampleRateOfSource(), projectSampleRate, fxBypassedSnapshot,
                     applyVoiceChain);
             for (AudioProcessor ap : chain) {
+                if (ap instanceof com.fadcam.ui.faditor.audio.fx.AudioFxCardChain) {   // EQ-1b: the cards' keys, same clock
+                    ((com.fadcam.ui.faditor.audio.fx.AudioFxCardChain) ap).setStreamClock(streamClock);
+                    ((com.fadcam.ui.faditor.audio.fx.AudioFxCardChain) ap).setSourceRate(clip.getSpeed());
+                }
                 if (ap instanceof com.fadcam.ui.faditor.export.VolumeAudioProcessor) {
                     ((com.fadcam.ui.faditor.export.VolumeAudioProcessor) ap)
                             .setStreamClock(streamClock);

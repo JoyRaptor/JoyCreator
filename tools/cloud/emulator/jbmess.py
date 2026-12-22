@@ -251,14 +251,14 @@ def walk_lines():
         j.crashes("dot")
     deselect()
 
-    # one very long line: a scribble of several thousand points in one touch
+    # one very long line in one touch; it sets off at full speed, or a slow emulator holds it still and the colour picker opens
     ink()
     x0, y0 = at(.05, .25)
     x1, y1 = at(.95, .70)
     pts = []
     for k in range(420):
         t = k / 419.0
-        pts.append((x0 + (x1 - x0) * (.5 - .5 * math.cos(t * 60)), y0 + (y1 - y0) * t))
+        pts.append((x0 + (x1 - x0) * (.5 + .5 * math.sin(t * 60)), y0 + (y1 - y0) * t))
     path(pts)
     time.sleep(4)
     scribble = pixels()

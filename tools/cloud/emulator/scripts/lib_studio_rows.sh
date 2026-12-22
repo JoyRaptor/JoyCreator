@@ -9,7 +9,8 @@ say() { echo "$1"; echo "$1" >> "$OUT/result.txt"; case "$1" in FAIL*) FAILS=$((
 check() { if [ "$2" = 1 ]; then say "PASS $1"; else say "FAIL $1"; fi; }
 finish() {
     adb logcat -d -s AndroidRuntime:E > "$OUT/logcat.txt"
-    grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" && say "FAIL a crash: see logcat.txt"
+    # (ours only: Google Play services crashes by itself on these images)
+    grep -A1 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "Process: $PKG" && say "FAIL a crash: see logcat.txt"
     say "$([ "$FAILS" = 0 ] && echo "ALL PASS" || echo "$FAILS FAILED")"
     exit "$([ "$FAILS" = 0 ] && echo 0 || echo 1)"
 }
@@ -175,10 +176,10 @@ tool_tap() { local xy; xy=$(tool_xy "$1") || return 1; echo "tool $1 at $xy"; sl
 # wake_picture: the emulator draws in software. While a title's or visualiser's drawer bakes its preview tiles (13-59 s each
 # there) every window's next buffer times out ("dequeueBuffer failed, error = -110", the status bar's too) and the editor's
 # picture then stays as it was, though the app goes on (run 51073233757). So: wait until no tile was made for 75 s (at most
-# 6 min), then Home and back, which gives the editor a new surface; the drawer and its tab stay open.
+# 14 min), then Home and back, which gives the editor a new surface; the drawer and its tab stay open.
 wake_picture() {
     local n last=-1 quiet=0 i
-    for i in $(seq 1 36); do
+    for i in $(seq 1 80); do
         n=$(adb logcat -d | grep -cE "preview .* made in")
         if [ "$n" = "$last" ]; then quiet=$((quiet + 10)); else quiet=0; last=$n; fi
         [ $quiet -ge 75 ] && break

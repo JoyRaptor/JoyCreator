@@ -9515,10 +9515,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (wordScrubDrawerOpen) hideWordScrubDrawer();
     }
 
+    /**
+     * Before a tool's own small panel (Volume, Opacity, Loop, Move) opens: the object's drawer goes too. Both live at the
+     * top, and the panel is see-through, so it lay over the drawer with the two sets of controls mixed (emulator 12-22).
+     * Not part of {@link #closeAllTopPanels}: the object drawer's own openers call that.
+     */
+    private void closeForSmallPanel() {
+        closeAllTopPanels();
+        if (objectDrawer != null && objectDrawer.isShowing()) objectDrawer.hide();
+    }
+
     private void openVolumeDrawer() {
         if (volumeDrawer == null) return;
         wireVolumeDrawer();
-        closeAllTopPanels();
+        closeForSmallPanel();
         volumeDrawerOpen = true;
         refreshVolumeDrawer();
         volumeDrawer.setVisibility(View.VISIBLE);
@@ -9881,7 +9891,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void openOpacityDrawer() {
         if (opacityDrawer == null) return;
         wireOpacityDrawer();
-        closeAllTopPanels();
+        closeForSmallPanel();
         startOpacitySession(getSelectedClip());
         opacityDrawerOpen = true;
         refreshOpacityDrawer();
@@ -10000,7 +10010,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void showLoopDrawer() {
         if (loopDrawer == null) return;
         wireLoopDrawer();
-        closeAllTopPanels();
+        closeForSmallPanel();
         loopDrawerClip = getSelectedClip();
         refreshLoopDrawer();
         loopDrawerOpen = true;
@@ -10303,7 +10313,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void openMoveDrawer() {
         initMoveDrawer();
         if (moveDrawer == null) return;
-        closeAllTopPanels();
+        closeForSmallPanel();
         moveDrawerOpen = true;
         refreshMoveDrawer();
         moveDrawer.setVisibility(View.VISIBLE);

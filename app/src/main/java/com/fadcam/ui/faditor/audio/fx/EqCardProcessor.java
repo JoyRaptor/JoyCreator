@@ -406,6 +406,9 @@ public final class EqCardProcessor extends BaseAudioProcessor {
         }
     }
 
+    /** Linear phase keeps some of the sound back while it runs. */
+    boolean holdsBack() { return linear || linearRunning; }
+
     @Override protected void onFlush() {
         linearRunning = !linear;   // the next sound starts over
         inPower = outPower = 0;

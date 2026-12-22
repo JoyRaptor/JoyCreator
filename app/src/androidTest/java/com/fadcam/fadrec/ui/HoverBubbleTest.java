@@ -247,9 +247,9 @@ public class HoverBubbleTest extends HoverCase {
     private String look() { return rig.app.getSharedPreferences("vislab_overlay", 0).getString("look", ""); }
 
     @Test @Covers({"V1", "V2", "V3", "V4", "V5", "V6", "V8"}) public void visualiser() {
-        // smaller than usual: the emulator draws it without a graphics chip
+        // smaller than usual and a light look: the emulator draws it without a graphics chip
         rig.app.getSharedPreferences("vislab_overlay", 0).edit()
-                .putInt("w", Math.round(rig.w * 0.75f)).putInt("h", Math.round(rig.h * 0.16f)).commit();
+                .putInt("w", Math.round(rig.w * 0.75f)).putInt("h", Math.round(rig.h * 0.16f)).putString("look", "neon-bars").commit();
         rig.app.startForegroundService(new Intent(rig.app, VisOverlayService.class));
         until("the visualiser comes up", 10_000, () -> says(R.string.vl_ov_resize) != null);
         sleep(3000);
@@ -266,8 +266,8 @@ public class HoverBubbleTest extends HoverCase {
         rig.shot("71_visualiser_controls");
         freshButtons();
         Rect h = place(says(R.string.vl_ov_resize));
-        drag(h.exactCenterX(), h.exactCenterY(), h.exactCenterX() - rig.w * 0.2f, h.exactCenterY() + rig.h * 0.05f);
-        assertTrue("LOST: the corner sizes it", m.width() - box().width() > rig.w * 0.1f);
+        HoverRig.quickDrag(h.exactCenterX(), h.exactCenterY(), h.exactCenterX() - rig.w * 0.2f, h.exactCenterY() + rig.h * 0.05f);
+        until("the corner sizes it", 5000, () -> m.width() - box().width() > rig.w * 0.1f);
         freshButtons();
         visPress(R.string.vl_ov_next);
         String second = look();

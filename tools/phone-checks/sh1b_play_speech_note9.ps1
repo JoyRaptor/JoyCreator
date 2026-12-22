@@ -8,8 +8,8 @@ param([string]$Out)
 # (joycreator.playApplicationId = cc.joycreator.app.sh1b on a throwaway branch), so a Play copy already installed is never touched.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\relaxed-benz-cf2bcd\tools\phone.ps1"
-$app = "C:\+Projects\JoyCreator\.claude\worktrees\relaxed-benz-cf2bcd\build\sh1b\out\play-test-debugkey.apk"
-$check = "C:\Temp\phone-queue\assets-sh1b\speech-check.apk"
+$app = "C:\+Projects\JoyCreator\.claude\worktrees\relaxed-benz-cf2bcd\build\sh1b\out2\play-test-debugkey.apk"
+$check = "C:\Temp\phone-queue\assets-sh1b\speech-check-r2.apk"
 $pkgs = @("cc.joycreator.speechcheck", "cc.joycreator.app.sh1b")
 New-Item -ItemType Directory -Force $Out | Out-Null
 $result = Join-Path $Out "result.txt"

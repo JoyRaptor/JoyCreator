@@ -129,3 +129,12 @@ Removed `VideoPlayerSettingsBottomSheetFragment`, `ViewPagerAdapter`, `AdvancedS
 - The App icon picker seen on the Tab S8 (queue 363): Legacy (Joy Creator art), Notes, Calculator, Clock, Weather, black;
   no FadCam icon or name. Still worth a look later: the black icon has no name under it (empty label in
   `AppearanceSettingsFragment`).
+
+## 12-22: the bar for every replacement
+
+- **Owner, 12-22:** "Make sure when you're replacing these fad cam things to take a look at how stylish, sexy, and gorgeous our new app is,
+  and make sure to do it at least that good."
+- So a replacement lands only when all of these are true: it does everything FadCam's did, in as many touches or fewer; it loses no recording;
+  and it looks at least as good as the best rooms of Joy Creator, judged by eye with FadCam's, ours and one of those rooms side by side.
+  Look at current pictures of those rooms first, and build from their own parts.
+- The hover widget has its own promise: [HOVER_WIDGET_CONTRACT.md](../HOVER_WIDGET_CONTRACT.md).

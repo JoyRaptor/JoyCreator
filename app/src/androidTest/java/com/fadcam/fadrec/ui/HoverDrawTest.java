@@ -277,7 +277,17 @@ public class HoverDrawTest extends HoverCase {
         }
         assertEquals("LOST: six colours", 6, seen.size());
         if (rig.menuOpen()) rig.closeMenu();
+        // Today a new shape stays unseen until something else is drawn (contract, fault 16), so draw something first.
+        rig.stroke(0.2f, 0.2f, 0.7f, 0.2f);
+        sleep(600);
         rig.shot("34_shapes");
+        android.graphics.Bitmap b = HoverRig.screen();
+        int cx = b.getWidth() / 2, cy = b.getHeight() / 2;
+        for (int c : seen) {
+            int n = 0;
+            for (int y = cy - 220; y < cy + 220; y++) for (int x = cx - 130; x < cx + 130; x++) if (HoverRig.near(b.getPixel(x, y), c)) n++;
+            assertTrue("LOST: the shape in " + Integer.toHexString(c) + " is on the screen (" + n + ")", n > 20);
+        }
     }
 
     // ---- picking and moving

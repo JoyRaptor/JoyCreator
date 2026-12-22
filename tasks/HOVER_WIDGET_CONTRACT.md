@@ -173,3 +173,5 @@ A rebuild fixes these. Nothing here is changed before the tests above exist. 1 t
 13. A shape picked with Select does not move when you drag it, though words do. Holding a finger on the shape while drawing does move it.
 14. At its smallest size the webcam bubble cuts off its own Close button.
 15. A visualiser box narrower than about nine tenths of the screen cuts off its own buttons: Close goes first, then full screen and the phone's sound.
+16. A shape you add does not show until something else is drawn or picked: the widget keeps it but shows its old picture.
+17. Its question boxes are hard to read on a phone in light mode: white titles on pale boxes, dark words on dark ones (pictures 23, 43, 50, 53).

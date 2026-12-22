@@ -2846,6 +2846,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             any = true;
         }
         if (!any) return;
+        seatFilmAt(tl, head, playOn);
+        syncTimelineOverlays();
+        editorTimeline.invalidate();
+        refreshTotalTimeDisplay();
+        saveProjectNow();
+    }
+
+    /** After pieces of the film changed angle: the piece under the playhead is the one selected and in the player. */
+    private void seatFilmAt(@NonNull Timeline tl, long head, boolean playOn) {
         int at = Math.max(0, cc.joycreator.angles.AngleStrip.indexAt(tl, head));
         Clip home = tl.getClip(at);
         long local = PreviewClock.mediaSpan(home.getSpeedMultiplier(), Math.max(0, head - tl.getClipStartMs(at)));
@@ -2859,10 +2868,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             loadClipForPlayback(home, local);
             if (playOn && playerManager != null) playerManager.play();
         }
-        syncTimelineOverlays();
-        editorTimeline.invalidate();
-        refreshTotalTimeDisplay();
-        saveProjectNow();
     }
 
     /**
@@ -3603,7 +3608,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         spriteOverlayViewBelow = findViewById(R.id.sprite_overlay_layer_below);
         overlayVideoLayer = findViewById(R.id.overlay_video_layer);
         angleStrip = findViewById(R.id.angle_strip);
-        angleStrip.attach(this::cutToAngles, findViewById(R.id.player_container), findViewById(R.id.player_view));
+        angleStrip.attach(new cc.joycreator.angles.AngleStrip.Host() {
+            @Override
+            public void onCuts(@NonNull List<cc.joycreator.angles.AngleStrip.Cut> cuts, boolean playOn) {
+                cutToAngles(cuts, playOn);
+            }
+
+            @Override
+            public boolean filmDrawn() {
+                return playerManager == null || playerManager.frameDrawnSinceSeek();
+            }
+        }, findViewById(R.id.player_container), findViewById(R.id.player_view));
         initRestFrame();
         waveformOverlayView = findViewById(R.id.waveform_overlay);
         if (waveformOverlayView != null) {
@@ -19016,6 +19031,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             selectedClipIndex = Math.max(0, clipCount - 1);
         }
 
+        // An undone or redone cut to another angle puts another FILM under the playhead, so here the player cannot be
+        // left alone, and the piece selected before may now lie somewhere else.
+        boolean angleStep = clipMembershipChanged && angleStrip != null && angleStrip.getVisibility() == View.VISIBLE;
+        if (angleStep) {
+            int under = cc.joycreator.angles.AngleStrip.indexAt(project.getTimeline(), Math.max(0L, lastPlayheadAbsoluteMs));
+            angleStep = under >= 0 && project.getTimeline().getClip(under).getTakeId() != null;
+        }
+        if (angleStep) seatFilmAt(project.getTimeline(), Math.max(0L, lastPlayheadAbsoluteMs), false);
+
         Clip clip = getSelectedClip();
         if (clip == null) return;
 
@@ -19029,7 +19053,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // rebuilds the playlist — so undoing a VOLUME or a TEXT COLOUR while playing at 0:42
         // stopped playback and snapped to the clip head. A fix for one action applied to all of
         // them. The caller records the id list beforehand; a plain equality test is enough.
-        if (clipMembershipChanged) {
+        if (clipMembershipChanged && !angleStep) {
             resyncGaplessAfterStructuralEdit(clip.getId(), 0L, false);
         }
 

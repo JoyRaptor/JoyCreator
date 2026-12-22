@@ -65,7 +65,7 @@ public final class AngleStrip extends LinearLayout {
     private static final int LIVE = Build.VERSION.SDK_INT >= 31 ? 4 : 2;
     private static final int TALLEST_DP = 74, GAP_DP = 6;
     /** Further off than this the angle jumps to its place; closer, it catches up by running a touch faster or slower. */
-    private static final long JUMP_MS = 250, CLOSE_MS = 25, HOLD_MS = 600;
+    private static final long JUMP_MS = 250, CLOSE_MS = 25, LOOK_AGAIN_MS = 80;
 
     /** A cut waiting for the film to pause. */
     public static final class Cut {
@@ -81,6 +81,9 @@ public final class AngleStrip extends LinearLayout {
     public interface Host {
         /** Put these cuts in the film, in this order, each as one undo step. */
         void onCuts(@NonNull List<Cut> cuts, boolean playOn);
+
+        /** Studio's own player has drawn a picture since it last jumped or took another film in. */
+        boolean filmDrawn();
     }
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -91,8 +94,8 @@ public final class AngleStrip extends LinearLayout {
     @Nullable private String takeId;
     @Nullable private Stage stage;
     private ExecutorService stills;
-    private long headMs, headAt, holdUntil;
-    private boolean playing;
+    private long headMs, headAt;
+    private boolean playing, filmComing;
     private String shape = "";
 
     public AngleStrip(Context c, @Nullable AttributeSet a) {
@@ -177,10 +180,7 @@ public final class AngleStrip extends LinearLayout {
         if (noted.isEmpty() || playing || host == null) return;
         List<Cut> all = new ArrayList<>(noted);
         noted.clear();
-        if (stage != null && stage.shown != null) {
-            holdUntil = SystemClock.uptimeMillis() + HOLD_MS;
-            main.postDelayed(this::follow, HOLD_MS + 20);
-        }
+        filmComing = stage != null && stage.shown != null;
         host.onCuts(all, false);
         follow();
     }
@@ -229,8 +229,15 @@ public final class AngleStrip extends LinearLayout {
             t.go(lane == null ? null : lane.at(now.takeMs), now == null ? 0 : now.takeMs, speed);
             if (isOn && now != null && !on.equals(now.lane.layerId) && t.player != null) standIn = t;
         }
-        // Just after a pause the stand-in keeps the picture while Studio's player takes the new film in.
-        if (stage != null && (standIn != null || playing || SystemClock.uptimeMillis() >= holdUntil)) stage.show(standIn);
+        // Just after a pause the stand-in keeps the picture until Studio's player has really drawn the new film,
+        // however long this phone needs for it.
+        if (filmComing && (playing || host == null || host.filmDrawn())) filmComing = false;
+        boolean keep = filmComing && stage != null && stage.shown != null && stage.shown.layerId.equals(on);
+        if (keep) {
+            main.removeCallbacks(lookAgain);
+            main.postDelayed(lookAgain, LOOK_AGAIN_MS);
+        }
+        if (stage != null && !keep) stage.show(standIn);
     }
 
     @Nullable
@@ -261,6 +268,8 @@ public final class AngleStrip extends LinearLayout {
     private int piece(long ms) {
         return tl == null ? -1 : indexAt(tl, ms);
     }
+
+    private final Runnable lookAgain = this::follow;
 
     /** The film's piece at a moment, or -1. A moment exactly on a cut belongs to the later piece. */
     public static int indexAt(@NonNull Timeline tl, long ms) {

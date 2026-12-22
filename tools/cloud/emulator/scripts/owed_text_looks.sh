@@ -27,7 +27,7 @@ if has "Saved looks"; then
     key 4; settle 2    # the keyboard, so the drawer can be scrolled
     has "Saved looks" || { shot p017_more; listing p017_more 90; }
     for i in 1 2 3 4 5 6; do has "Saved looks" && break; swipe 540 900 540 420 500; settle 2; done
-    tap 538 645; settle 5; shot p017_unfolded; swipe 540 900 540 500 500; settle 3
+    tap 538 462; settle 6; key 4; settle 3; shot p017_unfolded; swipe 540 900 540 500 500; settle 3
     shot p017_chip; listing p017_saved 90
     has "qz" && pass "P017 the saved look is a chip" || fail "P017 no chip after Keep"
 else fail "P017 no Saved looks row"; fi

@@ -490,6 +490,39 @@ final class HoverRig {
                 && Math.abs(Color.blue(a) - Color.blue(b)) < 40;
     }
 
+    /**
+     * Every line of words in the front window stands out from what is behind it, measured on the screen: the commonest colour
+     * in its place is the paper, the one furthest from it the ink, and they must differ by 3 to 1.
+     */
+    void readable(String where) {
+        sleep(900);             // the box has finished arriving
+        List<TextView> all = new ArrayList<>();
+        main(() -> { List<View> w = windows(); words(w.get(w.size() - 1), all); return null; });
+        if (all.isEmpty()) throw new AssertionError(where + ": no words in the front window");
+        Bitmap b = screen();
+        for (TextView t : all) {
+            Rect r = place(t);
+            if (!r.intersect(0, 0, b.getWidth(), b.getHeight()) || r.width() < 8 || r.height() < 8) continue;
+            java.util.Map<Integer, Integer> n = new java.util.HashMap<>();
+            for (int y = r.top; y < r.bottom; y += 2) for (int x = r.left; x < r.right; x++) n.merge(b.getPixel(x, y) & 0xFFF8F8F8, 1, Integer::sum);
+            int paper = java.util.Collections.max(n.entrySet(), java.util.Map.Entry.comparingByValue()).getKey();
+            double best = 0;
+            for (java.util.Map.Entry<Integer, Integer> e : n.entrySet()) if (e.getValue() > 3) best = Math.max(best, contrast(e.getKey(), paper));
+            if (best < 3) throw new AssertionError(where + ": cannot be read: \"" + t.getText() + "\" " + String.format(java.util.Locale.US, "%.1f", best) + " to 1");
+        }
+    }
+
+    private static double contrast(int a, int b) {
+        double x = Color.luminance(a), y = Color.luminance(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    }
+
+    private static void words(View v, List<TextView> out) {
+        if (!v.isShown()) return;
+        if (v instanceof TextView && ((TextView) v).getText().length() > 0) out.add((TextView) v);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) words(((ViewGroup) v).getChildAt(i), out);
+    }
+
     /** How many pixels thick the colour is, straight down through a sideways stroke. */
     int thickness(int want, float fx, float fy) {
         Bitmap b = screen();

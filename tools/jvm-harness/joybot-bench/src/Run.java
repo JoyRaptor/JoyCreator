@@ -73,6 +73,16 @@ final class Run {
         JsonObject task = null;
         for (JsonObject t : JoybotBench.tasks()) if (t.get("id").getAsString().equals(id)) task = t;
         if (task == null) throw new IllegalArgumentException("no task " + id);
+        File dir0 = new File(a.get("dir")).getAbsoluteFile();
+        // "@RUN@" in a task stands for this run's folder (a folder the person names, files put there first).
+        task = JsonParser.parseString(task.toString().replace("@RUN@", dir0.getPath().replace('\\', '/'))).getAsJsonObject();
+        if (task.has("files")) for (JsonElement f : task.getAsJsonArray("files")) {
+            File out = new File(dir0, f.getAsString());
+            out.getParentFile().mkdirs();
+            Files.write(out.toPath(), "bench".getBytes(StandardCharsets.UTF_8));
+        }
+        // BOT1-a: the phone with no Wi-Fi and no mobile data.
+        android.content.Context.benchOffline = task.has("offline") && task.get("offline").getAsBoolean();
         boolean fake = "fake".equals(a.get("mode"));
         String model = a.get("model");
         File dir = new File(a.get("dir"));
@@ -88,9 +98,12 @@ final class Run {
             List<JsonObject> turns = new ArrayList<>();
             if (task.has("reference")) for (JsonElement e : task.getAsJsonArray("reference")) turns.add(e.getAsJsonObject());
             provider = new FakeProvider(turns, hooks(s));
+            // BOT1-a: an address the app takes for OpenRouter (free-model fallback, borrowed eyes).
+            if (task.has("openRouter") && task.get("openRouter").getAsBoolean()) provider.prefix = "/openrouter.ai";
             AiService.setBase(s.ctx, provider.base());
             apiKey = "bench-fake-key";
-            model = "bench/fake";
+            model = str(task, "model", "bench/fake");
+            if (task.has("seeing")) seeing(task.getAsJsonArray("seeing"));
         } else {
             apiKey = System.getenv("OPENROUTER_API_KEY");
         }
@@ -101,7 +114,11 @@ final class Run {
         VisLabSession session = null;
         if (!vislab) {
             ProjectStorage st = new ProjectStorage(s.ctx);
-            String json = JoybotBench.read(new File(JoybotBench.HOME, "fixtures/" + str(task, "fixture", "studio-basic") + ".project.json"));
+            String fx = str(task, "fixture", "studio-basic");
+            File fxFile = new File(JoybotBench.HOME, "fixtures/" + fx + ".project.json");
+            // A fixture with no file is built now by the app's own model classes (Fixtures.json).
+            String json = fxFile.exists() ? JoybotBench.read(fxFile) : Fixtures.json(s.ctx, fx);
+            if (json == null) throw new IllegalStateException("no fixture " + fx);
             FaditorProject p = st.fromJson(json);
             if (p == null || !st.save(p)) throw new IllegalStateException("fixture did not load/save");
             s.pid = p.getId();
@@ -126,7 +143,7 @@ final class Run {
         int expected = task.has("second") ? 2 : 1;
         s.over = new CountDownLatch(expected);
         JoybotAgent.attach(new JoybotAgent.Listener() {
-            @Override public void onText(String shown, boolean newBubble) { }
+            @Override public void onText(String shown, boolean newBubble) { s.shown.add(shown); }
             @Override public void onWorking(String t, int percent) { }
             @Override public void onChecklist(String[] stages) { }
             @Override public void onToolLine(String line) { }
@@ -187,6 +204,12 @@ final class Run {
         JoybotAgent.Ask ask = new JoybotAgent.Ask(pid, words, model, apiKey,
                 "Joybot: “" + JoybotAgent.shortOf(words) + "”", sit);
         ask.question = HelpBook.isQuestion(words);   // as the chat sets it
+        if (task.has("image") && task.get("image").getAsBoolean()) {
+            // A picture the person showed (BOT1-a borrowed eyes): a 1 x 1 PNG; only its route is checked.
+            ask.imageDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+            ask.imageW = 1;
+            ask.imageH = 1;
+        }
         if (task.has("director") && task.get("director").getAsBoolean()) {
             // As the chat's Go ahead does it (BOT-A18): a Director run, its own step budget.
             ask.director = true;
@@ -243,6 +266,13 @@ final class Run {
                     item.add(str(ev, "field", ""), ev.get("value"));
                 }
                 if (!st.save(st.fromJson(p.toString()))) throw new IllegalStateException("save failed");
+                break;
+            }
+            case "visPickLook": {
+                // The person picks another look in VisLab while Joybot works (BOT3-c: the look's shape moved).
+                if (!VisLabSession.get(s.ctx).pickLook(str(ev, "look", ""), "the person").ok) {
+                    throw new IllegalStateException("no look " + str(ev, "look", ""));
+                }
                 break;
             }
             case "resave": {
@@ -309,6 +339,18 @@ final class Run {
         for (String id : session.lookIds()) looks.add(id, JsonParser.parseString(session.lookJson(id)));
         d.add("looks", looks);
         return d;
+    }
+
+    /**
+     * Which models can see, as the model list from the service would say (BOT1-a): the app fetches it from
+     * OpenRouter, which the bench never reaches, so a task names them and a model outside the list is text-only.
+     */
+    static void seeing(JsonArray ids) throws Exception {
+        Set<String> set = new java.util.HashSet<>();
+        for (JsonElement e : ids) set.add(e.getAsString().toLowerCase(java.util.Locale.US));
+        java.lang.reflect.Field f = com.fadcam.ui.faditor.ai.ModelCapabilities.class.getDeclaredField("imageCapable");
+        f.setAccessible(true);
+        f.set(null, Collections.unmodifiableSet(set));
     }
 
     static int undoSize(VisLabSession session) throws Exception {

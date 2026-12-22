@@ -36,7 +36,14 @@ public class Context {
     public File getDir(String name, int mode) { File f = new File(files.getParentFile(), "app_" + name); f.mkdirs(); return f; }
     public String getPackageName() { return "com.fadcam"; }
     /** No system services on the bench: callers that ask (Room asks for ActivityManager) get null and take their fallback. */
-    public Object getSystemService(String name) { return null; }
+    public Object getSystemService(String name) {
+        // BOT1-a: a task can take the phone offline; then the connection service says there is no network.
+        if (benchOffline && "connectivity".equals(name)) return new android.net.ConnectivityManager();
+        return null;
+    }
+
+    /** On: no Wi-Fi and no mobile data (a bench task's "offline": true). */
+    public static volatile boolean benchOffline;
     public android.content.res.AssetManager getAssets() { return new android.content.res.AssetManager(assets); }
 
     public SharedPreferences getSharedPreferences(String name, int mode) {

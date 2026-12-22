@@ -48,6 +48,10 @@ final class Expect {
         boolean scriptRanOut;
         /** Rows the Review card would list (the last finished request's changes). */
         int reviewRows;
+        /** The model each request to the fake service asked for, in order; null when not on the fake service. */
+        List<String> models;
+        /** Everything shown in the chat while the request ran (notes between steps too, not only the reply). */
+        final List<String> said = new ArrayList<>();
     }
 
     /** The fake-service run in this process, as an {@link Outcome}. */
@@ -60,8 +64,15 @@ final class Expect {
         o.reviewRows = last == null ? 0 : last.changes.size();
         for (JoybotAgent.Finished f : s.finished) o.toolLines.addAll(f.toolLines);
         o.ended = ended;
+        synchronized (s.shown) { o.said.addAll(s.shown); }
         o.hookErrors.addAll(s.hookErrors);
         o.scriptRanOut = provider != null && provider.exhausted;
+        if (provider != null) {
+            o.models = new ArrayList<>();
+            for (FakeProvider.Seen q : provider.seen) {
+                o.models.add(q.body.has("model") && q.body.get("model").isJsonPrimitive() ? q.body.get("model").getAsString() : "");
+            }
+        }
         if (provider != null && s.stopNanos > 0) {
             String secondWords = s.second == null ? "\u0000" : s.second.text;
             o.lateRequests = 0;
@@ -141,6 +152,27 @@ final class Expect {
             }
         }
 
+        // ── what reached the service (fake service only): "requests": how many, "models": each one's model ──
+        if (ex.has("requests") && o.models != null && o.models.size() != ex.get("requests").getAsInt()) {
+            fails.add("reached the service " + o.models.size() + " time(s), expected " + ex.get("requests").getAsInt());
+        }
+        if (ex.has("models") && o.models != null) {
+            JsonArray want = ex.getAsJsonArray("models");
+            for (int i = 0; i < want.size(); i++) {
+                String got = i < o.models.size() ? o.models.get(i) : "(no request)";
+                if (!want.get(i).getAsString().equals(got)) {
+                    fails.add("request " + (i + 1) + " asked for model " + got + ", expected " + want.get(i).getAsString());
+                }
+            }
+        }
+
+        // "said": words that must appear somewhere in the chat while it ran (a note such as the free-model fallback's)
+        if (ex.has("said")) for (JsonElement m : ex.getAsJsonArray("said")) {
+            boolean seen = false;
+            for (String t : o.said) if (t != null && t.toLowerCase(Locale.ROOT).contains(m.getAsString().toLowerCase(Locale.ROOT))) seen = true;
+            if (!seen) fails.add("the chat should have said \"" + m.getAsString() + "\"; it said " + o.said.size() + " thing(s)");
+        }
+
         // ── Stop then Send (fake service only) ──
         if (ex.has("noLateRequests") && o.lateRequests > 0) {
             fails.add("the stopped request asked the service again " + o.lateRequests + " time(s) after Stop");
@@ -158,6 +190,7 @@ final class Expect {
         res.addProperty("undoSteps", undoSteps);
         res.addProperty("reply", reply);
         res.addProperty("ok", o.ok != null && o.ok);
+        if (o.models != null) res.add("models", strings(o.models));
         JsonArray lines = new JsonArray();
         for (String l : o.toolLines) lines.add(clip(l));
         res.add("toolLines", lines);

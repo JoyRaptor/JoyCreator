@@ -67,7 +67,14 @@ final class FakeProvider {
         server.start();
     }
 
-    String base() { return "http://127.0.0.1:" + server.getAddress().getPort() + "/v1"; }
+    /**
+     * Put in front of "/v1" (a task's "openRouter": true sets "/openrouter.ai"): the app treats a service as
+     * OpenRouter by "openrouter.ai" in its address, which turns on the free-model fallback and borrowed eyes (BOT1-a).
+     * Every path is answered the same, so the prefix changes nothing else here.
+     */
+    volatile String prefix = "";
+
+    String base() { return "http://127.0.0.1:" + server.getAddress().getPort() + prefix + "/v1"; }
 
     void stop() { server.stop(0); }
 
@@ -75,7 +82,18 @@ final class FakeProvider {
         byte[] in;
         try (InputStream is = ex.getRequestBody()) { in = is.readAllBytes(); }
         String raw = new String(in, StandardCharsets.UTF_8);
-        JsonObject body = JsonParser.parseString(raw).getAsJsonObject();
+        com.google.gson.JsonElement parsed;
+        try { parsed = JsonParser.parseString(raw); } catch (RuntimeException bad) { parsed = null; }
+        if (parsed == null || !parsed.isJsonObject()) {
+            // Not a chat request (a GET for the model list, say): no such thing here, and no scripted turn used.
+            byte[] none = "{\"error\":{\"message\":\"not served by the bench\"}}".getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().add("Content-Type", "application/json");
+            ex.sendResponseHeaders(404, none.length);
+            ex.getResponseBody().write(none);
+            ex.close();
+            return;
+        }
+        JsonObject body = parsed.getAsJsonObject();
         int n;
         JsonObject turn;
         synchronized (this) {

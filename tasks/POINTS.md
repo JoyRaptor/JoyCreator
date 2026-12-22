@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 344 points**
+**Total open: 346 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 62 |
-| JoyBrush | 62 |
+| JoyBrush | 64 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 42 |
-| **Total** | **344** |
+| **Total** | **346** |
 
 **Owner (needs the owner): 161 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 183.
@@ -84,10 +84,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | EQ-1b | EQ keyframes (after EQ-1): Studio diamonds and carets, interpolation in log Hz / dB / log Q, fixed band list, per-64-sample smoothed coefficients (fail-first: a 20 Hz-20 kHz sweep has no clicks), Linear phase by crossfaded FIR blocks or Natural-only said plainly, graph follows the playhead | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | GEN-1 | Sound generators as effect cards (owner ruling 12-21, after EQ-1): Tone card (sine/square/triangle/saw, white/pink noise, keyframed pitch/volume/mix), stack order top to bottom with drag-reorder, cards light with their level, standalone sound object like a Solid, audio adjustment layers (replace the tag bus), transcript Bleep, echo/delay card if missing. Follow the visual generator cards and adjustment layers. Fail-first: stack-order maths, generator sample-exact at keyframes; Note 9 proof | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
-## JoyBrush (62)
+## JoyBrush (64)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| BIG-1 | 40 painted layers with an editable line ran out of memory on the save made when leaving (Note 9 12-22; the last good save stayed). Fixed: saving, Save a copy, export, opening and thumbnails hold no full set of tiles, and leaving saves first and asks if that fails. Suites green; Note 9 re-check queued | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 landed as a trial, off by default:** a still pool steps one frame in three, always whole and held exactly between ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)); ⋯ "Standing water"; its Note 9 before/after is owed (phone offline). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-f | The wet sheet counts 218 MB Detailed / 118 MB Fast on the Note 9 (engine count, no refusal); a smaller phone (the Fold) is not measured | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
@@ -950,3 +951,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 EDGE-c closed (-1): a recorder-style film behind a Documents-shortcut link, cut to start at 5.5 s, exports to a finished 2 s file that starts on the right frame (Note 9, queue 1332; no picker used: the app had the link alone, without the permission picking the folder gives)
 - 2026-12-22 FILE-c -1: Space 'Move unused to Trash' proven on the emulator with made-up files (both unused files went to Trash, the used one stayed and was not offered; pictures looked at); the Note 9 leftovers stay as the row's last point
 - 2026-12-22 REC-kill (points unchanged): a killed take survives on the Note 9. Joybot with a very slow service: a 50 s answer arrives, a silent one gives up after 80 s in plain words, Stop leaves no "Thinking" bubble behind (`joybot_slow`, emulator)
+- 2026-12-22 BIG-1 added (jb-checks): big painted drawing with a line could not be saved: +2

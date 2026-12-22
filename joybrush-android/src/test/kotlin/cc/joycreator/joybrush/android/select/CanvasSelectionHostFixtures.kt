@@ -66,6 +66,9 @@ internal class FakeCanvas : HostCanvas {
     var redraws = 0
     var epoch = 0
     var supportsLineLift = false
+    /** The frozen pictures a picture-tip line replays with; null = not available here. */
+    var tips: cc.joycreator.joybrush.core.brush.StampTipResources? = null
+    override fun lineTips(record: StrokeRecord, brush: BrushPreset) = tips
 
     override val lineSnapshot: LineSnapshot get() = snapshot
     override val lineEditEpoch: Int get() = epoch

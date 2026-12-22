@@ -644,7 +644,7 @@ public final class SoundEffectsTab {
         t.setTextColor(on ? Studio.ON_GO : Studio.INK_DIM);
         android.graphics.drawable.GradientDrawable bg = on
                 ? new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                        new int[]{Studio.GO_END, Studio.AUDIO})
+                        new int[]{PairSwitch.mix(ObjectDrawer.Kit.accent(), Studio.INK, 0.35f), ObjectDrawer.Kit.accent()})
                 : new android.graphics.drawable.GradientDrawable();
         if (!on) {
             bg.setColor(Studio.RAISED);

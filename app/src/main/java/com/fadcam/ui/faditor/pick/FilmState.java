@@ -99,7 +99,7 @@ public final class FilmState {
     }
 
     static void setGapLength(@NonNull Clip gap, long ms) {
-        long out = gap.getInPointMs() + Math.round(ms * (double) gap.getSpeedMultiplier());
+        long out = gap.getInPointMs() + com.fadcam.ui.faditor.model.PreviewClock.mediaSpanRound(gap.getSpeedMultiplier(), ms);
         if (gap.getSourceDurationMs() < out) gap.setSourceDurationMs(out);
         gap.setOutPointMs(out);
     }

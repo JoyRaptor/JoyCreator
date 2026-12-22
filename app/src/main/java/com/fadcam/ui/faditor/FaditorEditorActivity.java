@@ -2115,6 +2115,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     return true;
             }
         }
+        if (pickController != null) pickController.watchTouch(ev);
         if (handlePreviewViewZoom(ev)) return true;
         return super.dispatchTouchEvent(ev);
     }
@@ -19775,6 +19776,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override public void more(@NonNull java.util.List<
                     com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) { showMarqueeBatchMenu(items); }
             @Override public void pickingChanged(boolean on) { onPickingChanged(on); }
+            @Nullable @Override public String selectedId() {
+                com.fadcam.ui.faditor.layers.LayerGestureController g = editorTimelineGestureController();
+                return g == null ? null : g.getSelectedItemId();
+            }
+            @Override public void select(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) { selectPicked(item); }
+            @NonNull @Override public String name(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) { return moveName(item); }
+            @Override public void thumb(@NonNull android.graphics.Canvas canvas,
+                    @NonNull com.fadcam.ui.faditor.layers.TimedItem item, float w, float h) {
+                editorTimeline.getLayerRowRenderer().drawThumb(canvas, item, w, h);
+            }
+            @Override public boolean busy() {
+                return (linkTool != null && linkTool.isArmed()) || curveEditHost != null;
+            }
         };
     }
 

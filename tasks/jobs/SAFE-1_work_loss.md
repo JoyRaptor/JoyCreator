@@ -107,7 +107,7 @@ Branch `claude/jb-tools-safe`, landed on `joy-creator` (see POINTS log 12-17).
   leaving save held **0 px** of the wet wash in 2 of 2 runs, and 1 of 3 saves read owed paint. With the fix
   (`8e05de5ea`, `jbtools-safe-wetsave-fix-n9`): **2 of 2 PASS**, the wash 183k px in the save, 0 owed reads, no canvas
   errors. Tablet before: 1 and 2 of 3 owed reads (A held the wash there); after: the saves go through, but the tablet's
-  62-area old-engine water room refuses frames during three quick washes, so input stays owed (row MED-r, paint lane).
+  62-area old-engine water room refuses frames during three quick washes, so input stays owed (row MED-r, paint lane). **12-22: fixed (9bd2eda1b) and proven on the tablet**, 2 of 2 runs with no refusal and no owed read; the build before it failed 2 of 2.
 
 **FILE-b, the JoyBrush half:** autosaves copy into the folder at most once a minute, and a copy can fail or the app close
 first; nothing caught the folder copy up but the drawing's next save (an uninstall then lost the difference). The list

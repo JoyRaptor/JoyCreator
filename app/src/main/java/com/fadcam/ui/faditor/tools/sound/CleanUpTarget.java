@@ -51,6 +51,11 @@ public abstract class CleanUpTarget {
 
     public abstract long bakeEndMs();
 
+    /** The stretch of the source the clip plays, in source ms: where a preview is taken from. */
+    public long playsFromMs() { return bakeStartMs(); }
+
+    public long playsToMs() { return bakeEndMs(); }
+
     /** Plays {@code copy} from now on, named {@code kind}, On; an Off copy is replaced. */
     public abstract void apply(@NonNull File copy, @NonNull String kind);
 
@@ -166,6 +171,8 @@ public abstract class CleanUpTarget {
         @NonNull @Override public Uri original() { return c.getSourceUri(); }
         @Override public long bakeStartMs() { return 0L; }
         @Override public long bakeEndMs() { return Math.max(1L, c.getSourceDurationMs()); }
+        @Override public long playsFromMs() { return c.getInPointMs(); }
+        @Override public long playsToMs() { return c.getOutPointMs() > c.getInPointMs() ? c.getOutPointMs() : bakeEndMs(); }
         @Override public boolean swapsSource() { return false; }
 
         @Override

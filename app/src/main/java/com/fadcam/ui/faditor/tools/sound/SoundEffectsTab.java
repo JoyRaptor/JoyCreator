@@ -85,6 +85,8 @@ public final class SoundEffectsTab {
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     /** The name of the clean-up being made on each clip. */
     private static final Map<String, String> BAKING_NAME = new HashMap<>();
+    /** What stops each clip's clean-up, and no other clip's. */
+    private static final Map<String, BakedAudioCache.Ticket> BAKING_TICKET = new HashMap<>();
 
     private SoundEffectsTab() {}
 
@@ -242,7 +244,7 @@ public final class SoundEffectsTab {
             ChipFlow chips = new ChipFlow(ctx, dp(ctx, 6));
             for (SoundEffectCatalog.Entry e : SoundEffectCatalog.family(f)) {
                 String name = entryName(ctx, e.key);
-                TextView chip = ObjectDrawer.Kit.chip(ctx, e.available() ? withIcon(ctx, entryIcon(e.key), name)
+                TextView chip = ObjectDrawer.Kit.chip(ctx, e.available() ? SoundIcon.label(ctx, e.key, name)
                         : ctx.getString(R.string.aud1_fx_coming_chip, name));
                 if (!e.available()) chip.setAlpha(0.45f);
                 boolean explained = e.available() && explainer(e.key) != null;
@@ -318,14 +320,17 @@ public final class SoundEffectsTab {
         LinearLayout card = cardFrame(ctx);
         LinearLayout head = cardHead(ctx);
         String key = keyForName(ctx, name);
-        head.addView(iconTile(ctx, key == null ? "auto_fix_high" : entryIcon(key), baking != null || t.isOn()));
+        head.addView(iconTile(ctx, key == null ? "voice_all" : key, baking != null || t.isOn()));
         TextView title = cardTitle(ctx, name == null ? ctx.getString(R.string.aud1_fx_cleanup_generic) : name);
         head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         explainOnHold(ctx, title, key);
         if (baking != null) {
             // VOX-3a: its own progress on the card, with the time left, and a way to stop it
             if (key != null && CleanUpPreview.handles(SoundEffectCatalog.byKey(key).ref)) {
-                head.addView(removeButton(ctx, ctx.getString(R.string.vox3_stop_hover), BakedAudioCache::cancelVoiceCleanUps));
+                head.addView(removeButton(ctx, ctx.getString(R.string.vox3_stop_hover), () -> {
+                    BakedAudioCache.Ticket ticket = BAKING_TICKET.get(clip.getId());
+                    if (ticket != null) ticket.cancel();
+                }));
             }
             card.addView(head);
             String id = clip.getId();
@@ -390,7 +395,7 @@ public final class SoundEffectsTab {
         BAKING_SINCE.remove(id);
         BAKING_NAME.put(id, name);
         BakedAudioCache.Request req = new BakedAudioCache.Request(t.original(), t.bakeStartMs(), t.bakeEndMs(), chain);
-        host.cache().bakeAsync(host.projectDir(), req,
+        BAKING_TICKET.put(id, host.cache().bakeAsync(host.projectDir(), req,
                 frac -> main.post(() -> {
                     if (!BAKING.containsKey(id)) return;
                     BAKING.put(id, frac);
@@ -400,6 +405,7 @@ public final class SoundEffectsTab {
                     BAKING.remove(id);
                     BAKING_SINCE.remove(id);
                     BAKING_NAME.remove(id);
+                    BAKING_TICKET.remove(id);
                     if (result == null) {
                         JoyToast.warn(ctx, ctx.getString(R.string.lane_b_audio_bake_failed,
                                 error != null ? error : "?"), android.widget.Toast.LENGTH_LONG).show();
@@ -412,7 +418,7 @@ public final class SoundEffectsTab {
                     recordBake(ctx, t, host, name, before);
                     if (!result.levelled) JoyToast.warn(ctx, ctx.getString(R.string.vox_not_levelled), android.widget.Toast.LENGTH_LONG).show();
                     if (fill[0] != null) fill[0].run();
-                }));
+                })));
     }
 
     /** Tell the players a source swap happened. Its callers (recordBake, setCleanUpOn, revertCleanUp) record the undo step. */
@@ -432,7 +438,7 @@ public final class SoundEffectsTab {
                                   @NonNull Runnable[] fill) {
         LinearLayout card = cardFrame(ctx);
         LinearLayout head = cardHead(ctx);
-        head.addView(iconTile(ctx, entryIcon("voice_cleanup"), true));
+        head.addView(iconTile(ctx, "voice_cleanup", true));
         TextView title = cardTitle(ctx, entryName(ctx, "voice_cleanup"));
         head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         explainOnHold(ctx, title, "voice_cleanup");
@@ -494,7 +500,7 @@ public final class SoundEffectsTab {
             fill[0].run();
         });
         head.addView(caret);
-        head.addView(iconTile(ctx, entry == null ? null : entryIcon(entry.key), c.enabled));
+        head.addView(iconTile(ctx, entry == null ? null : entry.key, c.enabled));
         head.addView(cardTitle(ctx, name), new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (count > 1) {
@@ -706,13 +712,19 @@ public final class SoundEffectsTab {
 
     /**
      * An effect's icon on its own small raised tile (VOX-3a): lit in the sound colour while the effect is on, grey
-     * while it is off. Placeholder glyphs until the art session's icons.
+     * while it is off. {@code key}: the picker entry's.
      */
     @NonNull
-    static View iconTile(@NonNull Context ctx, @Nullable String ligature, boolean on) {
+    static View iconTile(@NonNull Context ctx, @Nullable String key, boolean on) {
         TextView t = new TextView(ctx);
-        t.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(ctx));
-        t.setText(ligature == null ? "graphic_eq" : ligature);
+        int art = SoundIcon.of(key);
+        if (art != 0) {
+            t.setText(SoundIcon.only(ctx, art, 20));
+        } else {
+            String glyph = key == null ? null : entryIcon(key);
+            t.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(ctx));
+            t.setText(glyph == null ? "graphic_eq" : glyph);
+        }
         t.setTextSize(16);
         t.setSingleLine(true);
         t.setGravity(Gravity.CENTER);

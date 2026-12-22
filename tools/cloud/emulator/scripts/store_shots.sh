@@ -71,21 +71,7 @@ find_ui "editor_timeline_view" >/dev/null; TL=$(python3 "$HERE_LIB/uia.py" tap /
 if [ -n "$TL" ]; then set -- $TL; for k in 1 2 3; do swipe 150 "$2" 1000 "$2" 300; settle 1; done; fi
 snap 2 studio FaditorEditorActivity 6
 
-# 3 captions: Transcript > Fast timing on the voice clip (the last one: drag the timeline back left onto it)
-if [ -n "$TL" ]; then set -- $TL; for k in 1 2 3; do swipe 1000 "$2" 150 "$2" 300; settle 1; done; tap "$1" "$2"; settle 2; fi
-for k in 1 2 3 4 5; do   # Transcript sits past Split/Delete in the clip tool row
-    find_ui "tool_transcript" | grep -q . && break
-    RY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "tool_split" | awk '{print $2}' | head -1)
-    [ -z "$RY" ] && break
-    swipe 900 "$RY" 150 "$RY" 400; settle 2
-done
-tap_text "tool_transcript" >/dev/null 2>&1; settle 3
-find_ui "transcript_model_fast" | grep -q . || { tap_text "editor_timeline_view" >/dev/null 2>&1; settle 2; tap_text "tool_transcript" >/dev/null 2>&1; settle 3; }
-# first use asks "Add a transcript source": OK shows the model choice (run 51052747665 stopped here)
-find_ui "Add a transcript source" | grep -q . && { tap_text "=OK" >/dev/null 2>&1; settle 3; }
-tap_text "transcript_model_fast" >/dev/null 2>&1 || tap_text "Fast timing" >/dev/null 2>&1
-for i in $(seq 1 24); do settle 10; find_ui "elephant" | grep -q . && break; done
-snap 3 captions FaditorEditorActivity 3
+# 3 captions: not here. The words need ffmpeg-kit, which has no x86_64 build, so that shot needs an arm64 phone.
 
 # 4 MusicScape, 5 TitleScreen, 6 Avatar, as they open
 door vislab;  snap 4 musicscape VisLabActivity 14

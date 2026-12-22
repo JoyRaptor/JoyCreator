@@ -150,6 +150,9 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
 
     private fun page(key: Long) = MediaAtlasPage(layerId!!, plane, key)
     private fun resident(): Map<Long, Int> = slots.residents().associate { it.page.tileKey to it.slot }
+    /** L2 probe: every tile here, its slot and what the last measurement said of its water. */
+    internal fun probeTiles(): Map<Long, Pair<Int, String>> =
+        resident().mapValues { (k, s) -> s to (water.state(k)?.name ?: "none") + (if (k in water.paused) " paused" else "") }
     override fun heldKeys(): List<Long> = slots.residents().map { it.page.tileKey }
 
     // ---- SEL-i: realistic paint kept inside a paint selection ----

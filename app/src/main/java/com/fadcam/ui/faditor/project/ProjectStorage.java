@@ -3845,6 +3845,10 @@ public class ProjectStorage {
             } else {
                 project = new FaditorProject(name);
             }
+            // The save time as the file has it. Restoring fields below goes through setters that stamp "edited now"
+            // (setCanvasPreset, setPinnedAssetDir), so without this every read said the project had just changed:
+            // Joybot's before/after compare then showed "Changed" with an Undo after a read-only request (BOT1-e).
+            final long savedStamp = project.getLastModified();
             // Downgrade guard (PLAN §4.1(2)). Previously this UNCONDITIONALLY stamped
             // the running SCHEMA_VERSION onto every loaded project — so a project written
             // by a NEWER build, opened here, would be silently re-saved at our (older)
@@ -5051,6 +5055,7 @@ public class ProjectStorage {
                 com.fadcam.ui.faditor.model.OverlapMigration.on(project.getTimeline());
             }
 
+            project.restoreLastModified(savedStamp);
             return project;
         }
     }

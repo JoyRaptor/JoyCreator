@@ -127,9 +127,9 @@ main{padding:24px 28px 80px}
 <aside class="side">
  <div class="scroll">
   <h1>Sound and setup icons</h1>
-  <p class="hint">Twenty-one icons, each drawn three ways. Tap a drawing to pick it. Your picks show here at the size the phone draws them.</p>
+  <p class="hint">Twenty-one icons, each drawn three ways or more. Tap a drawing to pick it. Your picks show here at the size the phone draws them.</p>
   <div class="starts" role="group" aria-label="Start from">
-   <button class="start" data-start="rec">My picks</button>
+   <button class="start" data-start="rec">The picks</button>
    <button class="start" data-start="A">All A</button>
    <button class="start" data-start="B">All B</button>
    <button class="start" data-start="C">All C</button>
@@ -153,7 +153,7 @@ main{padding:24px 28px 80px}
 </aside>
 
 <main>
- <p class="lead"><b>Nothing in the app has changed.</b> These are drawings to choose from. Each is one flat shape with real holes, so it works as a zinc shape on black and as a hole cut from solid cyan.</p>
+ <p class="lead"><b>Picked on 12-22.</b> The marked drawings are the ones chosen; D on Bleep, Before / After and Rendering are redraws from the notes sent with the picks. Each is one flat shape with real holes, so it works as a zinc shape on black and as a hole cut from solid cyan.</p>
  <p class="lead">For the sound icons the three ways mean the same thing each time: <b>A Things</b> is an everyday object, <b>B Wave</b> builds the picture from sound bars, <b>C Brush</b> is made with a loaded brush mark. Mix them freely.</p>
  <div class="key" aria-label="What each small picture is">
   <span><i class="b40"><svg viewBox="0 0 24 24"><use href="#k"/></svg></i>24 dp in a button</span>
@@ -168,7 +168,7 @@ main{padding:24px 28px 80px}
 <script>
 const DATA = /*ICONS*/[];
 const REC = /*REC*/{};
-const KEY = 'joy-icon-b-vox-3f-picks-v1';
+const KEY = 'joy-icon-b-vox-3f-picks-v2';
 const byId = Object.fromEntries(DATA.map(i => [i.id, i]));
 let st = {picks: {}, notes: {}, big: false};
 
@@ -197,7 +197,7 @@ function list() {
     for (const o of i.opts) {
       const s = sym(i.id, o.k);
       h += '<button class="opt" data-id="' + i.id + '" data-k="' + o.k + '" aria-pressed="false">'
-        + (REC[i.id] === o.k ? '<span class="mine">my pick</span>' : '')
+        + (REC[i.id] === o.k ? '<span class="mine">picked</span>' : '')
         + '<span class="top"><span class="hero">' + s + '</span><span class="states">'
         + '<span class="b40">' + s + '</span><span class="b40 on">' + s + '</span>'
         + (i.group === 'nav' ? '<span class="bare">' + s + '</span>' : '<span class="tile">' + s + '</span>')

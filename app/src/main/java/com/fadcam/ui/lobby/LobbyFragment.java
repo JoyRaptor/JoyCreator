@@ -2460,15 +2460,16 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         // "Packs" opened Settings, like "Setup"; it now opens the Library on Supplies, where
         // installed Joy packs, looks, brushes and fonts are. The lobby's own redesign (S18) may
         // still rename or cut any of these.
-        addFloorWord("floor_detect", "travel_explore", getString(R.string.lobby_floor_finder),
+        // ICON-b (owner's picks 12-22): Detect, Remote and Setup wear their own drawings; Bits and Packs keep glyphs.
+        addFloorWord("floor_detect", "travel_explore", com.fadcam.studiokit.R.drawable.ic_nav_detect, getString(R.string.lobby_floor_finder),
                 getString(R.string.hover_lobby_floor_detect), () -> routeTab(TAB_FINDER));
-        addFloorWord("floor_remote", "cast",           getString(R.string.lobby_floor_remote),
+        addFloorWord("floor_remote", "cast", com.fadcam.studiokit.R.drawable.ic_nav_remote, getString(R.string.lobby_floor_remote),
                 getString(R.string.hover_lobby_floor_remote), () -> routeTab(TAB_REMOTE));
-        addFloorWord("floor_bits", "build",          getString(R.string.lobby_floor_bits),
+        addFloorWord("floor_bits", "build", 0, getString(R.string.lobby_floor_bits),
                 getString(R.string.hover_lobby_floor_bits),   this::openTools);
-        addFloorWord("floor_packs", "inventory_2",    getString(R.string.lobby_floor_packs),
+        addFloorWord("floor_packs", "inventory_2", 0, getString(R.string.lobby_floor_packs),
                 getString(R.string.hover_lobby_floor_packs),  this::openSupplies);
-        addFloorWord("floor_setup", "tune",           getString(R.string.lobby_floor_setup),
+        addFloorWord("floor_setup", "tune", com.fadcam.studiokit.R.drawable.ic_nav_setup, getString(R.string.lobby_floor_setup),
                 getString(R.string.hover_lobby_floor_setup),  this::openSettings);
     }
 
@@ -2485,11 +2486,15 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     }
 
     private void addFloorWord(String glyph, String label, String hover, Runnable onTap) {
-        addFloorWord(null, glyph, label, hover, onTap);
+        addFloorWord(null, glyph, 0, label, hover, onTap);
     }
 
-    /** As above; {@code key} on the launch list (LaunchGate) leaves the word out. */
-    private void addFloorWord(@Nullable String key, String glyph, String label, String hover, Runnable onTap) {
+    /**
+     * As above; {@code key} on the launch list (LaunchGate) leaves the word out. {@code art} is the word's own
+     * drawing (ICON-b), worn in place of the font glyph at the glyph's size and colour; 0 keeps the glyph.
+     */
+    private void addFloorWord(@Nullable String key, String glyph, @androidx.annotation.DrawableRes int art,
+                              String label, String hover, Runnable onTap) {
         if (key != null && com.fadcam.launch.LaunchGate.hidden(requireContext(), key)) return;
         LinearLayout cell = new LinearLayout(requireContext());
         cell.setOrientation(LinearLayout.HORIZONTAL);
@@ -2508,6 +2513,15 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         ic.setTextColor(DIMMEST);
         ic.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         ic.setPadding(0, 0, dp(5), 0);
+        if (art != 0) {
+            // The art is centred over the whole view, so the gap to the word moves from padding to a margin.
+            ic.setPadding(0, 0, 0, 0);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ilp.setMarginEnd(dp(5));
+            ic.setLayoutParams(ilp);
+            com.fadcam.ui.faditor.util.GlyphArt.show(ic, art, glyph);
+        }
         cell.addView(ic);
 
         TextView tv = new TextView(requireContext());

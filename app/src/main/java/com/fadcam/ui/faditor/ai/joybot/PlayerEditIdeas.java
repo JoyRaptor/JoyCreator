@@ -86,9 +86,10 @@ public final class PlayerEditIdeas {
             case QuickEditWords.GROUP_TURN: label = "Turn or straighten…"; say = "Turn it the right way"; hint = "A quarter turn, upside down, or level"; break;
             case QuickEditWords.GROUP_CROP: label = "Crop to a shape…"; say = "Crop it to a shape"; hint = "9:16, 1:1 or 16:9"; break;
             case QuickEditWords.GROUP_LOOKS: label = "Black & white, looks…"; say = "Give it a look"; hint = "Auto fix, Black and white, Warm, Cool, Film, Punchy, Faded, a MusicScape look"; break;
+            case QuickEditWords.GROUP_WORDS: label = "Captions, title, blur…"; say = "Captions, a title or blurred faces"; hint = "Write what is said, put a title or logo on the start, or blur faces"; break;
             case QuickEditWords.GROUP_SOUND: label = "Sound…"; say = "Work on the sound"; hint = "Even it out, add music, or take the sound out"; break;
             case QuickEditWords.GROUP_GIF: label = "GIF or loop…"; say = "Make a GIF or a loop"; hint = "From a bit you pick"; break;
-            default: label = "Speed…"; say = "Change its speed"; hint = "2×, slow motion, time-lapse or any speed"; break;
+            default: label = "Speed, GIF, loop…"; say = "Change its speed"; hint = "2×, slow motion, time-lapse, any speed, a GIF or a loop"; break;
         }
         return Idea.of("ptk_group_" + g, Idea.Kind.DIRECT, label).say(say).hint(hint)
                 .step(Idea.Step.of("player_edit_group", "group", g)).priority(priority).build();

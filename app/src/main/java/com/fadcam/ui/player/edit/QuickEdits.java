@@ -182,8 +182,9 @@ public final class QuickEdits {
             case QuickEditWords.GROUP_CROP: ids = new String[]{CROP_TALL, CROP_SQUARE, CROP_WIDE, FOLLOW_TALL, FOLLOW_SQUARE}; break;
             case QuickEditWords.GROUP_LOOKS: ids = new String[]{AUTO_FIX, LOOK_BW, LOOK_WARM, LOOK_COOL, LOOK_FILM, LOOK_PUNCHY, LOOK_FADED, SOUND_LOOK}; break;
             case QuickEditWords.GROUP_GIF: ids = new String[]{GIF, LOOP}; break;
+            case QuickEditWords.GROUP_WORDS: ids = new String[]{CAPTIONS, TITLE, BLUR_FACES}; break;
             case QuickEditWords.GROUP_SOUND: ids = new String[]{EVEN_SOUND, MUSIC, MUTE}; break;
-            case QuickEditWords.GROUP_SPEED: ids = new String[]{FAST, SLOW, TIMELAPSE, SPEED}; break;
+            case QuickEditWords.GROUP_SPEED: ids = new String[]{FAST, SLOW, TIMELAPSE, SPEED, GIF, LOOP}; break;
             default: ids = new String[0];
         }
         List<QuickEdit> out = new ArrayList<>();
@@ -200,16 +201,13 @@ public final class QuickEdits {
         if (hasPicture) {
             out.add(STEADY);
             out.add(LOCK_EYES);
-            out.add(CAPTIONS);
-            out.add(BLUR_FACES);
-            out.add(TITLE);
+            out.add("group:" + QuickEditWords.GROUP_WORDS);
             out.add("group:" + QuickEditWords.GROUP_TURN);
             out.add("group:" + QuickEditWords.GROUP_CROP);
             out.add("group:" + QuickEditWords.GROUP_LOOKS);
         }
         out.add("group:" + QuickEditWords.GROUP_SOUND);
         out.add(SHRINK);
-        if (hasPicture) out.add("group:" + QuickEditWords.GROUP_GIF);
         out.add("group:" + QuickEditWords.GROUP_SPEED);
         return out;
     }

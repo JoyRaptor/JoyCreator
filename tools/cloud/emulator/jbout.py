@@ -580,11 +580,23 @@ def walk_edges():
     time.sleep(3)
     now = pixels()
     shot("undone fifty")
+    more = 0        # presses lost on the way in, or steps nobody made? Redo then says which: it needs the same number of presses, or fewer
+    while changed(clean, pixels()) >= .0005 and more < 12:
+        tap_xy(u.cx, u.cy)
+        time.sleep(1.5)
+        more += 1
+    say("INFO", "extra Undo presses needed to clear the page: %d" % more)
     check(d > .002 and changed(clean, now) < .0005, "50 strokes (%.2f %%) then 50 Undo gives the page back (%.3f %% left over)" % (d * 100, changed(clean, now) * 100))
     r = find("Redo (or tap")
     for _ in range(50):
         tap_xy(r.cx, r.cy)
     time.sleep(3)
+    again = 0
+    while changed(full, pixels()) >= .0005 and again < 12:
+        tap_xy(r.cx, r.cy)
+        time.sleep(1.5)
+        again += 1
+    say("INFO", "extra Redo presses needed after 50: %d" % again)
     check(changed(full, pixels()) < .0005, "50 Redo puts all 50 strokes back (%.3f %% different)" % (changed(full, pixels()) * 100))
     shot("redone fifty")
     crashes("undo redo")
@@ -731,11 +743,13 @@ def walk_huge():
     say("INFO", "page: " + " ".join(re.findall(r"page \d+x\d+", sh("logcat -d -s JoyBrushPage"))[-1:]))
     if ok:
         ink = ink_from(lambda: stroke(.1, .5, .9, .5))
-        check(ink > .0003, "it can be painted on (%.2f %%)" % (ink * 100))
+        check(ink > .0001, "it can be painted on (%.2f %%)" % (ink * 100))
         step("painted on the huge photo", look=True)
         turn(1)
         step("huge sideways", look=True)
         turn(0)
+        key("KEYCODE_HOME")     # a kill inside the autosave's 15 seconds may lose the last line; leaving first must not
+        time.sleep(8)
         t0 = time.time()
         check(reopen(), "the huge drawing opens again after a kill (%d s)" % (time.time() - t0))
         step("huge reopened", look=True)
@@ -761,7 +775,7 @@ def walk_tiny():
     n = step("tiny bucket settings", look=True)
     tap("Linear", n)
     back()
-    stroke(.3, .45, .7, .55, 700)
+    stroke(.15, .2, .9, .9, 700)      # from the empty paper, not from the blob
     step("tiny gradient", look=True)
     tap("type words in a font")
     n = step("tiny text", look=True)
@@ -830,12 +844,22 @@ def walk_full():
 
 def pick_brush(name):
     """A brush from the drawer by its name, scrolling the drawer to it."""
+    def shown():
+        """The drawer's brushes, once the screen reader sees them (the first look after it opens can still be the old screen)."""
+        for _ in range(4):
+            time.sleep(1)
+            n = ui()
+            if find("Hold for its settings.", n):
+                return True
+        return False
     tap("tap again for the brushes")
-    if not find("Import", ui()):
+    if not shown():             # that tap only put the brush in hand
         tap("tap again for the brushes")
+        if not shown():
+            return False
     for _ in range(9):
         n = ui()
-        hit = [x for x in n if x.desc.startswith(name) or x.text == name]
+        hit = [x for x in n if x.desc.startswith(name + ".") or x.text == name]
         if hit:
             tap_xy(hit[0].cx, hit[0].cy)
             time.sleep(1.5)

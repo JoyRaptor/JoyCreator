@@ -5,6 +5,8 @@
 #   4 the video being watched is renamed, then deleted, by another app: no crash
 #   5 a note turned on its side and upright again keeps the words not saved yet
 . "$HERE_LIB/lib_app.sh"
+# A clean start whatever ran before it on this emulator: the app wiped, the crash list and rotation put back.
+adb shell pm clear "$PKG" >/dev/null 2>&1; adb logcat -b all -c 2>/dev/null; adb shell settings put system user_rotation 0
 RES="$OUT/result.txt"; : > "$RES"
 say() { echo "$1" | tee -a "$RES"; }
 F=/sdcard/Documents/JoyCreatorTest

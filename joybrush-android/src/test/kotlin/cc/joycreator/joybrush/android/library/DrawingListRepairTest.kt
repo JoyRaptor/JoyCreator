@@ -112,6 +112,24 @@ class DrawingListRepairTest {
         assertFalse(entry("drawing-1.joybrush").has("recovered"))
     }
 
+    @Test fun twoDrawingsWithTheSameNameKeepTheirOwnFolderCopies() {
+        twoDrawings()
+        val list = JSONObject(index.readText())
+        list.getJSONObject("drawings").getJSONObject("drawing-2.joybrush").put("name", "Dino walk")
+        IndexFile.write(index, list.toString())
+        DrawingLibrary.backfillFolderCopies(app, jf, dir)
+        val first = entry("drawing-1.joybrush").getString("folderPath")
+        val second = entry("drawing-2.joybrush").getString("folderPath")
+        assertNotEquals(first, second)
+        assertArrayEquals(File(dir, "drawing-1.joybrush").readBytes(), File(folder, first).readBytes())
+        assertArrayEquals(File(dir, "drawing-2.joybrush").readBytes(), File(folder, second).readBytes())
+        // A later save of one, and a rename to the other's name, leave the other alone.
+        File(dir, "drawing-2.joybrush").writeBytes(drawing("jb-two", "two, drawn on"))
+        DrawingLibrary.mirrorFile(app, jf, dir, "drawing-2.joybrush", "jb-two")
+        assertArrayEquals(File(dir, "drawing-1.joybrush").readBytes(), File(folder, first).readBytes())
+        assertArrayEquals(File(dir, "drawing-2.joybrush").readBytes(), File(folder, second).readBytes())
+    }
+
     @Test fun aSaveBackupOrAHalfWrittenFileIsNotADrawing() {
         twoDrawings()
         File(dir, "drawing-1.joybrush.bak").writeBytes(drawing("jb-one", "older"))

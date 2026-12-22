@@ -82,6 +82,7 @@ print("shapes", shapes, "by", by, "buttons", trigs)
 say("Aa" in shapes and "viseme" in by, "board %s is the mouth the voice picks for Aa" % sys.argv[1])
 say(bool(trigs) and sys.argv[2] in json.dumps(d, ensure_ascii=False), "board %s is a face button" % sys.argv[2])
 PY
+[ "$A" != "$B" ] && [ -n "$B" ] && pass "the boards have names of their own: $A, $B" || fail "the boards cannot be told apart: '$A' '$B'"
 if [ -n "$B" ] && has "$B"; then
     tap_text "$B"; settle 2; shot face_pressed; pass "the face button is in the room"
 else fail "the face button '$B' is not on the room's first screen"; fi

@@ -5,6 +5,8 @@
 #   3 card out: Library, Trash, Settings, Space, Backup, the lobby and a project open without a crash and say what is wrong
 #   4 card in again: everything is listed, nothing twice, nothing gone
 . "$HERE_LIB/lib_app.sh"
+# A clean start whatever ran before it on this emulator: the app wiped, the crash list and rotation put back.
+adb shell pm clear "$PKG" >/dev/null 2>&1; adb logcat -b all -c 2>/dev/null; adb shell settings put system user_rotation 0
 RES="$OUT/result.txt"; : > "$RES"
 say() { echo "$1" | tee -a "$RES"; }
 crashes() { adb logcat -d -b crash | grep -c "FATAL EXCEPTION"; }

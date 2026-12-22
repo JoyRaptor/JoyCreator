@@ -209,6 +209,12 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
     public interface StreamClock {
         /** The clip-local time, in µs, of the next input after a flush; {@code C.TIME_UNSET} when unknown. */
         long nextInputClipUs();
+
+        /**
+         * True when a flush now is only a speed nudge: the sound goes on exactly where it was. A processor with something
+         * sounding (a tone, an echo's tail) keeps it; starting over was heard as a click (Note 9, 12-22).
+         */
+        default boolean carriesOn() { return false; }
     }
 
     @androidx.annotation.Nullable private volatile StreamClock streamClock;

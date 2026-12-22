@@ -39,10 +39,22 @@ public class MusicScapeEdgeTest extends EdgeChecks {
 
     private VisLabSession session() { return VisLabSession.get(app); }
 
+    interface Ask<T> { T of(VisLabSession s) throws Exception; }
+
+    /** Asked on the main thread, however long it is busy: from another thread the room gives up after 3 s, and this emulator is slower than that. */
+    private <T> T on(Ask<T> q) {
+        try {
+            return ui(() -> q.of(VisLabSession.get(app)));
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** As after a fresh start of the app: nothing of the folder read yet. */
     private void cold() throws Exception {
-        VisLabSession s = session();
-        s.flush();
+        on(s -> { s.flush(); return null; });
         folderDone();
         ui(() -> {
             android.app.Activity a = current();
@@ -63,7 +75,7 @@ public class MusicScapeEdgeTest extends EdgeChecks {
     }
 
     private void loaded() throws Exception {
-        check(until(240_000, () -> session().isLoaded()), "the folder has been read");
+        check(until(240_000, () -> on(s -> s.isLoaded())), "the folder has been read");
         Emu.sleep(2500);   // the room hears, and what differs is written
         folderDone();
     }
@@ -82,8 +94,8 @@ public class MusicScapeEdgeTest extends EdgeChecks {
     /** How many looks on the list say this. */
     private int listed(String says) {
         int n = 0;
-        for (String id : session().lookIds()) {
-            String j = session().lookJson(id);
+        for (String id : on(s -> s.lookIds())) {
+            String j = on(s -> s.lookJson(id));
             if (j != null && j.contains("\"" + says + "\"")) n++;
         }
         return n;
@@ -97,13 +109,13 @@ public class MusicScapeEdgeTest extends EdgeChecks {
     }
 
     private void clean() throws Exception {
-        for (String id : session().lookIds()) {
-            String j = session().lookJson(id);
+        for (String id : on(s -> s.lookIds())) {
+            String j = on(s -> s.lookJson(id));
             if (j == null || !j.contains("TEST edge")) continue;
-            if (session().isBuiltIn(id)) session().revertToDefault(id, "TEST edge", null);
-            else session().deleteLook(id, "TEST edge", null);
+            if (on(s -> s.isBuiltIn(id))) on(s -> { s.revertToDefault(id, "TEST edge", null); return null; });
+            else on(s -> { s.deleteLook(id, "TEST edge", null); return null; });
         }
-        session().flush();
+        on(s -> { s.flush(); return null; });
         folderDone();
     }
 
@@ -111,6 +123,7 @@ public class MusicScapeEdgeTest extends EdgeChecks {
     public void musicScapeEdges() throws Exception {
         out = Emu.dir("musicscape-edge");
         AvatarSendToStudioTest.chooseFolder(app, out, log);
+        half();
         cold();                       // the folder may have been chosen after an earlier start
         session();
         loaded();                     // the first read copies the built-in looks out: minutes on an emulator
@@ -130,10 +143,10 @@ public class MusicScapeEdgeTest extends EdgeChecks {
             check("TEST edge made".equals(says(a)), "2: it is still the look on screen (" + says(a) + ")");
             check(listed("TEST edge made") == 1 && listed("TEST edge older") == 1, "2: it and the folder's own \"My look\" are both on the list");
             check(onDisk("TEST edge made") == 1 && onDisk("TEST edge older") == 1, "2: and both are files");
-            List<String> names = session().lookNames();
+            List<String> names = on(s -> s.lookNames());
             check(names.size() == new java.util.HashSet<>(names).size(), "2: no two looks have one name");
-            check(session().undo() && !"TEST edge made".equals(says(a)) && listed("TEST edge older") == 1, "2: Undo still takes back the change made before the read");
-            session().redo();
+            check(on(s -> s.undo()) && !"TEST edge made".equals(says(a)) && listed("TEST edge older") == 1, "2: Undo still takes back the change made before the read");
+            on(s -> s.redo());
             clean();
         });
 
@@ -173,10 +186,9 @@ public class MusicScapeEdgeTest extends EdgeChecks {
 
         step("2: a built-in look changed while the folder holds the person's own copy", () -> {
             String[] id = new String[1], name = new String[1];
-            VisLabSession s0 = session();
-            id[0] = s0.lookIds().get(0);
-            name[0] = s0.lookNames().get(0);
-            String copy = s0.lookFile(id[0]);
+            id[0] = on(s -> s.lookIds().get(0));
+            name[0] = on(s -> s.lookNames().get(0));
+            String copy = on(s -> s.lookFile(id[0]));
             check(copy != null, "2: the built-in look has a file");
             folder().writeAtomic(copy, file(id[0], name[0], "TEST edge copy").getBytes("UTF-8"));
             cold();
@@ -206,8 +218,8 @@ public class MusicScapeEdgeTest extends EdgeChecks {
         });
 
         step("12: the brand colours", () -> {
-            String[] was = session().brand();
-            session().setBrand(null);
+            String[] was = on(s -> s.brand());
+            on(s -> { s.setBrand(null); return null; });
             ui(() -> {
                 call(a, "setDrawer", true);
                 Object panel = get(a, "panel");
@@ -216,14 +228,14 @@ public class MusicScapeEdgeTest extends EdgeChecks {
             });
             Emu.sleep(1200);
             check(lit(a, off()) && !lit(a, neon()), "12: none chosen: Off is lit");
-            session().setBrand(NEON, "TEST edge", null);   // as Joybot does
+            on(s -> { s.setBrand(NEON, "TEST edge", null); return null; });   // as Joybot does
             Emu.sleep(800);
             check(lit(a, neon()) && !lit(a, off()), "12: chosen by Joybot: its chip is lit in the open drawer");
             shot("12-neon");
-            session().undo();
+            on(s -> s.undo());
             Emu.sleep(800);
             check(lit(a, off()) && !lit(a, neon()), "12: undone: Off is lit again");
-            session().setBrand(was);
+            on(s -> { s.setBrand(was); return null; });
         });
 
         step("1: Back closes the drawer", () -> {

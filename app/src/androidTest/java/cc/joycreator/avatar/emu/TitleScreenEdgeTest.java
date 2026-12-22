@@ -87,6 +87,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
     public void titleScreenEdges() throws Exception {
         out = Emu.dir("titlescreen-edge");
         AvatarSendToStudioTest.chooseFolder(app, out, log);
+        half();
         String own = put("TEST edge.text.json", new JSONObject(shipped(app, "dust").toString())
                 .put("id", "test-edge").put("name", "TEST edge").put("sample", "TEST").toString(2));
 

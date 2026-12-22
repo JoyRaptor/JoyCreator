@@ -63,6 +63,35 @@ abstract class EdgeChecks {
         }
     }
 
+    /** Half the pixels, the same layout: the cloud emulator draws these rooms in software, and at full size nothing answered in time. */
+    static void half() {
+        shell("wm size " + halfOf("wm size"));
+        shell("wm density " + halfOf("wm density"));
+        Emu.sleep(3000);
+    }
+
+    @org.junit.After
+    public void full() {
+        shell("wm size reset");
+        shell("wm density reset");
+    }
+
+    private static String halfOf(String ask) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Physical [a-z]+: (\\d+)(?:x(\\d+))?").matcher(shell(ask));
+        if (!m.find()) return "reset";
+        return Integer.parseInt(m.group(1)) / 2 + (m.group(2) == null ? "" : "x" + Integer.parseInt(m.group(2)) / 2);
+    }
+
+    private static String shell(String cmd) {
+        StringBuilder b = new StringBuilder();
+        try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(Emu.ins().getUiAutomation().executeShellCommand(cmd))) {
+            for (int c; (c = in.read()) >= 0; ) b.append((char) c);
+        } catch (java.io.IOException e) {
+            Log.w(Emu.TAG, cmd, e);
+        }
+        return b.toString();
+    }
+
     void shot(String name) throws Exception { Emu.save(Emu.screen(), new File(out, name + ".png")); }
 
     static void back() { Emu.ins().getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); }

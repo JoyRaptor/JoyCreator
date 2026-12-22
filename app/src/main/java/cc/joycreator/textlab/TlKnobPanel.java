@@ -100,6 +100,7 @@ final class TlKnobPanel extends LinearLayout {
     /** Rebuild for the look as it is now (a new look, a piece added or taken away, an undo). */
     void refresh() {
         JSONObject look = host.look();
+        if (look == null) return;                           // (not read yet)
         List<String> slots = parts.slotsFor(look);
         if (showing == null || !(slots.contains(showing) || withPieces && PIECES.equals(showing))) {
             String own = null;
@@ -178,6 +179,7 @@ final class TlKnobPanel extends LinearLayout {
 
     private void showBody() {
         body.removeAllViews();
+        if (host.look() == null) return;                    // the look file is still being read; refresh() comes when it is here
         if (PIECES.equals(showing)) return;
         JSONObject p = host.look().optJSONObject("p");
         columns = columnsFor(getWidth(), getResources().getDisplayMetrics().density);

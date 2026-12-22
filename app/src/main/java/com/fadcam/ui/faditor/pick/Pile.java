@@ -209,7 +209,9 @@ final class Pile {
                     for (Runnable r : paint) r.run();
                 } else {
                     close();
-                    host.select(item);
+                    // Its drawer is heavy to build: let the frame without the list be drawn first, or the list
+                    // stays up while the drawer is being made and the tap looks missed.
+                    root.postOnAnimation(() -> root.post(() -> host.select(item)));
                 }
             });
             rows.addView(row.view);

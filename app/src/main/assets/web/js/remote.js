@@ -87,6 +87,7 @@
     // ---- status: information only ----
     let status = null, samples = { storage: [], battery: [] };
     let pollTimer = null;
+    let startAsked = 0;     // when Record was last pressed here, until the phone says it records
     function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
     async function poll() {
         let r;
@@ -101,6 +102,9 @@
         const bat = s.batteryDetails || {};
         const stor = Trend.parseUsage(s.storage);
         const parts = [];
+        const since = startAsked ? Date.now() - startAsked : 0;
+        if (rec || since > 30000) startAsked = 0;
+        else if (since > 8000) parts.push(T('status.nostart'));
         parts.push(rec ? (paused ? T('status.paused') : '<span class="rec">' + T('status.rec') + '</span>') : T('status.idle'));
         if (rec && picture !== 'live') parts.push(T(picture === 'unsupported' ? 'status.unsupported' : 'status.waiting'));
         if (bat.percent >= 0) parts.push(T('status.battery', { percent: bat.percent }));
@@ -169,6 +173,7 @@
     // ---- record button: tap starts; while recording a tap opens Pause and Stop ----
     $('rec').addEventListener('click', async () => {
         if (status && status.isRecording) { $('recmenu').hidden = !$('recmenu').hidden; return; }
+        startAsked = Date.now();
         await api('/recording/toggle', { want: 'start' });
         poll();
     });
@@ -178,6 +183,7 @@
         poll();
     });
     $('stop').addEventListener('click', async () => {
+        startAsked = 0;
         await api('/recording/toggle', { want: 'stop' });
         $('recmenu').hidden = true;
         poll();

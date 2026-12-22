@@ -1110,8 +1110,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     /** Times this engine took another's state ([takeState]): the bench's count of grid changes. */
     var regrids = 0L; private set
 
-    /** At the last measurement, water somewhere ran faster than a settling pool (WaterCull.moving). */
-    val waterMoving: Boolean get() = cull?.moving == true
+    /** The fastest outflow at the last measurement, mm/s per full-detail cell (a coarse cell, twice as wide, counts half of it). */
+    val waterFlow: Float get() = (cull?.maxFlow ?: 0f) * wf
 
     fun beginStroke() { strokeRect = null }
     fun endStroke(): FloatArray? = strokeRect.also { strokeRect = null }
@@ -2421,7 +2421,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
         if (mapped == null) return null
         lastActivity = out; activitySeq++
-        if (actGen == cullGen) culler()?.let { waterPhase = it.reading(out, WetConstants().minMm.toFloat()); measuredAtSteps = actSteps }
+        if (actGen == cullGen) culler()?.let { waterPhase = it.reading(out, WetConstants().minMm.toFloat(), cc.joycreator.joybrush.core.media.WaterCull.STILL_FLOW / wf); measuredAtSteps = actSteps }
         return out
     }
 

@@ -98,6 +98,13 @@ settle 6
 join
 on $P2; wait_for "Let it in" 60 >/dev/null 2>&1; tap_text "Let it in" >/dev/null 2>&1; settle 4
 see "the camera says who may film with it" "can film with this phone"
+if ! sees "can film with this phone"; then      # why it went away: Android's own words, and where it was stuck
+    shot camera_not_joined; adb logcat -d > "$OUT/logcat_camera_not_joined.txt" 2>/dev/null
+    adb shell dumpsys activity exit-info "$PKG" > "$OUT/exit_info_camera.txt" 2>/dev/null
+    adb root >/dev/null 2>&1; settle 3
+    adb shell 'cat /data/anr/anr_* 2>/dev/null' | head -c 3000000 > "$OUT/anr_camera.txt"
+    on $P1; exit 1
+fi
 shot join_ready
 on $P1; wait_for "Film on the ticked phones" 60 >/dev/null 2>&1
 see "this phone's own tile is there" "This phone"

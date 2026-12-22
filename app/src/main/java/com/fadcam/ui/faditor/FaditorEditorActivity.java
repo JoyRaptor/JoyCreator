@@ -3402,7 +3402,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         hideTransitionPreview();
         // M-COMP-2: park the overlay decoder while backgrounded.
         if (overlayVideoLayer != null) overlayVideoLayer.pausePlayback();
-        // A touch cut off by leaving may never deliver its lift.
+        // A touch cut off by leaving may never deliver its lift: end it here, before the save below, so a trim or a
+        // drag in progress is either finished as one Undo step or put back, never saved half done.
+        if (editorTouchDown) {
+            long now = android.os.SystemClock.uptimeMillis();
+            MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0);
+            dispatchTouchEvent(cancel);
+            cancel.recycle();
+        }
         editorTouchDown = false;
         releaseHeldBaselineRefresh();
         if (restFrame != null) restFrame.stop();
@@ -18386,6 +18393,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Perform undo: reverts the last edit action and refreshes all relevant UI.
      */
     private void performUndo() {
+        if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
         if (!undoManager.canUndo()) return;
         stopTransportForHistoryStep();
         // Read the description BEFORE undoing — afterwards this entry has moved to the redo stack.
@@ -18420,6 +18428,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Perform redo: re-applies a previously undone edit action and refreshes UI.
      */
     private void performRedo() {
+        if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
         if (!undoManager.canRedo()) return;
         stopTransportForHistoryStep();
         String what = undoManager.peekRedoDescription();
@@ -18774,6 +18783,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void jumpUndoRedoBy(int steps, boolean isRedo) {
         if (steps <= 0) return;
+        if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
         boolean changed = false;
         Timeline openedOn = project == null ? null : project.getTimeline();
         java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();

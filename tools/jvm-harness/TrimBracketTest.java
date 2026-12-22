@@ -74,6 +74,17 @@ public class TrimBracketTest {
         check(fin.contains("Timeline.AnchorShiftResult trimShift = endStructuralEdit("),
                 "the bracket's result is kept to know whether layers moved");
 
+        // A trim cut short (2026-12-22): leaving Studio or pressing Undo with the finger still on the handle ends the
+        // touch first, so the half-made trim is never what gets saved or undone over (walk: edge_studio_cut_short.sh).
+        String pause = body(src, "protected void onPause()");
+        int cancel = pause.indexOf("MotionEvent.ACTION_CANCEL");
+        check(cancel >= 0 && cancel < pause.indexOf("saveProjectNow(true)"), "leaving ends a held touch before the save");
+        for (String m : new String[]{"private void performUndo()", "private void performRedo()", "private void jumpUndoRedoBy("}) {
+            String b = body(src, m);
+            int cut = b.indexOf("cutTouchShort()");
+            check(cut >= 0 && cut < b.indexOf("beginStructuralEdit()"), m + " ends a held trim first");
+        }
+
         System.out.println("TrimBracketTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

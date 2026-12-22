@@ -138,7 +138,10 @@ print((best[0]+best[1])//2)" $png ([int](($tl.L + $tl.R) / 2 + 12 * $d)) $ruler 
     $flip = Find-Words $n '^Flip$'
     $tool = $n | Where-Object { $_.Text -eq 'flip' } | Select-Object -First 1
     $at = if ($flip -and $flip.R -gt $flip.L) { $flip } else { $tool }
-    if ($at) { Measure-Black 'flip' "input tap $($at.X) $($at.Y)" $box } else { Add-Result 'INFO black, flip: no Flip button found' }
+    # Flip opens a small menu first; the tap that is filmed is the one that turns the picture over
+    $way = $null
+    if ($at) { Tap-At $at.X $at.Y; Start-Sleep 2; $way = Find-Words (Get-Screen) '^Flip Horizontal$' }
+    if ($way) { Measure-Black 'flip' "input tap $($way.X) $($way.Y)" $box } else { Add-Result 'INFO black, flip: no Flip Horizontal found' }
     $null = Save-Shot 'flip_after'
 
     $id = "TEST-looks-uxmove-$RunTag"

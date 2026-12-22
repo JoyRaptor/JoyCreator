@@ -85,7 +85,8 @@ public final class PlayerEditIdeas {
         switch (g) {
             case QuickEditWords.GROUP_TURN: label = "Turn or straighten…"; say = "Turn it the right way"; hint = "A quarter turn, upside down, or level"; break;
             case QuickEditWords.GROUP_CROP: label = "Crop to a shape…"; say = "Crop it to a shape"; hint = "9:16, 1:1 or 16:9"; break;
-            case QuickEditWords.GROUP_LOOKS: label = "Black & white, looks…"; say = "Give it a look"; hint = "Black and white, Warm, Cool, Film, Punchy, Faded"; break;
+            case QuickEditWords.GROUP_LOOKS: label = "Black & white, looks…"; say = "Give it a look"; hint = "Auto fix, Black and white, Warm, Cool, Film, Punchy, Faded, a MusicScape look"; break;
+            case QuickEditWords.GROUP_SOUND: label = "Sound…"; say = "Work on the sound"; hint = "Even it out, add music, or take the sound out"; break;
             case QuickEditWords.GROUP_GIF: label = "GIF or loop…"; say = "Make a GIF or a loop"; hint = "From a bit you pick"; break;
             default: label = "Speed…"; say = "Change its speed"; hint = "2×, slow motion, time-lapse or any speed"; break;
         }

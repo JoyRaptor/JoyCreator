@@ -10,7 +10,7 @@ public final class QuickEditWords {
 
     /** A group of tools Joybot asks you to pick from. */
     public static final String GROUP_TURN = "turn", GROUP_CROP = "crop", GROUP_LOOKS = "looks",
-            GROUP_GIF = "gif", GROUP_SPEED = "speed";
+            GROUP_GIF = "gif", GROUP_SPEED = "speed", GROUP_SOUND = "sound";
 
     private QuickEditWords() {}
 
@@ -67,6 +67,7 @@ public final class QuickEditWords {
         // "faster" or "speed" alone may mean how it PLAYS (the player's own speed buttons): only clear asks make a copy
         if (has(t, "make it 2x", "make it twice as fast", "twice as fast", "double speed copy", "speed up the video", "make it faster")) return QuickEdits.FAST;
         if (has(t, "change the speed of the video", "speed copy", "change its speed")) return "group:" + GROUP_SPEED;
+        if (has(t, "sound tools", "work on the sound", "change the sound", "fix the sound")) return "group:" + GROUP_SOUND;
         if (has(t, "a look", "colour grade", "color grade", "filter", "grade it", "looks")) return "group:" + GROUP_LOOKS;
         return null;
     }

@@ -27,7 +27,7 @@ import java.util.concurrent.Executors;
  * <p>Steps: FFmpeg cuts the span to raw 48 kHz mono float; DeepFilterNet3 cleans it, then (echo chains)
  * LocalVQE turns the room echo down through a 16 kHz copy ({@link RoomEcho}) (Java + ONNX
  * Runtime); the hum/ring finder listens to the cleaned sound; FFmpeg runs the notches and the mic
- * polish, measures loudness and applies it (Do it all only), puts {@code startMs} of silence in front
+ * polish, measures loudness and applies it (Do it all, Windy outside), puts {@code startMs} of silence in front
  * and writes AAC. Voice is mono: a stereo source comes out as the same voice on both sides.</p>
  */
 final class VoiceCleanBake {
@@ -78,6 +78,7 @@ final class VoiceCleanBake {
         List<VoiceCleanChains.Step> steps = VoiceCleanChains.steps(request.chain);
         long spanMs = request.endMs - request.startMs;
         long rawBytes = (spanMs + 1000) * 48L * 4 * (steps.contains(VoiceCleanChains.Step.NOISE) ? 2 : 1)
+                + (steps.contains(VoiceCleanChains.Step.WIND_CUT) ? (spanMs + 1000) * 48L * 4 : 0)
                 + (steps.contains(VoiceCleanChains.Step.ECHO) ? (spanMs + 1000) * (48L + 16L) * 4 : 0);
         if (app.getCacheDir().getUsableSpace() < rawBytes + (64L << 20))
             throw new IOException("Not enough free space for voice clean-up");
@@ -85,6 +86,7 @@ final class VoiceCleanBake {
         File clean = File.createTempFile("vox-clean-", ".f32", app.getCacheDir());
         File voice16 = new File(app.getCacheDir(), clean.getName() + ".16k");
         File dry = new File(app.getCacheDir(), clean.getName() + ".dry");
+        File calm = new File(app.getCacheDir(), clean.getName() + ".calm");
         try {
             run(new String[]{"-nostdin", "-v", "error", "-y",
                     "-ss", String.format(Locale.US, "%.3f", BakedAudioCache.coarseSeekS(request)),
@@ -101,11 +103,16 @@ final class VoiceCleanBake {
                         null, null, 0, 0f, 0f);
             }
             File sound = raw;
+            if (steps.contains(VoiceCleanChains.Step.WIND_CUT)) {
+                run(rawInput(raw, "-af", VoiceCleanChains.WIND_LOW_CUT, "-c:a", "pcm_f32le", "-f", "f32le", calm.getPath()),
+                        null, null, 0, 0.08f, 0f);
+                sound = calm;
+            }
             if (steps.contains(VoiceCleanChains.Step.NOISE)) {
                 long t0 = System.nanoTime();
                 try (DfnModel model = loadModel(app)) {
                     float share = steps.contains(VoiceCleanChains.Step.ECHO) ? 0.42f : 0.72f;
-                    DeepFilterNet.processFile(raw, clean, model, true,
+                    DeepFilterNet.processFile(sound, clean, model, true,
                             (d, total) -> report(progress, 0.08f + share * d / Math.max(1, total)), cancel);
                 }
                 FLog.i(TAG, String.format(Locale.US, "DeepFilterNet3: %.1f s of audio in %.1f s",
@@ -161,6 +168,7 @@ final class VoiceCleanBake {
             clean.delete();
             voice16.delete();
             dry.delete();
+            calm.delete();
         }
     }
 

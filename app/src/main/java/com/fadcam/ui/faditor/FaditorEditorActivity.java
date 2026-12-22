@@ -375,6 +375,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             };
     /** Live, scrubbable WebView preview for AI-generated slide clips. */
     private com.fadcam.ui.faditor.slides.GeneratedSlideView slidePreview;
+    private boolean noWebView;
     /** Clip id whose HTML is currently loaded into {@link #slidePreview}. */
     private String loadedSlideClipId;
     /** Backdrop drawing the canvas rect (black) + out-of-canvas hatch. */
@@ -3511,12 +3512,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
         waveformExtractor = new com.fadcam.ui.faditor.waveform.WaveformExtractor(this);
         cropOverlay = findViewById(R.id.crop_overlay);
         imagePreview = findViewById(R.id.image_preview);
-        slidePreview = findViewById(R.id.slide_preview);
-        if (slidePreview != null) {
-            // JoyRaptor 2026-07-16: double-tap the slide in the preview → its code
-            // editor (view / tweak / paste-replace the HTML, then re-render).
-            slidePreview.setOnDoubleTapListener(this::showSlideCodeSheetForCurrentSlide);
-        }
         canvasFrame = findViewById(R.id.canvas_frame);
         safeZoneOverlay = findViewById(R.id.safe_zone_overlay);
         // SPEC X: every preview-stack field above is now bound, so this is the first call that
@@ -14448,9 +14443,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * directly to the slide timeline. Works without any rendered MP4.
      */
     private void showSlidePreview(@NonNull Clip clip, long localMs) {
-        if (slidePreview == null) return;
         com.fadcam.ui.faditor.model.GeneratedSource gs = clip.getGeneratedSource();
-        if (gs == null) return;
+        if (gs == null || !makeSlidePreview()) return;
         if (playerManager != null) playerManager.pause();
         playerView.setVisibility(View.INVISIBLE);
         if (imagePreview != null) imagePreview.setVisibility(View.GONE);
@@ -14474,6 +14468,31 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long sourceMs = clip.getInPointMs() + Math.max(0, localMs);
         slidePreview.seekTo(
                 com.fadcam.ui.faditor.slides.SlideRenderer.mapSourceToAnimMs(clip, sourceMs));
+    }
+
+    /**
+     * The slide preview is Android's web view, made when the first slide shows. It used to be made with the screen, and it
+     * throws when the phone is full or while Android updates it: Studio could not be opened at all (edge hunt 12-22).
+     */
+    private boolean makeSlidePreview() {
+        if (slidePreview != null) return true;
+        if (noWebView) return false;
+        android.view.ViewStub stub = findViewById(R.id.slide_preview_stub);
+        if (stub == null) return false;
+        try {
+            slidePreview = (com.fadcam.ui.faditor.slides.GeneratedSlideView) stub.inflate();
+        } catch (RuntimeException e) {
+            noWebView = true;   // asked again each frame otherwise
+            FLog.w(TAG, "no web view for the slide preview", e);
+            return false;
+        }
+        if (imagePreview != null) {
+            sizeToCanvas(slidePreview, imagePreview.getLayoutParams().width, imagePreview.getLayoutParams().height);
+        }
+        // JoyRaptor 2026-07-16: double-tap the slide in the preview → its code
+        // editor (view / tweak / paste-replace the HTML, then re-render).
+        slidePreview.setOnDoubleTapListener(this::showSlideCodeSheetForCurrentSlide);
+        return true;
     }
 
     /** Hide the slide preview overlay and restore the video player. */

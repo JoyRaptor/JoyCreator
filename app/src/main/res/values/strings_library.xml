@@ -336,5 +336,9 @@
     <string name="doc_edit_no_folder">Your Joy Creator folder can\'t be reached right now. Nothing has been lost.</string>
     <string name="doc_edit_gone">This document isn\'t in your folder any more.</string>
     <string name="doc_edit_too_big">This document is too long to edit here. Use Open with another app.</string>
+    <string name="doc_edit_no_room_title">Your new words aren\'t saved</string>
+    <string name="doc_edit_no_room">There is no room left for them on this phone. Stay here, make some room, and they will be saved. If you leave now they are gone.</string>
+    <string name="doc_edit_leave">Leave without them</string>
+    <string name="doc_edit_stay">Stay</string>
     <string name="doc_edit_save_failed">Couldn\'t save your words. They are still on screen: try again in a moment.</string>
 </resources>

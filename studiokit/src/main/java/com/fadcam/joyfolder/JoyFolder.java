@@ -146,6 +146,12 @@ public final class JoyFolder {
         if (fs.stat(tmp) != null) fs.delete(tmp);
         try (OutputStream out = fs.create(tmp)) {
             body.writeTo(out);
+        } catch (IOException | RuntimeException e) {   // a full phone: the half-written copy is not left in the folder
+            try {
+                if (fs.stat(tmp) != null) fs.delete(tmp);
+            } catch (IOException | RuntimeException ignored) {
+            }
+            throw e;
         }
         boolean hadOld = fs.stat(rel) != null;
         if (hadOld) {

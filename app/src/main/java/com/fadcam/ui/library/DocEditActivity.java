@@ -68,6 +68,8 @@ public final class DocEditActivity extends AppCompatActivity {
     private boolean loaded, saving;
     /** A save was asked for while one was being written: the words typed since still have to go in. */
     private boolean saveAgain;
+    /** Back was pressed and the app could not keep the words: leave once the folder has them, else ask. */
+    private boolean leaveWhenSaved;
 
     public static Intent intent(@NonNull Context c, @NonNull String rel) {
         return new Intent(c, DocEditActivity.class).putExtra(EXTRA_PATH, rel);
@@ -91,7 +93,7 @@ public final class DocEditActivity extends AppCompatActivity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(6), dp(6), dp(10), dp(6));
         TextView back = icon("arrow_back", getString(R.string.doc_edit_back));
-        back.setOnClickListener(v -> finish());
+        back.setOnClickListener(v -> leave());
         bar.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
         TextView title = LibraryViews.line(this, 16f, Studio.INK, false, Type.SEMIBOLD);
         title.setSingleLine(true);
@@ -148,6 +150,9 @@ public final class DocEditActivity extends AppCompatActivity {
         reading = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_READ, false);
         paintSides();
         setContentView(root);
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { leave(); }
+        });
         load();
     }
 
@@ -164,6 +169,7 @@ public final class DocEditActivity extends AppCompatActivity {
                     if (e == null) why = R.string.doc_edit_gone;
                     else if (e.size > DocText.MAX_EDIT_BYTES) why = R.string.doc_edit_too_big;
                     else t = DocText.decode(jf.readAll(rel));
+                    drafts().reserve();
                 }
             } catch (Exception ex) {
                 FLog.w("DocEdit", "could not read " + rel, ex);
@@ -179,7 +185,7 @@ public final class DocEditActivity extends AppCompatActivity {
                 words.setEnabled(true);
                 loaded = true;
                 state.setText(R.string.doc_edit_saved);
-                final String kept = draft(getApplicationContext(), rel);
+                final String kept = drafts().read(rel);
                 words.addTextChangedListener(new TextWatcher() {
                     @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
                     @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -206,36 +212,25 @@ public final class DocEditActivity extends AppCompatActivity {
     // The folder can be out of reach (its SD card out, access taken away, the phone full) just as the person leaves: the words
     // then existed only on this screen and went with it (edge hunt 12-22). They wait inside the app and go in at the next open.
 
-    private static java.io.File draftFile(Context app, String rel) {
-        return new java.io.File(new java.io.File(app.getFilesDir(), "doc_drafts"),
-                java.util.UUID.nameUUIDFromBytes(rel.getBytes(java.nio.charset.StandardCharsets.UTF_8)) + ".txt");
+    private DocDrafts drafts() {
+        return new DocDrafts(new java.io.File(getApplicationContext().getFilesDir(), "doc_drafts"));
     }
 
-    /** Keep {@code body} for this document, or (null) let go of what was kept. */
-    private static void keepDraft(Context app, String rel, @Nullable String body) {
-        java.io.File f = draftFile(app, rel);
-        if (body == null) { f.delete(); return; }
-        f.getParentFile().mkdirs();
-        try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
-            out.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            out.getFD().sync();
-        } catch (java.io.IOException e) {
-            FLog.w("DocEdit", "could not keep the unsaved words of " + rel, e);
-        }
+    /** Back: the words are kept in the app first, which is quick; only when nowhere will take them is the person asked. */
+    private void leave() {
+        if (!loaded || opened == null || opened.body.equals(words.getText().toString())
+                || drafts().keep(rel, words.getText().toString())) { finish(); return; }
+        leaveWhenSaved = true;
+        save(false);
     }
 
-    @Nullable
-    private static String draft(Context app, String rel) {
-        java.io.File f = draftFile(app, rel);
-        if (!f.isFile()) return null;
-        try (java.io.InputStream in = new java.io.FileInputStream(f)) {
-            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
-            return new String(b.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
-        } catch (java.io.IOException e) {
-            return null;
-        }
+    private void askToLeave() {
+        com.fadcam.ui.faditor.StudioDialog.danger(this)
+                .setTitle(R.string.doc_edit_no_room_title)
+                .setMessage(R.string.doc_edit_no_room)
+                .setPositiveButton(R.string.doc_edit_leave, (d, w) -> finish())
+                .setNegativeButton(R.string.doc_edit_stay, null)
+                .show();
     }
 
     /** Write the words if they changed; {@code leaving} saves on the way out (no state shown afterwards). */
@@ -248,6 +243,7 @@ public final class DocEditActivity extends AppCompatActivity {
         saving = true;
         final DocText.Text was = opened;
         final Context app = getApplicationContext();
+        final DocDrafts keep = drafts();
         JoyFolderHome.io().execute(() -> {
             boolean ok;
             try {
@@ -261,7 +257,8 @@ public final class DocEditActivity extends AppCompatActivity {
                 ok = false;
             }
             final boolean done = ok;
-            keepDraft(app, rel, ok ? null : body);
+            if (ok) keep.drop(rel);
+            else if (!keep.keep(rel, body)) FLog.w("DocEdit", "no room to keep the unsaved words of " + rel);
             main.post(() -> {
                 saving = false;
                 if (done) opened = new DocText.Text(body, was.bom, was.newline);
@@ -270,6 +267,11 @@ public final class DocEditActivity extends AppCompatActivity {
                 boolean more = saveAgain && !words.getText().toString().equals(body);
                 saveAgain = false;
                 if (more) { save(leaving || isFinishing() || isDestroyed()); return; }
+                if (leaveWhenSaved && !isFinishing() && !isDestroyed()) {
+                    leaveWhenSaved = false;
+                    if (done) { finish(); return; }
+                    askToLeave();
+                }
                 if (leaving || isDestroyed()) return;
                 state.setText(done ? (opened.body.equals(words.getText().toString()) ? R.string.doc_edit_saved : R.string.doc_edit_unsaved)
                         : R.string.doc_edit_unsaved);

@@ -587,12 +587,13 @@
             android:contentDescription="@string/faditor_add_asset_image" />
 
         <!-- Live, scrubbable preview for AI-generated animated slides -->
-        <com.fadcam.ui.faditor.slides.GeneratedSlideView
-            android:id="@+id/slide_preview"
+        <ViewStub
+            android:id="@+id/slide_preview_stub"
+            android:inflatedId="@+id/slide_preview"
+            android:layout="@layout/faditor_slide_preview"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:visibility="gone" />
+            android:layout_gravity="center" />
 
         <!-- M-COMP-2: live overlay-video (PiP) layer — above the master surfaces,
              below visualizer/image/sprite/text overlays (plan §3.3 stack order). -->

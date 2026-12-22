@@ -1146,17 +1146,21 @@ public class TextOverlayLayer extends FrameLayout {
         if (o.isGeneratedSlide()) {
             // AI-authored transparent overlay slide (spec Phase 4): a live,
             // scrubbable WebView fed by the playhead, same as fullscreen slides.
-            com.fadcam.ui.faditor.slides.GeneratedSlideView gsv =
-                    new com.fadcam.ui.faditor.slides.GeneratedSlideView(getContext());
+            com.fadcam.ui.faditor.slides.GeneratedSlideView gsv = null;
+            try {
+                gsv = new com.fadcam.ui.faditor.slides.GeneratedSlideView(getContext());
+            } catch (RuntimeException e) {   // the phone is full, or Android is updating its web view: an empty box, not a crash
+                com.fadcam.FLog.w("TextOverlayLayer", "no web view for a slide", e);
+            }
             com.fadcam.ui.faditor.model.GeneratedSource gs = o.getGeneratedSource();
-            if (gs != null && gs.htmlUri != null) {
+            if (gsv != null && gs != null && gs.htmlUri != null) {
                 String p = android.net.Uri.parse(gs.htmlUri).getPath();
                 if (p != null) {
                     java.io.File f = new java.io.File(p);
                     if (f.isFile()) gsv.loadSlide(f);
                 }
             }
-            view = gsv;
+            view = gsv != null ? gsv : new View(getContext());
             view.setLayoutParams(new LayoutParams(
                     LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
             attachGestures(view, o);

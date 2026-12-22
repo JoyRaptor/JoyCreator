@@ -64,6 +64,13 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
     /** The film's and a picture-in-picture's preview: the playhead on the clip's clock, every tick, as pan is. */
     public void tick(long clipMs) { tickMs = Math.max(0, clipMs); }
 
+    private static float peak(@NonNull ByteBuffer b) {
+        java.nio.ShortBuffer s = b.duplicate().order(ByteOrder.nativeOrder()).asShortBuffer();
+        int m = 0;
+        for (int k = 0, n = s.remaining(); k < n; k++) m = Math.max(m, Math.abs(s.get(k)));
+        return m / 32768f;
+    }
+
     private void drive(int i, @NonNull AudioProcessor p, @NonNull AudioFxCard c, @NonNull ByteBuffer in) {
         AudioFormat f = format;
         int frame = f == null ? 2 : 2 * f.channelCount;
@@ -76,6 +83,7 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
         double per = tickMs >= 0 ? 0 : 1000.0 / f.sampleRate / sourceRate;
         double ms = tickMs >= 0 ? tickMs : startMs + originMs / (double) sourceRate + fed[i] * per;
         if (p instanceof EqCardProcessor) ((EqCardProcessor) p).clock(c, ms, per);
+        else if (p instanceof ToneProcessor) ((ToneProcessor) p).clock(c, ms, per);
         else AudioFxTypes.applyParams(p, c.at(ms + frames * per / 2));
         p.queueInput(in);
         fed[i] += frames;
@@ -173,6 +181,11 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
             if (out.remaining() == 0) break;
             drive(i, p, c, out);
             out = p.getOutput();
+            EqLive l = c.live;
+            if (l != null && l.watched()) {
+                l.heard(peak(out));
+                l.fed = System.nanoTime();
+            }
         }
         ByteBuffer o = replaceOutputBuffer(out.remaining());
         o.order(ByteOrder.nativeOrder());

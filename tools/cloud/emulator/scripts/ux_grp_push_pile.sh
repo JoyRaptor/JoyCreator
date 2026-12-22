@@ -68,7 +68,7 @@ rows() { listing "$1" 80 | grep -ciE "Close the list" || true; }
 chip pile_chip; shot pile_open
 check "the chip opens the list" "$(rows pile_open)" "1"
 listing pile_open 80 | grep -E "TWO|UNDER|TEST|Clip" || true
-row UNDER; shot pile_chosen_under
+row UNDER; settle 3; shot pile_chosen_under
 check "choosing closes it" "$(rows pile_chosen)" "0"
 park $P
 chip; key 4; settle 1; shot pile_back; check "Back closes the list" "$(rows pile_back)" "0"

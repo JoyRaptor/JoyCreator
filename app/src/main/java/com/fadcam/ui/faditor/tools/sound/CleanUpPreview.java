@@ -78,7 +78,13 @@ final class CleanUpPreview {
         final int gen = ++me.generation;
         me.error = null;
         long in = t.bakeStartMs(), out = t.bakeEndMs();
-        long from = in + Math.max(0, host.playheadMs() - clip.getOffsetMs());
+        // the playhead's spot in the source, at the clip's own speed
+        float speed = clip instanceof com.fadcam.ui.faditor.model.AudioClip
+                ? ((com.fadcam.ui.faditor.model.AudioClip) clip).getSpeed()
+                : clip instanceof com.fadcam.ui.faditor.model.Clip
+                ? ((com.fadcam.ui.faditor.model.Clip) clip).getSpeedMultiplier() : 1f;
+        long from = in + com.fadcam.ui.faditor.model.PreviewClock.mediaSpan(speed > 0 ? speed : 1f,
+                Math.max(0, host.playheadMs() - clip.getOffsetMs()));
         from = Math.max(in, Math.min(from, Math.max(in, out - 1000)));
         BakedAudioCache.Request req = BakedAudioCache.preview(t.original(), from, out, chain);
         File dir = folder(ctx);
@@ -99,7 +105,7 @@ final class CleanUpPreview {
             }
             me.after = result.bakedFile;
             me.before = BakedAudioCache.previewBefore(result.bakedFile);
-            me.play();
+            me.play();   // lint: own clock (a 5 s clean-up preview loop, not the film's player)
             changed.run();
         }));
     }

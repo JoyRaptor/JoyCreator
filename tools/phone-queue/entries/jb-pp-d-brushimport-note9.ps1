@@ -1,11 +1,11 @@
 param([string]$Out)
 # DEVICE: note9
 # STALL-MIN: 25
-# PP-d (jb-checks, 12-22): a 31 MB synthetic .abr of 500 brushes through the app's own import and into Supplies (then deleted again),
+# PP-d / BR-slow (jb-checks, 12-22): a 31 MB synthetic .abr of 500 brushes through the app's own import and into Supplies (then deleted again),
 # with the heap's peak. The file is made by tools/make_test_abr.py and removed from the phone afterwards.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\jbchecks-ppc-29cdc8ae5.apk"
+$Apk = "C:\Temp\phone-queue\apk\jbchecks-meas-8c6612b74.apk"
 $Abr = "C:\Temp\phone-queue\apk\bench500.abr"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null

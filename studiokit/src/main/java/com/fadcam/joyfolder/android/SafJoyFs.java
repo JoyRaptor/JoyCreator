@@ -219,6 +219,43 @@ public final class SafJoyFs implements JoyFs {
         };
     }
 
+    /** BR-slow: create, write and rename by document address: no listing of the folder, only the new file is asked about. */
+    @Override
+    public Entry writeNew(String rel, byte[] data) throws IOException {
+        String dir = Placement.parentOf(rel);
+        String name = Placement.nameOf(rel);
+        mkdirs(dir);
+        Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, idOf(dir));
+        Uri uri = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", name + ".joytmp");
+        if (uri == null) throw new IOException("Could not create " + rel);
+        boolean done = false;
+        try {
+            try (ParcelFileDescriptor pfd = resolver.openFileDescriptor(uri, "rwt")) {
+                if (pfd == null) throw new IOException("Could not open " + rel);
+                try (FileOutputStream out = new FileOutputStream(pfd.getFileDescriptor())) {
+                    out.write(data);
+                    out.flush();
+                    out.getFD().sync();
+                }
+            }
+            Uri renamed = DocumentsContract.renameDocument(resolver, uri, name);
+            if (renamed != null) uri = renamed;
+            try (Cursor c = resolver.query(uri, COLUMNS, null, null, null)) {
+                // A provider may adjust a name ("x (1)"): that is not the file that was asked for.
+                if (c == null || !c.moveToFirst() || !name.equals(c.getString(1))) throw new IOException("The folder would not keep the name " + name);
+                synchronized (this) {
+                    idByPath.put(rel, c.getString(0));
+                }
+                done = true;
+                return new Entry(name, false, c.isNull(3) ? 0 : c.getLong(3), c.isNull(4) ? 0 : c.getLong(4));
+            }
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            throw new IOException("Could not write " + rel + ": " + e.getMessage(), e);
+        } finally {
+            if (!done) try { DocumentsContract.deleteDocument(resolver, uri); } catch (Exception ignored) { }
+        }
+    }
+
     @Override
     public boolean rename(String rel, String newName) throws IOException {
         String dir = Placement.parentOf(rel);

@@ -114,6 +114,13 @@ public final class JoyFolder {
         });
     }
 
+    /** BR-slow: a file that is not there yet (checked by the caller against one listing), written without listing its folder. */
+    public JoyFs.Entry writeNew(String rel, byte[] data) throws IOException {
+        synchronized (WRITE_LOCK) {
+            return fs.writeNew(rel, data);
+        }
+    }
+
     private interface Body {
         void writeTo(OutputStream out) throws IOException;
     }

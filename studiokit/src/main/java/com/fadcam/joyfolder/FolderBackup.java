@@ -128,6 +128,8 @@ public final class FolderBackup {
 
     /** What a restore did. */
     public static final class Result {
+        /** Files the backup holds damaged, or not at all (cut short): not brought back. */
+        public final List<String> lost = new ArrayList<>();
         public int added, beside, keptHere, same, refused;
     }
 
@@ -332,18 +334,63 @@ public final class FolderBackup {
         return FileKind.baseOf(name) + " (backup " + ReadableNames.stamp(made, zone) + ")" + FileKind.endingOf(name);
     }
 
-    /** Carry out a plan, reading the same backup again from its start. The stream is not closed. */
-    public static Result restore(JoyFolder jf, Plan plan, InputStream zip, Progress p) throws IOException {
+    /** The backup's bytes, from their start, as often as asked: a damaged backup is read again past the damage. */
+    public interface Source {
+        InputStream open() throws IOException;
+    }
+
+    /** How many damaged places are stepped over before the rest is given up (each one reads the file again). */
+    private static final int MAX_DAMAGE = 50;
+
+    /**
+     * Carry out a plan, reading the same backup again from its start. A damaged place loses the file it is in and no other:
+     * reading goes on at the next one, and what could not be read is named in {@link Result#lost} (EDGE-b, 12-22).
+     */
+    public static Result restore(JoyFolder jf, Plan plan, Source zip, Progress p) throws IOException {
         Result r = new Result();
         r.same = plan.count(Action.SAME);
         r.refused = plan.backup.refused;
-        long total = plan.bytesToWrite();
         long[] done = {0};
+        java.util.LinkedHashSet<String> left = new java.util.LinkedHashSet<>();
+        for (Item it : plan.backup.items) {
+            Action a = plan.actions.get(it.rel);
+            if (a == Action.ADD || a == Action.BESIDE) left.add(it.rel);
+        }
+        String after = null;   // the last file read, or tried: the next start is searched for past it
+        for (int damage = 0; !left.isEmpty() && damage <= MAX_DAMAGE; damage++) {
+            try (InputStream in = zip.open()) {
+                String[] found = {null};
+                InputStream at = damage == 0 ? in : nextFile(in, after, left, found);
+                if (at == null) break;   // nothing more in the file: cut short
+                String[] last = {after};
+                walk(jf, plan, at, p, r, left, done, last);
+                if (found[0] != null && left.contains(found[0])) {   // its own start is damaged: past it, or it is found for ever
+                    left.remove(found[0]);
+                    r.lost.add(found[0]);
+                    last[0] = found[0];
+                }
+                after = last[0] == null ? MANIFEST : last[0];
+            }
+        }
+        r.lost.addAll(left);
+        return r;
+    }
+
+    /** Restore what {@code in} holds from here on, until its end or a damaged place. A file the folder refuses is thrown. */
+    private static void walk(JoyFolder jf, Plan plan, InputStream in, Progress p, Result r, java.util.Set<String> left,
+                             long[] done, String[] last) throws IOException {
+        long total = plan.bytesToWrite();
         TimeZone zone = TimeZone.getDefault();
-        ZipInputStream z = new ZipInputStream(new NoClose(zip));
-        ZipEntry e;
-        while ((e = z.getNextEntry()) != null) {
+        ZipInputStream z = new ZipInputStream(new NoClose(in));
+        while (true) {
             if (p != null && p.cancelled()) throw new IOException("cancelled");
+            ZipEntry e;
+            try {
+                e = z.getNextEntry();
+            } catch (IOException | IllegalArgumentException damaged) {
+                return;
+            }
+            if (e == null) return;
             String rel = e.getName();
             if (e.isDirectory() || MANIFEST.equals(rel)) continue;
             Action a = plan.actions.get(rel);   // only safe paths are in the plan
@@ -351,22 +398,80 @@ public final class FolderBackup {
                 if (!safe(rel)) r.refused++;
                 continue;
             }
-            InputStream counted = new Counted(z, done, total, p);
-            if (a == Action.ADD) {
-                if (jf.fs.stat(rel) != null) {   // appeared since the plan: never written over
-                    r.keptHere++;
-                    continue;
+            last[0] = rel;
+            if (!left.contains(rel)) continue;
+            Counted counted = new Counted(z, done, total, p);
+            try {
+                if (a == Action.ADD) {
+                    if (jf.fs.stat(rel) != null) {   // appeared since the plan: never written over
+                        r.keptHere++;
+                    } else {
+                        jf.writeAtomicFrom(rel, counted);
+                        r.added++;
+                    }
+                } else {
+                    String parent = Placement.parentOf(rel);
+                    String to = Placement.join(parent, jf.freeName(parent, besideName(rel, plan.backup.made, zone)));
+                    NewWork.write(jf, to, counted);
+                    r.beside++;
                 }
-                jf.writeAtomicFrom(rel, counted);
-                r.added++;
-            } else if (a == Action.BESIDE) {
-                String parent = Placement.parentOf(rel);
-                String to = Placement.join(parent, jf.freeName(parent, besideName(rel, plan.backup.made, zone)));
-                NewWork.write(jf, to, counted);
-                r.beside++;
+                left.remove(rel);
+            } catch (IOException failed) {
+                if (!counted.damaged) throw failed;   // the folder's trouble, or Cancel: not the backup's
+                left.remove(rel);
+                r.lost.add(rel);
+                return;
             }
         }
-        return r;
+    }
+
+    /**
+     * The backup from the first file still wanted that comes after {@code after}, or null when there is none: the zip's own
+     * marks ("PK 3 4", then the file's name) are looked for, so what lies between does not have to make sense.
+     */
+    private static InputStream nextFile(InputStream in, String after, java.util.Set<String> left, String[] found) throws IOException {
+        java.io.BufferedInputStream b = new java.io.BufferedInputStream(in, 1 << 20);
+        boolean past = false;
+        int seen = 0;   // how much of the mark the last bytes make
+        int c;
+        final int[] mark = {'P', 'K', 3, 4};
+        while ((c = b.read()) >= 0) {
+            if (c != mark[seen]) {
+                seen = c == 'P' ? 1 : 0;
+                continue;
+            }
+            if (++seen < 4) continue;
+            seen = 0;
+            b.mark(1 << 17);
+            byte[] head = new byte[26];
+            if (fill(b, head) == head.length) {
+                byte[] name = new byte[(head[22] & 0xff) | (head[23] & 0xff) << 8];
+                if (fill(b, name) == name.length) {
+                    String rel = new String(name, StandardCharsets.UTF_8);
+                    if (past && left.contains(rel)) {
+                        found[0] = rel;
+                        ByteArrayOutputStream start = new ByteArrayOutputStream();
+                        start.write(new byte[]{'P', 'K', 3, 4});
+                        start.write(head);
+                        start.write(name);
+                        return new java.io.SequenceInputStream(new java.io.ByteArrayInputStream(start.toByteArray()), b);
+                    }
+                    if (rel.equals(after)) past = true;
+                }
+            }
+            b.reset();
+        }
+        return null;
+    }
+
+    private static int fill(InputStream in, byte[] to) throws IOException {
+        int n = 0;
+        while (n < to.length) {
+            int k = in.read(to, n, to.length - n);
+            if (k < 0) break;
+            n += k;
+        }
+        return n;
     }
 
     /** The backup's file name: "Joy Creator backup 2026-12-18 14.03.zip". */
@@ -390,6 +495,8 @@ public final class FolderBackup {
         private final long[] done;
         private final long total;
         private final Progress p;
+        /** The backup itself could not be read here (not the folder, not Cancel). */
+        boolean damaged;
 
         Counted(InputStream in, long[] done, long total, Progress p) {
             super(in);
@@ -401,7 +508,13 @@ public final class FolderBackup {
         @Override
         public int read(byte[] b, int off, int len) throws IOException {
             if (p != null && p.cancelled()) throw new IOException("cancelled");
-            int n = super.read(b, off, len);
+            int n;
+            try {
+                n = super.read(b, off, len);
+            } catch (IOException e) {
+                damaged = true;
+                throw e;
+            }
             if (n > 0) {
                 done[0] += n;
                 if (p != null) p.at(done[0], total);

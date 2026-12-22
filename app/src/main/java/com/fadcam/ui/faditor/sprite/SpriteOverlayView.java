@@ -594,7 +594,8 @@ public class SpriteOverlayView extends View {
                 manipulating = null;
                 // Tap = select; double-tap (no drag) = type editor (grammar 2026-07-17).
                 if (o != null && !moved && e.getActionMasked() == MotionEvent.ACTION_UP) {
-                    long now = android.os.SystemClock.uptimeMillis();
+                    // (when the finger lifted, not when a busy app got to it: that dropped quick pairs)
+                    long now = e.getEventTime();
                     if (o == lastTapItem && now - lastTapUpMs <= 320) {
                         lastTapItem = null;
                         beforeGesture = null;

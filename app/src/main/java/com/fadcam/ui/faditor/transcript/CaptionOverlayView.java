@@ -1244,7 +1244,8 @@ public class CaptionOverlayView extends View {
                     } else if (movedBeyondSlop) {
                         callback.onMoved();        // drag → reposition
                     } else {
-                        long now = android.os.SystemClock.uptimeMillis();
+                        // (when the finger lifted, not when a busy app got to it: that dropped quick pairs)
+                        long now = e.getEventTime();
                         if (now - lastTapUpMs <= 320) {
                             lastTapUpMs = 0;       // consume the pair
                             callback.onDoubleTapped(); // double-tap → advanced menu

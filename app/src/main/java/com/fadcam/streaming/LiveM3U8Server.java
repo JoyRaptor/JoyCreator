@@ -48,7 +48,8 @@ import fi.iki.elonen.NanoHTTPD;
             super("0.0.0.0", port);  // CRITICAL FIX: Bind to ALL interfaces (0.0.0.0), not just localhost
             this.context = context.getApplicationContext();
             this.streamManager = RemoteStreamManager.getInstance();
-            
+            setAsyncRunner(new BoundedRunner());
+
             FLog.i(TAG, "✅ [HTTP Server] Listening on ALL interfaces (0.0.0.0:" + port + ")");
             FLog.i(TAG, "✅ [HTTP Server] Now ACCESSIBLE from other devices on hotspot!");
         }
@@ -76,8 +77,25 @@ import fi.iki.elonen.NanoHTTPD;
         return response;
     }
     
+    /** Every answer, refusals included, leaves with the same guard rails. */
     @Override
     public Response serve(IHTTPSession session) {
+        Response r = answer(session);
+        r.addHeader("X-Frame-Options", "DENY");                      // no other page may wrap this one
+        r.addHeader("X-Content-Type-Options", "nosniff");
+        r.addHeader("Referrer-Policy", "no-referrer");
+        r.addHeader("Content-Security-Policy", PAGE_RULES);
+        r.addHeader("Cross-Origin-Resource-Policy", "same-origin");  // nor show the picture inside itself
+        // A body a route did not read would be taken for the start of the next request on the same connection.
+        if (!Method.GET.equals(session.getMethod())) r.addHeader("connection", "close");
+        return r;
+    }
+
+    /** The page may only use what this phone serves: no script, picture or request from anywhere else. */
+    private static final String PAGE_RULES = "default-src 'self'; media-src 'self' blob:; img-src 'self' data:; "
+            + "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
+    private Response answer(IHTTPSession session) {
         String uri = session.getUri();
         Method method = session.getMethod();
         String userAgent = session.getHeaders().get("user-agent");
@@ -120,16 +138,14 @@ import fi.iki.elonen.NanoHTTPD;
             return newFixedLengthResponse(Response.Status.NO_CONTENT, MIME_PLAINTEXT, "");
         }
 
-        // Settings that widen who can open Remote are changed on the phone only, never from a browser.
-        if (RemoteRoutes.isPhoneOnly(uri)) {
-            return newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json",
-                    "{\"error\":\"phone-only\"}");
-        }
-
-        // THE LOCK (B3, 11-15). Every route but the page itself, its files and the login is
-        // closed without a valid session: the stream, the status, every control.
-        if (!isOpenRoute(method, uri) && !validateAuthToken(session)) {
-            return locked();
+        // THE LOCK (B3, 11-15; one gate since 12-22). Every route but the page itself, its files and the login is
+        // closed without a valid session: the stream, the status, every control. See RemoteGate for the rules.
+        java.util.Map<String, String> head = session.getHeaders();
+        RemoteGate.Verdict verdict = RemoteGate.check(Method.POST.equals(method), uri, head.get("host"),
+                head.get("origin"), head.get("content-length"), isSignedIn(session),
+                RemoteAuthManager.getInstance(context).trustsRequestFrom(clientIP));
+        if (verdict != RemoteGate.Verdict.OK) {
+            return refuse(verdict);
         }
         
         if (Method.GET.equals(method)) {
@@ -168,7 +184,7 @@ import fi.iki.elonen.NanoHTTPD;
             } else if ("/torch/toggle".equals(uri)) {
                 response = toggleTorch();
             } else if ("/recording/toggle".equals(uri)) {
-                response = toggleRecording();
+                response = toggleRecording(session);
             } else if ("/recording/pause".equals(uri)) {
                 response = pauseRecording();
             } else if ("/recording/resume".equals(uri)) {
@@ -290,7 +306,7 @@ import fi.iki.elonen.NanoHTTPD;
             m3u8.append("#EXT-X-MEDIA-SEQUENCE:").append(liveEdge.get(0).sequenceNumber).append("\n");
             
             // INIT SEGMENT - MUST be declared before fragments
-            m3u8.append("#EXT-X-MAP:URI=\"/init.mp4\"\n");
+            m3u8.append("#EXT-X-MAP:URI=\"/init.mp4?take=").append(streamManager.getTakeNumber()).append("\"\n");
 
             // Professional live streaming: minimum 2 fragments buffered before serving (lowered to reduce startup delay)
             if (fragments.size() < 2) {
@@ -654,53 +670,35 @@ import fi.iki.elonen.NanoHTTPD;
      * Mirrors torch pattern: checks if recording is already in progress.
      */
     @NonNull
-    private Response toggleRecording() {
+    private Response toggleRecording(IHTTPSession session) {
         try {
-            FLog.i(TAG, "⏹️ Recording toggle requested via web interface");
-            
-            com.fadcam.SharedPreferencesManager spManager = com.fadcam.SharedPreferencesManager.getInstance(context);
-            boolean isRecording = spManager.isRecordingInProgress();
-            boolean isPaused = RemoteStreamManager.getInstance().isPaused();
-            
-            android.content.Intent intent = new android.content.Intent(context, com.fadcam.services.RecordingService.class);
-            
-            if (isPaused) {
-                // Currently paused - resume recording
-                intent.setAction(com.fadcam.Constants.INTENT_ACTION_RESUME_RECORDING);
-                FLog.d(TAG, "Recording paused - sending RESUME_RECORDING intent");
-                ServiceStartPolicy.startRecordingAction(context, intent);
-                String responseJson = "{\"status\": \"success\", \"action\": \"resume\", \"isRecording\": true, \"isPaused\": false}";
-                Response response = newFixedLengthResponse(Response.Status.OK, "application/json; charset=utf-8", responseJson);
-                response.addHeader("Cache-Control", "no-cache");
-                return response;
-            } else if (isRecording) {
-                // Stop recording
-                intent.setAction(com.fadcam.Constants.INTENT_ACTION_STOP_RECORDING);
-                FLog.d(TAG, "Recording in progress - sending STOP_RECORDING intent");
-            } else {
-                // Start recording
-                intent.setAction(com.fadcam.Constants.INTENT_ACTION_START_RECORDING);
-                FLog.d(TAG, "Recording not in progress - sending START_RECORDING intent");
+            String want = null;
+            java.util.Map<String, String> files = new java.util.HashMap<>();
+            session.parseBody(files);
+            String body = files.get("postData");
+            if (body != null && !body.isEmpty()) {
+                want = new org.json.JSONObject(body).optString("want", null);
             }
-            
-            // Start/stop action dispatch via unified policy.
-            ServiceStartPolicy.startRecordingAction(context, intent);
-            
-            String action = isRecording ? "stop" : "start";
-            String responseJson = String.format(java.util.Locale.US, "{\"status\": \"success\", \"action\": \"%s\", \"isRecording\": %s, \"isPaused\": false}", 
-                action, !isRecording);
-            
-            FLog.i(TAG, "✅ Recording " + action + " intent sent");
-            
-            Response response = newFixedLengthResponse(Response.Status.OK, "application/json; charset=utf-8", responseJson);
-            response.addHeader("Cache-Control", "no-cache");
-            return response;
+            boolean recording = com.fadcam.SharedPreferencesManager.getInstance(context).isRecordingInProgress();
+            RecordAsk.Act act = recordAsk.decide(want, recording, streamManager.isPaused(),
+                    android.os.SystemClock.elapsedRealtime());
+            String action = null;
+            if (act == RecordAsk.Act.START) action = com.fadcam.Constants.INTENT_ACTION_START_RECORDING;
+            if (act == RecordAsk.Act.STOP) action = com.fadcam.Constants.INTENT_ACTION_STOP_RECORDING;
+            if (act == RecordAsk.Act.RESUME) action = com.fadcam.Constants.INTENT_ACTION_RESUME_RECORDING;
+            if (action != null) {
+                ServiceStartPolicy.startRecordingAction(context, new android.content.Intent(context,
+                        com.fadcam.services.RecordingService.class).setAction(action));
+            }
+            return jsonResponse(Response.Status.OK, "{\"status\":\"success\",\"action\":\""
+                    + act.name().toLowerCase(java.util.Locale.US) + "\"}");
         } catch (Exception e) {
-            FLog.e(TAG, "Error toggling recording", e);
-            return newFixedLengthResponse(Response.Status.INTERNAL_ERROR, "application/json; charset=utf-8", 
-                "{\"status\": \"error\", \"message\": \"" + e.getMessage() + "\"}");
+            FLog.e(TAG, "Record button from a browser failed", e);
+            return jsonResponse(Response.Status.INTERNAL_ERROR, "{\"status\":\"error\"}");
         }
     }
+
+    private final RecordAsk recordAsk = new RecordAsk();
 
     /**
      * POST /recording/pause - Pause the current recording.
@@ -1344,13 +1342,6 @@ import fi.iki.elonen.NanoHTTPD;
         try {
             RemoteAuthManager authManager = RemoteAuthManager.getInstance(context);
             
-            // If auth is disabled, return success without token
-            if (!authManager.isAuthEnabled()) {
-                com.fadcam.streaming.model.AuthResponse authResponse = 
-                    com.fadcam.streaming.model.AuthResponse.authDisabled();
-                return jsonResponse(Response.Status.OK, authResponse.toJson());
-            }
-            
             // Parse JSON body
             java.util.Map<String, String> files = new java.util.HashMap<>();
             session.parseBody(files);
@@ -1410,7 +1401,7 @@ import fi.iki.elonen.NanoHTTPD;
             FLog.i(TAG, "✅ Successful login from " + clientIP);
             
             com.fadcam.streaming.model.AuthResponse authResponse =
-                com.fadcam.streaming.model.AuthResponse.success(token.getToken(), token.getExpiresAtMs());
+                new com.fadcam.streaming.model.AuthResponse(true, "Signed in");  // the key goes in the cookie only
             Response ok = jsonResponse(Response.Status.OK, authResponse.toJson());
             // HttpOnly: page scripts cannot read it; SameSite=Strict: other sites cannot use it.
             ok.addHeader("Set-Cookie", SESSION_COOKIE + "=" + token.getToken()
@@ -1459,19 +1450,11 @@ import fi.iki.elonen.NanoHTTPD;
         try {
             RemoteAuthManager authManager = RemoteAuthManager.getInstance(context);
             
-            boolean authEnabled = authManager.isAuthEnabled();
-            String token = extractAuthToken(session);
-            boolean tokenValid = false;
-            boolean trusted = authEnabled && authManager.trustsRequestFrom(session.getRemoteIpAddress());
-
-            if (authEnabled && token != null) {
-                com.fadcam.streaming.model.SessionToken sessionToken = authManager.validateToken(token);
-                tokenValid = sessionToken != null && sessionToken.isValid();
-            }
-            
+            boolean signedIn = isSignedIn(session);
+            boolean trusted = authManager.trustsRequestFrom(session.getRemoteIpAddress());
             String json = String.format(java.util.Locale.US,
-                "{\"authEnabled\":%b,\"authenticated\":%b,\"tokenValid\":%b,\"trusted\":%b,\"hasPassword\":%b,\"passwordReset\":%b}",
-                authEnabled, !authEnabled || tokenValid || trusted, tokenValid, trusted, authManager.hasPassword(), authManager.needsPasswordReset()
+                "{\"authEnabled\":true,\"authenticated\":%b,\"tokenValid\":%b,\"trusted\":%b,\"hasPassword\":%b,\"passwordReset\":%b}",
+                signedIn || trusted, signedIn, trusted, authManager.hasPassword(), authManager.needsPasswordReset()
             );
             
             return jsonResponse(Response.Status.OK, json);
@@ -1488,13 +1471,6 @@ import fi.iki.elonen.NanoHTTPD;
     @NonNull
     private Response handleChangePassword(IHTTPSession session) {
         try {
-            // Validate current session
-            if (!validateAuthToken(session)) {
-                com.fadcam.streaming.model.AuthResponse authResponse = 
-                    com.fadcam.streaming.model.AuthResponse.unauthorized();
-                return jsonResponse(Response.Status.UNAUTHORIZED, authResponse.toJson());
-            }
-            
             // Parse JSON body
             java.util.Map<String, String> files = new java.util.HashMap<>();
             session.parseBody(files);
@@ -1606,18 +1582,24 @@ import fi.iki.elonen.NanoHTTPD;
     /** The session cookie's name. */
     private static final String SESSION_COOKIE = "jc_remote";
 
-    /** Routes anyone on the Wi-Fi may reach: the page, its own files, and the way in. */
-    static boolean isOpenRoute(Method method, String uri) {
-        if (uri == null) return false;
-        if (Method.GET.equals(method)) {
-            return "/".equals(uri) || "/auth/check".equals(uri)
-                    || ((uri.startsWith("/css/") || uri.startsWith("/js/") || uri.startsWith("/assets/"))
-                        && !uri.contains(".."));
+    /** The answer to a request the gate turned away. */
+    private Response refuse(RemoteGate.Verdict verdict) {
+        switch (verdict) {
+            case LOCKED:
+                return locked();
+            case PHONE_ONLY:
+                return newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json",
+                        "{\"error\":\"phone-only\"}");
+            case TOO_BIG: {
+                Response r = newFixedLengthResponse(Response.Status.PAYLOAD_TOO_LARGE, "application/json",
+                        "{\"error\":\"too-big\"}");
+                r.addHeader("connection", "close");
+                return r;
+            }
+            default:
+                return newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json",
+                        "{\"error\":\"other-site\",\"message\":\"Open the address shown on the phone.\"}");
         }
-        if (Method.POST.equals(method)) {
-            return "/auth/login".equals(uri) || "/auth/logout".equals(uri);
-        }
-        return false;
     }
 
     /** The answer to a request without a valid session. */
@@ -1628,31 +1610,12 @@ import fi.iki.elonen.NanoHTTPD;
         return r;
     }
     
-    /**
-     * Validate auth token for protected endpoints
-     * Returns true if auth is disabled OR token is valid
-     */
-    private boolean validateAuthToken(IHTTPSession session) {
-        RemoteAuthManager authManager = RemoteAuthManager.getInstance(context);
-        
-        // If auth is disabled, allow access
-        if (!authManager.isAuthEnabled()) {
-            return true;
-        }
-        
-        // The phone's own "Trust this Wi-Fi" decision, made from the socket address, never a header
-        if (authManager.trustsRequestFrom(session.getRemoteIpAddress())) {
-            return true;
-        }
-
-        // Extract and validate token
+    /** True when this browser entered the code or the password and was not signed out since. */
+    private boolean isSignedIn(IHTTPSession session) {
         String token = extractAuthToken(session);
-        if (token == null) {
-            return false;
-        }
-
-        com.fadcam.streaming.model.SessionToken sessionToken = authManager.validateToken(token);
-        return sessionToken != null && sessionToken.isValid();
+        if (token == null) return false;
+        com.fadcam.streaming.model.SessionToken s = RemoteAuthManager.getInstance(context).validateToken(token);
+        return s != null && s.isValid();
     }
     // END: Authentication Endpoints
     

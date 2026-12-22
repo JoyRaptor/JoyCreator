@@ -78,12 +78,12 @@ public class RemoteCardFragment extends BaseFragment {
         }
     };
     private List<Lens> lenses = new ArrayList<>();
-    private boolean settingTrust;
+    private boolean settingTrust, trustShownOn;
 
     private final ActivityResultLauncher<String> askLocation =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
                 if (granted) {
-                    turnTrustOn();
+                    confirmTrust();
                 } else {
                     untick();
                     toast(R.string.remote_card_trust_denied);
@@ -212,6 +212,7 @@ public class RemoteCardFragment extends BaseFragment {
         }
         Context c = requireContext();
         RemoteAuthManager auth = RemoteAuthManager.getInstance(c);
+        auth.recheckTrust();
         code.setText(spaced(auth.getPairingCode()));
         settingTrust = true;
         trust.setChecked(auth.isTrustOn());
@@ -290,11 +291,12 @@ public class RemoteCardFragment extends BaseFragment {
         Lens cur = Lenses.current(c, lenses);
         lensRow.setActive(cur == null ? null : cur.id);
         RemoteAuthManager auth = RemoteAuthManager.getInstance(c);
-        if (trust.isChecked() != auth.isTrustOn() && !settingTrust) {   // it turned itself off on another network
+        if (trust.isChecked() && !auth.isTrustOn() && trustShownOn) {   // it turned itself off on another network
             settingTrust = true;
-            trust.setChecked(auth.isTrustOn());
+            trust.setChecked(false);
             settingTrust = false;
         }
+        trustShownOn = auth.isTrustOn();
     }
 
     // ---- cameras: the shared row and the shared switch ----
@@ -327,7 +329,7 @@ public class RemoteCardFragment extends BaseFragment {
         Context c = requireContext();
         if (ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED) {
-            turnTrustOn();
+            confirmTrust();
             return;
         }
         StudioDialog.builder(c).kind(DialogKind.PERMISSION)
@@ -339,7 +341,27 @@ public class RemoteCardFragment extends BaseFragment {
                 .show();
     }
 
+    /** Names the network and says plainly who gets in; only Trust it switches it on. */
+    private void confirmTrust() {
+        Context c = requireContext();
+        RemoteAuthManager auth = RemoteAuthManager.getInstance(c);
+        String name = auth.networkName();
+        if (name == null || auth.isOnOpenNetwork()) {
+            untick();
+            toast(name == null ? R.string.remote_card_trust_unknown : R.string.remote_card_trust_open);
+            return;
+        }
+        StudioDialog.builder(c).kind(DialogKind.PERMISSION)
+                .setTitle(getString(R.string.remote_card_trust_sure_title, name))
+                .setMessage(R.string.remote_card_trust_sure)
+                .setPositiveButton(R.string.remote_card_trust_yes, (d, w) -> turnTrustOn())
+                .setNegativeButton(R.string.remote_card_trust_cancel, (d, w) -> untick())
+                .setOnCancelListener(d -> untick())
+                .show();
+    }
+
     private void turnTrustOn() {
+        if (!isAdded()) return;
         if (RemoteAuthManager.getInstance(requireContext()).trustThisNetwork()) {
             toast(R.string.remote_card_trust_on);
         } else {

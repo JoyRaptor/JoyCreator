@@ -7,7 +7,7 @@ S=app/src/main/java/com/fadcam/streaming
 OUT=tools/jvm-harness/out-remotelogin
 run() { # $1 = source dir
   rm -rf "$OUT/cls"; mkdir -p "$OUT/cls"
-  javac -nowarn -encoding UTF-8 -d "$OUT/cls" "$1/LoginThrottle.java" "$1/RemoteTrust.java" "$1/RemotePassword.java" "$1/RemoteLogin.java" "$1/RemoteLens.java" "$1/RemoteRoutes.java" tools/jvm-harness/remotelogin/RemoteLoginTest.java 2>&1 | grep -v '^Note'
+  javac -nowarn -encoding UTF-8 -d "$OUT/cls" "$1/LoginThrottle.java" "$1/RemoteTrust.java" "$1/RemotePassword.java" "$1/RemoteLogin.java" "$1/RemoteLens.java" "$1/RemoteRoutes.java" "$1/RemoteGate.java" "$1/RecordAsk.java" tools/jvm-harness/remotelogin/RemoteLoginTest.java 2>&1 | grep -v '^Note'
   java -Dserver="$1/LiveM3U8Server.java" -cp "$OUT/cls" RemoteLoginTest
 }
 rm -rf "$OUT"; mkdir -p "$OUT"
@@ -15,15 +15,16 @@ run $S; REAL=$?
 bad=0
 fault() { # name, file, sed expression
   rm -rf "$OUT/f"; mkdir -p "$OUT/f"
-  cp $S/LoginThrottle.java $S/RemoteTrust.java $S/RemotePassword.java $S/RemoteLogin.java $S/RemoteLens.java $S/RemoteRoutes.java $S/LiveM3U8Server.java "$OUT/f/"
+  cp $S/LoginThrottle.java $S/RemoteTrust.java $S/RemotePassword.java $S/RemoteLogin.java $S/RemoteLens.java $S/RemoteRoutes.java $S/RemoteGate.java $S/RecordAsk.java $S/LiveM3U8Server.java "$OUT/f/"
   sed -i "$3" "$OUT/f/$2"
   if cmp -s "$S/$2" "$OUT/f/$2"; then echo "FAULT $1: sed changed nothing"; bad=1; return; fi
-  if run "$OUT/f" >/dev/null 2>&1; then echo "FAULT $1: NOT caught"; bad=1; else echo "fault caught: $1"; fi
+  # Caught means the test ran and failed: a copy that does not compile proves nothing.
+  if run "$OUT/f" 2>&1 | grep -q "^FAIL RemoteLoginTest"; then echo "fault caught: $1"; else echo "FAULT $1: NOT caught"; bad=1; fi
 }
 fault "opt-in ignored" RemoteTrust.java 's/if (!optIn) return false;//'
 fault "network name not compared" RemoteTrust.java 's/if (!trustedSsid.equals(currentSsid)) return false;//'
 fault "unknown name accepted" RemoteTrust.java 's/ \&\& !"<unknown ssid>".equalsIgnoreCase(s)//'
-fault "gateway ignored" RemoteTrust.java 's/if (currentGateway == null || !trustedGateway.equals(currentGateway)) return false;//'
+fault "gateway ignored" RemoteTrust.java 's/if (!trustedGateway.equals(currentGateway)) return false;//'
 fault "internet source accepted" RemoteTrust.java 's/if (!privateRange(a) || !privateRange(b)) return false;//'
 fault "other subnet accepted" RemoteTrust.java 's/a\[2\] == b\[2\]/true/'
 fault "password unsalted" RemotePassword.java 's/random.nextBytes(salt);/java.util.Arrays.fill(salt, (byte) 1);/'
@@ -32,7 +33,20 @@ fault "password skips lock-out" RemoteLogin.java 's/if (throttle.waitMs(address,
 fault "password misses not counted" RemoteLogin.java 's/throttle.failed(address, nowMs);/if (!viaPassword) throttle.failed(address, nowMs);/'
 fault "every lens active" RemoteLens.java 's/activeId != null \&\& activeId.equals(l.id)/true/'
 fault "no lens active" RemoteLens.java 's/activeId != null \&\& activeId.equals(l.id)/false/'
-fault "phone-only route reachable" RemoteRoutes.java 's/uri.equals("\/trust\/set") || uri.startsWith("\/trust\/")/false/'
-fault "server check removed" LiveM3U8Server.java 's/RemoteRoutes.isPhoneOnly(uri)/false/'
+fault "phone-only route reachable" RemoteRoutes.java 's/uri.equals("\/trust") || uri.startsWith("\/trust\/")/false/'
+fault "server check removed" LiveM3U8Server.java 's/if (verdict != RemoteGate.Verdict.OK) {/if (false) {/'
+fault "session key back in the answer" LiveM3U8Server.java 's/new com.fadcam.streaming.model.AuthResponse(true, "Signed in");/AuthResponse.success(token.getToken(), token.getExpiresAtMs());/'
+fault "open Wi-Fi trusted" RemoteTrust.java 's/ \&\& lock == Lock.SECURED//'
+fault "app on the phone trusted" RemoteTrust.java 's/ || phoneIp.trim().equals(requestIp.trim())//'
+fault "trust kept on another gateway" RemoteTrust.java 's/if (currentGateway != null \&\& !currentGateway.equals(trustedGateway)) return true;//'
+fault "trust kept on another name" RemoteTrust.java 's/if (!currentSsid.equals(trustedSsid)) return true;//'
+fault "any host name (DNS trick)" RemoteGate.java 's/if (!isNumberAddress(host)) return Verdict.WRONG_HOST;//'
+fault "other sites may post" RemoteGate.java 's/return Verdict.OTHER_SITE;/{}/'
+fault "second Start stops the take" RecordAsk.java 's/if ("start".equals(want)) {/if (false) {/'
+fault "no size limit" RemoteGate.java 's/if (!smallBody(contentLength)) return Verdict.TOO_BIG;//'
+fault "trust may set a password" RemoteGate.java 's/if (RemoteRoutes.needsSignIn(uri)) return signedIn ? Verdict.OK : Verdict.LOCKED;//'
+fault "gate always open" RemoteGate.java 's/return signedIn || trusted ? Verdict.OK : Verdict.LOCKED;/return Verdict.OK;/'
+fault "page folder escape" RemoteRoutes.java 's/!uri.contains("..")/true/'
+fault "strangers do not share a count" LoginThrottle.java 's/if (!known.contains(k)) strangers.miss(SHARED_TRIES, nowMs);//'
 fault "browser trust route added back" LiveM3U8Server.java 's/} else if ("\/camera\/list".equals(uri)) {/} else if ("\/trust\/set".equals(uri)) { response = null; } else if ("\/camera\/list".equals(uri)) {/'
 exit $(( REAL != 0 || bad != 0 ))

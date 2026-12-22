@@ -22,7 +22,7 @@ again() {
 for n in 1 2 3; do
     hub "when something moves"; scroll_tap "Sensitivity" 4; tap_text "Set value"; settle 3
     again "row075_$n"
-    hub "Pin start, stop"; tap_text "Start Current"; settle 3; tap_text "Customize"; settle 3
+    hub "Pin start, stop"; tap_text "Start Current"; settle 3; tap_text "Customise"; settle 3
     if [ -z "$(box_point)" ]; then tap_text "Rename" || tap_text "Name"; settle 3; fi
     again "row062_$n"
 done

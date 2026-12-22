@@ -180,7 +180,7 @@ public final class BridgeServer extends NanoHTTPD {
 
     /** What the computer's AI is told when it connects (MCP "instructions"). */
     static final String INSTRUCTIONS = "You are connected to Joy Creator, a creative studio on the person's"
-            + " phone (video editor Studio, music visualizer MusicScape, painting and animation JoyBrush, SpriteLab)."
+            + " phone (video editor Studio, music visualizer MusicScape, painting and animation JoyBrush, Sprite Lab)."
             + " These tools are Joybot's own: Joy Creator's helper. Call where_am_i first to see the open project"
             + " or screen, and use look to see the finished video before and after changes. The phone keeps the"
             + " rules: each burst of changes is one Undo on the phone; anything the person locked stays locked;"

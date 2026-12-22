@@ -33,7 +33,7 @@ settle 8
 for label in "Not now" "Allow" "While using the app" "Got it"; do tap_text "$label" >/dev/null 2>&1 && settle 2; done
 shot capture
 say capture
-tap_text "=Records" || echo "no Records item on the bar"
+tap_text "=Library" || echo "no Records item on the bar"
 settle 5
 shot bar_records
 say bar_records
@@ -72,7 +72,7 @@ tap_text "Where recordings are saved" || { swipe 500 1500 500 700 400; settle 2;
 settle 4
 shot storage_settings
 say storage_settings
-tap_text "=Recently deleted" || echo "no Recently deleted row"
+tap_text "=Trash" || echo "no Recently deleted row"
 settle 5
 shot storage_recently_deleted
 say storage_recently_deleted

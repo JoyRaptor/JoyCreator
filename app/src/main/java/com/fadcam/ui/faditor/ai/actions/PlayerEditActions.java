@@ -49,7 +49,7 @@ final class PlayerEditActions {
                 .help("Writes what the player shows (the original with its quick edits) as its own video beside the"
                         + " original, named after what was done (\"<name> - B&W - trimmed\"). Only when the person asks to"
                         + " keep, export or save it: edits otherwise stay a recipe on the original and take no room."
-                        + " Refused when it would leave the phone under 2 GB free. Undo moves the new file to Recently deleted.")
+                        + " Refused when it would leave the phone under 2 GB free. Undo moves the new file to Trash.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Save as new video")
                 .build(), (c, a) -> PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().saveAsNew(t), MAX_SECONDS)));
 
@@ -61,7 +61,7 @@ final class PlayerEditActions {
 
         r.add(ActionSpec.of("player_edit_tidy", "Tidy older saved versions of this video")
                 .help("Answers the offer to tidy after several Save as new videos from one original. keep_original_and_final:"
-                        + " the older saved versions go to Recently deleted; only_final: the original too; dont_touch:"
+                        + " the older saved versions go to Trash; only_final: the original too; dont_touch:"
                         + " nothing. Only versions saved with Save as new are ever touched (never a GIF or a copy to send),"
                         + " and nothing is deleted for good. Use it only with the person's own choice.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › tidy the copies")
@@ -76,7 +76,7 @@ final class PlayerEditActions {
         ActionSpec.Builder b = ActionSpec.of(e.action(), e.say)
                 .help(e.hint + (QuickEdits.writesFile(e)
                         ? ". Writes a NEW file named \"<name> - " + e.tag + "\" beside the original, made from what the"
-                        + " player shows (edits included). Undo moves it to Recently deleted."
+                        + " player shows (edits included). Undo moves it to Trash."
                         : ". Adds the edit to the open file's recipe: the player plays the edited version, the original"
                         + " is never changed and no file is written (Save as new video does that when asked). Undo takes"
                         + " the edit off.") + (e.forSound ? "" : " Videos only.")

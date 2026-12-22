@@ -2299,7 +2299,7 @@ public class AIToolExecutor {
         if (sheet == null) {
             return "Error: no sprite sheet with id '" + sheetId + "'. " + availableSheetsLine(proj);
         }
-        if (sheet.isSequence()) return "Error: '" + sheet.getName() + "' is a picture sequence; line it up in SpriteLab.";
+        if (sheet.isSequence()) return "Error: '" + sheet.getName() + "' is a picture sequence; line it up in Sprite Lab.";
         int count = sheet.cellCount();
         java.util.List<Integer> cells = new java.util.ArrayList<>();
         JSONArray want = args.optJSONArray("cells");

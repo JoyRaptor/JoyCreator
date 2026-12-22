@@ -46,7 +46,7 @@
     <string name="vox1_mic_what">Polishes the tone the way a good microphone and a sound engineer would: cuts rumble, softens the pauses, adds warmth, takes away boxiness, lifts presence and air, tames sharp S sounds and evens the level gently.</string>
     <string name="vox1_mic_when">The voice sounds thin, boxy or far away, once the noise is gone.</string>
     <string name="vox1_mic_cant">It doesn\'t remove noise (do that first: Do it all does both), and it can\'t invent high notes a cheap mic never recorded. On a noisy clip it can make the noise easier to hear.</string>
-    <string name="vox1_mic_steps">Eight small steps in one: low cut, soft expander, warmth, less box, presence, air, de-esser, gentle compressor. It makes a new copy; your original is kept.</string>
+    <string name="vox1_mic_steps">Eight small steps in one: rumble cut, softer pauses, warmth, less boxiness, presence, air, softer S sounds, gentle evening-out of loud and quiet. It makes a new copy; your original is kept.</string>
 
     <string name="vox1_loud">Even out loudness</string>
     <string name="vox1_loud_hover">Makes the clip the standard loudness for video and podcasts</string>
@@ -56,11 +56,11 @@
     <string name="vox1_loud_steps">One step: measured, then applied. It makes a new copy; your original is kept.</string>
 
     <string name="vox1_live">Live voice polish</string>
-    <string name="vox1_live_hover">Tone, gate, compressor and de-ess, heard as you play; no copy is made</string>
+    <string name="vox1_live_hover">Tone, quieter pauses, even volume and softer S sounds, heard as you play; no copy is made</string>
     <string name="vox1_live_what">A live chain you hear as you play: tone, a gate that quiets the pauses, a compressor and a de-esser. Nothing is rendered; switch it off any time.</string>
     <string name="vox1_live_when">You want a quick lift while editing, or a touch on top of a clean-up copy.</string>
     <string name="vox1_live_cant">It doesn\'t remove noise under the voice (the gate only quiets pauses), and its compressor can bring background noise up between words.</string>
-    <string name="vox1_live_steps">Four live steps in one: tone, gate, compressor, de-esser. No copy is made.</string>
+    <string name="vox1_live_steps">Four live steps in one: tone, quieter pauses, even volume, softer S sounds. No copy is made.</string>
 
     <string name="vox1_old_voice">Studio Voice (older)</string>
     <string name="vox1_old_voice_hover">The earlier noise remover, kept to compare</string>

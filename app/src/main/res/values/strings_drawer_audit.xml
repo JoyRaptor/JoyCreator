@@ -40,11 +40,11 @@
     <string name="faditor_fx_load_confirm">Load \'%1$s\'?</string>
     <string name="faditor_fx_delete_look_confirm">Delete \'%1$s\'?</string>
     <string name="faditor_fx_add">＋ Add effect</string>
-    <string name="faditor_fx_needs_pass_title">%1$s needs its own pass</string>
-    <string name="faditor_fx_needs_pass_body">%1$s reads neighbouring pixels, so it needs a finished image to work from. An object is drawn in a single pass, so there isn\'t one yet.\n\nPut it on an adjustment layer above this object and it will apply to this and everything under it.</string>
+    <string name="faditor_fx_needs_pass_title">%1$s needs an adjustment layer</string>
+    <string name="faditor_fx_needs_pass_body">%1$s looks at the picture around each point, so it needs a finished picture to work from. An object is drawn on its own, so there isn\'t one yet.\n\nPut it on an adjustment layer above this object and it will apply to this and everything under it.</string>
     <string name="faditor_fx_toast_keys_cleared">%1$s keys cleared</string>
     <string name="faditor_fx_toast_saved">Saved \'%1$s\'</string>
-    <string name="faditor_fx_toast_load_failed">Could not load \'%1$s\'</string>
+    <string name="faditor_fx_toast_load_failed">Couldn\'t load \'%1$s\'</string>
     <plurals name="faditor_fx_load_replaces">
         <item quantity="one">This replaces the %1$d effect on this layer.</item>
         <item quantity="other">This replaces the %1$d effects on this layer.</item>
@@ -77,9 +77,9 @@
     </plurals>
     <string name="lane_b_audio_bake_processing">Processing…</string>
     <string name="lane_b_audio_bake_in_use">Processed audio in use — original kept.</string>
-    <string name="lane_b_audio_bake_offline">Offline renders — the original file is never modified.</string>
+    <string name="lane_b_audio_bake_offline">Made on a copy — your original file is never changed.</string>
     <string name="lane_b_audio_bake_progress">%1$s · %2$d%%</string>
-    <string name="lane_b_audio_bake_failed">Failed: %1$s</string>
+    <string name="lane_b_audio_bake_failed">Couldn\'t process: %1$s</string>
     <string name="vox3_preview_title">Preview: %1$s</string>
     <string name="vox3_rendering">Rendering a preview…</string>
     <string name="vox3_before">Before %1$s</string>
@@ -105,17 +105,17 @@
     <string name="lane_b_audio_revert_desc">Go back to the original, unprocessed audio file</string>
     <string name="lane_b_audio_denoise">Reduce noise</string>
     <string name="lane_b_audio_denoise_desc">Render a copy of this clip with background noise reduced</string>
-    <string name="lane_b_audio_normalize">Normalize loudness</string>
+    <string name="lane_b_audio_normalize">Normalise loudness</string>
     <string name="lane_b_audio_normalize_desc">Render a copy of this clip at an even loudness</string>
     <string name="lane_b_audio_voice">Enhance voice</string>
     <string name="lane_b_audio_voice_undo">Voice enhance</string>
-    <string name="lane_b_audio_voice_on">Voice chain ON — this clip only</string>
-    <string name="lane_b_audio_voice_off">Voice chain OFF — this clip only</string>
-    <string name="lane_b_audio_voice_note">De-hum, gate, de-ess, presence, compressor, limiter — for speech. Rebuilds this clip\'s preview sound.</string>
+    <string name="lane_b_audio_voice_on">Voice enhance ON — this clip only</string>
+    <string name="lane_b_audio_voice_off">Voice enhance OFF — this clip only</string>
+    <string name="lane_b_audio_voice_note">Cuts hum and background noise, softens harsh S sounds, adds clarity and evens out loudness — for speech. Rebuilds this clip\'s preview sound.</string>
     <string name="lane_b_audio_beat_link_chip">◆ Beat-reactive link…</string>
     <string name="lane_b_audio_beat_link_note">Drive an overlay\'s scale / opacity / rotation from one band of this clip. Writes normal keyframes you can drag afterwards.</string>
     <string name="lane_b_audio_comp">Compressor</string>
-    <string name="lane_b_audio_comp_bypassed">FX chain BYPASSED — hearing the untouched mix.</string>
+    <string name="lane_b_audio_comp_bypassed">Effects off — hearing the untouched mix.</string>
     <string name="lane_b_audio_comp_live">Gain reduction, live from the compressor.</string>
     <string name="lane_b_audio_comp_idle">The meter moves while the project plays.</string>
     <string name="lane_b_audio_prompt_level" formatted="false">Level (%)</string>
@@ -147,7 +147,7 @@
     <string name="lane_b_puppet_hint_first_pin">Tap the picture to place your first pin</string>
     <string name="lane_b_puppet_hint_tap_pin">Tap a pin to edit it</string>
     <string name="lane_b_puppet_hint_dangle">Simulated — no keys to edit. Any keys it already has are kept, untouched, and come back the moment it stops dangling.</string>
-    <string name="lane_b_puppet_hint_free">A free pin moves in any direction. Turn and scale need per-pin rotation in the engine — see the spec.</string>
+    <string name="lane_b_puppet_hint_free">A free pin moves in any direction. Turning and scaling aren\'t available for it yet.</string>
     <string name="lane_b_puppet_hint_anchor">An anchor has nothing else to set — that is the point</string>
     <string name="lane_b_puppet_hint_tape">The tape below shows %1$s’s keys. Tap another pin, or a chip above, to see its keys.</string>
     <string name="lane_b_puppet_hint_rigid">A rigid bone stops the hand short and snaps the shoulder. Cartoons usually want stretchy on.</string>
@@ -210,15 +210,15 @@
 
     <!-- FaditorEditorActivity: the Text drawer (E1–E21) -->
     <string name="faditor_text_underline">Underline</string>
-    <string name="faditor_text_case_first">Capitalize first letters</string>
+    <string name="faditor_text_case_first">Capitalise first letters</string>
     <string name="faditor_text_case_all">All caps</string>
     <string name="faditor_text_case_small">Small caps</string>
     <string name="faditor_text_align">Alignment: %1$s. Tap to change</string>
     <string name="faditor_text_align_left">left</string>
-    <string name="faditor_text_align_center">center</string>
+    <string name="faditor_text_align_center">centre</string>
     <string name="faditor_text_align_right">right</string>
     <string name="faditor_text_align_justify">justified</string>
-    <string name="faditor_text_color">Text color</string>
+    <string name="faditor_text_color">Text colour</string>
     <string name="faditor_text_shadow_distance">Distance</string>
     <string name="faditor_text_shadow_direction">Shadow direction</string>
     <string name="faditor_text_shadow_angle">Shadow angle</string>
@@ -252,11 +252,11 @@
     <string name="caption_group_slide">Grouping: Slide</string>
     <string name="caption_group_karaoke">Grouping: Karaoke</string>
     <string name="caption_group_desc">How words group into captions. Tap to switch</string>
-    <string name="caption_grow_center">Grow: center</string>
+    <string name="caption_grow_center">Grow: centre</string>
     <string name="caption_grow_down">Grow: down</string>
     <string name="caption_grow_up">Grow: up</string>
     <string name="caption_grow_desc">Which way the caption grows. Tap to cycle</string>
-    <string name="caption_align_center">Align: center</string>
+    <string name="caption_align_center">Align: centre</string>
     <string name="caption_align_left">Align: left</string>
     <string name="caption_align_right">Align: right</string>
     <string name="caption_align_desc">Line alignment. Tap to cycle</string>
@@ -312,7 +312,7 @@
     <string name="export_audio_only_desc">Mixes clip audio + music into one audio file — no video track</string>
     <string name="export_audio_only_project">This project has no video — it exports as audio</string>
     <string name="export_frame">Export single frame (image)</string>
-    <string name="export_frame_desc">Saves one composed frame — overlays included — at the export resolution. The frame comes off the same video encoder as an export, so Quality shapes it: PNG keeps that frame exactly, JPG is smaller (no transparency, frames are opaque)</string>
+    <string name="export_frame_desc">Saves one finished frame, overlays included, at the export size. Quality still applies: PNG keeps the frame exactly, JPG makes a smaller file.</string>
     <string name="export_frame_time">Frame time (pre-filled from the playhead — type to override)</string>
     <string name="export_time_hint">m:ss.t or seconds</string>
     <string name="export_range_hint">m:ss.t</string>

@@ -48,7 +48,7 @@
     <string name="hover_backup_library_row">One file with everything in your folder, kept off this phone; or bring work back from one</string>
     <string name="send_project_packing">Packing “%1$s” to send…</string>
     <string name="send_project_title">Send “%1$s” to another device</string>
-    <string name="send_project_failed">“%1$s” could not be packed to send. %2$s</string>
+    <string name="send_project_failed">Couldn\'t pack “%1$s” to send. %2$s</string>
     <string name="send_project_outside_title">Copy its files in first?</string>
     <string name="send_project_outside">“%1$s” uses pictures, clips or sounds kept outside it. To travel to another device they are copied into the project (your originals stay where they are).</string>
     <string name="send_project_copy_and_send">Copy in and send</string>
@@ -56,6 +56,6 @@
     <string name="receive_project_done_title">“%1$s” is in your projects</string>
     <string name="receive_project_done">It was added as a new project. Nothing you had was replaced.</string>
     <string name="receive_project_open">Open in Studio</string>
-    <string name="receive_project_failed_title">That project could not be brought in</string>
+    <string name="receive_project_failed_title">Couldn\'t bring that project in</string>
     <string name="receive_project_failed">Nothing you had was changed. %1$s</string>
 </resources>

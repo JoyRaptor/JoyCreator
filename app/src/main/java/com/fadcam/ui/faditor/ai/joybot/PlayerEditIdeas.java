@@ -53,9 +53,9 @@ public final class PlayerEditIdeas {
     public static List<Idea> tidyRow() {
         List<Idea> out = new ArrayList<>();
         out.add(tidy("keep_original_and_final", "Keep original + newest", "Keep my original and the newest",
-                "The older saved versions go to Recently deleted", 30));
+                "The older saved versions go to Trash", 30));
         out.add(tidy("only_final", "Only the newest", "Keep only the newest",
-                "The original and the older saved versions go to Recently deleted", 29));
+                "The original and the older saved versions go to Trash", 29));
         out.add(tidy("dont_touch", "Don't touch anything", "Don't touch anything", "Every version stays", 28));
         return out;
     }

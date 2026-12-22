@@ -24,7 +24,7 @@ tap_text "Move to Trash" >/dev/null 2>&1; settle 2; shot trash_asks_again; tap_t
 dump after_trash; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -16
 adb shell am force-stop "$PKG"; settle 2; launch_app; settle 8
 tap_text "Setup" >/dev/null 2>&1; settle 4
-tap_text "Recently deleted" >/dev/null 2>&1; settle 5; shot recently_deleted
+tap_text "=Trash" >/dev/null 2>&1; settle 5; shot recently_deleted
 dump recently; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -24
 tap_text "Renamed" >/dev/null 2>&1; settle 3; shot recently_item
 dump recently_item; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -24

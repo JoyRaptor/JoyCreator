@@ -67,7 +67,7 @@ class UnibrushSettingsView(
         setTextColor(kit.p.drawerInk); textSize = 12f; visibility = GONE
         maxLines = 3; ellipsize = TextUtils.TruncateAt.END
         ViewCompat.setAccessibilityLiveRegion(this, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE)
-        kit.label(this, "Settings could not be applied. The previous valid brush is kept")
+        kit.label(this, "Couldn't apply those settings. The brush is as it was.")
     }
     /** §L 4 (owner, 11-27): the pen monitor holds the tip's A and B shapes; tap one to reshape it, turn them on the ring. */
     private val shapeHost = object : ShapeMonitorView.Host {

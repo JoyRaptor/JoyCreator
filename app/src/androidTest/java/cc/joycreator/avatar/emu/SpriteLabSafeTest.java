@@ -38,7 +38,7 @@ import static org.junit.Assert.assertTrue;
  * (1) a sidecar imported over the open sheet is one Undo step; imported again then Home, it is on disk and a reopened
  * SpriteLab shows it. (2) Two sheets removed: both "Put ... back" chips show, and one puts its sheet back. (3) A save that
  * cannot reach the disk (the project folder made read-only: the write fails the way it does on a full phone): Back asks
- * "Could not save this sheet", Stay keeps the screen and the edit, and once the folder can be written Back saves it.
+ * "Couldn't save this sheet", Stay keeps the screen and the edit, and once the folder can be written Back saves it.
  * (4) A new sheet's picture (the system picker is answered by the test with a picture it made), then Home: the new sheet
  * is on disk. The sidecar import and the picker are reached through SpriteLab's own code (its import method; the picker's
  * answer), since the system file picker cannot be driven. Pictures: files/avatar-emu/spritelab-safe/*.png.
@@ -204,8 +204,8 @@ public class SpriteLabSafeTest {
         Emu.ins().runOnMainSync(() -> name.setText("TEST A renamed"));
         Emu.sleep(500);
         back();
-        boolean asked = Emu.find("Could not save this sheet", 6000) != null;
-        check(asked, "(3) Back on a failed save asks \"Could not save this sheet\"");
+        boolean asked = Emu.find("Couldn't save this sheet", 6000) != null;
+        check(asked, "(3) Back on a failed save asks \"Couldn't save this sheet\"");
         shot("3-could-not-save");
         if (asked) {
             Emu.tapText("=Stay", 4000);

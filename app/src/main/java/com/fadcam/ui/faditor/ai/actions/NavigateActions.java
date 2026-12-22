@@ -30,7 +30,7 @@ final class NavigateActions {
                         + " (puppet characters), library (recordings, exports and pictures), record (Capture:"
                         + " screen and camera recording), joybrush (drawing and frame-by-frame animation),"
                         + " space (what takes room on the phone, clearing caches), setup (settings), trash"
-                        + " (Recently deleted: bring things back), vislab (MusicScape, the music visualiser: looks that move with a song), textlab (TitleScreen, film-poster words: chrome, gold, neon, fire), remote (Remote Studio: watch and control the phone's"
+                        + " (Trash: bring things back), vislab (MusicScape, the music visualiser: looks that move with a song), textlab (TitleScreen, film-poster words: chrome, gold, neon, fire), remote (Remote Studio: watch and control the phone's"
                         + " camera from a browser on the same Wi-Fi), finder (Smart Detection: people, vehicles, pets and"
                         + " objects found in recordings; the lobby calls it Detect), supplies (fonts, looks and installed packs in the Library)."
                         + " Say where you're taking them first. spritelab needs a project"
@@ -67,7 +67,7 @@ final class NavigateActions {
             case "record": return "Capture";
             case "joybrush": return "JoyBrush";
             case "space": return "the Space screen";
-            case "trash": return "Recently deleted";
+            case "trash": return "Trash";
             case "vislab": return "MusicScape";
             case "textlab": return "TitleScreen";
             case "remote": return "Remote";

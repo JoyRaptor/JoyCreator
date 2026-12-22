@@ -253,7 +253,7 @@ final class PlayerEdits {
                     for (LibraryItem it : go) gone.add(LibraryEditCopies.keyOf(it));
                     if (undo != null) TrailStore.change(app, t -> { for (String k : gone) t.gone(k); });
                     String said = undo == null ? message
-                            : message + " They're in Recently deleted if you want them back.";
+                            : message + " They're in Trash if you want them back.";
                     then.done(new PlayerHands.Result(said, undo == null ? null : () -> {
                         undo.run();
                         TrailStore.change(app, t -> { for (String k : gone) t.back(k); });

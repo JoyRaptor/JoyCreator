@@ -6,8 +6,8 @@
     <string name="btn_cancel">Cancel</string>
     <string name="btn_close">Close</string>
     <string name="btn_continue">Continue</string>
-    <string name="btn_continue_recording">Continue Recording</string>
-    <string name="btn_copy_error">Copy Error</string>
+    <string name="btn_continue_recording">Continue recording</string>
+    <string name="btn_copy_error">Copy error</string>
     <string name="btn_delete">Delete</string>
     <string name="btn_do_it">Do it</string>
     <string name="btn_done">Done</string>
@@ -26,8 +26,8 @@
     <string name="btn_save">Save</string>
     <string name="btn_set">Set</string>
     <string name="btn_stay_here">Stay here</string>
-    <string name="btn_stop_and_exit">Stop and Exit</string>
+    <string name="btn_stop_and_exit">Stop and exit</string>
     <string name="btn_take_me_to_bake">Take me to Bake</string>
     <string name="btn_undo_from_here">Undo from here</string>
-    <string name="btn_write_the_json">Write the JSON</string>
+    <string name="btn_write_the_json">Save the file</string>
 </resources>

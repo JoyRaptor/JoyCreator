@@ -65,7 +65,7 @@
     <string name="studio_opt_snapping_off_words_land_exactly">Snapping off — words land exactly where you drop them.</string>
     <string name="studio_opt_ok">OK</string>
     <string name="studio_opt_consolidate">Consolidate</string>
-    <string name="studio_opt_reverted_to_external_references">Reverted to external references</string>
+    <string name="studio_opt_reverted_to_external_references">Back to using your original files</string>
     <string name="studio_opt_nothing_to_revert">Nothing to revert</string>
     <string name="studio_opt_add">Add</string>
     <string name="studio_opt_normal">Normal</string>
@@ -76,7 +76,7 @@
     <string name="studio_opt_move_up_a_lane">Move up a lane</string>
     <string name="studio_opt_move_down_a_lane">Move down a lane</string>
     <string name="studio_opt_recording_performance_tap_stop_to">Recording performance — tap ⏺︎ Stop to finish</string>
-    <string name="studio_opt_recording_synthetic_tap_stop_to">Recording (synthetic) — tap ⏺︎ Stop to finish</string>
+    <string name="studio_opt_recording_synthetic_tap_stop_to">Recording stand-in movement — tap ⏺︎ Stop to finish</string>
     <string name="studio_opt_counting_down">Counting: down ▾</string>
     <string name="studio_opt_counting_up">Counting: up ▴</string>
     <string name="studio_opt_measured_this_tape">Measured: this tape</string>
@@ -85,8 +85,8 @@
     <string name="studio_opt_overlay_end">Overlay end</string>
     <string name="studio_opt_taps_now_pass_through_this">Taps now pass through this in the preview</string>
     <string name="studio_opt_touchable_in_the_preview_again">Touchable in the preview again</string>
-    <string name="studio_opt_a_b_fx_chain_off">A/B: FX chain OFF</string>
-    <string name="studio_opt_a_b_fx_chain_on">A/B: FX chain ON</string>
+    <string name="studio_opt_a_b_fx_chain_off">A/B: effects OFF</string>
+    <string name="studio_opt_a_b_fx_chain_on">A/B: effects ON</string>
     <string name="studio_opt_to_lane_above">To lane above ↑</string>
     <string name="studio_opt_to_lane_below">To lane below ↓</string>
     <string name="studio_opt_mute_overlay_audio">Mute overlay audio</string>

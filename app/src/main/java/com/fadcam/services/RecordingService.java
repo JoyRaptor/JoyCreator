@@ -1292,8 +1292,8 @@ public class RecordingService extends Service {
                     attemptStartRecordingIfReady();
                 }
 
-                // Notify UI that we're starting
-                broadcastOnRecordingStarted();
+                // Notify UI that we're starting (unless the camera already refused, which has been told)
+                if (recordingState != RecordingState.NONE) broadcastOnRecordingStarted();
 
                 return START_STICKY;
             } else {
@@ -1823,6 +1823,7 @@ public class RecordingService extends Service {
         if (recordingState == RecordingState.NONE) {
             FLog.d(TAG, "stopRecording called but state is already NONE, just cleaning up");
             sharedPreferencesManager.setRecordingInProgress(false);
+            broadcastOnRecordingStopped();   // a screen that still says "Recording" is freed by Stop
             if (!isWorkingInProgress())
                 stopSelf();
             if (recordingWakeLock != null && recordingWakeLock.isHeld())
@@ -3438,17 +3439,13 @@ public class RecordingService extends Service {
     private void openCamera() {
         if (cameraManager == null) {
             FLog.e(TAG, "openCamera: CameraManager (class field) is null.");
-            if (recordingState == RecordingState.STARTING)
-                recordingState = RecordingState.NONE;
-            stopSelf();
+            cameraDidNotOpen();
             return;
         }
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             FLog.e(TAG, "openCamera: Camera permission denied.");
-            if (recordingState == RecordingState.STARTING)
-                recordingState = RecordingState.NONE;
             JoyToast.error(this, getString(R.string.toast_camera_permission_denied), Toast.LENGTH_LONG).show();
-            stopSelf();
+            cameraDidNotOpen();
             return;
         }
 
@@ -3477,9 +3474,7 @@ public class RecordingService extends Service {
                 if (basicCameraIds.length == 0) {
                     FLog.e(TAG, "Still no cameras after retry. CameraServer may be crashed or unavailable.");
                     JoyToast.error(this, getString(R.string.toast_camera_not_responding), Toast.LENGTH_LONG).show();
-                    if (recordingState == RecordingState.STARTING)
-                        recordingState = RecordingState.NONE;
-                    stopSelf();
+                    cameraDidNotOpen();
                     return;
                 }
             }
@@ -3600,9 +3595,7 @@ public class RecordingService extends Service {
             if (cameraToOpenId == null) {
                 FLog.e(TAG, "Could not determine a valid camera ID to open for selected type: " + selectedType);
                 JoyToast.error(this, getString(R.string.toast_camera_not_found), Toast.LENGTH_LONG).show();
-                if (recordingState == RecordingState.STARTING)
-                    recordingState = RecordingState.NONE;
-                stopSelf();
+                cameraDidNotOpen();
                 return;
             }
 
@@ -3618,92 +3611,69 @@ public class RecordingService extends Service {
 
             activePhysicalId = choosePhysicalId(selectedType, cameraToOpenId);
 
-            final int MAX_RETRIES = 3;
-            final long RETRY_DELAY_MS = 2000;
-            int attempt = 0;
-            String finalCameraToOpenId = cameraToOpenId;
-
-            while (attempt < MAX_RETRIES) {
-                try {
-                    cameraManager.openCamera(finalCameraToOpenId, cameraStateCallback, backgroundHandler);
-                    return;
-                } catch (CameraAccessException e) {
-                    FLog.e(TAG, "openCamera: Camera Access Exception on attempt " + (attempt + 1) + " for ID "
-                            + finalCameraToOpenId, e);
-                    // Use direct integer values for error codes for broader compatibility
-                    int reason = e.getReason();
-                    if (reason == 1 /* ERROR_CAMERA_DISABLED */ ||
-                            reason == 4 /* ERROR_CAMERA_IN_USE */) {
-                        attempt++;
-                        if (attempt < MAX_RETRIES) {
-                            FLog.w(TAG, "Camera disabled (1) or in use (4), reason: " + reason + ". Retrying in "
-                                    + RETRY_DELAY_MS + "ms... (" + attempt + "/" + MAX_RETRIES + ")");
-                            try {
-                                Thread.sleep(RETRY_DELAY_MS);
-                            } catch (InterruptedException ie) {
-                                FLog.w(TAG, "Camera open retry delay interrupted", ie);
-                                Thread.currentThread().interrupt();
-                                if (recordingState == RecordingState.STARTING)
-                                    recordingState = RecordingState.NONE;
-                                stopSelf();
-                                return;
-                            }
-                        } else {
-                            FLog.e(TAG, "Max retries reached for camera " + finalCameraToOpenId + ". Giving up. Reason: "
-                                    + reason);
-                            if (recordingState == RecordingState.STARTING)
-                                recordingState = RecordingState.NONE;
-                            JoyToast.error(this, getString(R.string.toast_camera_unavailable, reason),
-                                    Toast.LENGTH_LONG).show();
-                            stopSelf();
-                            return;
-                        }
-                    } else {
-                        FLog.e(TAG, "Unrecoverable CameraAccessException (Reason: " + reason + "). Not retrying.", e);
-                        if (recordingState == RecordingState.STARTING)
-                            recordingState = RecordingState.NONE;
-                        JoyToast.error(this, getString(R.string.toast_camera_access_error, reason), Toast.LENGTH_LONG).show();
-                        stopSelf();
-                        return;
-                    }
-                } catch (IllegalArgumentException e) {
-                    FLog.e(TAG, "openCamera: Illegal Argument Exception (likely invalid camera ID '"
-                            + finalCameraToOpenId + "'). Attempt: " + (attempt + 1), e);
-                    if (recordingState == RecordingState.STARTING)
-                        recordingState = RecordingState.NONE;
-                    JoyToast.error(this, getString(R.string.toast_invalid_camera_config), Toast.LENGTH_LONG).show();
-                    stopSelf();
-                    return;
-                } catch (Exception e) {
-                    FLog.e(TAG, "openCamera: Unexpected error on attempt " + (attempt + 1) + " for ID "
-                            + finalCameraToOpenId, e);
-                    if (recordingState == RecordingState.STARTING)
-                        recordingState = RecordingState.NONE;
-                    JoyToast.error(this, getString(R.string.toast_unexpected_camera_error), Toast.LENGTH_LONG).show();
-                    stopSelf();
-                    return;
-                }
-            }
+            tryToOpen(cameraToOpenId, 1, ++cameraOpenAsk);
         } catch (CameraAccessException e) {
             FLog.e(TAG, "openCamera: Initial Camera Access Exception (listing/characteristics)", e);
-            if (recordingState == RecordingState.STARTING)
-                recordingState = RecordingState.NONE;
             JoyToast.error(this, getString(R.string.toast_failed_camera_details), Toast.LENGTH_LONG).show();
-            stopSelf();
+            cameraDidNotOpen();
         } catch (IllegalArgumentException e) {
             FLog.e(TAG, "openCamera: Outer Illegal Argument Exception (likely invalid camera ID '" + cameraToOpenId
                     + "' for characteristics)", e);
-            if (recordingState == RecordingState.STARTING)
-                recordingState = RecordingState.NONE;
             JoyToast.error(this, getString(R.string.toast_invalid_camera_setup), Toast.LENGTH_LONG).show();
-            stopSelf();
+            cameraDidNotOpen();
         } catch (Exception e) {
             FLog.e(TAG, "openCamera: Unexpected outer error", e);
-            if (recordingState == RecordingState.STARTING)
-                recordingState = RecordingState.NONE;
             JoyToast.error(this, getString(R.string.toast_critical_camera_error), Toast.LENGTH_LONG).show();
-            stopSelf();
+            cameraDidNotOpen();
         }
+    }
+
+    private static final int CAMERA_OPEN_TRIES = 3;
+    private static final long CAMERA_OPEN_RETRY_MS = 2000;
+    /** Counts the times a camera was asked for, so a retry that waits gives way to a newer ask. */
+    private volatile int cameraOpenAsk;
+
+    /** Opens the camera; when it is busy or switched off, tries again a little later without holding up the screen. */
+    private void tryToOpen(String id, int attempt, int ask) {
+        try {
+            cameraManager.openCamera(id, cameraStateCallback, backgroundHandler);
+        } catch (CameraAccessException e) {
+            int reason = e.getReason();
+            FLog.e(TAG, "openCamera: camera " + id + " refused, reason " + reason + ", try " + attempt, e);
+            boolean mayComeBack = reason == CameraAccessException.CAMERA_DISABLED || reason == CameraAccessException.CAMERA_IN_USE;
+            if (mayComeBack && attempt < CAMERA_OPEN_TRIES) {
+                mainHandler.postDelayed(() -> {
+                    boolean stillWanted = recordingState != RecordingState.NONE || previewOnlyActive;
+                    if (ask == cameraOpenAsk && stillWanted && cameraDevice == null) tryToOpen(id, attempt + 1, ask);
+                }, CAMERA_OPEN_RETRY_MS);
+                return;
+            }
+            JoyToast.error(this, getString(R.string.camera_would_not_open), Toast.LENGTH_LONG).show();
+            cameraDidNotOpen();
+        } catch (IllegalArgumentException e) {
+            FLog.e(TAG, "openCamera: no such camera '" + id + "'", e);
+            JoyToast.error(this, getString(R.string.toast_invalid_camera_config), Toast.LENGTH_LONG).show();
+            cameraDidNotOpen();
+        } catch (Exception e) {
+            FLog.e(TAG, "openCamera: unexpected error for camera " + id, e);
+            JoyToast.error(this, getString(R.string.toast_unexpected_camera_error), Toast.LENGTH_LONG).show();
+            cameraDidNotOpen();
+        }
+    }
+
+    /** The one way out when the camera will not open. */
+    private void cameraDidNotOpen() {
+        if (recordingState == RecordingState.STARTING) takeNeverBegan();
+        stopSelf();
+    }
+
+    /** A take that was asked for did not begin: nothing in the app may go on saying "Recording". */
+    private void takeNeverBegan() {
+        recordingState = RecordingState.NONE;
+        pendingStartRecording = false;
+        sharedPreferencesManager.setRecordingInProgress(false);
+        if (recordingWakeLock != null && recordingWakeLock.isHeld()) recordingWakeLock.release();
+        broadcastOnRecordingStopped();
     }
 
     private final CameraDevice.StateCallback cameraStateCallback = new CameraDevice.StateCallback() {
@@ -6725,10 +6695,7 @@ public class RecordingService extends Service {
         if (com.fadcam.utils.RecordingRoom.enoughToStart(freeBytes, perSecond)) return true;
         FLog.w(TAG, "Not starting: " + freeBytes + " bytes free, needs " + com.fadcam.utils.RecordingRoom.neededToStart(perSecond));
         JoyToast.error(this, getString(R.string.record_no_room_to_start), Toast.LENGTH_LONG).show();
-        recordingState = RecordingState.NONE;
-        sharedPreferencesManager.setRecordingInProgress(false);
-        if (recordingWakeLock != null && recordingWakeLock.isHeld()) recordingWakeLock.release();
-        broadcastOnRecordingStopped();
+        takeNeverBegan();
         stopSelf();
         return false;
     }
@@ -6780,8 +6747,7 @@ public class RecordingService extends Service {
                             Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 FLog.e(TAG, "Permissions missing, cannot start recording.");
                 JoyToast.warn(this, getString(R.string.toast_permissions_required), Toast.LENGTH_LONG).show();
-                recordingState = RecordingState.NONE;
-                sharedPreferencesManager.setRecordingInProgress(false);
+                takeNeverBegan();
                 stopSelf();
                 return;
             }

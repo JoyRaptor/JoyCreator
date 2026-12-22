@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.faditor.tools.ObjectDrawer;
 import com.fadcam.ui.type.Type;
 
 /**
@@ -27,6 +28,7 @@ final class BakeBar extends View {
     private final Fraction fraction;
     private final Spent spent;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final int accent = ObjectDrawer.Kit.accent();
     private float shown;
     private String said = "";
 
@@ -46,7 +48,7 @@ final class BakeBar extends View {
         paint.setColor(Studio.OFF);
         c.drawRoundRect(0, t, w, b, r, r, paint);
         float x = Math.max(b - t, w * shown);
-        paint.setShader(new LinearGradient(0, 0, w, 0, Studio.AUDIO, Studio.GO_END, Shader.TileMode.CLAMP));
+        paint.setShader(new LinearGradient(0, 0, w, 0, accent, PairSwitch.mix(accent, Studio.INK, 0.4f), Shader.TileMode.CLAMP));
         c.drawRoundRect(0, t, x, b, r, r, paint);
         float glint = (android.os.SystemClock.uptimeMillis() % 1800) / 1800f * (x + dp(60)) - dp(30);
         paint.setShader(new LinearGradient(glint - dp(30), 0, glint + dp(30), 0,

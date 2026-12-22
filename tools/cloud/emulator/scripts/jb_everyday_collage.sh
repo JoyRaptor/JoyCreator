@@ -8,6 +8,11 @@
 #   5 the Smudge drawer's Push, one stroke across another picture moves its colour
 #   6 Export as JPEG goes straight into the folder
 . "$HERE_LIB/lib_app.sh"
+# It exports, so the app gets a Joy Creator folder first, as a person's phone has (else Export opens the system save screen).
+adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
+through_intro; settle 3
+choose_folder || echo "choose_folder stopped early"
+key 4; settle 3; key 4; settle 3
 PASS=0; FAIL=0
 ok() { PASS=$((PASS+1)); echo "PASS $1" | tee -a "$OUT/result.txt"; }
 bad() { FAIL=$((FAIL+1)); echo "FAIL $1" | tee -a "$OUT/result.txt"; }

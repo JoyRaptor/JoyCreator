@@ -4,12 +4,18 @@
 . "$HERE_LIB/lib_joybot.sh"
 for p in CAMERA RECORD_AUDIO POST_NOTIFICATIONS; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
 through_intro; settle 3
-chat_up() { dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "chat_input" | grep -qv '^0$'; }
-room() {   # room <door> <activity>
+chat_up() { vdump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "chat_input" | grep -qv '^0$'; }
+vtap() {
+    vdump
+    python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" | while read -r x y; do adb shell input tap "$x" "$y"; echo "tap '$1' at $x,$y"; done
+}
+room() {   # room <door> <activity> <the name of Joybot's button>
     adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room "$1" >/dev/null 2>&1; settle 14
     tap_text "Got it" >/dev/null 2>&1; settle 1
     in_front "$2" || { res "FAIL $1: the room did not open"; shot "$1-not-open"; return; }
-    chat_up || { tap_text "Joybot" >/dev/null 2>&1; settle 8; }
+    # (the app's own view dump: uiautomator never answers while a look moves; the Avatar room's button opens a short card first)
+    rm -f /tmp/v.xml; chat_up || { vtap "$3"; settle 8; }
+    chat_up || { vtap "Talk to Joybot"; settle 8; }
     chat_up || { res "FAIL $1: Joybot's chat did not open"; shot "$1-no-chat"; return; }
     shot "$1-1-chat"
     local i stayed=no left=no
@@ -24,7 +30,7 @@ room() {   # room <door> <activity>
     key 4; settle 4
     in_front "$2" && res "FAIL $1: the next Back leaves the room" || res "PASS $1: the next Back leaves the room"
 }
-room avatar AvatarRoomActivity
-room vislab VisLabActivity
-room textlab TextLabActivity
+room avatar AvatarRoomActivity "Joybot: ask what you can do here"
+room vislab VisLabActivity "=Joybot"
+room textlab TextLabActivity "Joybot, your helper"
 echo "script done"

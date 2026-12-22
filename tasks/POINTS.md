@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 440 points**
+**Total open: 437 points**
 
 | Wing | Points |
 |---|---|
@@ -31,13 +31,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 18 |
-| App-wide UI | 24 |
+| App-wide UI | 23 |
 | Play build | 7 |
 | Store and legal | 26 |
-| Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **440** |
+| Wave 1 (owner picks, after the current list) | 112 |
+| **Total** | **437** |
 
-**Owner (needs the owner): 143 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 145 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 297.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -254,7 +254,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (24)
+## App-wide UI (23)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -269,7 +269,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
-| STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
+| STY-b | JoyBrush board and selection colours; Note 9 look (Avatar leftovers done 12-22) | 2 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
 | HOV-a | Long-press labels in Library and Settings on the Note 9 (12-18 note9 1170: lobby, Capture, JoyBrush, Studio, Avatar, TextLab and VisLab each showed the label window while held, pictures in [screens/hov-a-note9-20261218](screens/hov-a-note9-20261218/); the script could not reach a Library or Settings button, 1171); real mouse hover **12-22: Library header buttons and the Settings back arrow showed their label window while held on the Note 9 (queue 1300, 1301; pictures looked at). Owner:** plug a mouse into a phone or tablet and rest the pointer on a button; a label should appear. | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | owner |
 | HOV-b | Owner try: hold the S Pen just above a Select box corner, a guide end or the clone cross in JoyBrush (or a pin on the Avatar stage) and its label shows. 12-18 landed 84a97e468: painted canvas parts are labelled (Select box handles, ring, Bend/Done pills, text-layer words, guide ends, reference picture, puppet pins, clone source, Avatar stage pins and box handles; one shared `HoverSpots`); tests fail on the old code. Pen hover cannot be sent by a script, so a real pen is the proof | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | owner |
 | PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) 12-11: Studio's VisLab Style tab chips now show look stills too (69bf80fa6, emulator 48834967641 10/10; one earlier run drew none, cause unknown, now checked); the Note 9 look covers them too. **12-11 seen on the Note 9 (queue 1036) and the Tab S8 (prv-a-previews-look2-any):** VisLab strip stills, text-lane letters in each title's font (serif yellow, mono dark on a light square), Style-tab chips with look stills (48 / 46 drawn, 0 failed). Left: the Unibrush tips (JoyBrush lane) and the owner's call on the strip's extra height | worker |
@@ -308,7 +308,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-m | Store text and bundled What's New use the final room names (MusicScape, TitleScreen) once the rename lands | 1 | [listing](launch/store/store-listing.md) | worker |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (114)
+## Wave 1 (112)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -361,10 +361,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
 | JB-CONNECT | JoyBrush: Connected-line brushes. Webs and Chrome draw faint threads back to nearby earlier points of the same stroke, so going back over a stroke spins webby shading (Krita's Elemental webs and chrome sketching). Built 12-10 as an opt-in brush setting; fast as Sketchy on the Note 9; left: the threads' look on a stroke that doubles back, and the owner's look | 1 | [card](jobs/JB-CONNECT_connected_lines.md) | worker |
-| W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. Built 12-09 (Lip match chip: say Ah, Ee, Oo, Ss; e76d6cf28), cloud-tested; phone check owed: a real voice tried. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
-| W1-P049 | Avatar & puppets: Behaviour buttons while recording. A row of quick buttons (wave, jump, laugh) to trigger while performing. Built 12-09 (Wave / Jump / Laugh under Buttons in Perform; 3766cf567), JVM-tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P049 | worker |
-| W1-P050 | Avatar & puppets: Mesh detail options. Choose how fine the bending mesh is per character. Built 12-09 (Coarse / Standard / Fine, settings.meshDetail; 3766cf567), solver parity tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P050 | worker |
-| W1-P055 | Avatar & puppets: Live motion blur on puppets. Motion blur on puppets live in the Avatar room, only if it can be made cheap. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 (12-11: on by default and landed; Note 9 judged: 60 frames/s on and off, no extra memory churn, old code failed both checks; 5 -> 1, the owner's look remains) | worker |
+| W1-P048 | Avatar & puppets: Lip calibration. Built 12-09 (Lip match chip; e76d6cf28); Note 9 12-22 (queue 1250): the sheet, Cancel, a made-up Ah/Ee/Oo/Ss learnt on the phone, Standard lips all PASS. Owner: in the Avatar room, Perform, tap Lip match and say Ah, Ee, Oo, Ss; then talk and say if the mouth matches better (Standard lips undoes it). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | owner |
+| W1-P055 | Avatar & puppets: Live motion blur on puppets. On by default since 12-11, Note 9 judged cheap (60 frames/s on and off, no extra memory churn). Owner: in the Avatar room drag Topps across the stage fast and say if the faint smear looks right (Menu, untick "Motion blur on the puppet" to compare). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 | owner |
 | W1-P062 | SpriteLab: Web SpriteLab on the website. Build sprite sheets on a big screen at joycreator.cc and pick them up on the phone. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 (12-09: published as `docs/spritelab-app.html` + how-to `spritelab-web.html`, files proven to open through the phone's SpriteSheet parser; points left: the owner uses the downloaded pair on the Note 9 via Import .sprite.json, and the site goes live on joycreator.cc) | worker |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. Left: attach a video and a sound in the chat on a phone (save/read/share files proven on the emulator). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: 12-17 a live free model on the Note 9 trimmed a picture clip to 4 s (split + delete, queue 1112) and the result card showed no before/after strip; find why (the step's before snapshot, or a picture clip's frames) and see it on a video clip too. A fade shows none by design. 12-22: cause found and fixed in code: a split gives both halves new ids, so split + delete compared first frames and showed nothing (BeforeAfterTest, failed first). A trimmed still picture shows none by design. Left: see the strip after a model trims a VIDEO clip on a phone. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
@@ -937,3 +935,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 
 - 2026-12-22 joybot-rows: BOT1-e closed (-1): reading a project stamped it "edited now" (the loader restores the canvas shape and pinned folder through setters that touch the save time), so every read-only Joybot request showed Changed + Undo; the loader now keeps the file's save time (`MarkerUndoE2E` 17/17, its two new checks fail first; Studio 406/406; run 51047294452). BOT4-a closed (-1): My recipes chip, the recipe row and its For new recordings chip seen on the cloud emulator, the chip turns solid cyan and writes offerForNewRecordings (run 51044718360, `bot4a_recipes_row`). BOT7-b 2 -> 1 (-1): Sprite (edit one) lands in Sprite Lab with the chosen sheet (run 51044260919, `bot7_sprite_edit`); the rest needs a live OpenRouter key, so worker -> owner. Totals re-added by script: 443 -> 440
 - 2026-12-22 joybot-rows: BOT3-b and BOT4-d worker -> owner, points unchanged: all that a stand-in model can show is proven; BOT3-b needs a live OpenRouter key on the phone, BOT4-d an OpenRouter key with a picture model. Net 0
+- 2026-12-22 W1-P049 quick moves and W1-P050 mesh detail closed (-2): Note 9 queue 1250 on 6f27d4b45 (the repaired Topps), AvatarWave1LookTest every check PASS (Wave on for its moment and let go, Jump leaves the ground, Laugh goes Cheery and back; Coarse and Fine each one undo step, Undo back), pictures judged. W1-P048 lip match: everything but a real voice passes on the Note 9; now owner (say Ah, Ee, Oo, Ss). W1-P055 puppet blur: only the owner's look is left; now owner. STY-b 3 -> 2 (-1): the Avatar leftovers: the pins' cyan is Studio.ARMED (check_palette_hex lists no Avatar file), Act from video's ticks are SheetKit.tickBox (AvatarActSheetTickTest: 8 plain check boxes on joy-creator, 0 with the fix, emulator).

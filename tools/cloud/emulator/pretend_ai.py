@@ -4,6 +4,8 @@ Joybot uses, on 127.0.0.1 (the app reaches it through `adb reverse`), and answer
 pretend_ai.py <port> <turns.json> <work dir>
 A turn: {"text": "..."} and/or {"calls": [{"name": ..., "args": {...}}]}; "holdFor": "<flag>" makes it write
 <flag>.waiting in the work dir and wait (sending a word now and then, up to 3 minutes) until the file <flag> appears.
+Misbehaving on purpose: "body": "<html>" with "status": 502 (and "type") answers with that code and text; "delay": n waits
+n seconds in silence first; "drop": true sends the text and hangs up without ending the reply; "text": "" is an empty answer.
 Every chat request is saved as req_<n>.json; "finished" is written when the last turn has been sent."""
 import json, os, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,6 +42,17 @@ class H(BaseHTTPRequestHandler):
             f.write(raw)
         turn = turns[n - 1] if n <= len(turns) else {"text": "(no more turns)"}
         calls = turn.get("calls", [])
+        if turn.get("delay"):
+            time.sleep(turn["delay"])
+        if "body" in turn:
+            b = turn["body"].encode()
+            self.send_response(turn.get("status", 200))
+            self.send_header("Content-Type", turn.get("type", "text/html"))
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+            self.wfile.flush()
+            return self.last(n)
         stream = bool(body.get("stream"))
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream" if stream else "application/json")
@@ -67,6 +80,8 @@ class H(BaseHTTPRequestHandler):
         if stream:
             if turn.get("text"):
                 chunk({"content": turn["text"]})
+            if turn.get("drop"):
+                return self.last(n)
             for t in tool_calls:
                 chunk({"tool_calls": [t]})
             chunk({}, finish)
@@ -78,6 +93,9 @@ class H(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"model": "pretend", "choices": [
                 {"index": 0, "message": m, "finish_reason": finish}]}).encode())
         self.wfile.flush()
+        self.last(n)
+
+    def last(self, n):
         if n >= len(turns):
             open(os.path.join(work, "finished"), "w").close()
 

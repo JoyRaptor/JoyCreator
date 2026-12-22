@@ -1315,7 +1315,9 @@
     <string name="faditor_move_drawer_title">Move Clip</string>
     <string name="faditor_move_layer_up">Move up</string>
     <string name="faditor_move_layer_down">Move down</string>
-    <string name="faditor_move_to_time_hint">Timestamp (00:00:00.000) or frames</string>
+    <string name="faditor_move_to_time_hint">Time or frames</string>
+    <string name="studio_empty_add">Add a video, picture or sound</string>
+    <string name="studio_empty_export">There is nothing to export yet. Add a video, picture or sound first.</string>
     <string name="faditor_move_clip_label">Reorder clip</string>
     <string name="faditor_move_clip_start">Send to start</string>
     <string name="faditor_move_clip_left">Move one left</string>

@@ -84,6 +84,15 @@ public final class ToolContext {
     private static final List<String> ADJUSTMENT = Arrays.asList(
             "adjustment", "filter", "opacity");
 
+    /** What can start an empty project, first in the row then (edge hunt 12-22: Add was off the screen's edge). */
+    public static final List<String> STARTERS = Arrays.asList(
+            "add_asset", "sticker", "text", "visualizer", "sprites");
+
+    /** The tools that also work with nothing in the project. Every other one needs something to act on. */
+    public static boolean worksWhenEmpty(@NonNull String id) {
+        return STARTERS.contains(id) || "settings".equals(id) || "canvas".equals(id);
+    }
+
     /**
      * The tool ids relevant to {@code kind}, most relevant first.
      *

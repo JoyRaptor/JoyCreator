@@ -1881,6 +1881,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are the same kind and need the same tools, but not the same colour — the rigged
         // one wears Avatar violet on its tape, and record 06 calls this tint "the whole 'what
         // am I editing' signal". Guarding on kind alone left the row teal under a violet tape.
+        if (emptyShown) kind = null;
         if (kind == toolContextKind && tint == toolContextTint) return;
         boolean kindChanged = kind != toolContextKind;
         toolContextKind = kind;
@@ -1898,6 +1899,49 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** Last tint applied by {@link #applyToolContext}; pairs with {@code toolContextKind}. */
     private int toolContextTint = 0;
+
+    /** The way in for a project with nothing in it; made the first time one is seen. */
+    @Nullable private View emptyAddButton;
+    private boolean emptyShown;
+
+    /**
+     * An empty project was a black screen with clip tools that did nothing and Add off the edge (edge hunt 12-22). It
+     * now shows an Add button in the picture and the tools that can start it first. Read again after every edit.
+     */
+    private void refreshEmptyProject() {
+        if (project == null || toolsAdapter == null || toolPrefs == null || toolCanonical == null) return;
+        boolean empty = project.getTimeline().hasNothing();
+        if (empty == emptyShown) return;
+        emptyShown = empty;
+        toolsAdapter.setTools(toolPrefs.resolveOrder(toolCanonical, empty
+                ? com.fadcam.ui.faditor.tools.ToolContext.STARTERS
+                : com.fadcam.ui.faditor.tools.ToolContext.relevantTo(toolContextKind)));
+        toolsAdapter.setEmptyProject(empty);
+        android.widget.FrameLayout stage = findViewById(R.id.player_container);
+        if (empty && emptyAddButton == null && stage != null) {
+            float d = getResources().getDisplayMetrics().density;
+            androidx.appcompat.widget.AppCompatButton b = new androidx.appcompat.widget.AppCompatButton(this);
+            b.setText(R.string.studio_empty_add);
+            b.setAllCaps(false);
+            b.setTextSize(15);
+            b.setTextColor(Studio.ARMED);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setColor(Studio.GROUND);
+            g.setCornerRadius(24 * d);
+            g.setStroke(Math.max(1, Math.round(1.5f * d)), Studio.ARMED);
+            b.setBackground(g);
+            b.setBackgroundTintList(null);
+            b.setStateListAnimator(null);
+            b.setPadding(Math.round(22 * d), Math.round(10 * d), Math.round(22 * d), Math.round(10 * d));
+            b.setOnClickListener(v -> showAddAssetPicker());
+            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER);
+            lp.leftMargin = lp.rightMargin = Math.round(16 * d);
+            stage.addView(b, lp);
+            emptyAddButton = b;
+        }
+        if (emptyAddButton != null) emptyAddButton.setVisibility(empty ? View.VISIBLE : View.GONE);
+    }
 
     private void buildToolsCarousel() {
         LinearLayout row = findViewById(R.id.faditor_tools_row);
@@ -4795,6 +4839,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // tried to heal nothing - the "Split doesn't work" JoyRaptor hit. Posted, so it
             // runs after the undo has finished restoring the timeline, not before.
             if (btnUndo != null) btnUndo.post(this::updateSplitHealButton);
+            if (btnUndo != null) btnUndo.post(this::refreshEmptyProject);
             // EVERY recorded edit, undo and redo asks for an autosave (work-loss audit 2026-11-10).
             // Until now each of some 330 call sites had to remember to; one that forgot left its
             // edit in memory until the editor was left, and this app has a history of being closed
@@ -13682,6 +13727,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void refreshTotalTimeDisplay() {
         if (project == null) return;
+        refreshEmptyProject();
         if (project.getTimeline().isEmpty()) {
             // An audio-only project (no film): its length is where its last sound ends. This
             // returned early, so a reopened audio project read 00:00 (STU-E1, 11-13).
@@ -16806,6 +16852,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Region> namedRegions =
                 copyMarkerExportRegions(requestedRegions);
         final boolean namedRegionExport = namedRegions != null;
+        if (project.getTimeline().hasNothing()) {
+            JoyToast.selectFirst(this, R.string.studio_empty_export, Toast.LENGTH_LONG).show();
+            return;
+        }
         // A running export no longer refuses the next one: the service queues it (5753f292).
         // The sheet says so — "Queue export" on the button, a line of warning above.
         final boolean queueing = isExportRunning();
@@ -49015,16 +49065,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
         preview.setTransition(demo);
         card.addView(preview, new android.widget.LinearLayout.LayoutParams((int) (64 * d), (int) (64 * d)));
 
-        TextView lbl = new TextView(this);
+        TextView lbl = new androidx.appcompat.widget.AppCompatTextView(this);
         lbl.setText(label);
         lbl.setTextColor(Studio.INK);
-        lbl.setTextSize(11);
-        lbl.setMaxLines(1);
-        lbl.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        lbl.setGravity(android.view.Gravity.CENTER);
+        lbl.setMaxLines(2);
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(lbl, 7, 11, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
         android.widget.LinearLayout.LayoutParams llp = new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        llp.topMargin = (int) (6 * d);
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, (int) (32 * d));
+        llp.topMargin = (int) (4 * d);
         card.addView(lbl, llp);
 
         card.setOnClickListener(v -> insertGlTransitionAtPlayhead(glId));

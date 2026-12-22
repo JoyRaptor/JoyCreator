@@ -43,6 +43,8 @@ if tap_text "AI slide" >/dev/null 2>&1; then
         tap_text "Import" >/dev/null 2>&1; settle 5; shot p023_picker
         if pick_in_picker owed_slide; then
             settle 20; shot p023_added; listing p023_added 60
+            # the slide fades in from nothing: play a moment, pause, and look
+            tap_text btn_play_pause >/dev/null 2>&1; sleep 1.5; tap_text btn_play_pause >/dev/null 2>&1; settle 15; shot p023_playing
             echo "after import: $(counts TEST-p023)"
             tap_text btn_undo >/dev/null 2>&1; settle 4; shot p023_undone
             echo "after one undo: $(counts TEST-p023)"

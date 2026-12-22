@@ -53,6 +53,22 @@ class CoarseRunWiringTest {
         assertTrue(frame.indexOf("coarseGate(") in 0 until frame.indexOf("e.wetFrame("))
     }
 
+    /**
+     * The fibres' own water (the bleed's film, marked by a negative wet age) must keep its rules on the coarse grid: taken for
+     * open water it carried the wash uphill as a grey smear over dry paper (Note 9, 12-22).
+     */
+    @Test fun theCoarseWaterKeepsThePapersFibres() {
+        assertTrue("coarseWater = true, fibres = e.fibres)" in sheet)
+        assertTrue("(spec.wet || spec.fibre) && !atlasMode) listOf(\"JB_WET_FIBRES\")" in engine)
+        // The bakes are per pixel: outside the two helpers the fibre code never reads them at a (maybe coarse) cell.
+        for (n in listOf("jb_wet_flux.frag", "jb_wet_update.frag")) {
+            val t = src("joybrush/shaders/media/$n").replace("\r\n", "\n")
+            assertTrue("vec4 fl = fluidAt(c);" in t, n)
+            assertTrue(t.lines().count { ").g" in it && "jb_fetch(u_waterBake, q).g" in it } == 1, "$n: only fibreAt reads the fibre map by cell")
+        }
+        assertTrue("edge *= mix(1.0, u_bleedCarry, film);" in src("joybrush/shaders/media/jb_wet_update.frag"))
+    }
+
     @Test fun theMoveKeepsThePaintExactlyAndTheWater() {
         val take = body("fun takeState(", engine)
         assertTrue("for (store in listOf(\"p0\", \"p1\", \"paper\"))" in take && "blit(t, 0, 0, w, h, dst, 0, 0, w, h)" in take, "paint copied 1:1")

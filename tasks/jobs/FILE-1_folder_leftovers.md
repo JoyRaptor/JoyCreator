@@ -253,3 +253,5 @@ A full phone, first run and the SD card, same day (emulator 51125625231 failing,
 - A write refused for lack of room left its half-written `.joytmp` in the folder; it is removed.
 - Backup and restore said "write failed"; they now say there is no room left (added after the passing run).
 - SD card out with a note open, and back in: nothing lost, no crash (5/5).
+
+EDGE-a closed on the emulator (`edges_export` 51157111274): refused during the export with the reason, works afterwards. Nothing of the edge hunt is left in POINTS.

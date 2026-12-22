@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 343 points**
+**Total open: 342 points**
 
 | Wing | Points |
 |---|---|
@@ -30,15 +30,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 23 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 51 |
-| Library/files/safety | 15 |
+| Library/files/safety | 14 |
 | App-wide UI | 19 |
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 42 |
-| **Total** | **343** |
+| **Total** | **342** |
 
 **Owner (needs the owner): 161 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 183.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 181.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -233,7 +233,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (15)
+## Library/files/safety (14)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -241,7 +241,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
 | BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
-| EDGE-a | Rename or move a clip while an export is reading it: **built 12-22**, the Library refuses with "An export is using your clips" until it is done (compiles, not tried). Left: seen once on a phone during a real export | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-c | Note 9 test leftovers cleaned by someone who may delete them (not TEST-named, so the queue will not): /sdcard/Joy Creator (first test), project Restore video test, Camera 2026-10-13 23.51.mp4, z1.png. The Space move-unused-to-Trash flow is proven (emulator 51138595526) | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | HYG3-a | Lane rulings on what is left. 12-17 pass (inventory first, nothing unique lost; list in the HYG-3 card): 20 landed, clean worktrees idle 45 h+ removed (92 to 71, branches kept), 551 landed local branches deleted (1,192 to 641; names and SHAs kept in the orchestrator notes), 6 idle local-only STU-8 branches pushed to `backup/`. Left for their lanes: 61 landed branches git keeps because their remote copy moved on, 7 worktrees with a change (5 are only a missing `FadCam.wiki` gitlink), 5 pushed-unmerged and 6 backed-up STU-8 worktrees (likely landed another way), 4 on D: git will not read (safe.directory), 12 locked, 6 BOARD-named | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
@@ -952,3 +951,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 jb-lines: MED-r closed (-1): on the tablet the old build refuses blocks of water in 2 of 2 runs (9 and 19 times) and one save in three reads paint still owed; the fixed build passes 2 of 2 with none (queue jblines-medr-ctl2-tab, jblines-medr-fix-tab)
 - 2026-12-22 jb-lines (no row, 0): Bend is in a selection's More menu beside Distort corners (only the ring round a held corner had it, and nothing said so; SelectPixelMenuTest fails first). `run-paintroundtrip.sh` runs the app's paper rule (`StudioPaper`) instead of matching a line of source; it fails with the rule or the call taken out, and `StudioReturnPaperTest` looks at exported pixels
 - 2026-12-22 edge hunt, a full phone, first run, SD card (points unchanged, no row was open): four faults fixed after failing first on the emulator (51125625231, then 51141630343 13/13): words typed in a note on a full phone were lost, Studio could not be opened on a full phone, the app closed on a page change asked for while it was away, half-written files stayed in the folder. SD card pulled out and put back: 5/5
+- 2026-12-22 EDGE-a closed (-1): during a real 60 s export the Library refuses to rename the clip and says why, the export finishes, and the same rename works afterwards (`edges_export` on the emulator, 51157111274, 3/3, pictures looked at)

@@ -11,6 +11,7 @@ import cc.joycreator.joybrush.androidkit.io.CanvasPng
 import cc.joycreator.joybrush.androidkit.io.ExportPicture
 import cc.joycreator.joybrush.core.doc.Board
 import cc.joycreator.joybrush.core.doc.BoardKind
+import cc.joycreator.joybrush.core.doc.BoardNames
 import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.puppet.PuppetBoards
 import cc.joycreator.joybrush.core.puppet.PuppetJson
@@ -77,6 +78,8 @@ object AvatarExport {
             stage.deleteRecursively()
             ui.post { done(activity.getString(R.string.jb_puppet_failed, why)) }
         }
+        // Same-named boards are told apart as the character board showed them, so a button has the name that was picked.
+        val boardNames = BoardNames.distinct(otherBoards(canvas).map { it.id to it.name })
         canvas.snapshotPicture({ snap ->
             Thread({
                 try {
@@ -89,7 +92,7 @@ object AvatarExport {
                     // Each board given a part: the same picture path, art.png's size from the board's own top-left, so a
                     // face drawn in the same spot on its board lands on the same spot of the character.
                     val byId = shown.doc.boards.associateBy { it.id }
-                    val drawings = PuppetStage.plan(boards, byId.mapValues { it.value.name })
+                    val drawings = PuppetStage.plan(boards, byId.mapValues { boardNames[it.key] ?: it.value.name })
                     for (d in drawings) {
                         val b = byId.getValue(d.boardId).rect
                         val extra = CanvasPng.encodeRegion(shown, RectPx(b.x, b.y, region.w, region.h), false)

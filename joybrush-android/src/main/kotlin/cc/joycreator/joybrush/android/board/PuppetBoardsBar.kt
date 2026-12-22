@@ -9,6 +9,7 @@ import android.widget.TextView
 import cc.joycreator.joybrush.android.R
 import cc.joycreator.joybrush.android.chrome.ChromeKit
 import cc.joycreator.joybrush.core.doc.Board
+import cc.joycreator.joybrush.core.doc.BoardNames
 import cc.joycreator.joybrush.core.puppet.PuppetBoardMath
 import cc.joycreator.joybrush.core.puppet.PuppetBoards
 import cc.joycreator.joybrush.core.puppet.PuppetSlots
@@ -31,6 +32,8 @@ internal class PuppetBoardsBar(
     private var list: List<Board> = emptyList()
     private var set = PuppetBoards()
     private var chosen: String? = null
+    /** Board id to what it is called here: same-named boards are numbered. */
+    private var names: Map<String, String> = emptyMap()
 
     init {
         view.addView(TextView(activity).apply {
@@ -47,11 +50,14 @@ internal class PuppetBoardsBar(
     /** Show [boards] (the drawing's other boards) with [assigned] (from the sidecar). */
     fun show(boards: List<Board>, assigned: PuppetBoards) {
         list = boards
+        names = BoardNames.distinct(boards.map { it.id to it.name })
         set = assigned
         if (list.none { it.id == chosen }) chosen = list.firstOrNull()?.id
         view.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
         rebuild()
     }
+
+    private fun nameOf(b: Board): String = names[b.id] ?: b.name
 
     private fun slotWord(slot: String): String =
         if (slot == PuppetSlots.BUTTON) activity.getString(R.string.jb_puppet_slot_button) else slot
@@ -62,19 +68,19 @@ internal class PuppetBoardsBar(
         for (b in list) {
             val on = b.id == chosen
             val part = set.of(b.id)?.slot
-            chip(boardRow, if (part == null) b.name else activity.getString(R.string.jb_puppet_board_as, b.name, slotWord(part)), on,
-                activity.getString(if (on) R.string.jb_puppet_board_label_on else R.string.jb_puppet_board_label, b.name)) {
+            chip(boardRow, if (part == null) nameOf(b) else activity.getString(R.string.jb_puppet_board_as, nameOf(b), slotWord(part)), on,
+                activity.getString(if (on) R.string.jb_puppet_board_label_on else R.string.jb_puppet_board_label, nameOf(b))) {
                 chosen = b.id; rebuild()
             }
         }
         val board = list.firstOrNull { it.id == chosen } ?: return
         val now = set.of(board.id)?.slot
         chip(slotRow, activity.getString(R.string.jb_puppet_slot_none), now == null,
-            activity.getString(R.string.jb_puppet_slot_none_label, board.name)) { give(board.id, null) }
+            activity.getString(R.string.jb_puppet_slot_none_label, nameOf(board))) { give(board.id, null) }
         chip(slotRow, activity.getString(R.string.jb_puppet_slot_button), now == PuppetSlots.BUTTON,
-            activity.getString(R.string.jb_puppet_slot_button_label, board.name)) { give(board.id, PuppetSlots.BUTTON) }
+            activity.getString(R.string.jb_puppet_slot_button_label, nameOf(board))) { give(board.id, PuppetSlots.BUTTON) }
         for (sound in PuppetSlots.SOUNDS) {
-            chip(slotRow, sound, now == sound, activity.getString(R.string.jb_puppet_slot_sound_label, board.name, sound)) {
+            chip(slotRow, sound, now == sound, activity.getString(R.string.jb_puppet_slot_sound_label, nameOf(board), sound)) {
                 give(board.id, sound)
             }
         }

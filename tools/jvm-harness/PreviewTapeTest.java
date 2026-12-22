@@ -46,6 +46,10 @@ public final class PreviewTapeTest {
         check(RunTime.minutes(59_999) == 0 && RunTime.minutes(60_000) == 1 && RunTime.minutes(61_000) == 2, "minutes round up");
         check(RunTime.left(0.25f, 60_000) == 180_000 && RunTime.left(0.01f, 60_000) == -1 && RunTime.left(0.5f, 1000) == -1,
                 "time left waits until there is enough to go on");
+        int[] h = {100, 300, 80};
+        check(DragRule.landing(0, 140, h) == 0 && DragRule.landing(0, 160, h) == 1 && DragRule.landing(0, 345, h) == 2 && DragRule.landing(0, 9999, h) == 2
+                && DragRule.landing(2, -140, h) == 2 && DragRule.landing(2, -160, h) == 1 && DragRule.landing(2, -355, h) == 0 && DragRule.landing(1, 0, h) == 1,
+                "a carried card takes a neighbour's place once past its middle, tall cards and short");
         System.out.println("PreviewTapeTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

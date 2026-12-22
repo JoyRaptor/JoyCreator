@@ -829,3 +829,11 @@ joybot_off	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lob
 joybot_undo	Undo from here	app/src/main/res/values/strings_button_words.xml	<string name="btn_undo_from_here">Undo from here<
 joybot_undo	Undo	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	cardButton(this, "Undo"
 joybot_clear_chat	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
+studio_pick_several	fade, trim, line up, link	app/src/main/res/values/strings_studio_pick.xml	name="pick_more">Fade, trim, line up, link
+studio_pile	3 here	app/src/main/res/values/strings_studio_pick.xml	name="pile_chip">%1$d here
+studio_pick_settings	Opens its drawer	app/src/main/res/values/strings_studio_pick.xml	name="pick_hold_drawer">Opens its drawer
+studio_pick_settings	Picks it	app/src/main/res/values/strings_studio_pick.xml	name="pick_hold_picks">Picks it
+studio_pick_settings	Above it	app/src/main/res/values/strings_studio_pick.xml	name="pick_bar_above">Above it
+studio_pick_settings	By the thumb	app/src/main/res/values/strings_studio_pick.xml	name="pick_bar_thumb">By the thumb
+studio_pick_settings	All it touches	app/src/main/res/values/strings_studio_pick.xml	name="pick_box_touch">All it touches
+studio_pick_settings	Only what is fully inside	app/src/main/res/values/strings_studio_pick.xml	name="pick_box_full">Only what is fully inside

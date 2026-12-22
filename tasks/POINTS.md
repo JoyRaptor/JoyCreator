@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 418 points**
+**Total open: 417 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 62 |
-| JoyBrush | 66 |
+| JoyBrush | 65 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -35,9 +35,9 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 108 |
-| **Total** | **418** |
+| **Total** | **417** |
 
-**Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 164 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 255.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -84,7 +84,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | EQ-1b | EQ keyframes (after EQ-1): Studio diamonds and carets, interpolation in log Hz / dB / log Q, fixed band list, per-64-sample smoothed coefficients (fail-first: a 20 Hz-20 kHz sweep has no clicks), Linear phase by crossfaded FIR blocks or Natural-only said plainly, graph follows the playhead | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | GEN-1 | Sound generators as effect cards (owner ruling 12-21, after EQ-1): Tone card (sine/square/triangle/saw, white/pink noise, keyframed pitch/volume/mix), stack order top to bottom with drag-reorder, cards light with their level, standalone sound object like a Solid, audio adjustment layers (replace the tag bus), transcript Bleep, echo/delay card if missing. Follow the visual generator cards and adjustment layers. Fail-first: stack-order maths, generator sample-exact at keyframes; Note 9 proof | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
-## JoyBrush (66)
+## JoyBrush (65)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -113,7 +113,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | IMP-d | Pack brushes on the phone (shelf, choose, paint) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | JBR-a | Owner look at JoyBrush on brand, and the Look-sheet calls | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
 | JBR-b | Look-sheet trims from his calls | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
-| JBR-c | Real S Pen water stroke and real tilt; layer options cross/tick check | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
+| JBR-c | Owner, S Pen in hand: draw a watercolour stroke and watch the drop by the tilt pad go down and refill; then tilt the phone and watch the puck follow. (Layer options tick done 12-22, 757527cfc) | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
 | ART-a | Owner look at the JoyBrush art on a phone | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | owner |
 | WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
 | ~~WC-f~~ | Watercolour pigment blow-up on steep drips (navy blot + flat grey patch, the orchestrator saw it in the MED-a comparison): a cell gave away more water than it held, so pigment grew without bound (lab max 1 -> 1,000,000). Fixed in the shared `jb_wet_update.frag` 12-16 (lab max 3.75 over the same run, [before/after](screens/wet-overflow-fix-20261216/before_after.jpg)); drips change slightly. Note 9 after-shot (runny Wash 256 px, steep tilt, [before/after](screens/wet-overflow-fix-20261216/note9_before_after.jpg)): no pile, the near-black drip heads smaller. Left: owner look at the drips **Closed 12-22:** proven in the PC lab, the same steep-drip run with and without the fix line: pigment peak 519,100 -> 39.9, total 115.8 M -> 110 k ([proof](screens/wet-overflow-fix-20261216/LAB_PROOF_20261222.md)) | 0 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | done |
@@ -942,3 +942,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 W1-P024 closed (-1): the folder star fills and gives a pinned-folder chip, and pinning the second file by its badge moves it first (cloud emulator 51070492687 and 51064673204, pictures looked at)
 - 2026-12-22 BOT1-f closed (-1): `add_media` over the computer bridge put a picture from Assets on top in its own lane, and one Undo took it off (cloud emulator 51068584713, `bot1f_add_media.sh` 4/4, pictures looked at)
 - 2026-12-22 BOT3-c closed (-2): JoyBrush's guard on the real canvas with a pretend AI service, no key: a person's new layer mid-answer held Joybot's next step, he re-read and carried on; closing the chat without touching anything held nothing (cloud emulator 51073868607, `bot3c_jb_guard.sh` 9/9). Break test with JoyBrush's guard off: the step went in, 3 of 9 failed (51074626088)
+- 2026-12-22 JBR-c 2 → 1, now `owner`: layer options close with a tick, no cross (757527cfc); the control run on the Note 9 failed on the missing tick, the fixed build passed (tick and outside tap both keep a typed name, Undo restores it; queue jblines-jbrc-ctl2-note9, jblines-jbrc-fix2-note9). Left: the owner's real S Pen water stroke and real tilt

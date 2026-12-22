@@ -304,6 +304,45 @@ public final class QuickEditBenchActivity extends Activity {
             check(low.copy == null && low.said.contains("free") && low.said.contains("2 GB"),
                     "with the phone nearly full Save as new is refused: \"" + low.said + "\"");
 
+            // 8. the face tools on a drawn face that drifts and tilts (synthetic: nobody's likeness, no owner media)
+            File fclip = new File(work, "face.mp4");
+            try (java.io.InputStream in = getAssets().open("ptk/synthetic-face.mp4");
+                 java.io.OutputStream o = new java.io.FileOutputStream(fclip)) {
+                byte[] buf = new byte[1 << 16];
+                int n;
+                while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            }
+            LibraryItem face = LibraryEditCopies.save(this, stray, fclip, "TESTPTK face.mp4");
+            if (face == null) { check(false, "the face clip could be filed in the folder"); return; }
+            made.add(face);
+            String fkey = LibraryEditCopies.keyOf(face);
+            forget(fkey);
+            MediaFacts fsrc = facts(Uri.parse(face.uri), face.name);
+            double[] w0 = wander(MediaProbe.input(this, Uri.parse(face.uri)), fsrc);
+            line(String.format(Locale.ROOT, "INFO face clip %s: eyes found %.0f%%, wander %.1f%% of the width, tilt %.1f deg",
+                    fsrc, w0[2] * 100, w0[0] * 100, w0[1]));
+            check(w0[2] > 0.9 && w0[0] > 0.04 && w0[1] > 3, "the drawn face is found in the clip and drifts and tilts like a handheld shot");
+            for (String id : new String[]{QuickEdits.LOCK_EYES, QuickEdits.FOLLOW_TALL, QuickEdits.FOLLOW_SQUARE}) {
+                QuickEdit e = QuickEdits.byId(id);
+                Result r = edit(face, e, values(e));
+                if (!r.changed || r.version == null) { check(false, id + " on a real face became a step (" + r.said + ")"); continue; }
+                MediaFacts rf = facts(Uri.fromFile(r.version), r.version.getName());
+                double[] w1 = wander(r.version.getPath(), rf);
+                String got = String.format(Locale.ROOT, "%s in %.1f s: %s, eyes found %.0f%%, wander %.1f%% -> %.1f%% of the width, tilt %.1f -> %.1f deg, eyes at %.0f%%..%.0f%% across",
+                        id, r.ms / 1000.0, rf, w1[2] * 100, w0[0] * 100, w1[0] * 100, w0[1], w1[1], w1[3] * 100, w1[4] * 100);
+                if (QuickEdits.LOCK_EYES.equals(id)) {
+                    check(rf != null && w1[2] > 0.9 && w1[0] < w0[0] * 0.35 && w1[1] < w0[1] * 0.5 && near(rf.seconds(), fsrc.seconds(), 0.3),
+                            "lock on my eyes holds the eyes still and level: " + got);
+                } else {
+                    boolean tall = QuickEdits.FOLLOW_TALL.equals(id);
+                    double aspect = rf == null ? 0 : (double) rf.width / rf.height;
+                    check(rf != null && Math.abs(aspect - (tall ? 9.0 / 16 : 1.0)) < 0.03 && w1[2] > 0.9 && w1[3] > 0.15 && w1[4] < 0.85,
+                            (tall ? "follow face 9:16" : "follow face 1:1") + " keeps the face in its crop: " + got);
+                }
+                job(QuickEditRunner::undo, face);
+            }
+            forget(fkey);
+
             // 7. the source never changed
             check(before.equals(md5(video)), "the source's bytes never changed");
             forget(vkey, skey);
@@ -450,6 +489,42 @@ public final class QuickEditBenchActivity extends Activity {
     }
 
     // ── helpers ──
+
+    /**
+     * Where the eyes go in a clip, by the app's own face tracker (every frame, up to 30 a second): {wander of the eyes' middle as
+     * a share of the width (standard deviation), tilt's standard deviation in degrees, share of looks with a face,
+     * leftmost and rightmost eye middle as a share of the width}.
+     */
+    private double[] wander(String input, MediaFacts f) throws Exception {
+        double fps = f.fps > 1 ? f.fps : 30;
+        int n = (int) Math.floor(f.seconds() * fps);
+        double[] times = new double[n];
+        for (int i = 0; i < n; i++) times[i] = i / fps;
+        List<FacePath.Sample> s = FaceTracker.track(this, input, f, times, null);
+        List<double[]> seen = new ArrayList<>();
+        for (FacePath.Sample x : s) if (x.eyes != null) seen.add(x.eyes);
+        if (seen.isEmpty()) return new double[]{0, 0, 0, 0, 0};
+        double mx = 0, my = 0, ma = 0, lo = 1, hi = 0;
+        double[] a = new double[seen.size()];
+        for (int i = 0; i < seen.size(); i++) {
+            double[] e = seen.get(i);
+            double cx = (e[0] + e[2]) / 2, cy = (e[1] + e[3]) / 2;
+            a[i] = Math.toDegrees(Math.atan2(e[3] - e[1], e[2] - e[0]));
+            mx += cx; my += cy; ma += a[i];
+            lo = Math.min(lo, cx / f.width);
+            hi = Math.max(hi, cx / f.width);
+        }
+        int k = seen.size();
+        mx /= k; my /= k; ma /= k;
+        double v = 0, va = 0;
+        for (int i = 0; i < k; i++) {
+            double[] e = seen.get(i);
+            double dx = (e[0] + e[2]) / 2 - mx, dy = (e[1] + e[3]) / 2 - my;
+            v += dx * dx + dy * dy;
+            va += (a[i] - ma) * (a[i] - ma);
+        }
+        return new double[]{Math.sqrt(v / k) / f.width, Math.sqrt(va / k), (double) k / Math.max(1, s.size()), lo, hi};
+    }
 
     private MediaFacts facts(Uri u, String name) {
         String in = MediaProbe.input(this, u);

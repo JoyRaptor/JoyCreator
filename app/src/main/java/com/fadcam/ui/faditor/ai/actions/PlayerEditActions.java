@@ -33,11 +33,11 @@ final class PlayerEditActions {
 
         r.add(ActionSpec.of("player_edit_group", "Show a group of quick edits to pick from")
                 .help("Shows the buttons of one group of the player's quick edits in the chat: turn (quarter turns,"
-                        + " upside down, straighten), crop (9:16, 1:1, 16:9), looks (black and white and five grades),"
+                        + " upside down, straighten), crop (9:16, 1:1, 16:9), looks (auto fix, black and white, five grades, a MusicScape look), sound (even it out, add music, take it out),"
                         + " gif (GIF or loop), speed (2x, slow motion, time-lapse, any speed).")
                 .wing("APP", FAMILY).effect(Effect.READ).where("the video player › Joybot › quick edits")
                 .choice("group", true, "Which group", Arrays.asList(QuickEditWords.GROUP_TURN, QuickEditWords.GROUP_CROP,
-                        QuickEditWords.GROUP_LOOKS, QuickEditWords.GROUP_GIF, QuickEditWords.GROUP_SPEED))
+                        QuickEditWords.GROUP_LOOKS, QuickEditWords.GROUP_SOUND, QuickEditWords.GROUP_GIF, QuickEditWords.GROUP_SPEED))
                 .build(), (c, a) -> {
                     String g = a.str("group");
                     PlayerActions.onMain(() -> { PlayerActions.video(); return Boolean.TRUE; });

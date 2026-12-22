@@ -82,7 +82,7 @@ joybot() {
 # Joybot's buttons sit in one sideways row: slide it until a label shows
 reveal() {
     local i y
-    for i in 1 2 3 4 5 6 7 8; do
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
         [ "$(count "reveal_$i" "=$1" 2>/dev/null)" != "0" ] && return 0
         y=$(python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -m1 -E "^(Clean my voice|Share|Keep original) \|" | grep -o '([0-9]*, [0-9]*, [0-9]*, [0-9]*)' | tr -d '(),' | awk '{print int(($2+$4)/2)}')
         swipe $((WD * 85 / 100)) "${y:-$((HT * 88 / 100))}" $((WD * 15 / 100)) "${y:-$((HT * 88 / 100))}" 400; settle 1
@@ -218,6 +218,38 @@ outcome clean_voice 420; O=$?
 if [ $O = 2 ]; then :
 elif [ $O = 0 ]; then nocopy && result "E5: Clean my voice went on the recipe, nothing written" 1 || result "E5: nothing written" 0
 else result "E5: Clean my voice went on the recipe" 0; fi
+
+# ── E6: the title card: a box to type in, a logo button, TitleScreen looks by their pictures ──────────────────────
+# ── E7: the music look card: every MusicScape look by its picture ─────────────────────────────────────────────────
+front | grep -q ChatAssistantActivity || joybot
+settle 3
+TL=$(grep -o 'TITLE, "[^"]*"' app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java | head -1 | cut -d'"' -f2)
+echo "title button: $TL"
+reveal "$TL" && tap_text "=$TL" >/dev/null; settle 6
+shot title_card
+has_soon title_card "How long" ; dump title_card >/dev/null; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | tail -40
+has title_card "Choose a logo or picture" && result "the title card asks for words, a logo and a look" 1 || result "the title card asks for words, a logo and a look" 0
+tap_text "=Do it" >/dev/null; settle 1
+[ -z "$(reached title)" ] && result "Do it with nothing typed keeps the card" 1 || result "Do it with nothing typed keeps the card" 0
+python3 - > /tmp/box <<'PY'
+import re
+for n in re.findall(r"<node [^>]*>", open("/tmp/ui.xml", encoding="utf-8").read()):
+    if 'class="android.widget.EditText"' in n and ("title" in n.lower() or "words" in n.lower()):
+        x0, y0, x1, y1 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
+        print((x0 + x1) // 2, (y0 + y1) // 2); break
+PY
+echo "title box: $(cat /tmp/box)"
+if [ -s /tmp/box ]; then tap $(cat /tmp/box); settle 2; adb shell input text "Our%sday"; settle 1; shot title_typed; key 4; settle 2; fi
+front | grep -q ChatAssistantActivity || joybot
+tap_text "=Do it" >/dev/null; settle 3
+[ -n "$(reached title)" ] && result "the typed title reaches the editor: $(reached title | sed 's/.*quick edit //')" 1 || result "the typed title reaches the editor" 0
+front | grep -q ChatAssistantActivity || joybot
+settle 3
+reveal "Black & white, looks…" && tap_text "Black & white, looks" >/dev/null; settle 3
+reveal "Music look"; tap_text "=Music look" >/dev/null; settle 25          # the looks' pictures are drawn one after another
+shot music_look_card
+has_soon music_look_card "How strong" && has music_look_card "=None" && result "the music look card shows the MusicScape looks" 1 || result "the music look card shows the MusicScape looks" 0
+dump music_look_card >/dev/null; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | tail -30
 
 # ── the original never changed ────────────────────────────────────────────────────────────────────────────────────
 [ "$(adb shell md5sum "$FOLDER/TESTPTK.mp4" | cut -d' ' -f1)" = "$SRC_SUM" ] && result "the original's bytes never changed" 1 || result "the original's bytes never changed" 0

@@ -7,6 +7,13 @@ name: Studio tests
 
 on:
   push:
+    # 12-22: only the shared branch and landing branches start this by themselves. Every work-in-progress push used to, and
+    # 13 lanes filled the 20 free runners (31 jobs waiting, over an hour). Before landing, name the branch claude/<x>-land-<n>
+    # or run `cloud-build.ps1 test <branch> studio` once: a landing still needs the full suite green.
+    branches:
+      - joy-creator
+      - 'claude/*-land'
+      - 'claude/*-land-*'
     paths:
       - 'app/src/main/java/com/fadcam/ui/faditor/**'
       - 'studiokit/**'

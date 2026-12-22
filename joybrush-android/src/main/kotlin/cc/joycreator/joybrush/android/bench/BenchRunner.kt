@@ -50,7 +50,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         cc.joycreator.joybrush.core.media.PasteSpacing.fixed = null
         cc.joycreator.joybrush.core.media.PasteHeap.every = cc.joycreator.joybrush.core.media.PasteHeap.EVERY
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = 8
-        cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pairBands = true
+        cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pairBands = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.PAIR_BANDS_SHIPPED
         if (spec.coarseWater != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault = coarseBefore
         if (spec.fastPaint != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.fastPaintDefault = fastPaintBefore
         if (spec.quickTilt != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.quickTiltDefault = quickTiltBefore
@@ -90,7 +90,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val copyTwo: Boolean? = null,
                /** `jb_band_batch`: a banded paste step's bands as one atlas pass (MediaLayerEngine.bandBatch; shipped true). */
                val bandBatch: Boolean? = null,
-               /** `jb_pair_bands`: banded paste steps pair (MediaLayerEngine.pairBands; shipped true). */
+               /** `jb_pair_bands`: banded paste steps pair (MediaLayerEngine.pairBands; shipped PAIR_BANDS_SHIPPED). */
                val pairBands: Boolean? = null,
                /** `jb_gl_binaries`: load shader programs from the app's saved driver binaries (GlProgramBinaries.enabled; shipped true). */
                val glBinaries: Boolean? = null,

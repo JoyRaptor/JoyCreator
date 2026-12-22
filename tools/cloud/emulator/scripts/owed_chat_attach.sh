@@ -19,6 +19,10 @@ pick_in_picker() {
     has "$1" || return 1
     tap_text "$1" >/dev/null 2>&1
 }
+# a sound is kept in the Joy Creator folder, so choose one first
+adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
+launch_app; settle 8; tap_text "=Got it" >/dev/null 2>&1
+choose_folder || fail "P071 setup: no folder chosen"
 seed_project TEST-p071 "TEST p071" "$three_titles"
 open_studio TEST-p071
 tap_text btn_ai_assistant >/dev/null 2>&1; settle 6; shot p071_chat

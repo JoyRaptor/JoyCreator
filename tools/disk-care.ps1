@@ -3,17 +3,22 @@
 #   .\tools\disk-care.ps1            DRY RUN (the default): lists every file it would remove and why, and what it keeps and why.
 #   .\tools\disk-care.ps1 -Apply     removes them, and logs what was freed.
 #
-# It removes three kinds of thing, each only when every condition holds. Anything else, and anything in doubt, stays:
+# It removes four kinds of thing, each only when every condition holds. Anything else, and anything in doubt, stays:
 #   BUILD     an app build (.apk with its .idsig/.sha256, a fetched joycreator-* folder, an emulator/build zip) under C:\Temp or a
 #             session's scratchpad: over 24 h old, its commit is in git, and no waiting, held, staged or running queue entry names it.
 #   WORKTREE  .claude\worktrees\agent-*: quiet for over 3 days, nothing uncommitted, nothing ignored but build output, every commit
 #             on a branch the server has right now. Only by "git worktree remove", never with force.
+#   CLOUD     a fetched build or emulator run directly in build\cloud of a project copy: over 3 days old, otherwise as BUILD. This
+#             rule only lists until -CloudLive is given too.
 #   RESULT    big raw files (video, pcm, traces) in phone-queue\results over 7 days old. Text and pictures stay.
 # Never: sound files, links, git checkouts inside C:\Temp, folders named owner/backup/rescue/note20/genesis, Downloads, other projects.
+# KEEP LIST: disk-care-keep.txt in the queue folder. One name per line (# starts a remark); anything whose path holds that name stays.
+#   Anyone may add to it. Without that file, or if it cannot be read, nothing at all is removed.
 # If the queue or git cannot be read, it removes nothing of the kind that depends on it.
 # Tests with made-up folders: tools\disk-care.test.ps1
 param(
     [switch]$Apply,
+    [switch]$CloudLive,
     [string]$Temp = 'C:\Temp',
     [string]$Scratch = (Join-Path $env:LOCALAPPDATA 'Temp\claude'),
     [string]$Repo = 'C:\+Projects\JoyCreator',
@@ -56,6 +61,19 @@ function Invoke-Git([string]$dir, [string[]]$a, [string]$stdin = $null) {
     $ErrorActionPreference = 'Continue'
     if ($stdin) { $o = $stdin -split "`n" | & git.exe -C $dir @a 2>$null } else { $o = & git.exe -C $dir @a 2>$null }
     [pscustomobject]@{ Ok = ($LASTEXITCODE -eq 0); Out = @($o | ForEach-Object { "$_" }) }
+}
+
+# ---- names anyone asked to keep ----
+function Read-Keep {
+    try { @([IO.File]::ReadAllLines((Join-Path $Queue 'disk-care-keep.txt')) | ForEach-Object { ($_ -replace '#.*$', '').Trim().ToLowerInvariant().Replace('/', '\') } | Where-Object { $_ }) + '|read|' }
+    catch { @() }   # not even the "read" mark: Get-KeepHit then keeps everything
+}
+function Get-KeepHit([string]$path) {
+    $names = @(Read-Keep)
+    if ($names -notcontains '|read|') { return 'the keep list could not be read' }
+    $low = $path.ToLowerInvariant()
+    foreach ($n in $names) { if ($n -ne '|read|' -and $low.Contains($n)) { return "the keep list names '$n'" } }
+    ''
 }
 
 # ---- what the queue still needs ----
@@ -118,16 +136,17 @@ function Get-Commit([string]$path, [string]$root) {
 }
 
 # ---- 1: app builds ----
-function Test-Build([string]$path, $files, [string]$root, $queueText) {
+function Test-Build([string]$path, $files, [string]$root, $queueText, [double]$hours = 24) {
     # Decides one build; '' and a commit when it may go, else the reason it stays.
     $r = [pscustomobject]@{ Keep = ''; Commit = '' }
     $rel = $path.Substring($root.Length + 1)
     if ($rel -match "(?i)$KEEPNAME") { $r.Keep = "its name says it is kept ('$($Matches[0])')"; return $r }
+    $k = Get-KeepHit $path; if ($k) { $r.Keep = $k; return $r }
     if ((Test-Inside $path $Queue) -and ($path.Substring($Queue.Length + 1).Split('\')[0] -match $QUEUEDIRS)) { $r.Keep = 'it lies among waiting, held or running entries'; return $r }
     if (@($files | Where-Object { Test-Link $_ }).Count) { $r.Keep = 'a link, not a real file'; return $r }
     if (@($files | Where-Object { $_.Extension.ToLowerInvariant() -in $SOUND }).Count) { $r.Keep = 'there is a sound file in it'; return $r }
-    $young = @($files | Where-Object { (Get-Age $_).TotalHours -le 24 })
-    if ($young.Count) { $r.Keep = 'under 24 hours old'; return $r }
+    $young = @($files | Where-Object { (Get-Age $_).TotalHours -le $hours })
+    if ($young.Count) { $r.Keep = "under $(if ($hours -gt 48) { "$($hours / 24) days" } else { "$hours hours" }) old"; return $r }
     $r.Commit = Get-Commit $path $root
     if (-not $r.Commit) { $r.Keep = 'no commit in git can be tied to it, so it may not be rebuildable'; return $r }
     if ($null -eq $queueText) { $r.Keep = 'the phone queue could not be read'; return $r }
@@ -175,6 +194,30 @@ function Find-Builds([string]$root, [bool]$scratchOnly, $queueText) {
     }
 }
 
+# ---- 1b: fetched builds and runs in build\cloud of the project copies ----
+function Find-Cloud($queueText) {
+    $base = Join-Path $Repo '.claude\worktrees'
+    if (-not [IO.Directory]::Exists($base)) { return }
+    foreach ($w in (Get-ChildItem -LiteralPath $base -Directory -Force)) {
+        $c = Join-Path $w.FullName 'build\cloud'
+        if (-not [IO.Directory]::Exists($c)) { continue }
+        if (@($w, (Get-Item -LiteralPath (Join-Path $w.FullName 'build') -Force), (Get-Item -LiteralPath $c -Force) | Where-Object { Test-Link $_ }).Count) { Add-Keep 'CLOUD' $c 'a link, not a real folder'; continue }
+        foreach ($i in (Get-ChildItem -LiteralPath $c -Force)) {
+            if (-not $i.PSIsContainer -and $i.Extension -notin '.zip', '.apk') { continue }
+            if (Test-Link $i) { Add-Keep 'CLOUD' $i.FullName 'a link, not a real file'; continue }
+            $in = if ($i.PSIsContainer) { @(Get-ChildItem -LiteralPath $i.FullName -Recurse -Force) } else { @($i) }
+            $files = @($in | Where-Object { -not $_.PSIsContainer })
+            if (-not $files.Count) { continue }
+            $size = [long]($files | Measure-Object Length -Sum).Sum
+            if (@($in | Where-Object { Test-Link $_ }).Count) { Add-Keep 'CLOUD' $i.FullName 'there is a link in it' $size; continue }
+            if (@($in | Where-Object { $_.Name -eq '.git' }).Count) { Add-Keep 'CLOUD' $i.FullName 'a git checkout' $size; continue }
+            $t = Test-Build $i.FullName $files $c $queueText 72
+            if ($t.Keep) { Add-Keep 'CLOUD' $i.FullName $t.Keep $size }
+            else { Add-Plan 'CLOUD' $i.FullName $files "fetched for $($t.Commit.Substring(0, 7)), over 3 days old, no queue entry names it" $c $t.Commit }
+        }
+    }
+}
+
 # ---- 2: helpers' project copies ----
 function Get-LiveTips {
     # The commits at the tip of every branch the server has NOW (a branch deleted there can linger here). $null when it cannot be asked.
@@ -186,6 +229,7 @@ function Test-Worktree([string]$w, $tips, [string]$running) {
     # '' when the copy may go, else why it stays.
     if (-not [IO.Directory]::Exists($w)) { return 'its folder is not there' }
     if (Test-Link (Get-Item -LiteralPath $w -Force)) { return 'a link, not a real folder' }
+    $k = Get-KeepHit $w; if ($k) { return $k }
     if ($running.Contains($w.ToLowerInvariant())) { return 'a running program is using it' }
     $g = Invoke-Git $w @('rev-parse', '--absolute-git-dir')
     if (-not $g.Ok -or $g.Out[0] -notmatch '[\\/]worktrees[\\/][^\\/]+$') { return 'git does not see it as a helper''s copy' }
@@ -245,6 +289,7 @@ function Find-Results($queueText) {
             $why = ''
             if (Test-Link $f) { $why = 'a link, not a real file' }
             elseif ($f.FullName.Substring($base.Length) -match "(?i)$KEEPNAME") { $why = "its name says it is kept ('$($Matches[0])')" }
+            elseif ($k = Get-KeepHit $f.FullName) { $why = $k }
             elseif ((Get-Age $f).TotalDays -le 7) { $why = 'under 7 days old' }
             elseif ($null -eq $queueText) { $why = 'the phone queue could not be read' }
             elseif ($queueText.Contains($r.Name.ToLowerInvariant())) { $why = "a queue entry names '$($r.Name)'" }
@@ -275,10 +320,11 @@ function Remove-Planned($p) {
     }
     $q = Read-Queue
     if ($null -eq $q) { throw 'the phone queue could not be read' }
-    if ($p.Kind -eq 'BUILD') {
+    $k = Get-KeepHit $p.Path; if ($k) { throw "changed since the plan: $k" }
+    if ($p.Kind -in 'BUILD', 'CLOUD') {
         $files = if ([IO.Directory]::Exists($p.Path)) { @(Get-ChildItem -LiteralPath $p.Path -Recurse -File -Force) } else { @($p.Files | ForEach-Object { Get-Item -LiteralPath $_ -Force }) }
         if (@($files | Where-Object { $p.Files -notcontains $_.FullName }).Count) { throw 'changed since the plan: a new file in it' }
-        $t = Test-Build $p.Path $files $p.Root $q
+        $t = Test-Build $p.Path $files $p.Root $q $(if ($p.Kind -eq 'CLOUD') { 72 } else { 24 })
         if ($t.Keep) { throw "changed since the plan: $($t.Keep)" }
     } elseif ($q.Contains($p.Path.Substring($p.Root.Length + 1).Split('\')[0].ToLowerInvariant())) { throw 'changed since the plan: a queue entry names it' }
     foreach ($f in $p.Files) {   # in use by anything? then none of it goes
@@ -303,17 +349,20 @@ try {
     $q = Read-Queue
     Find-Builds $Temp $false $q
     if (-not (Test-Inside $Scratch $Temp)) { Find-Builds $Scratch $true $q }
+    Find-Cloud $q
     Find-Worktrees
     Find-Results $q
 
     $out = New-Object System.Collections.ArrayList
     $mode = if ($Apply) { 'REMOVING' } else { 'DRY RUN, nothing removed' }
     [void]$out.Add("disk-care $($now.ToString('yyyy-MM-dd HH:mm:ss'))  $mode  C: free $before GB")
+    if (@(Read-Keep) -notcontains '|read|') { [void]$script:errors.Add('the keep list (disk-care-keep.txt in the queue folder) could not be read: nothing is removed') }
     foreach ($e in $script:errors) { [void]$out.Add("CAREFUL  $e") }
     $freed = [double]0; $n = 0; $failed = 0
     foreach ($p in ($script:plan | Sort-Object Kind, @{ Expression = 'Bytes'; Descending = $true })) {
         $word = 'WOULD REMOVE'
-        if ($Apply) {
+        if ($Apply -and $p.Kind -eq 'CLOUD' -and -not $CloudLive) { $word = 'NOT LIVE YET' }
+        elseif ($Apply) {
             try { $freed += Remove-Planned $p; $word = 'REMOVED'; $n++ } catch { $word = "LEFT ($($_.Exception.Message))"; $failed++ }
         }
         [void]$out.Add(('{0}  {1,-8}  {2,9}  {3}  <- {4}' -f $word, $p.Kind, (GB $p.Bytes), $p.Path, $p.Why))

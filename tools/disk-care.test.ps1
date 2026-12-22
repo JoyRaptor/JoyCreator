@@ -20,6 +20,7 @@ $repo = Join-Path $base 'project'; $srv = Join-Path $base 'server.git'; $temp = 
 $scratch = Join-Path $base 'claude'; $pad = Join-Path $scratch 's\111\scratchpad'
 foreach ($d in 'pending', 'pending-any', 'held', 'running', 'staging', 'results', 'apk') { New-Item -ItemType Directory -Force (Join-Path $queue $d) | Out-Null }
 New-Item -ItemType Directory -Force $pad | Out-Null
+[IO.File]::WriteAllText("$queue\disk-care-keep.txt", "# names to keep`r`nfilms-judged   # why`r`n")
 Git init -q --bare $srv; Git init -q $repo
 Git -C $repo config user.email t@example.com; Git -C $repo config user.name test; Git -C $repo config core.autocrlf false; Git -C $repo remote add origin $srv
 Put (Join-Path $repo '.gitignore') 48 0 "build/`nsecret.txt`n.claude/`n" | Out-Null
@@ -28,9 +29,9 @@ Git -C $repo add .; Git -C $repo commit -qm one; Git -C $repo push -q origin HEA
 $sha = (& git.exe -C $repo rev-parse HEAD).Trim(); $s9 = $sha.Substring(0, 9)
 if ($s9 -notmatch '[a-f]' -or $s9 -notmatch '\d') { $s9 = $sha.Substring(0, 20) }
 
-function Run([switch]$Apply, [double]$Free = 500, [string]$Q = $queue) {
+function Run([switch]$Apply, [switch]$Cloud, [double]$Free = 500, [string]$Q = $queue) {
     $a = @{ Temp = $temp; Scratch = $scratch; Repo = $repo; Queue = $Q; FreeGB = $Free }
-    if ($Apply) { $a.Apply = $true }
+    if ($Apply) { $a.Apply = $true }; if ($Cloud) { $a.CloudLive = $true }
     @(& $tool @a | ForEach-Object { "$_" })
 }
 function Line($out, [string]$path) { @($out | Where-Object { $_ -like "*GB  $path  <- *" }) -join ' // ' }
@@ -168,6 +169,37 @@ try {
     Check 'a result an entry names stays' (Stays $o $r.named 'names')
     Check 'an owner''s take stays' (Stays $o $r.owner 'its name says')
 
+    # ---- build\cloud in the sessions' copies ----
+    $c = "$($w.session)\build\cloud"; $k = @{}
+    $k.old = "$c\avatar-emulator-$s9-none"; Put "$($k.old)\pictures\a.png" 100 | Out-Null; Put "$($k.old)\result.txt" 100 | Out-Null
+    $k.young = "$c\joycreator-tests-$s9"; Put "$($k.young)\a.txt" 60 | Out-Null
+    $k.nocommit = "$c\emulator-51162966343"; Put "$($k.nocommit)\a.png" 100 | Out-Null
+    $k.sound = "$c\snd-$s9"; Put "$($k.sound)\x\take.wav" 100 | Out-Null
+    $k.named = "$c\wanted-$s9"; Put "$($k.named)\a.png" 100 | Out-Null
+    $k.list = "$c\films-judged-$s9"; Put "$($k.list)\a.png" 100 | Out-Null
+    $k.link = "$c\lnk-$s9"; Put "$($k.link)\a.png" 100 | Out-Null; New-Item -ItemType Junction -Path "$($k.link)\j" -Target "$base\outside" | Out-Null
+    $k.beside = Put "$($w.session)\build\apk-$s9\app.apk" 100; $k.work = Put "$($w.session)\art-$s9.png" 100
+    $o = Run
+    Check 'an old fetched run in build\cloud is listed' (Goes $o $k.old) (Line $o $k.old)
+    Check 'under 3 days stays' (Stays $o $k.young 'under 3 days')
+    Check 'a run with no commit in its name stays' (Stays $o $k.nocommit 'no commit')
+    Check 'a run with a sound in it stays' (Stays $o $k.sound 'sound file')
+    Check 'a run with a link in it stays' (Stays $o $k.link 'a link')
+    Check 'a run on the keep list stays' (Stays $o $k.list 'keep list names')
+    Check 'nothing beside build\cloud is looked at' (-not @($o | Where-Object { $_ -like "*$($k.beside)*" -or $_ -like "*$($k.work)*" }).Count)
+    Put "$queue\pending\8.ps1" 1 0 "look at $($k.named)" | Out-Null
+    Check 'a run an entry names stays' (Stays (Run) $k.named 'a queue entry names it')
+    [IO.File]::Delete("$queue\pending\8.ps1")   # its path holds the commit all the others share
+    # ---- the keep list ----
+    $kl = Put "$temp\films-judged\b-$s9.apk"; $kr = Put "$queue\results\904-films-judged\clip.mp4" 200 6MB
+    $o = Run
+    Check 'a build on the keep list stays' (Stays $o $kl 'keep list names')
+    Check 'a result on the keep list stays' (Stays $o $kr 'keep list names')
+    [IO.File]::Move("$queue\disk-care-keep.txt", "$queue\away.txt")
+    $o = Run -Apply -Cloud
+    Check 'no keep list: nothing at all goes' (-not @($o | Where-Object { $_ -like 'REMOVED*' -or $_ -like 'LEFT*' }).Count -and (Test-Path $b.old) -and (Test-Path $w.ok) -and (Test-Path $r.old))
+    [IO.File]::Move("$queue\away.txt", "$queue\disk-care-keep.txt")
+
     # ---- the dry run is the default, and the refusals before anything starts ----
     $all = @(Get-ChildItem $base -Recurse -File -Force | Where-Object { $_.FullName -notmatch '\\\.git\\|server\.git' }).Count
     $null = Run
@@ -187,9 +219,13 @@ try {
     Check 'its branch is still there' ((& git.exe -C $repo branch --list wt-agent-ok) -match 'wt-agent-ok')
     Check 'removed: the old raw results' (-not (Test-Path $r.old) -and -not (Test-Path $r.pcm))
     Check 'a build in use is left' (Test-Path $inuse)
+    Check 'build\cloud is only listed until its rule is live' ((Test-Path $k.old) -and @($o | Where-Object { $_ -like 'NOT LIVE YET*' }).Count -gt 0)
+    $null = Run -Apply -Cloud -Free 42
+    Check 'removed once live: the old run' (-not (Test-Path $k.old))
     $must = @($b.young, $b.fetched, $b.nocommit, $b.unknown, $b.date, $b.door, $b.owner, $b.genesis, $b.notpad, $b.take, $b.text, $b.checkout, $b.otherzip,
         $fsound, $fodd, $flie, $w.recent, "$($w.loose)\new.txt", "$($w.edited)\a.txt", "$($w.ignored)\secret.txt", $w.sound, $w.ahead, $w.gone, $w.locked, "$base\outside\precious.txt",
-        $w.busy, $w.stray, $w.session, $r.png, $r.txt, $r.wav, $r.small, $r.new, $r.named, $r.owner)
+        $w.busy, $w.stray, $w.session, $r.png, $r.txt, $r.wav, $r.small, $r.new, $r.named, $r.owner,
+        $k.young, $k.nocommit, $k.sound, $k.list, $k.link, $k.beside, $k.work, $kl, $kr)
     $lost = @($must | Where-Object { -not (Test-Path -LiteralPath $_) })
     Check "everything else is still there ($($must.Count) looked at)" ($lost.Count -eq 0) ($lost -join '; ')
     $log = [IO.File]::ReadAllText("$queue\disk-care.log")
@@ -214,7 +250,7 @@ try {
 } finally {
     if ($proc) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
     if ($base -match '\\TEST-disk-care-[0-9a-f]{8}$') {
-        $j = Join-Path $base 'project\.claude\worktrees\agent-link\build\j'; if (Test-Path -LiteralPath $j) { [IO.Directory]::Delete($j) }   # the link itself, first
+        foreach ($j in "$base\project\.claude\worktrees\agent-link\build\j", "$($k.link)\j") { if ($j.StartsWith($base) -and (Test-Path -LiteralPath $j)) { [IO.Directory]::Delete($j) } }   # the links themselves, first
         Remove-Item -LiteralPath $base -Recurse -Force -ErrorAction SilentlyContinue
     }
 }

@@ -1119,7 +1119,8 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     }
     private fun creationForm(kind: BoardKind, rect: RectPx, tile: Boolean=false) {
         if (kind == BoardKind.DOCUMENT) { chooseDocument("New document board") { rel, text -> createDocumentBoard(rect, rel, text) }; return }
-        val fields = mutableListOf("Name" to when(kind) { BoardKind.CANVAS -> "Image"; BoardKind.ANIMATION -> "Animation"; BoardKind.SPRITE -> "Sprite"; else -> "Board" })
+        val base = when(kind) { BoardKind.CANVAS -> "Image"; BoardKind.ANIMATION -> "Animation"; BoardKind.SPRITE -> "Sprite"; else -> "Board" }
+        val fields = mutableListOf("Name" to cc.joycreator.joybrush.core.doc.BoardNames.free(base, doc?.boards.orEmpty().map { it.name }))
         if (kind == BoardKind.SPRITE) { fields += "Columns" to "1"; fields += "Rows" to "1" }
         textForm("New board", fields) { values ->
             val cols = if (kind == BoardKind.SPRITE) values[1].toIntOrNull() else 1

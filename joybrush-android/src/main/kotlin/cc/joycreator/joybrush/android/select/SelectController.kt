@@ -499,6 +499,15 @@ class SelectController(
                 if (!on) toast.show("Drag any corner on its own. Turn Distort off in More when done.", null, null)
             }
         }
+        if (tool.canBend) {
+            // The same switch as the ring round a held corner, where nobody finds it.
+            val on = box.isBendVisible
+            item(null, if (on) "Bend: on" else "Bend",
+                if (on) "Put the bend dots away; the bend stays" else "Bend this with a net of dots") {
+                box.setBendVisible(!on)
+                if (!on) toast.show("Drag a dot to bend. Turn Bend off in More when done.", null, null)
+            }
+        }
         if (host.canAdjustColour) item(JbIcon.ADJUST, "Adjust colour", "Adjust colour: hue, saturation, brightness, contrast, levels and warmth") { showAdjust(anchor) }
         if (s is SelectionState.Pixels && tool.canTransform && host is CanvasSelectionHost && inkLook.available) {
             item(JbIcon.TEXT, kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_menu),

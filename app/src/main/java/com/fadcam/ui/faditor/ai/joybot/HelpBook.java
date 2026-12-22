@@ -1273,7 +1273,7 @@ public final class HelpBook {
                     "In JoyBrush, select the paint or picture, then More, Distort corners. Now every corner of the box "
                             + "moves on its own: drag them to fit the picture onto a wall, a screen or a page in "
                             + "perspective. Tap More, Distort corners again to have ordinary corners back. For a "
-                            + "softer warp, hold a corner and pick Bend on the ring: a 3 by 3 net of dots to drag. "
+                            + "softer warp, tap More, Bend: a 3 by 3 net of dots to drag. "
                             + "Each drag is one Undo.",
                     "joybrush", null),
             new Topic("joybrush_quick_sketch", "quick sketch|sketch from the lock screen|draw from the lock screen"

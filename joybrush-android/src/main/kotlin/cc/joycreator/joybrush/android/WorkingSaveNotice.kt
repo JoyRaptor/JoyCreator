@@ -15,7 +15,7 @@ class WorkingSaveNotice {
     }
 
     /** A save failed and none has landed since: what is on the screen is not all on disk. */
-    val unsaved: Boolean get() = false
+    val unsaved: Boolean get() = toldAt != null
 
     /** The words to show when a save lands, or null. */
     fun saved(): String? = if (toldAt == null) null else SAVED.also { toldAt = null }

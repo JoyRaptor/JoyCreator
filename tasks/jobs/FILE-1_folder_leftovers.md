@@ -237,3 +237,10 @@ test; **C** = read in the code only):
 - **C** The Move list and Earlier versions arriving after their screen closed; a double tap opening two screens.
 
 EDGE-b closed (BAK-1). Left: EDGE-a (built, to be seen on a phone) and EDGE-c in POINTS.
+
+Looks, same day (emulator `edges_looks` 51109065099, pictures looked at): on Android 10 the Library's and Settings' bottom bars
+floated a navigation bar too high with the list showing under them (`KeyboardLift`); the Backup sheet's Close could not be
+reached on a small screen; "Choose several" was pushed off a small Library (`TitleFit`); the lobby's new-work labels lost
+their ends at large text; the free-space line shrank to a sliver; a long name in Space ran into its size; the player's
+message covered the file name; the intro's words ran under its arrows and lost the top of the app's name on a small screen.
+Seen in code only: the player's message, and Joybot stepping off the intro's name (added after that run).

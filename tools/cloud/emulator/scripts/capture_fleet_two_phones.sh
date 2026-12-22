@@ -87,7 +87,7 @@ PY
 }
 join
 N1=$(figures number_base); shot number_on_base
-on $P2; settle 1
+on $P2; wait_for "Let it in" 60 >/dev/null 2>&1
 N2=$(figures number_camera); shot number_on_camera
 [ -n "$N1" ] && [ "$N1" = "$N2" ]; ok "both phones show the same number ($N1, $N2)" $?
 tap_text "=No" >/dev/null 2>&1; settle 3
@@ -96,10 +96,10 @@ sees "=This phone"; [ $? != 0 ]; ok "a No lets nobody in" $?
 key 4; settle 9; remote_tab           # it rests a little after a No
 settle 6
 join
-on $P2; settle 1; tap_text "Let it in" >/dev/null 2>&1; settle 4
+on $P2; wait_for "Let it in" 60 >/dev/null 2>&1; tap_text "Let it in" >/dev/null 2>&1; settle 4
 see "the camera says who may film with it" "can film with this phone"
 shot join_ready
-on $P1; settle 6
+on $P1; wait_for "Film on the ticked phones" 60 >/dev/null 2>&1
 see "this phone's own tile is there" "This phone"
 see "one button films on every ticked phone" "Film on the ticked phones"
 shot two_phones

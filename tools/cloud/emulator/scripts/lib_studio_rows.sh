@@ -105,27 +105,41 @@ vt() { adb shell dumpsys activity top > /tmp/top.txt 2>/dev/null; [ -n "${1:-}" 
 vbox() { python3 "$HERE_LIB/viewtree.py" /tmp/top.txt box "$1"; }
 drawer_up() { vt; [ -n "$(vbox ObjectDrawer)" ]; }
 idxy() { vt; vbox "$1" | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
-# dtap <x> <y>: a real double-tap through the emulator's own touch screen, in one shell. Two `input tap`s are two Java starts
-# each and came too far apart: the app never got a double-tap from them (0 of 6, run 51098488718). Display 0's screen, as in
-# joybot_life.sh.
+# dtap <x> <y>: a real double-tap through the emulator's own touch screen. Two `input tap`s are two Java starts and came too
+# far apart (0 of 6 reached the app, run 51098488718); a sendevent per value is a process each; and the emulator has a touch
+# screen per possible display, most of which Android drops ("no associated display id", run 51121306840). So: one write per
+# tap, and the screens are tried in turn (dtap_next) until the app is seen to react; the choice is kept in /tmp/dtap_dev.
+dtap_next() {
+    local n; [ -s /tmp/dtap_all ] || return 1
+    n=$(awk -v c="$(cat /tmp/dtap_dev)" '{a[NR]=$1} $1==c {k=NR} END {print a[k % NR + 1]}' /tmp/dtap_all)
+    echo "$n" > /tmp/dtap_dev; echo "dtap: now $n"
+}
 dtap() {
-    local list mp one
-    if [ -z "${TDEV:-}" ]; then
-        list=$(adb shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {d=$4} /^ *name:/ {n=$2} /ABS_MT_POSITION_X/ {print d, n}')
-        TDEV=$(echo "$list" | awk '$2 ~ /multi_touch_1"$/ {print $1; exit}')
-        [ -n "$TDEV" ] || TDEV=$(echo "$list" | awk '{s=$1; sub(/.*event/, "", s); print s, $1}' | sort -n | head -1 | awk '{print $2}')
-        [ -n "$TDEV" ] || { echo "dtap: no touch screen"; return 1; }
-        adb shell getevent -pl "$TDEV" | tr -d '\r' > /tmp/tdev.txt
-        TMX=$(grep ABS_MT_POSITION_X /tmp/tdev.txt | sed 's/.*max \([0-9]*\).*/\1/'); TMY=$(grep ABS_MT_POSITION_Y /tmp/tdev.txt | sed 's/.*max \([0-9]*\).*/\1/')
-        TMP=$(grep ABS_MT_PRESSURE /tmp/tdev.txt | sed 's/.*max \([0-9]*\).*/\1/')
-        TSW=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*: \([0-9]*\)x.*/\1/'); TSH=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*x\([0-9]*\)$/\1/')
-        echo "dtap: $TDEV 0..$TMX x 0..$TMY pressure ${TMP:-none} for ${TSW}x$TSH"
+    local d sw sh
+    if [ ! -s /tmp/dtap_all ]; then
+        adb shell getevent -pl 2>/dev/null | tr -d '\r' > /tmp/dtap_list
+        cp /tmp/dtap_list "$OUT/getevent_devices.txt"
+        awk '/^add device/ {d=$4} /ABS_MT_POSITION_X/ {print d}' /tmp/dtap_list | sort -u -V > /tmp/dtap_all
+        [ -s /tmp/dtap_all ] || { echo "dtap: no touch screen"; return 1; }
+        head -1 /tmp/dtap_all > /tmp/dtap_dev
+        echo "dtap: screens $(tr '\n' ' ' < /tmp/dtap_all)"
     fi
-    one="sendevent \$d 3 47 0; sendevent \$d 3 57 91"
-    [ -n "$TMP" ] && one="$one; sendevent \$d 3 58 $(( TMP / 2 + 1 ))"
-    one="$one; sendevent \$d 3 53 $(( $1 * TMX / TSW )); sendevent \$d 3 54 $(( $2 * TMY / TSH )); sendevent \$d 1 330 1; sendevent \$d 0 0 0"
-    one="$one; sendevent \$d 3 57 -1; sendevent \$d 1 330 0; sendevent \$d 0 0 0"
-    adb shell "d=$TDEV; $one; sleep 0.07; $one"
+    d=$(cat /tmp/dtap_dev)
+    sw=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*: \([0-9]*\)x.*/\1/'); sh=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*x\([0-9]*\)$/\1/')
+    python3 - /tmp/dtap_list "$d" "$1" "$2" "$sw" "$sh" <<'PY' || return 1
+import re, struct, sys
+f, dev, x, y, sw, sh = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:])
+block = next(b for b in open(f).read().split("add device")[1:] if b.split("\n")[0].split()[-1] == dev)
+top = lambda n: int((re.search(n + r"\b.*?max (\d+)", block) or [0, 0])[1])
+ev = lambda t, c, v: struct.pack("<qqHHi", 0, 0, t, c, v)      # a 64-bit input_event; the kernel stamps the time
+down = ev(3, 47, 0) + ev(3, 57, 91) + ev(3, 53, x * top("ABS_MT_POSITION_X") // sw) + ev(3, 54, y * top("ABS_MT_POSITION_Y") // sh)
+if top("ABS_MT_TOUCH_MAJOR"): down += ev(3, 48, max(1, top("ABS_MT_TOUCH_MAJOR") // 8))
+if top("ABS_MT_PRESSURE"): down += ev(3, 58, top("ABS_MT_PRESSURE") // 2 + 1)      # no pressure is a hover
+open("/tmp/dtap_down.bin", "wb").write(down + ev(1, 330, 1) + ev(0, 0, 0))
+open("/tmp/dtap_up.bin", "wb").write(ev(3, 47, 0) + ev(3, 57, -1) + ev(1, 330, 0) + ev(0, 0, 0))
+PY
+    adb push /tmp/dtap_down.bin /data/local/tmp/dtap_down.bin >/dev/null; adb push /tmp/dtap_up.bin /data/local/tmp/dtap_up.bin >/dev/null
+    adb shell "cd /data/local/tmp; cat dtap_down.bin > $d; sleep 0.04; cat dtap_up.bin > $d; sleep 0.08; cat dtap_down.bin > $d; sleep 0.04; cat dtap_up.bin > $d"
 }
 # open_drawer [x y]: the selected object's drawer, by a double-tap (at x y, else the picture's middle), else a hold there
 open_drawer() {

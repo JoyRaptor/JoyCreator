@@ -32,9 +32,12 @@ TOP_B = (701.0, 305.0)
 TOP_A = (539.0, 267.0, 0.295)  # start and slope of the three holes that climb the flare
 MOUTH = (492.0, 400.0)         # where pieces go in
 LIP = 0.95                     # the part of a piece's loop spent drifting; the rest is the gulp
-# piece, where he drew it (nudged in from the edges we cropped), share of the loop done at rest, spin (turns)
-PIECES = [('square', (404, 363), 0.95, 0.10), ('open_star', (316, 292), 0.783, -0.16), ('star', (324, 452), 0.617, 0.20),
-          ('note', (203, 292), 0.45, -0.12), ('picture', (197, 512), 0.283, 0.14), ('bell', (297, 130), 0.117, -0.22)]
+# piece, where he drew it (nudged in from the edges we cropped), share of the loop done at rest, spin (turns),
+# where it first appears. The last is found by spawn.py: spots where a new piece does not land on another.
+PIECES = [('square', (404, 363), 0.95, 0.10, None), ('open_star', (316, 292), 0.783, -0.16, None),
+          ('star', (324, 452), 0.617, 0.20, None), ('note', (203, 292), 0.45, -0.12, None),
+          ('picture', (197, 512), 0.283, 0.14, None), ('bell', (297, 130), 0.117, -0.22, None)]
+SPAWN = dict(square=(249, 180), open_star=(179, 110), star=(193, 362), note=(179, 306), picture=(193, 516), bell=(291, 124))
 # What each piece looks like once it is in a frame: shape, size, tilt, nudge from the frame's middle.
 MINI = dict(square=('square', 0.55, -8, (0, 0)), open_star=('open_star', 0.56, 6, (0, 2)), star=('star', 0.62, 10, (0, 0)),
             note=('note', 0.62, 0, (0, 0)), picture=('picture', 0.5, -6, (0, 0)), bell=('drop', 1.0, 0, (-30, 2)))
@@ -124,34 +127,16 @@ def lane_climb(m):
     """The three holes that climb the flare, the same way: [sheet, holes...]."""
     x0, y0, slope = TOP_A
     travel = PITCH * SLOTS
-    out = [poly([(x0 - travel - 200, 150), (760, 150), (760, 420), (x0 - travel - 200, 420)], m)]
+    out = [poly([(x0 - travel - 200, -250), (760, -250), (760, 420), (x0 - travel - 200, 420)], m)]   # it sinks as it slides
     for j in range(-3 * SLOTS - 3, 4):
         out.append(d(T['top_a'][j % 3]['d'], mul(m, mat(move=(x0 + HOLE * j, y0 + HOLE * j * slope)))))
     return out
 
 
-def window(names, m, grow=2.5):
-    """Where a lane shows. Grown a little past the hole cut in the still strip, so the two inks overlap and
-    no hairline shows between them."""
-    return ''.join(poly(grown(T['windows'][n], grow), m) for n in names)
-
-
-def grown(pts, by):
-    """A convex outline (clockwise on screen) pushed out by `by` on every side."""
-    lines = []
-    for i, a in enumerate(pts):
-        b = pts[(i + 1) % len(pts)]
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        n = math.hypot(dx, dy)
-        nx, ny = dy / n, -dx / n                       # outward for a clockwise outline, y down
-        lines.append((a[0] + nx * by, a[1] + ny * by, dx, dy))
-    out = []
-    for i, (x1, y1, dx1, dy1) in enumerate(lines):
-        x0, y0, dx0, dy0 = lines[i - 1]
-        det = dx0 * dy1 - dy0 * dx1
-        k = ((x1 - x0) * dy1 - (y1 - y0) * dx1) / det
-        out.append((x0 + dx0 * k, y0 + dy0 * k))
-    return out
+def window(name, m):
+    """Where a lane shows ('flat' or 'climb'): the hole cut in the still strip, a little bigger, so the two inks
+    overlap and no hairline shows between them. Its ends are his own curves (trace.py), not straight cuts."""
+    return d(T['clip_' + name], m)
 
 
 # ---- the motion ------------------------------------------------------------------------------------------------
@@ -164,37 +149,34 @@ class Model:
 
     @staticmethod
     def along(u):
-        """How far along its run (0 start, 1 in the mouth): an easy drift, then the mouth takes it."""
+        """How far along its run a piece is (0 where it appears, 1 in the mouth): an easy drift, then the
+        mouth takes it."""
         if u <= LIP:
-            return 0.80 * (u / LIP) ** 1.6
+            return 0.80 * (u / LIP) ** 1.5
         return 0.80 + 0.20 * ((u - LIP) / (1 - LIP)) ** 1.3
 
-    @staticmethod
-    def entry(u):
-        return 150.0 * max(0.0, 1 - u / 0.15) ** 2
-
-    def start(self, piece):
-        """Where a piece's run begins, so that at rest it sits where he drew it."""
-        _, home, u0, _ = piece
-        hx, hy = home[0] - MOUTH[0], home[1] - MOUTH[1]
-        n = math.hypot(hx, hy)
-        e = self.entry(u0)
-        hx, hy = hx - e * hx / n, hy - e * hy / n
+    def run(self, piece):
+        """(start, bulge) of a piece's run: a gentle arc from where it appears to the mouth, bent just enough
+        to pass through the place he drew it at the moment of rest (its share u0 of the loop)."""
+        name, home, u0 = piece[0], piece[1], piece[2]
         p = self.along(u0)
-        return (MOUTH[0] + hx / (1 - p), MOUTH[1] + hy / (1 - p))
+        s = SPAWN.get(name) or piece[4]
+        if s is None:                                           # no spot chosen: straight in along its own ray
+            s = ((home[0] - p * MOUTH[0]) / (1 - p), (home[1] - p * MOUTH[1]) / (1 - p))
+        k = 4 * p * (1 - p)
+        bulge = ((home[0] - s[0] - (MOUTH[0] - s[0]) * p) / k, (home[1] - s[1] - (MOUTH[1] - s[1]) * p) / k)
+        return s, bulge
 
     def at(self, piece, u):
-        """(x, y, scale x, scale y, degrees) of a piece at share u of its own run."""
-        _, home, u0, turns = piece
-        sx0, sy0 = self.start(piece)
+        """(x, y, scale x, scale y, degrees) of a piece at share u of its own run. It grows from nothing where
+        it appears, inside the picture, so the picture's edge never cuts it."""
+        u0, turns = piece[2], piece[3]
+        (sx0, sy0), (bx, by) = self.run(piece)
         p = self.along(u)
-        x, y = sx0 + (MOUTH[0] - sx0) * p, sy0 + (MOUTH[1] - sy0) * p
-        ox, oy = sx0 - MOUTH[0], sy0 - MOUTH[1]
-        n = math.hypot(ox, oy)
-        e = self.entry(u)
-        x, y = x + e * ox / n, y + e * oy / n
-        if u < 0.08:                                   # arrives small, lands a touch big, settles
-            grow = u / 0.08
+        k = 4 * p * (1 - p)
+        x, y = sx0 + (MOUTH[0] - sx0) * p + bx * k, sy0 + (MOUTH[1] - sy0) * p + by * k
+        if u < 0.10:                                   # grows from nothing, lands a touch big, settles
+            grow = u / 0.10
             sx = sy = grow * (1 + self.pop * math.sin(math.pi * grow) * 2)
         elif u < 0.88:
             sx = sy = 1.0
@@ -254,7 +236,7 @@ def svg(model, loop_ms, uid='film', width=None):
     out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s %s"%s fill="currentColor">'
            % (f(w), f(h), ' width="%s"' % width if width else '')]
     out.append('<clipPath id="%s-a"><path d="%s"/></clipPath><clipPath id="%s-b"><path d="%s"/></clipPath>'
-               % (uid, window(['frames', 'bottom', 'top_b'], m), uid, window(['top_a'], m)))
+               % (uid, window('flat', m), uid, window('climb', m)))
     anim = '<animateTransform attributeName="transform" type="%s" values="%s" keyTimes="%s" dur="%dms" repeatCount="indefinite"/>'
     for piece in PIECES:
         keys = model.keys(piece)
@@ -331,17 +313,79 @@ def avd(model, loop_ms, note, width_dp=220):
                 '                <group android:name="film">\n'
                 '                    <path {ink} android:fillType="evenOdd" android:pathData="{a}" />\n'
                 '                    <path {ink} android:pathData="{b}" />\n                </group>\n            </group>'
-                .format(c=window(['frames', 'bottom', 'top_b'], m), ink=ink, a=''.join(lane_flat(m)), b=minis(m)))
+                .format(c=window('flat', m), ink=ink, a=''.join(lane_flat(m)), b=minis(m)))
     body.append('            <group>\n                <clip-path android:pathData="{c}" />\n'
                 '                <group android:name="climb">\n'
                 '                    <path {ink} android:fillType="evenOdd" android:pathData="{a}" />\n'
-                '                </group>\n            </group>'.format(c=window(['top_a'], m), ink=ink, a=''.join(lane_climb(m))))
+                '                </group>\n            </group>'.format(c=window('climb', m), ink=ink, a=''.join(lane_climb(m))))
     body.append('            <path %s android:pathData="%s" />' % (ink, strip(m)))
     targets.append(AVD_TARGET.format(name='film', ms=loop_ms, holders=holder('translateX', [(0, 0), (1, travel)])))
     targets.append(AVD_TARGET.format(name='climb', ms=loop_ms, holders='\n'.join(
         [holder('translateX', [(0, 0), (1, travel)]), holder('translateY', [(0, 0), (1, travel * TOP_A[2])])])))
     return AVD_HEAD.format(note=note, wdp=width_dp, hdp=round(width_dp * h / w), w=f(w), h=f(h),
                            body='\n'.join(body), targets='\n'.join(targets))
+
+
+# ---- writer: the app's own data (RenderingFilmArt.java) --------------------------------------------------------
+
+JAVA = '''package com.fadcam.ui.faditor.rendering;
+
+/**
+ * The Rendering animation's shapes and motion, traced from the owner's sketch of 12-22. GENERATED by
+ * tasks/design/icons-sound-setup/build.py from film/film.py ({look}): change it there, not here.
+ * {{@link RenderingFilmView}} draws it. Path data is in a {w} x {h} box; lanes are filled even-odd.
+ */
+final class RenderingFilmArt {{
+    private RenderingFilmArt() {{}}
+
+    static final float WIDTH = {w}f;
+    static final float HEIGHT = {h}f;
+    /** One loop, in milliseconds. It joins itself. */
+    static final int LOOP_MS = {ms};
+    /** How far the film slides in one loop, and how much the climbing holes sink for each unit they slide. */
+    static final float TRAVEL = {travel}f;
+    static final float CLIMB = {climb}f;
+
+    /** The still strip, drawn last. */
+    static final String STRIP = "{strip}";
+    /** Frames and the flat rows of holes (even-odd), and the pieces sitting in the frames; both slide by TRAVEL. */
+    static final String LANE = "{lane}";
+    static final String IN_FRAMES = "{minis}";
+    static final String LANE_WINDOW = "{clip_flat}";
+    /** The holes that climb the flare (even-odd); slides by TRAVEL and sinks by TRAVEL * CLIMB. */
+    static final String CLIMB_LANE = "{climb_lane}";
+    static final String CLIMB_WINDOW = "{clip_climb}";
+
+    /** The loose pieces, each about its own middle. */
+    static final String[] PIECES = {{
+{pieces}
+    }};
+    /** For each piece: time (0..1 of the loop), x, y, scale x, scale y, degrees; straight lines between rows. */
+    static final float[][] KEYS = {{
+{keys}
+    }};
+    /** The whole picture at rest as one outline, for when it is not moving. */
+    static final String STILL = "{still}";
+}}
+'''
+
+
+def java_art(look):
+    model, ms = LOOKS[look]
+    m = out_m()
+    w, h = size()
+    pieces = ',\n'.join('        "%s"' % piece_d(p[0]) for p in PIECES)
+    rows = []
+    for p in PIECES:
+        vals = []
+        for k in model.keys(p):
+            ux, uy = units(k[1], k[2])
+            vals.append('%.4ff, %sf, %sf, %.3ff, %.3ff, %.1ff' % (k[0], f(ux), f(uy), k[3], k[4], k[5]))
+        rows.append('        {' + ',  '.join(vals) + '}')
+    return JAVA.format(look=look, w=f(w), h=f(h), ms=ms, travel=f(PITCH * SLOTS / UNIT), climb=TOP_A[2], strip=strip(m),
+                       lane=''.join(lane_flat(m)), minis=minis(m), clip_flat=window('flat', m),
+                       climb_lane=''.join(lane_climb(m)), clip_climb=window('climb', m), pieces=pieces,
+                       keys=',\n'.join(rows), still=data(frame(model, 0.0)))
 
 
 # ---- the picture at one moment, as one outline -----------------------------------------------------------------
@@ -368,8 +412,8 @@ def frame(model, t):
     travel = PITCH * SLOTS * t
     slide = mul(m, mat(move=(travel, 0)))
     out = shape(strip(m))
-    out = add(out, lane(lane_flat(slide), minis(slide), ['frames', 'bottom', 'top_b']))
-    out = add(out, lane(lane_climb(mul(m, mat(move=(travel, travel * TOP_A[2])))), None, ['top_a']))
+    out = add(out, lane(lane_flat(slide), minis(slide), 'flat'))
+    out = add(out, lane(lane_climb(mul(m, mat(move=(travel, travel * TOP_A[2])))), None, 'climb'))
     for piece in PIECES:
         x, y, sx, sy, deg = model.piece_now(piece, t)
         if sx <= 0.001 or sy <= 0.001:

@@ -13,6 +13,11 @@
 # check on a phone. Sourced by run.sh.
 . "$HERE_LIB/lib_app.sh"
 
+# has_lib <name>: is the native library inside the installed app? ffmpeg-kit and MediaPipe publish no x86_64 build, so on the
+# x86_64 emulator speech and faces cannot run whatever the app does (runs 51052747665 and 51058438196). The app's own log
+# line cannot tell: R8 strips it from the release build.
+has_lib() { adb shell "for a in \$(pm path $PKG | cut -d: -f2); do unzip -l \$a; done" 2>/dev/null | grep -q "$1"; }
+
 RES="$OUT/result.txt"; : > "$RES"
 say() { echo "$1" | tee -a "$RES"; }
 alive() { [ -n "$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')" ]; }
@@ -98,6 +103,7 @@ else
     done
     shot speech_after; dump speech_after
     if [ "$found" -ge 3 ]; then say "PASS speech: $found of 7 spoken words saved in the project:$got"
+    elif ! has_lib libffmpegkit.so; then say "SKIP speech: this build has no ffmpeg library (ffmpeg-kit ships none for x86_64), so no clip's sound can be read here; check on an arm64 phone"
     else say "FAIL speech: only $found of 7 spoken words found ($got) after 6 minutes"; fi
 fi
 alive && say "PASS speech: the app is still running" || say "FAIL speech: the app is not running"
@@ -118,10 +124,9 @@ for i in $(seq 1 8); do
 done
 shot face_bench; dump face_bench
 say "INFO face status: $state"
-NOLIB=$(adb logcat -d 2>/dev/null | grep -c 'couldn.t find "libmediapipe_tasks_vision_jni.so"')
 case "$state" in
     *"model "[0-9]*" ms"*) say "PASS face: MediaPipe's face landmarker started and timed frames in the Play build";;
-    *) if [ "$NOLIB" -gt 0 ]; then
+    *) if ! has_lib libmediapipe_tasks_vision_jni.so; then
            say "SKIP face: this emulator's processor has no MediaPipe library (x86_64); the face model is checked on an arm64 phone"
        else say "FAIL face: the face model never answered ($state)"; fi;;
 esac

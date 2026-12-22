@@ -225,6 +225,12 @@ public class HoverBubbleTest extends HoverCase {
         until("a tap shows the visualiser's controls", 3000, () -> shown(says(R.string.vl_ov_next)));
     }
 
+    /** The controls, only just shown, so there is time to use them before they leave. */
+    private void freshButtons() {
+        until("the controls leave by themselves", 20_000, () -> !shown(says(R.string.vl_ov_next)));
+        visButtons();
+    }
+
     private void visPress(int label) {
         visButtons();
         tap(says(label));
@@ -245,11 +251,13 @@ public class HoverBubbleTest extends HoverCase {
         boolean mic = HoverMenuTest.textShown(rig.app.getString(R.string.vl_ov_hear_mic));
         boolean none = HoverMenuTest.textShown(rig.app.getString(R.string.vl_ov_hear_none));
         assertTrue("LOST: it says what it hears", mic || none);
+        freshButtons();
         rig.shot("71_visualiser_controls");
-        visButtons();
+        freshButtons();
         Rect h = place(says(R.string.vl_ov_resize));
         drag(h.exactCenterX(), h.exactCenterY(), h.exactCenterX() - rig.w * 0.2f, h.exactCenterY() + rig.h * 0.05f);
         assertTrue("LOST: the corner sizes it", m.width() - box().width() > rig.w * 0.1f);
+        freshButtons();
         visPress(R.string.vl_ov_next);
         String second = look();
         visPress(R.string.vl_ov_next);

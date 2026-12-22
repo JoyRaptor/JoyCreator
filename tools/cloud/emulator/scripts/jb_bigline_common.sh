@@ -22,11 +22,11 @@ bench_steps() {
     adb logcat -c
     ( command adb logcat -v time JoyBrushPerf:V JoyBrushSave:V PowerManagerService:I ActivityManager:I AndroidRuntime:E '*:S' > "$log" 2>&1 ) &
     local lc=$!
-    adb shell "am start -n $PKG/com.fadcam.joybrush.JoyBrushBenchActivity --es jb_bench band0 --es jb_bench_brushes joybrush.ink --ei jb_bench_runs 1 --es jb_bench_then 'wait 3000;$steps;wait 1000;cover end'" >/dev/null
+    adb shell "am start -n $PKG/com.fadcam.joybrush.JoyBrushBenchActivity --es jb_bench band0 --es jb_bench_brushes joybrush.ink --ei jb_bench_runs 1 --es jb_bench_then 'wait 3000;$steps;wait 1000;cover end-$name'" >/dev/null
     local t=0
     while [ $t -lt 1100 ]; do
         sleep 10; t=$((t + 10))
-        grep -qE "then: cover needs|FATAL EXCEPTION|Fatal signal" "$log" && break
+        grep -qE "then: cover end-$name|FATAL EXCEPTION|Fatal signal" "$log" && break
     done
     kill $lc 2>/dev/null
     echo "$name ended after $t s"

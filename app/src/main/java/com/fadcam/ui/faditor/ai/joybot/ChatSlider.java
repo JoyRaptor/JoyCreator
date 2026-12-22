@@ -49,7 +49,7 @@ public final class ChatSlider {
         int at = card.root.indexOfChild(card.buttons);
         Map<String, String> texts = new LinkedHashMap<>();
         for (QuickEdit.Text t : e.texts) {
-            View ask = t.kind == QuickEdit.Text.Kind.WORDS ? words(c, t, texts) : file(c, t, texts);
+            View ask = t.kind == QuickEdit.Text.Kind.WORDS ? words(c, t, texts) : t.isFile() ? file(c, t, texts) : looks(c, t, texts);
             card.root.addView(ask, at < 0 ? card.root.getChildCount() : at++);
         }
         for (QuickEdit.Value v : e.values) {
@@ -125,6 +125,33 @@ public final class ChatSlider {
         b.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         b.setLayoutParams(under(c.getResources().getDisplayMetrics().density));
         return b;
+    }
+
+    /** Every look by its picture (the document's look rows): MusicScape looks, or TitleScreen looks with Plain first. */
+    private static View looks(@NonNull Context c, @NonNull QuickEdit.Text t, @NonNull Map<String, String> texts) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(plate(dp));
+        box.setLayoutParams(under(dp));
+        if (t.kind == QuickEdit.Text.Kind.SOUND_LOOK) {
+            Runnable[] lit = {null};
+            lit[0] = com.fadcam.ui.faditor.doc.DocVisLookRow.build(c, box, c.getString(R.string.ptk_no_look), () -> texts.get(t.arg), id -> {
+                if (id == null) texts.remove(t.arg); else texts.put(t.arg, id);
+                if (lit[0] != null) lit[0].run();
+            });
+        } else {
+            cc.joycreator.textlab.LookChipRow chips = new cc.joycreator.textlab.LookChipRow(c);
+            box.addView(chips, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            final cc.joycreator.textlab.TitleLook[] now = {null};
+            Runnable[] lit = {null};
+            lit[0] = cc.joycreator.textlab.DocHeadingLookRow.build(c, chips, () -> now[0], look -> {
+                now[0] = look;
+                if (look == null) texts.remove(t.arg); else texts.put(t.arg, look.key);
+                if (lit[0] != null) lit[0].run();
+            });
+        }
+        return box;
     }
 
     private static GradientDrawable plate(float dp) {

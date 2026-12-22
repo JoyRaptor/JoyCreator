@@ -22,7 +22,7 @@ object PicturePlacement {
         if (n == 1) return listOf(area)
         val gap = max(2, min(area.w, area.h) / 50)
         var best: Pair<Int, Int>? = null
-        var bestSide = -1
+        var bestSide = Int.MIN_VALUE   // a page smaller than the gaps (or with no size yet) gives a negative side
         for (cols in 1..n) {
             val rows = ceil(n / cols.toDouble()).toInt()
             val cw = (area.w - gap * (cols - 1)) / cols

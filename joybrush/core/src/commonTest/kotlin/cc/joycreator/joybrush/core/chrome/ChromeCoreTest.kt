@@ -30,6 +30,17 @@ class ChromeCoreTest {
 
     // ── the strip ──────────────────────────────────────────────────────────────
 
+    /** JBO-11 (12-22, emulator): with the eraser in hand the Brush button showed the eraser's picture; it holds its own brush. */
+    @Test
+    fun theBrushButtonKeepsItsOwnBrushWhateverIsInTheHand() {
+        val library = listOf(brush("joybrush.ink", "Ink"), smudge)
+        val memory = ToolMemory.defaults(library).activate(ToolSlot.SMUDGE)
+        assertEquals("joybrush.smudge", memory.presetFrom(library)?.id)
+        assertEquals("joybrush.ink", memory.presetIn(ToolSlot.BRUSH, library)?.id)
+        assertEquals("joybrush.smudge", memory.presetIn(ToolSlot.SMUDGE, library)?.id)
+        assertEquals(null, memory.presetIn(ToolSlot.BRUSH, emptyList()))
+    }
+
     /** JBO-4 (12-22): on a fresh install the Smudge button held Flat Paint, the first smudge-engine brush, and laid black paint. */
     @Test
     fun smudgeStartsWithABrushThatOnlyMovesPaint() {

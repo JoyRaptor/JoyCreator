@@ -54,6 +54,12 @@ class PicturePlacementTest {
         assertEquals(RectPx(0, 0, 1080, 2220), PicturePlacement.visibleArea(listOf(5000f to 5000f, 6000f to 6000f), 1080, 2220))
     }
 
+    @Test fun aPageWithNoSizeYetNeverThrows() {
+        // JBO-3 (12-22): two pictures handed over while the page was still 0 x 0 closed the app (emulator walk 51096162266).
+        for (n in 1..12) assertEquals(n, PicturePlacement.cells(n, RectPx(0, 0, 0, 0)).size)
+        for (p in PicturePlacement.cells(5, RectPx(0, 0, 3, 3))) assertTrue(p.w >= 1 && p.h >= 1)
+    }
+
     @Test fun picturesAreDecodedNoLargerThanTheirCell() {
         val cell = PicturePlacement.cells(4, page)[0]
         assertEquals(maxOf(cell.w, cell.h), PicturePlacement.decodeSide(cell, 4096))

@@ -10,23 +10,27 @@ switch before and after, and only then run the whole clip, with the card showing
 ## Done when
 - [ ] **VOX-3a cards:** every effect on a clip is a card in its effect stack, with its own icon and its own progress
       while it bakes (placeholder icons now; final art from the Fable art session, list below).
-- [ ] **VOX-3b preview:** tapping an effect chip renders about 5 s from the playhead and loops it, with a "Rendering a
+- [x] **VOX-3b preview:** tapping an effect chip renders about 5 s from the playhead and loops it, with a "Rendering a
       preview" note. A before/after toggle works at any moment. Moving the playhead renders a fresh 5 s there.
       Cancel throws the preview away. Apply runs the whole clip in the background on the card.
-- [ ] **VOX-3c waveform:** the tape's colourful 4-band waveform, one waveform labelled "Before noise removal" /
+- [x] **VOX-3c waveform:** the tape's colourful 4-band waveform, one waveform labelled "Before noise removal" /
       "After noise removal" that switches with the sound. Never a greyed second one. If two-up reads better on the
       Note 9, it becomes a setting (unsure calls become settings).
-- [ ] **VOX-3d time:** before Apply on a long clip, say how long the full run will take, from the preview's own speed.
-- [ ] **VOX-3e Do it all:** the do-everything chain gets the same preview.
+- [x] **VOX-3d time:** before Apply on a long clip, say how long the full run will take, from the preview's own speed.
+- [x] **VOX-3e Do it all:** the do-everything chain gets the same preview.
 - [ ] Dialog kit and design language followed (glass card, greys fade and colour guides, hover labels on every button).
 - [ ] STATE.md row updated (voice clean-up entry), phone-queue look on the Note 9, owner try.
 
 ## Where it stands
-Nothing built yet. The failure that started this (VOX-1f) is fixed first: a clip whose sound track ends before its
-picture failed every time after the full run. See the VOX-1 card.
+Built 12-22 on branch claude/stu-bake-short-audio (PC-proven, phone looks queued): the preview with its 4-band tape and run time
+(`CleanUpPreview`, `PreviewTape`), icon tiles and progress on cards (`BakeBar`), Windy outside (`VoiceCleanChains.WIND`), the EQ
+(`EqBand`, `EqCardProcessor`, `EqGraphView`), keys on every live card (`AudioFxCard`, `CardKeys`), the Tone card and bleeps
+(`ToneProcessor`, `Bleep`). `SoundFxLookActivity` (debug) works the real drawer by itself and saves pictures: looks preview, eq, gen.
 
 ## What is left
-- [ ] VOX-3a, 3b + 3c together (the preview needs the card to live on), then 3d, then 3e.
+- [ ] Phone looks (queue 1260 preview, 1261 EQ, 1262 generators), the owner's ears.
+- [ ] GEN-1: audio adjustment layers in place of the tag bus; drag cards to reorder. EQ-1b: key marks on the timeline.
+- [ ] Speed and Fade as cards (they keep their own tabs today).
 
 ## Art for the Fable session (placeholders until then)
 One icon per card, bold cut-out style (art picks 12-05):

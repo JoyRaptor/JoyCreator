@@ -17,9 +17,9 @@ tap_text "Export" || tap 953 47
 settle 3; shot export_sheet; listing export_sheet 50
 adb shell settings put global animator_duration_scale 1
 adb logcat -c
-tap_text "=Export" || tap_text "Export video" || tap_text "Start export"
+tap_text "=Export Now" || tap_text "Export Now"
 for i in 1 2 3 4 5 6 7 8; do shot "exporting_$i"; sleep 0.4; done
-for i in $(seq 1 40); do
+for i in $(seq 1 25); do
     adb shell settings put global animator_duration_scale 0     # a dump needs a still screen
     dump; n=$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Done")
     [ "$n" != "0" ] && break

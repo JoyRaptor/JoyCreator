@@ -117,11 +117,11 @@ public class AnglesTest extends WorkLossStorageTest {
         String was = film(tl.getClips());
         Clip under = tl.getClip(2);
         long from = tl.getClipStartMs(2);
-        TextOverlayItem words = new TextOverlayItem();
-        words.setStartMs(from + 4_000);
+        TextOverlayItem words = new TextOverlayItem("words", 0, 0.5f, 0.5f, 0.1f, 0f);
+        words.setTimeRange(from + 4_000, from + 4_800);
         words.setHostAnchor(under.getId(), 4_000);
         tl.addTextOverlay(words);
-        tl.addTransition(new Transition(3, Transition.Type.values()[1], 300));
+        tl.addTransition(new Transition(Transition.Type.values()[1], 300, 3));
         List<Clip> parts = Angles.cut(tl, under, 2_000, lb);
         Angles.Swap swap = new Angles.Swap(tl, under, parts);
         for (int round = 0; round < 2; round++) {

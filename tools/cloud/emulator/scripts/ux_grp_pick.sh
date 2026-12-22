@@ -42,6 +42,11 @@ mid_shot dragging_picture $CX $TY $((CX + 80)) $((TY + 60)); shot picture_moved
 echo "after: $(places $P)"
 undo; settle 3; echo "after one undo: $(places $P)"; shot picture_undone
 
+# the same drag with one clip and its own handles, as it was before picking: is its picture black meanwhile too?
+key 4; settle 2; timeline_box; find_film; tap "$X_B" "$FILM_Y"; settle 3; shot single_film
+mid_shot single_dragging $CX $FY $((CX + 80)) $((FY + 60)); shot single_moved; echo "single: $(places $P)"
+undo; settle 3; [ -n "$(picked)" ] || { tap_text btn_select_mode >/dev/null; settle 2; }
+
 # 5. how it works: the settings, and the buttons by the thumb
 hold_text btn_select_mode 900; settle 2; shot settings
 tap_text "By the thumb" >/dev/null; settle 1; tap_text "Picks it" >/dev/null; settle 1; shot settings_changed
@@ -63,12 +68,17 @@ hold_text btn_select_mode 900; settle 2; tap_text "Above it" >/dev/null; settle 
 # 7. forty things
 seed_project TEST-grp40 "TEST grp40" "$(pick_timeline 40)"
 park TEST-grp40; shot forty_open
+frames() { adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames|Janky frames:|50th|90th|99th" | sed "s/^/$1: /"; }
+# the measure to hold the drag against: the same finger, scrubbing, nothing picked
+adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
+adb shell input swipe $((TR - 160)) $((TT + 62)) $((TR - 360)) $((TT + 62)) 4000; frames scrub; settle 2
+park TEST-grp40
 tap_text btn_select_mode >/dev/null; settle 2; timeline_box
 swipe $((TR - 12)) $((TB - 12)) $((TL + 12)) $((TT + 110)) 1500; settle 2; shot forty_boxed; echo "forty: $(picked)"
 adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
 find_film
 [ -n "${FILM_Y:-}" ] && mid_shot forty_dragging "$X_B" "$FILM_Y" $((X_B + 200)) "$FILM_Y"
-adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames|Janky|90th|99th"
+frames drag
 shot forty_moved
 no_crash
 echo "script done"

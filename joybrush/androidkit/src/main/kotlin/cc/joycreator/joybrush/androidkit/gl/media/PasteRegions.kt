@@ -33,7 +33,7 @@ internal object PasteRegions {
             for (h in b) {
                 left = left.flatMap { minus(it, h) }
                 if (left.isEmpty()) break
-                if (out.size + left.size > cap * 4) return null
+                if (out.size + left.size > cap.toLong() * 4) return null   // Long: the copy-back passes Int.MAX_VALUE
             }
             out += left
             if (out.size > cap) return null

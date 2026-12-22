@@ -80,8 +80,17 @@ public final class RoomSend {
                 RoomLanding.addTitle(p, look, w, LastPlayhead.get(app, p.getId()), RoomLanding.TITLE_MS).getId());
     }
 
+    /** The room whose send is being asked about or carried out: a second tap meanwhile asks nothing more (two cards stood on each other). */
+    @NonNull private static java.lang.ref.WeakReference<Activity> busy = new java.lang.ref.WeakReference<>(null);
+
+    private static void free(@NonNull Activity a) {
+        if (busy.get() == a) busy.clear();
+    }
+
     private static void send(@NonNull Activity a, @NonNull View joybot, int move, int c1, int c2, @Nullable String word,
                              @NonNull String newName, @NonNull Land land) {
+        if (busy.get() == a) return;
+        busy = new java.lang.ref.WeakReference<>(a);
         final Context app = a.getApplicationContext();
         new Thread(() -> {
             List<ProjectStorage.ProjectSummary> found;
@@ -103,14 +112,18 @@ public final class RoomSend {
         for (int i = 0; i < n; i++) labels[i + 1] = list.get(i).name.isEmpty() ? a.getString(R.string.room_send_untitled) : list.get(i).name;
         // With the show, its own Joybot asks: the kit's list without its corner Joybot (PICK seated a second Joybot on
         // the card's last row, emulator 12-11). Without the show, PICK's Joybot asks.
+        final boolean[] chosen = {false};
         AlertDialog d = com.fadcam.ui.faditor.StudioDialog.builder(a).kind(host != null ? DialogKind.SETTING_LIST : DialogKind.PICK)
                 .setTitle(host != null ? R.string.room_send_ask_joybot : R.string.room_send_ask_plain)
                 .setItems(labels, (dlg, which) -> {
+                    if (chosen[0]) return;
+                    chosen[0] = true;
                     final String target = which == 0 ? null : list.get(which - 1).id;
                     if (host != null) host.go();
                     new Thread(() -> deliver(a, host, target, newName, land), "room-send").start();
                 })
                 .setOnCancelListener(dlg -> { if (host != null) host.cancel(() -> { }); })
+                .setOnDismissListener(dlg -> { if (!chosen[0]) free(a); })
                 .create();
         if (host != null) host.present(d); else d.show();
     }
@@ -130,12 +143,14 @@ public final class RoomSend {
             if (!storage.save(p)) throw new IllegalStateException("project not saved");
             final String id = p.getId();
             a.runOnUiThread(() -> {
+                free(a);
                 Intent room = new Intent(a, FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, id);
                 if (host != null) { host.into(room, item); host.start(room); }
                 else a.startActivity(room);
             });
         } catch (Exception e) {
             a.runOnUiThread(() -> {
+                free(a);
                 if (host != null) host.fail();
                 com.fadcam.ui.dialogkit.JoyToast.error(a, a.getString(R.string.room_send_failed), Toast.LENGTH_LONG).show();
             });

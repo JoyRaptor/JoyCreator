@@ -234,9 +234,45 @@ public class MusicScapeEdgeTest extends EdgeChecks {
             check(!a.isFinishing() && !a.isDestroyed() && !ui(() -> (Boolean) get(a, "drawerOpen")), "1: Back with the drawer open closes the drawer, not the room");
             shot("1-back");
         });
+
+        step("send: two quick taps ask once", () -> {
+            String title = a.getString(com.fadcam.R.string.room_send_ask_joybot), plain = a.getString(com.fadcam.R.string.room_send_ask_plain);
+            View send = ui(() -> byDesc(a.getWindow().getDecorView(), a.getString(com.fadcam.R.string.room_send_vislab_tip)::equals));
+            check(send != null, "send: the button is on screen");
+            if (send == null) return;
+            ui(() -> { send.performClick(); send.performClick(); return null; });
+            check(until(30_000, () -> asking(title, plain) > 0), "send: Joybot asks which project");
+            Emu.sleep(4000);
+            check(asking(title, plain) == 1, "send: he asks once (" + asking(title, plain) + " cards)");
+            shot("send-twice");
+            for (int i = 0; i < 3 && asking(title, plain) > 0; i++) { back(); Emu.sleep(2500); }
+            ui(() -> { send.performClick(); return null; });
+            check(until(30_000, () -> asking(title, plain) == 1), "send: put away, the next tap asks again");
+            back();
+            Emu.sleep(1500);
+        });
         ui(() -> { a.finish(); return null; });
         clean();
         assertTrue(log.toString(), fails == 0);
+    }
+
+    /** How many cards on screen ask which project (each is a window of its own). */
+    private static int asking(String title, String plain) {
+        try {
+            return ui(() -> {
+                int n = 0;
+                for (View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) if (says(w, title) || says(w, plain)) n++;
+                return n;
+            });
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private static boolean says(View v, String words) {
+        if (v instanceof TextView && v.isShown() && words.contentEquals(((TextView) v).getText())) return true;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (says(((ViewGroup) v).getChildAt(i), words)) return true;
+        return false;
     }
 
     private String off() { return app.getString(com.fadcam.R.string.vl_knob_brand_off_tip); }

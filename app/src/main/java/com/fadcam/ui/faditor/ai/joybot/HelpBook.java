@@ -112,6 +112,13 @@ public final class HelpBook {
                             + "your original is kept (Undo or the card's x puts it back). It can't remove other people "
                             + "talking, music or echo. For everything in one go, tap Do it all.",
                     "studio", null),
+            new Topic("voice_wind", "windy|wind noise|wind in my|wind on my|wind on the mic|wind from my|remove wind|remove the wind"
+                    + "|rid of the wind|rid of wind|recorded outside|filmed outside|outdoor recording",
+                    "Open the clip's Effects tab and tap Windy outside under Clean up. It cuts the low rumble first, then the "
+                            + "speech model takes the rushing sound away and keeps the voice, then it evens the loudness. You "
+                            + "hear about 5 seconds first; Apply makes the whole clip as a new copy (Undo or the card's x puts "
+                            + "the original back). A gust that broke the sound up can't be repaired.",
+                    "studio", null),
             new Topic("voice_echo", "room echo|echo in my voice|echoey|echoy|echo in my recording|sounds far away"
                     + "|hollow voice|sounds hollow|bathroom sound|reverb on my voice|remove reverb|remove echo|dereverb",
                     "Open the clip's Effects tab and tap Remove room echo under Clean up. It takes the background noise away "
@@ -135,7 +142,7 @@ public final class HelpBook {
             new Topic("voice_which", "which clean up|which clean-up|which clean up button|do it all"
                     + "|older clean-ups|older clean ups|fix audio vs|what does each clean",
                     "Clean up, in the clip's Effects tab: Do it all runs every step in order. Remove background noise takes "
-                            + "noise from under the voice. Remove room echo makes a voice in a bare room sound closer. Cut hum & room ring cuts a buzz or a ringing note. Make it sound "
+                            + "noise from under the voice. Windy outside is for wind on the microphone. Remove room echo makes a voice in a bare room sound closer. Cut hum & room ring cuts a buzz or a ringing note. Make it sound "
                             + "like a good mic fixes a thin or boxy tone. Even out loudness only sets the level. Live voice "
                             + "polish is heard as you play and makes no copy. Hold any button to read what it does, when to "
                             + "use it, what it can't fix and which steps it runs. The earlier Studio Voice, Reduce noise "

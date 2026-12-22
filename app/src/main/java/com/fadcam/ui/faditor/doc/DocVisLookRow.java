@@ -32,7 +32,7 @@ import java.util.function.Supplier;
  * what shows now has the cyan ring, as the Heading look row's does. Picking calls {@code pick} with the look id (null =
  * none); the host makes it one undo step.
  */
-final class DocVisLookRow {
+public final class DocVisLookRow {
 
     private static final int STILL_W = 232, STILL_H = 134;   // px of a still (a chip is 116 x 67 dp)
     private static final int CONTROL = 0xFF1F1F26;
@@ -43,6 +43,13 @@ final class DocVisLookRow {
     @NonNull
     static Runnable build(@NonNull Context c, @NonNull LinearLayout into, @NonNull Supplier<String> current,
                           @NonNull Consumer<String> pick) {
+        return build(c, into, c.getString(R.string.doc_studio_vis_page_tip), current, pick);
+    }
+
+    /** As above with the "None" chip's own hover words (the player's quick edits use this row too). */
+    @NonNull
+    public static Runnable build(@NonNull Context c, @NonNull LinearLayout into, @NonNull String noneTip,
+                                 @NonNull Supplier<String> current, @NonNull Consumer<String> pick) {
         HorizontalScrollView scroll = new HorizontalScrollView(c);
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout chips = new LinearLayout(c);
@@ -61,7 +68,7 @@ final class DocVisLookRow {
         };
         Runnable fill = () -> {
             chips.removeAllViews();
-            add(c, chips, null, c.getString(R.string.doc_studio_vis_page), c.getString(R.string.doc_studio_vis_page_tip), null, pick);
+            add(c, chips, null, c.getString(R.string.doc_studio_vis_page), noneTip, null, pick);
             VisLabSession s = VisLabSession.get(c);
             List<String> ids = s.lookIds(), names = s.lookNames();
             for (int i = 0; i < ids.size() && i < names.size(); i++) {

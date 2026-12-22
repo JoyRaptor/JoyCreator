@@ -37,6 +37,7 @@ public final class QuickEdits {
     public static final String MUTE = "mute";
     public static final String MUSIC = "music";
     public static final String TITLE = "title";
+    public static final String SOUND_LOOK = "sound_look";
     public static final String BLUR_FACES = "blur_faces";
     public static final String LOOK_BW = "look_bw";
     public static final String LOOK_WARM = "look_warm";
@@ -122,6 +123,11 @@ public final class QuickEdits {
         a.add(look(LOOK_FILM, "Film", "theaters", "Give it a film look", "film"));
         a.add(look(LOOK_PUNCHY, "Punchy", "contrast", "Make the colours punchy", "punchy"));
         a.add(look(LOOK_FADED, "Faded", "filter_vintage", "Give it a faded look", "faded"));
+        // PTK-15: any MusicScape look, drawn by the same engine as Studio's export and moving to this clip's own sound
+        a.add(new QuickEdit(SOUND_LOOK, "Music look", "graphic_eq", "Put a MusicScape look over it",
+                "Lights and shapes over the picture that move with its sound", "music look",
+                Collections.singletonList(new Value("amount", "How strong", "%", 10, 100, 5, 80, false, Preview.NONE)),
+                Collections.singletonList(new QuickEdit.Text("look", "Which look", QuickEdit.Text.Kind.SOUND_LOOK)), false, true, 2));
         // PTK-17: Studio's own offline speech models hear the words; they are burnt on as short lines in the app's font
         a.add(picture(CAPTIONS, "Captions", "closed_caption", "Add captions",
                 "Writes what's said on the picture, heard offline on this phone", "captions"));
@@ -130,7 +136,8 @@ public final class QuickEdits {
                 "Big words, a logo or both over the first seconds, then they fade away", "title",
                 Collections.singletonList(new Value("seconds", "Stays for", "s", 1, 8, 0.5, 3, false, Preview.NONE)),
                 Arrays.asList(new QuickEdit.Text("words", "The title", QuickEdit.Text.Kind.WORDS),
-                        new QuickEdit.Text("logo", "Choose a logo or picture", QuickEdit.Text.Kind.PICTURE)), false, true, 2));
+                        new QuickEdit.Text("logo", "Choose a logo or picture", QuickEdit.Text.Kind.PICTURE),
+                        new QuickEdit.Text("style", "How the words look", QuickEdit.Text.Kind.TITLE_LOOK)), false, true, 2));
         // PTK-18: the Avatar room's face model finds every face (up to four); each gets a blur window that follows it
         a.add(picture(BLUR_FACES, "Blur faces", "blur_on", "Blur the faces",
                 "Hides every face with a blur that follows it", "faces blurred",
@@ -173,7 +180,7 @@ public final class QuickEdits {
         switch (g == null ? "" : g) {
             case QuickEditWords.GROUP_TURN: ids = new String[]{TURN_RIGHT, TURN_LEFT, TURN_OVER, STRAIGHTEN}; break;
             case QuickEditWords.GROUP_CROP: ids = new String[]{CROP_TALL, CROP_SQUARE, CROP_WIDE, FOLLOW_TALL, FOLLOW_SQUARE}; break;
-            case QuickEditWords.GROUP_LOOKS: ids = new String[]{AUTO_FIX, LOOK_BW, LOOK_WARM, LOOK_COOL, LOOK_FILM, LOOK_PUNCHY, LOOK_FADED}; break;
+            case QuickEditWords.GROUP_LOOKS: ids = new String[]{AUTO_FIX, LOOK_BW, LOOK_WARM, LOOK_COOL, LOOK_FILM, LOOK_PUNCHY, LOOK_FADED, SOUND_LOOK}; break;
             case QuickEditWords.GROUP_GIF: ids = new String[]{GIF, LOOP}; break;
             case QuickEditWords.GROUP_SPEED: ids = new String[]{FAST, SLOW, TIMELAPSE, SPEED}; break;
             default: ids = new String[0];

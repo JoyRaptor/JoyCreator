@@ -13,6 +13,7 @@
     <string name="ptk_slider_never_mind_hint">Close the slider, nothing changes</string>
     <string name="ptk_pick_hint">Pick, then Do it</string>
     <string name="ptk_pick_first">Pick a file or type the words first</string>
+    <string name="ptk_no_look">No look over the video</string>
     <string name="ptk_no_picker">No app here can pick a file</string>
     <string name="ptk_chosen_file">Chosen file</string>
     <string name="ptk_slider_hint">Drag: the chat steps aside so you can see the video</string>

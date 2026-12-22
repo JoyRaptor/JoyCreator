@@ -441,50 +441,7 @@ public final class QuickEditBenchActivity extends Activity {
             }
 
             // 11. music under the talking clip (it steps back while the voice speaks) and a title with a logo; both files made here
-            if (talking != null) {
-                String tkey = LibraryEditCopies.keyOf(talking);
-                forget(tkey);
-                File song = new File(work, "song.m4a"), logo = new File(work, "logo.png");
-                boolean files = ff("-y", "-f", "lavfi", "-i", "sine=f=1500:d=3,volume=4", "-c:a", "aac", song.getPath())
-                        && ff("-y", "-f", "lavfi", "-i", "color=c=white:s=400x200", "-frames:v", "1", logo.getPath());
-                check(files, "the test song and logo could be made");
-                QuickEdit mu = QuickEdits.byId(QuickEdits.MUSIC), ti = QuickEdits.byId(QuickEdits.TITLE);
-                Map<String, String> tx = new HashMap<>();
-                tx.put("file", Uri.fromFile(song).toString());
-                Result m = edit(talking, mu, values(mu), tx);
-                if (!m.changed || m.version == null) check(false, "add music became a step (" + m.said + ")");
-                else {
-                    // the song is a pure 1500 Hz tone: hear only that. The voice starts at once and is over well before 8 s
-                    double under = toneDb(m.version.getPath(), 1.2, 1.0), alone = toneDb(m.version.getPath(), 6.2, 0.6);
-                    MediaFacts mf = facts(Uri.fromFile(m.version), m.version.getName());
-                    check(alone - under > 6 && alone > -40 && mf != null && mf.hasVideo && near(mf.seconds(), 8, 0.3), String.format(Locale.ROOT,
-                            "music in %.1f s: \"%s\", %.0f dB under the voice, %.0f dB on its own, looped past its 3 s", m.ms / 1000.0, m.said, under, alone));
-                }
-                forget(tkey);
-                tx.clear();
-                tx.put("words", "Our day out");
-                tx.put("logo", Uri.fromFile(logo).toString());
-                Result t = edit(talking, ti, values(ti), tx);
-                if (!t.changed || t.version == null) check(false, "the title became a step (" + t.said + ")");
-                else {
-                    MediaFacts tf = facts(Uri.fromFile(t.version), t.version.getName());
-                    int on = whites(t.version.getPath(), 1.5), after = whites(t.version.getPath(), 4.5);
-                    check(on > 60_000 && after == 0 && tf != null && tf.hasAudio && near(tf.seconds(), 8, 0.3), String.format(Locale.ROOT,
-                            "title and logo in %.1f s: %d white pixels at 1.5 s, %d at 4.5 s, same length", t.ms / 1000.0, on, after));
-                    runOnUiThread(() -> com.fadcam.ui.player.PlayerActivity.open(this, talking, Uri.parse(talking.uri)));
-                    Thread.sleep(1500);
-                    shot("title");
-                    startActivity(new android.content.Intent(this, QuickEditBenchActivity.class)
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
-                    Thread.sleep(2000);
-                }
-                forget(tkey);
-                tx.clear();
-                tx.put("file", Uri.fromFile(new File(work, "gone.m4a")).toString());
-                Result g = edit(talking, mu, values(mu), tx);
-                check(!g.changed && g.said.contains("pick it again"), "a song that has gone says so and adds no step: \"" + g.said + "\"");
-                forget(tkey);
-            }
+            if (talking != null) soundTitleLooks(talking, work);
 
             // 7. the source never changed
             check(before.equals(md5(video)), "the source's bytes never changed");
@@ -497,6 +454,86 @@ public final class QuickEditBenchActivity extends Activity {
             line(String.format(Locale.ROOT, "PTKBENCH %d passed, %d failed", pass, fail));
             line("PTKBENCH DONE");
         }
+    }
+
+    /** Section 11: music under the talking clip, a title with a logo, a MusicScape look, a TitleScreen title. */
+    private void soundTitleLooks(LibraryItem talking, File work) throws Exception {
+        String tkey = LibraryEditCopies.keyOf(talking);
+        forget(tkey);
+        File song = new File(work, "song.m4a"), logo = new File(work, "logo.png");
+        boolean files = ff("-y", "-f", "lavfi", "-i", "sine=f=1500:d=3,volume=4", "-c:a", "aac", song.getPath())
+                && ff("-y", "-f", "lavfi", "-i", "color=c=white:s=400x200", "-frames:v", "1", logo.getPath());
+        check(files, "the test song and logo could be made");
+        QuickEdit mu = QuickEdits.byId(QuickEdits.MUSIC), ti = QuickEdits.byId(QuickEdits.TITLE);
+        Map<String, String> tx = new HashMap<>();
+        tx.put("file", Uri.fromFile(song).toString());
+        Result m = edit(talking, mu, values(mu), tx);
+        if (!m.changed || m.version == null) check(false, "add music became a step (" + m.said + ")");
+        else {
+            // the song is a pure 1500 Hz tone: hear only that. The voice starts at once and is over well before 8 s
+            double under = toneDb(m.version.getPath(), 1.2, 1.0), alone = toneDb(m.version.getPath(), 6.2, 0.6);
+            MediaFacts mf = facts(Uri.fromFile(m.version), m.version.getName());
+            check(alone - under > 6 && alone > -40 && mf != null && mf.hasVideo && near(mf.seconds(), 8, 0.3), String.format(Locale.ROOT,
+                    "music in %.1f s: \"%s\", %.0f dB under the voice, %.0f dB on its own, looped past its 3 s", m.ms / 1000.0, m.said, under, alone));
+        }
+        forget(tkey);
+        tx.clear();
+        tx.put("words", "Our day out");
+        tx.put("logo", Uri.fromFile(logo).toString());
+        Result t = edit(talking, ti, values(ti), tx);
+        if (!t.changed || t.version == null) check(false, "the title became a step (" + t.said + ")");
+        else {
+            MediaFacts tf = facts(Uri.fromFile(t.version), t.version.getName());
+            int on = whites(t.version.getPath(), 1.5), after = whites(t.version.getPath(), 4.5);
+            check(on > 60_000 && after == 0 && tf != null && tf.hasAudio && near(tf.seconds(), 8, 0.3), String.format(Locale.ROOT,
+                    "title and logo in %.1f s: %d white pixels at 1.5 s, %d at 4.5 s, same length", t.ms / 1000.0, on, after));
+            showAndShoot(talking, 1500, "title");
+        }
+        forget(tkey);
+        tx.clear();
+        tx.put("file", Uri.fromFile(new File(work, "gone.m4a")).toString());
+        Result g = edit(talking, mu, values(mu), tx);
+        check(!g.changed && g.said.contains("pick it again"), "a song that has gone says so and adds no step: \"" + g.said + "\"");
+        // PTK-15: a MusicScape look over the talking clip, and the title in a TitleScreen style
+        forget(tkey);
+        tx.clear();
+        QuickEdit sl = QuickEdits.byId(QuickEdits.SOUND_LOOK);
+        List<String> looks = com.fadcam.vislab.room.VisLabSession.get(this).lookIds();
+        String bars = looks.isEmpty() ? "" : looks.get(0);
+        for (String id : looks) if (id.contains("neon-bars")) bars = id;
+        tx.put("look", bars);
+        Result k = edit(talking, sl, values(sl), tx);
+        if (!k.changed || k.version == null) check(false, "a music look became a step (" + k.said + ")");
+        else {
+            MediaFacts kf = facts(Uri.fromFile(k.version), k.version.getName());
+            AutoFix.Stats before = AutoFix.stats(QuickEditRunner.sampleRgb(MediaProbe.input(this, Uri.parse(talking.uri)), kf, work, 3), QuickEditRunner.SAMPLE_PIXELS);
+            AutoFix.Stats with = AutoFix.stats(QuickEditRunner.sampleRgb(k.version.getPath(), kf, work, 4), QuickEditRunner.SAMPLE_PIXELS);
+            check(kf != null && kf.hasAudio && near(kf.seconds(), 8, 0.3) && with.hi > before.hi + 20, String.format(Locale.ROOT,
+                    "music look %s in %.1f s over 8 s of video: %s -> %s", bars, k.ms / 1000.0, before, with));
+            showAndShoot(talking, 3500, "music-look");
+        }
+        forget(tkey);
+        tx.clear();
+        tx.put("words", "Our day out");
+        tx.put("style", "asset:textlab/looks/gold-crown.text.json");
+        Result y = edit(talking, ti, values(ti), tx);
+        if (!y.changed || y.version == null) check(false, "a styled title became a step (" + y.said + ")");
+        else {
+            MediaFacts yf = facts(Uri.fromFile(y.version), y.version.getName());
+            check(yf != null && yf.hasAudio && near(yf.seconds(), 8, 0.3), String.format(Locale.ROOT, "a title in Gold crown in %.1f s", y.ms / 1000.0));
+            showAndShoot(talking, 1500, "styled-title");
+        }
+        forget(tkey);
+    }
+
+    /** The clip in the player for {@code ms}, a screenshot, then back here. */
+    private void showAndShoot(LibraryItem item, long ms, String name) throws Exception {
+        runOnUiThread(() -> com.fadcam.ui.player.PlayerActivity.open(this, item, Uri.parse(item.uri)));
+        Thread.sleep(ms);
+        shot(name);
+        startActivity(new android.content.Intent(this, QuickEditBenchActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        Thread.sleep(2000);
     }
 
     // ── the edits ──

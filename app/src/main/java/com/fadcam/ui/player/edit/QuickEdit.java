@@ -62,11 +62,14 @@ public final class QuickEdit {
 
     /** Words to type or a file to choose, asked in the same card as the sliders. */
     public static final class Text {
-        public enum Kind { WORDS, SOUND, PICTURE }
-        /** WORDS: the words. A file: its uri; its name goes under {@code arg + "_name"}. */
+        public enum Kind { WORDS, SOUND, PICTURE, SOUND_LOOK, TITLE_LOOK }
+        /** WORDS: the words. A file: its uri; its name goes under {@code arg + "_name"}. A look (MusicScape, TitleScreen): its id. */
         public final String arg;
         public final String label;
         public final Kind kind;
+
+        /** A file only the person can pick. */
+        public boolean isFile() { return kind == Kind.SOUND || kind == Kind.PICTURE; }
 
         public Text(String arg, String label, Kind kind) {
             this.arg = arg;

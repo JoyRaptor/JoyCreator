@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * first, and closing without a change must add none. The key is switched with the Chroma tab's own tick box; the blend mode is
  * set on the clip while its drawer is open (its picker is a popover). Mask edits go through the same snapshot as the key.
  *
- * <p>Fail-first: the fault branch leaves ObjectDrawer's close hook in place after it ran (the bug fixed 10-16).</p>
+ * <p>Fail-first: the fault branch leaves ObjectDrawer's close hook in place after it ran (the bug fixed 10-16): "first edit: one step expected 1 but was 0" (12-22).</p>
  */
 @RunWith(AndroidJUnit4.class)
 public final class StudioCompDrawerUndoTest {

@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as tmp:
         f.write_text("package " + name.rsplit(".", 1)[0] + ";\n" + body, encoding="utf8")
         files.append(str(f))
     # VOX-1: BakedAudioCache hands voice chains to VoiceCleanBake; the source path finds it (and the ONNX Runtime stub).
-    src = os.pathsep.join([str(ROOT / "app/src/main/java"), str(TOOLS / "stubs")])
+    src = os.pathsep.join([str(ROOT / "app/src/main/java"), str(ROOT / "studiokit/src/main/java"), str(TOOLS / "stubs")])
     subprocess.run(["javac", "-nowarn", "-encoding", "UTF-8", "-d", tmp, "-sourcepath", src, *files, str(CACHE),
                     str(TOOLS / "CleanAudioAlignTest.java")], check=True)
     sys.exit(subprocess.run(["java", "-cp", tmp, "CleanAudioAlignTest", tmp]).returncode)

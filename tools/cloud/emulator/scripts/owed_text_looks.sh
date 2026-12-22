@@ -23,8 +23,9 @@ if has "Saved looks"; then
     adb shell "input tap 540 1043 & sleep 0.12; input tap 540 1043"; settle 3
     tap_text "=Got it" >/dev/null 2>&1; settle 1
     settle 5; shot p017_reopened
-    # Back only hides a keyboard that is up; with none it shuts the drawer
-    if adb shell dumpsys input_method | grep -q "mInputShown=true"; then key 4; settle 3; fi
+    # folded, the rows under MORE are not there at all: tap the grip, and press nothing after it
+    has "Saved looks" || { tap 538 462; settle 8; }
+    has "Saved looks" || { tap 538 440; settle 8; }
     shot p017_chip; listing p017_saved 90
     has "qz" && pass "P017 the saved look is a chip" || fail "P017 no chip after Keep"
 else fail "P017 no Saved looks row"; fi

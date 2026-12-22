@@ -14,6 +14,16 @@ class DrawingHistoryTest {
         val dir = Files.createTempDirectory("joybrush-history-").toFile()
         try { test(dir) } finally { dir.walkBottomUp().forEach { it.delete() } }
     }
+    @Test fun aPlainDrawingFromEveryEarlierVersionStillOpens() = inDirectory { dir ->
+        for (version in 1..cc.joycreator.joybrush.core.doc.DOC_VERSION) {
+            val file = File(dir, "v$version.joybrush")
+            val old = contents("Version $version")
+            JbArchive.save(file, old.copy(doc = old.doc.copy(version = version)))
+            val opened = DrawingHistory.readWorking(file)!!
+            assertEquals("Version $version", opened.contents.doc.name)
+            assertEquals(old.doc.layers.size, opened.contents.doc.layers.size)
+        }
+    }
     @Test fun preservationCreatesReadableCopyWithoutChangingWorkingFile() = inDirectory { dir ->
         val working = File(dir, "current.joybrush")
         JbArchive.save(working, contents("Working"))

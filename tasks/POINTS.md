@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 416 points**
+**Total open: 412 points**
 
 | Wing | Points |
 |---|---|
@@ -31,14 +31,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 16 |
-| App-wide UI | 22 |
+| App-wide UI | 21 |
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 107 |
-| **Total** | **416** |
+| **Total** | **412** |
 
 **Owner (needs the owner): 164 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 254.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 248.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -89,7 +89,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
-| ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
+| ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 landed as a trial, off by default:** a still pool steps one frame in three, always whole and held exactly between ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)); ⋯ "Standing water"; its Note 9 before/after is owed (phone offline). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-f | The wet sheet counts 218 MB Detailed / 118 MB Fast on the Note 9 (engine count, no refusal); a smaller phone (the Fold) is not measured | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ~~ATL-g~~ | Wet-sheet small fixes, ledger section C: **closed 12-19**. C3 the ground averages a wide cell's footprint, C4 a wet wash on a blend/mask/clip layer shows as it will print (Note 9: wet and dried now match on a Difference layer; before, blue wet, orange dried), C10 measured and declined (the copy found is the odd-step tail, load-bearing). C5 not built (owner ruling 11-11). Done earlier: C2, C7, C8 measured, C9 | 0 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | done |
 | MED-r | Tablet check of the old-engine watercolour fix (landed 9bd2eda1b: waiting brush input no longer crowds out the water's blocks, `MediaAtlas.roomForInput`); queue entry for the tablet waits (it went off adb, screen off in the control run) | 1 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
@@ -99,7 +99,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
 | MED-b | 512 px oil (500-900 ms a stroke). 12-18 landed: the dab draws its edges in one go (big oil 5-8 % quicker, same pixels) and the trial ⋯ menu row "Paint detail: Fast" (16-bit planes, a step about a quarter quicker, look within run-to-run noise on the Note 9; off by default). Left: the owner tries Fast and says whether it becomes the default ([side by side](jobs/MEDIA-SPEED_large_brushes.md)) | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | owner |
-| MED-c | Big knives speed. 12-18 landed: a knife step is one draw (Palette knife 2 at 110 px 18 % quicker, Scraper 4-10 %, same pixels); with Paint detail Fast, knives 25-45 % quicker. Left: a fast Scraper scribble is still thousands of steps; paired steps with bands (2 passes a step, not 3) | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
+| MED-c | Big knives speed. 12-18 landed: a knife step is one draw (Palette knife 2 at 110 px 18 % quicker, Scraper 4-10 %, same pixels); with Paint detail Fast, knives 25-45 % quicker. Left: a fast Scraper scribble is still thousands of steps; paired steps with bands (2 passes a step, not 3): **landed 12-22 switched off** (`PAIR_BANDS_SHIPPED`, bench `jb_pair_bands`) until the Note 9 shows 0 px differing and the speed (phone offline) | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-e | Large brushes on the Note 20 | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | PAP-a | S21: owner paints with the 40 papers and flags each (Keep / Maybe a pack / Don't like) | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | owner |
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
@@ -253,7 +253,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (22)
+## App-wide UI (21)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -267,7 +267,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
-| STY-b | JoyBrush board and selection colours; Note 9 look (Avatar leftovers done 12-22) | 2 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
+| STY-b | JoyBrush board and selection colours: Note 9 look (Avatar leftovers done 12-22; JoyBrush half landed 12-22, same values, now from the palette) | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
 | HOV-a | Long-press labels in Library and Settings on the Note 9 (12-18 note9 1170: lobby, Capture, JoyBrush, Studio, Avatar, TextLab and VisLab each showed the label window while held, pictures in [screens/hov-a-note9-20261218](screens/hov-a-note9-20261218/); the script could not reach a Library or Settings button, 1171); real mouse hover **12-22: Library header buttons and the Settings back arrow showed their label window while held on the Note 9 (queue 1300, 1301; pictures looked at). Owner:** plug a mouse into a phone or tablet and rest the pointer on a button; a label should appear. | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | owner |
 | HOV-b | Owner try: hold the S Pen just above a Select box corner, a guide end or the clone cross in JoyBrush (or a pin on the Avatar stage) and its label shows. 12-18 landed 84a97e468: painted canvas parts are labelled (Select box handles, ring, Bend/Done pills, text-layer words, guide ends, reference picture, puppet pins, clone source, Avatar stage pins and box handles; one shared `HoverSpots`); tests fail on the old code. Pen hover cannot be sent by a script, so a real pen is the proof | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | owner |
 | PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) 12-11: Studio's VisLab Style tab chips now show look stills too (69bf80fa6, emulator 48834967641 10/10; one earlier run drew none, cause unknown, now checked); the Note 9 look covers them too. **12-11 seen on the Note 9 (queue 1036) and the Tab S8 (prv-a-previews-look2-any):** VisLab strip stills, text-lane letters in each title's font (serif yellow, mono dark on a light square), Style-tab chips with look stills (48 / 46 drawn, 0 failed). Left: the Unibrush tips (JoyBrush lane) and the owner's call on the strip's extra height | worker |
@@ -304,7 +304,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (107)
+## Wave 1 (104)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -315,7 +315,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| W1-MEDa | Watercolour "coarse while running" as a trial setting (owner 12-16: parked, not refused): 4 x 4 water cells only while tilted water runs, back to full detail when it settles (resample water and paint between the grids both ways, a setting with today's look as the default); then the owner sees it live on his phone and picks. Lab look: [MED-a comparison](screens/med-a-options-20261216/README.md) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
+| W1-MEDa | Watercolour "coarse while running" as a trial setting (owner 12-16: parked, not refused): 4 x 4 water cells only while tilted water runs, back to full detail when it settles (resample water and paint between the grids both ways, a setting with today's look as the default); then the owner sees it live on his phone and picks. Lab look: [MED-a comparison](screens/med-a-options-20261216/README.md). **12-22 landed as a trial, off by default** (⋯ "Drip detail"): 2 x 2 cells, not 4 x 4 (the engine has no 4 x 4 water), paper fibres off while it runs. Note 9, tilted Wash, one stroke each: about 88 -> 62 ms a frame, but that build bounced between the grids (fixed since, not yet run on the phone). Left: that rerun with pictures, then the owner tries it | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | W1-P100a | (parked by owner 12-10: build last) Light mode tokens and setting: Studio palette set at start from a Dark set (today, unchanged) and a Light set, moon/sun/phone switch + Paper white/Warm off-white in Settings, light twin of the XML theme, contrast host tests | 8 | [P100](jobs/P100_light_mode.md) | worker |
 | W1-P100b | (parked: last) Light mode shared kit: sheets, dialogs, chips, toasts, white-frost drawers, hover labels, Joybot bubble | 5 | [P100](jobs/P100_light_mode.md) | worker |
 | W1-P100c | (parked: last) Light mode sweep: lobby, Library, Settings, Space, Joybot chat (before/after shots) | 5 | [P100](jobs/P100_light_mode.md) | worker |
@@ -943,3 +943,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 BOT3-c closed (-2): JoyBrush's guard on the real canvas with a pretend AI service, no key: a person's new layer mid-answer held Joybot's next step, he re-read and carried on; closing the chat without touching anything held nothing (cloud emulator 51073868607, `bot3c_jb_guard.sh` 9/9). Break test with JoyBrush's guard off: the step went in, 3 of 9 failed (51074626088)
 - 2026-12-22 JBR-c 2 → 1, now `owner`: layer options close with a tick, no cross (757527cfc); the control run on the Note 9 failed on the missing tick, the fixed build passed (tick and outside tap both keep a typed name, Undo restores it; queue jblines-jbrc-ctl2-note9, jblines-jbrc-fix2-note9). Left: the owner's real S Pen water stroke and real tilt
 - 2026-12-22 W1-P023 closed (-1): an imported slide lands as an object, draws, and one undo removes it (cloud emulator 51078120928 and 51080831377, project file and picture looked at)
+- 2026-12-22 jb-paint: W1-MEDa coarse-while-running landed as a trial, off by default: 5 -> 2 (Note 9 rerun and the owner's try left). STY-b JoyBrush half landed: 2 -> 1 (Note 9 look left). ATL-e step 3 trial and MED-c banded pairs landed off by default, points unchanged until the Note 9 (offline since 09:04) has proved them. Totals re-added by script.

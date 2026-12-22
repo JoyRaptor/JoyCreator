@@ -951,3 +951,8 @@ between the steps, so `loadingDrawing` stays true until the last one). Not start
 **Codex round 4 engine findings (2026-11-23).** JB-SAVE-IO landed (autosave holds the saved file for the restore instead of copying it; Note 9 lifecycle gate passed). OIL-STEP landed with no noticeable gain; ATLAS-TABLE, WET-UNDO and WET-MAP measured on the Note 9 and judged not worth it now. Numbers: `tasks/audits/codex/ROUTING_ROUND4_20261120.md`.
 
 **Load split landed (2026-11-28, Engine perf lane, Claude Opus 5.5).** A drawing goes onto the canvas in a chain of short graphics tasks (`androidkit/LoadSteps`, about 0.25 s each), the screen shows the paper until the last, and each task pushes back the Open and restore watchdogs, so they time 30 s without progress, not the whole load. Note 9, full oil page: 387-391 parts in 10 tasks, about 2.6 s; graphics lost, screen rebuilt and left mid-save all digest-equal; ink + pencil + oil 30 parts in 2 tasks, equal; 27.1-28.6 C. Host: `LoadStepsTest` 6 (fails first with the whole load in one task, probe `claude/loadsplit-failfirst`, never landed); cloud jb-androidkit 1400/1400, jb-android 644/644. Raising the paint room no longer waits on this.
+
+## 2026-12-22 ATL-e step 3 landed as a trial, off (jb-paint)
+
+Still pools step one frame in three, whole, and are held exactly in between, so no line can form between two rates inside one pool:
+[design](../joybrush/specs/WATER_POOL_RATES_20261222.md). ⋯ "Standing water", bench `jb_pool_rates`. Owed: Note 9 `1261-jbpaint-pools`, then the owner's try.

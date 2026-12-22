@@ -385,3 +385,15 @@ alike; all media brushes passed. Reverted rather than ship an unproven look chan
 cost (~0.8 ms at 110 px: three passes and FBO switches) and pairing banded steps (needs a proof that the brush pass reads
 only inside the grown bands, else grown rect strips cost as much as they save).
 
+## 2026-12-22 MED-c 2 and W1-MEDa (jb-paint)
+
+- **MED-c 2, landed off** (`MediaLayerEngine.PAIR_BANDS_SHIPPED = false`): banded knife steps pair as boxes do, one copy-back per two
+  steps and thin strips for the rest (`PasteRegions`, host-tested). To switch on: `mediaAtlasProbe` with `jb_pair_bands` true, 0 px
+  differing and `pastePairedBandSteps` > 0, then the speed at 110 and 440 px. Note 9 entries `1261-jbpaint-knifeproof` and `-knife`.
+  The first try lost the phone (off the network after 7 min); its log is empty from the start, so the bench never reached the knife.
+- **W1-MEDa, landed as a trial, off** (⋯ Drip detail; bench `jb_coarse_run`): with the pen up on a tilted page, running water moves to an
+  engine of 2 x 2 cells and comes back to full detail when it settles, the page goes flat or the brush touches (`CoarseRun`).
+  Note 9 `1261-jbpaint-coarse`, tilted Wash, four runs of one stroke: off 70-99 ms a frame (mean 88), on 56-68 (mean 62). In that build the wash went coarse and back 26 times in
+  a hold: outflow is per cell, so the same drip reads half as fast on cells twice as wide. Fixed (flow in full-detail units, back only
+  under 0.5 mm/s); the rerun with pictures is `1262-jbpaint-coarse`.
+- A bench could paint with the wrong brush: brushes that load late put the screen's own brush back. Fixed (`applyLateTool`), and seen working on the Note 9.

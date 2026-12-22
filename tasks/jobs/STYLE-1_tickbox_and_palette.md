@@ -23,7 +23,7 @@ Part of [UI-1](UI-1_app_ui_leftovers.md). Lane: Sonnet side session, 11-23.
 Converted to the palette: TextLab (`LookChipRow, LookExportDialog, TextLabActivity, TextLookRow, TlColourDialog, TlKnobPanel, TlLightPad, TlPiecesDialog, TlSheet`), `BringInPanel`, `FaditorMiniFragment` + editor snackbar action colour, `SpriteTheme` (SELECTED, LIVE, ACCENT_SEQ, ACCENT_ALIGN), `PuppetPalette` (STIFF, DANGLE).
 
 Left, with reason:
-- JoyBrush `BoardChromeView.kt`, `SelectOverlayView.kt`: JoyBrush lane's files (BOARD). Owed.
+- JoyBrush `BoardChromeView.kt`, `SelectOverlayView.kt`: done 12-22 (STY-b), both read the palette (`JbColors`, `JbAccents`), same values; Note 9 look owed.
 - `FaditorEditorActivity` swatch lists (lines ~22239, 22619, 33275), `SlideDesigns`, `ObjectPalette` (room gradient #FF008C), `KnobPanel`/`VisLabSession` (VisLab "Joy" colour set): colours the user picks or room gradients, not UI accents. Judged not rule B; owner can overrule.
 - `AppearanceSettingsFragment` eye colours (#00E5FF, Material cyan): the avatar-eye choice list, user data.
 - `SpriteOptions` #FF00FF: Joybot's word "magenta" mapped to a colour for the user's sprite; data.

@@ -41,7 +41,7 @@ and JoyBrush requests are not resumable. The bench runs 53 tasks with a fake mod
       resumed on a phone (the Note 9 has no AI connection).
 - [~] **Edits against a revision** (Studio built by cloud job 20, 12-04, phone check owed: `RevisionGuard`, bench tasks `host-moved-*`, `host-resave-not-a-move`; VisLab and JoyBrush built 12-09 by the Joybot lane: `joybot/RoomShape`
       digests the drawing's layers, boards, frames and line count or the look's layers, settled after Joybot's own steps;
-      compiles, suites green, no test drives it yet and not seen with a live model): long jobs commit only if the document hasn't moved, else a clear conflict
+      VisLab driven by bench `owed-vislab-look-moved-held` / `-reread` 12-22, which found that a room's own read counted as a change, so after one hold `vislab_describe` was refused too; fixed in `AgentTools.isRead`, which JoyBrush shares; JoyBrush itself still not driven, no live model): long jobs commit only if the document hasn't moved, else a clear conflict
       (audit recommendation 2: document id + revision + operation id). Start with Studio.
 - [~] **Model-aware size budget**: built 11-04, harness-tested (`bash tools/jvm-harness/run-promptbudget.sh`, 50 pass),
       not compiled by Gradle, not tried on the phone with a live model. `PromptBudget` gives a model with a window under

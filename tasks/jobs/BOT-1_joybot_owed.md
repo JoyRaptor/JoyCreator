@@ -40,6 +40,11 @@ Ledger: [plan B6](../joybot/JOYBOT_PLAN_20261014.md), [audit fixes](../audits/20
 - [x] **Chat colours** (owner, 10-28): your own words in the quiet grey, Joybot's replies in the aqua-to-lime
       colour ✅ on the Note 9 10-28 (`tasks/joybot/evidence/chat_colours_20261028.png`). Answer cards with buttons
       (help, plans, results) stay grey for now: owner's call.
+- [x] **Proven without a key** (12-22, bench tasks `owed-*` in `joybot-bench/tasks/owed.json`, cloud run 51056958131, bench
+      82/82): the free-model fallback (and none off OpenRouter), borrowed-eyes routing (and none when the model sees),
+      `relink_missing`, `set_ducking`, the "isn't online" wording with no request sent. Fail-first run 51049598546 for
+      fallback, eyes and offline; relink and ducking are new coverage of working code. Not covered: the "isn't reaching
+      the internet" wording, the `look` tool's own frame, `add_media` (POINTS BOT1-f).
 - [ ] **Phone, never tried:** the free-model fallback and borrowed eyes (F9); `add_media`, `relink_missing`;
       ducking on a music + voice project; the hands-free voice loop (needs the owner's voice: owner check).
       `list_items` ✅ 10-28 (agent, Note 9, free model): "list everything on the timeline of my last project"

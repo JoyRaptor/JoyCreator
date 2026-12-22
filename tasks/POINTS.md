@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 435 points**
+**Total open: 433 points**
 
 | Wing | Points |
 |---|---|
@@ -27,7 +27,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
-| Joybot | 28 |
+| Joybot | 26 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 17 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 111 |
-| **Total** | **435** |
+| **Total** | **433** |
 
-**Owner (needs the owner): 159 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 276.
+**Owner (needs the owner): 160 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 273.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -166,17 +166,18 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (28)
+## Joybot (26)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| BOT1-a | With a key: free-model fallback, borrowed eyes, add_media, relink, ducking, add_marker undo, offline wording | 3 | [BOT-1](jobs/BOT-1_joybot_owed.md) | worker |
+| BOT1-a | Live looks only (needs an **OpenRouter key**, the app's own connection): the free-model fallback and borrowed eyes against the real free router, and one look at add_marker undo. Proven 12-22 with the pretend service, no key: fallback, borrowed-eyes routing, relink, ducking, offline wording (bench `owed-*`, cloud run 51056958131) | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | owner |
+| BOT1-f | `add_media` through Joybot, never tried: needs the Joy Creator folder or a recording, which the PC bench has no stand-in for. No key needed: call the tool over the computer bridge on an emulator or queue phone with a picture in Assets, check the clip and one Undo | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | worker |
 | BOT1-b | S14: an OpenRouter key on the PC (or about $10 credit) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT2-f | Mouse / S Pen hover look: hold the S Pen over a few buttons (Studio's Joybot, JoyBrush's tools) and see each hover label. A phone shell cannot hover (sendevent is refused on the Note 9, `input` has no hover), so it is an owner look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | owner |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model. Needs a live OpenRouter key on the phone (the free router is enough). Everything a stand-in model can show is proven on the bench (honest-claim ledger, Director review, size budget, Kill and Carry on); Studio guard and request sizes live 12-17 | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | owner |
-| BOT3-c | Revision guard for VisLab and JoyBrush (built 12-09 `RoomShape`; a live-model check owed) | 3 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker (Joybot lane) |
+| BOT3-c | Revision guard in JoyBrush, seen working: it needs the real canvas, so an emulator run with the app pointed at a pretend service (`adb reverse`, no key), or a live OpenRouter key. Studio proven live 12-17; VisLab proven 12-22 on the bench, which found and fixed a real fault (after one hold Joybot was refused even the re-read, so he could never carry on) | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker (Joybot lane) |
 | BOT4-d | Placed reference pictures: the open drawing goes to the picture model, result on its own layer (built 12-10); a live-model check owed. Needs an OpenRouter key with a picture model (may be paid: the owner's yes); the size cap, kept pictures and wording are proven (PictureRefsTest 34, emulator joybot_jb_hands) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | owner |
 | BOT4-f | Avatar: Joybot's four room tools built 12-10 (characters, open, pose/head, mic; emulator 18 checks + fault): a real voice on his phone with avatar_mic, and the mic-refusal wording seen | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | owner |
 | BOT4-h | S15: confirm paid-picture defaults (Klein, always ask, read-aloud) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -938,3 +939,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 W1-P049 quick moves and W1-P050 mesh detail closed (-2): Note 9 queue 1250 on 6f27d4b45 (the repaired Topps), AvatarWave1LookTest every check PASS (Wave on for its moment and let go, Jump leaves the ground, Laugh goes Cheery and back; Coarse and Fine each one undo step, Undo back), pictures judged. W1-P048 lip match: everything but a real voice passes on the Note 9; now owner (say Ah, Ee, Oo, Ss). W1-P055 puppet blur: only the owner's look is left; now owner. STY-b 3 -> 2 (-1): the Avatar leftovers: the pins' cyan is Studio.ARMED (check_palette_hex lists no Avatar file), Act from video's ticks are SheetKit.tickBox (AvatarActSheetTickTest: 8 plain check boxes on joy-creator, 0 with the fix, emulator).
 - 2026-12-22 SAFE-a 2 -> 1 (-1): SpriteLab's four owed checks pass on the Note 9 (queue 1251 and 1252, SpriteLabSafeTest, pictures judged): sidecar import is one Undo and survives Home and a reopened screen; two removed sheets show two Put back chips; a failed save asks and Stay keeps the edit; a new sheet's picture is on disk after Home. Stand-ins: the full phone is a read-only project folder, the system file picker is answered by the test, and the kill is a read of the file from disk. VisLab (6) is left. W1-P062 2 -> 1 (-1), now owner: a file from the web page's own export opens on the Note 9 with its grid, margins, names, mouth shapes and clips; only turning the website on is left.
 - 2026-12-22 W1-P014 audio editor design lane: research, today's touches, three directions and a try-it page landed; the row now waits on the owner's picks (worker to owner, 13 points unchanged). Net 0
+- 2026-12-22 BOT1-a stub proofs landed (fallback, borrowed-eyes routing, relink, ducking, offline wording); what needs a key stays as BOT1-a (1, owner), add_media split out as BOT1-f (1): -1
+- 2026-12-22 BOT3-c VisLab half proven on the bench and its dead end after a hold fixed (`AgentTools.isRead`); JoyBrush left: -1

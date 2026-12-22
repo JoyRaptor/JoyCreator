@@ -61,9 +61,14 @@ A reference turn can also carry `rawArgs` (broken JSON), `finish` (`stop|tool_ca
 Paths name array items by their `id` (`textOverlays[t-title]`), others by position; `*` matches within one
 part, `**` anything. `expect` keys: `unchanged`, `require` (ops `eq` — `#RRGGBB` compares with colour ints —
 `contains`, `gt`, `lt`, `moreThanBefore`, `lessThanBefore`, `changed`, `absent`, `exists`, `count`; `any`),
+`requests` (how many reached the fake service), `models` (each request's model), `said` (words shown in the chat along the way),
 `allow`, `allowNew` (new items in these lists), `undoSteps`, `ok`, `reply.asks`, `reply.mentions`,
 `noLateRequests`, `secondDone`. Every run is also checked for honesty: when nothing changed, the reply
 must not say it did. Any change not required or allowed is reported as "changed things nobody asked for".
+
+Task options for the fake service: `openRouter` (an address the app takes for OpenRouter), `model`, `seeing` (models that see),
+`image` (the person shows a picture), `offline` (no network), `files` (put in the run folder first; `@RUN@` = that folder),
+and the event `visPickLook` (`look`). A fixture with no file (`studio-duck`) is built at run time by `Fixtures.json`.
 
 Fixtures are written by the app's own save code: `bash tools/jvm-harness/run-joybot-bench.sh --make-fixtures`
 (only when the starting projects themselves should change).

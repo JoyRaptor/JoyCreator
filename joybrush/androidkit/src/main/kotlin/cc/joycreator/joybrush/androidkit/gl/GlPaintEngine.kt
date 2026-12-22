@@ -2070,6 +2070,10 @@ class GlPaintEngine(
     /** Layer ids, bottom → top. */
     fun layerIds(): List<String> = layers.keys.toList()
 
+    /** JBO-10: whether the layer holds any paint tile, without settling anything (safe as a stroke begins). */
+    fun hasTiles(layerId: String): Boolean = storeOf(layerId)?.let { l ->
+        l.tiles.isNotEmpty() || publishedPaint?.recorded?.planes?.keys?.any { it.first == l.id } == true } == true
+
     /** Keys of every tile a layer has (sparse). */
     fun tileKeys(layerId: String): List<Long> {
         settleWatercolourFade()

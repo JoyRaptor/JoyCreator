@@ -94,7 +94,18 @@ class CloneTool(
         val (fx, fy) = view.screenToDoc(sx, sy)
         val x = fx.toDouble(); val y = fy.toDouble()
         val last = points.lastOrNull()
-        if (last == null || hypot(x - last.first, y - last.second) >= spacingDoc()) points += x to y
+        if (last == null) { points += x to y; return }
+        val far = hypot(x - last.first, y - last.second)
+        val step = spacingDoc()
+        if (far < step) return
+        // JBO-9: a quick stroke reports few points, and one dab at each left a row of separate dots: the way between them is brushed too.
+        val n = kotlin.math.ceil(far / step).toInt().coerceIn(1, MOST_BETWEEN)
+        for (k in 1..n) points += (last.first + (x - last.first) * k / n) to (last.second + (y - last.second) * k / n)
+    }
+
+    private companion object {
+        /** The most dabs laid between two reported points: a tiny brush on a page seen from far away stays affordable. */
+        const val MOST_BETWEEN = 2000
     }
 
     override fun cancel() {

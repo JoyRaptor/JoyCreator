@@ -1326,7 +1326,7 @@ class JoyBrushActivity : Activity() {
             openCloneSettings(anchor)
         }
 
-        override fun brushKind() = canvas.preset?.let { cc.joycreator.joybrush.core.chrome.BrushShelf.kindOf(it) }
+        override fun brushKind() = (if (tools.active == ToolSlot.BRUSH) canvas.preset else brushOnButton)?.let { cc.joycreator.joybrush.core.chrome.BrushShelf.kindOf(it) }
         override fun sizeNow(): Float = tools.current?.sizePx ?: 12f
         override fun opacityNow(): Float = tools.current?.opacity ?: 1f
         override fun zoom(): Float = canvas.view.zoom
@@ -5256,9 +5256,13 @@ class JoyBrushActivity : Activity() {
         toast(if (on) "This brush keeps eligible strokes as editable lines" else "This brush paints pixels")
     }
 
+    /** JBO-11: the brush the Brush button holds. With the smudge or eraser in hand the button wore that tool's picture, so the pen was nowhere. */
+    private var brushOnButton: cc.joycreator.joybrush.core.brush.BrushPreset? = null
+
     /** Each strip tool's lines-or-pixels mark, from the brush that slot holds (owner, 11-27: always know). */
     private fun showStripModeMarks(library: List<cc.joycreator.joybrush.core.brush.BrushPreset>) {
         if (!::strip.isInitialized) return   // the switch can be set before the chrome is built; applyTool marks it then
+        brushOnButton = tools.presetIn(ToolSlot.BRUSH, library)
         val linePrefs = BrushLinePreferences(prefs)
         strip.setMakesLines(tools.slots.mapValues { (_, state) ->
             library.firstOrNull { it.id == state.brushId }?.let { linePrefs.enabled(it) }

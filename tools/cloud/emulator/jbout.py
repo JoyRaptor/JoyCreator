@@ -874,7 +874,7 @@ def walk_full():
     say("INFO", " / ".join(x.split("):")[-1].strip() for x in sh("logcat -d -v brief -s JoyBrushSave").split("\n")[-12:])[:900])
 
 
-def pick_brush(name):
+def pick_brush(name, shelf="All"):
     """A brush from the drawer by its name, scrolling the drawer to it."""
     def shown():
         """The drawer's brushes, once the screen reader sees them (the first look after it opens can still be the old screen)."""
@@ -889,6 +889,18 @@ def pick_brush(name):
         tap("tap again for the brushes")
         if not shown():
             return False
+    for _ in range(4):               # it opens on the shelf of the brush in hand: go to the one asked for
+        n = ui()
+        if find(shelf + " brushes", n):
+            tap(shelf + " brushes", n)
+            time.sleep(2)
+            break
+        side = [x for x in n if "Scroll" in x.cls and x.b[3] - x.b[1] > 200]
+        if not side:
+            break
+        b = min(side, key=lambda x: x.b[0]).b
+        swipe((b[0] + b[2]) // 2, b[3] - 60, (b[0] + b[2]) // 2, b[1] + 60, 400)
+        time.sleep(1)
     for turn_no in range(18):        # nine looks down the drawer, then nine back up: it opens at the brush in hand
         n = ui()
         hit = [x for x in n if x.desc.startswith(name + ".") or x.text == name]
@@ -1152,7 +1164,7 @@ def walk_pack_brush():
     stroke(.2, .3, .8, .3, 900)
     time.sleep(2)
     a = pixels()
-    check(pick_brush("TEST pack stripes"), "the pack's brush is on the shelf and can be tapped")
+    check(pick_brush("TEST pack stripes", "Imported"), "the pack's brush is on the shelf and can be tapped")
     step("pack brush picked", look=True)
     b = pixels()
     stroke(.2, .55, .8, .55, 900)

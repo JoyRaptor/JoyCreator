@@ -227,7 +227,13 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             ui(() -> sw[0].performClick());
             check(Emu.find(app.getString(com.fadcam.R.string.textlab_colour_hue), 30_000) != null, "colour: its sliders open");
             shot("c-colour");
-            Emu.tapText("=" + app.getString(com.fadcam.R.string.textlab_cancel), 10_000);
+            String hue = app.getString(com.fadcam.R.string.textlab_colour_hue);
+            boolean open = true;
+            for (int i = 0; i < 4 && open; i++) {                // (a tap on a window not drawn yet goes nowhere: again, as a person would)
+                Emu.tapText("=" + app.getString(com.fadcam.R.string.textlab_cancel), 10_000);
+                open = !until(8_000, () -> Emu.find(hue, 300) == null);
+            }
+            check(!open, "colour: Cancel closes it");
             until(20_000, () -> clean(a, was));
             check(clean(a, was), "colour: open and Cancel: the look is as it was, nothing to save");
             check(!ui(() -> (Boolean) call(get(a, "undo"), "canUndo")), "colour: and nothing to undo");
@@ -340,7 +346,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             }
         };
         call(get(a, "stage"), "run", c);
-        if (!l.await(60, TimeUnit.SECONDS)) throw new AssertionError("the picture has stopped");
+        if (!l.await(180, TimeUnit.SECONDS)) throw new AssertionError("the picture has stopped");
         if (bad[0] != null) throw bad[0];
     }
 

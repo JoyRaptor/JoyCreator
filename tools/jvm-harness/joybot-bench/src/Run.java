@@ -99,7 +99,7 @@ final class Run {
             if (task.has("reference")) for (JsonElement e : task.getAsJsonArray("reference")) turns.add(e.getAsJsonObject());
             provider = new FakeProvider(turns, hooks(s));
             // BOT1-a: an address the app takes for OpenRouter (free-model fallback, borrowed eyes).
-            if (task.has("openRouter") && task.get("openRouter").getAsBoolean()) provider.prefix = "/openrouter.ai";
+            // fail-first: no OpenRouter-style address
             AiService.setBase(s.ctx, provider.base());
             apiKey = "bench-fake-key";
             model = str(task, "model", "bench/fake");

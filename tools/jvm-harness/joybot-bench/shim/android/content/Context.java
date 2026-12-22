@@ -38,7 +38,7 @@ public class Context {
     /** No system services on the bench: callers that ask (Room asks for ActivityManager) get null and take their fallback. */
     public Object getSystemService(String name) {
         // BOT1-a: a task can take the phone offline; then the connection service says there is no network.
-        if (benchOffline && "connectivity".equals(name)) return new android.net.ConnectivityManager();
+        // fail-first: no connection service
         return null;
     }
 

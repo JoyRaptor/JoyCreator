@@ -30052,10 +30052,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * not a layer object, so the caller can fall through to its master-clip behaviour.
      *
      * <p>The lane order is {@code getLayers()}' — bottom→top by zIndex — so "up" is the next
-     * lane along that list and "down" the previous. Landing is refused if the destination lane
-     * is already occupied over this object's time range, which is the same no-overlap rule the
-     * drag path enforces; refusing with a reason beats silently stacking two objects on one lane
-     * or, worse, quietly doing something else.</p>
+     * lane along that list and "down" the previous. A lane taken at that time is hopped over, to the
+     * next free one or a new one at the edge: the Move tab's rule (owner's pick 12-18), one for both.</p>
      *
      * <p>ONE undo step, and it only ever writes a {@code layerId}. Nothing here can touch the
      * master spine — see the note at the click wiring for why that matters.</p>
@@ -30070,49 +30068,31 @@ public class FaditorEditorActivity extends AppCompatActivity {
         for (com.fadcam.ui.faditor.layers.Track viz : tl.getVisualizerTracks()) {
             if (viz.getId().equals("viz:" + id)) { moveTrackZ(viz, up, true); return true; }
         }
-        com.fadcam.ui.faditor.model.TextOverlayItem item = null;
-        for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
-            if (id.equals(o.getId())) { item = o; break; }
+        // A picture-in-picture's Down keeps its own meaning: onto the main track.
+        if (!up) {
+            for (Clip oc : tl.getOverlayClips()) if (id.equals(oc.getId())) return false;
         }
-        if (item == null) return false;   // sprites/PiPs/adjustments keep their own paths
-
-        // Candidate lanes bottom→top: the default lane, then each extra non-audio track in the
-        // order getLayers() emits them.
-        java.util.List<String> lanes = new java.util.ArrayList<>();
-        lanes.add(null);
-        for (com.fadcam.ui.faditor.layers.LayerTrackDef def : tl.getExtraLayerTracks()) {
-            if (def.getKind() == com.fadcam.ui.faditor.layers.TrackKind.AUDIO) continue;
-            lanes.add(def.getId());
+        // Every other object hops as in its Move tab (moveHop). This had its own list of lanes, made of the lanes the
+        // user added: a title whose lane was made for it was not in the list, and a sprite or a sound was never looked
+        // for, so the press went on to the FILM CLIP and lifted that off the main track (emulator 51087019062).
+        for (int band = 0; band < 2; band++) {
+            for (com.fadcam.ui.faditor.layers.Track lane : band == 0 ? tl.getLayers() : tl.getAudioTracks()) {
+                for (com.fadcam.ui.faditor.layers.TimedItem it : lane.getItems()) {
+                    if (!id.equals(it.getId())) continue;
+                    final MoveSubject subj = MoveSubject.of(it);
+                    if (subj == null) return true;
+                    final java.util.List<com.fadcam.ui.faditor.layers.Track> rows = moveBand(it);
+                    if (!MovePlan.offersStep(moveRow(rows, it), rows.size(), up)) {
+                        JoyToast.warn(this, up ? R.string.studio_opt_already_on_the_top_lane
+                                : R.string.studio_opt_already_on_the_bottom_lane, Toast.LENGTH_SHORT).show();
+                    } else {
+                        moveHop(it, subj, up);
+                    }
+                    return true;
+                }
+            }
         }
-        int at = lanes.indexOf(item.getLayerId());
-        if (at < 0) return false;
-        int to = at + (up ? 1 : -1);
-        if (to < 0 || to >= lanes.size()) {
-            JoyToast.warn(this, up ? getString(R.string.studio_opt_already_on_the_top_lane) : getString(R.string.studio_opt_already_on_the_bottom_lane),
-                    Toast.LENGTH_SHORT).show();
-            return true;
-        }
-        final String dest = lanes.get(to);
-        // STU-8 C-2: every kind of object in the destination lane counts. This looked at titles only, so a title
-        // could be nudged onto a lane straight over a picture, a sprite, a clip or an adjustment layer. One test,
-        // the one the add paths already use (laneRangeOccupied), in place of the title-only loop.
-        // An end at or before the start means "runs on to the end of the project".
-        final long itemEnd = item.getEndMs() <= item.getStartMs() ? Long.MAX_VALUE : item.getEndMs();
-        if (laneRangeOccupied(tl, dest, item.getStartMs(), itemEnd, item.getId())) {
-            JoyToast.warn(this, R.string.studio_toast_that_lane_is_occupied_at_this, Toast.LENGTH_SHORT).show();
-            return true;
-        }
-        final com.fadcam.ui.faditor.model.TextOverlayItem moved = item;
-        final String from = item.getLayerId();
-        moved.setLayerId(dest);
-        undoManager.recordAction(new EditActions.LambdaAction(
-                up ? getString(R.string.studio_opt_move_up_a_lane) : getString(R.string.studio_opt_move_down_a_lane),
-                () -> { moved.setLayerId(dest); refreshOverlayPreview(); syncTimelineOverlays(); },
-                () -> { moved.setLayerId(from); refreshOverlayPreview(); syncTimelineOverlays(); }));
-        refreshOverlayPreview();
-        syncTimelineOverlays();
-        scheduleAutoSave();
-        return true;
+        return true;   // an object is selected: never the film clip
     }
 
     private android.graphics.Typeface getTypefaceForKey(String key) {
@@ -36878,8 +36858,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** A double-tap on the picture's object {@code key}: open its drawer, or close it if this object's double-tap opened it. */
     private void doubleTapDrawer(@NonNull String key, @NonNull Runnable open) {
-        drawerDoubleTap.doubleTap(key, android.os.SystemClock.uptimeMillis() - lastLayerSelectionChangeAt,
-                () -> objectDrawerPanel, open);
+        final long since = android.os.SystemClock.uptimeMillis() - lastLayerSelectionChangeAt;
+        final boolean closed = drawerDoubleTap.doubleTap(key, since, () -> objectDrawerPanel, open);
+        FLog.d(TAG, "Double-tap on " + key + ": " + (closed ? "closed" : "opened") + " its drawer, " + since
+                + " ms after the selection changed");
     }
 
     /** The same for a caption on the picture, whose drawer is the caption keyframe drawer. */

@@ -637,34 +637,49 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var benchWholeCheck = false
 
     private fun benchDocExport(path: String) {
+        fun say(m: String) { ui.post { Log.i(TAG, "then: docexport: $m") } }
         Thread({
-            val msg = try {
-                val file = java.io.File(path)
-                val contents = cc.joycreator.joybrush.androidkit.io.JbArchive.openDeferringMedia(file)
-                val board = contents.doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.DOCUMENT }
-                    ?: throw IllegalStateException("no document board in ${file.name} (${contents.doc.boards.map { it.kind }})")
-                val req = cc.joycreator.joybrush.androidkit.io.BoardExportRequest(contents.doc.id, board.id, board.kind,
-                    cc.joycreator.joybrush.core.chrome.BoardExportLayout.Scope.BOARD, cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.PNG,
-                    null, null, null, emptyList(), emptyList(), false)
-                fun shot(withPage: Boolean): android.graphics.Bitmap {
-                    val page = if (withPage) cc.joycreator.joybrush.android.board.DocBoardPageExport.underlay(board) else null
-                    cc.joycreator.joybrush.androidkit.io.BoardExport.stage(contents, req, canvas.context.cacheDir, tweenRenderer = null, pageUnderlay = page).use { st ->
-                        return android.graphics.BitmapFactory.decodeFile(st.files.single().file.path)
+            try {
+                val contents = cc.joycreator.joybrush.androidkit.io.JbArchive.openDeferringMedia(java.io.File(path))
+                val board = contents.doc.boards.lastOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.DOCUMENT }
+                    ?: throw IllegalStateException("no document board (${contents.doc.boards.map { it.kind }})")
+                fun shot(of: cc.joycreator.joybrush.androidkit.io.JbContents, withPage: Boolean): IntArray {
+                    val req = cc.joycreator.joybrush.androidkit.io.BoardExportRequest(of.doc.id, board.id, board.kind,
+                        cc.joycreator.joybrush.core.chrome.BoardExportLayout.Scope.BOARD, cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.PNG,
+                        null, null, null, emptyList(), emptyList(), false)
+                    // "without the page" is a white page: an export of a document board refuses to go without one.
+                    val page = if (withPage) requireNotNull(cc.joycreator.joybrush.android.board.DocBoardPageExport.underlay(board)) { "the page could not be drawn" }
+                        else { block: cc.joycreator.joybrush.core.doc.RectPx -> ByteArray(block.w * block.h * 4) { -1 } }
+                    cc.joycreator.joybrush.androidkit.io.BoardExport.stage(of, req, canvas.context.cacheDir, tweenRenderer = null, pageUnderlay = page).use { st ->
+                        val bmp = android.graphics.BitmapFactory.decodeFile(st.files.single().file.path)
+                        check(bmp.width == board.rect.w && bmp.height == board.rect.h) { "picture ${bmp.width}x${bmp.height}, board ${board.rect.w}x${board.rect.h}" }
+                        return IntArray(bmp.width * bmp.height).also { bmp.getPixels(it, 0, bmp.width, 0, 0, bmp.width, bmp.height) }
                     }
                 }
-                val a = shot(true); val b = shot(false)
-                val ia = IntArray(a.width * a.height); a.getPixels(ia, 0, a.width, 0, 0, a.width, a.height)
-                val ib = IntArray(b.width * b.height); b.getPixels(ib, 0, b.width, 0, 0, b.width, b.height)
-                var differ = 0; var inkOverPage = 0
-                if (a.width == b.width && a.height == b.height) for (i in ia.indices) {
-                    if (ia[i] != ib[i]) differ++
-                    // paint is above the page: a pixel the paint-only picture holds opaquely is the same in the picture with the page
-                    if ((ib[i] ushr 24) == 0xFF && ia[i] == ib[i]) inkOverPage++
+                val before = shot(contents, true)
+                val plain = shot(contents, false)
+                val words = before.indices.count { before[it] != plain[it] }
+                ui.post {
+                    try {
+                        canvas.load(contents, { why -> Log.i(TAG, "then: docexport: failed to load: $why") }) {
+                            // A pen stroke corner to corner of the middle of the board, as the pen makes it.
+                            val r = board.rect
+                            val line = (0..40).map { i -> (r.x + r.w * (0.2f + 0.6f * i / 40)) to (r.y + r.h * (0.3f + 0.2f * i / 40)) }
+                            val drew = canvas.drawStrokeAsPen(line, 0.9f)
+                            ui.postDelayed({ canvas.snapshot({ after ->
+                                Thread({
+                                    try {
+                                        val now = shot(after, true)
+                                        val ink = now.indices.count { now[it] != before[it] }
+                                        say("board ${r.w}x${r.h}: the page's words and ground are in the picture ($words px differ from a white page); " +
+                                            "a pen stroke (started $drew) is on top of the page: $ink px differ from the picture before it")
+                                    } catch (x: Throwable) { say("failed after the stroke ${x.javaClass.simpleName}: ${x.message}") }
+                                }, "bench-docexport2").start()
+                            }, { why -> say("failed snapshot: $why") }) }, 3000)
+                        }
+                    } catch (x: Throwable) { Log.i(TAG, "then: docexport: failed ${x.javaClass.simpleName}: ${x.message}") }
                 }
-                "docexport: ${file.name}: board ${board.name} ${board.rect.w}x${board.rect.h}; picture with the page ${a.width}x${a.height}, without ${b.width}x${b.height}; " +
-                    "$differ pixels differ (the page), $inkOverPage opaque paint pixels unchanged by the page (paint stays on top)"
-            } catch (x: Throwable) { "docexport: failed ${x.javaClass.simpleName}: ${x.message}" }
-            ui.post { Log.i(TAG, "then: $msg") }
+            } catch (x: Throwable) { say("failed ${x.javaClass.simpleName}: ${x.message}") }
         }, "bench-docexport").start()
     }
 

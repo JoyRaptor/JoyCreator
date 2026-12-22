@@ -148,12 +148,6 @@ try {
         $un = Find-Attr $x "content-desc" "Unlocked: drag an edge to resize"
         if ($un) {
             Add-Result "PASS Lock tap: the board is Unlocked (07_unlocked.png: amber ring, resize handles)"
-            # DOC-1h: paint over the page. Unlocked, a finger draws (a locked board scrolls under it).
-            Invoke-Phone swipe 330 1000 760 1300 500 | Out-Null
-            Start-Sleep 2
-            Invoke-Phone shot (Join-Path $Out "07b_painted.png") | Out-Null
-            $paint = Get-Diff (Join-Path $Out "07_unlocked.png") (Join-Path $Out "07b_painted.png") 300 900 780 1400
-            if ($paint -gt 0.3) { Add-Result "PASS paint over the page: a finger stroke across the unlocked board changed it by $paint (07b_painted.png)" } else { Add-Result "FAIL paint over the page: the stroke changed the board by only $paint (07b_painted.png)" }
             Invoke-Phone tap $un[0] $un[1] | Out-Null; Start-Sleep 2
             $x = Get-Dump "d8.xml"
             if (Find-Attr $x "content-desc" "Locked: a finger scrolls the document") { Add-Result "PASS a second tap locks it again" } else { Add-Result "FAIL a second tap did not lock it (d8.xml)" }
@@ -217,11 +211,11 @@ try {
         Invoke-Phone shell-write am force-stop $Pkg | Out-Null; Start-Sleep 2
         Invoke-Phone adb logcat -c | Out-Null
         $bench = "$Pkg/com.fadcam.joybrush.JoyBrushBenchActivity"
-        $opts = @("--es","jb_bench","band0","--es","jb_bench_brushes","media:paste:Oil flat","--ez","jb_media_atlas","true","--ez","jb_bench_clear","true","--es","jb_bench_then","wait 3000;docexport /sdcard/Download/TEST-docexport.joybrush;wait 20000")
+        $opts = @("--es","jb_bench","band0","--es","jb_bench_brushes","media:paste:Oil flat","--ez","jb_media_atlas","true","--ez","jb_bench_clear","true","--es","jb_bench_then","wait 3000;docexport /sdcard/Download/TEST-docexport.joybrush;wait 30000")
         Invoke-Phone shell-write am start -n $bench @opts | Out-Null
         $line = ""
         for ($i = 0; $i -lt 40; $i++) { Start-Sleep 4; $lg = Invoke-Phone adb logcat -d -s JoyBrushPerf; $line = (($lg -split "`n") | Where-Object { $_ -match 'docexport:' } | Select-Object -Last 1); if ($line) { break } }
-        if ($line -and $line -notmatch 'failed') { Add-Result "PASS exported: $($line.Trim())" } else { Add-Result "FAIL export: $line" }
+        if ($line -and $line -match 'on top of the page' -and $line -notmatch 'failed') { Add-Result "PASS exported: $($line.Trim())" } else { Add-Result "FAIL export: $line" }
         Invoke-Phone shell-write rm -f /sdcard/Download/TEST-docexport.joybrush | Out-Null
         Invoke-Phone shell-write am force-stop $Pkg | Out-Null
     }

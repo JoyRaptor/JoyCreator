@@ -455,6 +455,11 @@ public class FaditorProject {
         this.lastModified = System.currentTimeMillis();
     }
 
+    /** Puts back the save time read from the file (the loader's own setters stamp "now" while restoring). */
+    public void restoreLastModified(long lastModified) {
+        this.lastModified = lastModified;
+    }
+
     @NonNull
     @Override
     public String toString() {

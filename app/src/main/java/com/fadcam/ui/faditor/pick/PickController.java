@@ -10,6 +10,7 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit;
@@ -27,9 +28,9 @@ import java.util.Set;
  * Picking several things in Studio (UX-GRP): ties the one {@link PickedSet} to the timeline, the picture and the
  * buttons, and moves the set. The editor stays the owner of the project, the player and Undo ({@link Host}).
  */
-public final class PickController implements EditorTimelineView.MarqueeListener {
+public final class PickController implements EditorTimelineView.MarqueeListener, PushTab.Host {
 
-    public interface Host {
+    public interface Host extends Pile.Host {
         @Nullable Timeline timeline();
         /** Something this drag may not take along: a locked object. */
         boolean locked(@NonNull String id);
@@ -57,6 +58,9 @@ public final class PickController implements EditorTimelineView.MarqueeListener 
     private final int[] at = new int[2], from = new int[2];
     private boolean wasPicking, dragging;
     @Nullable private SetMove move;
+    @Nullable private PushMove push;
+    private final PushTab pushTab;
+    private final Pile pile;
     private long delta;
 
     /**
@@ -86,6 +90,9 @@ public final class PickController implements EditorTimelineView.MarqueeListener 
         view.setMarqueeListener(this);
         view.setPickBoxFullOnly(PickSettings.boxFullOnly(c));
         picked.listen(set -> changed());
+        pushTab = new PushTab(view, this);
+        pile = new Pile(root, preview, picture, picked, host);
+        view.setPushTab(pushTab);
         // The picture resizes with drawers and the timeline's grip: the bar goes with it.
         preview.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (picked.isPicking()) v.post(this::placeBar);
@@ -100,6 +107,7 @@ public final class PickController implements EditorTimelineView.MarqueeListener 
 
     /** Back leaves picking first. */
     public boolean back() {
+        if (pile.close()) return true;
         if (!picked.isPicking()) return false;
         picked.setPicking(false);
         return true;
@@ -108,6 +116,17 @@ public final class PickController implements EditorTimelineView.MarqueeListener 
     public void settingsChanged() {
         view.setPickBoxFullOnly(PickSettings.boxFullOnly(view.getContext()));
         placeBar();
+    }
+
+    /** Every touch in the window, watched for a tap on a pile; none is taken. */
+    public void watchTouch(@NonNull android.view.MotionEvent e) {
+        boolean onBar = false;
+        if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && bar.isShown()) {
+            bar.getLocationInWindow(at);
+            onBar = e.getX() >= at[0] && e.getX() <= at[0] + bar.getWidth()
+                    && e.getY() >= at[1] && e.getY() <= at[1] + bar.getHeight();
+        }
+        pile.watch(e, onBar);
     }
 
     /** The playhead moved: other things show, and the bar follows what is picked. */
@@ -119,6 +138,7 @@ public final class PickController implements EditorTimelineView.MarqueeListener 
 
     /** After any edit: what was deleted or undone away is no longer picked. */
     public void projectChanged() {
+        pushTab.changed();
         if (!picked.isPicking()) return;
         Timeline tl = host.timeline();
         if (tl != null && !picked.isEmpty()) picked.keepOnly(aliveIds(tl));
@@ -246,5 +266,54 @@ public final class PickController implements EditorTimelineView.MarqueeListener 
         if (step != null) host.moved(step);
         else host.movedLive();
         placeBar();
+    }
+
+    // ── the push tab ──────────────────────────────────────────────────────────────────────────────────────────
+
+    @Override
+    public boolean canPush(long atMs) {
+        Timeline tl = host.timeline();
+        return tl != null && PushMove.anything(tl, atMs);
+    }
+
+    @Override
+    public boolean pushStart(long atMs) {
+        Timeline tl = host.timeline();
+        PushMove p = tl == null ? null : new PushMove(tl, atMs, host::gap);
+        if (p == null || p.isEmpty()) return false;
+        push = p;
+        delta = 0L;
+        host.dragging(true);
+        return true;
+    }
+
+    @Override
+    public long pushTo(long deltaMs) {
+        if (push == null) return 0L;
+        delta = deltaMs;
+        long went = push.landing(deltaMs);
+        push.preview(deltaMs);
+        host.movedLive();
+        view.showFilmPush(push.firstFilm(), went);
+        return went;
+    }
+
+    @Override
+    public void pushEnd(boolean commit) {
+        PushMove p = push;
+        if (p == null) return;
+        push = null;
+        MoveStep step = null;
+        if (commit) step = p.commit(delta);
+        else p.cancel();
+        host.dragging(false);
+        view.showFilmPush(-1, 0L);
+        if (step != null) host.moved(step);
+        else host.movedLive();
+    }
+
+    @Override
+    public void pushTapped() {
+        JoyToast.done(view.getContext(), com.fadcam.R.string.push_tab_desc, android.widget.Toast.LENGTH_SHORT).show();
     }
 }

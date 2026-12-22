@@ -23,9 +23,9 @@ PY
     done
 }
 
-# pick_timeline <extra titles>: the timeline JSON; two titles over B and C, a sound over C, plus N small titles
+# pick_timeline <extra titles> [pile]: the timeline JSON; two titles over B and C, a sound over C, plus N small titles
 pick_timeline() {
-    python3 - "$PKG" "${1:-0}" <<'PY'
+    python3 - "$PKG" "${1:-0}" "${2:-}" <<'PY'
 import json, sys
 pkg, extra = sys.argv[1], int(sys.argv[2])
 base = f"file:///data/data/{pkg}/files/pick/"
@@ -34,6 +34,7 @@ clips = [dict(id=f"TEST-{n}", sourceUri=base + n + ".png", imageClip=True, inPoi
 def title(i, text, cy, start, end, lane, cx=0.5, size=0.09):
     return dict(id=f"TEST-{i}", text=text, colorInt=-1, centerX=cx, centerY=cy, sizeFraction=size, startMs=start, endMs=end, layerId=lane)
 titles = [title("t2", "TWO", 0.3, 3500, 5500, "L1"), title("t3", "THREE", 0.6, 6500, 8500, "L1")]
+if sys.argv[3] == "pile": titles.append(title("u1", "UNDER", 0.3, 3500, 5500, "L2"))
 for i in range(extra):
     titles.append(title(f"x{i}", f"n{i}", 0.05 + 0.1 * (i % 9), 300 * i, 300 * i + 280, f"X{i % 6}", 0.1 + 0.2 * (i % 5), 0.04))
 print(json.dumps(dict(clips=clips, rippleMode="ripple", textOverlays=titles, audioClips=[dict(id="TEST-s", sourceUri=base + "tone.wav",

@@ -37,6 +37,8 @@ public final class PicturePickLayer extends View {
         boolean box(@NonNull String id, @NonNull RectF out);
         float rotation(@NonNull String id);
         boolean hit(@NonNull String id, float x, float y);
+        /** The live object or film clip behind an id, or null. */
+        @Nullable com.fadcam.ui.faditor.layers.TimedItem item(@NonNull String id);
         /** The film clip at the playhead when the point is on the picture, or null. */
         @Nullable String filmAt(float x, float y);
         void beginMove(@NonNull Set<String> ids);

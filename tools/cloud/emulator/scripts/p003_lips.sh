@@ -60,8 +60,11 @@ tap $PX $PY; settle 2
 drawer_up || dtap $PX $PY; settle 4
 shot chosen; dump chosen
 # the chip is in the frames palette, which comes up with the drawer
-tap_seen "Lip sync to the voice" >/dev/null || { hold $PX $PY 1100; settle 4; tap_seen "Lip sync to the voice" >/dev/null; } \
-    || { say "FAIL no Lip sync chip on screen"; shot no_chip; dump no_chip; finish; }
+# (the chip row lies under the system bar a dump brings up, so its nodes have no box: the mouth chip is the sixth, at 405,2178)
+for k in 1 2; do tap_text "=Got it" >/dev/null 2>&1; settle 1; done
+dump chosen
+grep -q "Lip sync to the voice" /tmp/ui.xml || { say "FAIL no Lip sync chip on the character"; shot no_chip; finish; }
+settle 2; tap 405 2178; sleep 1; shot chip_tapped
 for k in $(seq 1 30); do settle 4; [ -n "$(field "tl['spriteOverlays'][0].get('characterActing') or ''")" ] && break; done
 settle 6
 shot lips_done

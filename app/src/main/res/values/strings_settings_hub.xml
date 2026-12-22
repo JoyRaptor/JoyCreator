@@ -155,7 +155,7 @@
     <string name="settingshub_motion_lab_desc">Record when something moves, for keeping an eye on a room</string>
     <string name="settingshub_motion_lab_names">motion, motion detection, cctv, security camera, surveillance, sensor, sensitivity, events</string>
     <string name="settingshub_smart_detection">Smart Detection</string>
-    <string name="settingshub_smart_detection_desc">Story Board, people and smart insights from what the camera sees</string>
+    <string name="settingshub_smart_detection_desc">People, pets and things your camera spots, and a summary of the day</string>
     <string name="settingshub_smart_detection_names">smart detection, detect, detection, finder, find, objects, things, ai, people, person, pets, snapshots, story board, forensics, insights, overlay</string>
     <string name="settingshub_remote">Remote Studio</string>
     <string name="settingshub_remote_desc">Watch and control the camera from a browser on your network</string>

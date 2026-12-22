@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.." || exit 1
 S=app/src/main/java/cc/joycreator/fleet
 OUT=tools/jvm-harness/out-fleet.$$
 trap 'rm -rf "tools/jvm-harness/out-fleet.$$"' EXIT
-FILES="FleetKey.java FleetGuard.java FleetHost.java FleetLine.java SoundMatch.java"
+FILES="FleetKey.java FleetGuard.java FleetHost.java FleetLine.java SoundMatch.java AngleNames.java"
 run() { # $1 = source dir
   rm -rf "$OUT/cls"; mkdir -p "$OUT/cls"
   javac -nowarn -encoding UTF-8 -d "$OUT/cls" $(for f in $FILES; do echo "$1/$f"; done) tools/jvm-harness/fleet/*.java 2>&1 | grep -v '^Note'
@@ -44,4 +44,5 @@ fault "talks to the internet" FleetLine.java 's/if (!(to instanceof Inet4Address
 fault "sure of anything" SoundMatch.java 's/best >= SURE \&\& best > next \* 1.25f/true/'
 fault "loudness instead of rises" SoundMatch.java 's/Math.max(0f, (float) (Math.log(loud\[i\] + 1e-3) - Math.log(loud\[i - 1\] + 1e-3)))/loud[i] * 0f/'
 fault "offset the wrong way" SoundMatch.java 's/Math.round(at \* 1000.0/-Math.round(at * 1000.0/'
+fault "two phones, one name" AngleNames.java 's/taken.contains(n)/false/'
 exit $(( REAL != 0 || bad != 0 ))

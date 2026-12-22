@@ -434,14 +434,14 @@ public final class FleetBase implements FleetFinder.Listener {
         t.filming = true;
         if (iFilm() && mine != null && mine.start()) {
             FleetStore.Angle a = new FleetStore.Angle();
-            a.name = store.myName();
+            a.name = t.unusedName(store.myName());
             t.angles.add(a);
         }
         for (Phone p : phones) {
             if (!p.films || !canFilm(p)) continue;
             FleetStore.Angle a = new FleetStore.Angle();
             a.phone = p.id;
-            a.name = p.name;
+            a.name = t.unusedName(p.name);
             t.angles.add(a);
             p.arriving = -1;
             FleetLine line = p.line;

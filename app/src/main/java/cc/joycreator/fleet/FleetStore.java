@@ -62,6 +62,12 @@ final class FleetStore {
         boolean filming;
         final List<Angle> angles = new ArrayList<>();
 
+        String unusedName(String name) {
+            List<String> taken = new ArrayList<>();
+            for (Angle a : angles) taken.add(a.name);
+            return AngleNames.free(name, taken);
+        }
+
         boolean settled() {
             if (filming) return false;
             for (Angle a : angles) if (Angle.WAITING.equals(a.state)) return false;

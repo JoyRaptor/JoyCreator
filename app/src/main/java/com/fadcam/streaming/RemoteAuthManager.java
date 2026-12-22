@@ -25,7 +25,6 @@ public class RemoteAuthManager {
     private final SharedPreferences prefs;
     private final Map<String, SessionToken> activeSessions;
     private final SecureRandom secureRandom;
-    private volatile boolean sessionsJustCleared = false;
     
     private RemoteAuthManager(Context context) {
         this.context = context.getApplicationContext();
@@ -178,44 +177,15 @@ public class RemoteAuthManager {
         int count = activeSessions.size();
         activeSessions.clear();
         saveSessionsToStorage();
-        sessionsJustCleared = true;  // Set flag for real-time detection
         FLog.i(TAG, "Cleared " + count + " session(s)");
     }
     
-    /**
-     * Check if sessions were just cleared and reset the flag
-     */
-    public boolean checkAndResetSessionsClearedFlag() {
-        boolean wasClearedJustNow = sessionsJustCleared;
-        sessionsJustCleared = false;
-        return wasClearedJustNow;
+    /** How many browsers may come in without the code now. */
+    public int signedInCount() {
+        if (activeSessions.values().removeIf(SessionToken::isExpired)) saveSessionsToStorage();
+        return activeSessions.size();
     }
-    
-    /**
-     * Get all active sessions
-     */
-    public Map<String, SessionToken> getActiveSessions() {
-        // Remove expired sessions
-        activeSessions.entrySet().removeIf(entry -> entry.getValue().isExpired());
-        saveSessionsToStorage();
-        return new ConcurrentHashMap<>(activeSessions);
-    }
-    
-    /**
-     * Get auto-lock timeout in minutes (0 = never)
-     */
-    public int getAutoLockTimeout() {
-        return prefs.getInt(Constants.PREF_REMOTE_AUTH_AUTO_LOCK_TIMEOUT, 0);
-    }
-    
-    /**
-     * Set auto-lock timeout in minutes (0 = never)
-     */
-    public void setAutoLockTimeout(int minutes) {
-        prefs.edit().putInt(Constants.PREF_REMOTE_AUTH_AUTO_LOCK_TIMEOUT, minutes).apply();
-        FLog.i(TAG, "Auto-lock timeout set to: " + (minutes == 0 ? "Never" : minutes + " minutes"));
-    }
-    
+
     /**
      * Generate cryptographically secure random token
      */

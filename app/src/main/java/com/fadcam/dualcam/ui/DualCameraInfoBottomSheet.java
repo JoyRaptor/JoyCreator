@@ -18,7 +18,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 /**
  * Bottom sheet showing detailed device compatibility information for dual camera mode.
  * Uses a dedicated XML layout with the dark gradient background, matching the
- * {@link com.fadcam.ui.SegmentsInfoBottomSheet} pattern.
+ * bottom sheet pattern.
  */
 public class DualCameraInfoBottomSheet extends BottomSheetDialogFragment {
 

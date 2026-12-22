@@ -1,160 +1,155 @@
 package com.fadcam.streaming;
 
-import com.fadcam.Log;
-import com.fadcam.FLog;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
+
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 
+import com.fadcam.FLog;
 import com.fadcam.MainActivity;
 import com.fadcam.R;
 
 import java.io.IOException;
-import java.net.ServerSocket;
+
+import cc.joycreator.net.LanAddress;
+import cc.joycreator.remote.RemoteHttpServer;
+import cc.joycreator.remote.RemoteRing;
 
 /**
- * RemoteStreamService manages the HTTP streaming server as a foreground service.
- * 
- * Responsibilities:
- * - Start/stop LiveM3U8Server on a free port
- * - Display persistent notification with stream URL
- * - Auto-detect free port (8080-8090 range)
- * - Provide binder for the Remote screen communication
- * - Manage RemoteStreamManager lifecycle
- * 
- * Lifecycle:
- * - Started when user enables streaming in the Remote screen
- * - Runs as foreground service (survives app close)
- * - Stops when user disables streaming or recording stops
+ * Remote, while it is on: keeps the page's server running with the screen off, and says so in a notice that shows the
+ * address, how many are watching, and Turn off. Turned on only from this phone's own Remote screen.
  */
 public class RemoteStreamService extends Service {
-    private static final String TAG = "RemoteStreamService";
-    
-    // Notification
-    private static final String CHANNEL_ID = "remote_streaming_channel";
-    private static final int NOTIFICATION_ID = 2001;
-    
-    // Port configuration
-    private static final int DEFAULT_PORT = 8080;
-    private static final int PORT_SCAN_RANGE = 10;
-    
-    // Server
-    private LiveM3U8Server httpServer;
-    private int activePort = -1;
-    
-    // Notification update
-    private Handler notificationHandler;
-    private Runnable notificationUpdateRunnable;
-    
-    /** While Remote is on, every change of network looks again at "Trust this Wi-Fi". */
-    private android.net.ConnectivityManager.NetworkCallback trustWatch;
 
-    // Binder for the Remote screen
+    private static final String TAG = "RemoteStreamService";
+    private static final String CHANNEL = "remote_streaming_channel";
+    private static final int NOTICE = 2001;
+    private static final int FIRST_PORT = 8080, PORTS = 10;
+    private static final long LOOK_MS = 3000L;
+
+    private static final String COPY = "cc.joycreator.remote.COPY", OFF = "cc.joycreator.remote.OFF",
+            QUIET = "cc.joycreator.remote.QUIET";
+
     private final IBinder binder = new LocalBinder();
-    
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private RemoteRing ring;
+    @Nullable private RemoteHttpServer server;
+    private String shown;
+
+    /** While Remote is on, every change of network looks again at "Trust this Wi-Fi". */
+    @Nullable private ConnectivityManager.NetworkCallback trustWatch;
+
+    private final Runnable look = new Runnable() {
+        @Override
+        public void run() {
+            tell();
+            main.postDelayed(this, LOOK_MS);
+        }
+    };
+
     public class LocalBinder extends Binder {
         public RemoteStreamService getService() {
             return RemoteStreamService.this;
         }
     }
-    
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return binder;
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
-        FLog.d(TAG, "Service created");
-        createNotificationChannel();
-        
-        // Initialize RemoteStreamManager with context for status reporting
+        ring = new RemoteRing(this);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, getString(R.string.remote_card_title),
+                    NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription(getString(R.string.remote_notice_channel));
+            ch.setShowBadge(false);
+            getSystemService(NotificationManager.class).createNotificationChannel(ch);
+        }
         RemoteStreamManager.getInstance().setContext(this);
     }
-    
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        // S19: cloud mode was removed; make sure an old cloud setting cannot skip the HTTP server.
-        StreamingModeMigration.run(this);
-        FLog.i(TAG, "Service starting");
-        
-        // Handle copy stream URL action from notification
-        if (intent != null && "com.fadcam.COPY_STREAM_URL".equals(intent.getAction())) {
-            String streamUrl = intent.getStringExtra("stream_url");
-            if (streamUrl != null) {
-                android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                android.content.ClipData clip = android.content.ClipData.newPlainText("Stream URL", streamUrl);
-                clipboard.setPrimaryClip(clip);
-                FLog.d(TAG, "Stream URL copied to clipboard: " + streamUrl);
-            }
-            return START_STICKY;
-        }
-        
-        // Start foreground with notification
-        startForeground(NOTIFICATION_ID, buildNotification("Ready. Start recording to begin streaming.", "http://..."));
-        
-        if (!startHttpServer()) {
-            FLog.e(TAG, "Failed to start HTTP server, stopping service");
+        startForeground(NOTICE, notice());                   // first of all, whatever was asked: Android insists
+        String act = intent == null ? null : intent.getAction();
+        if (OFF.equals(act)) {
             stopSelf();
             return START_NOT_STICKY;
         }
-
-        watchNetworkForTrust();
-
-        // Save port to preferences for local dashboard
-        getSharedPreferences("FadCamPrefs", MODE_PRIVATE)
-            .edit()
-            .putInt("stream_server_port", activePort)
-            .apply();
-
-        // Enable streaming in RemoteStreamManager
-        RemoteStreamManager.getInstance().setStreamingEnabled(true);
-        
-        // Update notification with stream URL
-        updateNotification();
-        
-        // Start periodic notification updates
-        startNotificationUpdates();
-        
+        if (QUIET.equals(act)) ring.stop();
+        if (COPY.equals(act) && getStreamUrl() != null) {
+            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("address", getStreamUrl()));
+        }
+        if (server == null) {
+            if (act != null || !open()) {                    // a button on an old notice must not turn Remote on
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+            watchNetworkForTrust();
+            RemoteStreamManager.getInstance().setStreamingEnabled(true);
+            main.postDelayed(look, LOOK_MS);
+        }
+        tell();
         return START_STICKY;
     }
-    
+
+    private boolean open() {
+        for (int port = FIRST_PORT; port < FIRST_PORT + PORTS; port++) {
+            RemoteHttpServer s = new RemoteHttpServer(this, port, ring, () -> main.post(this::tell));
+            try {
+                s.start();
+                server = s;
+                getSharedPreferences("FadCamPrefs", MODE_PRIVATE).edit().putInt("stream_server_port", port).apply();
+                return true;
+            } catch (IOException e) {
+                s.stop();                                    // another app has this one: try the next
+            }
+        }
+        FLog.w(TAG, "No free port for Remote");
+        return false;
+    }
+
     private void watchNetworkForTrust() {
         RemoteAuthManager.getInstance(this).recheckTrust();
-        if (trustWatch != null) return;
-        android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
-        if (cm == null) return;
-        android.net.ConnectivityManager.NetworkCallback watch = new android.net.ConnectivityManager.NetworkCallback() {
+        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        if (trustWatch != null || cm == null) return;
+        ConnectivityManager.NetworkCallback watch = new ConnectivityManager.NetworkCallback() {
             @Override
-            public void onLinkPropertiesChanged(@androidx.annotation.NonNull android.net.Network n,
-                                                @androidx.annotation.NonNull android.net.LinkProperties p) {
+            public void onLinkPropertiesChanged(@NonNull Network n, @NonNull LinkProperties p) {
                 RemoteAuthManager.getInstance(RemoteStreamService.this).recheckTrust();
             }
         };
         try {
-            cm.registerNetworkCallback(new android.net.NetworkRequest.Builder()
-                    .addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI).build(), watch);
+            cm.registerNetworkCallback(new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(), watch);
             trustWatch = watch;
         } catch (RuntimeException e) {
             FLog.w(TAG, "Cannot watch the network; trust is still checked on every request");
         }
-    }
-
-    private void stopWatchingNetwork() {
-        if (trustWatch == null) return;
-        try {
-            getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(trustWatch);
-        } catch (RuntimeException ignored) {
-            // already gone
-        }
-        trustWatch = null;
     }
 
     /** Android 15: this kind of service may run six hours a day; told to stop, it must, or the app is closed. */
@@ -165,365 +160,79 @@ public class RemoteStreamService extends Service {
 
     @Override
     public void onDestroy() {
-        FLog.i(TAG, "Service stopping");
-        
-        // Stop periodic updates
-        stopNotificationUpdates();
-        
-        // Stop HTTP server
-        stopHttpServer();
-        stopWatchingNetwork();
-
-        // Disable streaming in RemoteStreamManager (clears buffer automatically)
+        main.removeCallbacksAndMessages(null);
+        if (server != null) server.stop();
+        server = null;
+        ring.stop();
+        if (trustWatch != null) {
+            try {
+                getSystemService(ConnectivityManager.class).unregisterNetworkCallback(trustWatch);
+            } catch (RuntimeException ignored) {
+                // already gone
+            }
+            trustWatch = null;
+        }
         RemoteStreamManager.getInstance().setStreamingEnabled(false);
-        
-        // Cancel notification when service stops
         stopForeground(true);
-        
         super.onDestroy();
     }
-    
-    @Nullable
-    @Override
-    public IBinder onBind(Intent intent) {
-        return binder;
-    }
-    
-    /**
-     * Check if HTTP server is currently running
-     */
+
     public boolean isServerRunning() {
-        return httpServer != null && httpServer.isAlive();
-    }
-    
-    /**
-     * Start HTTP server on a free port.
-     */
-    private boolean startHttpServer() {
-        // Find free port
-        int port = findFreePort(DEFAULT_PORT);
-        if (port == -1) {
-            FLog.e(TAG, "❌ No free port available in range " + DEFAULT_PORT + "-" + (DEFAULT_PORT + PORT_SCAN_RANGE));
-            return false;
-        }
-        
-        try {
-            httpServer = new LiveM3U8Server(this, port);  // Pass context for assets loading
-            httpServer.start();
-            activePort = port;
-            
-            // Log comprehensive server startup info
-            String ipAddress = getLocalIpAddress();
-            String serverUrl = "http://" + ipAddress + ":" + port;
-            
-            FLog.i(TAG, "════════════════════════════════════════════════════════");
-            FLog.i(TAG, "🚀 HTTP SERVER STARTED");
-            FLog.i(TAG, "════════════════════════════════════════════════════════");
-            FLog.i(TAG, "   📍 Address: " + serverUrl);
-            FLog.i(TAG, "   🔌 Port: " + port);
-            FLog.i(TAG, "   🌐 IP: " + ipAddress);
-            FLog.i(TAG, "   📡 Endpoints:");
-            FLog.i(TAG, "      • Dashboard: " + serverUrl + "/");
-            FLog.i(TAG, "      • Status API: " + serverUrl + "/status");
-            FLog.i(TAG, "      • HLS Stream: " + serverUrl + "/live.m3u8");
-            FLog.i(TAG, "════════════════════════════════════════════════════════");
-            FLog.i(TAG, "   ⚠️  Open the URL above on a device on the SAME network");
-            FLog.i(TAG, "════════════════════════════════════════════════════════");
-            
-            return true;
-        } catch (IOException e) {
-            FLog.e(TAG, "❌ Failed to start HTTP server", e);
-            return false;
-        }
-    }
-    
-    /**
-     * Stop HTTP server.
-     */
-    private void stopHttpServer() {
-        if (httpServer != null) {
-            httpServer.stop();
-            FLog.i(TAG, "HTTP server stopped");
-            httpServer = null;
-            activePort = -1;
-        }
-    }
-    
-    /**
-     * Start periodic notification updates.
-     */
-    private void startNotificationUpdates() {
-        notificationHandler = new Handler(Looper.getMainLooper());
-        notificationUpdateRunnable = new Runnable() {
-            @Override
-            public void run() {
-                updateNotification();
-                notificationHandler.postDelayed(this, 30000); // Update every 30 seconds (was 5s, too frequent)
-            }
-        };
-        notificationHandler.postDelayed(notificationUpdateRunnable, 30000);
-    }
-    
-    /**
-     * Stop periodic notification updates.
-     */
-    private void stopNotificationUpdates() {
-        if (notificationHandler != null && notificationUpdateRunnable != null) {
-            notificationHandler.removeCallbacks(notificationUpdateRunnable);
-        }
-    }
-    
-    /**
-     * Find a free port starting from the default port.
-     */
-    private int findFreePort(int startPort) {
-        for (int port = startPort; port < startPort + PORT_SCAN_RANGE; port++) {
-            if (isPortAvailable(port)) {
-                FLog.d(TAG, "Found free port: " + port);
-                return port;
-            }
-        }
-        return -1;
-    }
-    
-    /**
-     * Check if a port is available.
-     */
-    private boolean isPortAvailable(int port) {
-        try (ServerSocket socket = new ServerSocket(port)) {
-            socket.setReuseAddress(true);
-            return true;
-        } catch (IOException e) {
-            return false;
-        }
-    }
-    
-    /**
-     * Get local IP address with intelligent prioritization based on IP ranges ONLY.
-     * Removed interface name detection to avoid conflicts on different Android devices.
-     * Uses pure IP address range detection for maximum compatibility.
-     * Logs every call (not just first) to debug IP flipping issues.
-     */
-    private String getLocalIpAddress() {
-        try {
-            java.util.Enumeration<java.net.NetworkInterface> interfaces = java.net.NetworkInterface.getNetworkInterfaces();
-            String vpnIp = null;           // VPN IP (fallback)
-            String hotspotIp = null;       // 192.168.x.x range (PREFERRED)
-            String wifiLanIp = null;       // 10.x.x.x or 172.x.x.x (WiFi/LAN)
-            String cellularIp = null;      // 100.x.x.x range (CGNAT cellular)
-            String otherIp = null;         // Any other IP
-            
-            StringBuilder networkLog = new StringBuilder();
-            networkLog.append("📡 [Network Detection]\n");
-            
-            while (interfaces.hasMoreElements()) {
-                java.net.NetworkInterface networkInterface = interfaces.nextElement();
-                
-                // Skip loopback and inactive interfaces
-                if (networkInterface.isLoopback() || !networkInterface.isUp()) {
-                    continue;
-                }
-                
-                String interfaceName = networkInterface.getDisplayName().toLowerCase();
-                
-                // FIRST: Determine interface type by NAME (most reliable)
-                String interfaceType = "OTHER";
-                if (interfaceName.contains("seth") || interfaceName.contains("rmnet") || 
-                    interfaceName.contains("ccmni") || interfaceName.contains("ndc")) {
-                    // Cellular interfaces: seth_lte*, seth_5g*, rmnet*, ccmni*, ndc*
-                    interfaceType = "CELLULAR";
-                } else if (interfaceName.contains("tun") || interfaceName.contains("tap") || 
-                           interfaceName.contains("wg") || interfaceName.contains("tailscale") ||
-                           interfaceName.contains("vpn") || interfaceName.contains("ppp")) {
-                    // VPN interfaces
-                    interfaceType = "VPN";
-                } else if (interfaceName.contains("wlan") || interfaceName.contains("ap0") ||
-                           interfaceName.contains("softap") || interfaceName.contains("eth")) {
-                    // WiFi/LAN/Hotspot interfaces: wlan*, ap0, softap*, eth*
-                    interfaceType = "WIFI_LAN_HOTSPOT";
-                }
-                
-                java.util.Enumeration<java.net.InetAddress> addresses = networkInterface.getInetAddresses();
-                while (addresses.hasMoreElements()) {
-                    java.net.InetAddress address = addresses.nextElement();
-                    
-                    // Only consider IPv4 non-loopback addresses
-                    if (!address.isLoopbackAddress() && address instanceof java.net.Inet4Address) {
-                        String ip = address.getHostAddress();
-                        String category = "OTHER";
-                        
-                        // SECOND: Refine by IP range based on interface type
-                        if (interfaceType.equals("CELLULAR")) {
-                            // Any IP on cellular interface is cellular (can be 10.x, 100.x, etc.)
-                            category = "CELLULAR";
-                            if (cellularIp == null) cellularIp = ip;
-                        } else if (interfaceType.equals("VPN")) {
-                            category = "VPN";
-                            if (vpnIp == null) vpnIp = ip;
-                        } else if (interfaceType.equals("WIFI_LAN_HOTSPOT")) {
-                            // WiFi/LAN can be hotspot (192.168.x.x) or regular WiFi (10.x, 172.x)
-                            if (ip.startsWith("192.168.")) {
-                                category = "HOTSPOT [PREFERRED]";
-                                if (hotspotIp == null) hotspotIp = ip;
-                            } else if (ip.startsWith("10.") || ip.startsWith("172.")) {
-                                category = "WiFi/LAN";
-                                if (wifiLanIp == null) wifiLanIp = ip;
-                            } else {
-                                if (otherIp == null) otherIp = ip;
-                            }
-                        } else {
-                            // Unknown interface with IP
-                            if (ip.startsWith("192.168.")) {
-                                category = "HOTSPOT [PREFERRED]";
-                                if (hotspotIp == null) hotspotIp = ip;
-                            } else if (ip.startsWith("10.") || ip.startsWith("172.")) {
-                                category = "WiFi/LAN";
-                                if (wifiLanIp == null) wifiLanIp = ip;
-                            } else if (ip.startsWith("100.")) {
-                                category = "CELLULAR";
-                                if (cellularIp == null) cellularIp = ip;
-                            } else {
-                                if (otherIp == null) otherIp = ip;
-                            }
-                        }
-                        
-                        networkLog.append("   • ").append(networkInterface.getDisplayName()).append(": ").append(ip).append(" [").append(category).append("]\n");
-                    }
-                }
-            }
-            
-            // Prioritization by IP range ONLY
-            String selectedIp = hotspotIp != null ? hotspotIp :
-                               wifiLanIp != null ? wifiLanIp :
-                               cellularIp != null ? cellularIp :
-                               vpnIp != null ? vpnIp : otherIp;
-            
-            networkLog.append("   ✅ Selected: ").append(selectedIp != null ? selectedIp : "N/A");
-            if (hotspotIp != null) {
-                networkLog.append(" [HOTSPOT - Recommended]");
-            } else if (wifiLanIp != null) {
-                networkLog.append(" [WiFi/LAN]");
-            } else if (cellularIp != null) {
-                networkLog.append(" [CELLULAR - No incoming connections]");
-            }
-            
-            FLog.i(TAG, networkLog.toString());
-            
-            return selectedIp != null ? selectedIp : "N/A";
-            
-        } catch (Exception e) {
-            FLog.e(TAG, "❌ [Network] Error detecting IP address", e);
-        }
-        return "N/A";
-    }
-    
-    /**
-     * Build notification for foreground service.
-     */
-    private Notification buildNotification(String contentText, String streamUrl) {
-        Intent notificationIntent = new Intent(this, MainActivity.class);
-        PendingIntent pendingIntent = PendingIntent.getActivity(
-            this, 0, notificationIntent,
-            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT
-        );
-        
-        // Create copy link action
-        Intent copyIntent = new Intent(this, RemoteStreamService.class);
-        copyIntent.setAction("com.fadcam.COPY_STREAM_URL");
-        copyIntent.putExtra("stream_url", streamUrl);
-        PendingIntent copyPendingIntent = PendingIntent.getService(
-            this, 1, copyIntent,
-            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT
-        );
-        
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Remote Streaming Active")
-            .setContentText(contentText)
-            .setSmallIcon(R.drawable.ic_broadcast_on_personal_24)
-            .setContentIntent(pendingIntent)
-            .addAction(android.R.drawable.ic_menu_view, "Copy Link", copyPendingIntent)
-            .setOngoing(true)
-            .setShowWhen(false) // Don't show "now" timestamp, it's a persistent notification
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build();
-    }
-    
-    /**
-     * Update notification with stream URL.
-     * Shows the local dashboard URL.
-     */
-    private void updateNotification() {
-        // Only show if the server is running (activePort != -1)
-        if (activePort == -1) {
-            FLog.d(TAG, "Server not running, skipping notification update");
-            return;
-        }
-
-        int fragmentCount = RemoteStreamManager.getInstance().getBufferedCount();
-        String ipAddress = getLocalIpAddress();
-        String dashboardUrl = "http://" + ipAddress + ":" + activePort + "/";
-        String contentText;
-        if (fragmentCount > 0) {
-            contentText = "Streaming: " + dashboardUrl + " (" + fragmentCount + " fragments)";
-        } else {
-            contentText = dashboardUrl + " • Start recording to stream";
-        }
-
-        Notification notification = buildNotification(contentText, dashboardUrl);
-        NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (notificationManager != null) {
-            notificationManager.notify(NOTIFICATION_ID, notification);
-        }
-    }
-    
-    /**
-     * Create notification channel for Android O+.
-     */
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID,
-                "Remote Streaming",
-                NotificationManager.IMPORTANCE_LOW
-            );
-            channel.setDescription("Shows when remote streaming is active");
-            channel.setShowBadge(false);
-            
-            NotificationManager notificationManager = getSystemService(NotificationManager.class);
-            if (notificationManager != null) {
-                notificationManager.createNotificationChannel(channel);
-            }
-        }
-    }
-    
-    /**
-     * Get current dashboard URL for display in the Remote screen.
-     * Returns the local dashboard URL.
-     */
-    public String getStreamUrl() {
-        if (activePort == -1) {
-            return null;
-        }
-        
-        String ipAddress = getLocalIpAddress();
-        return "http://" + ipAddress + ":" + activePort + "/";
+        return server != null && server.isAlive();
     }
 
-    /**
-     * Get device IP address with port (without /live.m3u8).
-     */
+    /** "192.168.1.20:8080", or null while Remote is off or the phone is on no Wi-Fi. */
+    @Nullable
     public String getDeviceIpWithPort() {
-        if (activePort == -1) {
-            return null;
-        }
-        String ipAddress = getLocalIpAddress();
-        return ipAddress + ":" + activePort;
+        String at = server == null ? null : LanAddress.now();
+        return at == null ? null : at + ":" + server.getListeningPort();
     }
-    
-    /**
-     * Get active port.
-     */
-    public int getActivePort() {
-        return activePort;
+
+    @Nullable
+    public String getStreamUrl() {
+        String at = getDeviceIpWithPort();
+        return at == null ? null : "http://" + at;
+    }
+
+    // ---- the notice ----
+
+    /** Shown again only when its words change. */
+    private void tell() {
+        if (server == null) return;
+        String now = words() + ring.ringing();
+        if (now.equals(shown)) return;
+        shown = now;
+        getSystemService(NotificationManager.class).notify(NOTICE, notice());
+    }
+
+    private String words() {
+        String at = getStreamUrl();
+        if (at == null) return getString(server == null ? R.string.remote_notice_starting : R.string.remote_notice_no_wifi);
+        int n = RemoteStreamManager.getInstance().watchers.now(SystemClock.elapsedRealtime());
+        return n == 0 ? at : at + "  ·  " + getResources().getQuantityString(R.plurals.remote_watching, n, n);
+    }
+
+    private Notification notice() {
+        Intent open = new Intent(this, MainActivity.class).putExtra("navigate_to_tab", 2)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL)
+                .setContentTitle(getString(ring.ringing() ? R.string.remote_notice_ringing : R.string.remote_notice_on))
+                .setContentText(words())
+                .setSmallIcon(R.drawable.ic_broadcast_on_personal_24)
+                .setContentIntent(PendingIntent.getActivity(this, 0, open,
+                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setPriority(NotificationCompat.PRIORITY_LOW);
+        if (ring.ringing()) b.addAction(0, getString(R.string.remote_notice_quiet), button(QUIET));
+        b.addAction(0, getString(R.string.remote_card_copy_address), button(COPY));
+        b.addAction(0, getString(R.string.remote_notice_off), button(OFF));
+        return b.build();
+    }
+
+    private PendingIntent button(String act) {
+        return PendingIntent.getService(this, 0, new Intent(this, RemoteStreamService.class).setAction(act),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 }

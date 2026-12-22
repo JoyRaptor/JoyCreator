@@ -44,8 +44,8 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {
                 "isRecording": STATE["rec"], "isPaused": STATE["paused"], "torchState": STATE["torch"],
                 "batteryDetails": {"percent": 74, "status": "Discharging"}, "storage": "61% (78.0/128.0 GB)",
-                "memoryUsage": "58% (3.4/5.8 GB)", "activeConnections": 1, "uptimeSeconds": 4032,
-                "uptimeDetails": {"formatted": "1h 7m"}, "networkType": "Wi-Fi", "totalDataTransferredMb": 212,
+                "memoryUsage": "58% (3.4/5.8 GB)", "activeConnections": 1, "uptime": "1:07:12",
+                "networkType": "Wi-Fi", "totalDataTransferredMb": 212,
                 "zoomRatio": STATE["zoom"], "zoomRatioMax": 8})
         if p == "/camera/list":
             if not self.authed():

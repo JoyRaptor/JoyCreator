@@ -81,12 +81,15 @@ l, t, r, b = map(int, sys.argv[1:5])
 im = Image.open("/tmp/film.png").convert("RGB")
 px = im.load()
 want = {"A": (200, 40, 40), "B": (40, 150, 60), "C": (40, 70, 200), "D": (210, 170, 30)}
-near = lambda p, q: all(abs(a - c) < 22 for a, c in zip(p, q))
+near = lambda p, q: all(abs(a - c) < 20 for a, c in zip(p, q))
+# as the timeline draws them: darkened when not selected, a wash of cyan when selected
+mix = lambda c, o, a: tuple(x * (255 - a) / 255 + y * a / 255 for x, y in zip(c, o))
+seen = {n: (c, mix(c, (0, 0, 0), 0x30), mix(c, (0x22, 0xd3, 0xee), 0x33)) for n, c in want.items()}
 rows = {}
 for y in range(t, min(b, im.height), 6):
     hit = {}
-    for n, c in want.items():
-        xs = [x for x in range(l, min(r, im.width), 4) if near(px[x, y], c)]
+    for n, looks in seen.items():
+        xs = [x for x in range(l, min(r, im.width), 4) if any(near(px[x, y], c) for c in looks)]
         if len(xs) > 12: hit[n] = (min(xs), max(xs) + 4)
     if hit: rows[y] = hit
 if not rows:
@@ -101,6 +104,23 @@ else:
 PY
     . /tmp/film.env
 }
+studio_front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -q FaditorEditorActivity; }
+# scrub <px>: a drag along the ruler that stops before it lifts, so the timeline does not glide on
+scrub() {
+    local y=$((TT + 62)) x=$((TR - 160))
+    adb shell "input event DOWN $x $y; input event MOVE $((x - $1 / 2)) $y; input event MOVE $((x - $1)) $y; input event MOVE $((x - $1)) $y; input event UP $((x - $1)) $y"
+    settle 3
+}
+# park <project>: Studio open with the playhead at 4.5 s, over the middle of B (50 dp a second at 315 dpi)
+park() {
+    open_studio "$1"; timeline_box
+    [ -n "$TT" ] || { fail "Studio did not open"; shot not_open; exit 1; }
+    scrub 443; find_film
+    if [ -z "${FILM_Y:-}" ] || [ -z "${X_B:-}" ] || [ -z "${X_C:-}" ]; then fail "the film was not found on the timeline"; shot no_film; exit 1; fi
+    [ "$X_B" -gt $(((TL + TR) / 2 - 40)) ] && [ "$X_B" -lt $(((TL + TR) / 2 + 40)) ] || echo "NOTE the playhead is not over the middle of B"
+}
+# back <project>: Back; if that left Studio, say so and return to the same place
+back() { key 4; settle 2; studio_front || { echo "NOTE Back left Studio; opening it again"; park "$1"; }; }
 timeline_box() { read -r TL TT TR TB <<< "$(bounds editor_timeline)"; echo "timeline: $TL $TT $TR $TB"; }
 picked() { dump >/dev/null; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -oE "[0-9]+ picked|Tap things to pick them" | head -1; }
 # mid_shot <name> <x1> <y1> <x2> <y2>: a slow drag with a picture taken while the finger is down

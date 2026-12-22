@@ -45,6 +45,11 @@ public final class MarkerUndoE2E {
         return m;
     }
 
+    static String stamp(String json) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"lastModified\":\\s*(\\d+)").matcher(json);
+        return m.find() ? m.group(1) : "none";
+    }
+
     static String noStamp(String json) {
         return json.replaceAll("\"lastModified\":\\s*\\d+", "\"lastModified\":0");
     }
@@ -106,6 +111,10 @@ public final class MarkerUndoE2E {
         String raw1 = new String(Files.readAllBytes(new File(pdir, "project.json").toPath()), StandardCharsets.UTF_8);
         System.out.println("PROBE read-only run: Joybot writes " + (JoybotStorage.writes() - w0)
                 + ", project.json rewritten " + !raw0.equals(raw1) + ", file time moved " + (new File(pdir, "project.json").lastModified() != t0));
+        System.out.println("PROBE stamps: file " + stamp(raw1) + ", load " + stamp(st.toJson(st.load(pid)))
+                + ", load again " + stamp(st.toJson(st.load(pid))) + ", step.before " + (same.step == null ? "-" : stamp(same.step.before))
+                + ", fresh JoybotStorage load " + stamp(new JoybotStorage(ctx).toJson(new JoybotStorage(ctx).load(pid))));
+        if (same.step != null) System.out.println("PROBE first diff step.before vs file: " + firstDiff(same.step.before, raw1));
         String s2 = noStamp(ChatMarks.with(pdir, st.toJson(st.load(pid))));
         check("reading the markers changes nothing but the save time", s1.equals(s2) && same.error == null,
                 s1.equals(s2) ? String.valueOf(same.error) : firstDiff(s1, s2));

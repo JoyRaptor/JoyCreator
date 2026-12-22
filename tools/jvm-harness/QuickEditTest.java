@@ -564,6 +564,9 @@ public final class QuickEditTest {
         check(inGroup, "Music look sits with the looks");
         eq(QuickEditWords.match("add a visualizer"), QuickEdits.SOUND_LOOK, "\"visualizer\" finds it");
         eq(QuickEditWords.match("put a musicscape look on it"), QuickEdits.SOUND_LOOK, "\"musicscape\" finds it");
+        List<String> strip = new java.util.ArrayList<>();
+        for (QuickEdit e : QuickEdits.all()) strip.add(e.id);
+        eq(strip.subList(0, 5) + "", "[clean_voice, cut_before, cut_after, cut_bit, silences]", "the player's strip opens on the flags, as it always has");
         // everything is a button in Joybot's row too, not only words to know
         List<String> served = new java.util.ArrayList<>();
         for (String id : QuickEdits.chatRow(true)) {

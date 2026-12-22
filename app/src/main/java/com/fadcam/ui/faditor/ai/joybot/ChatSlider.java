@@ -43,7 +43,7 @@ public final class ChatSlider {
         PlayerHands.Video video = PlayerHands.open();
         double lengthS = video != null ? video.durationMs() / 1000.0 : 0;
         double atS = video != null ? video.positionMs() / 1000.0 : 0;
-        JoybotChatViews.Card card = JoybotChatViews.resultCard(c, e.say, c.getString(e.values.isEmpty() ? R.string.ptk_pick_hint : R.string.ptk_slider_hint));
+        JoybotChatViews.Card card = JoybotChatViews.resultCard(c, e.say, c.getString(e.values.isEmpty() || !e.texts.isEmpty() ? R.string.ptk_pick_hint : R.string.ptk_slider_hint));
         SoloView solo = new SoloView();
         Map<String, Double> values = new LinkedHashMap<>();
         int at = card.root.indexOfChild(card.buttons);
@@ -121,6 +121,8 @@ public final class ChatSlider {
                 v.setContentDescription(t.label + ": " + name);
             });
         });
+        b.setMinHeight(Math.round(40 * c.getResources().getDisplayMetrics().density));
+        b.setGravity(android.view.Gravity.CENTER);
         b.setSingleLine(true);
         b.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         b.setLayoutParams(under(c.getResources().getDisplayMetrics().density));

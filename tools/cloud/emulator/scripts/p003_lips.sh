@@ -78,7 +78,9 @@ check "W1-P003 the mouth moves while the voice speaks ($M1) and rests before ($M
 for f in 24 27 32 36; do seek $f; settle 1; shot "mouth_at_$f"; done
 
 # the voice 4 s later: its Move tab, Start here at ~6 s
+tap 1024 1964; settle 2     # the character's cell panel (its own Close): it lies over the voice's row
 for k in 1 2 3; do drawer_up || break; key KEYCODE_BACK; settle 2; done
+shot panels_closed
 seek 35
 for f in 85 78 92 70; do
     y=$(( TY0 + (TY1 - TY0) * f / 100 ))

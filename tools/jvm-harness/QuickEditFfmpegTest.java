@@ -1,5 +1,6 @@
 import com.fadcam.ui.player.edit.AutoFix;
 import com.fadcam.ui.player.edit.CaptionCues;
+import com.fadcam.ui.player.edit.FaceBlur;
 import com.fadcam.ui.player.edit.EditRecipe;
 import com.fadcam.ui.player.edit.KeepCut;
 import com.fadcam.ui.player.edit.MediaFacts;
@@ -155,6 +156,28 @@ public final class QuickEditFfmpegTest {
                     String.format(java.util.Locale.ROOT, "Captions burn white words into the bottom band only (%.0f white pixels there, none before; top %.0f -> %.0f)", band[2], was[0], band[0]));
             len(capped, 4.0, "Captions keep the length");
             if (System.getenv("PTK_KEEP") != null) Files.copy(capped.toPath(), new File(System.getenv("PTK_KEEP"), "captions.mp4").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            // PTK-18 Blur faces: a window that walks across a detailed picture is blurred where it is, the rest untouched
+            File busy = new File(dir, "busy.mp4");
+            sh("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=640x360:r=30:d=3,noise=alls=70", "-c:v", "libx264", "-pix_fmt", "yuv420p", busy.getPath());
+            List<FaceBlur.Frame> faces = new ArrayList<>();
+            for (int i = 0; i < 90; i++) {
+                List<double[]> b = new ArrayList<>();
+                double x = 100 + i * 3;
+                b.add(new double[]{x, 120, x + 80, 220});
+                faces.add(new FaceBlur.Frame(i / 30.0, b));
+            }
+            FaceBlur.Plan fp = FaceBlur.plan(faces, 640, 360);
+            File bcmd = new File(dir, "blur's cmds.txt");
+            Files.write(bcmd.toPath(), FaceBlur.commands(fp, 640).getBytes(StandardCharsets.UTF_8));
+            File blurred = out("blur_faces", "mp4");
+            runPlan(EditRecipe.blurFaces(probe(busy), busy.getPath(), blurred.getPath(), bcmd.getPath(), fp, 0.8), "blur faces");
+            // at 2 s the face is at x 280..360, y 120..220
+            double[] inB = detail(busy, 2.0, 290, 140, 60, 60), inA = detail(blurred, 2.0, 290, 140, 60, 60);
+            double[] outB = detail(busy, 2.0, 20, 260, 120, 80), outA = detail(blurred, 2.0, 20, 260, 120, 80);
+            check(inA[0] < inB[0] * 0.3 && outA[0] > outB[0] * 0.8,
+                    String.format(java.util.Locale.ROOT, "Blur faces blurs the face (detail %.1f -> %.1f) and leaves the rest (%.1f -> %.1f)", inB[0], inA[0], outB[0], outA[0]));
+            len(blurred, 3.0, "Blur faces keeps the length");
+            if (System.getenv("PTK_KEEP") != null) Files.copy(blurred.toPath(), new File(System.getenv("PTK_KEEP"), "blurfaces.mp4").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             check(src.exists() && Math.abs(probe(src).seconds() - 12) < 0.1, "the source is untouched");
         } finally {
             for (File f : dir.listFiles()) f.delete();
@@ -194,6 +217,18 @@ public final class QuickEditFfmpegTest {
             if (y < 120) { top += v; nt++; } else if (y >= 288) { bottom += v; nb++; if (v > 200) white++; }
         }
         return new double[]{top / nt, bottom / nb, white};
+    }
+
+    /** How much fine detail (mean absolute difference between neighbours) a w x h patch at x, y holds at {@code atS}. */
+    static double[] detail(File clip, double atS, int x, int y, int w, int h) throws Exception {
+        File raw = new File(dir, "patch-" + System.nanoTime() + ".gray");
+        sh("ffmpeg", "-v", "error", "-y", "-ss", String.valueOf(atS), "-i", clip.getPath(), "-frames:v", "1",
+                "-vf", "crop=" + w + ":" + h + ":" + x + ":" + y, "-f", "rawvideo", "-pix_fmt", "gray", raw.getPath());
+        byte[] g = Files.readAllBytes(raw.toPath());
+        double d = 0;
+        int n = 0;
+        for (int r = 0; r < h; r++) for (int c = 1; c < w; c++) { d += Math.abs((g[r * w + c] & 0xff) - (g[r * w + c - 1] & 0xff)); n++; }
+        return new double[]{d / n};
     }
 
     static File out(String tool, String ext) { return new File(dir, tool + "-" + System.nanoTime() + "." + ext); }

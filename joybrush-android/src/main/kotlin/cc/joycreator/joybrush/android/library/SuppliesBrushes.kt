@@ -8,9 +8,11 @@ import cc.joycreator.joybrush.core.brush.FrozenBrushPngs
 import com.fadcam.joyfolder.FileKind
 import com.fadcam.joyfolder.Fingerprint
 import com.fadcam.joyfolder.JoyFolder
+import com.fadcam.joyfolder.JoyFs
 import com.fadcam.joyfolder.PackShelf
 import com.fadcam.joyfolder.Placement
 import com.fadcam.joyfolder.ReadableNames
+import java.util.Locale
 
 /**
  * BRUSH-IMPORT step 2: the person's own brushes, one [BrushFile] each in `Supplies/Brushes/` of their Joy Creator folder
@@ -92,7 +94,7 @@ object SuppliesBrushes {
      * What [addCounted] did: the files written, and how many brushes were already in the folder exactly as they are.
      * [stamps]: each written file's size and time as written, so [takeBack] can tell a file changed since.
      */
-    class Added(val written: List<String>, val alreadyHad: Int, val stamps: Map<String, Pair<Long, Long>> = emptyMap())
+    class Added(val written: List<String>, val alreadyHad: Int, val stamps: Map<String, Pair<Long, Long>> = emptyMap(), val stopped: Boolean = false)
 
     /** What [takeBack] did: files removed, and files left because they changed after the import. */
     class TakenBack(val removed: Int, val keptChanged: Int)
@@ -102,12 +104,15 @@ object SuppliesBrushes {
      * one .abr. A file changed since (another size or time) stays; one already gone is nothing to do. These are fresh copies
      * of the file just imported, so they are deleted, not sent to Trash (2048 Trash moves would each rewrite its log).
      */
-    fun takeBack(jf: JoyFolder, added: Added): TakenBack {
+    fun takeBack(jf: JoyFolder, added: Added, left: (Int) -> Unit = {}): TakenBack {
         var removed = 0
         var kept = 0
-        for (rel in added.written) {
+        // BR-slow: each folder listed once, not once a file (a picked folder answers a look-up by listing all of it).
+        val listed = HashMap<String, Map<String, JoyFs.Entry>>()
+        for ((i, rel) in added.written.withIndex()) {
+            left(added.written.size - i) // BR-slow: each file takes about a tenth of a second on a phone
             try {
-                val st = jf.fs.stat(rel) ?: continue
+                val st = listed.getOrPut(Placement.parentOf(rel)) { jf.fs.list(Placement.parentOf(rel)).associateBy { it.name } }[Placement.nameOf(rel)] ?: continue
                 val was = added.stamps[rel]
                 if (was == null || st.size != was.first || st.modified != was.second) { kept++; continue }
                 if (jf.fs.delete(rel)) { jf.index.remove(rel); removed++ }
@@ -150,35 +155,49 @@ object SuppliesBrushes {
     /**
      * Like [add], but a brush that is already in the folder byte for byte (the same set imported twice) is not written
      * again. Only files that were there BEFORE this call count, so two like-named brushes in one file still both come.
+     *
+     * <p>BR-slow (12-22): the folder is listed once and names are kept in memory. Asking the folder about each name cost
+     * Android a listing of the whole folder every time (363 look-ups for 60 brushes; minutes for 500).</p>
+     *
+     * [progress] is told how many brushes are dealt with, before each one; answering false stops there ([Added.stopped]).
      */
-    fun addCounted(jf: JoyFolder, brushes: List<BrushFileImport.Brush>): Added {
+    fun addCounted(jf: JoyFolder, brushes: List<BrushFileImport.Brush>, progress: (done: Int, total: Int) -> Boolean = { _, _ -> true }): Added {
         val dir = dir(jf)
+        val taken = HashSet<String>()
+        jf.fs.list(dir).forEach { taken += it.name.lowercase(Locale.ROOT) }
         val written = ArrayList<String>()
+        val justWritten = HashSet<String>()
         val stamps = HashMap<String, Pair<Long, Long>>()
         var already = 0
-        for (b in brushes) {
+        var stopped = false
+        for ((i, b) in brushes.withIndex()) {
+            if (!progress(i, brushes.size)) { stopped = true; break }
             try {
                 val base = ReadableNames.sanitize(b.preset.name).trim().ifEmpty { "Brush" }
-                if (isRepeat(jf, dir, base, b, written)) { already++; continue }
-                val name = jf.freeName(dir, base + BrushFile.ENDING)
+                if (isRepeat(jf, dir, base, b, taken, justWritten)) { already++; continue }
+                val name = ReadableNames.unique(taken, base + BrushFile.ENDING)
                 val rel = Placement.join(dir, name)
-                jf.writeAtomic(rel, BrushFile.write(named(b.preset, name), b.images).encodeToByteArray())
-                jf.fs.stat(rel)?.let { st -> jf.index.put(rel, st.size, st.modified, Fingerprint.of(jf.fs, rel), null); stamps[rel] = st.size to st.modified }
+                val data = BrushFile.write(named(b.preset, name), b.images).encodeToByteArray()
+                val st = jf.writeNew(rel, data)
+                taken += name.lowercase(Locale.ROOT)
+                justWritten += rel
+                jf.index.put(rel, st.size, st.modified, Fingerprint.of(data.inputStream(), data.size.toLong()), null)
+                stamps[rel] = st.size to st.modified
                 written += rel
             } catch (t: Throwable) {
                 Log.w(TAG, "brush ${b.preset.name} not written", t)
             }
         }
         if (written.isNotEmpty()) jf.saveIndex()
-        return Added(written, already, stamps)
+        return Added(written, already, stamps, stopped)
     }
 
     /** True when "base", "base 2", "base 3"... (a few) already holds exactly this brush, from before this import. */
-    private fun isRepeat(jf: JoyFolder, dir: String, base: String, b: BrushFileImport.Brush, justWritten: List<String>): Boolean {
+    private fun isRepeat(jf: JoyFolder, dir: String, base: String, b: BrushFileImport.Brush, taken: Set<String>, justWritten: Set<String>): Boolean {
         for (n in 1..40) {
             val cand = (if (n == 1) base else "$base $n") + BrushFile.ENDING
             val rel = Placement.join(dir, cand)
-            if (jf.fs.stat(rel) == null) return false
+            if (cand.lowercase(Locale.ROOT) !in taken) return false
             if (rel in justWritten) continue
             val same = BrushFile.write(named(b.preset, cand), b.images).encodeToByteArray()
             if (jf.readAll(rel).contentEquals(same)) return true

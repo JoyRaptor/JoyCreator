@@ -10,23 +10,45 @@ switch before and after, and only then run the whole clip, with the card showing
 ## Done when
 - [ ] **VOX-3a cards:** every effect on a clip is a card in its effect stack, with its own icon and its own progress
       while it bakes (placeholder icons now; final art from the Fable art session, list below).
-- [ ] **VOX-3b preview:** tapping an effect chip renders about 5 s from the playhead and loops it, with a "Rendering a
+- [x] **VOX-3b preview:** tapping an effect chip renders about 5 s from the playhead and loops it, with a "Rendering a
       preview" note. A before/after toggle works at any moment. Moving the playhead renders a fresh 5 s there.
       Cancel throws the preview away. Apply runs the whole clip in the background on the card.
-- [ ] **VOX-3c waveform:** the tape's colourful 4-band waveform, one waveform labelled "Before noise removal" /
+- [x] **VOX-3c waveform:** the tape's colourful 4-band waveform, one waveform labelled "Before noise removal" /
       "After noise removal" that switches with the sound. Never a greyed second one. If two-up reads better on the
       Note 9, it becomes a setting (unsure calls become settings).
-- [ ] **VOX-3d time:** before Apply on a long clip, say how long the full run will take, from the preview's own speed.
-- [ ] **VOX-3e Do it all:** the do-everything chain gets the same preview.
+- [x] **VOX-3d time:** before Apply on a long clip, say how long the full run will take, from the preview's own speed.
+- [x] **VOX-3e Do it all:** the do-everything chain gets the same preview.
 - [ ] Dialog kit and design language followed (glass card, greys fade and colour guides, hover labels on every button).
 - [ ] STATE.md row updated (voice clean-up entry), phone-queue look on the Note 9, owner try.
 
 ## Where it stands
-Nothing built yet. The failure that started this (VOX-1f) is fixed first: a clip whose sound track ends before its
-picture failed every time after the full run. See the VOX-1 card.
+Built 12-22 on branch claude/stu-bake-short-audio (PC-proven, phone looks queued): the preview with its 4-band tape and run time
+(`CleanUpPreview`, `PreviewTape`), icon tiles and progress on cards (`BakeBar`), Windy outside (`VoiceCleanChains.WIND`), the EQ
+(`EqBand`, `EqCardProcessor`, `EqGraphView`), keys on every live card (`AudioFxCard`, `CardKeys`), the Tone card and bleeps
+(`ToneProcessor`, `Bleep`). `SoundFxLookActivity` (debug) works the real drawer by itself and saves pictures: looks preview, eq, gen.
 
 ## What is left
-- [ ] VOX-3a, 3b + 3c together (the preview needs the card to live on), then 3d, then 3e.
+- [ ] The proof in a real project on a phone (queue 1271: `SoundProofActivity` works the real editor, then
+      `tools/sound_proof_compare.py` holds the export against what the preview played); the owner's ears.
+- [ ] Final icons (Fable art session).
+
+## Adjustment layers for sound (12-22)
+The owner's ruling (12-21): "audio adjustment layers apply their cards to all sound beneath". They are the adjustment layers the
+timeline already has: `AdjustmentLayer.getAudioFx()`, a **Sound** tab in its drawer (`SoundLayerTab`). `audio/bus/SoundLayers`
+says which layers a sound passes: the film and the sound lanes lie beneath every layer, a picture-in-picture beneath those above
+its lane. `audio/fx/SoundLayerChain` runs them last on each sound. EQ, echo and reverb are linear, so on each sound they add up to
+the same as on the mix (SoundLayerTest), which is why the preview plays them live and the export needs no extra pass. Moving a
+layer carries its keys; trimming or cutting it leaves them on their sound (`trimStartMs`, `soundKeysFromMs`).
+Limits: Tone is not offered on a layer; Linear phase runs as Natural there; the film's and picture-in-picture's preview enters
+and leaves a layer at the playhead's tick (export exact); a layer's live spectrum draws one of the sounds beneath, not their sum.
+
+## Speed and Fade are not cards (decided 12-22, for the owner to overrule)
+Both were on the art list as cards. Neither fits what a card is without changing how it behaves today:
+- **Speed** changes the clip's length and its picture too, and everything after it moves. A card can be switched off, reordered and
+  keyed; switching Speed off would pull the timeline about, and its place in the order would mean nothing.
+- **Fades** belong to the clip's edges: they are the handles on the tape and the first and last volume keys, and they always run
+  after the cards so a reverb's tail fades with the clip. As a card they could be carried above the reverb and would chop its tail.
+They keep their own tabs. A cheap middle way, if wanted: a small line in the stack that says "Fades in 0.5 s" and opens that tab.
 
 ## Art for the Fable session (placeholders until then)
 One icon per card, bold cut-out style (art picks 12-05):

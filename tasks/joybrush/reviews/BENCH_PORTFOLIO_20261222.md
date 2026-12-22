@@ -58,3 +58,18 @@ over the bench's. Checked from the logs:
 - **PP-c** big canvas: the log does not say which brush painted each stroke. **Unproven: re-run owed** with the fix in the build.
 - **PP-d**: the import paints nothing, but the second run met the 273 files of the first: it **wrote 227 and recognised 273 as
   repeats in 144 s**. The "0.6 s a brush" above is wrong: that is 0.29 s per brush of the 500, and writing was not timed apart.
+
+**Later the same day (jb-lines, fixed in `3fe80c34b`):** before that commit the bench could draw with the person's saved brush
+after setting its own, and the report still named the asked brush. The check above proves each PP-a and PP-g row used the right
+**engine** (ink, watercolour, pencil or oil); it cannot prove the exact brush within that engine. Treat per-brush figures from
+before `3fe80c34b` as engine-level only.
+
+## BR-slow: brush import, fixed 12-22 (Note 9)
+
+The folder was asked about every name, and Android answers each look-up by listing the whole folder (a test counted 363
+look-ups for 60 brushes). It is now listed once and new files are written by name.
+
+- 500 brushes (31 MB): read and converted in 8.7 s; **500 written in 57 s (0.11 s each)**, removed again in 63 s; heap peak
+  78 MB of 512. What is left is Android's own time to create or delete one file.
+- A real import shows "Bringing in brushes: N of 500" with a Stop button; Stop took back all 403 written (screenshots seen).
+  Taking them back took about 47 s with nothing on screen, so it now says how many are left (tests only, not seen on a phone).

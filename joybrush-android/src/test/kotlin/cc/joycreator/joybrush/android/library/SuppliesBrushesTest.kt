@@ -163,4 +163,39 @@ class SuppliesBrushesTest {
         assertEquals("Remove it", SuppliesBrushes.takeBackLabel(1))
         assertEquals("Took back the 2 brushes that just came in. 1 you changed since is still there.", SuppliesBrushes.takenBackSentence(back))
     }
+
+    /** Android's picked folder answers each look-up by listing the whole folder, so the count of look-ups is the time (BR-slow). */
+    private class CountingFs(val real: FileJoyFs) : com.fadcam.joyfolder.JoyFs by real {
+        var looks = 0
+        override fun list(relDir: String): MutableList<com.fadcam.joyfolder.JoyFs.Entry> { looks++; return real.list(relDir) }
+        override fun stat(rel: String): com.fadcam.joyfolder.JoyFs.Entry? { looks++; return real.stat(rel) }
+        override fun writeNew(rel: String, data: ByteArray): com.fadcam.joyfolder.JoyFs.Entry = real.writeNew(rel, data)
+    }
+
+    @Test fun addingAndTakingBackManyBrushesDoesNotLookThroughTheFolderOncePerBrush() {
+        SuppliesBrushes.add(JoyFolder.open(FileJoyFs(tmp.root)), (1..30).map { imported("Old $it") })
+        val fs = CountingFs(FileJoyFs(tmp.root))
+        val jf = JoyFolder.open(fs)
+        fs.looks = 0
+        val added = SuppliesBrushes.addCounted(jf, (1..60).map { imported("New $it") })
+        assertEquals(60, added.written.size)
+        assertTrue("looked ${fs.looks} times for 60 brushes", fs.looks <= 20)
+        fs.looks = 0
+        assertEquals(60, SuppliesBrushes.takeBack(jf, added).removed)
+        assertTrue("looked ${fs.looks} times taking 60 back", fs.looks <= 20)
+        assertEquals(30, SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).size)
+    }
+
+    @Test fun anImportToldToStopWritesNoMoreAndSaysSoAndCanBeTakenBack() {
+        val jf = JoyFolder.open(FileJoyFs(tmp.root))
+        val seen = ArrayList<Int>()
+        val added = SuppliesBrushes.addCounted(jf, (1..20).map { imported("Set $it") }) { done, total -> seen += done; assertEquals(20, total); done < 7 }
+        assertTrue(added.stopped)
+        assertEquals(7, added.written.size)
+        assertEquals((0..7).toList(), seen)
+        val left = ArrayList<Int>()
+        assertEquals(7, SuppliesBrushes.takeBack(jf, added) { left += it }.removed)
+        assertEquals((7 downTo 1).toList(), left)
+        assertEquals(0, SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).size)
+    }
 }

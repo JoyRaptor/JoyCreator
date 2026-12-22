@@ -112,6 +112,13 @@ public final class HelpBook {
                             + "your original is kept (Undo or the card's x puts it back). It can't remove other people "
                             + "talking, music or echo. For everything in one go, tap Do it all.",
                     "studio", null),
+            new Topic("voice_wind", "windy|wind noise|wind in my|wind on my|wind on the mic|wind from my|remove wind|remove the wind"
+                    + "|rid of the wind|rid of wind|recorded outside|filmed outside|outdoor recording",
+                    "Open the clip's Effects tab and tap Windy outside under Clean up. It cuts the low rumble first, then the "
+                            + "speech model takes the rushing sound away and keeps the voice, then it evens the loudness. You "
+                            + "hear about 5 seconds first; Apply makes the whole clip as a new copy (Undo or the card's x puts "
+                            + "the original back). A gust that broke the sound up can't be repaired.",
+                    "studio", null),
             new Topic("voice_echo", "room echo|echo in my voice|echoey|echoy|echo in my recording|sounds far away"
                     + "|hollow voice|sounds hollow|bathroom sound|reverb on my voice|remove reverb|remove echo|dereverb",
                     "Open the clip's Effects tab and tap Remove room echo under Clean up. It takes the background noise away "
@@ -132,10 +139,36 @@ public final class HelpBook {
                             + "noise away first (or use Do it all, which does both in the right order). It can't invent "
                             + "high notes a cheap mic never recorded.",
                     "studio", null),
+            // EQ-1, GEN-1 (12-22): the sound cards that shape and make sound.
+            new Topic("sound_eq", "equaliz|equalis| eq |eq card|an eq|the eq|more bass|less bass|more treble|less treble|muddy voice"
+                    + "|voice is muddy|shape the tone|spectrum",
+                    "Select the clip, open its Effects tab and add EQ. Low sounds are on the left, high on the right: drag a "
+                            + "point up for more of that part, down for less, and pinch to make it wider or narrower. "
+                            + "Double-tap empty space for another point. Not sure where to begin? Tap one of the starting "
+                            + "points, like Voice is muddy. Before plays it without the EQ, just as loud, so you hear only "
+                            + "the change. The diamond adds a key, so the tone can change over time.",
+                    "studio", null),
+            new Topic("sound_layer", "all the sound|all my sound|every sound|whole mix|reverb on everything|eq on everything|adjustment layer sound"
+                    + "|sound on an adjustment layer|effect on all the audio",
+                    "Add an adjustment layer, open it, and go to its Sound tab. An EQ, Reverb or Echo there changes all the "
+                            + "sound beneath the layer, for as long as the layer lasts, so you can put a whole scene in a big "
+                            + "room or make it sound far away. Trim the layer to choose when. The diamond adds keys.",
+                    "studio", null),
+            new Topic("sound_tone", "test tone|add a tone|make a tone|tone generator|white noise|pink noise|sine wave|add a beep|make a beep"
+                    + "|make a buzz",
+                    "Tap Add, then Tone or noise, for a sound of its own on the timeline. Or add Tone or noise in a clip's "
+                            + "Effects tab to lay it over that sound. Pick the wave, then set Pitch and Volume; Cover turns "
+                            + "the clip down underneath. The diamond adds keys, so the pitch can slide.",
+                    "studio", null),
+            new Topic("sound_bleep", "bleep|censor|swear|cover a word|hide a word|beep out",
+                    "Open Transcript, hold the word to open its drawer, and tap the crossed-out speaker beside it. The word is "
+                            + "covered by a tone; tap again to bring it back. Your recording is not changed, and all the "
+                            + "bleeps sit on one card in the clip's Effects tab.",
+                    "studio", null),
             new Topic("voice_which", "which clean up|which clean-up|which clean up button|do it all"
                     + "|older clean-ups|older clean ups|fix audio vs|what does each clean",
                     "Clean up, in the clip's Effects tab: Do it all runs every step in order. Remove background noise takes "
-                            + "noise from under the voice. Remove room echo makes a voice in a bare room sound closer. Cut hum & room ring cuts a buzz or a ringing note. Make it sound "
+                            + "noise from under the voice. Windy outside is for wind on the microphone. Remove room echo makes a voice in a bare room sound closer. Cut hum & room ring cuts a buzz or a ringing note. Make it sound "
                             + "like a good mic fixes a thin or boxy tone. Even out loudness only sets the level. Live voice "
                             + "polish is heard as you play and makes no copy. Hold any button to read what it does, when to "
                             + "use it, what it can't fix and which steps it runs. The earlier Studio Voice, Reduce noise "

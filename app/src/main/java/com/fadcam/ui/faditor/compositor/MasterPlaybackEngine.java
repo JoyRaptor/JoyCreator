@@ -592,6 +592,7 @@ public class MasterPlaybackEngine {
         Clip c = currentClipIndex >= 0 && currentClipIndex < spineClips.size()
                 ? spineClips.get(currentClipIndex) : null;
         spinePan.apply(c, c == null ? 0L : currentVisualInClip());
+        if (spineCards != null && c != null) spineCards.tick(currentVisualInClip());   // EQ-1b: its cards' keys
     }
 
     /** Re-read the playing spine clip's audio effect cards (after an add/move/remove/knob edit). */
@@ -639,7 +640,8 @@ public class MasterPlaybackEngine {
                                         ? new UiSyncAudioProcessor(
                                                 com.fadcam.ui.faditor.audio.fx.FxChain.createVoiceChain(48000))
                                         : null,
-                                cards, spinePan.processor());
+                                cards, spinePan.processor(), new com.fadcam.ui.faditor.audio.fx.SoundLayerChain(
+                                        com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::beneathAll, com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::playhead));
                 return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)

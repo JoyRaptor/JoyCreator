@@ -25,6 +25,6 @@ if [ -n "${BASE:-}" ]; then
 fi
 S=tools/jvm-harness
 javac -nowarn -encoding UTF-8 -Xprefer:source -d "$OUT" -cp "$ANDROID_JAR" \
-  -sourcepath "$S/stubs-fmp4$SEP$S/stubs-clipwarp$SEP$S/stubs$SEP$SRC" $TESTS || exit 1
+  -sourcepath "$S/stubs-fmp4$SEP$S/stubs-clipwarp$SEP$S/stubs$SEP$SRC${SEP}studiokit/src/main/java" $TESTS || exit 1
 java -cp "$OUT$SEP$ANDROID_JAR" Fmp4OpenTest || exit 1
 [ -n "${BASE:-}" ] || java -cp "$OUT$SEP$ANDROID_JAR" com.fadcam.playback.Fmp4IndexCacheTest

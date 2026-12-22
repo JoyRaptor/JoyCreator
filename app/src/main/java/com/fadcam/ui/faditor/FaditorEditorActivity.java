@@ -13885,6 +13885,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void updateCurrentTimeDisplay(long positionInCurrentSegmentMs) {
         long absoluteMs = getAbsolutePlayheadMs(positionInCurrentSegmentMs);
         lastPlayheadAbsoluteMs = absoluteMs;
+        // GEN-1: what the adjustment layers do to the sound beneath them, before the players ask
+        com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview.sync(project == null ? null : project.getTimeline(), absoluteMs);
         if (playerManager != null) playerManager.refreshAudioPan();   // AUD-1b: pan keys follow the playhead
         // STU-7 §K.3: a playhead that moved (play, scrub, seek) takes the frame at rest away.
         if (absoluteMs != restFramePlayheadMs) {
@@ -21927,6 +21929,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             undoManager.recordAction(new EditActions.LambdaAction("Trim audio clip",
                                     () -> com.fadcam.ui.faditor.model.ItemOpsBind.restore(ac, sAfter),
                                     () -> com.fadcam.ui.faditor.model.ItemOpsBind.restore(ac, sBefore)));
+                            sayIfPastCleanUp(ac);
                         } else {
                             maybeRecordTrackOnlyChange(trackChange);
                         }
@@ -22035,15 +22038,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     long afterStart = a.getStartMs();
                     long afterDur = a.getDurationMs();
                     boolean changed = beforeStart != afterStart || beforeDur != afterDur;
+                    // A move carries the sound cards' keys along; a trim leaves them on their sound (GEN-1).
+                    final boolean moved = beforeDur == afterDur;
                     if (changed || trackChange != null) {
                         String desc = trackChange != null ? trackChange.description
                                 : (kind == com.fadcam.ui.faditor.layers.LayerGestureController
                                         .GestureKind.MOVE
                                         ? getString(R.string.studio_opt_move_adjustment_layer) : getString(R.string.studio_opt_trim_adjustment_layer));
                         undoManager.recordAction(mergedAction(desc,
-                                changed ? () -> { a.setStartMs(afterStart);
+                                changed ? () -> { if (moved) a.setStartMs(afterStart); else a.trimStartMs(afterStart);
                                                   a.setDurationMs(afterDur); } : null,
-                                changed ? () -> { a.setStartMs(beforeStart);
+                                changed ? () -> { if (moved) a.setStartMs(beforeStart); else a.trimStartMs(beforeStart);
                                                   a.setDurationMs(beforeDur); } : null,
                                 trackChange));
                     }
@@ -23369,6 +23374,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (w != null && wordScrubWordText != null) {
             wordScrubWordText.setText(w.text);
         }
+        showBleepState();
         // Auto-arm BLOCK from the entry being opened: a slide/phrase entry can no longer be
         // silently shattered by a routine text fix (SPEC_20260831 §2).
         armWordEditBlockMode(index);
@@ -23592,6 +23598,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         if (wordScrubCenter != null) {
             wordScrubCenter.setOnClickListener(v -> centerSelectedWord());
+        }
+        android.widget.TextView bleep = wordScrubDrawer.findViewById(R.id.word_scrub_bleep);
+        if (bleep != null) {
+            bleep.setText(com.fadcam.ui.faditor.tools.sound.SoundIcon.only(this, com.fadcam.studiokit.R.drawable.ic_fx_bleep, 22));   // VOX-3f: the picked icon
+            bleep.setOnClickListener(v -> toggleBleepWord());
         }
 
         // Build drawer one-row: [TT Tt tt B U I] [shuttle 72dp] [ONE/RIPPLE/STRETCH] [SNAP] (spec §3)
@@ -35200,7 +35211,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         syncTimelineOverlays();
         if (editorTimeline != null) editorTimeline.invalidate();
         scheduleAutoSave();
+        if (sayIfPastCleanUp(ac)) return;
         JoyToast.done(this, R.string.faditor_kf_range_set, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    /** A cleaned sound clip was made wider than what was cleaned: it is silent there until the rest is cleaned. */
+    private boolean sayIfPastCleanUp(@NonNull AudioClip ac) {
+        com.fadcam.ui.faditor.tools.sound.CleanUpTarget t = com.fadcam.ui.faditor.tools.sound.CleanUpTarget.of(ac);
+        if (t == null || t.outgrown() == null) return false;
+        JoyToast.warn(this, R.string.vox_outgrown_toast, android.widget.Toast.LENGTH_LONG).show();
+        return true;
     }
 
 
@@ -36031,6 +36051,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }
                 @Override public void hearDry(boolean dry) { clipHearDry(clip, dry); }
                 @Override public void stopPlayback() { stopTransportForHistoryStep(); }
+                @Override public boolean isPlaying() { return puppetTransportRolling() || markerPlaybackRequested; }
                 @NonNull @Override public java.io.File projectDir() { return projectStorage.projectDir(project.getId()); }
                 @NonNull @Override public com.fadcam.ui.faditor.audio.BakedAudioCache cache() {
                     if (cache == null) cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(FaditorEditorActivity.this);
@@ -36407,6 +36428,23 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             com.fadcam.ui.faditor.tools.FxPanel.build(ctx, layer.getFx(), fxHost)));
                     return col;
                 }));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24,
+                ctx -> com.fadcam.ui.faditor.tools.sound.SoundLayerTab.build(ctx, layer, new com.fadcam.ui.faditor.tools.sound.SoundLayerTab.Host() {
+                    @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) {
+                        undoManager.recordAction(new EditActions.LambdaAction(label, redo, undo));
+                    }
+                    @Override public void refreshCards() {
+                        com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview.sync(project == null ? null : project.getTimeline(), Math.max(0, lastPlayheadAbsoluteMs));
+                    }
+                    @Override public void onChanged() {
+                        refreshCards();
+                        if (editorTimeline != null) editorTimeline.invalidate();
+                        scheduleAutoSave();
+                    }
+                    @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
+                    @Override public void seekTo(long ms) { if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms); }
+                    @Override public long totalMs() { return project == null ? 0 : project.getTimeline().getTotalDurationMs(); }
+                })));
         // Masks, chroma key and blend mode — the same three tabs a PiP's drawer offers,
         // reusing PipDrawerTabs' content wholesale (JoyRaptor, 2026-08-08: "much the same UI as
         // video overlay ... we dont need a later redundant [Effects tab]", which is why there
@@ -36716,7 +36754,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final com.fadcam.ui.faditor.model.AdjustmentLayer right = left.copy();
         right.setId(java.util.UUID.randomUUID().toString());
         right.setName(left.getName() + " B");
-        right.setStartMs(cut);
+        right.trimStartMs(cut);   // its sound cards' keys stay on their sound
         right.setDurationMs(endMs - cut);
 
         left.setDurationMs(cut - left.getStartMs());
@@ -36755,12 +36793,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final long beforeStart = layer.getStartMs();
         final long beforeDur = layer.getDurationMs();
         if (beforeStart == 0L && beforeDur == total) return;
-        layer.setStartMs(0L);
+        layer.trimStartMs(0L);
         layer.setDurationMs(total);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_span_whole_timeline),
-                () -> { layer.setStartMs(0L); layer.setDurationMs(total);
+                () -> { layer.trimStartMs(0L); layer.setDurationMs(total);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
-                () -> { layer.setStartMs(beforeStart); layer.setDurationMs(beforeDur);
+                () -> { layer.trimStartMs(beforeStart); layer.setDurationMs(beforeDur);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         scheduleAutoSave();
@@ -36788,13 +36826,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final long beforeStart = layer.getStartMs();
         final long beforeDur = layer.getDurationMs();
         if (cut == beforeStart) return;
-        layer.setStartMs(cut);
+        layer.trimStartMs(cut);
         layer.setDurationMs(layer.getDurationMs() > 0L ? end - cut : 0L);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_start_here),
-                () -> { layer.setStartMs(cut);
+                () -> { layer.trimStartMs(cut);
                         layer.setDurationMs(layer.getDurationMs() > 0L ? end - cut : 0L);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
-                () -> { layer.setStartMs(beforeStart); layer.setDurationMs(beforeDur);
+                () -> { layer.trimStartMs(beforeStart); layer.setDurationMs(beforeDur);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         scheduleAutoSave();
@@ -37857,6 +37895,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override public void runStudioVoice() { applyStudioVoice(ac); }
             @Override public void hearDry(boolean dry) { soundHearDry(ac, dry); }
             @Override public void stopPlayback() { stopTransportForHistoryStep(); }
+            @Override public boolean isPlaying() { return puppetTransportRolling() || markerPlaybackRequested; }
             @NonNull @Override public java.io.File projectDir() { return projectStorage.projectDir(project.getId()); }
             @NonNull @Override public com.fadcam.ui.faditor.audio.BakedAudioCache cache() {
                 if (cache == null) cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(FaditorEditorActivity.this);
@@ -53353,6 +53392,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final java.io.File projectDir = projectStorage.projectDir(project.getId());
         final android.content.Context app = getApplicationContext();
         new Thread(() -> {
+            com.fadcam.ui.faditor.audio.BakedAudioCache.sweepLeftovers(app, projectDir);
             // VOX-1g: a voice clean-up the app was stopped in the middle of (closed, or killed by the phone) is said
             // plainly when the project opens again, instead of the clip silently staying as it was.
             if (com.fadcam.ui.faditor.audio.BakedAudioCache.takeStoppedCleanUp(projectDir)) {
@@ -53560,6 +53600,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // On a clip that is already a bake, Fix processes what the clip plays now (the bake),
         // and the revert target stays the true original (see the swap below). The bake keeps
         // the source's clock, so in/out and cut spans stay true (BakedAudioCache "Timing").
+        // A little past each edge of an untouched recording, as the sound drawer does (CleanSpan).
+        if (!target.isBakedSource()) {
+            endMs = com.fadcam.ui.faditor.audio.CleanSpan.to(endMs, target.getSourceDurationMs());
+            startMs = com.fadcam.ui.faditor.audio.CleanSpan.from(startMs);
+        }
         java.io.File projectDir = projectStorage.projectDir(project.getId());
         com.fadcam.ui.faditor.audio.BakedAudioCache cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(this);
         // Progress dialog (honest, not instant — §6.2 baked)
@@ -53585,6 +53630,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 return;
             }
             applyBakedAudio(target, result.bakedFile, getString(R.string.vox1_all));
+            if (!result.levelled) JoyToast.warn(this, R.string.vox_not_levelled, Toast.LENGTH_LONG).show();
         }));
     }
 
@@ -54706,6 +54752,83 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 });
     }
 
+    /**
+     * GEN-1: a tone on a lane of its own: a clip of silence (up to ten minutes long, pull its end) with a Tone card on
+     * it, so it trims, cuts, fades, keys and exports like any other sound. Its drawer opens on the card.
+     */
+    private void addToneObject() {
+        java.io.File silence = new java.io.File(new java.io.File(getFilesDir(), "faditor_audio"), "silence.m4a");
+        if (silence.length() == 0) {
+            java.io.File part = new java.io.File(silence.getPath() + ".part");
+            silence.getParentFile().mkdirs();
+            try (java.io.InputStream in = getAssets().open("audio/silence.m4a"); java.io.OutputStream out = new java.io.FileOutputStream(part)) {
+                byte[] buf = new byte[1 << 16];
+                for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            } catch (java.io.IOException e) {
+                FLog.w(TAG, "tone: no silent source", e);
+            }
+            if (part.length() == 0 || !part.renameTo(silence)) {
+                JoyToast.error(this, R.string.faditor_audio_import_error, Toast.LENGTH_SHORT).show();
+                return;
+            }
+        }
+        final AudioClip ac = new AudioClip(Uri.fromFile(silence), 600_000);
+        ac.setOutPointMs(5_000);
+        ac.setLabel(getString(R.string.gen1_tone));
+        ac.setOffsetMs(editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0);
+        ac.getOrCreateAudioFx().add(com.fadcam.ui.faditor.audio.fx.AudioFxTypes.TONE);
+        project.getTimeline().addAudioClip(ac);
+        undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
+        showAddedAudio(ac);
+        prepareAudioPlayer();
+        updateAudioToolUI();
+        refreshTotalTimeDisplay();
+        saveProjectNow();
+    }
+
+    /** GEN-1: bleep the word the drawer is on, or clear it. One undo step; the recording itself is not changed. */
+    private void toggleBleepWord() {
+        com.fadcam.ui.faditor.transcript.TranscriptWord first = wordScrubCurrentIndex < 0 || transcriptView == null ? null
+                : transcriptView.getWord(wordScrubCurrentIndex);
+        int owner = currentTranscriptOwnerIndex();
+        if (first == null || owner == Integer.MIN_VALUE) return;
+        com.fadcam.ui.faditor.transcript.TranscriptWord last = transcriptView.getWord(wordScrubCurrentIndex + Math.max(1, wordScrubGroupLength) - 1);
+        if (last == null) last = first;
+        Timeline tl = project.getTimeline();
+        final com.fadcam.ui.faditor.model.AudioParams on = owner < 0 ? tl.getAudioClips().get(-owner - 1) : tl.getClip(owner);
+        float speed = owner < 0 ? ((AudioClip) on).getSpeed() : ((Clip) on).getSpeedMultiplier();
+        long from = PreviewClock.editorSpan(speed, first.startMs - on.getInPointMs()), to = PreviewClock.editorSpan(speed, last.endMs - on.getInPointMs());
+        final com.fadcam.ui.faditor.audio.fx.AudioFxStack stack = on.getOrCreateAudioFx(), before = stack.copy();
+        boolean bleeped = com.fadcam.ui.faditor.audio.fx.Bleep.toggle(stack, from, to);
+        final com.fadcam.ui.faditor.audio.fx.AudioFxStack after = stack.copy();
+        final Runnable heard = () -> {
+            if (on instanceof AudioClip) refreshAudioClipCards((AudioClip) on);
+            else if (playerManager != null) playerManager.refreshAudioFx();
+            showBleepState();
+            scheduleAutoSave();
+        };
+        undoManager.recordAction(new EditActions.LambdaAction(getString(bleeped ? R.string.gen1_bleep_undo : R.string.gen1_unbleep_undo),
+                () -> { on.getOrCreateAudioFx().copyFrom(after); heard.run(); }, () -> { on.getOrCreateAudioFx().copyFrom(before); heard.run(); }));
+        heard.run();
+        JoyToast.done(this, bleeped ? R.string.gen1_bleeped : R.string.gen1_unbleeped, Toast.LENGTH_SHORT).show();
+    }
+
+    /** The word drawer's bleep button is lit while its word is bleeped. */
+    private void showBleepState() {
+        android.widget.TextView b = wordScrubDrawer == null ? null : wordScrubDrawer.findViewById(R.id.word_scrub_bleep);
+        com.fadcam.ui.faditor.transcript.TranscriptWord w = wordScrubCurrentIndex < 0 || transcriptView == null ? null
+                : transcriptView.getWord(wordScrubCurrentIndex);
+        int owner = currentTranscriptOwnerIndex();
+        if (b == null || w == null || owner == Integer.MIN_VALUE) return;
+        Timeline tl = project.getTimeline();
+        com.fadcam.ui.faditor.model.AudioParams on = owner < 0 ? tl.getAudioClips().get(-owner - 1) : tl.getClip(owner);
+        float speed = owner < 0 ? ((AudioClip) on).getSpeed() : ((Clip) on).getSpeedMultiplier();
+        boolean lit = com.fadcam.ui.faditor.audio.fx.Bleep.at(on.getAudioFx(),
+                PreviewClock.editorSpan(speed, (w.startMs + w.endMs) / 2 - on.getInPointMs()));
+        b.setTextColor(lit ? Studio.ARMED : Studio.DRAWER_DIM);
+        b.setSelected(lit);
+    }
+
     /** Import an external audio file as an audio-track clip. */
     private void onAudioFilePicked(@NonNull Uri audioUri) {
         try {
@@ -55667,6 +55790,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             public void onAudioSelected() {
                 audioPickerLauncher.launch(openDocumentIntent("audio/*"));
             }
+
+            @Override
+            public void onToneSelected() { addToneObject(); }
 
             @Override
             public void onBlankClipSelected() {

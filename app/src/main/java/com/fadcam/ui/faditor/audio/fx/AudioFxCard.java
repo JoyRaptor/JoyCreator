@@ -23,6 +23,10 @@ import java.util.Map;
  *       so a default card is two keys and a future default retune reaches it.</li>
  * </ul>
  *
+ * <p><b>Keys (EQ-1b):</b> {@code "k":[{"t":1200,"v":{...}}]}. One key holds every knob that can move, at a time on the
+ * clip's own clock, so a key is a whole setting of the card and the sound travels from one to the next. Which bands an EQ
+ * has, and what kind they are, stays the same throughout.</p>
+ *
  * <p>An UNKNOWN id (saved by a newer build) loads, keeps its raw values and saves back unchanged;
  * the chain simply skips it.</p>
  */
@@ -32,6 +36,8 @@ public final class AudioFxCard {
     public final int slot;
     /** False = bypassed: the card stays in the stack, the sound passes it untouched. */
     public boolean enabled = true;
+    /** An open EQ card's wire to the sound playing through it: shared by copies, never saved, never compared. */
+    @Nullable public EqLive live;
     @NonNull private final Map<String, Float> values = new LinkedHashMap<>();
 
     public AudioFxCard(@NonNull String id, int slot) {
@@ -59,10 +65,114 @@ public final class AudioFxCard {
         if (p != null) values.put(name, p.clamp(v));
     }
 
+    // ── keys ──
+
+    /** How near the playhead a key counts as "here". */
+    public static final long NEAR_MS = 60;
+    @NonNull private final java.util.TreeMap<Long, Map<String, Float>> keys = new java.util.TreeMap<>();
+
+    public boolean hasKeys() { return !keys.isEmpty(); }
+
+    /** The key times, first to last. */
+    @NonNull
+    public java.util.List<Long> keyTimes() { return new java.util.ArrayList<>(keys.keySet()); }
+
+    /** The key at the playhead, or null. */
+    @Nullable
+    public Long keyNear(long ms) {
+        Long best = null;
+        for (Long t : keys.keySet()) if (Math.abs(t - ms) <= NEAR_MS && (best == null || Math.abs(t - ms) < Math.abs(best - ms))) best = t;
+        return best;
+    }
+
+    /** The knob at {@code ms} on the clip's clock: between two keys it travels, outside them it holds. */
+    public float getAt(@NonNull String name, double ms) {
+        AudioFxTypes.Type t = type();
+        AudioFxTypes.Param p = t == null ? null : t.param(name);
+        if (keys.isEmpty() || p == null || !p.keyed) return get(name);
+        long at = (long) Math.floor(ms);
+        Map.Entry<Long, Map<String, Float>> a = keys.floorEntry(at), b = keys.higherEntry(at);
+        if (a == null) return held(b, name, p);
+        if (b == null) return held(a, name, p);
+        float x = held(a, name, p), y = held(b, name, p);
+        double u = Math.max(0, Math.min(1, (ms - a.getKey()) / (b.getKey() - a.getKey())));
+        return p.ratio && x > 0 && y > 0 ? (float) (x * Math.pow(y / x, u)) : (float) (x + (y - x) * u);
+    }
+
+    private float held(@NonNull Map.Entry<Long, Map<String, Float>> k, @NonNull String name, @NonNull AudioFxTypes.Param p) {
+        Float v = k.getValue().get(name);
+        return v == null ? get(name) : p.clamp(v);
+    }
+
+    /** Drop a key at {@code ms} holding what is heard there now. */
+    public void addKey(long ms) {
+        AudioFxTypes.Type t = type();
+        if (t == null) return;
+        Map<String, Float> v = new LinkedHashMap<>();
+        for (AudioFxTypes.Param p : t.params) if (p.keyed) v.put(p.name, getAt(p.name, ms));
+        keys.put(Math.max(0, ms), v);
+    }
+
+    /** A key at exactly {@code ms} with these values, the rest as they are heard there. */
+    public void putKey(long ms, @NonNull Map<String, Float> over) {
+        addKey(ms);
+        Map<String, Float> k = keys.get(Math.max(0, ms));
+        if (k != null) k.putAll(over);
+    }
+
+    /** Take a key away and leave nothing behind (the bleeps, whose card is silent at rest). */
+    void dropKey(long ms) { keys.remove(ms); }
+
+    /** Take a key away. The last one leaves its setting behind on the card, so the sound does not jump. */
+    public void removeKey(long ms) {
+        Map<String, Float> v = keys.remove(ms);
+        if (v != null && keys.isEmpty()) for (Map.Entry<String, Float> e : v.entrySet()) set(e.getKey(), e.getValue());
+    }
+
+    /** Set a knob: on a card with keys, into the key at {@code ms} (made there if need be); else for the whole clip. */
+    public void setAt(@NonNull String name, float v, long ms) {
+        AudioFxTypes.Type t = type();
+        AudioFxTypes.Param p = t == null ? null : t.param(name);
+        if (keys.isEmpty() || p == null || !p.keyed) { set(name, v); return; }
+        Long k = keyNear(ms);
+        if (k == null) { addKey(ms); k = Math.max(0, ms); }
+        keys.get(k).put(name, p.clamp(v));
+    }
+
+    /** The clip's front moved {@code byMs} later: keys keep their place on the sound; what now lies before it is one key at 0. */
+    public void moveKeys(long byMs) {
+        if (byMs == 0 || keys.isEmpty()) return;
+        AudioFxCard was = copy();
+        keys.clear();
+        for (Map.Entry<Long, Map<String, Float>> e : was.keys.entrySet())
+            if (e.getKey() - byMs >= 0) keys.put(e.getKey() - byMs, e.getValue());
+        if (was.keys.firstKey() - byMs < 0 && !keys.containsKey(0L)) {
+            AudioFxTypes.Type t = type();
+            Map<String, Float> v = new LinkedHashMap<>();
+            if (t != null) for (AudioFxTypes.Param p : t.params) if (p.keyed) v.put(p.name, was.getAt(p.name, byMs));
+            keys.put(0L, v);
+        }
+    }
+
+    void copyKeys(@NonNull AudioFxCard from) {
+        keys.clear();
+        for (Map.Entry<Long, Map<String, Float>> e : from.keys.entrySet()) keys.put(e.getKey(), new LinkedHashMap<>(e.getValue()));
+    }
+
+    /** This card with every knob as it is at {@code ms}, and no keys. */
+    @NonNull
+    AudioFxCard at(double ms) {
+        AudioFxCard c = copy();
+        c.keys.clear();
+        AudioFxTypes.Type t = type();
+        if (t != null) for (AudioFxTypes.Param p : t.params) if (p.keyed) c.set(p.name, getAt(p.name, ms));
+        return c;
+    }
+
     public boolean isSet(@NonNull String name) { return values.containsKey(name); }
 
     /** Every knob back to its default. */
-    public void reset() { values.clear(); }
+    public void reset() { values.clear(); keys.clear(); }
 
     @NonNull
     public AudioFxCard copy() { return copyAs(slot); }
@@ -71,7 +181,9 @@ public final class AudioFxCard {
     AudioFxCard copyAs(int newSlot) {
         AudioFxCard c = new AudioFxCard(id, newSlot);
         c.enabled = enabled;
+        c.live = live;
         c.values.putAll(values);
+        for (Map.Entry<Long, Map<String, Float>> e : keys.entrySet()) c.keys.put(e.getKey(), new LinkedHashMap<>(e.getValue()));
         return c;
     }
 
@@ -85,6 +197,17 @@ public final class AudioFxCard {
             JsonObject v = new JsonObject();
             for (Map.Entry<String, Float> e : values.entrySet()) v.addProperty(e.getKey(), e.getValue());
             o.add("v", v);
+        }
+        if (!keys.isEmpty()) {
+            com.google.gson.JsonArray k = new com.google.gson.JsonArray();
+            for (Map.Entry<Long, Map<String, Float>> e : keys.entrySet()) {
+                JsonObject one = new JsonObject(), v = new JsonObject();
+                for (Map.Entry<String, Float> f : e.getValue().entrySet()) v.addProperty(f.getKey(), f.getValue());
+                one.addProperty("t", e.getKey());
+                one.add("v", v);
+                k.add(one);
+            }
+            o.add("k", k);
         }
         return o;
     }
@@ -106,6 +229,18 @@ public final class AudioFxCard {
                     }
                 }
             }
+            if (o.has("k") && o.get("k").isJsonArray()) {
+                for (JsonElement el : o.getAsJsonArray("k")) {
+                    try {
+                        JsonObject one = el.getAsJsonObject();
+                        Map<String, Float> v = new LinkedHashMap<>();
+                        for (Map.Entry<String, JsonElement> e : one.getAsJsonObject("v").entrySet()) v.put(e.getKey(), e.getValue().getAsFloat());
+                        c.keys.put(Math.max(0, one.get("t").getAsLong()), v);
+                    } catch (RuntimeException ignored) {
+                        // One bad key is left out.
+                    }
+                }
+            }
             return c;
         } catch (RuntimeException e) {
             return null;
@@ -117,7 +252,7 @@ public final class AudioFxCard {
         if (this == o) return true;
         if (!(o instanceof AudioFxCard)) return false;
         AudioFxCard c = (AudioFxCard) o;
-        return slot == c.slot && enabled == c.enabled && id.equals(c.id) && values.equals(c.values);
+        return slot == c.slot && enabled == c.enabled && id.equals(c.id) && values.equals(c.values) && keys.equals(c.keys);
     }
 
     @Override
@@ -125,6 +260,6 @@ public final class AudioFxCard {
         int r = id.hashCode();
         r = 31 * r + slot;
         r = 31 * r + (enabled ? 1 : 0);
-        return 31 * r + values.hashCode();
+        return 31 * (31 * r + values.hashCode()) + keys.hashCode();
     }
 }

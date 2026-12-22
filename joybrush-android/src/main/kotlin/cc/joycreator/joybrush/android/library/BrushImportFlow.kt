@@ -32,6 +32,8 @@ class BrushImportFlow(
     var loaded = false
         private set
     @Volatile private var destroyed = false
+    /** BR-slow: the running import's Stop button. */
+    @Volatile private var stopAsked = false
 
     /** The tip pictures of a brush from the person's folder, or null (not one of ours, or it has none). */
     fun imagesFor(p: BrushPreset): FrozenBrushPngs? = images[p.id]?.takeIf { it.paths.isNotEmpty() }
@@ -73,7 +75,8 @@ class BrushImportFlow(
 
     /** The picker's file brought in (also the debug door `jb_test_brush_import`, so a phone check needs no system picker). */
     fun bringIn(uri: Uri) {
-        say("Bringing the brushes in…")
+        stopAsked = false
+        offer("Bringing the brushes in…", "Stop") { stopAsked = true }
         JoyFolderHome.io().execute {
             val (sentence, added) = try { importNow(uri) } catch (t: Throwable) {
                 Log.w(TAG, "import failed", t); "Those brushes could not come in. Nothing was added." to null
@@ -87,6 +90,11 @@ class BrushImportFlow(
         }
     }
 
+    /** BR-slow: hundreds of files take most of a minute to remove, so the wait says what it is doing. */
+    private fun sayTakingBack(left: Int) {
+        if (left % PROGRESS_EVERY == 0) ui { say("Taking the brushes back: $left to go") }
+    }
+
     /** BIM-e: the import's button: its files leave the folder, the list is read again. */
     private fun takeBack(added: SuppliesBrushes.Added) {
         JoyFolderHome.io().execute {
@@ -96,7 +104,7 @@ class BrushImportFlow(
                     ui { say("Your Joy Creator folder can't be reached right now. Nothing was taken back.") }
                     return@execute
                 }
-                val back = SuppliesBrushes.takeBack(jf, added)
+                val back = SuppliesBrushes.takeBack(jf, added, ::sayTakingBack)
                 val list = SuppliesBrushes.load(jf)
                 ui { publish(list) }
                 SuppliesBrushes.takenBackSentence(back).also { Log.i(TAG, "take back said: $it") }
@@ -126,7 +134,17 @@ class BrushImportFlow(
         if (outcome.brushes.isEmpty()) return outcome.sentence to null
         val jf = JoyFolderHome.open(activity)
             ?: return "JoyBrush keeps brushes in your Joy Creator folder. Choose the folder in Setup, then try again." to null
-        val added = SuppliesBrushes.addCounted(jf, outcome.brushes)
+        if (stopAsked) return STOPPED to null
+        // BR-slow: about a line a second or two, and Stop takes back what this import wrote.
+        val added = SuppliesBrushes.addCounted(jf, outcome.brushes) { done, total ->
+            if (done > 0 && done % PROGRESS_EVERY == 0) ui { offer("Bringing in brushes: $done of $total", "Stop") { stopAsked = true } }
+            !stopAsked
+        }
+        if (added.stopped) {
+            val back = SuppliesBrushes.takeBack(jf, added, ::sayTakingBack)
+            Log.i(TAG, "import stopped: ${added.written.size} written, ${back.removed} taken back")
+            return (if (back.removed == added.written.size) STOPPED else "Stopped. " + SuppliesBrushes.takenBackSentence(back)) to null
+        }
         if (added.written.isEmpty() && added.alreadyHad == 0) return "Those brushes could not be saved in your folder. Nothing was added." to null
         if (added.written.isEmpty()) return "Those brushes from the file are all in your brushes already. Nothing was added." to null
         val list = SuppliesBrushes.load(jf)
@@ -184,6 +202,8 @@ class BrushImportFlow(
     private fun ui(block: () -> Unit) = activity.runOnUiThread { if (!destroyed && !activity.isFinishing) block() }
 
     companion object {
+        private const val PROGRESS_EVERY = 25
+        private const val STOPPED = "Stopped. No brushes were added."
         const val REQUEST = 4106
         private const val TAG = "JoyBrushImport"
     }

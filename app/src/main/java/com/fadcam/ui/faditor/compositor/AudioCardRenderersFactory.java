@@ -31,6 +31,10 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
     @NonNull private final FxChain voice = FxChain.createVoiceChain(48000, true);
     /** AUD-1b: the bound clip's pan and channel choice, after the cards. */
     @NonNull private final PreviewPan pan = new PreviewPan();
+    /** GEN-1: the adjustment layers above the bound clip's lane. */
+    @Nullable private volatile String boundId;
+    @NonNull private final com.fadcam.ui.faditor.audio.fx.SoundLayerChain layers = new com.fadcam.ui.faditor.audio.fx.SoundLayerChain(
+            () -> com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview.beneath(boundId), com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::playhead);
 
     AudioCardRenderersFactory(@NonNull Context context) {
         super(context);
@@ -44,6 +48,7 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
      * ({@code isVoiceFxEnabled}) and the A/B bypass is off, as export reads them.
      */
     void bind(@NonNull com.fadcam.ui.faditor.model.Clip clip) {
+        boundId = clip.getId();
         cards.setStack(clip.getAudioFx());
         voice.setBypassed(!clip.isVoiceFxEnabled()
                 || com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed);
@@ -52,6 +57,7 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
     /** AUD-1b: the clip's pan at {@code clipMs} on its own clock (called every tick, cheap). */
     void pan(@NonNull com.fadcam.ui.faditor.model.Clip clip, long clipMs) {
         pan.apply(clip, clipMs);
+        cards.tick(clipMs);   // EQ-1b: its cards' keys
     }
 
     @Override
@@ -61,7 +67,7 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
         return new DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                .setAudioProcessors(AudioFxChainFactory.previewSinkChain(voice, cards, pan.processor()))
+                .setAudioProcessors(AudioFxChainFactory.previewSinkChain(voice, cards, pan.processor(), layers))
                 .build();
     }
 }

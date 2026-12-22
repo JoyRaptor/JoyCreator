@@ -37,18 +37,18 @@ public class SoundDrawerTest {
     public static void main(String[] args) throws Exception {
         // C1: the owner's four families, then VOX-1's older clean-ups last
         Family[] fam = Family.values();
-        check(fam.length == 5 && fam[0] == Family.CLEAN_UP && fam[1] == Family.TONE
-                && fam[2] == Family.SPACE && fam[3] == Family.CHARACTER && fam[4] == Family.OLDER,
-                "picker families: Clean up, Tone, Space, Character, Older clean-ups");
+        check(fam.length == 6 && fam[0] == Family.CLEAN_UP && fam[1] == Family.TONE
+                && fam[2] == Family.SPACE && fam[3] == Family.CHARACTER && fam[4] == Family.MAKE && fam[5] == Family.OLDER,
+                "picker families: Clean up, Tone, Space, Character, Make a sound, Older clean-ups");
         // VOX-1: named by the problem they fix, Do it all first
         List<Entry> clean = SoundEffectCatalog.family(Family.CLEAN_UP);
-        String[] want = {"voice_all", "voice_noise", "voice_echo", "voice_room", "voice_mic", "normalize", "voice_cleanup"};
+        String[] want = {"voice_all", "voice_noise", "voice_wind", "voice_echo", "voice_room", "voice_mic", "normalize", "voice_cleanup"};
         boolean order = clean.size() == want.length;
         for (int i = 0; order && i < want.length; i++) order = clean.get(i).key.equals(want[i]);
-        check(order, "Clean up: Do it all, Remove background noise, Remove room echo, Cut hum & room ring, Good mic, Even out loudness, Live voice polish");
+        check(order, "Clean up: Do it all, Remove background noise, Windy outside, Remove room echo, Cut hum & room ring, Good mic, Even out loudness, Live voice polish");
         boolean bakes = true;
-        for (int i = 0; i < 6; i++) bakes &= clean.get(i).kind == Kind.BAKE;
-        check(bakes && clean.get(6).kind == Kind.VOICE, "the six clean-ups are bake cards (B1), the live polish is the voice card");
+        for (int i = 0; i < 7; i++) bakes &= clean.get(i).kind == Kind.BAKE;
+        check(bakes && clean.get(7).kind == Kind.VOICE, "the seven clean-ups are bake cards (B1), the live polish is the voice card");
         List<Entry> older = SoundEffectCatalog.family(Family.OLDER);
         check(older.size() == 3 && older.get(0).key.equals("studio_voice") && older.get(1).key.equals("reduce_noise")
                 && older.get(2).key.equals("fix_audio") && older.get(0).ref.equals(SoundEffectCatalog.STUDIO_VOICE)
@@ -193,7 +193,7 @@ public class SoundDrawerTest {
                 "video sound: the PiP export and the repeat export pan");
         String mpe = read("app/src/main/java/com/fadcam/ui/faditor/compositor/MasterPlaybackEngine.java");
         String acr = read("app/src/main/java/com/fadcam/ui/faditor/compositor/AudioCardRenderersFactory.java");
-        check(mpe.contains("cards, spinePan.processor())") && acr.contains("previewSinkChain(voice, cards, pan.processor())")
+        check(mpe.contains("cards, spinePan.processor(),") && acr.contains("previewSinkChain(voice, cards, pan.processor(),")
                 && fea2.contains("playerManager.refreshAudioPan();   // AUD-1b"),
                 "video sound: the film and PiP preview players pan, following the playhead");
 

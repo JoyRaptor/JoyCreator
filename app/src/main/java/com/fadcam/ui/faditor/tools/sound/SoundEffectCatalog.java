@@ -27,7 +27,7 @@ import java.util.List;
  */
 public final class SoundEffectCatalog {
 
-    public enum Family { CLEAN_UP, TONE, SPACE, CHARACTER, OLDER }
+    public enum Family { CLEAN_UP, TONE, SPACE, CHARACTER, MAKE, OLDER }
 
     public enum Kind { BAKE, VOICE, LIVE, COMING }
 
@@ -43,6 +43,7 @@ public final class SoundEffectCatalog {
     public static final String VOICE_ROOM = "voice_room";
     public static final String VOICE_ECHO = "voice_echo";
     public static final String VOICE_MIC = "voice_mic";
+    public static final String VOICE_WIND = "voice_wind";
 
     public static final class Entry {
         /** Stable key; the drawer maps it to its words and hover label. */
@@ -65,12 +66,13 @@ public final class SoundEffectCatalog {
     private static final List<Entry> ALL = Collections.unmodifiableList(Arrays.asList(
             new Entry("voice_all", Family.CLEAN_UP, Kind.BAKE, VOICE_ALL),
             new Entry("voice_noise", Family.CLEAN_UP, Kind.BAKE, VOICE_NOISE),
+            new Entry("voice_wind", Family.CLEAN_UP, Kind.BAKE, VOICE_WIND),
             new Entry("voice_echo", Family.CLEAN_UP, Kind.BAKE, VOICE_ECHO),
             new Entry("voice_room", Family.CLEAN_UP, Kind.BAKE, VOICE_ROOM),
             new Entry("voice_mic", Family.CLEAN_UP, Kind.BAKE, VOICE_MIC),
             new Entry("normalize", Family.CLEAN_UP, Kind.BAKE, CHAIN_LOUDNORM),
             new Entry("voice_cleanup", Family.CLEAN_UP, Kind.VOICE, null),
-            new Entry("eq", Family.TONE, Kind.COMING, null),
+            new Entry("eq", Family.TONE, Kind.LIVE, "eq"),
             new Entry("low_high_cut", Family.TONE, Kind.COMING, null),
             new Entry("compressor", Family.TONE, Kind.COMING, null),
             new Entry("de_ess", Family.TONE, Kind.COMING, null),
@@ -80,6 +82,7 @@ public final class SoundEffectCatalog {
             new Entry("telephone", Family.CHARACTER, Kind.COMING, null),
             new Entry("megaphone", Family.CHARACTER, Kind.COMING, null),
             new Entry("voice_changer", Family.CHARACTER, Kind.COMING, null),
+            new Entry("tone", Family.MAKE, Kind.LIVE, "tone"),
             new Entry("studio_voice", Family.OLDER, Kind.BAKE, STUDIO_VOICE),
             new Entry("reduce_noise", Family.OLDER, Kind.BAKE, CHAIN_DENOISE),
             new Entry("fix_audio", Family.OLDER, Kind.BAKE, CHAIN_FIX)));
@@ -93,6 +96,12 @@ public final class SoundEffectCatalog {
         List<Entry> out = new ArrayList<>();
         for (Entry e : ALL) if (e.family == f) out.add(e);
         return out;
+    }
+
+    /** The entry with this key, or null. */
+    public static Entry byKey(String key) {
+        for (Entry e : ALL) if (e.key.equals(key)) return e;
+        return null;
     }
 
     /** The entry for a live card type id, or null. */

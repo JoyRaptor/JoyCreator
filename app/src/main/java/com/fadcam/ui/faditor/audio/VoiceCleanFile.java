@@ -18,6 +18,9 @@ public final class VoiceCleanFile {
     public interface Done {
         /** On the worker thread: null when {@code out} holds the cleaned sound. */
         void finished(@Nullable String error);
+
+        /** Told just before {@link #finished}: the sound is cleaned, but its loudness could not be evened out. */
+        default void notLevelled() { }
     }
 
     private VoiceCleanFile() {}
@@ -30,6 +33,9 @@ public final class VoiceCleanFile {
                              @NonNull File out, @Nullable BakedAudioCache.ProgressListener progress,
                              @NonNull Done done) {
         BakedAudioCache.Request r = new BakedAudioCache.Request(source, 0L, Math.max(1L, durationMs), VoiceCleanChains.ALL);
-        VoiceCleanBake.start(app.getApplicationContext(), input, r, out, progress, (error, found) -> done.finished(error));
+        VoiceCleanBake.start(app.getApplicationContext(), input, r, out, progress, (error, found, levelled, workMs) -> {
+            if (error == null && !levelled) done.notLevelled();
+            done.finished(error);
+        });
     }
 }

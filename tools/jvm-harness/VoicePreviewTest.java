@@ -86,7 +86,38 @@ public final class VoicePreviewTest {
             r.bakedFile.delete();
             before.delete();
         }
+        doItAll(cache, uri, projectDir, previewDir);
         finish();
+    }
+
+    /** VOX-3e: Do it all previews through all five steps, and its Before is the source untouched. */
+    static void doItAll(BakedAudioCache cache, Uri uri, File projectDir, File previewDir) throws Exception {
+        String[] err = new String[1];
+        BakedAudioCache.Result full = cache.bakeSync(projectDir,
+                new BakedAudioCache.Request(uri, 0, 40000, VoiceCleanChains.ALL), null, err);
+        BakedAudioCache.Result r = cache.bakeSync(previewDir, BakedAudioCache.preview(uri, 22000, 40000, VoiceCleanChains.ALL), null, err);
+        check(full != null && r != null, "Do it all bakes whole and as a preview (" + err[0] + ")");
+        if (full == null || r == null) return;
+        float[] whole = decode(full.bakedFile), p = decode(r.bakedFile), src = decode(new File(uri.getPath()));
+        float[] before = decode(BakedAudioCache.previewBefore(r.bakedFile));
+        check(Math.abs(p.length / 48.0 - 5000) <= 30 && r.workMs > 0, String.format(Locale.US,
+                "Do it all's preview is 5 s (%.1f ms) and says how long it took (%d ms)", p.length / 48.0, r.workMs));
+        double same = snr(whole, 22000 * 48, p), off = snr(whole, 22250 * 48, p);
+        check(same >= 10 && off < 3, String.format(Locale.US,
+                "it sounds like the same seconds of the full Do it all, level matched (%.1f dB apart, need 10; 250 ms off: %.1f)", same, off));
+        check(snr(src, 22000 * 48, before) >= 20, String.format(Locale.US, "its Before is the source untouched (%.1f dB)", snr(src, 22000 * 48, before)));
+        // two previews near the end of a short clip share a span and must not share a file
+        check(!cache.fileFor(previewDir, BakedAudioCache.preview(uri, 8000, 9000, VoiceCleanChains.ALL))
+                .equals(cache.fileFor(previewDir, BakedAudioCache.preview(uri, 6000, 9000, VoiceCleanChains.ALL))),
+                "two spots near a short clip's end are two files");
+    }
+
+    /** dB between x from {@code off} and y, after the best single gain. */
+    static double snr(float[] x, int off, float[] y) {
+        double xy = 0, yy = 0, xx = 0;
+        for (int i = 0; i < y.length && off + i < x.length; i++) { xy += x[off + i] * y[i]; yy += y[i] * y[i]; xx += x[off + i] * x[off + i]; }
+        double g = xy / Math.max(1e-12, yy);
+        return 10 * Math.log10(xx / Math.max(1e-12, xx - 2 * g * xy + g * g * yy));
     }
 
     static void finish() {
@@ -97,7 +128,7 @@ public final class VoicePreviewTest {
     /** f32 mono 48 kHz samples of an audio file, by the desktop ffmpeg. */
     static float[] decode(File f) throws Exception {
         Process p = new ProcessBuilder("ffmpeg", "-nostdin", "-v", "error", "-i", f.getPath(), "-ac", "1", "-ar", "48000",
-                "-f", "f32le", "-").start();
+                "-f", "f32le", "-").redirectError(ProcessBuilder.Redirect.DISCARD).start();
         p.getOutputStream().close();
         byte[] b;
         try (InputStream in = p.getInputStream()) { b = in.readAllBytes(); }

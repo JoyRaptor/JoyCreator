@@ -201,6 +201,10 @@ public class BakedAudioCache {
         @NonNull public final String key;
         /** Which chain produced this. */
         @NonNull public final String chain;
+        /** How long a voice clean-up took to make, without waiting its turn; 0 when it was already there. */
+        public long workMs;
+        /** False when its loudness could not be measured: cleaned, but at the level it was. */
+        public boolean levelled = true;
 
         Result(@NonNull Uri originalSourceUri, @NonNull File bakedFile,
                @NonNull String key, @NonNull String chain) {
@@ -248,6 +252,16 @@ public class BakedAudioCache {
                 + digest(keyFor(sourceUri, startMs, endMs, chain)) + ".m4a");
     }
 
+    /**
+     * The file a request writes. Two previews near a short clip's end cover the same span but start at different
+     * spots, so a preview's file also carries where it starts (VOX-3b).
+     */
+    @NonNull
+    public File fileFor(@NonNull File projectDir, @NonNull Request r) {
+        File f = bakedFileFor(projectDir, r.sourceUri, r.startMs, r.endMs, r.chain);
+        return r.previewFromMs < 0 ? f : new File(f.getParentFile(), "p" + r.previewFromMs + "-" + f.getName());
+    }
+
     /** 16 hex characters of the key's SHA-1: stable, file-safe, and unique enough per project. */
     @NonNull
     private static String digest(@NonNull String key) {
@@ -268,7 +282,10 @@ public class BakedAudioCache {
      */
     public boolean isCached(@NonNull File projectDir, @NonNull Uri sourceUri,
                             long startMs, long endMs, @NonNull String chain) {
-        File f = bakedFileFor(projectDir, sourceUri, startMs, endMs, chain);
+        return whole(bakedFileFor(projectDir, sourceUri, startMs, endMs, chain));
+    }
+
+    private static boolean whole(@NonNull File f) {
         if (!f.exists()) return false;
         if (f.length() < MIN_VALID_BAKE_BYTES) {
             FLog.w(TAG, "Discarding undersized bake (" + f.length() + "B): " + f.getName());
@@ -286,6 +303,23 @@ public class BakedAudioCache {
         return d;
     }
 
+    /** This class's first use in this run of the app: a working file older than that belongs to a run that is over. */
+    private static final long FIRST_USED_MS = System.currentTimeMillis() - 5000;   // file times can be rounded down
+
+    /** A bake being written: "<name>.m4a.<uuid>.tmp" (a preview's "before" adds ".before"). */
+    private static final Pattern WORKING = Pattern.compile(".*\\.m4a\\.[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.tmp(\\.before)?");
+
+    /**
+     * Clears what bakes left behind when the app was closed or killed half-way: raw sound in the cache (hundreds of MB
+     * for a long clip, every time) and half-written copies in the project. Never a finished copy. Off the main thread.
+     */
+    public static void sweepLeftovers(@NonNull Context context, @NonNull File projectDir) {
+        VoiceCleanBake.sweepLeftovers(context, FIRST_USED_MS);
+        File[] left = new File(projectDir, BAKE_DIR).listFiles((d, n) -> WORKING.matcher(n).matches());
+        if (left == null) return;
+        for (File f : left) if (f.lastModified() < FIRST_USED_MS && f.delete()) FLog.i(TAG, "cleared half-written " + f.getName());
+    }
+
     // ── Bake ──────────────────────────────────────────────────────────────
 
     private static final class Outcome {
@@ -297,6 +331,9 @@ public class BakedAudioCache {
     private static final class Flight {
         final java.util.concurrent.CompletableFuture<Outcome> done = new java.util.concurrent.CompletableFuture<>();
         final java.util.concurrent.CopyOnWriteArrayList<ProgressListener> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+        /** Who still wants it, and how to stop it (null: this chain cannot be stopped). */
+        int wanted;
+        volatile VoiceCleanBake.Job job;
         void report(float value) {
             for (ProgressListener listener : listeners) {
                 try { listener.onProgress(value); }
@@ -309,10 +346,14 @@ public class BakedAudioCache {
     private static final java.util.concurrent.ConcurrentHashMap<File, Flight> flights = new java.util.concurrent.ConcurrentHashMap<>();
 
     private Flight acquire(File projectDir, Request request, ProgressListener progress) {
-        File key = bakedFileFor(projectDir, request.sourceUri, request.startMs, request.endMs, request.chain);
+        File key = fileFor(projectDir, request);
         Flight mine = new Flight();
-        Flight owner = flights.putIfAbsent(key, mine);
-        Flight flight = owner == null ? mine : owner;
+        Flight owner, flight;
+        synchronized (flights) {
+            owner = flights.putIfAbsent(key, mine);
+            flight = owner == null ? mine : owner;
+            flight.wanted++;
+        }
         if (progress != null) flight.listeners.add(progress);
         if (owner == null) {
             BakeCallback finish = (result, error) -> {
@@ -320,7 +361,7 @@ public class BakedAudioCache {
                 mine.done.complete(new Outcome(result, error));
                 mine.listeners.clear();
             };
-            try { startBake(projectDir, request, mine::report, finish); }
+            try { mine.job = startBake(projectDir, request, mine::report, finish); }
             catch (RuntimeException e) { finish.onComplete(null, "could not start audio bake: " + e.getMessage()); }
         }
         return flight;
@@ -329,27 +370,62 @@ public class BakedAudioCache {
     /**
      * Asynchronously bake (or reuse) the processed render of {@code [startMs,endMs]} of
      * {@code request.sourceUri} into the caller's project directory. Never blocks the
-     * caller; both callbacks fire on ffmpeg-kit's worker thread.
+     * caller; both callbacks fire on ffmpeg-kit's worker thread. The ticket stops it for this caller.
      */
-    public void bakeAsync(@NonNull File projectDir, @NonNull Request request,
+    public Ticket bakeAsync(@NonNull File projectDir, @NonNull Request request,
                           @Nullable ProgressListener progress,
                           @NonNull BakeCallback callback) {
-        acquire(projectDir, request, progress).done.thenAccept(o -> callback.onComplete(o.result, o.error));
+        Flight flight = acquire(projectDir, request, progress);
+        Ticket ticket = new Ticket(fileFor(projectDir, request), flight, progress, callback);
+        flight.done.thenAccept(o -> ticket.answer(o.result, o.error));
+        return ticket;
     }
 
-    private void startBake(File projectDir, Request request, ProgressListener progress, BakeCallback callback) {
-        File out = bakedFileFor(projectDir, request.sourceUri,
-                request.startMs, request.endMs, request.chain);
-        if (isCached(projectDir, request.sourceUri,
-                request.startMs, request.endMs, request.chain)) {
+    /** One caller's hold on a bake. Two pieces of one recording can share a bake: it stops when the last lets go. */
+    public static final class Ticket {
+        private final File key;
+        private final Flight flight;
+        private final ProgressListener progress;
+        private final BakeCallback callback;
+        private final java.util.concurrent.atomic.AtomicBoolean answered = new java.util.concurrent.atomic.AtomicBoolean();
+
+        private Ticket(File key, Flight flight, ProgressListener progress, BakeCallback callback) {
+            this.key = key; this.flight = flight; this.progress = progress; this.callback = callback;
+        }
+
+        private void answer(@Nullable Result result, @Nullable String error) {
+            if (answered.compareAndSet(false, true)) callback.onComplete(result, error);
+        }
+
+        /** Stop it for this caller, who is told at once; the clip is left as it was. Nothing happens once it has ended. */
+        public void cancel() {
+            if (answered.get() || flight.done.isDone()) return;
+            boolean last;
+            synchronized (flights) {
+                last = --flight.wanted <= 0;
+                if (last) flights.remove(key, flight);   // asked for again, it starts anew instead of joining this one
+            }
+            if (progress != null) flight.listeners.remove(progress);
+            VoiceCleanBake.Job job = flight.job;
+            if (last && job != null) job.cancel();
+            answer(null, plainVoiceError("Cancelled"));
+        }
+    }
+
+    /** @return what can stop it, or null when it cannot be stopped (or is over already). */
+    @Nullable
+    private VoiceCleanBake.Job startBake(File projectDir, Request request, ProgressListener progress, BakeCallback callback) {
+        File out = fileFor(projectDir, request);
+        if (whole(out)) {
             FLog.d(TAG, "Cache HIT: " + out.getName());
             callback.onComplete(result(request, out), null);
-            return;
+            return null;
         }
         String input = resolveInput(request.sourceUri);
         if (input == null) {
-            callback.onComplete(null, "source unreadable: " + request.sourceUri);
-            return;
+            FLog.w(TAG, "source unreadable: " + request.sourceUri);
+            callback.onComplete(null, GONE);
+            return null;
         }
         FLog.i(TAG, "Baking [" + request.startMs + "," + request.endMs + "]ms "
                 + request.chain + " -> " + out.getName());
@@ -360,11 +436,14 @@ public class BakedAudioCache {
         long writtenMs = request.endMs;
         if (VoiceCleanChains.handles(request.chain) && request.previewFromMs >= 0) {
             // VOX-3b: a preview is seconds long; no foreground service, no "stopped" note.
-            VoiceCleanBake.start(context, input, request, tmp, progress, (error, found) -> {
+            return VoiceCleanBake.start(context, input, request, tmp, progress, (error, found, levelled, workMs) -> {
                 File before = beforeTmp(tmp);
                 if (error == null && tmp.exists() && validAudio(tmp, writtenEndMs(request)) && before.isFile()
                         && before.renameTo(previewBefore(out)) && commit(tmp, out)) {
-                    callback.onComplete(result(request, out), null);
+                    Result made = result(request, out);
+                    made.levelled = levelled;
+                    made.workMs = workMs;
+                    callback.onComplete(made, null);
                 } else {
                     before.delete();
                     FLog.e(TAG, "voice preview failed: " + (error != null ? error : "no valid file"));
@@ -373,6 +452,7 @@ public class BakedAudioCache {
             });
         } else if (VoiceCleanChains.handles(request.chain)) {
             File running = runningMarker(projectDir);
+            RUNNING_IN.merge(running, 1, Integer::sum);
             try {
                 java.nio.file.Files.write(running.toPath(), request.chain.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             } catch (Exception e) {
@@ -384,49 +464,61 @@ public class BakedAudioCache {
                 if (hooks != null) hooks.progress(f);
                 if (progress != null) progress.onProgress(f);
             };
-            VoiceCleanBake.start(context, input, request, tmp, shown, (error, found) -> {
-                running.delete();
+            return VoiceCleanBake.start(context, input, request, tmp, shown, (error, found, levelled, workMs) -> {
+                // the note goes with the last one: killed during a second clean-up, the person is still told
+                RUNNING_IN.compute(running, (f, n) -> {
+                    if (n != null && n > 1) return n - 1;
+                    f.delete();
+                    return null;
+                });
                 if (hooks != null) hooks.end();
+                // One that could not be levelled is kept under a name of its own, so asking again measures again
+                // instead of being handed this one as if it were done.
+                File made = levelled ? out : new File(out.getParentFile(), "unlevelled-" + out.getName());
                 if (error == null && tmp.exists() && tmp.length() >= MIN_VALID_BAKE_BYTES
-                        && validAudio(tmp, request.endMs) && commit(tmp, out)) {
-                    FLog.i(TAG, "Bake OK: " + out.getName() + (found != null ? " (" + found + ")" : ""));
-                    callback.onComplete(result(request, out), null);
+                        && validAudio(tmp, request.endMs) && commit(tmp, made)) {
+                    FLog.i(TAG, "Bake OK: " + made.getName() + (found != null ? " (" + found + ")" : ""));
+                    Result r = result(request, made);
+                    r.levelled = levelled;
+                    callback.onComplete(r, null);
                 } else {
                     FLog.e(TAG, "voice clean-up failed: " + (error != null ? error : "no valid file"));
                     fail(callback, tmp, plainVoiceError(error));
                 }
             });
         } else if (CHAIN_LOUDNORM.equals(request.chain)) {
-            StringBuilder logs = new StringBuilder();
             String measureCmd = measureCommand(input, request);
             FLog.d(TAG, "async loudnorm pass1: ffmpeg " + measureCmd);
             FFmpegKit.executeAsync(measureCmd, s1 -> {
                 if (!ReturnCode.isSuccess(s1.getReturnCode())) {
-                    fail(callback, tmp, "loudnorm measure pass failed rc="
-                            + s1.getReturnCode());
+                    failPlain(callback, tmp, "loudnorm measure pass failed rc="
+                            + s1.getReturnCode() + "; tail: " + tail(s1.getAllLogsAsString()));
                     return;
                 }
-                Measured m = parseMeasured(logs.toString());
-                if (m == null) {
-                    fail(callback, tmp,
-                            "loudnorm pass1 produced no measurable JSON block");
+                // the session's own text: it waits for what FFmpeg's thread is still handing over (12-22)
+                Measured m = parseMeasured(s1.getAllLogsAsString());
+                if (m == null || !m.usable()) {
+                    FLog.w(TAG, "loudnorm pass1: " + (m == null ? "no measurement" : m.asApplyParams()));
+                    fail(callback, tmp, m == null ? "its loudness could not be measured, so the clip was left as it was. Try again."
+                            : "there is no sound in it to even out, so the clip was left as it was.");
                     return;
                 }
                 String applyInput = inputForAnotherPass(input, request.sourceUri);
                 if (applyInput == null) {
-                    fail(callback, tmp, "source unreadable for pass 2: " + request.sourceUri);
+                    FLog.w(TAG, "source unreadable for pass 2: " + request.sourceUri);
+                    fail(callback, tmp, GONE);
                     return;
                 }
                 String applyCmd = bakeCommand(applyInput, request,
                         "loudnorm=" + m.asApplyParams(), tmp);
                 FLog.d(TAG, "async loudnorm pass2: ffmpeg " + applyCmd);
                 runPassAsync(request, out, tmp, applyCmd, progress, callback, 0.5f, writtenMs);
-            }, log -> collect(logs, log.getMessage()),
-                    stats -> report(progress, stats, 0f, 0.5f, spanMs));
+            }, null, stats -> report(progress, stats, 0f, 0.5f, spanMs));
         } else {
             String cmd = bakeCommand(input, request, singlePassChain(request.chain), tmp);
             runPassAsync(request, out, tmp, cmd, progress, callback, 0f, writtenMs);
         }
+        return null;
     }
 
     /**
@@ -467,7 +559,7 @@ public class BakedAudioCache {
                 FLog.i(TAG, "Bake OK: " + out.getName() + " (" + out.length() / 1024 + " KB)");
                 callback.onComplete(result(request, out), null);
             } else {
-                fail(callback, tmp, "bake failed rc=" + session.getReturnCode()
+                failPlain(callback, tmp, "bake failed rc=" + session.getReturnCode()
                         + "; tail: " + tail(session.getAllLogsAsString()));
             }
         }, log -> { /* muted — the loudnorm measure pass collects its own logs */ },
@@ -480,6 +572,12 @@ public class BakedAudioCache {
         return new Result(request.sourceUri, out,
                 keyFor(request.sourceUri, request.startMs, request.endMs, request.chain),
                 request.chain);
+    }
+
+    /** The reason goes to the log; the person reads plain words. */
+    private void failPlain(@NonNull BakeCallback cb, @NonNull File tmp, @NonNull String reason) {
+        FLog.e(TAG, reason);
+        fail(cb, tmp, plainVoiceError("FFmpeg step failed: " + reason));
     }
 
     private void fail(@NonNull BakeCallback cb, @NonNull File tmp, @NonNull String msg) {
@@ -538,10 +636,18 @@ public class BakedAudioCache {
     @NonNull
     static String bakeCommand(@NonNull String input, @NonNull Request request,
                               @NonNull String chain, @NonNull File tmp) {
-        String align = request.startMs > 0
-                ? ",adelay=delays=" + request.startMs + ":all=1" : "";
-        return spanInput(input, request) + " -af \"" + spanTrim(request) + "," + chain + align
+        return spanInput(input, request) + " -af \"" + spanTrim(request) + "," + chain + sourceClock(request.startMs)
                 + "\" " + encodeOutput(tmp.getAbsolutePath());
+    }
+
+    /**
+     * The last filters of every bake: {@code startMs} of silence in front (the file keeps the source's clock), at 48 kHz
+     * and with its times counted from its samples. After loudnorm, which works at 192 kHz, a copy was saved at 96 kHz and
+     * adelay gave all its silence nearly the same time, then a jump of the whole in-point (12-22, FFmpeg 7.0.2).
+     */
+    @NonNull
+    static String sourceClock(long startMs) {
+        return ",aresample=48000" + (startMs > 0 ? ",adelay=delays=" + startMs + ":all=1" : "") + ",asetpts=N/SR/TB";
     }
 
     /**
@@ -619,6 +725,12 @@ public class BakedAudioCache {
         return input.startsWith("saf:") ? resolveInput(sourceUri) : input;
     }
 
+    /** A picked file that was moved, deleted, or taken back by the app it came from. */
+    private static final String GONE = "the file this clip plays can't be found or opened, so the clip was left as it was.";
+
+    /** How many voice clean-ups are running or waiting, by their project's running note. */
+    private static final java.util.concurrent.ConcurrentHashMap<File, Integer> RUNNING_IN = new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
      * What the person reads when a voice clean-up fails (the toast "Failed: ..."): plain words, never FFmpeg's tail or
      * a file check's name. The full reason is in the log. Owner's Note 20, 12-21: "no valid file" after ten minutes.
@@ -626,9 +738,10 @@ public class BakedAudioCache {
     @NonNull
     static String plainVoiceError(@Nullable String error) {
         if (error == null) return "the cleaned sound came out empty, so the clip was left as it was. Try again.";
-        if (error.startsWith("Not enough free space"))
+        if (error.startsWith("Not enough free space") || error.contains("No space left on device") || error.contains("ENOSPC"))
             return "the phone ran short of free space for the clean-up. Free some space and try again.";
-        if (error.startsWith("No audio in this span")) return "this clip has no sound to clean up.";
+        // FFmpeg's words for a file with no soundtrack at all
+        if (error.startsWith("No audio in this span") || error.contains("does not contain any stream")) return "this clip has no sound to clean up.";
         if (error.startsWith("Cancelled") || error.startsWith("cancelled")) return "the clean-up was cancelled, so the clip was left as it was.";
         if (error.startsWith("FFmpeg step failed"))
             return "the clip's sound could not be read or saved, so the clip was left as it was.";
@@ -720,10 +833,6 @@ public class BakedAudioCache {
                 : Math.min(1f, base + passFraction * weight));
     }
 
-    private static void collect(@NonNull StringBuilder logs, @Nullable String line) {
-        if (line != null) logs.append(line).append('\n');
-    }
-
     @NonNull
     private static String tail(@Nullable String s) {
         if (s == null) return "(none)";
@@ -758,6 +867,21 @@ public class BakedAudioCache {
         Measured(String i, String tp, String lra, String thresh, String offset) {
             inputI = i; inputTp = tp; inputLra = lra; inputThresh = thresh; targetOffset = offset;
         }
+        /** Numbers the second pass takes: silence measures "-inf", which it refuses. */
+        boolean usable() {
+            return within(inputI, -99, 0) && within(inputTp, -99, 99) && within(inputLra, 0, 99)
+                    && within(inputThresh, -99, 0) && within(targetOffset, -99, 99);
+        }
+
+        private static boolean within(String v, double lo, double hi) {
+            try {
+                double d = Double.parseDouble(v);
+                return d >= lo && d <= hi;
+            } catch (NumberFormatException e) {
+                return false;   // "-inf", "nan"
+            }
+        }
+
         /** Pass-2 parameter string: measured values + linear mode (gain-only correction). */
         @NonNull
         String asApplyParams() {
@@ -770,7 +894,7 @@ public class BakedAudioCache {
 
     /**
      * Values kept as STRINGS on purpose: loudnorm emits {@code "-inf"} for silence, which
-     * has no finite double form and must round-trip verbatim into pass 2.
+     * has no finite double form: pass 2 refuses it ({@link Measured#usable}).
      */
     @Nullable
     static Measured parseMeasured(@NonNull String logs) {

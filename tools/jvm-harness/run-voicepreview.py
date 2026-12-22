@@ -11,6 +11,7 @@ import sys
 import tempfile
 import urllib.request
 
+MAIN = sys.argv[1] if len(sys.argv) > 1 else "VoicePreviewTest"   # VoiceWindTest (Windy outside) VoiceLoudnessTest (the measurement that comes late, or not at all) or VoiceEdgesTest (two at once, killed half-way, no sound, very short)
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
 A = ROOT / "app/src/main/java/com/fadcam/ui/faditor/audio"
@@ -73,7 +74,23 @@ stubs = {
         FFmpegSession(String[] a, Consumer<Log> l){ args = a; logs = l; }
         public static FFmpegSession create(String[] a, Object done, Consumer<Log> l, Consumer<Statistics> s){ return new FFmpegSession(a, l); }
         public int getReturnCode(){ return rc; }
-        public String getAllLogsAsString(){ return all.toString(); }
+        final java.util.concurrent.CountDownLatch told = new java.util.concurrent.CountDownLatch(1);
+        public String getAllLogsAsString(){
+            try { told.await(5, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            synchronized (all) { return all.toString(); }
+        }
+        void deliver(String text) {
+            long late = Long.getLong("ffmpeg.late", 0);
+            Runnable r = () -> {
+                try { Thread.sleep(late); } catch (InterruptedException e) { return; }
+                for (String line : text.split("\\n")) {
+                    synchronized (all) { all.append(line).append('\\n'); }
+                    if (logs != null) logs.accept(new Log(line + "\\n"));
+                }
+                told.countDown();
+            };
+            if (late == 0) r.run(); else new Thread(r).start();
+        }
         public long getSessionId(){ return 1; }
     }""",
     "com.arthenica.ffmpegkit.FFmpegKitConfig": """public class FFmpegKitConfig {
@@ -82,21 +99,29 @@ stubs = {
             java.util.List<String> cmd = new java.util.ArrayList<>();
             cmd.add("ffmpeg");
             cmd.addAll(java.util.Arrays.asList(s.args));
+            boolean measuring = String.join(" ", s.args).contains("print_format=json");
+            String spoil = System.getProperty("ffmpeg.measure", "");
             try {
+                if (measuring && spoil.equals("fails")) { s.deliver("Conversion failed!"); s.rc = 1; return; }
                 Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
                 p.getOutputStream().close();
-                for (String line : new String(p.getInputStream().readAllBytes()).split("\\n")) {
-                    s.all.append(line).append('\\n');
-                    if (s.logs != null) s.logs.accept(new Log(line + "\\n"));
-                }
-                s.rc = p.waitFor();
-            } catch (Exception e) { s.rc = 1; s.all.append(e); }
+                String text = new String(p.getInputStream().readAllBytes());
+                int code = p.waitFor();
+                s.deliver(measuring && spoil.equals("says nothing") ? "size=N/A" : text);
+                s.rc = code;
+            } catch (Exception e) { s.rc = 1; s.deliver(e.toString()); }
         }
     }""",
     "com.arthenica.ffmpegkit.FFmpegKit": """import java.util.function.Consumer;
     public class FFmpegKit {
         public static FFmpegSession execute(String c){ return null; }
-        public static void executeAsync(String c, Consumer<FFmpegSession> d, Consumer<Log> l, Consumer<Statistics> s){ throw new UnsupportedOperationException(c); }
+        public static void executeAsync(String c, Consumer<FFmpegSession> d, Consumer<Log> l, Consumer<Statistics> s){
+            java.util.List<String> a = new java.util.ArrayList<>();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\"([^\\"]*)\\"|'([^']*)'|(\\\\S+)").matcher(c);
+            while (m.find()) a.add(m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3));
+            FFmpegSession x = FFmpegSession.create(a.toArray(new String[0]), null, l, s);
+            new Thread(() -> { FFmpegKitConfig.ffmpegExecute(x); d.accept(x); }).start();
+        }
         public static void cancel(long id){}
     }""",
 }
@@ -109,18 +134,33 @@ with tempfile.TemporaryDirectory() as tmp:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("package " + name.rsplit(".", 1)[0] + ";\n" + body, encoding="utf8")
         files.append(str(f))
-    app = [A / n for n in ("BakedAudioCache.java", "VoiceCleanBake.java", "VoiceCleanChains.java", "DfnDsp.java",
+    app = [A / n for n in ("BakedAudioCache.java", "CleanSpan.java", "VoiceCleanBake.java", "VoiceCleanChains.java", "DfnDsp.java",
                            "DfnModel.java", "OrtDfnModel.java", "DeepFilterNet.java", "VoiceRoomNotches.java",
                            "RoomEcho.java", "EchoModel.java", "OrtEchoModel.java")]
     app += [ROOT / "app/src/main/java/com/fadcam/ui/faditor/waveform/Fft.java",
-            ROOT / "app/src/main/java/com/fadcam/utils/SafPaths.java"]
+            ROOT / "app/src/main/java/com/fadcam/utils/SafPaths.java", ROOT / "studiokit/src/main/java/com/fadcam/joyfolder/StorageIds.java"]
     out = temp / "classes"
     out.mkdir()
     cp = str(ORT)
     subprocess.run(["javac", "-nowarn", "-encoding", "UTF-8", "-d", str(out), "-cp", cp, *files,
-                    *map(str, app), str(TOOLS / "VoicePreviewTest.java")], check=True)
+                    *map(str, app), str(TOOLS / "VoicePreviewTest.java"), str(TOOLS / "VoiceWindTest.java"), str(TOOLS / "VoiceLoudnessTest.java"), str(TOOLS / "VoiceEdgesTest.java")], check=True)
     props = []
+    if MAIN == "VoiceWindTest":
+        # The noise model only keeps real speech, so the voice is spoken: JC_SPEECH_WAV, or Windows' own David voice.
+        spoken = Path(os.environ.get("JC_SPEECH_WAV") or temp / "spoken.wav")
+        if not spoken.is_file():
+            if os.name != "nt":
+                sys.exit("VoiceWindTest needs speech: set JC_SPEECH_WAV to a clean spoken wav of 24 s or more")
+            subprocess.run(["powershell", "-NoProfile", "-Command",
+                "Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+                "$s.SelectVoiceByHints('Male'); $s.SetOutputToWaveFile('%s'); $s.Speak('%s'); $s.Dispose()" % (spoken,
+                "We walked up to the top of the hill this morning. The path was steep, and the view was worth it. "
+                "You can see the whole bay from here, all the way out to the lighthouse. Down on the left is the old "
+                "harbour, where the fishing boats come in. Later we will follow the coast road back, stop for lunch, "
+                "and look at the ruins behind the church. If the weather holds, tomorrow we take the ferry across. "
+                "Bring a warm coat, because it gets cold out on the water, even in the summer.")], check=True)
+        props += ["-Dspoken=" + str(spoken), "-Dgust=" + os.environ.get("GUST", "9")]
     if os.environ.get("VOICE_PREVIEW_WARM") is not None:
         props.append("-Dvoice.preview.warm=" + os.environ["VOICE_PREVIEW_WARM"])
     sys.exit(subprocess.run(["java", "-Xmx2g", *props, "-cp", str(out) + os.pathsep + cp,
-                             "com.fadcam.ui.faditor.audio.VoicePreviewTest", str(temp)]).returncode)
+                             "com.fadcam.ui.faditor.audio." + MAIN, str(temp)]).returncode)

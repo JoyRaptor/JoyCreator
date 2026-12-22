@@ -3,7 +3,7 @@
 #   2 Clock widget: Shortcuts & Widgets puts it on the home screen, and it shows the time
 #   3 Slides by copy and paste: Copy slide prompt fills the clipboard; the HTML on the clipboard becomes a slide
 #   4 Dope sheet: opens for a sprite with an animation (a picture to look at)
-. "$HERE_LIB/lib_owed.sh"
+. "$HERE_LIB/lib_app.sh"
 adb shell pm clear "$PKG" >/dev/null 2>&1; adb logcat -b all -c 2>/dev/null; adb shell settings put system user_rotation 0
 RES="$OUT/result.txt"; : > "$RES"
 say() { echo "$1" | tee -a "$RES"; }
@@ -12,6 +12,9 @@ adb shell mkdir -p "$F" /sdcard/Download
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 10
 through_intro; settle 2
 choose_folder || echo "choose_folder stopped early"
+. "$HERE_LIB/lib_owed.sh"      # after the folder step: its own dump gave the system picker trouble (run 51174246421)
+adb shell am force-stop "$PKG"; launch_app; settle 8
+has "First, choose where your work lives" && { say "FAIL 0 the folder step did not finish"; exit 1; }
 for p in CAMERA RECORD_AUDIO; do adb shell pm grant "$PKG" android.permission.$p 2>/dev/null; done
 
 echo "######## 1: QR scanner"
@@ -59,7 +62,7 @@ key 279; settle 6; shot prompt_pasted; key 4; settle 1; key 4; settle 5
 N=$(adb shell cat "$F/TEST_clip.md" | wc -c); echo "the prompt on the clipboard: $N letters"
 [ "$N" -gt 500 ] && adb shell grep -qi "gsap" "$F/TEST_clip.md" && say "PASS 3 the slide prompt is on the clipboard ($N letters)" || say "FAIL 3 the prompt is not on the clipboard ($N letters)"
 note TEST_slide.md; tap_text "=Edit" >/dev/null 2>&1; settle 1; tap 500 700; settle 1
-adb shell input keycombination 113 29; settle 1; adb shell input keycombination 113 31; settle 2; shot html_copied; key 4; settle 1; key 4; settle 4
+hold 300 300 1200; settle 2; tap_text "Select all" >/dev/null 2>&1; settle 2; shot html_selected; tap_text "=Copy" >/dev/null 2>&1; settle 2; shot html_copied; key 4; settle 1; key 4; settle 4
 open_studio TEST-paste; slide_sheet; tap_text "Paste slide HTML" >/dev/null 2>&1; settle 25; shot slide_pasted; listing slide_pasted 60
 key 3; settle 4
 project_json TEST-paste > "$OUT/paste.json"
@@ -81,7 +84,8 @@ adb push /tmp/dope.json /data/local/tmp/dope.json >/dev/null; adb push "$HERE_LI
 P=files/faditor/projects/TEST-dope
 adb shell "run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/dope.json $P/project.json && run-as $PKG cp /data/local/tmp/dope.png $P/sheet.png"
 open_studio TEST-dope; shot dope_studio; tap 540 760; settle 4; shot dope_selected; listing dope_selected 90
-has "Dope sheet" || { tap_text "Frames" >/dev/null 2>&1 || tap_text "Sprite" >/dev/null 2>&1; settle 4; shot dope_palette; listing dope_palette 90; }
+has "Dope sheet" || { tap 180 2060;   # Sprites, second on the bar once a sprite is chosen
+ settle 4; shot dope_palette; listing dope_palette 90; }
 if has "Dope sheet"; then tap_text "Dope sheet" >/dev/null 2>&1; settle 4; shot dope_open; listing dope_open 60; echo "LOOK 4 dope_open: the Dope sheet was tapped"; else say "FAIL 4 no Dope sheet button"; fi
 
 [ "$(adb logcat -d -b crash | grep -c "Process: $PKG")" = 0 ] && say "PASS no crash" || { say "FAIL the app closed"; adb logcat -d -b crash | tail -60 > "$OUT/crash.txt"; }

@@ -39,9 +39,12 @@ class WaterCull(val bw: Int, val bh: Int, val block: Int = 16) {
     /** Measurements taken since the last [reset]: until there is one, everything is drawn. */
     var readings = 0
         private set
+    /** At the last [reading], water somewhere ran faster than a settling pool (outflow over its flowEps). */
+    var moving = false
+        private set
 
     /** Nothing is known any more (the state was loaded, cleared or dried from outside): everything is drawn again. */
-    fun reset() { life.fill(HOLD); readings = 0; still.fill(0); stood.fill(false); wetMark.fill(false); skipped = BooleanArray(bw * bh) }
+    fun reset() { life.fill(HOLD); readings = 0; moving = false; still.fill(0); stood.fill(false); wetMark.fill(false); skipped = BooleanArray(bw * bh) }
 
     /**
      * A measurement: per block (max water depth mm, max dampness, max outflow, -), [bw] x [bh] of them. Returns what the
@@ -49,8 +52,9 @@ class WaterCull(val bw: Int, val bh: Int, val block: Int = 16) {
      * or dampness is left) or [DRY]. A block is live while it holds any water or dampness at all.
      */
     fun reading(a: FloatArray, minDepth: Float = 0f, flowEps: Float = STILL_FLOW): Int {
-        var water = false; var damp = false
+        var water = false; var damp = false; var flows = false
         for (i in 0 until min(life.size, a.size / 4)) {
+            if (a[i * 4 + 2] > flowEps) flows = true
             val live = a[i * 4] > 0f || a[i * 4 + 1] > 0f
             if (a[i * 4] > minDepth) water = true
             if (live) damp = true
@@ -61,6 +65,7 @@ class WaterCull(val bw: Int, val bh: Int, val block: Int = 16) {
             wetMark[i] = false
         }
         readings++
+        moving = flows
         return if (water) RUNNING else if (damp) DAMP else DRY
     }
 

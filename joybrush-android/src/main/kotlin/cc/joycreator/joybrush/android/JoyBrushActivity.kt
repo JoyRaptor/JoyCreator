@@ -4750,9 +4750,11 @@ class JoyBrushActivity : Activity() {
      * (several share it side by side). Read off the main thread; laid down as ONE undo step. The last one stays selected
      * with Select in the hand, so its box moves, sizes and corners it at once.
      */
-    private fun importPictures(uris: List<Uri>) {
-        if (uris.isEmpty()) return
-        if (!joybotEnv.ready()) { toast("The drawing is still opening; try again in a moment."); return }
+    private fun importPictures(uris: List<Uri>, waited: Int = 0) {
+        if (uris.isEmpty() || destroyed) return
+        // JBO-3: a brand-new drawing has no page size until the canvas has been laid out; wait for it (5 s at most).
+        if (canvas.pageWidth <= 0 && waited < 50) { ui.postDelayed({ importPictures(uris, waited + 1) }, 100L); return }
+        if (!joybotEnv.ready() || canvas.pageWidth <= 0) { toast("The drawing is still opening; try again in a moment."); return }
         val area = pictureArea()
         if (uris.size > 1) toast("Bringing in ${minOf(uris.size, cc.joycreator.joybrush.android.picture.PictureImport.MOST)} pictures…")
         referenceIo.execute {

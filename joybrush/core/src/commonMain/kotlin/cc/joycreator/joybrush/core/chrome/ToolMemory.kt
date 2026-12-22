@@ -84,10 +84,14 @@ data class ToolMemory(val active: ToolSlot, val slots: Map<ToolSlot, SlotState>)
         fun sized(p: BrushPreset, sizePx: Float, opacity: Float): BrushPreset =
             p.copy(size = p.size.copy(base = clampSize(sizePx, p.size.base)), opacity = p.opacity.copy(base = clampOpacity(opacity, p.opacity.base)))
 
-        /** Each tool's first brush in [library] order, at the file's own size; the brush tool in the hand. */
+        /**
+         * Each tool's first brush in [library] order, at the file's own size; the brush tool in the hand. Smudge starts with
+         * the first brush that only moves paint: Flat Paint lays colour too, and comes before Smudge in the library.
+         */
         fun defaults(library: List<BrushPreset>): ToolMemory {
             val slots = LinkedHashMap<ToolSlot, SlotState>()
-            for (p in library) {
+            val laysPaint = { p: BrushPreset -> slotFor(p) == ToolSlot.SMUDGE && p.engine == ENGINE_SMUDGE && p.smudge.paint }
+            for (p in library.sortedBy { laysPaint(it) }) {   // stable: only those go to the back
                 val slot = slotFor(p)
                 if (!slots.containsKey(slot)) slots[slot] = SlotState(p.id, p.size.base, p.opacity.base)
             }

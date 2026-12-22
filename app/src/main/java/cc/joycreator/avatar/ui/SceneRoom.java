@@ -429,8 +429,8 @@ public final class SceneRoom {
                 CharacterDoc d = null;
                 try {
                     String stock = it.optString("stock", "");
-                    if (!carried && stock.equals("pip")) d = CharacterAssets.load(c, CharacterAssets.PIP);
-                    else if (!carried && stock.equals("topps")) d = CharacterAssets.load(c, CharacterAssets.TOPPS);
+                    cc.joycreator.avatar.file.StarterSet.Entry built = CharacterAssets.set(c).character(stock);
+                    if (!carried && built != null) d = CharacterAssets.load(c, built.asset);
                     else if (it.has("uid")) {
                         if (mine == null) mine = CharacterStore.list(c);
                         for (CharacterStore.Entry e : mine) {

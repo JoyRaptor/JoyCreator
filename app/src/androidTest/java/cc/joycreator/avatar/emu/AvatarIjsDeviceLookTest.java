@@ -58,7 +58,7 @@ public class AvatarIjsDeviceLookTest {
             Emu.ins().runOnMainSync(() -> FirstRunDoor.show(a, (FirstRunDoor.Room) room));
             final View door = layer(a, FirstRunDoor.LAYER_TAG);
             check(door != null, "the first-run door shows");
-            final View topps = door == null ? null : byDesc(door, a.getString(R.string.avatar_door_topps_hover));
+            final View topps = door == null ? null : byDesc(door, a.getString(R.string.avatar_door_topps_hover, a.getString(R.string.avatar_topps)));
             check(until(() -> topps != null && picIn(topps), 30_000), "...Play with Topps shows a little Topps");
             Emu.sleep(800);
             shot("01-door");

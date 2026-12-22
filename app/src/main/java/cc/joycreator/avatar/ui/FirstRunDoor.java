@@ -109,9 +109,10 @@ public final class FirstRunDoor {
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = RoomType.heading(words(a, a.getString(R.string.avatar_door_title), 17, Studio.DRAWER_INK));
         head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        head.addView(iconButton(a, dp, "close", a.getString(R.string.avatar_door_close_hover), v -> close(layer)));
+        head.addView(iconButton(a, dp, "close", a.getString(R.string.avatar_door_close_hover, CharacterAssets.name(a, CharacterAssets.set(a).characters().get(0))), v -> close(layer)));
         card.addView(head);
-        TextView sub = words(a, a.getString(R.string.avatar_door_sub), 12.5f, Studio.DRAWER_DIM);
+        final String who = CharacterAssets.name(a, CharacterAssets.set(a).characters().get(0));   // (the default character)
+        TextView sub = words(a, a.getString(R.string.avatar_door_sub, who), 12.5f, Studio.DRAWER_DIM);
         sub.setPadding(0, 0, px(dp, 8), px(dp, 10));
         card.addView(sub);
 
@@ -125,7 +126,7 @@ public final class FirstRunDoor {
                     close(layer);
                     RoomMenu.createSheet(a, room.menu());                    // the room's own doors, exactly as the Menu opens them
                 }), cell(dp, false));
-        row.addView(door(a, dp, toppsPicture(a, dp), a.getString(R.string.avatar_door_topps), a.getString(R.string.avatar_door_topps_hover),
+        row.addView(door(a, dp, toppsPicture(a, dp), a.getString(R.string.avatar_door_topps, who), a.getString(R.string.avatar_door_topps_hover, who),
                 v -> close(layer)), cell(dp, true));
         card.addView(row);
 
@@ -267,7 +268,8 @@ public final class FirstRunDoor {
         PICTURES.execute(() -> {
             Bitmap b = null;
             try {
-                CharacterDoc d = CharacterAssets.load(app, CharacterAssets.TOPPS);
+                CharacterDoc d = CharacterAssets.first(app);
+                if (d == null) return;
                 Thumbs t = new Thumbs();
                 t.use(d);
                 b = t.ofDrawing(d.root, size);

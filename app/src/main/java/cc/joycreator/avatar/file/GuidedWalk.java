@@ -1,8 +1,8 @@
 package cc.joycreator.avatar.file;
 
 /**
- * AVA-i path B (owner 12-10): Joybot walks a person with no art through it, body, then face, then colours, one question at a time,
- * and they can stop any time. The walk starts on a character that already moves (Topps, ready to play) and every pick is a whole
+ * AVA-i path B (owner 12-10): Joybot walks a person with no art through it, body, then face, then hair (only for a
+ * character that has some), then colours, one question at a time, and they can stop any time. The walk starts on a character that already moves (Topps, ready to play) and every pick is a whole
  * starter part, so after any step, or before the first, what is on the stage moves.
  *
  * <p>Only the order lives here (pure Java, checked on the PC by FirstRunWalkTest); the picks are {@link StarterOps} edits the room
@@ -10,13 +10,13 @@ package cc.joycreator.avatar.file;
  */
 public final class GuidedWalk {
     /** The questions, in the owner's order, then the end. */
-    public enum Step { BODY, FACE, COLOURS, DONE }
+    public enum Step { BODY, FACE, HAIR, COLOURS, DONE }
 
     private Step at = Step.BODY;
-    private boolean stopped;
+    private boolean stopped, hair;
     private int picks;
 
-    /** The question being asked (DONE once all three are answered). */
+    /** The question being asked (DONE once all are answered). */
     public Step at() {
         return at;
     }
@@ -36,9 +36,9 @@ public final class GuidedWalk {
         return picks;
     }
 
-    /** 1, 2 or 3 for the three questions; 4 when done. */
-    public int number() {
-        return at.ordinal() + 1;
+    /** Does the character on the stage have hair or a beard to colour? Said before each answer: without any, its question is left out. */
+    public void hair(boolean has) {
+        hair = has;
     }
 
     /** A pick for {@code s} went in: the next question. Refused (false) out of order, after a stop or at the end. */
@@ -61,10 +61,11 @@ public final class GuidedWalk {
         stopped = true;
     }
 
-    public static Step next(Step s) {
+    private Step next(Step s) {
         switch (s) {
             case BODY: return Step.FACE;
-            case FACE: return Step.COLOURS;
+            case FACE: return hair ? Step.HAIR : Step.COLOURS;
+            case HAIR: return Step.COLOURS;
             default: return Step.DONE;
         }
     }

@@ -36,11 +36,11 @@ public final class FreshMark {
         if (doc == null) return false;
         if (doc.json.optBoolean(KEY, false)) return true;
         String demo = doc.json.optString("demo", "");
-        String asset = "topps".equals(demo) ? CharacterAssets.TOPPS : "pip".equals(demo) ? CharacterAssets.PIP : null;
-        if (asset == null) return false;
+        StarterSet.Entry e = CharacterAssets.set(c).character(demo);
+        if (e == null) return false;
         try {
-            return sameContent(CharacterAssets.load(c, asset).json, doc.json);
-        } catch (Exception e) {
+            return sameContent(CharacterAssets.load(c, e.asset).json, doc.json);
+        } catch (Exception x) {
             return false;
         }
     }

@@ -191,7 +191,7 @@ final class ScenePickers {
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
-    /** One character the add sheet offers: its name, and either its file's uid (yours) or a stock key ("topps", "pip"). */
+    /** One character the add sheet offers: its name, and either its file's uid (yours) or a stock key ("topps", "pip": StarterSet ids). */
     static final class Who {
         final String name, uid, stock, path;
         final long modified;
@@ -207,7 +207,9 @@ final class ScenePickers {
 
     /** The built-in characters with their asset files (stock key, name, asset). */
     private static String[][] builtIn(Context c) {
-        return new String[][]{{"topps", c.getString(R.string.avatar_topps), CharacterAssets.TOPPS}, {"pip", c.getString(R.string.avatar_pip), CharacterAssets.PIP}};
+        List<String[]> out = new ArrayList<>();
+        for (cc.joycreator.avatar.file.StarterSet.Entry e : CharacterAssets.set(c).characters()) out.add(new String[]{e.id, CharacterAssets.name(c, e), e.asset});
+        return out.toArray(new String[0][]);
     }
 
     /**

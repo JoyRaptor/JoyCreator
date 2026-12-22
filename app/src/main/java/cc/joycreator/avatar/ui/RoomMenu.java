@@ -43,7 +43,7 @@ public final class RoomMenu {
             return false;
         }
 
-        /** One of the characters that come with the app ({@code CharacterAssets.TOPPS} or {@code PIP}). */
+        /** One of the characters that come with the app (its asset, from {@code StarterSet}). */
         void openBuiltIn(String asset);
 
         void openFromFolder(CharacterStore.Entry entry);
@@ -188,9 +188,8 @@ public final class RoomMenu {
                 MenuShelf.CARD_W_DP, MenuShelf.CARD_H_DP, v -> { d.dismiss(); createSheet(c, host); }));
         java.util.Set<String> mineNames = new java.util.HashSet<>();
         for (CharacterStore.Entry e : mine) mineNames.add(e.name.trim().toLowerCase(java.util.Locale.ROOT));
-        String[][] builtIn = {{c.getString(R.string.avatar_topps), cc.joycreator.avatar.file.CharacterAssets.TOPPS},
-                {c.getString(R.string.avatar_pip), cc.joycreator.avatar.file.CharacterAssets.PIP}};
-        for (String[] b : builtIn) {
+        for (cc.joycreator.avatar.file.StarterSet.Entry e : cc.joycreator.avatar.file.CharacterAssets.set(c).characters()) {
+            final String[] b = {cc.joycreator.avatar.file.CharacterAssets.name(c, e), e.asset};
             if (mineNames.contains(b[0].toLowerCase(java.util.Locale.ROOT))) continue;     // (Topps once: the user's copy wins)
             boolean open = nowPath == null && b[0].equals(nowName);
             row.addView(MenuShelf.character(c, b[0], caption(c, open, nowUnsaved, true), open, c.getString(R.string.avatar_hover_open_one, b[0]),

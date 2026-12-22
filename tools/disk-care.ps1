@@ -113,7 +113,13 @@ function Get-Naming([string]$path, [string]$root, [string]$commit, $queueText) {
 
 # ---- which commit a build is of ----
 $script:known = @{}
+$script:byStart = $null
 function Test-Commit([string]$c) {
+    if ($null -eq $script:byStart) {   # every commit on any branch, read once: one git start instead of one for each build
+        $script:byStart = @{}
+        foreach ($h in (Invoke-Git $Repo @('rev-list', '--all')).Out) { $script:byStart[$h.Substring(0, 7)] = @($script:byStart[$h.Substring(0, 7)]) + $h }
+    }
+    foreach ($h in $script:byStart[$c.Substring(0, 7)]) { if ($h -and $h.StartsWith($c)) { return $true } }
     if (-not $script:known.ContainsKey($c)) { $script:known[$c] = (Invoke-Git $Repo @('cat-file', '-e', "$c^{commit}")).Ok }
     $script:known[$c]
 }
@@ -143,10 +149,13 @@ function Test-Build([string]$path, $files, [string]$root, $queueText, [double]$h
     if ($rel -match "(?i)$KEEPNAME") { $r.Keep = "its name says it is kept ('$($Matches[0])')"; return $r }
     $k = Get-KeepHit $path; if ($k) { $r.Keep = $k; return $r }
     if ((Test-Inside $path $Queue) -and ($path.Substring($Queue.Length + 1).Split('\')[0] -match $QUEUEDIRS)) { $r.Keep = 'it lies among waiting, held or running entries'; return $r }
-    if (@($files | Where-Object { Test-Link $_ }).Count) { $r.Keep = 'a link, not a real file'; return $r }
-    if (@($files | Where-Object { $_.Extension.ToLowerInvariant() -in $SOUND }).Count) { $r.Keep = 'there is a sound file in it'; return $r }
-    $young = @($files | Where-Object { (Get-Age $_).TotalHours -le $hours })
-    if ($young.Count) { $r.Keep = "under $(if ($hours -gt 48) { "$($hours / 24) days" } else { "$hours hours" }) old"; return $r }
+    $limit = $now.AddHours(-$hours); $new = $false
+    foreach ($f in $files) {
+        if ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) { $r.Keep = 'a link, not a real file'; return $r }
+        if ($SOUND -contains $f.Extension) { $r.Keep = 'there is a sound file in it'; return $r }
+        if ($f.LastWriteTime -ge $limit -or $f.CreationTime -ge $limit) { $new = $true }
+    }
+    if ($new) { $r.Keep = "under $(if ($hours -gt 48) { "$($hours / 24) days" } else { "$hours hours" }) old"; return $r }
     $r.Commit = Get-Commit $path $root
     if (-not $r.Commit) { $r.Keep = 'no commit in git can be tied to it, so it may not be rebuildable'; return $r }
     if ($null -eq $queueText) { $r.Keep = 'the phone queue could not be read'; return $r }
@@ -206,11 +215,14 @@ function Find-Cloud($queueText) {
             if (-not $i.PSIsContainer -and $i.Extension -notin '.zip', '.apk') { continue }
             if (Test-Link $i) { Add-Keep 'CLOUD' $i.FullName 'a link, not a real file'; continue }
             $in = if ($i.PSIsContainer) { @(Get-ChildItem -LiteralPath $i.FullName -Recurse -Force) } else { @($i) }
-            $files = @($in | Where-Object { -not $_.PSIsContainer })
+            $files = New-Object System.Collections.ArrayList; $size = [long]0; $odd = ''
+            foreach ($x in $in) {
+                if ($x.Attributes -band [IO.FileAttributes]::ReparsePoint) { $odd = 'there is a link in it' }
+                if ($x.Name -eq '.git') { $odd = 'a git checkout' }
+                if (-not $x.PSIsContainer) { [void]$files.Add($x); $size += $x.Length }
+            }
             if (-not $files.Count) { continue }
-            $size = [long]($files | Measure-Object Length -Sum).Sum
-            if (@($in | Where-Object { Test-Link $_ }).Count) { Add-Keep 'CLOUD' $i.FullName 'there is a link in it' $size; continue }
-            if (@($in | Where-Object { $_.Name -eq '.git' }).Count) { Add-Keep 'CLOUD' $i.FullName 'a git checkout' $size; continue }
+            if ($odd) { Add-Keep 'CLOUD' $i.FullName $odd $size; continue }
             $t = Test-Build $i.FullName $files $c $queueText 72
             if ($t.Keep) { Add-Keep 'CLOUD' $i.FullName $t.Keep $size }
             else { Add-Plan 'CLOUD' $i.FullName $files "fetched for $($t.Commit.Substring(0, 7)), over 3 days old, no queue entry names it" $c $t.Commit }

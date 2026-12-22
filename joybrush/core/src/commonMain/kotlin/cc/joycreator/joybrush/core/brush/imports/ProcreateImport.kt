@@ -278,7 +278,8 @@ object ProcreateImport {
         val listed = root.items("brushes") ?: return
         val rank = HashMap<String, Int>()
         for (item in listed) {
-            val id = (item as? PlistValue.Dict)?.text("brushID") ?: continue
+            // An entry is the folder's id itself, or a dictionary carrying it as `brushID` (both shapes are reported).
+            val id = (item as? PlistValue.Text)?.value ?: (item as? PlistValue.Dict)?.text("brushID") ?: continue
             if (!rank.containsKey(id)) rank[id] = rank.size
         }
         if (rank.isEmpty()) return

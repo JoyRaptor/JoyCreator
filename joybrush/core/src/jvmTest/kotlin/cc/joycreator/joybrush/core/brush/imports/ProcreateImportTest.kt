@@ -38,12 +38,13 @@ import kotlin.test.assertTrue
  *    stores `plotSpacing` in a unit other than the one R4 records, or writes its `$objects` in a
  *    shape Apple has changed since, every test here stays green and the import is still wrong.
  *
- * The two places where that matters most — the bplist trailer's five unused bytes, and a `Uid`
- * indexing the flat object table rather than the `$objects` array — are derived in comments at both
- * ends of the format, and both were **found by this suite disagreeing with the inherited code**
- * rather than by this suite confirming it. A first run against one real `.brush` from
- * Catherine's Basic Procreate Brushes (R4 §B.7 lists it as a public-domain corpus) is the single
- * highest-value follow-up, and it is cheap.
+ * One such shared mistake was real: until IMP-b (12-22) the fixture writer and the reader agreed that
+ * a UID indexes the bplist's flat object table, which no archiver writes. `ProcreateRealLayoutTest`
+ * reads archives CPython's plistlib wrote in NSKeyedArchiver's own layout, and `PlistFixture.keyed`
+ * now writes that layout, so every test here runs on it. A first run against one real `.brush` from
+ * Catherine's Basic Procreate Brushes (R4 §B.7 lists it as a public-domain corpus), or one the owner
+ * exports from Procreate, is still the single highest-value follow-up: it is the only proof of the
+ * key names and units.
  */
 class ProcreateImportTest {
 

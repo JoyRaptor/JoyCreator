@@ -1,10 +1,16 @@
 /*
  * KeyedArchive.kt — the two property-list shapes a Procreate `Brush.archive` comes in.
  *
- * A `Brush.archive` is normally a **binary plist v0 written by NSKeyedArchiver** (`bplist00`): an
- * object table, `$objects` holding every value, and dictionaries whose entries are *UIDs* — indexes
- * into that table — rather than the values themselves. R4 §B.2: "the root dictionary is
- * `$objects[1]`", and the traversal rules are in Apple's `NSKeyedArchiver` documentation and in the
+ * A `Brush.archive` is normally a **binary plist v0 written by NSKeyedArchiver** (`bplist00`). The
+ * file's top object is `{$archiver, $version, $top: {root: UID}, $objects: [...]}`; `$objects[0]` is
+ * the string `"$null"`, and inside an archived object every reference is a *UID*: an index into the
+ * `$objects` ARRAY. That is a different thing from the binary plist's own references, by which an
+ * array or a dictionary points at its members in the file's flat object table, and a reader that
+ * mixes the two reads the wrong values (IMP-b, 12-22: found against archives written by CPython's
+ * plistlib, `tools/make_test_procreate.py`). Strings, arrays and dictionaries inside an archive are
+ * their own `$objects` entries, an array being `{NS.objects: [UIDs], $class: UID}`, and are unwrapped
+ * to plain values here. R4 §B.2: "the root dictionary is `$objects[1]`", which is what `$top.root`
+ * names in every archive; the traversal rules are in Apple's `NSKeyedArchiver` documentation and in the
  * three MIT parsers R4 §B.2 names (dd-plist, bplist-parser, and freyalupen's `resolve_uids`, which
  * R4 calls "about 40 lines"). **No code is copied from any of them**; the bplist marker table is in
  * the open `bplist` format notes that every one of them follows, and every line of Kotlin here is
@@ -58,8 +64,11 @@ internal sealed class PlistValue {
 
     class Text(val value: String) : PlistValue()
 
-    /** An NSKeyedArchiver reference: an index into `$objects`. */
+    /** An NSKeyedArchiver reference (a bplist `0x8` UID): an index into the `$objects` array. */
     class Uid(val index: Int) : PlistValue()
+
+    /** A binary plist's own reference, from a container to a member: an index into the file's flat object table. */
+    class Ref(val index: Int) : PlistValue()
 
     /** A bplist `array` or `set`, and an XML `<array>`. */
     class Items(val values: List<PlistValue>) : PlistValue()
@@ -127,6 +136,7 @@ internal fun PlistValue.render(depth: Int = 0): String {
         is PlistValue.Data -> "${value.size} bytes"
         is PlistValue.Text -> value
         is PlistValue.Uid -> "reference ${index + 1}"
+        is PlistValue.Ref -> "object ${index + 1}"
         is PlistValue.Date -> "date $value"
         is PlistValue.Items -> {
             val body = values.joinToString(", ", "[", "]") { it.render(depth + 1) }
@@ -175,31 +185,28 @@ internal class KeyedArchive private constructor(
     /**
      * The brush dictionary, resolved.
      *
-     * The route for a keyed archive, and it is two steps that the open format notes give exactly:
-     * flat-table object 0 is the `$top` dictionary; `$top["$objects"]` is a UID to the **array**; and
-     * the root is **`$objects[1]`** (R4 §B.2), which is a UID to the dictionary. `$objects[0]` is
-     * the `$top` dictionary itself, which is why the root is the *second* element and not the first.
+     * Three shapes. An XML plist's dictionary *is* the root. A binary plist that is no archive (a
+     * `brushset.plist`) is its top dictionary with its members followed. An archive's root is the UID
+     * `$top["root"]` names (1 in every archive: `$objects[0]` is `"$null"`), followed through
+     * `$objects`; an archive with no `$top.root` is read from `$objects[1]`.
      *
-     * Every `Uid(n)` resolved on the way is an index into the **flat** table, so
-     * [KeyedArchive]'s `objects` is that table and not the array's contents.
-     *
-     * @throws BrushException on a dangling or cyclic UID, or if the shape is not what it must be.
+     * @throws BrushException on a dangling or cyclic reference, or if the shape is not what it must be.
      */
     fun root(): PlistValue.Dict {
         if (objects == null) return PlistValue.Dict(top)          // the flat XML case: the dict *is* the root
-        val arrayRef = top["\$objects"] as? PlistValue.Uid
-            ?: throw BrushException("the archive's \$top has no \"\$objects\" reference, so it holds no table")
-        val table = objects.getOrNull(arrayRef.index) as? PlistValue.Items
-            ?: throw BrushException(
-                "the archive's \$top points at object ${arrayRef.index + 1}, which is not its \$objects array"
-            )
-        // `$objects[1]` is the root. A `$objects` with fewer than two entries is not a keyed archive.
-        val rootRef = table.values.getOrNull(1) as? PlistValue.Uid
-            ?: throw BrushException(
+        if (!keyed) return Resolver(objects, null).resolve(PlistValue.Dict(top), 0, HashSet()) as PlistValue.Dict
+        val flat = Resolver(objects, null)
+        val table = top["\$objects"]?.let { flat.follow(it) } as? PlistValue.Items
+            ?: throw BrushException("the archive's \$objects is not an array of objects")
+        val rootUid = (top["\$top"]?.let { flat.follow(it) } as? PlistValue.Dict)?.at("root")?.let { flat.follow(it) }
+            as? PlistValue.Uid ?: PlistValue.Uid(1)
+        if (table.values.size < 2) {
+            throw BrushException(
                 "the archive's \$objects holds ${table.values.size} entries, and the root is the second " +
                     "one (R4 §B.2), so this is not an NSKeyedArchiver archive"
             )
-        val resolved = Resolver(objects).resolve(rootRef, 0, HashSet())
+        }
+        val resolved = Resolver(objects, table.values).resolve(rootUid, 0, HashSet())
         return (resolved as? PlistValue.Dict)
             ?: throw BrushException("the archive's root is a ${describe(resolved)}, not a dictionary")
     }
@@ -232,7 +239,8 @@ internal class KeyedArchive private constructor(
             }
             if (bytes.size >= 8 && ascii(bytes, 0, 8) == BPLIST_MAGIC) {
                 val (objects, top) = Bplist(bytes).read()
-                return KeyedArchive(objects, top, true)
+                // An archive says so in its top dictionary; any other binary plist is read as it stands.
+                return KeyedArchive(objects, top, top.containsKey("\$archiver") || top.containsKey("\$objects"))
             }
             // An XML plist may start with whitespace, a comment or a prolog, so the sniff skips
             // whitespace and only then looks for '<'.
@@ -259,6 +267,7 @@ private fun describe(value: PlistValue): String = when (value) {
     is PlistValue.Date -> "date"
     is PlistValue.Flag -> "boolean"
     is PlistValue.Uid -> "reference"
+    is PlistValue.Ref -> "reference"
     is PlistValue.Absent -> "null"
 }
 
@@ -279,47 +288,93 @@ private fun ascii(bytes: ByteArray, from: Int, count: Int): String {
     return sb.toString()
 }
 
-// ---- UID resolution -------------------------------------------------------------------------------------
+// ---- reference resolution -------------------------------------------------------------------------------
 
 /**
- * Follows UIDs against `$objects`, with the two budgets that a hostile table needs.
+ * Follows both kinds of reference, with the two budgets that a hostile table needs: a [PlistValue.Ref]
+ * into the flat [objects] table, and a [PlistValue.Uid] into the archive's `$objects` array ([archive],
+ * whose members are themselves `Ref`s; null outside an archive, where a UID means nothing).
  *
- * **A cycle is a refusal, not a `HashSet` of visited objects.** A UID that points at an object
- * already on the stack is a value that contains itself; there is no reading of it, and iterating
- * would be a stack overflow on a stranger's file. Decision 7's rule — a pointer that does not
- * resolve refuses the brush in words — is the same rule applied one step later.
+ * An archived `NSArray` / `NSSet`, `NSDictionary`, `NSString` or `NSData` comes back as the plain value
+ * it holds, and any other archived object as its dictionary without `$class`. `"$null"` comes back
+ * [PlistValue.Absent].
+ *
+ * **A cycle is a refusal, not a `HashSet` of visited objects.** A reference to an object already on
+ * the stack is a value that contains itself; there is no reading of it, and iterating would be a stack
+ * overflow on a stranger's file. Decision 7's rule — a pointer that does not resolve refuses the brush
+ * in words — is the same rule applied one step later.
  */
-private class Resolver(private val objects: List<PlistValue>) {
+private class Resolver(private val objects: List<PlistValue>, private val archive: List<PlistValue>?) {
+
+    /** One value with its top-level reference followed (members left as they are). */
+    fun follow(value: PlistValue): PlistValue = if (value is PlistValue.Ref) {
+        objects.getOrNull(value.index) ?: throw BrushException(
+            "the archive points at object ${value.index + 1}, which is not in its table of ${objects.size}"
+        )
+    } else value
 
     fun resolve(value: PlistValue, depth: Int, stack: HashSet<Int>): PlistValue {
         if (depth > ProcreateImport.MAX_DEPTH) {
             throw BrushException("the archive nests deeper than ${ProcreateImport.MAX_DEPTH}")
         }
         return when (value) {
+            is PlistValue.Ref -> enter(value.index, stack, "object ${value.index + 1}") { resolve(follow(value), depth + 1, stack) }
             is PlistValue.Uid -> {
-                val target = objects.getOrNull(value.index)
+                val table = archive ?: throw BrushException("the file holds an archive reference outside an archive")
+                val target = table.getOrNull(value.index)
                     ?: throw BrushException(
                         "the archive points at object ${value.index + 1}, which is not in its \$objects " +
-                            "table of ${objects.size}"
+                            "table of ${table.size}"
                     )
-                if (!stack.add(value.index)) {
-                    throw BrushException("the archive's object ${value.index + 1} contains itself")
-                }
-                try {
-                    resolve(target, depth + 1, stack)
-                } finally {
-                    stack.remove(value.index)
+                // A UID's stack key is negative, so it never meets a flat index.
+                enter(-1 - value.index, stack, "object ${value.index + 1}") {
+                    val got = resolve(target, depth + 1, stack)
+                    if (value.index == 0 && got is PlistValue.Text && got.value == "\$null") PlistValue.Absent else got
                 }
             }
             // `value.values`, not a bare `values`: the subject here is a *parameter*, so a smart cast
-            // to `PlistValue.Items` does not bring its properties into scope unqualified the way a
-            // `when (this)` would. That is the whole of the difference, and getting it wrong is a
-            // compile error rather than a silent one — which is the good kind.
+            // to `PlistValue.Items` does not bring its properties into scope unqualified.
             is PlistValue.Items -> PlistValue.Items(value.values.map { resolve(it, depth + 1, stack) })
-            is PlistValue.Dict -> PlistValue.Dict(
+            is PlistValue.Dict -> unwrap(
                 value.values.entries.associateTo(LinkedHashMap()) { it.key to resolve(it.value, depth + 1, stack) }
             )
             else -> value
+        }
+    }
+
+    private inline fun enter(key: Int, stack: HashSet<Int>, what: String, block: () -> PlistValue): PlistValue {
+        if (!stack.add(key)) throw BrushException("the archive's $what contains itself")
+        try {
+            return block()
+        } finally {
+            stack.remove(key)
+        }
+    }
+
+    /** An archived Foundation object as the value it holds; any other archived object without its `$class`. */
+    private fun unwrap(d: LinkedHashMap<String, PlistValue>): PlistValue {
+        if (archive == null) return PlistValue.Dict(d)
+        val cls = d["\$class"] as? PlistValue.Dict ?: return PlistValue.Dict(d)
+        return when ((cls.values["\$classname"] as? PlistValue.Text)?.value) {
+            "NSArray", "NSMutableArray", "NSSet", "NSMutableSet", "NSOrderedSet", "NSMutableOrderedSet" ->
+                d["NS.objects"] as? PlistValue.Items ?: PlistValue.Items(emptyList())
+            "NSDictionary", "NSMutableDictionary" -> {
+                val keys = (d["NS.keys"] as? PlistValue.Items)?.values.orEmpty()
+                val vals = (d["NS.objects"] as? PlistValue.Items)?.values.orEmpty()
+                if (keys.size != vals.size) {
+                    throw BrushException("an archived dictionary has ${keys.size} keys and ${vals.size} values")
+                }
+                val out = LinkedHashMap<String, PlistValue>()
+                for (i in keys.indices) {
+                    val k = (keys[i] as? PlistValue.Text)?.value
+                        ?: throw BrushException("an archived dictionary's key ${i + 1} is a ${describe(keys[i])}, not a string")
+                    out[k] = vals[i]
+                }
+                PlistValue.Dict(out)
+            }
+            "NSString", "NSMutableString" -> d["NS.string"] as? PlistValue.Text ?: PlistValue.Text("")
+            "NSData", "NSMutableData" -> d["NS.bytes"] as? PlistValue.Data ?: PlistValue.Data(ByteArray(0))
+            else -> PlistValue.Dict(LinkedHashMap(d).apply { remove("\$class") })
         }
     }
 }
@@ -416,7 +471,7 @@ private fun hex(v: Int): String = "0123456789abcdef".substring(v shr 4, (v shr 4
  * **The trailer is the only place the counts are, and a count is never an allocation.** Every count
  * is checked against a budget before the buffer for it exists, and the offset table is read inside
  * the file rather than trusted to be inside it. An object that is reached again while it is still
- * being read is left as a `Uid` — a cycle edge — rather than followed, so a self-referential table
+ * being read is left as a `Ref` — a cycle edge — rather than followed, so a self-referential table
  * terminates here and is refused in words by [Resolver].
  */
 private class Bplist(private val data: ByteArray) {
@@ -436,7 +491,7 @@ private class Bplist(private val data: ByteArray) {
         val offsetWidth = trailer.u8()
         val refWidth = trailer.u8()
         val count = trailer.u64()
-        trailer.u64()                                                                   // the root object
+        val rootAt = trailer.u64()                                                      // the top object
         val tableAt = trailer.u64()
         if (offsetWidth !in 1..8 || refWidth !in 1..8) {
             throw BrushException(
@@ -472,24 +527,19 @@ private class Bplist(private val data: ByteArray) {
         val objects = ArrayList<PlistValue>(offsets.size)
         for (i in offsets.indices) objects += state.get(i, 0)
 
-        val top = objects.firstOrNull() as? PlistValue.Dict
-            ?: throw BrushException("its archive has no \$top dictionary, so it was not written by an archiver")
-        val tableRef = top.values["\$objects"] as? PlistValue.Uid
-            ?: throw BrushException("its archive's \$top has no \"\$objects\" reference")
-        val contents = objects.getOrNull(tableRef.index) as? PlistValue.Items
-            ?: throw BrushException("its archive's \$objects is not an array of objects")
-        if (contents.values.size > ProcreateImport.MAX_OBJECTS) {
+        if (rootAt < 0 || rootAt >= offsets.size) {
+            throw BrushException("its archive's top object is object ${rootAt + 1}, outside its ${offsets.size}")
+        }
+        val top = objects[rootAt.toInt()] as? PlistValue.Dict
+            ?: throw BrushException("its top object is not a dictionary, so it is not a brush archive")
+        // The budget on `$objects` is checked here, before anything is resolved.
+        val contents = (top.values["\$objects"] as? PlistValue.Ref)?.let { objects.getOrNull(it.index) } as? PlistValue.Items
+        if (contents != null && contents.values.size > ProcreateImport.MAX_OBJECTS) {
             throw BrushException(
                 "its archive's \$objects holds ${contents.values.size} entries, " +
                     "at most ${ProcreateImport.MAX_OBJECTS}"
             )
         }
-        // **The flat table, not the `$objects` array's contents.** This is the one thing a UID means
-        // and it is easy to get backwards: a `Uid(n)` anywhere in the archive is an index into the
-        // *file's whole object table*, whose index 0 is the `$top` dictionary and whose index 1 is the
-        // `$objects` array. The array's own elements are UIDs into that same flat table, so handing
-        // back the elements as if they were the table shifts every reference by one and turns object
-        // 2 into object 1 — an archive that parses cleanly and means a different brush.
         return objects to top.values
     }
 
@@ -507,7 +557,7 @@ private class Bplist(private val data: ByteArray) {
  * A real archive writes the same object once and refers to it twice, so each object is read **once**
  * and kept; the recursion is therefore bounded by the number of objects rather than by the number of
  * references, which is the difference between a table and a fork bomb. A reference is *not* followed
- * here at all — it is left as a `Uid` for [Resolver] — so this walk cannot be the thing that loops.
+ * here at all — it is left as a `Ref` for [Resolver] — so this walk cannot be the thing that loops.
  */
 private class BplistState(
     private val data: ByteArray,
@@ -524,7 +574,7 @@ private class BplistState(
         values[index]?.let { return it }
         // Already on the stack: this object contains itself. Left as a reference, and refused in
         // words by `Resolver`, which is where a bad index is reported from.
-        if (!reading.add(index)) return PlistValue.Uid(index)
+        if (!reading.add(index)) return PlistValue.Ref(index)
         try {
             val cur = PlistCursor(data, offsets[index], body, "object ${index + 1} of the binary plist")
             val value = readOne(cur, depth)
@@ -595,7 +645,7 @@ private class BplistState(
                 ?: throw BrushException(
                     "${cur.what}: dictionary key ${i + 1} is a ${describe(resolved)}, not a string"
                 )
-            out[key] = PlistValue.Uid(reference(cur, cur.what))
+            out[key] = PlistValue.Ref(reference(cur, cur.what))
         }
         return PlistValue.Dict(out)
     }
@@ -605,7 +655,7 @@ private class BplistState(
             throw BrushException("$what: a collection of $count entries, at most ${ProcreateImport.MAX_OBJECTS}")
         }
         val out = ArrayList<PlistValue>(count)
-        for (i in 0 until count) out += PlistValue.Uid(reference(cur, what))
+        for (i in 0 until count) out += PlistValue.Ref(reference(cur, what))
         return out
     }
 

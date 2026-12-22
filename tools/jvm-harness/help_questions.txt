@@ -103,7 +103,7 @@ how do I delete a character	AVATAR	avatar_delete
 why is the mouth not moving	AVATAR	avatar_mouth_still
 where is the move tab	STUDIO	studio_move_tab
 how do I hide a layer	STUDIO	studio_hide_lock
-how do I select several things	STUDIO	studio_trim_selected
+how do I select several things	STUDIO	studio_pick_several
 how do I bleep a swear word	STUDIO	sound_bleep
 my voice sounds muddy	STUDIO	sound_eq
 how do I make a beep	STUDIO	sound_tone
@@ -115,3 +115,8 @@ how do I delete a drawing	JOYBRUSH	delete_drawing
 is what I tell you private	STUDIO	joybot_private
 how do I undo what you did	STUDIO	joybot_undo
 how do I delete the chat	STUDIO	joybot_clear_chat
+how do I move several things together	STUDIO	studio_pick_several
+how do I move everything after this	STUDIO	studio_push_tab
+how do I tap something that is behind another picture	STUDIO	studio_pile
+where are the picking settings	STUDIO	studio_pick_settings
+what does holding select do	STUDIO	studio_pick_settings

@@ -4,6 +4,7 @@ import android.text.Layout;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -19,7 +20,7 @@ public final class WordFit {
 
     /** Leave a side note (a count, a status) out when it cannot be read whole; {@code with}, its icon, goes with it. */
     public static void hideWhenCut(@NonNull TextView tv, @Nullable View with) {
-        tv.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+        watch(tv, () -> {
             float alpha = isCut(tv) ? 0f : 1f;
             if (tv.getAlpha() != alpha) tv.setAlpha(alpha);
             if (with != null && with.getAlpha() != alpha) with.setAlpha(alpha);
@@ -28,7 +29,7 @@ public final class WordFit {
 
     /** Step a label's size down, half a unit at a time, until it fits its own width or reaches {@code minSp}. */
     public static void shrinkWhenCut(@NonNull TextView tv, float minSp) {
-        tv.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+        watch(tv, () -> {
             if (isCut(tv)) stepDown(tv, minSp);
         });
     }
@@ -42,6 +43,29 @@ public final class WordFit {
             boolean squeezed = want > 0 && r - l < want;
             if (squeezed || r > row.getWidth() - row.getPaddingRight()) stepDown(title, minSp);
         });
+    }
+
+    /**
+     * Runs {@code check} just before drawing, once per new set of lines. A layout listener is not enough: new words in a
+     * label of fixed width make new lines without a layout pass (Story Board's title stayed "Story B...").
+     */
+    private static void watch(@NonNull TextView tv, @NonNull Runnable check) {
+        final Layout[] seen = {null};
+        final int[] width = {-1};
+        final ViewTreeObserver.OnPreDrawListener look = () -> {
+            Layout now = tv.getLayout();
+            if (now != null && (now != seen[0] || tv.getWidth() != width[0])) {
+                seen[0] = now;
+                width[0] = tv.getWidth();
+                check.run();
+            }
+            return true;
+        };
+        tv.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(@NonNull View v) { v.getViewTreeObserver().addOnPreDrawListener(look); }
+            @Override public void onViewDetachedFromWindow(@NonNull View v) { v.getViewTreeObserver().removeOnPreDrawListener(look); }
+        });
+        if (tv.isAttachedToWindow()) tv.getViewTreeObserver().addOnPreDrawListener(look);
     }
 
     private static boolean isCut(@NonNull TextView tv) {

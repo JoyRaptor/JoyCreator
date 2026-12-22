@@ -38,7 +38,7 @@ adb shell dumpsys package "$PKG" | grep -E "permission.(CAMERA|RECORD_AUDIO): gr
 through_intro; settle 3
 
 # the app's own words, kept from start to end (logcat -c below only empties the phone's buffer)
-adb logcat -v time 2>/dev/null | grep --line-buffered -aE "RecordingService|Capture|CameraService|GLRecording|FATAL|AndroidRuntime.*(fadcam|Exception)" > "$OUT/recorder_log.txt" &
+adb logcat -v time 2>/dev/null | grep --line-buffered -aE "RecordingService|CaptureC|CaptureF|CameraService|GLRecording|FATAL|AndroidRuntime.*(fadcam|Exception)" > "$OUT/recorder_log.txt" &
 
 # 1. Refused permissions, twice, then Record anyway
 open_capture; shot refused_first; dump refused_first
@@ -53,12 +53,12 @@ for i in 1 2; do
     key KEYCODE_BACK; settle 1; open_capture 3
 done
 [ "$(svc RecordingService)" = 0 ] && res "PASS refused: nothing records without permission" || res "FAIL refused: the recorder runs without permission"
-adb shell pm grant "$PKG" android.permission.CAMERA; settle 1
+adb shell pm grant "$PKG" android.permission.CAMERA; adb shell appops set "$PKG" CAMERA allow; settle 1   # Deny leaves the inner switch off
 open_capture; tap_text "Not now" >/dev/null 2>&1; settle 1
 tap_text "Hide the picture" >/dev/null 2>&1; settle 2
 tap_text "Start recording" >/dev/null 2>&1; settle 3; shot mic_refused_record; dump mic_refused
 see "microphone" && res "PASS mic refused: Record says it needs the microphone" || res "FAIL mic refused: Record says nothing about the microphone"
-adb shell pm grant "$PKG" android.permission.RECORD_AUDIO
+adb shell pm grant "$PKG" android.permission.RECORD_AUDIO; adb shell appops set "$PKG" RECORD_AUDIO allow
 adb shell am force-stop "$PKG"; settle 2; open_capture 8
 see "Hide the picture" && { tap_text "Hide the picture" >/dev/null 2>&1; settle 3; }
 shot ready; dump ready; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/controls.txt"
@@ -132,6 +132,13 @@ see "Start recording" && res "PASS screen: saying no leaves it ready" || res "FA
 # 9. Sound mode, tapped at once and left mid-take
 tap_text "Record sound only" >/dev/null 2>&1; settle 3; shot sound_mode; dump sound_mode
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/sound_controls.txt"
+# 10. The camera refuses to open (Android's inner switch off, as a work phone does): Capture must not say "recording"
+adb shell am force-stop "$PKG"; adb shell appops set "$PKG" CAMERA ignore; settle 1; open_capture 8
+tap $REC; settle 14; shot camera_off; dump camera_off
+see "Start recording" && res "PASS camera off: the button says Start again" || res "FAIL camera off: it says it is recording"
+settle 6; shot camera_off_later
+adb shell run-as "$PKG" cat shared_prefs/app_prefs.xml | grep -iE "recording_in_progress|recordingInProgress|in_progress" | head -5
+adb shell appops set "$PKG" CAMERA allow
 crashed && res "FAIL a crash (logcat)" || res "PASS no crash"
 adb logcat -d -b crash > "$OUT/crash_buffer.txt" 2>/dev/null
 adb pull "$CAM" "$OUT/all_takes" >/dev/null 2>&1

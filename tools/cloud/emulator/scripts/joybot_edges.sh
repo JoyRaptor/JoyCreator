@@ -77,11 +77,11 @@ for n in ET.parse("/tmp/ui.xml").iter("node"):
 PY
 )
 [ -n "$FIELD" ] || res "FAIL keyboard: no message box found"
-tap $FIELD; settle 3; # typed on the on-screen keyboard as a person does (keys sent by adb lose their last word in this keyboard); 1080x2220, 315 dpi
-for k in "110 1828" "752 1944" "324 1828" "578 2060" "110 1828" "578 2060" "216 1828" "700 1712" "752 1944" "752 1944" "592 1712" "578 2060" "914 1712" "752 1944" "270 1712"; do tap $k; done; settle 2; shot keyboard_over_chat; vdump
-grep -qi "sunny one" /tmp/ui.xml && res "PASS keyboard: the words being typed show above it" || res "LOOK keyboard: typed words not in the dump"
+tap $FIELD; settle 3; # a word a second while pieces of his answer keep arriving: each piece used to take the typing focus, and the rest was lost
+for w in and a sunny one with some nice blue sky; do adb shell input text "$w"; adb shell input keyevent KEYCODE_SPACE; settle 1; done; settle 2; shot keyboard_over_chat; vdump
+grep -qi "and a sunny one with some nice blue sky" /tmp/ui.xml && res "PASS keyboard: the words being typed show above it" || res "FAIL keyboard: words typed while he answers are lost"
 tap_text "=Send" >/dev/null 2>&1; tap_text "=Send" >/dev/null 2>&1; settle 1; shot sent_while_busy; vdump
-grep -qi "sunny one" /tmp/ui.xml && res "PASS twice: the second message is kept while he works" || res "FAIL twice: the second message is gone"
+grep -qi "and a sunny one with some nice blue sky" /tmp/ui.xml && res "PASS twice: the second message is kept while he works" || res "FAIL twice: the second message is gone"
 touch "$W/go"; settle 8; shot first_done
 tap_text "=Send" >/dev/null 2>&1; settle 8; shot second_done
 [ -e "$W/req_02.json" ] && [ ! -e "$W/req_03.json" ] && res "PASS twice: sent once when he was free" \

@@ -1110,8 +1110,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     /** Times this engine took another's state ([takeState]): the bench's count of grid changes. */
     var regrids = 0L; private set
 
-    /** The fastest outflow at the last measurement, mm/s per full-detail cell (a coarse cell, twice as wide, counts half of it). */
-    val waterFlow: Float get() = (cull?.maxFlow ?: 0f) * wf
+    /** The fastest outflow at the last measurement of the water held now ([CoarseRun.flow]); 0 before one. */
+    var waterFlow = 0f; private set
 
     fun beginStroke() { strokeRect = null }
     fun endStroke(): FloatArray? = strokeRect.also { strokeRect = null }
@@ -1297,7 +1297,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             PasteFootprint.bands(st, b, scale.toDouble(), pxPerMm, pasteBands).takeIf { it.size > 1 }
                 ?.mapNotNull { layerRect(it, 2.0) }?.takeIf { it.size > 1 }
         else null
-        if (bands != null) { if (!pairBands) pasteSettle(); pasteBandedSteps++ }
+        if (bands != null) { if (!pairBands) pasteSettle(); pasteBandedSteps++; MediaPhases.timer?.invoke("paste.banded (count)", 1.0) }
         // Paired steps ([pastePairs]): a B step reads state[1], where the A step before it left its box (or bands); first
         // everything it reads beyond them is brought over from state[0] (which still holds the canvas there).
         val drawn: List<FloatArray>? = if (rect == null) null else bands ?: listOf(rect)
@@ -1377,7 +1377,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
                     val back = PasteRegions.minusAll(held!!, drawn!!, Int.MAX_VALUE)!!
                     stepPart("JB.media.paste.copy") { copyRects(state[1], pFbo0, back) }
                     pasteHeld = null
-                    if (bands != null || held.size > 1) pastePairedBandSteps++
+                    if (bands != null || held.size > 1) { pastePairedBandSteps++; MediaPhases.timer?.invoke("paste.paired bands (count)", 1.0) }
                 }
                 // Bands with pairing off: each goes back to state[0] (nothing is held for a pair).
                 bands != null && !pairBands -> stepPart("JB.media.paste.copy") { if (bandBatch) copyRects(state[1], pFbo0, bands) else for (r in bands) copyRect(state[1], pFbo0, r) }
@@ -1615,7 +1615,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     private fun culler(): cc.joycreator.joybrush.core.media.WaterCull? =
         if (!cullWater || atlas != null || wf != 1 || w < 16 || h < 16) null
         else cull ?: cc.joycreator.joybrush.core.media.WaterCull(w / 16, h / 16).also { cull = it }
-    private fun forgetCull() { cull?.reset(); waterPhase = -1; lastWaterParts = null; cullGen++ }
+    private fun forgetCull() { cull?.reset(); waterPhase = -1; waterFlow = 0f; lastWaterParts = null; cullGen++ }
     /** [forgetCull]s so far: a measurement asked for before the last one describes water that is no longer there. */
     private var cullGen = 0
     private var actGen = 0
@@ -1931,6 +1931,12 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         }
         c?.applied(if (parts != null) plan?.skip else null)
         if (plan != null && parts != null) poolSkippedJobs++
+        // What this job really draws (wet.kpx counts the whole rectangle), and whether still pools sat it out.
+        MediaPhases.timer?.let { t ->
+            val drawn = (parts ?: listOf(cells)).sumOf { (it[2] - it[0]).toDouble() * (it[3] - it[1]) }
+            t("wet.drawn kpx (count)", drawn / 1000.0 * ran)
+            t("wet.pools out (count)", if (plan != null && parts != null) 1.0 else 0.0)
+        }
         lastWaterParts = parts
         val beadParts = if (parts == null || hr == null) null else {
             // Each part on the half grid with the field's margin; when those together are most of the field, the field whole.
@@ -2421,6 +2427,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
         if (mapped == null) return null
         lastActivity = out; activitySeq++
+        if (actGen == cullGen) waterFlow = cc.joycreator.joybrush.core.media.CoarseRun.flow(out, wf)
         if (actGen == cullGen) culler()?.let { waterPhase = it.reading(out, WetConstants().minMm.toFloat(), cc.joycreator.joybrush.core.media.WaterCull.STILL_FLOW / wf); measuredAtSteps = actSteps }
         return out
     }

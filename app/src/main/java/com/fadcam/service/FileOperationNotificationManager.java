@@ -58,7 +58,7 @@ public class FileOperationNotificationManager {
         return new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_notification) // You may need to add this icon
                 .setContentTitle("Joy Creator File Operations")
-                .setContentText("Processing files...")
+                .setContentText("Processing files…")
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)
                 .setAutoCancel(false)
@@ -100,7 +100,7 @@ public class FileOperationNotificationManager {
     public void showCompleted(String message, boolean success) {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(success ? R.drawable.ic_check : R.drawable.ic_error)
-                .setContentTitle("File Operation " + (success ? "Complete" : "Failed"))
+                .setContentTitle("File Operation " + (success ? "Complete" : "Couldn't finish"))
                 .setContentText(message)
                 .setAutoCancel(true)
                 .setOngoing(false)

@@ -23,18 +23,18 @@
     <string name="player_sleep_off">Sleep timer off</string>
     <string name="player_sleep_done">Sleep timer: paused</string>
     <string name="player_frame_saved">Frame saved to Pictures</string>
-    <string name="player_frame_failed">Could not save the frame</string>
+    <string name="player_frame_failed">Couldn\'t save the frame</string>
     <string name="player_frame_removed">Frame removed</string>
     <!-- LIB-m1 / LIB-m2 (owner 12-17): keep a video's sound or one frame beside it in the Library -->
     <!-- %1$s: the new file's name -->
     <string name="keep_sound_saved">Sound saved: %1$s</string>
-    <string name="keep_sound_failed">Could not save the sound</string>
+    <string name="keep_sound_failed">Couldn\'t save the sound</string>
     <string name="keep_sound_none">This video has no sound</string>
     <string name="keep_sound_working">Saving the sound</string>
     <!-- %1$s: the new file's name -->
     <string name="keep_frame_saved">Frame saved: %1$s</string>
     <string name="keep_no_folder">Choose your Joy Creator folder first</string>
-    <string name="keep_taken_back">Removed again (it is in Recently deleted)</string>
+    <string name="keep_taken_back">Removed again (it is in Trash)</string>
     <string name="keep_save_sound">Save the sound</string>
     <string name="keep_save_sound_m4a">Save the sound (M4A)</string>
     <string name="keep_save_sound_mp3">Save the sound (MP3)</string>
@@ -50,11 +50,11 @@
     <string name="player_move_asked">Pick where it goes, on the player</string>
     <string name="player_not_in_folder">Only files in your Joy Creator folder can be renamed or moved here</string>
     <string name="player_showing_library">Showing it in the Library</string>
-    <string name="player_cannot_trash">This one cannot go to Recently deleted from here</string>
+    <string name="player_cannot_trash">This one can\'t go to Trash from here</string>
     <string name="player_classic_title">Classic player</string>
     <string name="player_classic_sub">Open videos in the old player instead</string>
     <!-- %1$s: the video's name -->
-    <string name="player_trash_title">Move “%1$s” to Recently deleted?</string>
-    <string name="player_trash_message">You can bring it back from Recently deleted.</string>
+    <string name="player_trash_title">Move “%1$s” to Trash?</string>
+    <string name="player_trash_message">You can bring it back from Trash.</string>
     <string name="player_trash_asked">I asked on the player: say yes there to delete it</string>
 </resources>

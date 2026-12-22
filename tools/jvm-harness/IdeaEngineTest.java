@@ -1133,7 +1133,7 @@ public class IdeaEngineTest {
                 check("tips: route is a real one: " + x.id, tipRoutes.contains(x.route), String.valueOf(x.route));
                 check("tips: reads after 'Did you know ': " + x.id,
                         (Character.isLowerCase(x.text.charAt(0))
-                                || x.text.matches("^(I|MusicScape|SpriteLab|Capture|JoyBrush|Claude|TitleScreen)\\b.*"))
+                                || x.text.matches("^(I|MusicScape|Sprite Lab|Capture|JoyBrush|Claude|TitleScreen)\\b.*"))
                                 && x.text.endsWith("."), x.text);
                 check("tips: short enough for one look: " + x.id, x.text.length() <= 160, String.valueOf(x.text.length()));
             }

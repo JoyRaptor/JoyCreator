@@ -14,7 +14,7 @@
     <string name="avatar_door_topps_hover">Play with %1$s: close this and start playing</string>
     <string name="avatar_door_walk">Not sure? Joybot can walk you through it</string>
     <string name="avatar_door_walk_hover">Joybot walks you through it: a body, a face, then its colours</string>
-    <string name="avatar_door_no_drawing">JoyBrush could not make a new drawing here.</string>
+    <string name="avatar_door_no_drawing">JoyBrush couldn\'t make a new drawing here.</string>
 
     <!-- Joybot's walk-through: one question at a time, stop any time -->
     <string name="avatar_walk_body_ask">First, a body. Which one?</string>

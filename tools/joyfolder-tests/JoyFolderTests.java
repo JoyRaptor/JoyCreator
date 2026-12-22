@@ -982,7 +982,7 @@ public final class JoyFolderTests {
         check(said.contains("2 files moved to Trash"), said);
         check(said.contains("1 file was left because a project uses it now"), said);
         check(said.contains("Couldn't move two bad.mp4") && said.contains("Nothing was lost"), said);
-        eq("1 file moved to Trash. Put them back from Settings \u2192 Recently deleted.", TrashBatch.summary(oneMoved(), 0));
+        eq("1 file moved to Trash. Put them back from Settings \u2192 Trash.", TrashBatch.summary(oneMoved(), 0));
         eq("Nothing needed moving.", TrashBatch.summary(new TrashBatch.Result(), 0));
         check(TrashBatch.summary(new TrashBatch.Result(), 3).equals("3 files were left because a project uses them now."), "all in use");
     }

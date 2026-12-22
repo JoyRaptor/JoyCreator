@@ -84,7 +84,7 @@ public final class TrashBatch {
         StringBuilder sb = new StringBuilder();
         int n = r.moved.size();
         if (n > 0) {
-            sb.append(n == 1 ? "1 file" : n + " files").append(" moved to Trash. Put them back from Settings → Recently deleted.");
+            sb.append(n == 1 ? "1 file" : n + " files").append(" moved to Trash. Put them back from Settings → Trash.");
         } else if (r.failed.isEmpty() && inUse == 0) {
             sb.append("Nothing needed moving.");
         }

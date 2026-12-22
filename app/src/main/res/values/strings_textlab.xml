@@ -102,7 +102,7 @@
     </plurals>
     <string name="textlab_looks_own_folder">the app\'s own folder (the Joy Creator folder could not be reached)</string>
 
-    <string name="textlab_could_not_open">TitleScreen could not open.</string>
+    <string name="textlab_could_not_open">Couldn\'t open TitleScreen.</string>
 
     <string name="textlab_back">Back</string>
 
@@ -126,7 +126,7 @@
 
     <string name="textlab_hover_progress_bar">Drag to choose the moment (the look holds there)</string>
 
-    <string name="textlab_look_not_opened">That look could not be opened.</string>
+    <string name="textlab_look_not_opened">Couldn\'t open that look.</string>
 
     <string name="textlab_ask_save_title">Save your changes?</string>
     <string name="textlab_ask_save_other">You changed %1$s. Save it before opening another look?</string>
@@ -199,7 +199,7 @@
     <string name="textlab_font_add">Add a font file…</string>
     <string name="textlab_font_add_tip">A .ttf or .otf font of yours: it goes to Supplies › Fonts</string>
 
-    <string name="textlab_picture_unreadable">That picture could not be read.</string>
+    <string name="textlab_picture_unreadable">Couldn\'t read that picture.</string>
     <string name="textlab_more_ink">Your drawing as the letters…</string>
     <string name="textlab_more_ink_tip">Use one of your drawings (hand lettering, a signature, a doodle) instead of the words: the look dresses it. Typing words goes back to the words</string>
     <string name="textlab_more_ink_off">Words instead of the drawing</string>
@@ -215,7 +215,7 @@
     <string name="textlab_ink_none">No drawing found in that picture.</string>
 
     <string name="textlab_font_not_font">That isn\'t a font file (a .ttf or .otf).</string>
-    <string name="textlab_font_not_added">That font could not be added.</string>
+    <string name="textlab_font_not_added">Couldn\'t add that font.</string>
 
     <string name="textlab_title_ask_title">Use your changes on the title?</string>
     <string name="textlab_title_ask_body">You changed this title\'s look here.</string>
@@ -228,7 +228,7 @@
     <string name="textlab_letters_look">Look\'s font</string>
     <string name="textlab_letters_look_tip">Draw the words in the font this look came with</string>
     <string name="textlab_letters_mine">My font</string>
-    <string name="textlab_letters_mine_tip">Draw the words in this title\'s own font, bold and italic. Colors are changed with Look sliders.</string>
+    <string name="textlab_letters_mine_tip">Draw the words in this title\'s own font, bold and italic. Colours are changed with Look sliders.</string>
     <string name="textlab_undo_letters_look">Look\'s font</string>
     <string name="textlab_undo_letters_mine">My font</string>
     <string name="textlab_light_live">Live</string>

@@ -26,7 +26,7 @@
     <string name="aboutjoy_update_ready">Version %1$s is ready.</string>
     <string name="aboutjoy_beta_ready">You have the newest version. A beta, %1$s, is out too.</string>
     <string name="aboutjoy_get_beta">Get the beta</string>
-    <string name="aboutjoy_update_failed">Could not check right now. Try again in a while.</string>
+    <string name="aboutjoy_update_failed">Couldn\'t check right now. Try again in a while.</string>
 
     <!-- the wings -->
     <string name="aboutjoy_wings_label">The wings</string>

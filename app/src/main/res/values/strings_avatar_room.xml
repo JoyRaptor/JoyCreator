@@ -28,7 +28,7 @@
     <string name="avatar_save">Save</string>
     <string name="avatar_close">Close</string>
     <string name="avatar_saved">Saved in your Joy Creator folder.</string>
-    <string name="avatar_cannot_save">Could not save just now. Nothing was lost; it is still on the stage.</string>
+    <string name="avatar_cannot_save">Couldn\'t save just now. Nothing was lost; it is still on the stage.</string>
     <string name="avatar_hover_menu">Menu: your characters, open, save</string>
     <string name="avatar_hover_open">Open a character from a file</string>
     <string name="avatar_hover_save">Save it in your Joy Creator folder now</string>
@@ -132,7 +132,7 @@
     <string name="avatar_hover_clear_take">Throw this take away</string>
     <string name="avatar_hover_strip">Drag to move through the take</string>
     <string name="avatar_no_take">No take yet. Tap the red dot.</string>
-    <string name="avatar_take_recording">recording...</string>
+    <string name="avatar_take_recording">recording…</string>
     <string name="avatar_take_writing">writing: %1$s</string>
     <string name="avatar_lane_head">Head</string>
     <string name="avatar_lane_mouth">Mouth</string>
@@ -167,7 +167,7 @@
     <string name="avatar_hover_mic">Talk into the phone: the mouth follows your voice</string>
     <string name="avatar_face">Face</string>
     <string name="avatar_hover_face">Your face drives the character</string>
-    <string name="avatar_face_failed">The face camera could not start just now.</string>
+    <string name="avatar_face_failed">Couldn\'t start the face camera just now.</string>
     <string name="avatar_marks_title">Landmarks</string>
     <string name="avatar_marks_hint">Tap + Add, then the picture, to place a landmark. Drag any dot to move it.</string>
     <plurals name="avatar_marks_count">
@@ -444,7 +444,7 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_card_remove">Remove</string>
     <string name="avatar_card_rename_title">Name this character</string>
     <string name="avatar_card_remove_title">Remove %1$s?</string>
-    <string name="avatar_card_remove_body">It goes to the trash of the folder, where it can be got back.</string>
+    <string name="avatar_card_remove_body">It goes to Trash, where you can put it back.</string>
     <string name="avatar_card_done">Done</string>
     <string name="avatar_card_failed">That did not work: the folder could not be reached.</string>
     <string name="avatar_voice_file">Voice file</string>
@@ -700,11 +700,11 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_use_export">Export</string>
     <string name="avatar_hover_use_export">Export: the Joy Creator file (this character and its take, for Studio and the rest of Joy Creator), one frame as a picture, or the take as a video with its voice</string>
     <string name="avatar_use_sprite_sheet">Sprite sheet</string>
-    <string name="avatar_hover_use_sprite_sheet">Sprite sheet: bake the take to a sprite sheet for Sprite Lab, MusicScape and Studio</string>
-    <string name="avatar_sheet_baking">Baking the sprite sheet…</string>
+    <string name="avatar_hover_use_sprite_sheet">Sprite sheet: turn the take into a sprite sheet for Sprite Lab, MusicScape and Studio</string>
+    <string name="avatar_sheet_baking">Making the sprite sheet…</string>
     <string name="avatar_sheet_saved">Sprite sheet saved in your folder: %1$s (%2$d frames at %3$d a second)</string>
     <string name="avatar_sheet_saved_cut">Sprite sheet saved in your folder: %1$s. The take is long, so it holds the first %2$d frames at %3$d a second.</string>
-    <string name="avatar_sheet_failed">The sprite sheet could not be made.</string>
+    <string name="avatar_sheet_failed">Couldn\'t make the sprite sheet.</string>
     <!-- lane F: Arrange, Motion, Export, Layers, the save dot (checklist 8, 27-29, 40, 42) -->
     <string name="avatar_hover_fresh">Nothing has been changed yet, so there is nothing to keep</string>
     <string name="ava_export_file_note"><![CDATA[<b>%1$s</b>, still alive. Joy Creator picks it up live, and you can still grab the head and hands there.]]></string>
@@ -713,7 +713,7 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="ava_export_go_frame">Share the picture</string>
     <string name="ava_export_go_frame_hover">Share a picture of the character as it stands now</string>
     <string name="ava_export_go_video">Make the video</string>
-    <string name="ava_export_go_video_hover">Open Video Studio with the character on its colour, and its export sheet</string>
+    <string name="ava_export_go_video_hover">Open Studio with the character on its colour, and its export sheet</string>
     <string name="avatar_turns_about">Turns about</string>
     <string name="avatar_back_to_arrange">Back to Arrange</string>
     <string name="avatar_hover_back_to_arrange">Back to Arrange, exactly as you left it</string>

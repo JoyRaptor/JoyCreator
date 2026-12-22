@@ -232,7 +232,7 @@ public class UpdatesTest {
         check("real notes have bullets", bullet);
         // SH2-m: the first Play release's What's New names every room by its final name, and no old one.
         String all = md.substring(md.indexOf("-->") + 3);
-        for (String room : new String[]{"JoyBrush", "Studio", "MusicScape", "TitleScreen", "Avatar", "SpriteLab",
+        for (String room : new String[]{"JoyBrush", "Studio", "MusicScape", "TitleScreen", "Avatar", "Sprite Lab",
                 "Capture", "Library", "Joybot"}) {
             check("real notes name " + room, all.contains(room));
         }

@@ -84,6 +84,6 @@
     <string name="move_name_sprite">sprite</string>
     <string name="move_name_clip">clip</string>
     <string name="move_name_sound">sound</string>
-    <string name="move_name_visualizer">visualizer</string>
+    <string name="move_name_visualizer">visualiser</string>
     <string name="move_name_adjustment">adjustment layer</string>
 </resources>

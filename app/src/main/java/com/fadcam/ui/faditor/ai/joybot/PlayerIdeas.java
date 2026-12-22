@@ -39,7 +39,7 @@ public final class PlayerIdeas {
         out.add(speed(1.5f, 46));
         out.add(speed(2f, 45));
         out.add(Idea.of("player_trash", Idea.Kind.DIRECT, "Delete")
-                .say("Move this video to Recently deleted").hint("Asks first; you can bring it back")
+                .say("Move this video to Trash").hint("Asks first; you can bring it back")
                 .step(Idea.Step.of("player_trash")).priority(40).build());
         out.add(direct("player_undo", "Undo", "Undo that", "Takes back the last change I made here", 30));
     }

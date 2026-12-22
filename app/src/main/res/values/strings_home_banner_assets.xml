@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- L18 (11-24): words that were typed into HomeFragment, JoyFolderBanner and AssetBrowserPanel. -->
 <resources>
-    <string name="home_recording_failed">Recording Failed</string>
-    <string name="home_dual_stop_error">Error stopping dual recording</string>
-    <string name="home_preview_could_not_start">Preview could not start. Try long-press again.</string>
-    <string name="home_no_activity_context">Error: Cannot access activity context</string>
+    <string name="home_recording_failed">Couldn\'t record</string>
+    <string name="home_dual_stop_error">Couldn\'t stop the dual recording</string>
+    <string name="home_preview_could_not_start">Couldn\'t start the preview. Try holding again.</string>
+    <string name="home_no_activity_context">Couldn\'t do that just now. Try again.</string>
     <string name="home_no_torch">No torch available</string>
     <string name="home_torch_choice">Torch: %1$s</string>
     <string name="home_recording_in_progress">Recording in Progress</string>

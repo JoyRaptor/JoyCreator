@@ -822,7 +822,7 @@ public class AssetBrowserPanel extends FrameLayout {
                                 try {
                                     int n = com.fadcam.joyfolder.studio.StudioMirror.trashFiles(app, chosen);
                                     msg = (n == 1 ? "1 file moved to Trash. Put it back" : n + " files moved to Trash. Put them back")
-                                            + " from Settings → Recently deleted.";
+                                            + " from Settings → Trash.";
                                 } catch (Exception e) {
                                     msg = "Couldn't move them all: " + e.getMessage() + ". Nothing was lost.";
                                 }

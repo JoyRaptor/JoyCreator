@@ -7,7 +7,7 @@ seed_recordings 2
 # 62
 hub "Pin start, stop"
 tap_text "Start Current" || tap 540 1000; settle 3
-tap_text "Customize"; settle 3
+tap_text "Customise"; settle 3
 shot row062_customize; list_ui customize
 if [ -z "$(box_point)" ]; then tap_text "Rename" || tap_text "Name"; settle 3; shot row062_c2; list_ui customize2; fi
 check row062

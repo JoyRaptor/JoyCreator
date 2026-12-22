@@ -475,7 +475,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
         }
         int videos = Math.max(0, total - evidence - folderItems);
         if (chipAll != null) chipAll.setText(makeChipLabel(getString(R.string.forensics_filter_all), total));
-        if (chipVideos != null) chipVideos.setText(makeChipLabel(getString(R.string.nav_records), videos));
+        if (chipVideos != null) chipVideos.setText(makeChipLabel(getString(R.string.home_rec_label_videos), videos));
         if (chipEvidence != null) chipEvidence.setText(makeChipLabel(getString(R.string.forensics_gallery_title), evidence));
     }
 

@@ -3,10 +3,10 @@
 <resources>
     <string name="studio_undo_changed_elsewhere">Changes made elsewhere</string>
     <string name="studio_undo_transcription">Transcription</string>
-    <string name="studio_consolidate_some_failed">Copied %1$d file(s), but these could not be copied in and still use the original: %2$s. Keep those originals; run it again to retry.</string>
+    <string name="studio_consolidate_some_failed">Files copied: %1$d. These couldn\'t be copied in and still use the original: %2$s. Keep those originals; run it again to retry.</string>
     <string name="studio_toast_changed_elsewhere">Brought in changes made to this project elsewhere</string>
-    <string name="sprite_editor_leave_unsaved_title">Could not save this sheet</string>
-    <string name="sprite_editor_leave_unsaved_body">Your changes are still here, but they did not reach the disk. The phone may be full. Stay, free up some space and try again, or leave and lose them.</string>
+    <string name="sprite_editor_leave_unsaved_title">Couldn\'t save this sheet</string>
+    <string name="sprite_editor_leave_unsaved_body">Your changes are still here, but they were not saved. The phone may be full. Stay, free up some space and try again, or leave and lose them.</string>
     <string name="sprite_editor_leave_unsaved_stay">Stay</string>
     <string name="sprite_editor_leave_unsaved_leave">Leave anyway</string>
     <string name="kept_copies_row">Bring back an earlier copy</string>
@@ -19,5 +19,5 @@
     <string name="kept_copies_confirm_go">Bring it back</string>
     <string name="kept_copies_cancel">Cancel</string>
     <string name="kept_copies_done">Brought back the earlier copy.</string>
-    <string name="kept_copies_failed">Could not bring that copy back. The project was not changed.</string>
+    <string name="kept_copies_failed">Couldn\'t bring that copy back. The project was not changed.</string>
 </resources>

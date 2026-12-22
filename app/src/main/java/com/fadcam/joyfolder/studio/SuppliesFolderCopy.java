@@ -163,6 +163,8 @@ public final class SuppliesFolderCopy {
                 // FILE-b: finished TextLab exports kept in the app while the folder was out of reach come home
                 StrandedCopy.copyForward(jf, textLabExportsDir(app), com.fadcam.joyfolder.Placement.What.EXPORT, "export");
                 back += syncCaptionStyles(app, jf);   // FILE-b: saved caption styles
+                // FILE-b: Avatar scene drops a project's cast points at (kept as they are made; this catches up older ones)
+                SceneDropCopy.copyForward(jf, new File(app.getFilesDir(), SceneDropCopy.LOCAL_DIR));
             }
         } catch (Throwable t) {
             FLog.w(TAG, "Stranded exports not copied into the folder this time", t);

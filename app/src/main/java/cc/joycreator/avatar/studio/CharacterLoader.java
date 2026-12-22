@@ -130,8 +130,11 @@ public final class CharacterLoader {
             if (ref.startsWith(SCENE)) {
                 int hash = ref.lastIndexOf('#');
                 if (hash < 0) return null;
+                java.io.File sceneFile = new java.io.File(ref.substring(SCENE.length(), hash));
+                // FILE-b: after a reinstall or on a new phone the app's copy is gone; the Joy Creator folder keeps one
+                if (!sceneFile.isFile()) com.fadcam.joyfolder.studio.SceneDropCopy.restore(JoyFolderHome.open(c), sceneFile);
                 byte[] raw;
-                try (java.io.FileInputStream in = new java.io.FileInputStream(ref.substring(SCENE.length(), hash)); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream()) {
+                try (java.io.FileInputStream in = new java.io.FileInputStream(sceneFile); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream()) {
                     byte[] buf = new byte[65536];
                     for (int n; (n = in.read(buf)) > 0; ) bo.write(buf, 0, n);
                     raw = bo.toByteArray();

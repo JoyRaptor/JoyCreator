@@ -30,6 +30,18 @@ class ChromeCoreTest {
 
     // ── the strip ──────────────────────────────────────────────────────────────
 
+    /** JBO-4 (12-22): on a fresh install the Smudge button held Flat Paint, the first smudge-engine brush, and laid black paint. */
+    @Test
+    fun smudgeStartsWithABrushThatOnlyMovesPaint() {
+        val paints = brush("joybrush.flatpaint", engine = "smudge").let { it.copy(smudge = it.smudge.copy(paint = true)) }
+        val moves = brush("joybrush.smudge", engine = "smudge")
+        assertEquals("joybrush.smudge", ToolMemory.defaults(listOf(brush("ink"), paints, moves)).slots.getValue(ToolSlot.SMUDGE).brushId)
+        // the only one there still fills the tool, and a person's own pick is kept
+        assertEquals("joybrush.flatpaint", ToolMemory.defaults(listOf(paints)).slots.getValue(ToolSlot.SMUDGE).brushId)
+        val picked = ToolMemory.decode("active SMUDGE\nSMUDGE 60.0 1.0 joybrush.flatpaint", listOf(paints, moves))
+        assertEquals("joybrush.flatpaint", picked.slots.getValue(ToolSlot.SMUDGE).brushId)
+    }
+
     @Test
     fun theStripSnapsToTheNearerEdgeAndStaysOnScreen() {
         // A 1000 × 2000 free area, a 400 px strip: 1600 px of travel.

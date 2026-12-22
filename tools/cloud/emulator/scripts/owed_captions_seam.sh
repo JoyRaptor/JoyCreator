@@ -4,7 +4,7 @@ seed
 ROT=0
 PROJ=files/faditor/projects/$PID_KBD
 saved() { adb exec-out run-as "$PKG" cat "$PROJ/project.json" 2>/dev/null; }
-word0() { saved | python3 -c 'import json,sys; c=json.load(sys.stdin)["timeline"]["clips"][0]; print([(w["t"], w.get("b", False)) for w in c["transcripts"][c.get("activeTranscript",0)]["words"][:3]])'; }
+word0() { saved | python3 -c 'import json,sys; c=json.load(sys.stdin)["timeline"]["clips"][0]; print([(w["t"], w.get("bold", False)) for w in c["transcripts"][c.get("activeTranscript",0)]["words"][:3]])'; }
 
 fresh 0; shot cap_open
 if tool tool_transcript; then
@@ -25,7 +25,7 @@ PY
         tap_text word_sync_b; settle 6; shot cap_bold_on
         echo "words after B: $(word0)"
         word0 | grep -q "('this', True)" && echo "VERDICT PASS P016 B makes the word bold in captions" || echo "VERDICT FAIL P016 B did not bold the word"
-        tap_text word_scrub_close; settle 4; shot cap_after
+        tap 1022 82; settle 4; shot cap_after
         tap_text btn_undo; settle 6; shot cap_undone
         echo "words after undo: $(word0)"
     else echo "VERDICT FAIL P016 no B in the word drawer"; fi
@@ -47,8 +47,8 @@ adb shell input tap 700 1934; settle 5; shot seam_selected
 echo "clips before: $(clips)"
 # trim the first clip's end and look while the finger is still down
 touch() { adb shell input motionevent "$1" "$2" "$3" >/dev/null 2>&1; }
-touch DOWN 805 1934; for x in 770 735 700 680; do touch MOVE $x 1934; done; settle 3; shot seam_trimming; touch UP 680 1934; settle 8; shot seam_trimmed
+touch DOWN 664 1942; for x in 650 620 590 560; do touch MOVE $x 1942; done; settle 3; shot seam_trimming; touch UP 560 1942; settle 8; shot seam_trimmed
 echo "clips after trim: $(clips)"
 # carry the second clip in front of the first
-touch DOWN 900 1934; settle 2; for x in 800 650 500 420 360; do touch MOVE $x 1934; done; settle 3; shot seam_carrying; touch UP 360 1934; settle 8; shot seam_dropped
+touch DOWN 720 1942; settle 2; for x in 620 480 360 260 200; do touch MOVE $x 1942; done; settle 3; shot seam_carrying; touch UP 200 1942; settle 8; shot seam_dropped
 echo "clips after drop: $(clips)"

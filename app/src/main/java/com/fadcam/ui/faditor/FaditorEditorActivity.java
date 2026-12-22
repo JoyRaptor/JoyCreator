@@ -23450,7 +23450,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // Keep canvas enabled — Word Sync tint no longer locks it (§5: scrub must not change)
             wordScrubDrawer.setVisibility(View.VISIBLE);
             wordScrubDrawer.post(() -> {
-                makeRoomForWordBar();
+                makeRoomUnderTopDrawers();
                 wordScrubDrawer.setTranslationY(-wordScrubDrawer.getHeight());
                 wordScrubDrawer.animate().translationY(0f).setDuration(180).start();
             });
@@ -23565,7 +23565,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         
         wordScrubDrawer.animate().translationY(-wordScrubDrawer.getHeight()).setDuration(160)
                 .withEndAction(() -> wordScrubDrawer.setVisibility(View.GONE)).start();
-        makeRoomForWordBar();
+        makeRoomUnderTopDrawers();
         // §2: exiting Word Sync
         if (wordSyncMode != null) wordSyncMode.exit();
         showWordSyncModeToast("Word Sync mode OFF — words locked to tape.");
@@ -23603,7 +23603,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // The Studio drawer look, same sizes (JoyRaptor, 2026-09-25) — see WordScrubDrawerStyle.
         com.fadcam.ui.faditor.transcript.WordScrubDrawerStyle.apply(wordScrubDrawer);
         wordScrubDrawer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (wordScrubDrawerOpen && (b - t != ob - ot || t != ot)) v.post(this::makeRoomForWordBar);
+            if (wordScrubDrawerOpen && (b - t != ob - ot || t != ot)) v.post(this::makeRoomUnderTopDrawers);
         });
 
         View close = wordScrubDrawer.findViewById(R.id.word_scrub_close);
@@ -37306,7 +37306,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         drawerReflowShiftY = 0f;
         applyPictureReflow(true);
         objectDrawerOnTop = false;
-        setTopBarHiddenForDrawer(wordBarOnTop());
+        makeRoomUnderTopDrawers();
     }
 
     /**
@@ -37481,7 +37481,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // bare black along the top — the same defect as the horizontal band, one axis over.
         applyPictureReflow(true);
         objectDrawerOnTop = drawerHeightPx > 0;
-        setTopBarHiddenForDrawer(objectDrawerOnTop || wordBarOnTop());
+        makeRoomUnderTopDrawers();
     }
 
     /** The object drawer is dropped down over the top of the window (last told by the reflow). */
@@ -37490,10 +37490,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** So is the word drawer (on a wide window it stands beside the picture instead). */
     private boolean wordBarOnTop() { return wordScrubDrawerOpen && smallDrawerEdge == 0; }
 
-    /** The word drawer opened, closed or changed height: the title bar gives way as for every other top drawer, and the transcript starts below it. */
-    private void makeRoomForWordBar() {
+    /** A drawer over the top opened, closed or changed height: the title bar gives way, and the transcript starts below it (or steps aside). */
+    private void makeRoomUnderTopDrawers() {
         setTopBarHiddenForDrawer(objectDrawerOnTop || wordBarOnTop());
-        com.fadcam.ui.faditor.transcript.WordBarRoom.give(wordScrubDrawer, transcriptPanel, wordBarOnTop());
+        if (!transcriptPanelOpen) return;
+        com.fadcam.ui.faditor.transcript.WordBarRoom.give(transcriptPanel, dp(160),
+                objectDrawerOnTop ? objectDrawer : null, wordBarOnTop() ? wordScrubDrawer : null);
     }
 
     /**
@@ -53196,7 +53198,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         if (transcriptHome != null) {
             transcriptHome.place(transcriptPanelOpen && previewPip != null && previewPip.isPromoted());
-            if (wordScrubDrawerOpen && transcriptPanel != null) transcriptPanel.post(this::makeRoomForWordBar);   // it stands elsewhere now
+            if (transcriptPanelOpen && transcriptPanel != null) transcriptPanel.post(this::makeRoomUnderTopDrawers);   // it stands elsewhere now
         }
     }
 

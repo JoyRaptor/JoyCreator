@@ -4,12 +4,14 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.layers.TimedItem;
+import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.ItemOps;
 import com.fadcam.ui.faditor.model.ItemOpsBind;
 import com.fadcam.ui.faditor.model.MovePlan;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
 import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
 
 /**
@@ -39,6 +41,8 @@ public abstract class MoveSubject {
         if (it.getSprite() != null) return new Sprite(it.getSprite());
         if (it.getAudioClip() != null) return new Sound(it.getAudioClip());
         if (it.getClip() != null && it.getClip().isOverlayClip()) return new Pip(it.getClip());
+        if (it.getWaveform() != null) return new Visualizer(it.getWaveform());
+        if (it.getAdjustment() != null) return new Adjustment(it.getAdjustment());
         return null;
     }
 
@@ -55,6 +59,8 @@ public abstract class MoveSubject {
     public boolean isText() { return false; }
 
     public boolean isSprite() { return false; }
+
+    public boolean isVisualizer() { return false; }
 
     /** Its footage window (a clip or sound); null for the rest. */
     @Nullable
@@ -255,6 +261,91 @@ public abstract class MoveSubject {
                 @Override public void redo() { ItemOpsBind.restore(a, after); }
                 @Override public void undo() { ItemOpsBind.restore(a, before); }
             };
+        }
+    }
+
+    // ── a visualiser (a row of its own, so it has time and line-up but no lane to hop) ─────────
+
+    private static final class Visualizer extends MoveSubject {
+        private final WaveformOverlayInstance w;
+
+        Visualizer(WaveformOverlayInstance w) { this.w = w; }
+
+        private boolean open() { return w.getEndMs() == Long.MAX_VALUE; }
+
+        @Override public long startMs() { return w.getStartMs(); }
+
+        @Override public long endMs(long totalMs) {
+            return open() ? Math.max(w.getStartMs(), totalMs) : w.getEndMs();
+        }
+
+        @Override public boolean slides() { return false; }
+
+        @Override public boolean isVisualizer() { return true; }
+
+        /** setTimeRange is the trim rule: it keeps the keys on the project clock. */
+        @NonNull @Override public Step stretch(long start, long end, long totalMs) {
+            final long s0 = w.getStartMs(), e0 = w.getEndMs();
+            final long e1 = open() && end == endMs(totalMs) ? e0 : end;
+            final Step step = new Step() {
+                @Override public void redo() { w.setTimeRange(start, e1); }
+                @Override public void undo() { w.setTimeRange(s0, e0); }
+            };
+            step.redo();
+            return step;
+        }
+
+        @NonNull @Override public Step moveTo(long start, long totalMs) {
+            final long s0 = w.getStartMs(), e0 = w.getEndMs();
+            final long e1 = open() ? Long.MAX_VALUE : start + (e0 - s0);
+            final Step step = new Step() {
+                @Override public void redo() { ride(start, e1); }
+                @Override public void undo() { ride(s0, e0); }
+            };
+            step.redo();
+            return step;
+        }
+
+        /** A move carries the keys along, so the trim rule's shift is taken back. */
+        private void ride(long start, long end) {
+            final long before = w.getStartMs();
+            w.setTimeRange(start, end);
+            final long by = w.getStartMs() - before;
+            if (by != 0 && !w.getKeyframes().isEmpty()) w.getKeyframes().shiftAll(by);
+        }
+    }
+
+    // ── an adjustment layer (a length of 0 runs to the end of the project) ─────────────────────
+
+    private static final class Adjustment extends MoveSubject {
+        private final AdjustmentLayer a;
+
+        Adjustment(AdjustmentLayer a) { this.a = a; }
+
+        private boolean open() { return a.getDurationMs() <= 0L; }
+
+        @Override public long startMs() { return a.getStartMs(); }
+
+        @Override public long endMs(long totalMs) {
+            return open() ? Math.max(a.getStartMs(), totalMs) : a.getEndMs();
+        }
+
+        @Override public boolean slides() { return false; }
+
+        @NonNull @Override public Step stretch(long start, long end, long totalMs) {
+            return write(start, open() && end == endMs(totalMs) ? 0L : Math.max(1L, end - start));
+        }
+
+        @NonNull @Override public Step moveTo(long start, long totalMs) { return write(start, a.getDurationMs()); }
+
+        private Step write(long start, long dur) {
+            final long s0 = a.getStartMs(), d0 = a.getDurationMs();
+            final Step step = new Step() {
+                @Override public void redo() { a.setStartMs(start); a.setDurationMs(dur); }
+                @Override public void undo() { a.setStartMs(s0); a.setDurationMs(d0); }
+            };
+            step.redo();
+            return step;
         }
     }
 }

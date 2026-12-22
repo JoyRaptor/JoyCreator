@@ -32,13 +32,19 @@ adb shell wm size 720x1480; adb shell wm density 320
 for pass in 1 2; do
     [ "$pass" = 1 ] && adb shell settings put system font_scale 1.0 || adb shell settings put system font_scale 1.3
     settle 3
-    for r in lobby capture library settings projects supplies packs trash detect storyboard vislab textlab avatar joybrush-new joybot-chat whatsnew; do
+    for r in lobby capture library settings projects supplies packs trash detect storyboard avatar joybrush-new joybot-chat whatsnew; do
         room "w${pass}_$r" "$r"
     done
     room "w${pass}_studio" studio --es seed_test "'TEST words $pass'"
     adb shell am force-stop "$PKG"; settle 2
     adb shell am start -W -n "$DOOR" -e room settings >/dev/null 2>&1; settle 8
     swipe 360 1250 360 250 500; settle 2; look "w${pass}_settings_more"
+done
+# Last: the emulator restarted itself twice in a row between these two (12-22), and took the other rooms' pictures with it.
+for pass in 2 1; do
+    [ "$pass" = 1 ] && adb shell settings put system font_scale 1.0 || adb shell settings put system font_scale 1.3
+    settle 3
+    for r in textlab vislab; do room "w${pass}_$r" "$r"; done
 done
 adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset
 N=$(ls "$OUT"/*w[12]_*.png 2>/dev/null | wc -l)

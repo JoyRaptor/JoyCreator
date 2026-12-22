@@ -1,0 +1,50 @@
+package com.fadcam.ui.faditor.export;
+
+import android.content.Context;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.media3.common.C;
+import androidx.media3.common.Format;
+import androidx.media3.common.MimeTypes;
+import androidx.media3.common.util.Util;
+import androidx.media3.transformer.Codec;
+import androidx.media3.transformer.DefaultEncoderFactory;
+import androidx.media3.transformer.ExportException;
+
+import com.fadcam.FLog;
+
+/** Every export's encoders: the picture's as media3 makes them, the sound's with its run-up taken off ({@link OnTimeAudioEncoder}). */
+final class OnTimeEncoders implements Codec.EncoderFactory {
+    private final Context app;
+    private final DefaultEncoderFactory real;
+    private final int bitrate;
+
+    /** @param bitrate the sound's, as {@code real} was told it */
+    OnTimeEncoders(@NonNull Context context, @NonNull DefaultEncoderFactory real, int bitrate) {
+        app = context.getApplicationContext();
+        this.real = real;
+        this.bitrate = bitrate;
+    }
+
+    @NonNull
+    @Override
+    public Codec createForAudioEncoding(@NonNull Format format, @Nullable android.media.metrics.LogSessionId session) throws ExportException {
+        Codec c = real.createForAudioEncoding(format, session);
+        if (!MimeTypes.AUDIO_AAC.equals(c.getConfigurationFormat().sampleMimeType)) return c;
+        Format in = c.getInputFormat();
+        if (in.pcmEncoding != C.ENCODING_PCM_16BIT && in.pcmEncoding != Format.NO_VALUE) return c;
+        int delay = EncoderDelay.of(app, c.getName(), in.sampleRate, in.channelCount, bitrate);
+        FLog.i("OnTimeEncoders", c.getName() + ": " + delay + " samples of run-up taken off the export's sound");
+        return delay <= 0 ? c : new OnTimeAudioEncoder(c, delay, in.sampleRate, Util.getPcmFrameSize(C.ENCODING_PCM_16BIT, in.channelCount));
+    }
+
+    @NonNull
+    @Override
+    public Codec createForVideoEncoding(@NonNull Format format, @Nullable android.media.metrics.LogSessionId session) throws ExportException {
+        return real.createForVideoEncoding(format, session);
+    }
+
+    @Override public boolean audioNeedsEncoding() { return real.audioNeedsEncoding(); }
+    @Override public boolean videoNeedsEncoding() { return real.videoNeedsEncoding(); }
+}

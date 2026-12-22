@@ -1087,7 +1087,7 @@ public class ExportManager {
         // ── User export settings (resolution cap + quality/bitrate) ──
         // Defaults (ORIGINAL + HIGH) leave this entire path byte-identical to
         // before: no encoder factory is set and no resolution cap applies.
-        DefaultEncoderFactory encoderFactory = qualityEncoderFactoryOrNull(project);
+        androidx.media3.transformer.Codec.EncoderFactory encoderFactory = qualityEncoderFactoryOrNull(project);
         if (encoderFactory != null) {
             builder.setEncoderFactory(encoderFactory);
         }
@@ -1151,7 +1151,7 @@ public class ExportManager {
      * null to leave media3 at its default — exactly the behaviour export() had inline.
      */
     @Nullable
-    private DefaultEncoderFactory qualityEncoderFactoryOrNull(@NonNull FaditorProject project) {
+    private androidx.media3.transformer.Codec.EncoderFactory qualityEncoderFactoryOrNull(@NonNull FaditorProject project) {
         ExportSettings exportSettings = project.getExportSettings();
         boolean qualityIsDefault = exportSettings == null
                 || exportSettings.getQuality() == ExportSettings.Quality.HIGH;
@@ -6641,21 +6641,24 @@ public class ExportManager {
         }
     }
 
-    /** Encoder factory carrying the stereo audio bitrate, plus video settings when given. */
+    /**
+     * Encoder factory carrying the stereo audio bitrate, plus video settings when given. Its sound encoder gives out the
+     * sound without the phone's own run-up, which put every export's sound 43 ms behind its picture ({@link OnTimeEncoders}).
+     */
     @NonNull
-    private DefaultEncoderFactory exportEncoderFactory(@Nullable FaditorProject project,
+    private androidx.media3.transformer.Codec.EncoderFactory exportEncoderFactory(@Nullable FaditorProject project,
                                                        @Nullable VideoEncoderSettings video) {
+        final int soundBitrate = surroundOut(project) ? SurroundSupport.bitrate() : chooseExportAudioBitrate(project);
         DefaultEncoderFactory.Builder b = new DefaultEncoderFactory.Builder(context)
                 .setRequestedAudioEncoderSettings(
                         new androidx.media3.transformer.AudioEncoderSettings.Builder()
-                                .setBitrate(surroundOut(project) ? SurroundSupport.bitrate()
-                                        : chooseExportAudioBitrate(project)).build());
+                                .setBitrate(soundBitrate).build());
         // debug timing runs may ask for other hints; "media3" leaves media3's own (the pre-STU-5e export)
         String perf = encPerfForTiming != null ? encPerfForTiming : EXPORT_ENC_PERF;
         VideoEncoderSettings timed = "media3".equals(perf) ? null : withTimingPerf(video, perf);
         if (timed != null) video = timed;
         if (video != null) b.setRequestedVideoEncoderSettings(video);
-        return b.build();
+        return new OnTimeEncoders(context, b.build(), soundBitrate);
     }
 
     /**

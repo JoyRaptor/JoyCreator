@@ -3,14 +3,15 @@
 . "$HERE_LIB/lib_joybot.sh"
 through_intro; settle 3
 point_at "$LOCAL_AI"
-serve grows <<'J'
-[{"pieces": ["One moment. One moment. ", "One moment. ", "One moment. ", "First answer."]}]
-J
-ask "Please say it in pieces"; said 25 >/dev/null; settle 2
 serve short <<'J'
 [{"text": "Short one."}]
 J
-ask "Please say it short"; said 25 >/dev/null; settle 3; shot bubbles; vdump; cp /tmp/ui.xml "$OUT/ui_bubbles.xml"
+ask "Please say it short"; said 25 >/dev/null; settle 2
+# the long one last, measured as it stands: opening the chat again builds every bubble anew and hides the fault
+serve grows <<'J'
+[{"pieces": ["One moment. One moment. ", "One moment. ", "One moment. ", "First answer."]}]
+J
+ask "Please say it in pieces"; said 25 >/dev/null; settle 3; shot bubbles; vdump; cp /tmp/ui.xml "$OUT/ui_bubbles.xml"
 python3 - <<'PY' | tee -a "$R"
 import re, xml.etree.ElementTree as ET
 h = {}

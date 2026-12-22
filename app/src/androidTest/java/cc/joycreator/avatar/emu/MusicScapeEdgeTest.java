@@ -174,6 +174,18 @@ public class MusicScapeEdgeTest extends EdgeChecks {
             clean();
         });
 
+        assertTrue(log.toString(), fails == 0);
+    }
+
+    /** A built-in look the person has a copy of: MusicScapeCopyEdgeTest runs it (a class has 15 minutes on the emulator). */
+    void copies() throws Exception {
+        out = Emu.dir("musicscape-copies");
+        AvatarSendToStudioTest.chooseFolder(app, out, log);
+        half();
+        cold();
+        session();
+        loaded();
+        clean();
         step("2: a built-in look changed while the folder holds the person's own copy", () -> {
             String[] id = new String[1], name = new String[1];
             id[0] = on(s -> s.lookIds().get(0));

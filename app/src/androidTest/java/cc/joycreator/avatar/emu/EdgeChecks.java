@@ -222,7 +222,7 @@ abstract class EdgeChecks {
         for (int i = 0; i < 2; i++) {   // a job may ask for another
             CountDownLatch l = new CountDownLatch(1);
             JoyFolderHome.io().execute(l::countDown);
-            if (!l.await(120, TimeUnit.SECONDS)) throw new AssertionError("the folder thread is stuck");
+            if (!l.await(400, TimeUnit.SECONDS)) throw new AssertionError("the folder thread is stuck");   // (one save took 93 s on a busy emulator, with four waiting)
             Emu.sleep(700);
         }
     }

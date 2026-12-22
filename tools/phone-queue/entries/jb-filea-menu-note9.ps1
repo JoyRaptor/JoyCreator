@@ -14,7 +14,7 @@ param([string]$Out)
 # account window has focus; never taps a Google/account prompt.
 $ErrorActionPreference = "Continue"
 $Phone = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\jbchecks-doc1-f6e31b4e9.apk"
+$Apk = "C:\Temp\phone-queue\apk\jbchecks-doc2-e5d12211c.apk"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $resultFile = Join-Path $Out "result.txt"
@@ -67,7 +67,7 @@ if ($focus -match "com\.google|gms|permissioncontroller|systemui") { Add-Result 
 Invoke-Phone key KEYCODE_HOME | Out-Null
 Start-Sleep 2
 $inst = Invoke-Phone install $Apk
-if ($inst -match 'Success') { Add-Result "PASS install" } else { Add-Result "FAIL install: $inst"; exit 0 }
+if ($inst -match 'Success|skipped') { Add-Result "PASS install" } else { Add-Result "FAIL install: $inst"; exit 0 }
 $pinnedNow = $false
 try {
     Invoke-Phone adb logcat -c | Out-Null

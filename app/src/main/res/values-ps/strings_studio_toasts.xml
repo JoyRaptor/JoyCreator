@@ -16,7 +16,6 @@
     <string name="studio_toast_caption_style_keyframes_on_tap_a">د کیپشن سټایل کیفریمونه چالان — د کیفریم ایښودو لپاره د سټایل چپ وکېکاږئ</string>
     <string name="studio_toast_caption_style_keyframes_off">د کیپشن سټایل کیفریمونه بند</string>
     <string name="studio_toast_keyframe_removed">کیفریم لرې شو</string>
-    <string name="studio_toast_invalid_format_use_hh_mm_ss">ناسمه بڼه. HH:MM:SS.mmm یا ثانیې وکاروئ</string>
     <string name="studio_toast_select_a_clip_first">لومړی یو کلیپ غوره کړئ</string>
     <string name="studio_toast_copied">کاپي شو</string>
     <string name="studio_toast_exporting_in_background_edits_won_t">په شاتني ډول صادرېږي — سمونونه پر دې صادرول اغېز نه کوي</string>

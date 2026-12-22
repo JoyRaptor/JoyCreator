@@ -16,7 +16,6 @@
     <string name="studio_toast_caption_style_keyframes_on_tap_a">Fotogrammi chiave dello stile dei sottotitoli ATTIVI: tocca una pillola di stile per metterne uno</string>
     <string name="studio_toast_caption_style_keyframes_off">Fotogrammi chiave dello stile dei sottotitoli DISATTIVATI</string>
     <string name="studio_toast_keyframe_removed">Fotogramma chiave rimosso</string>
-    <string name="studio_toast_invalid_format_use_hh_mm_ss">Formato non valido. Usa HH:MM:SS.mmm oppure i secondi</string>
     <string name="studio_toast_select_a_clip_first">Prima seleziona una clip</string>
     <string name="studio_toast_copied">Copiato</string>
     <string name="studio_toast_exporting_in_background_edits_won_t">Esporto in background: le modifiche non cambieranno questa esportazione</string>

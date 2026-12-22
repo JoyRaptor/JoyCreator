@@ -16,7 +16,6 @@
     <string name="studio_toast_caption_style_keyframes_on_tap_a">Keyframe gaya teks AKTIF — ketuk pil gaya untuk menaruh keyframe</string>
     <string name="studio_toast_caption_style_keyframes_off">Keyframe gaya teks MATI</string>
     <string name="studio_toast_keyframe_removed">Keyframe dibuang</string>
-    <string name="studio_toast_invalid_format_use_hh_mm_ss">Format tidak valid. Pakai HH:MM:SS.mmm atau detik</string>
     <string name="studio_toast_select_a_clip_first">Pilih klip dulu</string>
     <string name="studio_toast_copied">Disalin</string>
     <string name="studio_toast_exporting_in_background_edits_won_t">Mengekspor di latar belakang — suntingan tidak memengaruhi ekspor ini</string>

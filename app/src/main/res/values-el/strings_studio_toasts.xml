@@ -16,7 +16,6 @@
     <string name="studio_toast_caption_style_keyframes_on_tap_a">Καρέ-κλειδιά στιλ υποτίτλων ΕΝΕΡΓΑ — πάτα ένα στιλ για να ρίξεις καρέ-κλειδί</string>
     <string name="studio_toast_caption_style_keyframes_off">Καρέ-κλειδιά στιλ υποτίτλων ΑΝΕΝΕΡΓΑ</string>
     <string name="studio_toast_keyframe_removed">Το καρέ-κλειδί αφαιρέθηκε</string>
-    <string name="studio_toast_invalid_format_use_hh_mm_ss">Μη έγκυρη μορφή. Χρησιμοποίησε ΩΩ:ΛΛ:ΔΔ.mmm ή δευτερόλεπτα</string>
     <string name="studio_toast_select_a_clip_first">Επίλεξε πρώτα ένα κλιπ</string>
     <string name="studio_toast_copied">Αντιγράφηκε</string>
     <string name="studio_toast_exporting_in_background_edits_won_t">Εξαγωγή στο παρασκήνιο — οι αλλαγές δεν επηρεάζουν αυτή την εξαγωγή</string>

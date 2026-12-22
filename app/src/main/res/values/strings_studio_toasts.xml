@@ -17,7 +17,6 @@
     <string name="studio_toast_caption_style_keyframes_on_tap_a">Caption style keyframes ON — tap a style pill to drop a keyframe</string>
     <string name="studio_toast_caption_style_keyframes_off">Caption style keyframes OFF</string>
     <string name="studio_toast_keyframe_removed">Keyframe removed</string>
-    <string name="studio_toast_invalid_format_use_hh_mm_ss">Couldn\'t read that time. Try 0:12.500 or 12.5s.</string>
     <string name="studio_toast_select_a_clip_first">Select a clip first</string>
     <string name="studio_toast_copied">Copied</string>
     <string name="studio_toast_exporting_in_background_edits_won_t">Exporting in background — edits won\'t affect this export</string>

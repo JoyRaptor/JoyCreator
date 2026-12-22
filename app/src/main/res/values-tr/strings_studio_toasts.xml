@@ -16,7 +16,6 @@
     <string name="studio_toast_caption_style_keyframes_on_tap_a">Altyazı stili anahtar kareleri AÇIK: anahtar kare bırakmak için bir stil hapına dokun</string>
     <string name="studio_toast_caption_style_keyframes_off">Altyazı stili anahtar kareleri KAPALI</string>
     <string name="studio_toast_keyframe_removed">Anahtar kare kaldırıldı</string>
-    <string name="studio_toast_invalid_format_use_hh_mm_ss">Geçersiz biçim. SS:DD:ss.mmm ya da saniye kullan</string>
     <string name="studio_toast_select_a_clip_first">Önce bir klip seç</string>
     <string name="studio_toast_copied">Kopyalandı</string>
     <string name="studio_toast_exporting_in_background_edits_won_t">Arka planda dışa aktarılıyor: düzenlemeler bu dışa aktarmayı etkilemez</string>

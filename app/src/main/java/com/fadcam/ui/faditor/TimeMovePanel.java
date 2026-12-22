@@ -97,7 +97,7 @@ public final class TimeMovePanel extends LinearLayout {
                 .setTitle(R.string.studio_object_jump_to_time_title)
                 .setView(in)
                 .setPositiveButton(R.string.studio_object_jump_go, (d, w) -> {
-                    long ms = ObjectMenuSheet.parseTime(in.getText().toString());
+                    long ms = ObjectMenuSheet.readTypedTime(getContext(), in.getText().toString());
                     if (ms >= 0) listener.onJumpTo(ms);
                 })
                 .setNegativeButton(R.string.studio_ui_cancel, null)

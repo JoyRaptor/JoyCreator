@@ -16,7 +16,6 @@
     <string name="studio_toast_caption_style_keyframes_on_tap_a">Fotogramas clave de estilo de subtítulos ACTIVADOS — toca una etiqueta de estilo para poner un fotograma clave</string>
     <string name="studio_toast_caption_style_keyframes_off">Fotogramas clave de estilo de subtítulos DESACTIVADOS</string>
     <string name="studio_toast_keyframe_removed">Fotograma clave quitado</string>
-    <string name="studio_toast_invalid_format_use_hh_mm_ss">Formato no válido. Usa HH:MM:SS.mmm o segundos</string>
     <string name="studio_toast_select_a_clip_first">Primero selecciona un clip</string>
     <string name="studio_toast_copied">Copiado</string>
     <string name="studio_toast_exporting_in_background_edits_won_t">Exportando en segundo plano — los cambios no afectarán esta exportación</string>

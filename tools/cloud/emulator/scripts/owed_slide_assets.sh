@@ -17,7 +17,10 @@ pick_in_picker() {   # <file name>
 seed_project TEST-p023 "TEST p023" '{"clips":[],"rippleMode":"ripple","textOverlays":[{"id":"TEST-t1","text":"ONE","colorInt":-1,"centerX":0.5,"centerY":0.2,"sizeFraction":0.1,"startMs":0,"endMs":5000}]}'
 open_studio TEST-p023
 echo "before: $(counts TEST-p023)"
-listing p023_start 130; tap_text tool_add_asset >/dev/null 2>&1; settle 3; shot p023_add
+# the Add tool may be scrolled out of the toolbar: swipe it one way, then the other, until it shows
+for d in L L L L R R R R R R R R; do has tool_add_asset && break; if [ $d = L ]; then swipe 950 2112 200 2112 300; else swipe 200 2112 950 2112 300; fi; settle 1; done
+shot p023_toolbar; listing p023_toolbar 130
+tap_text tool_add_asset >/dev/null 2>&1; settle 3; shot p023_add
 has "AI slide" || { swipe 540 1900 540 900 400; settle 2; }
 if tap_text "AI slide" >/dev/null 2>&1; then
     settle 3; shot p023_sheet; listing p023_sheet 30
@@ -45,6 +48,11 @@ if tap_text "Asset browser" >/dev/null 2>&1; then
     if tap_text "Pin this folder" >/dev/null 2>&1; then
         settle 3; shot p024_starred; listing p024_starred 50
         has "Unpin this folder" && has "Open pinned folder" && pass "P024 the star pins the folder and its chip shows" || fail "P024 no filled star or chip"
-        hold_text "owed_b" 1100; settle 3; shot p024_file_held; listing p024_file_held 50
+        # the pin badge sits at the lower left of the second tile
+        read -r L T R B <<< "$(bounds "=owed_b")"
+        if [ -n "${B:-}" ]; then tap 353 314; settle 3; shot p024_file_pinned; listing p024_file_pinned 50
+            a=$(bounds "=owed_a" | cut -d' ' -f1); b=$(bounds "=owed_b" | cut -d' ' -f1); echo "left edge owed_a=$a owed_b=$b"
+            [ -n "$a" ] && [ -n "$b" ] && [ "$b" -lt "$a" ] && pass "P024 the pinned file sorts first" || fail "P024 the pinned file did not move first"
+        else fail "P024 no owed_b tile"; fi
     else fail "P024 no folder star"; fi
 else listing p024_no_button 60; fail "P024 no Asset browser button"; fi

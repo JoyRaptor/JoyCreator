@@ -310,6 +310,19 @@ final class HoverRig {
         e.recycle();
     }
 
+    /** A tap whose finger is already up when a stalled screen gets to it: an emulator drawing 1 picture a second made holds of taps. */
+    static void quickTap(float x, float y) {
+        long t = SystemClock.uptimeMillis();
+        for (int a : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent e = MotionEvent.obtain(t, t + (a == MotionEvent.ACTION_UP ? 40 : 0), a, x, y, 0);
+            e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            ui().injectInputEvent(e, false);
+            e.recycle();
+        }
+        main(() -> null);
+        sleep(600);
+    }
+
     static void tapAt(float x, float y) {
         long t = SystemClock.uptimeMillis();
         event(t, MotionEvent.ACTION_DOWN, x, y);

@@ -19735,14 +19735,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override public boolean locked(@NonNull String id) { return pickLocked(id); }
             @Nullable @Override public Clip gap(long ms) { return newFilmGap(ms); }
             // The black tail must not come and go under a drag: it is tidied once, on the drop.
-            @Override public void dragging(boolean on) { syncingTrailingBlank = on; }
+            @Override public void dragging(boolean on) {
+                if (on) stopTransportForHistoryStep();
+                syncingTrailingBlank = on;
+            }
             @Override public void movedLive() { refreshAfterMarqueeBatchDelete(); }
             @Override public void moved(@NonNull com.fadcam.ui.faditor.pick.MoveStep step) {
                 undoManager.recordAction(new EditActions.LambdaAction(
                         getString(R.string.group_move_undo, step.count), step::redo, step::undo));
                 enforceLaneInvariantUndoably();
                 refreshAfterMarqueeBatchDelete();
-                if (step.filmChanged) refreshAfterFilmStep(firstPickedFilmIndex());
+                if (step.filmChanged) refreshAfterFilmStep();
                 if (step.soundMoved) resyncAudioPlayerAfterBatch();
                 saveProjectNow();
             }
@@ -19775,27 +19778,22 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 .collectItemsByIds(java.util.Collections.singleton(id))) updatePreviewHandlesForSelection(h.item);
     }
 
-    /** The first picked film clip where it now stands, else the selected one. */
-    private int firstPickedFilmIndex() {
+    /**
+     * After film clips changed places or went: everything reads the new film, and the playhead stays at its time (on
+     * the last frame if the film got shorter). The clip under it becomes the selected one.
+     */
+    private void refreshAfterFilmStep() {
         Timeline tl = project.getTimeline();
-        for (int i = 0; i < tl.getClipCount(); i++) {
-            if (editorTimeline.picked().contains(tl.getClip(i).getId())) return i;
-        }
-        return selectedClipIndex;
-    }
-
-    /** After clips changed places or went: the same refresh a single reorder ends with, on clip {@code index}. */
-    private void refreshAfterFilmStep(int index) {
-        Timeline tl = project.getTimeline();
-        int at = Math.max(0, Math.min(index, tl.getClipCount() - 1));
-        editorTimeline.setTimeline(tl, at);
+        if (tl.getClipCount() == 0) return;
+        long at = Math.max(0L, Math.min(lastPlayheadAbsoluteMs, totalEffectiveMs() - 1));
+        int index = 0;
+        while (index + 1 < tl.getClipCount() && tl.getClipStartMs(index + 1) <= at) index++;
+        selectedClipIndex = -1;             // another clip may have this number now: load it, do not keep the old one
+        editorTimeline.setTimeline(tl, index);
         editorTimeline.setTransitions(tl.getTransitions());
-        selectSegment(at);
-        syncTimelineOverlays();
-        editorTimeline.invalidate();
-        refreshTotalTimeDisplay();
-        Clip home = at < tl.getClipCount() ? tl.getClip(at) : null;
-        resyncGaplessAfterStructuralEdit(home != null ? home.getId() : null, 0L, false);
+        editorTimeline.seekToTimelineMs(at);
+        selectSegment(index);
+        afterSpineLayerMove(at);
     }
 
     @NonNull
@@ -20199,7 +20197,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 () -> { applyDelete.run(); if (cut != null) cut.redo(); },
                 () -> { if (cut != null) cut.undo(); revertDelete.run(); }));
         if (cut != null) {
-            refreshAfterFilmStep(selectedClipIndex);
+            refreshAfterFilmStep();
             handleOrphanedAnchors(cut.shift);
         }
         if (editorTimeline != null) editorTimeline.clearMarqueeSelection();

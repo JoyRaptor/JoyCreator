@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 354 points**
+**Total open: 352 points**
 
 | Wing | Points |
 |---|---|
@@ -31,13 +31,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 16 |
-| App-wide UI | 21 |
+| App-wide UI | 19 |
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 49 |
-| **Total** | **354** |
+| **Total** | **352** |
 
-**Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 183.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -79,7 +79,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-3c | One 4-band tape waveform labelled "Before / After noise removal" that switches with the sound (two-up only as a setting if it reads better on the Note 9) | 3 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-3d | Before Apply on a long clip: how long the full run will take, from the preview's own speed | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-3e | Do it all gets the same preview | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| VOX-3f | Final icons for the sound cards and the Before / After switch. **Drawn 12-22, waiting on the owner's picks:** 16 icons (the VOX-3 list plus EQ, Tone or noise, Echo, Reverb, Windy outside, Bleep), three drawings each, on the options page (`tasks/design/UI-Sound-and-setup-icon-options.html`, https://claude.ai/artifact/Cqcaq1PdYVdKkGKbpAUkuP); he sends the picks line. Options only (`tasks/design/icons-sound-setup/`: `svg/`, `drawable/`, `draw.py`); nothing in the app yet. After the picks: copy the picked drawables into studiokit and swap the placeholder glyphs in `SoundEffectsTab.entryIcon` | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
+| VOX-3f | Final icons for the sound cards and the Before / After switch. **Owner picked 12-22; the 16 drawables are in studiokit** (`ic_fx_noise`, `ic_fx_wind`, `ic_fx_room_echo`, `ic_fx_hum`, `ic_fx_mic_polish`, `ic_fx_do_it_all`, `ic_fx_loudness`, `ic_fx_eq`, `ic_fx_tone`, `ic_fx_echo`, `ic_fx_reverb`, `ic_fx_bleep`, `ic_fx_speed`, `ic_fx_fade`, `ic_fx_before_after`, `ic_fx_rendering` + the moving `ic_fx_rendering_anim`); Bleep, Before / After and Rendering are redraws from his notes (picture `tasks/design/icons-sound-setup/redraws-20261222.png`), not yet seen by him. **Left:** the studio-voice lane swaps them in for the placeholder glyphs in the sound drawer (told 12-22), then a Note 9 look; the moving Rendering icon has compiled but has not been seen running on a device | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | EQ-1 | Parametric EQ effect card (owner 12-21, paused 12-21 for budget): log 20 Hz-20 kHz graph, up to 8 bands (peak, shelves, cuts), drag/pinch, readout over the finger, faint band curves with the bright sum line, live spectrum at the playhead (before fill, after line, 2 s peak ghost, tick-box toggle), band listen, level-matched before/after, situation-named starters, Natural and Linear-phase modes. Build on `audio/fx/EqProcessor`; fail-first: curve maths = processor response within 0.1 dB, sum = product of bands. Brief in the orchestrator's 12-21 messages | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | EQ-1b | EQ keyframes (after EQ-1): Studio diamonds and carets, interpolation in log Hz / dB / log Q, fixed band list, per-64-sample smoothed coefficients (fail-first: a 20 Hz-20 kHz sweep has no clicks), Linear phase by crossfaded FIR blocks or Natural-only said plainly, graph follows the playhead | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | GEN-1 | Sound generators as effect cards (owner ruling 12-21, after EQ-1): Tone card (sine/square/triangle/saw, white/pink noise, keyframed pitch/volume/mix), stack order top to bottom with drag-reorder, cards light with their level, standalone sound object like a Solid, audio adjustment layers (replace the tag bus), transcript Bleep, echo/delay card if missing. Follow the visual generator cards and adjustment layers. Fail-first: stack-order maths, generator sample-exact at keyframes; Note 9 proof | 8 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
@@ -252,7 +252,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (21)
+## App-wide UI (19)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -262,7 +262,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet. **12-22: blocked, the tablet is not attached (only the Note 9 is)** | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-e | Lobby search palette on a wide window: the card ran edge to edge across the 2560 px tablet (DR2-e wide shots, tasks/screens/dr2e-wide-20261211); keep it to the centred reading column Settings uses, phone upright unchanged. **Done 12-11:** `ContentColumn` on the palette; emulator palette_column tablet33 4/4 (48762629537), old build fails (48761211844), phone 3/3 (48760853555) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
-| ICON-b | The missing icons (Setup, Remote, Detect, Space, Recently deleted). **Drawn 12-22, waiting on the owner's picks:** three drawings each on the options page (`tasks/design/UI-Sound-and-setup-icon-options.html`, https://claude.ai/artifact/Cqcaq1PdYVdKkGKbpAUkuP); he sends the picks line. Options only (`tasks/design/icons-sound-setup/`); nothing in the app yet. After the picks: copy the picked drawables into studiokit and wire the lobby floor words and the two settings rows | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
+| ICON-b | The missing icons (Setup, Remote, Detect, Space, Recently deleted). **Owner picked 12-22, built and wired:** the lobby floor's Detect, Remote and Setup and the Settings hub's Space and Recently deleted rows wear `ic_nav_*` from studiokit, hover labels unchanged. Seen on the cloud emulator (run 51094801281, pictures in [screens/icon-b-20261222](screens/icon-b-20261222/)). **Left:** a Note 9 look | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
@@ -936,3 +936,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 Light mode W1-P100a..j moved to Deferred by the owner ("don't build it unless explicitly asked to by me"): -52. Totals re-added from the rows
 - 2026-12-22 jb-tools: W1-P064 closed (-1): Joybot the brush maker on the Note 9 (queue jbtools-rows-n9, every maker check PASS: made a brush at Hardness 70, tuned it to 40, read back, drew with it; unknown setting, Flow 0 and a used name refused). BIM closed (-1): "Remove these 3" seen on the Note 9 and one tap took all three back (jbtools-rows2-n9); its real-file half is IMP-b. IMP-b 3 -> 1 and now the owner's (-2): the Procreate reader's archive layout fixed (ProcreateRealLayoutTest 3 failed first; jb-core 3346/0). JB-CONNECT worker -> owner, look only. Totals re-added by script.
 - 2026-12-22 W1-P022 closed (-1): the purple landing line shows on a title trim, on a clip trim (was hidden under the handle, fixed cc5b7c3e6) and on a reorder drop (cloud emulator 51080912054 and 51092776316, pictures looked at)
+- 2026-12-22 icons lane: owner picked ICON-b and VOX-3f; the 21 drawables (three redrawn from his notes) and a moving Rendering icon are in studiokit; ICON-b's five wired on the lobby floor and the Settings hub and seen on the emulator (51094801281): 3 -> 1, the Note 9 look left. VOX-3f stays 1 (the sound drawer wiring is the studio-voice lane's). -2 Both rows go from owner to worker, so the owner count drops 4. Totals re-added by script.

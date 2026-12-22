@@ -194,3 +194,14 @@ Claude's in `icons`), and [icons-build/preview.html](../design/icons-build/previ
 - **Note 9 look (12-18, note9 1170/1171): seen.** Floor fan holds show the room art (Setup: Recording, Studio; Packs);
   Library item sheet "Open in Studio" wears `ic_send_to_studio`; Settings hub Studio and Recording headers and rows (Editor,
   Camera video, Audio) wear theirs. Pictures `icon-*.jpg` in [screens/hov-a-note9-20261218](../screens/hov-a-note9-20261218/). ICON-a closed.
+
+## 12-22 ICON-b: the five missing icons (icons lane)
+- Owner's picks from [design/UI-Sound-and-setup-icon-options.html](../design/UI-Sound-and-setup-icon-options.html): Setup = Cog, Remote = Phone sending,
+  Detect = The watching eye, Space = Pie with one slice out, Recently deleted = Bin with a clock.
+- Drawables `ic_nav_setup`, `ic_nav_remote`, `ic_nav_detect`, `ic_nav_space`, `ic_nav_recently_deleted` in studiokit, made by
+  [design/icons-sound-setup/build.py](../design/icons-sound-setup/build.py) (`--install`) from `draw.py`, the same one-path way as the 31 above.
+- Wired: `LobbyFragment.addFloorWord` takes the word's art (Bits and Packs keep their glyphs); `SettingsCatalog` rows SPACE and
+  RECENTLY_DELETED. Hover labels and spoken descriptions are unchanged.
+- Seen on the cloud emulator, run 51094801281: [lobby floor](../screens/icon-b-20261222/lobby_floor.jpg),
+  [Settings hub](../screens/icon-b-20261222/settings_hub.jpg). Owed: a Note 9 look. The two link rows in the old Storage settings screen
+  have no icon and were left as they are.

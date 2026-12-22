@@ -5134,7 +5134,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void paintFrameInJoyBrush() {
         if (project == null) return;
-        if (playerManager != null) playerManager.pause();
+        pauseOnPicture();
         // Changes nothing here (the save only writes what is already on screen); the drawing that comes back is one
         // undo step, recorded by onImageAsNewLayerPicked as every new picture layer is.
         saveProjectNow();
@@ -15241,6 +15241,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
             overlayVideoLayer.setPlayheadMs(lastPlayheadAbsoluteMs, false);
         }
         seekAudioPlayersToPlayhead();
+    }
+
+    /**
+     * STU-8c: a tool that acts on "this frame" (Split, Remove section, Paint this frame) stops a rolling film. It
+     * takes the frame that is on screen, as the pause button does, not the player's clock a little further on.
+     */
+    private void pauseOnPicture() {
+        if (playerManager == null) return;
+        final boolean rolling = playerManager.isPlaying();
+        playerManager.pause();
+        if (rolling) restOnPicture();
     }
 
     /** STU-8c: which kind of seek each move of the scrubbing finger gets. */
@@ -36401,8 +36412,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // a dialog about the user's object is on screen would cut something else entirely.
         if (askedAboutLockedSelection(this::splitSelectedLayerItem)) return true;
         Timeline timeline = project.getTimeline();
+        pauseOnPicture();
         long cut = editorTimeline.getPlayheadPositionMs();
-        playerManager.pause();
 
         for (com.fadcam.ui.faditor.model.TextOverlayItem t : timeline.getTextOverlays()) {
             if (!t.getId().equals(selectedId)) continue;
@@ -57182,7 +57193,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             if (playheadIdx < 0) return;
 
-            playerManager.pause();
+            pauseOnPicture();
 
             long playheadMs = editorTimeline.getPlayheadPositionMs();
             long segStartMs = editorTimeline.getSegmentStartTimeMs(playheadIdx);
@@ -57263,7 +57274,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             if (playheadIdx < 0) return;
 
-            playerManager.pause();
+            pauseOnPicture();
 
             // Derive the split point from the VISUAL timeline playhead (authoritative)
             // rather than playerManager.getCurrentPosition(), which may not have settled

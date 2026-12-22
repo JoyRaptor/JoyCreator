@@ -45,7 +45,7 @@ if tap_text "Paint in JoyBrush" && wait_front JoyBrushActivity; then
     adb shell input stylus swipe 300 1000 800 1250 700; settle 2
     adb shell input stylus swipe 300 1250 800 1000 700; settle 3
     shot p027_painted
-    joybot_row "Export" || fail "P027 no Export row"
+    joybot_row "Export…" || fail "P027 no Export row"
     shot p027_export
     if tap_text "Back to Studio" && wait_front FaditorEditorActivity; then
         settle 8; shot p027_back; AFTER=$(pic); echo "after: $AFTER"
@@ -61,11 +61,12 @@ open_room joybrush; wait_front JoyBrushActivity || fail "P026 JoyBrush did not o
 settle 5
 if has "=Layers"; then echo "the room's Layers button shows before pin mode"; else fail "P026 set-up: no Layers button to look for"; fi
 if joybot_row "Puppet pins"; then
+    adb logcat -d -s JoyBrushPage:I | grep "page " | tail -1   # the same small picture, reopened: fitted, not in the corner
     shot p026_pins; listing p026_pins 60
     if has "Head"; then pass "P026c pin mode opened"; else fail "P026c no Head chip"; fi
     if has "=Layers"; then fail "P026 the room's bars are still there in pin mode"; else pass "P026 the room's bars are out of the way in pin mode"; fi
-    tap_text "Head"; settle 1; tap 540 650; settle 2; tap_text "Hips"; settle 1; tap 540 1150; settle 2
-    swipe 540 650 620 720 600; settle 2; shot p026_pinned
+    tap_text "Head"; settle 1; tap 420 985; settle 2; tap_text "Hips"; settle 1; tap 420 1475; settle 2
+    swipe 420 985 660 985 600; settle 2; shot p026_pinned
     swipe 1000 108 100 108 400; settle 2
     if tap_text "Make a character from this drawing" && wait_front AvatarRoomActivity 20; then
         pass "P026c Open in Avatar Studio landed in the Avatar room"; settle 5; shot p026_avatar
@@ -75,7 +76,7 @@ if joybot_row "Puppet pins"; then
             settle 5; shot p026_back; pass "P026 Back to the drawing returned to JoyBrush"
             if has "=Layers"; then pass "P026 the room's bars are back"; else fail "P026 the room's bars did not come back"; fi
         else fail "P026 no way back: $(front)"; listing p026_avatarmenu 60; fi
-    else fail "P026c did not reach the Avatar room: $(front)"; listing p026_chips 60; fi
+    else fail "P026c did not reach the Avatar room: $(front)"; shot p026_noavatar; adb logcat -d | grep -iE "puppet|avatar|AndroidRuntime" | tail -25; listing p026_chips 60; fi
 else fail "P026c no Puppet pins row"; listing p026_menu 60; fi
 
 echo "== 3. P029"

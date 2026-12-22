@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 334 points**
+**Total open: 333 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 19 |
 | Play build | 7 |
 | Store and legal | 23 |
-| Wave 1 | 38 |
-| **Total** | **334** |
+| Wave 1 | 37 |
+| **Total** | **333** |
 
 **Owner (needs the owner): 161 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 173.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 172.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -299,7 +299,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (38)
+## Wave 1 (37)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -311,7 +311,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | W1-MEDa | Watercolour "coarse while running" as a trial setting (owner 12-16: parked, not refused): 4 x 4 water cells only while tilted water runs, back to full detail when it settles (resample water and paint between the grids both ways, a setting with today's look as the default); then the owner sees it live on his phone and picks. Lab look: [MED-a comparison](screens/med-a-options-20261216/README.md). **12-22 landed as a trial, off by default** (⋯ "Drip detail"): 2 x 2 cells, not 4 x 4 (the engine has no 4 x 4 water), paper fibres off while it runs. Note 9, tilted Wash, one stroke each: about 88 -> 62 ms a frame, but that build bounced between the grids (fixed since, not yet run on the phone). Left: that rerun with pictures, then the owner tries it | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
-| W1-P009 | Studio: Double-tap closes any drawer. Built 12-09 (picture double-tap again closes it for image, text, sprite, visualiser, PiP, captions), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P009 | worker |
+| W1-P003 | Lip sync works (proven with Pip, 12-22), but it barely shows on Topps: his mouth has three drawings (Layer 7, smile, mouth) and none is tied to a sound. What the owner would draw: a mouth for Aa, Ee, Oh, W-Oo, M and F, beside his resting one, starting with the front view (he has 7 mouth sets). A missing sound borrows a neighbour's drawing, so Aa, Oh and M alone already make him talk. Optional art, so no points | 0 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P003 | owner |
 | W1-P013a | Studio: playhead rework, owed after the rush: Note 9 feel check (a bookmark catches the scrubbing playhead with one tick and lets go; the time chip grows while scrubbing; pinch, clip drag and pickup unaffected) **Owner:** scrub past a bookmark: one tick, caught then released, time chip grows; say if it feels right. | 2 | [W1-P013](jobs/W1-P013_playhead.md) | owner |
 | W1-P014 | Studio: A serious audio editor. Start from sound alone, audio lanes in their own colour on the mini-map, tools for audio-first people. **Design done 12-22, waiting on the owner's picks:** try the page (`tasks/design/UI-Sound-editor-options.html`, https://claude.ai/artifact/BLL1Xa1T5wNaatsHdf4Us1), then send the picks line; recommended `A4 B4 C1 D2 E1 F3 G1 H1 I1`. No app code yet; the picks become build rows (28 for the whole mix, 12 for the first four steps) | 13 | [design notes](design/W1-P014_audio_editor_research_and_design_20261222.md) | owner |
 | W1-P015 | Studio: Picture-in-picture sound fixes. **Done in code 12-11:** every PiP on screen with its sound on is heard in the preview, not just two (sound-only players, PipSoundTierTest 22/22, Studio 354/354); PiPs have no loop setting so loops need nothing. Left: a real listen on a phone with three overlapping PiPs **Owner:** play three overlapping picture-in-pictures with sound on and listen that all three are heard. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | owner |
@@ -947,3 +947,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 STU-1r closed: the long recording opens without the freeze on the Note 9 (queue entry 10-stu4-fmp4-long-open). A short stall of about 55 frames at every opening is still there
 - 2026-12-22 closed on the cloud emulator, pictures looked at (the project lead accepts emulator proof for flow and layout): STU-8c (51073438590; the build before fails, 51073483729), STU-8g (51087019062, 51098386322), STU-8v (51059257674, 51086963933; several selected 51141928897), W1-P003 (51098453503, with Pip; Topps has no mouth per sound), W1-P005 (51053760052), W1-P008 (51087093534, stopped by its time limit on the last tab), W1-P011 (51086963933)
 - 2026-12-22 bugs found by those runs and fixed at once (no rows): no Move tab on a visualiser or adjustment layer; Split while playing cut another frame than the one shown; the selection box stayed behind a PiP or sprite slider; small panels lay over the open drawer; the Move tool's arrows acted on the film clip with a title selected.
+- 2026-12-22 W1-P009 closed: with real touches on the cloud emulator a double-tap on a picture-in-picture opens its drawer and the next one closes it, twice (run 51131345931). Fixed on the way: a busy app dropped a quick double-tap because the pair was timed when it was handled, not when the finger lifted

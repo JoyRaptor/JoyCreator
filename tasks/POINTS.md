@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 492 points**
+**Total open: 488 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 66 |
+| Studio | 62 |
 | JoyBrush | 73 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **492** |
+| **Total** | **488** |
 
 **Owner (needs the owner): 128 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 364.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 360.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (66)
+## Studio (62)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -75,7 +75,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-1f | Owner bug 12-21 (Note 20): Remove noise and Do it all on a 54-minute screen recording failed after 15 minutes ("no valid file"): its sound track ends 19 s before the picture and the cache threw away any bake shorter than the clip. **Fixed 12-21**: the span is padded with silence to the clip's end, a short bake is kept and logged (never thrown away on length alone), the toast says what went wrong in plain words, the silent 4.8-minute AAC save step is now timed in the log. Proof: CleanAudioAlignTest 40/0 (16 s of sound baked as a 20 s clip: 16000 ms before, 20000 ms after), Studio suite 405/0 (cloud 50874986426). The cloud emulator cannot run the app's FFmpeg (SIGILL under ARM translation), so the device test VoiceCleanShortTrackTest is queued for any phone: 1243 (old build, should fail) and 1244 (fix). Left: those runs and the owner's retry on his own clip | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
 | VOX-1g | Owner bug 12-21 (Note 20, build ae9e8596d): the long clean-up was killed four times mid-bake, "depends on provider ExternalStorageProvider in dying proc": the app sat in the background, the storage provider it read through was ranked low and killed. **Fixed 12-21**: a foreground service with "Cleaning up voice — N%" and Cancel while any clean-up runs; the source read by its path when readable; Cancel stops every step; a clean-up stopped mid-way is said plainly when the project opens. The bake already streamed in chunks (DeepFilterNetTest: live memory 1 min = 6 min). Left: the owner's retry on his clip, a queue-phone memory read when phones are back | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
 | VOX-3a | Every effect on a clip is a card in its effect stack with its own icon and its own bake progress (placeholder icons) | 3 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| VOX-3b | Preview before Apply: tap a chip, about 5 s from the playhead renders and loops ("Rendering a preview"), before/after toggle any time, moving the playhead renders a fresh 5 s, Cancel throws it away, Apply runs the whole clip in the background on the card | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| VOX-3b | Preview before Apply: **built 12-21** (tap a clean-up, incl. Do it all: about 5 s from the playhead through the same code as the full bake, 10 s model warm-up, loops; Before / After at the same moment; tap again = another spot; Cancel; "Apply to the whole clip"; files in the cache folder, deleted when it ends). VoicePreviewTest 14/0 (preview vs the same seconds of the full bake 25-41 dB, control 250 ms off -3.2 dB). Left: the Note 9 look when a queue phone is back | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-3c | One 4-band tape waveform labelled "Before / After noise removal" that switches with the sound (two-up only as a setting if it reads better on the Note 9) | 3 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-3d | Before Apply on a long clip: how long the full run will take, from the preview's own speed | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-3e | Do it all gets the same preview | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
@@ -938,3 +938,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-21 stu-bake VOX-1f: owner bug, noise removal on a long screen recording failed after 15 minutes (sound track shorter than the picture): +3 ticket, -2 fixed and landed, 1 left for his own retry. VOX-3a..f new (+15): effect cards, preview before Apply, one labelled waveform, run-time estimate, Do it all preview, Fable icons. JF-MIR new (+2): the folder mirror pile-up fixed with VOX-1f, the 5-73 s per-run cost handed to the Joy folder lane. Net +18
 - 2026-12-21 stu-bake: owner asks recorded and paused (orchestrator, budget 96%): EQ-1 (+8), EQ-1b (+5), GEN-1 (+8) under Studio; UX-GRP (+2) under App-wide UI. Net +23
 - 2026-12-21 stu-bake VOX-1g: owner bug, the long clean-up killed when he left the app (storage provider died with us as its background client): +3 ticket, -2 fixed and landed (foreground service + Cancel, direct path, stopped notice), 1 left for his retry. Net +1
+- 2026-12-21 stu-bake VOX-3b built (preview before Apply, un-paused by the owner): 5 -> 1, the Note 9 look left. -4

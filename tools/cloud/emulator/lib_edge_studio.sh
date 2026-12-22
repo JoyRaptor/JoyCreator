@@ -66,7 +66,7 @@ PY
 # export from the open editor; says what came of it
 export_now() {   # <name> [seconds to wait]
     tap_text btn_export >/dev/null 2>&1 || tap 953 47; settle 3; see "$1_export_sheet"
-    tap_text "=Export" >/dev/null 2>&1 || tap_text "Export video" >/dev/null 2>&1 || tap_text "Start export" >/dev/null 2>&1
+    tap_text "Export Now" >/dev/null 2>&1; settle 3; see "$1_export_going"
     local i; for i in $(seq 1 $(( ${2:-60} / 5 ))); do has "=Done" && break; settle 3; done
     see "$1_export_end"
 }

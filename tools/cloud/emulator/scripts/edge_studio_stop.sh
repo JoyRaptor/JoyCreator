@@ -10,18 +10,19 @@ summ() { project_json "$1" | python3 -c "import sys,json
 try:
     t=json.load(sys.stdin)['timeline']; print(len(t['clips']), [(c['inPointMs'],c['outPointMs']) for c in t['clips']][:8], len(t.get('textOverlays',[])))
 except Exception as e: print('UNREADABLE', e)"; }
+turns() { project_json "$1" | python3 -c "import sys,json; print([c.get('rotationDegrees') for c in json.load(sys.stdin)['timeline']['clips']])"; }
 studio_back_out() { key 3; settle 3; }   # Home: the editor saves as it stops
 
 echo "######## undo and redo"
 proj TEST-undo "$THREE"; adb logcat -c; C0=0; open_studio TEST-undo
-for i in $(seq 1 12); do tap_text "=Duplicate" >/dev/null 2>&1; settle 1; done
-studio_back_out; D=$(summ TEST-undo); echo "after 12 duplicates: $D"; open_studio TEST-undo
-for i in $(seq 1 12); do tap_text "=Duplicate" >/dev/null 2>&1; settle 1; done
+for i in $(seq 1 12); do tap_text "=Rotate" >/dev/null 2>&1; settle 1; done
+studio_back_out; echo "after 12 rotates: $(turns TEST-undo)"; open_studio TEST-undo
+for i in $(seq 1 12); do tap_text "=Rotate" >/dev/null 2>&1; settle 1; tap_text "=90°" >/dev/null 2>&1; settle 1; done
 see undo_before
 read ux uy <<<"$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml btn_undo)"; read rx ry <<<"$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml btn_redo)"
 adb shell "i=0; while [ \$i -lt 50 ]; do input tap $ux $uy; i=\$((i+1)); done"; settle 4; see undo_after50; calm "50 undos"
 adb shell "i=0; while [ \$i -lt 50 ]; do input tap $rx $ry; i=\$((i+1)); done"; settle 4; see redo_after50; calm "50 redos"
-studio_back_out; echo "after 50 undo, 50 redo: $(summ TEST-undo)"
+studio_back_out; echo "after 50 undo, 50 redo: $(turns TEST-undo)"
 
 clipxy() { open_studio "$1"; see "$2_start"; }
 echo "######## kill in the middle of a drag"
@@ -41,8 +42,8 @@ echo "######## a kill, Back and a call in the middle of an export"
 LONG='{"clips":[c("long",90000,0),c("big",2000,1)]}'
 proj TEST-exp "$LONG"; adb logcat -c; C0=0; open_studio TEST-exp
 exps() { adb shell "find /sdcard/Documents/JoyCreatorTest /sdcard/DCIM /sdcard/Movies /sdcard/Android/data/$PKG -name '*.mp4' 2>/dev/null | grep -v '/Clips/' | while read f; do stat -c '%s %n' \"\$f\"; done"; }
-start_export() { tap_text btn_export >/dev/null 2>&1 || tap 953 47; settle 3; tap_text "=Export" >/dev/null 2>&1 || tap_text "Export video" >/dev/null 2>&1; settle 2; }
-start_export; see exp_running
+start_export() { tap_text btn_export >/dev/null 2>&1 || tap 953 47; settle 3; tap_text "Export Now" >/dev/null 2>&1; settle 2; }
+start_export; see exp_running; echo "while running:"; exps
 key 4; settle 3; see exp_back; calm "Back during an export"
 key 4; settle 3; see exp_back2
 open_studio_soft() { adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room studio -e project_id "$1" >/dev/null; settle 8; }

@@ -3005,15 +3005,16 @@
                 android:layout_height="44dp"
                 android:layout_weight="1"
                 android:background="@drawable/settings_home_row_bg"
-                android:paddingHorizontal="12dp"
+                android:paddingHorizontal="8dp"
                 android:textColor="@color/s_drawer_ink"
                 android:textColorHint="@color/s_drawer_label"
             android:hint="@string/faditor_move_to_time_hint"
             android:textSize="14sp"
-                android:fontFamily="monospace"
+                android:fontFamily="sans-serif"
                 android:inputType="text"
                 android:imeOptions="actionGo"
-                android:maxLines="1" />
+                android:maxLines="1"
+                android:ellipsize="end" />
 
             <TextView
                 android:id="@+id/move_go"

@@ -5,8 +5,7 @@ through_intro; settle 3
 pick_assets
 P=TEST-grp
 seed_project $P "TEST grp" "$(pick_timeline 0)"
-open_studio $P
-shot open; timeline_box; find_film
+park $P; shot open
 START="ABCD s=6200 t2=3500 t3=6500"
 undo() { tap_text btn_undo >/dev/null 2>&1; }
 
@@ -33,8 +32,6 @@ swipe $((TR - 12)) $((TB - 12)) $((TL + 12)) $((FILM_Y - 60)) 1500; settle 2; sh
 tap_text "Done picking" >/dev/null; settle 2; shot done_picking; check "Done ends it" "$(picked)" ""
 
 # 4. on the picture: the playhead over B, pick the title and the film, drag both
-timeline_box; find_film
-tap "$X_B" "$FILM_Y"; settle 3
 tap_text btn_select_mode >/dev/null; settle 2; shot picture_start
 read -r VL VT VR VB <<< "$(bounds player_container)"; echo "picture: $VL $VT $VR $VB"
 echo "before: $(places $P)"
@@ -61,11 +58,11 @@ echo "deleted: $(state $P)"
 undo; settle 3; echo "undone once: $(state $P)"; shot delete_undone
 
 # back to how it starts, so what runs next sees the defaults
-hold_text btn_select_mode 900; settle 2; tap_text "Above it" >/dev/null; settle 1; tap_text "Opens its drawer" >/dev/null; settle 1; shot settings_default; key 4; settle 1
+hold_text btn_select_mode 900; settle 2; tap_text "Above it" >/dev/null; settle 1; tap_text "Opens its drawer" >/dev/null; settle 1; shot settings_default; back $P
 
 # 7. forty things
 seed_project TEST-grp40 "TEST grp40" "$(pick_timeline 40)"
-open_studio TEST-grp40; timeline_box; shot forty_open
+park TEST-grp40; shot forty_open
 tap_text btn_select_mode >/dev/null; settle 2; timeline_box
 swipe $((TR - 12)) $((TB - 12)) $((TL + 12)) $((TT + 110)) 1500; settle 2; shot forty_boxed; echo "forty: $(picked)"
 adb shell dumpsys gfxinfo "$PKG" reset >/dev/null

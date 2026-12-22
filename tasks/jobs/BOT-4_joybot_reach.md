@@ -157,5 +157,6 @@ SpriteLab: grid, names, animations, sequences.
   wording for jb-tools); **BOT4-e** bake_sprite_sheet + sprite_to_gif (4-frame GIF in the Joy Creator folder, the test GIF
   removed after); **BOT4-g** rename_item + the drawer's Rename and the strip chip; **BOT4-a** Capture status "Not recording."
   from the recorder (queue 1110). Left on BOT4-a: the recipes row and its "For new recordings" chip.
+- **12-22 BOT4-a closed on the cloud emulator** (run 51044718360, `bot4a_recipes_row`): with one recipe file in place, the Studio's Joybot shows the My recipes chip; the card lists "Emu tidy, 1 step, works offline" with Run / For new recordings / Delete; For new recordings turns solid cyan and the file gets `"offerForNewRecordings": true`.
 - W1-P072: the before/after strip shows only for a change to the clips' run (`BeforeAfter.plan`); the 12-17 live fade got no
   strip by design. A live trim is queued (1112).

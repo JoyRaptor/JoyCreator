@@ -74,6 +74,7 @@ Ledger: [plan B6](../joybot/JOYBOT_PLAN_20261014.md), [audit fixes](../audits/20
   `tools/phone-checks/joybot/live_checks.template.ps1` (made into a queue entry by `make_entries.py`). The PC bench with a
   key: `tools/phone-checks/joybot/run-live-when-key.ps1` (reads `OPENROUTER_API_KEY` from the window only; exits 2 without it).
 - [x] **BOT1-d (new, +3; closed 12-17): add_marker is refused on a phone held upright.** Queue 1111: Studio's Joybot chat is its own screen on a
+- [x] **BOT1-e (closed 12-22): a read-only request showed Changed + Undo.** Cause: `ProjectStorage`'s loader restores the canvas shape and the pinned folder through setters that call `touch()`, so every read came back stamped "now" and `DirectRunner`'s before/after JSON differed by `lastModified` alone (bench probe: 0 Joybot writes, file untouched, two reads 1 ms apart). Fix: the loader puts the file's save time back (`FaditorProject.restoreLastModified`); this also makes the concurrent-save guard's sync point the real file time. `MarkerUndoE2E` 17/17 (checks "reports no change", "parks no undo step", "a read keeps the file's save time" fail first); Studio 406/406; run 51047294452.
   phone, `FaditorEditorActivity.onPause` clears the live editor, so `OrganiseActions.addMarker`'s `JoybotStorage.isLive` gate
   always answers "Open this project in the Studio first". The Studio's own Undo handles a marker that arrives through the file
   (swapInProject, 11-10), but the chat's Undo (`DirectRunner.undo`) restores project.json only and would leave the marker in

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 443 points**
+**Total open: 440 points**
 
 | Wing | Points |
 |---|---|
@@ -27,7 +27,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
-| Joybot | 31 |
+| Joybot | 28 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
 | Library/files/safety | 18 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 26 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **443** |
+| **Total** | **440** |
 
-**Owner (needs the owner): 139 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 304.
+**Owner (needs the owner): 140 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 300.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -166,19 +166,17 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (31)
+## Joybot (28)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | BOT1-a | With a key: free-model fallback, borrowed eyes, add_media, relink, ducking, add_marker undo, offline wording | 3 | [BOT-1](jobs/BOT-1_joybot_owed.md) | worker |
 | BOT1-b | S14: an OpenRouter key on the PC (or about $10 credit) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| BOT1-e | Find what re-saves project.json during a read-only Joybot run (seen 12-17 on the bench, before and after BOT1-d: `MarkerUndoE2E`'s `list_markers` run changes only `lastModified`, so `DirectRunner` reports a change and parks an undo step for a look). Check whether the phone shows a false "Changed" card after a read-only idea; if so, count writes as JoybotAgent does (`JoybotStorage.writes()`) instead of diffing the file | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | worker |
 | BOT2-f | Mouse / S Pen hover look: hold the S Pen over a few buttons (Studio's Joybot, JoyBrush's tools) and see each hover label. A phone shell cannot hover (sendevent is refused on the Note 9, `input` has no hover), so it is an owner look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | owner |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-c | Revision guard for VisLab and JoyBrush (built 12-09 `RoomShape`; a live-model check owed) | 3 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker (Joybot lane) |
-| BOT4-a | Phone look still owed: the recipes row and its "For new recordings" chip in My recipes. Done 12-17 on the Note 9: the naming drawer (Rename typed "Drawer name", saved, chip on the strip; queue 1109) and the Capture status answer ("Not recording." from the recorder, no model; queue 1110) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-d | Placed reference pictures: the open drawing goes to the picture model, result on its own layer (built 12-10); a live-model check owed | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-f | Avatar: Joybot's four room tools built 12-10 (characters, open, pose/head, mic; emulator 18 checks + fault): a real voice on his phone with avatar_mic, and the mic-refusal wording seen | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | owner |
 | BOT4-h | S15: confirm paid-picture defaults (Klein, always ask, read-aloud) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -187,7 +185,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT6-b | S17: ask Anthropic in writing about starting a person's Claude Code | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT6-d | Claude Code and Codex talk half (after S17 / written terms) | 5 | [BOT-6](jobs/BOT-6_bring_your_own_ai.md) | worker |
 | BOT7-a | Owner's OK on Joybot's lobby colours | 1 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | owner |
-| BOT7-b | "Sprite (edit one)" landing, model-picked trick, connected-AI checks | 2 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | worker |
+| BOT7-b | Model-picked trick and the connected-AI checks of the create tree (needs a live OpenRouter key on the phone: the app's own connection). "Sprite (edit one)" landed 12-22 on the cloud emulator (run 51044260919: Which sheet? -> Stars opens Sprite Lab with the sheet) | 1 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | owner |
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
 | PTK-o | Owner tries the player toolkit on his own recordings | 1 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | owner |
 
@@ -936,3 +934,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 jb-paint: WC-f closed (pigment blow-up fix proven in the lab, peak 519,100 -> 39.9 over the same run): -1. Totals re-added by script.
 - 2026-12-22 icons lane: ICON-b (5 icons) and VOX-3f (16 icons) drawn three ways each, as vector drawables with SVG sources and one options page; both rows now wait on the owner's picks (worker to owner, points unchanged). Net 0
 - 2026-12-22 FILE-b (front door + files): Avatar scene drops kept in the Joy Creator folder (118ad9ddc, run-scenedrops 16/16, fail-first); settings files decided to stay in the app: 2 -> 1 (left: owner's bring-forward call, device look of the moved roots)
+
+- 2026-12-22 joybot-rows: BOT1-e closed (-1): reading a project stamped it "edited now" (the loader restores the canvas shape and pinned folder through setters that touch the save time), so every read-only Joybot request showed Changed + Undo; the loader now keeps the file's save time (`MarkerUndoE2E` 17/17, its two new checks fail first; Studio 406/406; run 51047294452). BOT4-a closed (-1): My recipes chip, the recipe row and its For new recordings chip seen on the cloud emulator, the chip turns solid cyan and writes offerForNewRecordings (run 51044718360, `bot4a_recipes_row`). BOT7-b 2 -> 1 (-1): Sprite (edit one) lands in Sprite Lab with the chosen sheet (run 51044260919, `bot7_sprite_edit`); the rest needs a live OpenRouter key, so worker -> owner. Totals re-added by script: 443 -> 440

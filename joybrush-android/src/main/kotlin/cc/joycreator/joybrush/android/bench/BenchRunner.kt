@@ -458,6 +458,9 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             // docexport <path to a .joybrush>: the first document board in it is exported as a PNG with and without its page under
             // the paint (DOC-1h), and the two pictures are compared; the page's words must be what differs.
             "docexport" -> benchDocExport(arg)
+            // bigcanvas (PP-c): a 4096 x 4096 drawing of 8 layers (an ink stroke on each), a watercolour stroke and a fill,
+            // each step timed with the heap; follow with `savefile` for the save and reopen of it.
+            "bigcanvas" -> { delay = 60_000L; benchBigCanvas() }
             // brushimport <path to a brush file> (PP-d): the import the app runs, then the brushes written into Supplies and
             // deleted again, with the heap's peak.
             "brushimport" -> benchBrushImport(arg)
@@ -670,6 +673,43 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             sampling.set(false)
             ui.post { Log.i(TAG, "then: $msg") }
         }, "bench-brushimport").start()
+    }
+
+    private fun benchBigCanvas() {
+        val all = cc.joycreator.joybrush.core.brush.BrushLibrary.builtIn()
+        fun brush(name: String) = all.firstOrNull { it.id.equals(name, true) } ?: all.firstOrNull { it.name.equals(name, true) }
+        val ink = brush("joybrush.ink"); val wet = brush("media:wet:Round")
+        if (ink == null || wet == null) { Log.w(TAG, "then: bigcanvas: a brush is missing"); return }
+        val side = 4096
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        canvas.benchFreshDrawing(side, side) {
+            canvas.view.zoom = 0.25f
+            canvas.colorArgb = 0xFF2050C0.toInt()
+            fun say(m: String) = Log.i(TAG, "then: bigcanvas: $m; ${android.os.SystemClock.elapsedRealtime() - t0} ms; heap ${benchHeapMb()} MB of ${Runtime.getRuntime().maxMemory() shr 20}")
+            fun line(y: Float) = (0..40).map { i -> (side * (0.05f + 0.9f * i / 40)) to (y + side * 0.06f * i / 40) }
+            say("fresh ${side}x$side")
+            var layer = 0
+            fun next() {
+                if (layer == 8) {
+                    canvas.preset = wet
+                    say("a watercolour stroke started ${canvas.drawStrokeAsPen(line(side * 0.5f), 0.9f)}")
+                    ui.postDelayed({
+                        canvas.preset = ink
+                        canvas.tapFill(side * 0.9f, side * 0.1f)
+                        ui.postDelayed({ say("filled") }, 8_000)
+                    }, 10_000)
+                    return
+                }
+                if (layer > 0) say("layer added ${canvas.addLayer()}")
+                canvas.preset = ink
+                ui.postDelayed({
+                    say("ink stroke on layer ${layer + 1} started ${canvas.drawStrokeAsPen(line(side * (0.08f + 0.1f * layer)), 0.9f)}")
+                    layer++
+                    ui.postDelayed({ next() }, 1_500)
+                }, 500)
+            }
+            next()
+        }
     }
 
     private fun benchDocExport(path: String) {

@@ -25,7 +25,11 @@ public final class HelpPick {
 
     /** The topic ids the words of {@code text} match, best first (at most {@link #MAX_PICKED}). */
     @NonNull
-    public static List<String> matches(@NonNull String text) {
+    public static List<String> matches(@NonNull String text) { return matches(text, IdeaEngine.Room.LOBBY); }
+
+    /** {@link #matches(String)} asked in {@code room}: its own topics win between ones that fit about as well. */
+    @NonNull
+    public static List<String> matches(@NonNull String text, @NonNull IdeaEngine.Room room) {
         String q = HelpBook.normalise(text);
         List<HelpBook.Topic> hits = new ArrayList<>();
         List<Integer> scores = new ArrayList<>();
@@ -33,6 +37,7 @@ public final class HelpPick {
             if (!HelpBook.shown(t)) continue;
             int s = HelpBook.score(t, q);
             if (s == 0) continue;
+            s += HelpBook.here(t, room);
             int at = 0;
             while (at < scores.size() && scores.get(at) >= s) at++;   // stable: book order on a tie
             hits.add(at, t);
@@ -50,7 +55,7 @@ public final class HelpPick {
     @NonNull
     public static List<String> choose(@NonNull String text, @NonNull IdeaEngine.Room room,
                                       @Nullable List<String> previous) {
-        Set<String> out = new LinkedHashSet<>(matches(text));
+        Set<String> out = new LinkedHashSet<>(matches(text, room));
         if (previous != null) out.addAll(previous);
         if (out.isEmpty()) out.addAll(roomTopics(room));
         return new ArrayList<>(out);
@@ -59,7 +64,13 @@ public final class HelpPick {
     /** What the NEXT message carries: this one's own matches, or (a bare "yes") what it carried itself. */
     @NonNull
     public static List<String> carry(@NonNull String text, @Nullable List<String> previous) {
-        List<String> own = matches(text);
+        return carry(text, previous, IdeaEngine.Room.LOBBY);
+    }
+
+    @NonNull
+    public static List<String> carry(@NonNull String text, @Nullable List<String> previous,
+                                     @NonNull IdeaEngine.Room room) {
+        List<String> own = matches(text, room);
         return own.isEmpty() && previous != null ? previous : own;
     }
 

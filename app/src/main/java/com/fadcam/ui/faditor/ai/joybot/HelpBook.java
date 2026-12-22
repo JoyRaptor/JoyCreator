@@ -54,10 +54,11 @@ public final class HelpBook {
         }
     }
 
-    private static final String STRIP = "the Studio's tool strip (tap “more” at its end to see every tool)";
+    private static final String STRIP = "the Studio's tool strip (swipe up on it to see every tool)";
 
     public static final List<Topic> TOPICS = Collections.unmodifiableList(java.util.Arrays.asList(
-            new Topic("studio_motion_blur", "motion blur|shutter angle|shutter timing|inspect frame|show exact frame|streak|trail|long trail|ghost|copies|fade",
+            new Topic("studio_motion_blur", "motion blur|shutter angle|shutter timing|inspect frame|show exact frame|streak|trail|long trail|"
+                    + "ghost",
                     "In Studio, move the playhead to a part where your clip, picture, title or sprite moves. "
                             + "Open its Effects tab (or tap Motion Blur in the tool strip) and add Motion Blur from "
                             + "Add effect. Start with Natural. On the shutter strip, pull an end of the bright bar to "
@@ -69,47 +70,57 @@ public final class HelpBook {
                             + "Hold the card’s little picture to see the frame sharp, and tap Show exact frame to see "
                             + "it as the export will. If something can’t be blurred yet, the card says why.",
                     "studio", null, "motion_blur"),
-            new Topic("transcribe", "transcri|subtitle|speech to text|words of",
-                    "Select a clip in the Studio and tap Transcript in " + STRIP + ". It runs on the phone, "
-                            + "no internet needed after the one-time model download. Or I can do it for you.",
+            new Topic("transcribe", "transcri|speech to text|words of",
+                    "Select a clip and tap Transcript in the Studio's tool strip (swipe up on the strip to see every "
+                            + "tool). The first time, pick a speech model: Fast timing, Balanced or Best wording. It downloads "
+                            + "once, then runs on the phone with no internet. Or I can do it for you.",
                     "studio", "transcribe", "transcript"),
-            new Topic("captions", "caption",
-                    "Tap Captions in " + STRIP + ". Captions need a transcript first — I can do both in one go.",
+            new Topic("captions", "caption|subtitle",
+                    "Captions need a transcript first: select the clip and tap Transcript in the Studio's tool strip "
+                            + "(swipe up on the strip to see every tool). Then tap Captions and tap a style in its row (Pop, "
+                            + "Zoom, Bounce…): that puts them on the video. The Style and Fit tabs change the look and the "
+                            + "size. I can do both in one go.",
                     "studio", "captions_new", "captions"),
             new Topic("ums", "um |ums|filler|uh |stutter",
-                    "Open Transcript and tap Clean fillers, or just ask me to cut the ums.",
+                    "Open Transcript (run it first if the clip has none), then tap Clean fillers. The ums are struck "
+                            + "out, I tell you how many, and one Undo puts them back. Or just ask me to cut the ums.",
                     "studio", "cut_ums", "transcript"),
             new Topic("silence", "silen|quiet part|dead air|pause|gap",
-                    "Tap Clean in " + STRIP + " to find the quiet stretches and cut them. Each cut can be tapped back. "
-                            + "With a song or voice clip selected, Clean works on that clip instead: Cut gaps takes its "
-                            + "quiet gaps out and closes them up, and one Undo puts it back.",
+                    "Select the clip and tap Clean in the Studio's tool strip (swipe up on the strip to see every "
+                            + "tool), then Detect: the quiet gaps turn yellow. Tap a yellow gap to cut it, tap it again to "
+                            + "bring it back, or tap Clean again to cut them all. With a song or voice clip selected, Clean "
+                            + "offers Cut gaps instead, which takes its quiet gaps out and closes them up; one Undo puts it "
+                            + "back.",
                     "studio", "silences", "silence"),
             new Topic("split", "split|cut a clip|cut the clip|cut in two|chop",
                     "Move the playhead to where you want the cut and tap Split in the tool strip.",
                     "studio", null, "split"),
-            new Topic("delete", "delete|remove a clip|get rid of",
-                    "Select the clip and tap Delete in the tool strip. Undo (top bar) brings it back.",
+            new Topic("delete", "delete|remove a clip",
+                    "Select the clip and tap Delete in the tool row; the gap closes up. To bring it back tap the "
+                            + "Undo arrow just left of the Play button.",
                     "studio", null, "delete"),
             new Topic("duplicate", "duplicate|copy a clip|copy the clip",
                     "Select the clip and tap Duplicate in the tool strip.", "studio", null, "duplicate"),
-            new Topic("speed", "speed|slow mo|slow-mo|faster|slower|timelapse",
+            new Topic("speed", "speed|slow mo|slow-mo|faster|slower|timelapse|slow down|slow+clip|slow+video|slow motion",
                     "Select the clip and tap the speed button in the tool strip (it shows 1x).", "studio", null, "speed"),
             new Topic("volume", "volume|louder|quieter|mute|sound level",
                     "Select the clip and tap Sound in the tool strip for volume and mute. Or tell me, e.g. "
                             + "“make the music quieter”.", "studio", null, "mute"),
             new Topic("fixaudio", "fix audio|clean audio|noise|bad audio|clean voice",
-                    "Select the clip and tap Clean voice (the wand) in " + STRIP + ": it runs Do it all, which takes "
-                            + "the background noise and room echo away, cuts hum and room ring, polishes the voice like a good mic and "
-                            + "evens the loudness, as a new copy (Undo puts the original back). For one step at a time, "
-                            + "open the clip's Effects tab and pick from Clean up; hold any button there to read what it "
-                            + "does, when to use it and what it can't fix.", "studio", null, "fix_audio"),
+                    "For a voice or sound clip: select it and tap Clean voice (the wand) in the Studio's tool strip "
+                            + "(swipe up on the strip to see every tool). It runs Do it all: noise, room echo, hum, a good-mic "
+                            + "polish and even loudness, as a new copy (Undo puts the original back). For a video's own sound: "
+                            + "select the video, open its Effects tab and tap Do it all under Clean up. Hold any button there "
+                            + "to read what it does.", "studio", null, "fix_audio"),
             // VOX-1 (12-17): the clean-up buttons are named by the problem they fix; these answer the same questions.
-            new Topic("voice_cleanup", "remove background noise|background noise|noise from my voice|clean up voice"
-                    + "|clean my voice|clean up speech|clean the voice|dialogue cleanup|dialogue clean|rain under speech"
-                    + "|make my voice clearer|fan noise|traffic noise|air conditioning|hiss|noisy recording",
-                    "Select the clip, open its Effects tab and tap Remove background noise under Clean up. A speech model "
-                            + "on the phone keeps the voice and takes away fans, traffic, hiss and room tone, as a new copy; "
-                            + "your original is kept (Undo or the card's x puts it back). It can't remove other people "
+            new Topic("voice_cleanup", "remove background noise|background noise|noise from my voice|clean up voice|clean my voice|"
+                    + "clean up speech|clean the voice|dialogue cleanup|dialogue clean|rain under speech|"
+                    + "make my voice clearer|fan noise|traffic noise|air conditioning|hiss|noisy recording|"
+                    + "remove noise|less noise|remove+noise|rid+noise|background sound",
+                    "Select the clip, open its Effects tab and tap Remove background noise under Clean up. A speech "
+                            + "model on the phone keeps the voice and takes away fans, traffic, hiss and room tone. You "
+                            + "hear a few seconds first, Before and After; tap Apply to the whole clip to keep it, or Cancel. "
+                            + "It makes a new copy: Undo or the card's x puts your original back. It can't remove other people "
                             + "talking, music or echo. For everything in one go, tap Do it all.",
                     "studio", null),
             new Topic("voice_wind", "windy|wind noise|wind in my|wind on my|wind on the mic|wind from my|remove wind|remove the wind"
@@ -121,23 +132,26 @@ public final class HelpBook {
                     "studio", null),
             new Topic("voice_echo", "room echo|echo in my voice|echoey|echoy|echo in my recording|sounds far away"
                     + "|hollow voice|sounds hollow|bathroom sound|reverb on my voice|remove reverb|remove echo|dereverb",
-                    "Open the clip's Effects tab and tap Remove room echo under Clean up. It takes the background noise away "
-                            + "first, then a second speech model turns down the sound bouncing off the walls after each word, "
-                            + "as a new copy (Undo or the card's x puts the original back). It shortens echo; a big hall "
-                            + "or church won't come out dry. Do it all includes it.",
+                    "Open the clip's Effects tab and tap Remove room echo under Clean up. It takes the background "
+                            + "noise away first, then turns down the sound bouncing off the walls after each word. You hear a "
+                            + "few seconds first, Before and After; tap Apply to the whole clip to keep it (Undo or the card's "
+                            + "x puts the original back). It shortens echo; a big hall or church won't come out dry. Do it all "
+                            + "includes it.",
                     "studio", null),
             new Topic("voice_room", "hum|buzz|mains hum|electrical hum|room ring|ringing room|ring in my voice"
                     + "|hollow sound|ground loop|hum in my recording|buzz in my recording|rid of the hum|rid of the buzz",
-                    "Open the clip's Effects tab and tap Cut hum & room ring under Clean up. It listens to the whole clip "
-                            + "for electrical hum (50 or 60 Hz) and a note the room rings at, and cuts only those; if it "
-                            + "finds neither it leaves the sound alone. Do it all includes it.",
+                    "Open the clip's Effects tab and tap Cut hum & room ring under Clean up. It listens for "
+                            + "electrical hum (50 or 60 Hz) and a note the room rings at, and cuts only those; if it finds "
+                            + "neither it leaves the sound alone. You hear a few seconds first; tap Apply to the whole clip to "
+                            + "keep it. Do it all includes it.",
                     "studio", null),
             new Topic("voice_mic", "sound like a good mic|good mic|better mic|expensive mic|cheap mic|sound professional"
                     + "|thin voice|boxy voice|boxy sound|podcast sound|radio voice|make my voice sound better|harsh s",
-                    "Open the clip's Effects tab and tap Make it sound like a good mic under Clean up: low cut, warmth, "
-                            + "less box, presence, air, softer S sounds and a gentle compressor, as a new copy. Take the "
-                            + "noise away first (or use Do it all, which does both in the right order). It can't invent "
-                            + "high notes a cheap mic never recorded.",
+                    "Open the clip's Effects tab and tap Make it sound like a good mic under Clean up: low cut, "
+                            + "warmth, less box, presence, air, softer S sounds and a gentle compressor. You hear a few "
+                            + "seconds first; tap Apply to the whole clip to keep it, as a new copy. Take the noise away first "
+                            + "(or use Do it all, which does both in the right order). It can't invent high notes a cheap mic "
+                            + "never recorded.",
                     "studio", null),
             // EQ-1, GEN-1 (12-22): the sound cards that shape and make sound.
             new Topic("sound_eq", "equaliz|equalis| eq |eq card|an eq|the eq|more bass|less bass|more treble|less treble|muddy voice"
@@ -167,34 +181,40 @@ public final class HelpBook {
                     "studio", null),
             new Topic("voice_which", "which clean up|which clean-up|which clean up button|do it all"
                     + "|older clean-ups|older clean ups|fix audio vs|what does each clean",
-                    "Clean up, in the clip's Effects tab: Do it all runs every step in order. Remove background noise takes "
-                            + "noise from under the voice. Windy outside is for wind on the microphone. Remove room echo makes a voice in a bare room sound closer. Cut hum & room ring cuts a buzz or a ringing note. Make it sound "
-                            + "like a good mic fixes a thin or boxy tone. Even out loudness only sets the level. Live voice "
-                            + "polish is heard as you play and makes no copy. Hold any button to read what it does, when to "
-                            + "use it, what it can't fix and which steps it runs. The earlier Studio Voice, Reduce noise "
-                            + "and Fix audio stay under Older clean-ups, to compare.",
+                    "Clean up, in the clip's Effects tab: Do it all runs every step in order. Remove background "
+                            + "noise takes noise from under the voice. Windy outside is for wind on the microphone. Remove room echo makes a voice in a bare room sound "
+                            + "closer. Cut hum & room ring cuts a buzz or a ringing note. Make it sound like a good mic fixes "
+                            + "a thin or boxy tone. Even out loudness only sets the level. Live voice polish is heard as you "
+                            + "play and makes no copy. Hold any button to read what it does, when to use it, what it can't fix "
+                            + "and which steps it runs. The earlier Studio Voice, Reduce noise and Fix audio stay under Older "
+                            + "clean-ups, to compare.",
                     "studio", null),
             new Topic("text", "text|title text|words on screen|lower third",
                     "Tap Text in the tool strip. For an animated title card, ask me to make a slide.",
                     "studio", null, "text"),
-            new Topic("image", "image|picture|photo|logo|sticker|overlay",
-                    "Tap Image in the tool strip, or Add, then Add image (Generate, Paste picture or Files). I can "
-                            + "also make a picture for you.",
+            new Topic("image", "picture on top of|picture+on+video|photo+on+video|picture+top+video|image|picture|photo|logo|sticker",
+                    "Tap Image in the tool strip to pick a picture from your phone, or tap Add, then Add image, for "
+                            + "Generate, Paste picture or Files. It lands over your video at the playhead: drag it in the "
+                            + "picture to place it, pull a corner to resize it. I can also make a picture for you.",
                     "studio", "picture", "sticker"),
-            new Topic("add", "add a clip|add video|add audio|music|voiceover|voice over|black clip|pip|picture in picture|import",
-                    "Tap Add in the tool strip: Video clip, Add image, Black clip, Solid colour, Video overlay (PiP),"
-                            + " Audio, Record voiceover, AI slide and more. From another app, use Share → Joy Creator.",
+            new Topic("add", "add a clip|add video|add audio|voiceover|voice over|black clip|import",
+                    "Tap Add in the tool strip: Video clip, Add image, Black clip, Solid colour, Video overlay "
+                            + "(PiP), Audio, Record voiceover, AI slide and more. From another app, Share → Joy Creator saves "
+                            + "the file in your Joy Creator folder and offers to add it to the open project.",
                     "studio", null, "add_asset"),
-            new Topic("transitions", "transition|crossfade|fade between|wipe",
-                    "Tap Transitions in the tool strip. Or I can put a gentle crossfade on every cut.",
+            new Topic("transitions", "transition|crossfade|wipe",
+                    "Tap Transitions in the tool row, then tap a card (Crossfade, Fade Black, Wipe...) to put it at "
+                            + "the nearest seam, or drag it onto a cut. You need at least two video clips. Or I can put a "
+                            + "gentle crossfade on every cut.",
                     "studio", "transitions", "transitions"),
             new Topic("visualizer", "visuali|waveform|spectrum|bars that move|audio bars",
-                    "Tap Visualizer in " + STRIP + ". On a music project I can add one for you.",
+                    "Select a clip and tap Visualizer in the tool row (swipe up on the row to see every tool). On a "
+                            + "music project I can add one for you.",
                     "studio", "visualizer", "visualizer"),
-            new Topic("crop", "crop|vertical|portrait|9:16|16:9|aspect|tiktok|reel|square",
+            new Topic("crop", "crop|16:9|aspect",
                     "Crop trims the picture; Canvas changes the video's shape (9:16, 16:9, square…). "
                             + "Both are in the tool strip.", "studio", null, "crop"),
-            new Topic("rotate", "rotate|flip|mirror|upside",
+            new Topic("rotate", "rotate|flip|mirror",
                     "Rotate and Flip are in the tool strip.", "studio", null, "rotate"),
             new Topic("opacity", "opacity|transparen|see through|fade a clip",
                     "Opacity is in the tool strip.", "studio", null, "opacity"),
@@ -203,7 +223,8 @@ public final class HelpBook {
                             + "grades everything below it, tap Add, then FX Adjustment Layer.",
                     "studio", null, "filter"),
             new Topic("beats", "beat|rhythm|on the beat",
-                    "Beats in " + STRIP + " finds the beat of the music.", "studio", null, "beats"),
+                    "Select a music or sound clip and tap Beats in the tool row (swipe up on the row to see every "
+                            + "tool). It finds the beat of the music.", "studio", null, "beats"),
             new Topic("loop", "loop|repeat",
                     "Select the clip and tap Loop in the tool strip.", "studio", null, "loop"),
             new Topic("keyframes", "keyframe|animate|move over time|motion",
@@ -213,12 +234,14 @@ public final class HelpBook {
             new Topic("slides", "slide|title card|intro card|chapter card|credits|end card",
                     "I can make an animated slide: title, chapter, quote, list or credits, in five moods. "
                             + "Or use Add → AI slide.", "studio", "slide"),
-            new Topic("export", "export|save the video|render|share the video|post|upload",
-                    "Tap Export at the top right of the Studio, next to me. Exports land in your "
-                            + "Joy Creator folder.", "studio", null),
+            new Topic("export", "export|save the video|render|share the video|post|upload|finished video|save my video|"
+                    + "save+video|download my video|finish+video|export my video",
+                    "Tap the Export icon at the top right of the Studio, next to me (on a wide or sideways screen it "
+                            + "is at the end of the play row). Then tap Export Now. The video lands in your Joy Creator "
+                            + "folder; find it in the Library.", "studio", null),
             new Topic("export_safety", "cancel an export|cancel the export|stop an export|stop the export"
                     + "|export stuck|export is stuck|export failed|export went wrong|export overwrote|export replaced"
-                    + "|same name as|not enough space to export|phone is full|too full to export",
+                    + "|same name as|not enough space to export|too full to export",
                     "While a video exports, Cancel stops it and leaves no half-made file. If the phone is clearly too "
                             + "full, you're told before it starts. Exporting again under the same name keeps the first "
                             + "file and saves the new one as “name 2”. If copying into your Joy Creator folder fails, "
@@ -238,9 +261,9 @@ public final class HelpBook {
                             + "too).", "studio", null),
             new Topic("studio_arrange_tools", "arrange the tools|arrange my tools|rearrange the tools|rearrange tools|reorder the tools"
                     + "|reorder tools|move a tool|move the tools|pin a tool|pin my tool|tool order|tools in a different order",
-                    "Tap Edit at the end of the Studio's tool row. Every tool sits on a raised pill: hold one and drag "
-                            + "it to a new place, or drag it past the bar to pin it. Tap Done when you're finished. "
-                            + "Tool order in the Studio's settings picks your own order or most-recent first.",
+                    "Tap Edit at the end of the Studio's tool row. Hold a tool and drag it to a new place, or drag "
+                            + "it past the bar to pin it. Tap Done when you're finished. Pinned tools stay where you put them "
+                            + "on the left; the rest follow in the order you used them last.",
                     "studio", null),
             new Topic("studio_drawer_back", "drawer back|drawer again|reopen the drawer|drawer closed|get the drawer"
                     + "|bring back the drawer|open the drawer again",
@@ -255,12 +278,12 @@ public final class HelpBook {
                             + "graphite, a grey lightens the lead and white is a white pencil.", "joybrush", null),
             new Topic("joybrush_brush_editor", "brush editor|brush settings screen|test stroke|footprint of a brush|sample stroke|stroke preview|preview in brush settings"
                     + "|tilt curve|pressure curve|edit a brush|tune a brush",
-                    "Hold any brush in the drawer to open its editor. Every brush has the same look: a live test stroke "
-                            + "on your paper, then one pen row with the pen monitor, the brush's footprint at three tilts and "
-                            + "separate Pressure and Tilt curves, then every slider with words and a small picture at each "
-                            + "end. Unibrush shows its A and B shapes inside the pen monitor: tap one to reshape it and set its "
-                            + "options just under. The small grey corner button makes the monitor big. Changes apply as you "
-                            + "make them, and the cross closes the editor.",
+                    "Hold any brush in the drawer to open its editor. Every brush has the same look: a live test "
+                            + "stroke on your paper, then one pen row with the pen monitor, the brush's footprint at three "
+                            + "tilts and separate Pressure and Tilt curves, then every slider with words and a small picture "
+                            + "at each end. Unibrush shows its A and B shapes inside the pen monitor: tap one to reshape it "
+                            + "and set its options just under. The small grey corner button makes the monitor big. Changes "
+                            + "apply as you make them, and the ✓ closes the editor.",
                     "joybrush", null),
             new Topic("joybrush_new_brushes", "new brushes|brush set|glaze brush|granulating|impasto|charcoal|pastel brush"
                     + "|airbrush|stipple|hatch brush|which brushes",
@@ -289,19 +312,21 @@ public final class HelpBook {
                             + "(Person 0:42), all in one Undo. Nothing is added unless you tap it.", "studio", null),
             new Topic("studio_strike_words", "strike a word|strike words|struck word|cut a word|remove a word from the video"
                     + "|skip a word|restore a word|cut words from the transcript",
-                    "In the transcript, hold a word and drag across it to strike it, or tap a yellow silence gap. "
-                            + "Playback and the export then jump over it, picture and every sound together. The word "
-                            + "stays on the timeline, darkened, with a small black mark where the jump happens; tap the "
-                            + "word, or strike it again, to bring it back.", "studio", null),
+                    "In the transcript, hold a word and drag across to strike it. Playback and the export then jump "
+                            + "over it, picture and every sound together. The word stays on the timeline, darkened, with a "
+                            + "small black mark where the jump happens; tap the word, or strike it again, to bring it back. "
+                            + "For quiet gaps, tap Clean, then Detect, and tap the yellow gaps on the timeline.", "studio", null),
             new Topic("studio_tablet_drawers", "tablet drawer|drawer on a tablet|editing desk|tall column|wide screen drawer"
                     + "|drawer beside the picture|left hand drawers|left-hand drawers|second drawer",
-                    "On a screen 600 dp or wider, an object's drawer stands beside the picture instead of covering it. "
-                            + "Its header has two switches: Editing desk or Tall column, and which side. Studio Settings → "
-                            + "Drawers on a wide screen has Tall column, Left-hand drawers and a second drawer. A phone held "
-                            + "upright keeps the old drawer.", "studio", null),
-            new Topic("undo", "undo|go back|mistake|redo|history",
-                    "The undo arrow is in the Studio's top bar; hold it to see the history. Everything I do is "
-                            + "one undo step — or just tell me “undo that”.", "studio", null),
+                    "On a screen 600 dp or wider, an object's drawer can stand beside the picture instead of "
+                            + "covering it. The drawer's header has one button: tap it to cycle drop-down, beside the picture, "
+                            + "or a tall column. In the Studio's Settings, Drawers on a wide screen, Tall column, Left-hand "
+                            + "drawers and Second drawer on the other side set it for good. A phone held upright keeps the old "
+                            + "drawer.", "studio", null),
+            new Topic("undo", "undo|go back|mistake|redo|history|undo a mistake|undo+mistake|go back a step|made a mistake",
+                    "In the Studio, the Undo arrow is just left of the Play button; Redo is on its right. Hold Undo "
+                            + "to see the history and jump back several steps. Everything I do is one undo step, or just tell "
+                            + "me “undo that”.", "studio", null),
             new Topic("sprites", "sprite|spritelab|sprite sheet|walk cycle|character animation",
                     "Sprite Lab cuts a sprite sheet into named cells and animations. Open it from the lobby, or "
                             + "tap Sprites in the Studio's tool strip to place one on your video.", "spritelab", null, "sprites"),
@@ -310,53 +335,65 @@ public final class HelpBook {
                             + "and your drawings open from its library.", "joybrush", null),
             new Topic("avatar", "avatar|puppet|vtuber|face track|lip sync"
                     + "|how does avatar studio work|how do i use avatar studio|avatar studio walkthrough",
-                    "Open Avatar from the lobby; Topps is ready to play. The stages: Set up (parts and pins), Arrange"
-                            + " (how it looks), Motion (how it moves), Perform (play and record). Menu, top left, has your "
-                            + "characters and Make a new one. The export button, top right, saves, makes a video or sends to "
-                            + "Studio.", "avatar", null),
+                    "Open Avatar from the lobby; Topps opens ready to play. Menu, top left, has a Create new avatar "
+                            + "card, then your own characters, then the ready-made ones: Topps, Puddle, Stripes, Bolt, Bramble "
+                            + "and Pip. The stages: Set up (parts and pins), Arrange (how it looks), Motion (how it moves), "
+                            + "Perform (play and record). The export button, top right, shares it, makes a video or sends it "
+                            + "to Studio.", "avatar", null),
             new Topic("record", "record|screen record|camera|film|capture",
-                    "Capture records your screen or your camera. Recordings land in the Library.",
+                    "Capture records your camera, your screen or just your sound. Open Capture from the lobby, pick "
+                            + "Camera, Screen or Audio at the top, and tap the big round button. Recordings land in the "
+                            + "Library.",
                     "record", null),
-            new Topic("library", "library|recordings|my videos|find my|where are my",
-                    "The Library has your recordings and exports. To edit a recording, tap Add in the Studio, "
-                            + "then Video clip.",
+            new Topic("library", "library|recordings|my videos|find my|where are my|where are my videos|videos saved|where+videos|"
+                    + "where+video+saved|recording go|where+recording|find+video|find+recording|lost my video|"
+                    + "where did it save|where does it save",
+                    "Your recordings, exports, drawings and pictures are all in the Library (open it from the "
+                            + "lobby). The chips across the top pick a kind, like Recordings. They are also files in your Joy "
+                            + "Creator folder. To edit a recording, hold it and tap Open in Studio.",
                     "library", null),
             new Topic("share", "share to|share in|from chatgpt|from gemini|from another app|from gallery",
-                    "In any app, tap Share → Joy Creator. It's saved in your Joy Creator folder and, if a "
-                            + "project is open, dropped at the playhead.", null, null),
-            new Topic("backup", "back up|backup|restore|new phone|lost phone|broken phone|another phone|another device"
-                            + "|move my work|send a project|send to my tablet",
-                    "Settings → Back up and restore (or the Library's ⋮ menu): Back up now makes one file with "
-                            + "everything in your Joy Creator folder; save it to an SD card, a USB drive or Google Drive, "
-                            + "OneDrive or Dropbox. Restore brings back what is missing and never replaces your files. To send "
-                            + "one project or drawing to another device, open it in the Library and tap Share (Quick Share "
-                            + "or a chat app); Joy Creator there opens it as a new item.", null, null),
+                    "In any app, tap Share, then Joy Creator. I save it in your Joy Creator folder first. If a "
+                            + "project is open I then offer an Add to button that drops it at the playhead; with no project "
+                            + "open I offer Start a project with it.", null, null),
+            new Topic("backup", "back up|backup|restore|new phone|lost phone|broken phone|another phone|another device|"
+                    + "move my work|send a project|send to my tablet|back up my|new device|change phones|move+phone|"
+                    + "copy of everything",
+                    "Settings › Folder and storage › Back up and restore. Back up now makes one file with everything "
+                            + "in your Joy Creator folder; save it to an SD card, a USB drive or Google Drive, OneDrive or "
+                            + "Dropbox. On a new phone, install Joy Creator, choose a folder, then Restore from a backup and "
+                            + "pick that file: it brings back what is missing and never replaces your files. To send one "
+                            + "project or drawing to another device, hold it in the Library and tap Share.", null, null),
             new Topic("folder", "folder|storage|where are my files|sd card",
-                    "Everything lives in your Joy Creator folder, a folder you chose — so nothing is lost if "
-                            + "the app is uninstalled. Change it in Settings → Joy Creator folder.", "setup", null),
+                    "Your Joy Creator folder is a folder you chose, and your projects, drawings, recordings and "
+                            + "exports are ordinary files in it, so nothing there is lost if the app is uninstalled. "
+                            + "(Recordings made before you chose a folder stay inside the app.) Change it in Settings › Folder "
+                            + "and storage › Joy Creator folder.", "setup", null),
             new Topic("space", "free up|free some|free space|how much space|space left|clear cache|clear the cache"
                             + "|storage full|out of space|takes room|biggest files|room on",
                     "Settings → Space shows what takes room on the phone, lets you clear the "
                             + "app's rebuildable caches, and lists your biggest files so an unused one can go to Trash.",
                     "space", null),
             new Topic("trash", "trash|deleted|bin|recover",
-                    "Hold the Joy Creator logo at the top of the lobby to open the Trash.", "trash", null),
-            new Topic("ai", "api key|key|openrouter|model|ai setting|connect|free ai",
+                    "Hold the Joy Creator logo at the top of the lobby to open Recently deleted, where things you "
+                            + "deleted wait 30 days before they go for good. The Library's sliders button, then Trash, opens "
+                            + "the same place.", "trash", null),
+            new Topic("ai", "api key|key|openrouter|model|ai setting|connect|free ai|need an ai key|ai key|need a key",
                     "Say “connect an AI” and I'll walk you through it, step by step (there's a free one). "
                             + "Or tap ⚙ at the top of this chat: paste an OpenRouter key (the free model costs nothing), "
                             + "or the address of any OpenAI-compatible service. More than one subscription? Tap the "
                             + "model name at the top → Add another AI account, then switch between them there.", null, null),
             new Topic("bridge", "claude code|codex|opencode|hermes|mcp|my computer|from my computer|"
                     + "computer's ai|bridge|my pc|my mac|my laptop",
-                    "Claude Code, Codex or any AI app that speaks MCP can use my tools from your computer: "
-                            + "your video, MusicScape, JoyBrush. Open “Connect your computer”, then say the words it "
-                            + "shows to Claude Code or Codex. Your phone and computer talk over your own Wi-Fi "
-                            + "(or a USB cable); nothing goes through us. Locked things stay locked, deletes wait for "
-                            + "your tap here, and each burst of changes is one Undo. To talk to OpenCode or Hermes on your "
-                            + "computer from this chat, say “talk to OpenCode”: I pass your words on and bring its "
-                            + "answers back. Claude Code and Codex can't be talked to from here yet (their makers "
-                            + "haven't said yes); Claude Code's own Remote Control works from the Claude app.", "bridge", null),
-            new Topic("joybot", "what can you do|who are you|help me|what do you do",
+                    "Claude Code, Codex or any AI app that speaks MCP can use my tools from your computer: your "
+                            + "video, MusicScape, JoyBrush. Say “connect an AI”, pick Claude or ChatGPT, tap Connect my "
+                            + "computer, then Open the door, and say the words it shows to Claude Code or Codex. Your phone "
+                            + "and computer talk over your own Wi-Fi (or a USB cable); nothing goes through us. Locked things "
+                            + "stay locked, deletes wait for your tap here, and each burst of changes is one Undo. To talk to "
+                            + "OpenCode or Hermes on your computer from this chat, say “talk to OpenCode”: I pass your words "
+                            + "on and bring its answers back. Claude Code and Codex can't be talked to from here yet; Claude "
+                            + "Code's own Remote Control works from the Claude app.", "bridge", null),
+            new Topic("joybot", "what can you do|who are you|help me|what do you do|what can joybot do",
                     "Right here on the phone I can transcribe, add captions, cut ums and silences, add "
                             + "transitions and visualizers, make slides, and answer “how do I”. With an AI "
                             + "connected I can take on anything you describe, look at pictures, and make new ones.",
@@ -385,10 +422,11 @@ public final class HelpBook {
             new Topic("export_range", "export from the playhead|export just from the playhead|playhead to the end"
                             + "|start to the playhead|export from 0|export a range|export range|export a time range|from and to"
                             + "|export between|export only part of my video|export only part of my|export part of my|export a marked region|export a region|export only the start|export the first|export the last part|typed from",
-                    "Tap Export, then pick a Range: Whole project, Playhead to end, Start to playhead, Region (one of your"
-                            + " marked regions) or Custom. Custom has From and To boxes: type a time like 0:12.500 or just"
-                            + " seconds like 12.5. The sheet says “Exports” and the length it will make, and tells you in"
-                            + " plain words if To is not after From or the range is outside the project.",
+                    "Tap Export, then under Range pick Whole project, Playhead to end, Start to playhead, one chip "
+                            + "per region you marked (it reads Region: and the region's name), or Custom. Custom has From and "
+                            + "To boxes: type a time like 0:12.500 or just seconds like 12.5. Under them it says “Exports” and "
+                            + "the length it will make, and tells you in plain words if To is not after From or the range is "
+                            + "outside the project.",
                     "studio", null),
             new Topic("studio_region_chip", "end region here|half-made region|half made region|unfinished region"
                             + "|finish the region|finish my region|next mark|previous mark|jump to the next mark|jump to the previous mark"
@@ -403,50 +441,52 @@ public final class HelpBook {
                             + "|recording is sideways|recording sideways|recording upside|video is sideways|camera bubble sideways"
                             + "|record the screen in landscape|record the screen sideways|screen recording turn with|recording turn with my phone|camera bubble turned|bubble turned|asks permission to record|ask permission to record the screen"
                             + "|permission every time|casting permission|follow the screen|rotation of the recording",
-                    "Screen recording now follows how you hold the phone: in Capture's screen settings, Orientation is"
-                            + " “Auto (follow the screen)”, and Portrait or Landscape are still there if you want to force one."
-                            + " Your camera bubble turns with it. Turning the phone in the middle of a take does not resize"
-                            + " it. On Android 13 and older, Android asks you to allow screen casting once per session; on"
-                            + " Android 14 and newer it asks on every take, which Android decides, not me.",
+                    "Screen recording follows how you hold the phone. In Settings › Recording › Screen recording, "
+                            + "Orientation is “Auto (follow the screen)”; Portrait or Landscape are there if you want to force "
+                            + "one. Your camera bubble turns with it. Turning the phone in the middle of a take does not "
+                            + "resize it. How often Android asks to allow the recording is up to Android.",
                     "record", null),
             new Topic("capture_tablet", "capture looks stretched|capture is stretched|capture stretched|stretched on my tablet"
                             + "|capture on a tablet|capture on my tablet|capture too wide|capture wide screen",
-                    "On a tablet, a wide window or split-screen over about 640 dp, the Capture page sits in a centred column"
-                            + " so the preview and cards are not stretched across the screen. A phone held upright looks"
-                            + " exactly as before.", "record", null),
+                    "When Capture is wider than it is tall (a tablet, or a phone turned sideways), the picture "
+                            + "stands on the left and the buttons in a column on the right. Held upright, the picture is on "
+                            + "top with the buttons under it.", "record", null),
             new Topic("avatar_eyelids", "add eyelids|eyelids|eyelid|eye lids|blink with lids|blink with the lids|closing the lids"
                             + "|character blink|make my character blink|avatar blink",
-                    "In the Avatar room, open the Eyes card and tap Add eyelids: invisible lids (the lid just closes over the"
-                            + " eye) or drawn lids. You can tilt them, set how far they reach across the cheek, make the"
-                            + " character blink by closing the lids, tilt one eye the other way, and remove them again.",
+                    "In the Avatar room's Set up, take an eye in hand (tap it, or open the head and tap Eyes) and "
+                            + "tap Add eyelids: Invisible (the lid just closes over the eye) or Drawn. Tilt reach and Cheek "
+                            + "reach set how far they go, Blink by closing the lids makes the character blink with them, a "
+                            + "chip tilts one eye the other way, and Remove eyelids takes them off.",
                     "avatar", null),
             new Topic("avatar_limbs", "flip the elbow|flip elbow|flip the knee|elbow on my avatar|avatar arm|avatar leg"
                             + "|this leg walks|copy this arm|copy this leg|move the whole arm|resting pose|bend to reach"
                             + "|like a hose|at the elbow|mend its pins|avatar limb|arm drawings|leg drawings|hand holds"
                             + "|in its hand|on its foot",
-                    "Tap an arm or a leg in the Avatar room. Set up: swipe its numbered drawings with ‹ ›, choose the Resting"
-                            + " pose, Flip elbow or Flip knee, Copy this arm or leg, Move the whole arm, or set In its hand /"
-                            + " On its foot. Motion: pick At the elbow or Like a hose, then Stretch, Wobble, Thickness,"
-                            + " Bend to reach, Cross-fade and Step timing; turn on This leg walks for walking, and tap Mend"
-                            + " its pins if a pin went wrong. Pins are named Shoulder, Elbow, Hand, Heel and Toe.",
+                    "Tap an arm or a leg in the Avatar room. Set up: step through its numbered drawings with ‹ ›, "
+                            + "choose the Resting pose, Flip elbow or Flip knee, Copy this arm or leg, Move the whole arm, or "
+                            + "set In its hand / On its foot. Motion: pick At the elbow or Like a hose (that one adds Wobble "
+                            + "and Thickness), then Stretch, Bend to reach and Step timing; turn on This leg walks for "
+                            + "walking, and tap Mend its pins if a pin went wrong. Pins are Shoulder, Elbow and Hand, or Hip, "
+                            + "Knee and Foot; tick Foot bar for Heel and Toe.",
                     "avatar", null),
             new Topic("avatar_arrange", "arm behind the body|arm behind|in front or behind|behind the body|half and half"
                             + "|hand comes in front|comes in front from|show only inside|hide where|mask on an avatar|avatar mask|masks on an avatar|what are masks"
                             + "|carried by|loose wrist|turns with it|always in front|its looks|make this its usual look"
                             + "|change its picture|mirror a part|mirror this part",
-                    "In the Avatar room, tap a part. Arrange: a limb drawing can sit In front, Behind or Half and half (and"
-                            + " you choose where it Changes over); a hand that swings round can come in front from a chosen"
-                            + " point; Masks use Show only inside or Hide where, drawn or invisible; Mirror copies a part"
-                            + " across. Set up: Carried by lets a part turn with another, hang as a loose wrist, or stay"
-                            + " Always in front; Its looks keeps several pictures, and Change its picture swaps one.",
+                    "In the Avatar room, tap a part. Arrange: a limb drawing can sit In front, Behind or Half and "
+                            + "half (and you choose where it Changes over); a hand that swings round can come in front from a "
+                            + "chosen point; Masks use Show only inside or Hide where, drawn or invisible; Mirror flips the "
+                            + "part left to right. Set up: Carried by lets a part turn with another, hang as a Loose wrist, or "
+                            + "stay Always in front; Its looks keeps several pictures, and Change its picture swaps one.",
                     "avatar", null),
             new Topic("avatar_colour_sets", "colour sets|color sets|colour set|another colour for my character"
                             + "|another colour on an avatar|give my character another colour|recolour my character|recolor my character"
                             + "|recolour the avatar|different colour|different colours for my avatar|more colour|from a picture or by hand",
-                    "In the Avatar room's Set up, Colour sets lets one character wear another set of colours. Make a set"
-                            + " From a picture (it pairs the main colours, biggest to biggest) or by hand, then rename or"
-                            + " remove it. For each colour choose what it Becomes, how far it Reaches, More colour or"
-                            + " Lighter, and How it arrives; tap See it to preview. A part can Keep its own colours.",
+                    "In the Avatar room's Set up, take any part in hand and find Colour sets: one character can wear "
+                            + "another set of colours. Make a set with From a picture… (it pairs the main colours, biggest to "
+                            + "biggest) or Add by hand, then rename or remove it. For each colour choose what it Becomes, how "
+                            + "far it Reaches, More colour or Lighter, and How it arrives; slide See it to preview. Its button "
+                            + "is in Perform. Keeps its own colours leaves one part out.",
                     "avatar", null),
             new Topic("sprite_split_keeps", "splitting a sprite|split a sprite|split my sprite|duplicating a sprite|duplicate a sprite"
                             + "|duplicate my sprite|duplicate an avatar|split an avatar|keep its recorded motion|keep its animation"
@@ -479,9 +519,9 @@ public final class HelpBook {
                     "avatar", null),
             new Topic("fade_selected", "fade several objects|fade several selected|fade selected|fade many objects|fade more than one"
                             + "|fade two objects|fade all the selected|fade them all at once",
-                    "Select two or more pictures, sprites or sounds, long-press, and tap Fade selected\u2026. Pick In, Out or"
-                            + " Both and a length (none up to 2 seconds). It is one Undo step, and a fade never runs past half"
-                            + " an object's length.",
+                    "Select two or more pictures, sprites or sounds, long-press, and tap Fade selected…. Pick Fade "
+                            + "in, Fade out or Fade in and out, then a length (none up to 2 seconds). It is one Undo step, and "
+                            + "a fade never runs past half an object's length.",
                     "studio", null),
             new Topic("sprite_name_from_clips", "name my sprite cells from the clips|name the cells from the clips|name cells from clips|name from clips"
                             + "|copy cell names|copy names to another sheet|copy the names to|copy names to other sheets|copy names to",
@@ -491,11 +531,13 @@ public final class HelpBook {
                     "spritelab", null),
             new Topic("ai_apps", "ai apps buttons|ai apps button|the ai apps|keep a button in joybot|open chatgpt from joybot|open gemini from joybot"
                             + "|open claude from joybot|buttons for chatgpt|launch chatgpt|launch an ai app|ai app launcher|button for chatgpt",
-                    "In the Joybot chat, the AI apps button in the header lists the buttons you keep (ChatGPT, Gemini, Claude,"
-                            + " OpenArt, Copilot, or your own web address). Tap one: your typed words are copied with the project's"
-                            + " size, shape and \u201cno watermark\u201d, then the app opens (or the browser if it is not installed)."
-                            + " When you first share something in from one of those apps, the save card offers Keep a button in"
-                            + " Joybot; nothing is kept unless you tap.",
+                    "In the Joybot chat, the AI apps button in the header lists the buttons you keep (ChatGPT, "
+                            + "Gemini, Claude, OpenArt, Copilot, or your own web address from Add your own). Apps you haven't "
+                            + "kept are in the list too: tap one and it becomes a button and opens. Tap a button: what you "
+                            + "typed in the chat box is copied with the project's size, shape and “No watermark.”, then the "
+                            + "app opens (or the browser if it is not installed). When you first share something in from one "
+                            + "of those apps, the save card offers “Keep a ChatGPT button in Joybot” (or Gemini, Claude…); "
+                            + "nothing is kept unless you tap.",
                     null, null),
             new Topic("joybot_play", "joybot tumble|joybot when i flick|flick him|flick joybot|pick joybot up|pick him up|lift joybot"
                             + "|joybot walk away from my finger|joybot walks away|scoot joybot|joybot shouts|joybot hits the wall|joybot take notes",
@@ -511,16 +553,18 @@ public final class HelpBook {
                     null, null),
             new Topic("loud_moments", "loud moments|loud moment|loudest moments|claps and bangs|mark the claps|mark the bangs|mark the loud"
                             + "|find the bangs|find the claps|marks from the sound",
-                    "In Studio, tap the time on the timeline to open Marks, then Loud moments in the sound: a list of the loudest"
-                            + " bangs, claps and shouts in your clips, each with a small picture, the best ones ticked. Add marks drops"
-                            + " them as \u201cLoud 0:42\u201d in one Undo step. Nothing is added unless you tap.",
+                    "In Studio, hold your finger on the playhead time on the timeline (a plain tap drops a bookmark) "
+                            + "to open Marks & regions, then tap Loud moments in the sound: a list of the loudest bangs, claps "
+                            + "and shouts in your clips, each with a small picture, the best ones ticked. Add marks drops them "
+                            + "as “Loud 0:42” in one Undo step. Nothing is added unless you tap.",
                     "studio", null),
             new Topic("chapters_from_bookmarks", "chapters from my bookmarks|chapters from bookmarks|bookmarks into regions|bookmarks to regions"
                             + "|turn my bookmarks into|bookmarks into chapters|chapters from my marks",
-                    "In Studio, tap the time on the timeline to open Marks, then Chapters from my bookmarks: each bookmark starts"
-                            + " a region that runs to the next one (an Intro before the first, the last one to the end). It is one"
-                            + " Undo step, your existing regions are left alone, and the new ones show on the Regions tab and as bands"
-                            + " on the ruler.",
+                    "In Studio, hold your finger on the playhead time on the timeline (a plain tap drops a bookmark) "
+                            + "to open Marks & regions, then tap Chapters from my bookmarks: each bookmark starts a region "
+                            + "that runs to the next one (an Intro before the first, the last one to the end). It is one Undo "
+                            + "step, your existing regions are left alone, and the new ones show on the Regions tab and as "
+                            + "bands on the ruler.",
                     "studio", null),
             new Topic("paste_picture", "paste a picture into studio|paste a picture|paste picture|i copied a picture|copied a picture in another app"
                             + "|paste an image|paste image into studio|add a copied picture",
@@ -538,16 +582,17 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("avatar_stage_aids", "onion skin in the avatar|onion skin on an avatar|avatar onion|hold this pose|hold the pose"
                             + "|held pose|freeze the pose|freeze my character|round buttons on the avatar stage|avatar stage buttons",
-                    "On the Avatar room's stage, two round buttons sit at its right edge. Onion skin (Set up, Arrange) draws the"
-                            + " part's other drawings faintly behind the one in hand, so you can line them up. Hold this pose (Motion,"
-                            + " Perform) freezes the living pose; a Held pose chip lets it go. The held pose also shows in Set up, so"
-                            + " you can mend a pin against it. It is not kept when you leave the room.",
+                    "Round buttons stand along the right edge of the Avatar room's stage; hold one for its name. "
+                            + "Onion skin (the layers button, in Set up and Arrange) draws the part's other drawings faintly "
+                            + "behind the one in hand, so you can line them up. Hold this pose (the pause button, in Motion "
+                            + "and Perform) freezes the living pose so you can mend a pin against it; the Held pose chip lets "
+                            + "it go. It is not kept when you leave the room.",
                     "avatar", null),
             new Topic("double_tap_drawer", "double tap close|double tap closes|double tap to close|double-tap closes|double tap the object|double tap a drawer"
                             + "|double tap an object|close a drawer by double|close the drawer by double|tap twice to close",
-                    "In Studio, double-tap an object whose drawer is open and the drawer closes. This works for text, captions,"
-                            + " sprites, visualizers and adjustments; sound and picture-in-picture keep their own open and close"
-                            + " buttons.",
+                    "In Studio, double-tap an object to open its drawer, and double-tap the same object again to "
+                            + "close it. This works for text, pictures, captions, sprites, visualizers and adjustments. Sound "
+                            + "has its own open and close button, and on the timeline a picture-in-picture does too.",
                     "studio", null),
             new Topic("face_tracking", "how does face tracking work|face tracking work|does the camera track my face|track my face"
                             + "|camera track my face|follow my face|my face move the avatar|face move my character|blinks and brows"
@@ -559,20 +604,21 @@ public final class HelpBook {
                             + "way, and camera choices.",
                     "avatar", null),
             new Topic("avatar_stream", "stream of copies|send a part out as copies|copies of a part|bubbles from my avatar|make bubbles come from|bubbles come from my avatar|sparks from my avatar|steam from my avatar|stream from my avatar|how many copies",
-                    "In the Avatar room's Motion card, pick a part and use Stream to send it out as a stream of copies: hover"
-                            + " rings, bubbles, sparks or steam. How many sets how many copies are in the air at once, Each lasts"
-                            + " how long one copy lives, Drifts up / down sets which way each copy floats, and Starts and Ends at"
-                            + " set its size as it goes. Fades out over and Turns as it goes finish the look.",
+                    "In the Avatar room's Motion card, take a part in hand, find Stream and tick Send it out as a "
+                            + "stream of copies: hover rings, bubbles, sparks or steam. How many sets how many are in the air "
+                            + "at once, Each lasts how long one lives, Drifts up / down which way it floats, and Starts at "
+                            + "size and Ends at size how it grows or shrinks. Fades out over and Turns as it goes finish the "
+                            + "look.",
                     "avatar", null),
             new Topic("avatar_stance_pictures", "stance button picture|picture on a stance|picture on my stance|picture on my stance button|stance button|new stance sheet|a new stance|add a stance|name this stance",
-                    "Each stance button in the Avatar room shows a picture of that stance. Tap A new stance to name it and"
-                            + " choose the pose; Add, Copy, Rename and Remove a stance are on the stance menu. A stance is kept"
-                            + " with the character.",
+                    "Stances are in Arrange, each button with a picture of its stance. Tap + New and pick a starting "
+                            + "point (Sitting, Crouch, Lying down, a blank one…), then place the parts for it. Rename, Copy "
+                            + "and Remove are on the stance's own card. A stance is kept with the character.",
                     "avatar", null),
             new Topic("avatar_turn_round", "turn right round|turn my avatar right round|turn my avatar round|turn round|turn the whole character|turn my avatar round|turn my character round|turn pads|turn slider",
-                    "In the Avatar room's Perform stage, Turn right round spins the whole character to its side and back."
-                            + " The slider turns it to any angle. Turn pads on a part drag it round on its own, and each"
-                            + " dot is one drawing of that part.",
+                    "In Set up, take a part in hand, find Round shape, tick It turns like a round thing, then It can "
+                            + "be turned right round. Perform then has a Turn right round slider that spins the whole "
+                            + "character to its side and back. The ready-made characters aren't set up for it.",
                     "avatar", null),
             new Topic("avatar_show_off", "show-off loop|show off loop|show off|the character performs by itself|voice meter|mouth meter|how open the mouth",
                     "In the Avatar room's Perform stage, Show-off loop makes the character perform by itself: it looks around,"
@@ -581,29 +627,34 @@ public final class HelpBook {
 
             // ── Wing help (G3, 2026-10-15): every answer names a control confirmed in the code or strings ──
             new Topic("sprite_open", "open sprite|sprite lab|new sprite sheet|make a sprite sheet",
-                    "Open Sprite Lab from the lobby's Sprite Lab room. Or in the Studio, tap Sprites in the tool strip, "
-                            + "then “+ New sprite sheet”. Sprite Lab works inside a project, so open one first.",
+                    "Open the Sprite Lab room from the lobby. It opens your last sheet, or asks for a picture or "
+                            + "video to make one from. Or in the Studio, tap Sprites in the tool strip, then + New sprite "
+                            + "sheet. Sprite Lab works inside a project, so start one first.",
                     "spritelab", null, "sprites"),
             new Topic("sprite_slice", "slice my sprite sheet|slice a sprite sheet|slice the sprite sheet|slice the sheet"
                             + "|slice my sheet|slice|cut up the sheet|cut the sheet|split the sheet|sprite grid"
                             + "|grid on the sheet|find the grid|detect the grid|set the grid",
-                    "In Sprite Lab, open Grid & slicing and tap Detect to find the grid. If it guesses wrong, set the "
-                            + "rows and columns with the steppers. Drag with Pan, Pivot, Swap or Ripple to move cells.",
+                    "In Sprite Lab, the Slice tab (first icon at the top) has Grid & slicing. Tap Detect to find the "
+                            + "grid. If it guesses wrong, drag or tap the cols and rows pills to set them. Under drag, choose "
+                            + "Pan, Pivot, Swap or Ripple to move cells.",
                     "spritelab", null),
             new Topic("sprite_names", "name the cells in|name cells in|name the cells|name cells|name each cell"
                             + "|name the cell|label the cells|label each cell|cell names|name the frames|expression",
-                    "In Sprite Lab, open Grid & slicing and tap Name many… to name cells one after another. "
-                            + "Tap one cell to name just that one.",
+                    "In Sprite Lab, on the Slice tab, tap Name many… to name cells one after another. To name just "
+                            + "one, tap that cell, then type in its Cell name box.",
                     "spritelab", null),
-            new Topic("sprite_animation", "make an animation|make a sprite animation|sprite animation|animate the sprite"
+            new Topic("sprite_animation", "make a sprite animation|sprite animation|animate the sprite"
                             + "|animate a sprite|save an animation|sequence of frames|play the frames",
-                    "In Sprite Lab, open the Sequence section and tap cells in the order you want them. Use Hold + and "
-                            + "Hold − for pauses, then Play all to check it. Tap Save clip and name it to keep the animation.",
+                    "In Sprite Lab, tap cells on the sheet in the order you want them; they line up in the strip. "
+                            + "Tap a frame there, then Hold + or Hold − to make it last longer or shorter. Press the play "
+                            + "button to watch it. On the Play tab, tap Save clip and name it to keep the animation. Careful: "
+                            + "Play all plays every cell and replaces your order.",
                     "spritelab", null),
             new Topic("sprite_onion", "onion skin on|onion on my sprite|onion on the sprite|onion on a sprite"
                             + "|onion skin|onion|ghost the frames|ghost frames|tracing paper|see the frame before",
-                    "In Sprite Lab, turn on Onion in the bar under the preview to see faint frames before and after the "
-                            + "current one. Slide the past and future number pills to choose how many, and tap a pill to pick its colour.",
+                    "In Sprite Lab, open the Play tab. In the bar under the preview, tap the Onion skin button (hold "
+                            + "it for its name) to see faint frames before and after the current one. Drag the two number "
+                            + "pills up or down to choose how many ghosts (0 to 6), and tap a pill to pick its colour.",
                     "spritelab", null),
             new Topic("sprite_bake", "bake a clean sprite sheet|bake a sprite sheet|bake my sprite sheet"
                             + "|bake the sprite sheet|bake a clean sheet|bake a new sheet|bake the sheet|bake|clean sheet"
@@ -613,8 +664,8 @@ public final class HelpBook {
                     "spritelab", null),
             new Topic("sprite_export", "sprite json|export a sprite|export the sprite|export sprite|export my sprite"
                             + "|sprite file|sidecar|save the sprite",
-                    "In Sprite Lab, open the Export section and tap Write .sprite.json. The file is saved next to the "
-                            + "sheet image, and the JSON shows on screen with a Copy button.",
+                    "In Sprite Lab, open the Out tab and tap Write .sprite.json. The file is saved next to the sheet "
+                            + "image, and the JSON shows further down with a Copy button.",
                     "spritelab", null),
             new Topic("sprite_place", "place a sprite|place the sprite|place my sprite|put a sprite|put the sprite"
                             + "|sprite on my video|sprite on the video|sprite onto",
@@ -622,15 +673,18 @@ public final class HelpBook {
                             + "Then drag the sprite on the preview.", "studio", null, "sprites"),
             new Topic("joybrush_open", "open a drawing|open my drawing|my drawings|drawing library|saved drawing"
                             + "|open joy brush|open joybrush",
-                    "Open JoyBrush from the lobby, then tap a drawing in its library to open it. Your drawings also sit "
-                            + "in your Joy Creator folder, with thumbnails.", "joybrush", null),
-            new Topic("record_screen", "screen recording|record my screen|record the screen|record a screen|record my phone",
-                    "Open Capture from the lobby, pick Screen beside Camera and Mic, then start. Stop it from the "
-                            + "notification or the floating quick menu.", "record", null),
+                    "Open Joy Brush from the lobby: the big picture (Carry on) opens your last drawing, and the "
+                            + "Drawings row under it has the rest, newest first. Tap one to open it. Your drawings also sit in "
+                            + "your Joy Creator folder, and the Library shows them under Drawings.", "joybrush", null),
+            new Topic("record_screen", "screen recording|record my screen|record the screen|record a screen|record my phone|"
+                    + "screen recorder|record+screen",
+                    "Open Capture from the lobby, pick Screen at the top, then tap the big round button. Android "
+                            + "asks first; say yes. Stop it with the same button or from the notification.", "record", null),
             new Topic("record_webcam", "webcam bubble|webcam overlay|camera bubble|webcam|face cam|facecam|show my face|bubble",
-                    "While you record your screen, open the floating quick menu and tap Webcam overlay to turn your "
-                            + "camera bubble On or Off.", "record", null),
-            new Topic("record_background", "screen off|background recording|record in background|keep recording"
+                    "First switch on the floating menu: in the lobby's Capture room, tap Overlay beside New (Android "
+                            + "asks once to let Joy Creator show over other apps). While you record your screen, open that "
+                            + "floating menu and tap Webcam overlay to turn your camera bubble On or Off.", "record", null),
+            new Topic("record_background", "with the screen off|record+screen off|screen off|background recording|record in background|keep recording"
                             + "|phone in my pocket|lock the screen",
                     "Camera recordings keep going with the screen off, so you can put the phone away. "
                             + "Start one in Capture as usual.", "record", null),
@@ -642,54 +696,63 @@ public final class HelpBook {
                             + "|find my export|export file",
                     "Recordings and exports both show in the Library. An export is also saved in your Joy Creator folder.",
                     "library", null),
-            new Topic("trash_restore", "restore a|restore something|restore my|restore|put back|bring back"
-                            + "|recently deleted|get back|undo delete|undo a delete",
-                    "Open Settings → Trash. Pick what you want back and tap restore.",
+            new Topic("trash_restore", "restore a|restore something|restore my|restore|put back|bring back|recently deleted|get back|"
+                    + "undo delete|undo a delete|deleted by accident|deleted+accident|deleted+back|get it back|"
+                    + "deleted my|deleted something|undelete|recover",
+                    "Right after you delete something in the Library, tap Undo at the bottom. Later: Settings › "
+                            + "Folder and storage › Recently deleted (or hold the Joy Creator logo at the top of the lobby). "
+                            + "Press and hold the thing you want back, then tap Restore. Things wait there 30 days. In a room, "
+                            + "the Undo button takes back your last steps.",
                     "setup", null),
             new Topic("chroma", "green screen|greenscreen|chroma|blue screen|key out|remove the green"
                     + "|luma key|black see through|black see-through|white see through|white see-through"
                     + "|remove the black|remove black background|remove the white|remove white background"
                     + "|key out black|key out white|key out the dark|key out the bright",
-                    "Double-tap a picture or video overlay, open its Green screen tab, turn on Key out a colour, then "
-                            + "pick Colour (green screen), Dark (black turns see-through) or Bright (white turns see-through). "
-                            + "Adjust Tolerance, Edge softness and Choke / spread until the edges look clean.",
+                    "Double-tap a picture or video overlay, open its Chroma key tab, turn on Key out a colour, then "
+                            + "pick Colour (for a green screen: tap the green swatch or Pick from video, then tap the green), "
+                            + "Dark (black turns see-through) or Bright (white turns see-through). Adjust Tolerance, Edge "
+                            + "softness and Choke / spread until the edges look clean.",
                     "studio", null),
             new Topic("mask", "mask|spotlight|show only inside|shape over|cut out a shape|circle around",
-                    "Double-tap a picture or video overlay and open its Mask tab. Set Center X, Center Y, Width and Height, "
-                            + "and turn on Show only inside the box to hide everything outside it. On a picture, the mask "
-                            + "is applied when you export.",
+                    "Double-tap a picture or video overlay, open its Mask tab and tap + (Add a mask shape). Set "
+                            + "Center X, Center Y, Width and Height. The shape cuts that part out; turn on Show only inside "
+                            + "the box to keep only that part instead. On a picture, the mask is applied when you export.",
                     "studio", null),
             new Topic("puppet", "puppet|bend a picture|bend the picture|bend my picture|bend a photo|rig a picture"
                             + "|rig a character|pins on|make a character move|move a character"
                     + "|puppet tab is short|puppet drawer is short|puppet controls missing|puppet controls are gone",
-                    "Double-tap a picture and open its Puppet tab. Drag pins onto the picture's joints, then drag a "
-                            + "pin to bend it. In landscape the tab opens short so the picture stays clear: tap More for the "
-                            + "rest. Start over, near the bottom of the tab, clears the rig, and one undo brings it back.",
+                    "Double-tap a picture and open its Puppet tab. Pick the Pin tool, then tap the picture on each "
+                            + "joint. Then pick Grab and drag a pin to bend it. In landscape the tab opens short so the "
+                            + "picture stays clear: tap More for the rest. Start over, near the bottom of the tab, asks first, "
+                            + "then clears the rig; one Undo brings it back.",
                     "studio", null),
             new Topic("text_animation", "text animation|animate text|animate the text|animated text|title animation"
                             + "|animate a title|text motion",
-                    "Double-tap the title, open its Text tab, and pick an Animation under Style. Text motion range sets "
-                            + "when the animation starts and ends.", "studio", null),
+                    "Double-tap the title, and in its Text tab tap the Motion button (the letter A with little "
+                            + "motion lines, top row) to pick an animation. An Animation row then appears with Start here, "
+                            + "Span whole and End here, which set when it starts and ends.", "studio", null),
             new Topic("text_font", "text's font|text font|texts font|change the font|change a font|font style"
                             + "|choose a font|pick a font|import a font|typeface|new font|different font",
                     "Double-tap the title, then tap the font name at the top of its Text drawer to pick a font. "
                             + "Import font… adds one of your own.", "studio", null),
-            new Topic("voiceover", "record a voiceover|record voiceover|record my voice|record voice|narrate|narration"
-                            + "|talk over the video",
-                    "Tap Add in the tool strip, then Record voiceover. The video plays while you talk, so your words "
-                            + "line up with the picture.", "studio", null, "add_asset"),
+            new Topic("voiceover", "record a voiceover|record voiceover|record my voice|record voice|narrate|narration|"
+                    + "talk over the video|my voice over|voice over the video|talk over|narrat",
+                    "Tap Add in the tool strip, then Record voiceover (or the little mic by the time). The video "
+                            + "plays from the playhead while you talk, so your words line up with the picture; tap the mic "
+                            + "again to stop. Without headphones the playback is muted so it isn't recorded too.", "studio", null, "add_asset"),
             new Topic("extract_audio", "extract audio|extract the audio|separate the audio|split the audio"
                             + "|audio from the video|audio from a video|take the sound out|pull the sound out",
                     "Select the video clip and tap Extract audio in the tool strip to split its sound onto its own track.",
                     "studio", null, "audio"),
             new Topic("blend", "blend mode|blend|blending|multiply|screen mode|overlay mode",
-                    "Double-tap a picture or video overlay (hold a visualizer), open its Blend tab, and pick a mode such as "
-                            + "Multiply or Screen. Pictures and visualizers show their blend in the preview too; a video "
-                            + "overlay's blend shows in the export.", "studio", null),
+                    "Double-tap a picture or a video overlay (hold a visualizer), open its Blend mode tab, tap the "
+                            + "mode chip and pick one such as Multiply or Screen. Pictures and visualizers show their blend in "
+                            + "the preview too; a video overlay's blend shows only in the export.", "studio", null),
             new Topic("fx_layer", "adjustment layer|fx layer|fx adjustment|effect over everything|effects over everything"
                             + "|effect on everything|effects on everything|grade everything|adjust everything",
-                    "Tap Add in the tool strip, then FX Adjustment Layer. It grades everything beneath it, and its drawer "
-                            + "has Effects, Mask and Blend tabs.", "studio", null, "add_asset"),
+                    "Tap Add in the tool strip, then FX Adjustment Layer. It grades everything beneath it, over the "
+                            + "whole project to start with, and its drawer opens with Effects, Mask, Chroma key and Blend mode "
+                            + "tabs. The Start here and End here chips in the Effects tab shorten it.", "studio", null, "add_asset"),
             new Topic("share_add", "add to timeline|drop it on the timeline|onto the timeline|shared clip|shared video"
                             + "|shared picture|after sharing"
                     + "|start a project with|share to start a project|start a project from shared"
@@ -699,15 +762,16 @@ public final class HelpBook {
                             + " sounds go on the sound lane. They are saved in your Joy Creator folder either way.",
                     null, null),
             new Topic("recipes", "recipe|routine|do it again|every time",
-                    "After I do something for you, tap Save as a recipe. Then My recipes runs it again in one tap, "
-                            + "on any project. Recipes are kept as small files in your Joy Creator folder, under "
-                            + "Joybot/recipes.", null, null),
+                    "After I carry out a request for you, tap Save as a recipe, give it a name and tap Save. Later, "
+                            + "tap My recipes (one of my buttons once you have one) and tap Run beside it: it runs again, on "
+                            + "any project. Recipes are kept as small files in your Joy Creator folder, under Joybot/recipes.", null, null),
             // ── JoyBrush, Sprite Lab and Library (BOT-2, 11-04; from STATE 5.6, 5.6b, 5, 7.5, 7.6) ──
             new Topic("joybrush_brushes", "brush settings|hold a brush|hold the brush|brush options|smudge settings"
                     + "|eraser settings|unibrush|sharp turns|palette knife|which brushes",
-                    "In JoyBrush, hold the Brush, Smudge or Eraser button to open that brush's settings. Unibrush has "
-                            + "Quick, Tip and All editors, also under a hold. Oil brushes, the fan and Palette knife 1 fold "
-                            + "under the pen at a sharp corner; a brush's settings → Sharp turns keeps the old swing instead.",
+                    "In JoyBrush, hold the Brush, Smudge or Eraser button to open that brush's settings. Unibrush's "
+                            + "settings are one list with sections (Quick, Tip, Pen behavior, Dynamics and more). Oil brushes, "
+                            + "the fan and Palette knife 1 fold under the pen at a sharp corner; a brush's settings → Sharp "
+                            + "turns keeps the old swing instead.",
                     "joybrush", null),
             new Topic("joybrush_lines", "layers hold lines|layer holds lines|which layers have lines|lines mark|editable lines|lines per brush|make lines editable|brush makes lines|brush mode"
                     + "|pixels or lines|lines or pixels|drawer badge",
@@ -723,9 +787,9 @@ public final class HelpBook {
                     + "|paste paint|cut paint|lasso|box select|select with a box|resize paint|rotate paint"
                     + "|flip paint",
                     "In JoyBrush, tap Select and draw a loop round lines or paint (tap Paint to take the paint). "
-                            + "Move, resize or turn it; the row has Fill, Duplicate, Delete and Flip, and More has Cut, Copy "
-                            + "and Paste paint. Tap Select again for “A drag selects with” Lasso or Box. Lines also have Nudge,"
-                            + " Same colour and Same brush.",
+                            + "Move, resize or turn it. The row has Duplicate, Delete and Flip, plus Fill for paint or Nudge "
+                            + "for lines, and More has Cut, Copy and Paste paint. Tap Select again for “A drag selects with” "
+                            + "Lasso or Box. For lines, More also has Same colour and Same brush.",
                     "joybrush", null),
             new Topic("joybrush_paper", "paper surface|paper background|drawing paper|paper texture|change the paper"
                     + "|choose paper|paper circle|paper sheet|paper grain|checkerboard"
@@ -757,13 +821,16 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybrush_tile", "repeating pattern|tile pattern|pattern preview|seamless|tileable|wrap strokes"
                     + "|pattern limits",
-                    "On a JoyBrush Image board, the pattern switch previews a repeating pattern and wraps strokes into "
-                            + "it. Realistic pencil, watercolour and oil are refused for wrapping, with a message.",
+                    "In JoyBrush, a Tile board, or the pattern switch on an Image board, repeats your art round the "
+                            + "board so you can see the seams, and every stroke wraps into it. Realistic pencil, watercolour "
+                            + "and oil can't wrap yet: if you paint with one, tiling switches off and says so. Tap Tile to "
+                            + "repeat again.",
                     "joybrush", null),
             new Topic("joybrush_sprite_roll", "sprite cells in joy|joybrush sprite|roll the cells|roll cells|cell order in joy"
                     + "|swap cells in joy|arm a swap|size the cells",
-                    "In JoyBrush, select a Sprite board and size its cells. Lock the board, then roll cells with a "
-                            + "finger to preview their order. Swaps are armed separately, and the stylus keeps painting.",
+                    "In JoyBrush, select a Sprite board and size its cells. Lock the board, then tap cells with a "
+                            + "finger in the order you want; Preview plays them in that order. Rearrange, which swaps cells, "
+                            + "is armed separately, and the stylus keeps painting.",
                     "joybrush", null),
             new Topic("joybrush_export", "send to studio|send a drawing to studio|send to the studio|export a board"
                     + "|export my animation|export an animation|export a gif|gif|animation to studio|send to sprite lab"
@@ -778,38 +845,40 @@ public final class HelpBook {
                     + "|mirror drawing"
                     + "|move the symmetry line|undo the symmetry|symmetry line moved",
                     "In JoyBrush, tap Tools at the top, then Symmetry (a mirror line) or Radial symmetry (six copies "
-                            + "to start; the line's plus and minus set how many). Drag the line's ends or body, or turn it with"
-                            + " two fingers; Undo puts a moved line back. Tap one copy to select the whole set.",
+                            + "to start). The × number beside the line sets how many: drag it sideways, or tap it for one "
+                            + "more. Drag the line's ends or body, or turn it with two fingers; Undo puts a moved line back. "
+                            + "Tap one copy to select the whole set.",
                     "joybrush", null),
             new Topic("joybrush_layers", "lock a layer|lock the layer|lock my layer|lock layer|unlock a layer"
                     + "|unlock the layer|merge down|merge layers|merge a layer|merge two layers|flatten|flatten lower"
                     + "|freeze layer|freeze a layer|freeze the layer|freeze my layer|clip to layer|clip to the layer"
                     + "|clear a layer|clear the layer|clear layer|layer options|layer menu|joybrush layer",
-                    "In JoyBrush, tap a layer in the layer column to paint on it, then tap it again (the ringed one) "
-                            + "for its options: Lock keeps its paint and lines from changing (opacity, blend and "
-                            + "hiding still work); Merge down joins it into the layer under it; Freeze layer turns its "
-                            + "editable lines and realistic paint into plain pixels and frees memory; Flatten makes "
-                            + "every visible layer one, exactly as it looks (it asks about hidden layers first); there "
-                            + "are also Clip to layer below, Duplicate, Clear and Delete. Each is one Undo. In the "
-                            + "Studio, a layer's drawer has its own Lock.",
+                    "In JoyBrush, tap the Layers button at the top to show the layer column; its + adds a layer. Tap "
+                            + "a layer to paint on it, then tap it again (the ringed one) for its options: Lock keeps its "
+                            + "paint and lines from changing (opacity, blend and hiding still work); Merge down joins it into "
+                            + "the layer under it; Freeze layer turns its editable lines and realistic paint into plain pixels "
+                            + "and frees memory; Flatten makes every visible layer one, exactly as it looks (it asks about "
+                            + "hidden layers first); there are also Clip to layer below, Duplicate, Clear layer and Delete "
+                            + "layer. Each is one Undo. In the Studio, a layer's drawer has its own Lock.",
                     "joybrush", null),
             new Topic("sprite_align", "align the frames|align my frames|align each frame|line up the frames|centre the sprite"
                     + "|center the sprite|plant feet|plant the feet|auto-centre|auto centre|auto-center|frame alignment"
                     + "|jitter between frames",
-                    "In Sprite Lab, open Alignment. Drag a number pill to change it or tap it to type a value. Auto-centre "
-                            + "centres the frame, Plant feet lines up the feet, Reset clears one frame and Reset all clears "
-                            + "the sheet. Alignment is saved with the sheet as numbers; no pixels are changed.",
+                    "In Sprite Lab, open the Play tab and find Alignment. Drag a number pill to change it or tap it "
+                            + "to type a value. Auto-centre centres the frame, Plant feet lines up the feet, Reset clears one "
+                            + "frame and Reset all clears the sheet. Alignment is saved with the sheet as numbers; no pixels "
+                            + "are changed.",
                     "spritelab", null),
             new Topic("sprite_sheets", "sheets in this project|manage sprite sheets|rename a sprite sheet|rename a sheet"
                     + "|remove a sprite sheet|remove a sheet|delete a sprite sheet|cant remove sheet|can't remove sheet",
-                    "In Sprite Lab, the Export section has a “Sheets in this project” panel: open, rename or remove a "
-                            + "sheet. Remove is refused while a sprite on the timeline or an avatar rig still uses the "
-                            + "sheet, and it says what does.",
+                    "In Sprite Lab, open the Out tab: the Sheets in this project panel lists every sheet. Tap one, "
+                            + "then Open, Rename or Remove. Remove is refused while a sprite on the timeline or an avatar rig "
+                            + "still uses the sheet; the button then says In use by… and names what.",
                     "spritelab", null),
             new Topic("sprite_reorder", "reorder the frames|reorder frames|reorder my frames|drag to reorder|reorder clips"
                     + "|reorder the clips|film strip",
-                    "In Sprite Lab, drag a frame in the film strip, or a clip on the Clips shelf, to put it in a new "
-                            + "order.",
+                    "In Sprite Lab, hold a frame in the film strip and drag it sideways to a new place (drag it up "
+                            + "to take it out). On the Clips tab, hold a clip and drag it to a new place on the shelf.",
                     "spritelab", null),
             new Topic("library_find", "filter my library|search my library|search the library|find in the library"
                     + "|library chips|sort the library|sort my library|grid or list|list view|library view|shared in"
@@ -832,7 +901,8 @@ public final class HelpBook {
                             + "the top of your Joy Creator folder, and it shows in the Library at once.",
                     null, null),
             new Topic("library_look", "open a look|look file|vis.json|fonts and supplies|my looks in the library",
-                    "In the Library, tap a look file (.vis.json) under “Fonts and supplies” to open MusicScape on that look.",
+                    "In the Library, open the Supplies and presets chip, pick the Looks shelf and tap a look file "
+                            + "(.vis.json) to open MusicScape on that look.",
                     "library", null),
             // ── Settings hub and Remote (BOT-2, 11-04; from STATE Settings hub v2, Remote rows) ──
             new Topic("settings_find", "find a setting|search the settings|search settings|settings search|settings hub"
@@ -867,16 +937,16 @@ public final class HelpBook {
                     + "|home recorder|recording mode|the recorder|start recording|pause recording|switch camera"
                     + "|front camera|back camera|torch|flashlight|wake the camera|preview is black"
                     + "|profiles",
-                    "Capture is the recorder. The switch at the top picks Camera or Screen (Mic is coming). Start "
-                            + "turns into Stop; there's also Pause, Switch camera and Torch. Hold the preview to wake the "
-                            + "camera. The ☰ Home Menu has display options; its Profiles row isn't ready yet. Recordings land "
-                            + "in the Library.",
+                    "Capture is the recorder. The switch at the top picks Camera, Screen or Audio (sound only). The "
+                            + "big round button starts and stops. Beside it: Take a photo, Torch, Switch camera, and Pause "
+                            + "while recording. The eye on the picture hides or shows it; tap to focus, pinch to zoom, slide "
+                            + "to brighten. When to record picks Always, On motion or On sound. Recordings land in the Library.",
                     "record", null),
-            new Topic("capture_photo", "take a photo|take a picture|snap a photo|snap a picture|photo button|selfie"
-                    + "|take photos|take pictures|still photo|photo with the camera|photo while recording",
-                    "In Capture, tap Photo on the camera preview; it works while you're recording too. No Photo "
-                            + "button? Turn on ☰ Home Menu › Display › Preview quick actions. You can also hold Joy "
-                            + "Creator's icon on your home screen and tap Photo or Selfie.",
+            new Topic("capture_photo", "take a photo|take a picture|snap a photo|snap a picture|photo button|selfie|take photos|"
+                    + "take pictures|still photo|photo with the camera|photo while recording|take+picture|take+photo",
+                    "In Capture, in Camera mode, tap Take a photo (the camera icon under the picture); it works "
+                            + "while you're recording too. You can also hold Joy Creator's icon on your home screen and tap "
+                            + "Photo or Selfie.",
                     "record", null),
             new Topic("capture_screenshot", "screenshot|screen shot|screengrab|screen grab|picture of my screen",
                     "Hold Joy Creator's icon on your home screen and tap Screenshot, or pin it there from Settings › "
@@ -886,10 +956,11 @@ public final class HelpBook {
             new Topic("dual_camera", "dual camera|dual cam|both cameras|front and back|back and front|front and rear"
                     + "|two cameras|picture in picture camera|pip camera|camera pip"
                     + "|two camera files|cameras in separate files|front and back as two files|two separate videos",
-                    "Settings › Recording › Camera video › Camera, choose Dual (PiP) (listed only if your phone can)."
-                            + " In Dual Camera Settings pick One picture, or Two files: the second camera gets its own silent "
-                            + "video, and Studio's Add offers them as a pair. Switch camera swaps them, but not during a "
-                            + "two-file take.",
+                    "Both cameras at once needs the older recorder screen: in Settings › Studio › Video player tick "
+                            + "Classic Capture screen. Then in Settings › Recording › Camera video › Camera choose Dual (PiP) "
+                            + "(listed only if your phone can). In Dual Camera Settings pick One picture, or Two files: the "
+                            + "second camera gets its own silent video, and Studio's Add offers them as a pair. Switch camera "
+                            + "swaps them, but not during a two-file take.",
                     "setup", null),
             new Topic("watermark", "watermark|stamp on my video|stamp the time|time stamp on|timestamp on"
                     + "|burn the time|captured by|recorded by joy",
@@ -905,28 +976,29 @@ public final class HelpBook {
             new Topic("lobby_floor", "floor words|words on the floor|words at the bottom|bottom of the lobby"
                     + "|what is bits|what is detect|what is packs|what is setup|bits word|packs word",
                     "The words along the bottom of the lobby are doors: Detect opens Smart Detection, Remote opens "
-                            + "Remote Studio, Bits opens Settings on its tools (Torch, QR scanner, shortcuts), Packs "
-                            + "opens the Library's Fonts and supplies, and Setup opens Settings.",
+                            + "Remote Studio, Bits opens Settings on its tools (Torch, QR scanner, shortcuts), Packs opens the "
+                            + "Library's Supplies and presets, and Setup opens Settings.",
                     "setup", null),
             new Topic("smart_detection", "smart detection|finder|detect tab|detect people|detection|find people in|find a person"
                     + "|find cars|find a car|find my pet|events timeline|activity summary|snapshot gallery|who came",
-                    "Smart Detection (Detect in the lobby) finds people, vehicles, pets and objects in your camera "
-                            + "recordings: an Events Timeline you can filter and jump from to the exact moment, an "
-                            + "Activity Summary and a Snapshot Gallery. Switch it on or off in Settings › Smart Detection.",
+                    "Smart Detection (Detect on the lobby floor) keeps snapshots of people, vehicles, pets and "
+                            + "objects your camera saw while it recorded. Open one to jump to that moment in the video. The "
+                            + "menu button at the top has Activity Summary and Export Center. Switch it on in Settings › Labs "
+                            + "› Smart Detection › Enable Smart Detection; it also needs Motion Lab turned on.",
                     "finder", null),
             // ── 11-13 (BOT-A7): STATE rows that had "help mapping pending" ──
             new Topic("library_item", "hold an item|hold a card|save to gallery|save it to my gallery|details of"
                     + "|item options|choose several|pick several|select several|several at once|batch",
-                    "In the Library, hold anything for its options: Open, Save to gallery, Open in Studio, Share, "
-                            + "Details (videos) and Move to Trash (tap it twice). Choose several, at the top, lets you "
-                            + "pick many: the bar at the bottom saves them to the gallery, opens one video in the "
-                            + "Studio or moves them to Trash, where you can put them back.",
+                    "In the Library, hold anything for its options: Open, Save to gallery, Open in Studio, Details "
+                            + "(videos), Rename, Move, Save the sound (videos), Share and Move to Trash (tap it twice). Choose "
+                            + "several, at the top, lets you pick many: the bar at the bottom saves them to the gallery, opens "
+                            + "one video in the Studio or moves them to Trash. Recently deleted brings things back.",
                     "library", null),
             new Topic("vislab_words_look", "words in a look|textlab look in vislab|my words in a look|title look in vislab"
                     + "|chrome words in vislab|poster words in vislab",
-                    "In MusicScape tap Edit, open a Picture layer and tap Words in a look: pick a TitleScreen look and type "
-                            + "your words; they move with the look. Change the words edits them, and Joy emblem goes "
-                            + "back to the built-in picture. Each change is one Undo.",
+                    "In MusicScape tap Edit, open a Logo / picture layer and tap Words in a look: pick a TitleScreen "
+                            + "look and type your words; they move with the look. Change the words edits them, and Joy emblem "
+                            + "goes back to the built-in picture. Each change is one Undo.",
                     "vislab", null),
             new Topic("joybrush_watercolour", "wet sheet|watercolour mode|watercolor mode|old watercolour|old watercolor"
                     + "|water detail|watercolour slow|watercolor slow|watercolour is slow|watercolor is slow|water is slow"
@@ -943,10 +1015,10 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybrush_oil", "oil paint|oil brush|oil brushes|oil settings|thick paint|heaped paint"
                     + "|wet paint pulled|pull the paint|hairs varied|bristle marks|crossing strokes|knife passage",
-                    "In JoyBrush, hold an oil brush for its settings. Hair brushes: Hairs (Varied bunches or Even), "
-                            + "Wet paint (Pulled along or Left lying) and Thick paint (Heaped up or Picked up flat). "
-                            + "Knives and the Scraper: Passage (Soft drags the paint it crosses, Hard planes it off). "
-                            + "Covers (Ink), Carries (Colour) and Leans (Pressure & tilt) are sliders in the same settings.",
+                    "In JoyBrush, hold an oil brush for its settings. Hair brushes: Hairs (Varied or Even), Wet "
+                            + "paint (Pulled along or Left lying) and Thick paint (Heaped up or Picked up flat). Knives and "
+                            + "the Scraper: Passage (Soft drags the paint it crosses, Hard planes it off). Covers, Carries and "
+                            + "Leans are sliders in the same settings.",
                     "joybrush", null),
             new Topic("name_layers", "name a layer|name the layer|name my clip|name a clip|call it cat|label a layer"
                     + "|label the clip|rename a layer|rename the layer|rename a clip|rename the clip|name the picture"
@@ -981,24 +1053,25 @@ public final class HelpBook {
                     "textlab", null),
             new Topic("textlab_save", "save a look|my own look|save my look|rename a look|delete a look"
                     + "|back to the original|reset a look",
-                    "In TitleScreen, Save keeps your look in the Joy Creator folder, Supplies, Looks, with a moving "
-                            + "picture. Change a built-in look and save it, and your copy takes its place; the menu's "
-                            + "Back to the original brings the original back. Rename and Delete are in the menu too "
-                            + "(deleted looks wait 30 days in the Trash).",
+                    "In TitleScreen, tap the Save icon (the disk at the top) to keep your look in the Joy Creator "
+                            + "folder, Supplies, Looks. Change a built-in look and save it, and your copy takes its place; the "
+                            + "⋮ menu's Back to the original brings the original back. Rename… and Delete are in the ⋮ menu "
+                            + "too (deleted looks wait 30 days in the Trash).",
                     "textlab", null),
             new Topic("textlab_export", "export a title|export the look|title as a video|title as a picture"
                     + "|sprite sheet of a title|transparent title|title png",
-                    "In TitleScreen, tap the export button: pick Picture, Video or Sheet (a moving sprite sheet), the "
-                            + "shape (wide, square or tall) and the size, up to 4K. A picture or sheet can be "
-                            + "see-through. It lands in your Joy Creator folder, where Studio's exports go.",
+                    "In TitleScreen, tap the export icon at the top: pick Picture, Video or Sheet (a moving sprite "
+                            + "sheet), the shape (Wide, Square or Tall) and the size (720, 1080 or 4K; a sheet's frames are "
+                            + "Small, Medium or Large), then tap Export. A picture or sheet can be See-through. It lands in "
+                            + "your Joy Creator folder, where Studio's exports go.",
                     "textlab", null),
             new Topic("textlab_pack", "joy pack|joypack|install a pack|look pack|more looks|pack of looks|from a pack|pack's looks|pack fonts",
-                    "A Joy pack (.joypack) brings new looks. Open the file on your phone (or share it to Joy Creator) "
-                            + "and tap Install: its looks join TitleScreen and Studio's Look row. A pack can also bring "
-                            + "MusicScape looks (in MusicScape's strip; change one and you get your own copy, Revert puts the "
-                            + "pack's back) and parts, fonts (Studio's text and caption fonts, MusicScape words), colour "
-                            + "grades (Studio's LUT list) and caption styles. Packs live in your Joy Creator folder "
-                            + "under Supplies, Packs; the Library's Fonts and supplies shows them.",
+                    "A Joy pack (.joypack) brings new looks. Open the file on your phone (or share it to Joy "
+                            + "Creator) and tap Install: its looks join TitleScreen and Studio's Look row. A pack can also "
+                            + "bring MusicScape looks (in MusicScape's strip; change one and you get your own copy, Revert to "
+                            + "default puts the pack's back) and parts, fonts (Studio's text and caption fonts, MusicScape "
+                            + "words), colour grades (Studio's LUT list) and caption styles. Packs live in your Joy Creator "
+                            + "folder under Supplies, Packs; the Library's Supplies and presets shows them.",
                     "supplies", null),
             new Topic("vislab", "vislab|vis lab|viz lab|music visual|visuals that react|react to the music"
                     + "|music video look",
@@ -1009,16 +1082,17 @@ public final class HelpBook {
                     "vislab", null),
             new Topic("vislab_build", "build a look|make my own look|new look|from scratch|look from nothing"
                     + "|add a layer to the look|layers in vislab",
-                    "In MusicScape tap Edit, then Layers › Add a layer: bars, particles, lasers, stars, words and more. "
-                            + "Stack them, and any slider with a ♪ can follow the music. Looks save themselves as files "
-                            + "in your Joy Creator folder, under Supplies/Looks. Save as a part keeps a layer to reuse "
-                            + "in any look.",
+                    "In MusicScape tap Edit, then on the Layers tab tap + Add a layer: bars, particles, lasers, "
+                            + "stars, words and more. Stack them, and any slider with a ♪ can follow the music. Looks save "
+                            + "themselves as files in your Joy Creator folder, under Supplies/Looks. Save as a part keeps a "
+                            + "layer to reuse in any look.",
                     "vislab", null),
             new Topic("vislab_music", "follow the music|move with the music|react to the kick|hit on the kick"
                     + "|kick drum|music link|bass hit|pulse to the beat",
-                    "In MusicScape, tap the ♪ beside a slider and pick what it listens to (bass, kick, snare, hi-hats, "
-                            + "beat, loudness…) and how hard. Sliders marked ♪ only act on the music, so they dim "
-                            + "while it's quiet. In Studio, every effect slider has a ♪ music row that does the same.",
+                    "In MusicScape, tap the ♪ at the end of a slider and pick what it listens to (Bass, Kick, Snare, "
+                            + "Hi-hat, Beat, Loudness…) and how hard. Sliders marked ♪ only act on the music, so they dim "
+                            + "while it's quiet. In Studio it is on adjustment layers: open the layer's effects and each "
+                            + "effect slider has a “♪ music” row.",
                     "vislab", null),
             new Topic("vislab_words", "words layer|lyric visual|lyrics visual|words as art|spiral words"
                     + "|words that fly|words on a spiral|moving lyrics",
@@ -1034,23 +1108,24 @@ public final class HelpBook {
                     "vislab", null),
             new Topic("vislab_float", "over other apps|on top of other apps|floating visual|float the visual"
                     + "|visualiser while recording|visualizer while recording|visualiser over|visualizer over",
-                    "A visualiser can float over any app, in a box or full screen: use the recorder menu's "
-                            + "Visualiser switch, or ask me. It needs Android's “Display over other apps” (Samsung "
-                            + "calls it “Appear on top”), which only you can switch on; I can open that page for you.",
+                    "A visualiser can float over any app, in a box or full screen: open the screen recorder's "
+                            + "floating toolbar and turn on its Visualiser row, or ask me. It needs Android's “Display over "
+                            + "other apps” (Samsung calls it “Appear on top”), which only you can switch on; I can open that "
+                            + "page for you.",
                     "record", null),
             new Topic("vislab_in_studio", "vislab look in studio|look on my video|visualiser style"
                     + "|visualizer style|vislab in studio|look as a layer",
-                    "In Studio, add a Visualizer, then hold it and open its Style tab: pick any MusicScape look, and "
-                            + "keyframe which look shows when. Its Blend tab mixes it with the video (Screen, "
-                            + "Difference…), and the preview matches the export.",
+                    "In Studio, tap Visualizer in the tool strip, then hold the visualiser and open its Style tab: "
+                            + "pick any MusicScape look, and keyframe which look shows when. Its Blend mode tab mixes it with "
+                            + "the video (Screen, Difference…), and the preview matches the export.",
                     "studio", null, "visualizer"),
             new Topic("vislab_follow", "follow a dummy|follow an object|follows an object|logo follow|move the logo"
                     + "|look layer follow|keep its place|snaps to it|follow my picture|follow a sprite",
                     "In Studio, hold a visualiser and open its Style tab: under “Layers can follow an object”, pick "
-                            + "a dummy, picture, title or sprite for any part of the look (its logo, rings, sparks…). "
-                            + "Animate the object and that part goes with it. The chip beside it chooses Snaps to it, "
-                            + "or Keeps its place (it stays where the look draws it and moves only as the object moves). "
-                            + "The “copies” row under it picks what goes with it: Position, Size, Rotation.",
+                            + "a proxy, picture, title or sprite for any part of the look (its logo, rings, sparks…). Animate "
+                            + "the object and that part goes with it. The chip beside it chooses Snaps to it, or Keeps its "
+                            + "place (it stays where the look draws it and moves only as the object moves). The “copies” row "
+                            + "under it picks what goes with it: Position, Size, Rotation.",
                     "studio", null, "visualizer"),
             new Topic("vislab_show", "picture in the look|title in the look|sprite in the look|video in the logo"
                     + "|logo shows|show my picture in|show a studio picture|look shows|put my title in the look",
@@ -1060,38 +1135,41 @@ public final class HelpBook {
                     "studio", null, "visualizer"),
             new Topic("vislab_video", "video in a look|video inside the look|video in vislab|video clip layer"
                     + "|use a video|my video in the visual",
-                    "In MusicScape tap Edit, then Layers › Add a layer › Video clip, and Use a video to pick one of your "
-                            + "videos: it plays round and round inside the look, at its own speed. Any picture layer "
+                    "In MusicScape tap Edit, then + Add a layer › Video clip, and Use a video to pick one of your "
+                            + "videos: it plays round and round inside the look, at its own speed. Any Logo / picture layer "
                             + "can Use a video too.",
                     "vislab", null),
             new Topic("vislab_effects", "glitch tear|vhs|scanline|kaleidoscope|crt bend|zoom blur|wet floor"
                     + "|lens split|echo trail|vhs effect|vhs look|retro effect",
-                    "Studio has MusicScape's finishes as effects for any clip or adjustment layer: Lens split, "
-                            + "Scanlines, Zoom blur, Glitch tear, VHS, CRT bend, Kaleidoscope, Mirror, Shake, Wet "
-                            + "floor, Glow, Flash, Vignette and more. Open the clip's or adjustment layer's Effects "
-                            + "drawer and tap Add effect; their sliders can follow the music too.",
+                    "Studio has MusicScape's finishes as effects for any clip or adjustment layer: Lens Color Split, "
+                            + "Scanlines, Zoom Blur, Glitch Tear, VHS, CRT Bend, Kaleidoscope, Mirror, Shake, Wet Floor, Glow, "
+                            + "Flash, Vignette and more. Open the clip's or adjustment layer's Effects tab and tap Add effect. "
+                            + "On an adjustment layer their sliders can follow the music too (the ♪ music row).",
                     "studio", null),
             new Topic("director", "big job|whole video|do it all|plan first|step by step|director mode"
                     + "|show me a plan|several changes",
-                    "For a big job I first show a short plan. Tap Go ahead and I do it, up to 40 steps, then a "
-                            + "Review card lists every change with Show me and Undo from here.",
+                    "For a big job I first show a short plan. Tap Go ahead and I do it, up to 40 steps. If it made "
+                            + "two or more changes, a Review card lists each one with Show me and Undo from here.",
                     null, null),
-            new Topic("hands_free", "hands free|hands-free|voice only|without touching|talk to you",
-                    "Hold the mic, say what you want and stop talking — it sends itself. I'll read my answer "
-                            + "out and listen for 'yes', 'undo' or 'stop'.", null, null),
+            new Topic("hands_free", "hands free|hands-free|voice only|without touching|talk to you|out loud|talk+joybot|speak to you",
+                    "Hold the mic in this chat, say what you want and stop talking: it sends itself. I read my "
+                            + "answer out, then listen for a few seconds for “yes”, “undo” or “stop”. Or tap the mic to talk, "
+                            + "tap it again to stop, and press Send yourself.", null, null),
             // HYG-5 / BOT-2 job 14 (11-23): features STATE lists as built whose help was pending. Wording follows STATE.
-            new Topic("joybrush_import", "import brush|import a brush|bring in brushes|bring in a brush|photoshop brush"
-                    + "|procreate brush|brushset|krita brush|mypaint|abr file|brush file",
-                    "In JoyBrush, open the brush drawer, tap Import… under the shelf names and pick a file: Photoshop "
-                            + "(.abr), Procreate (.brush, .brushset), Krita (.kpp, .bundle) or MyPaint (.myb). I'll tell "
-                            + "you how many came in and which couldn't. Each brush is saved as one readable file in your "
-                            + "Joy Creator folder, so it survives an uninstall. Bristle brushes and Photoshop pattern "
-                            + "textures aren't brought in yet.", "joybrush", null),
+            new Topic("joybrush_import", "import brush|import a brush|bring in brushes|bring in a brush|photoshop brush|procreate brush|"
+                    + "brushset|krita brush|mypaint|abr file|brush file|procreate|import+brush|brushes from",
+                    "In JoyBrush, open the brush drawer (tap the Brush button, then tap it again), tap Import… under "
+                            + "the shelf names and pick a file: Photoshop (.abr), Procreate (.brush, .brushset), Krita (.kpp, "
+                            + ".bundle) or MyPaint (.myb), up to 32 MB. A big set counts as it goes; Stop takes back what it "
+                            + "had added. At the end I say how many came in and which couldn't, and for a few seconds a button "
+                            + "takes the whole import back. They land on the Imported shelf, and each is a file in your Joy "
+                            + "Creator folder, so they survive an uninstall. Bristle brushes and Photoshop pattern textures "
+                            + "aren't brought in yet.", "joybrush", null),
             new Topic("joybrush_guides", "rulers and guides|perspective guide|perspective grid|isometric|vanishing point"
                     + "|one point perspective|two point perspective|three point perspective|radial symmetry|drawing grid",
-                    "In JoyBrush, tap Tools at the top. Under Rulers and guides you'll find a grid, isometric, one, two "
-                            + "and three-point perspective, a ruler, symmetry and radial symmetry (six copies around a "
-                            + "centre to start; the line's plus and minus set how many).", "joybrush", null),
+                    "In JoyBrush, tap Tools at the top. Under Rulers and guides you'll find Grid, Isometric, one, "
+                            + "two and three-point Perspective, Ruler, Symmetry and Radial symmetry (six copies round a centre "
+                            + "to start; drag the × number beside the line for more or fewer).", "joybrush", null),
             new Topic("joybrush_fibres", "paper fibres|paper fibers|thirsty paper|watercolour fibres|watercolor fibers"
                     + "|feather along the paper",
                     "In JoyBrush, tap Joybot → Paint physics → Paper fibres: Off, On or Strong. With it on, a wet "
@@ -1123,35 +1201,38 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("studio_pip_sound", "pip silent|silent pip|sound of a picture in picture|picture in picture is silent|pip sound|pip audio|sound of a pip|sound from the pip|include audio|picture in picture sound"
                     + "|picture-in-picture sound|overlay sound|sound of the overlay|pip is silent|pip has no sound|pip volume",
-                    "A picture-in-picture video is silent when you add it. Hold the PiP on the timeline to open its "
-                            + "drawer and tap the speaker (Include audio) to turn its sound on; Undo puts it back. The "
-                            + "Volume tool then changes that PiP, not the clip under it, and says Muted while its sound is "
-                            + "off. Known limit: two PiPs that start together are heard one after the other in the export.",
+                    "A picture-in-picture video comes in with its own sound on, if it has any. Double-tap it to open "
+                            + "its drawer and tap the speaker (Mute) to turn its sound off or on; Undo puts it back. While it "
+                            + "is selected, the Sound tool changes its volume, not the clip under it.",
                     "studio", null),
             new Topic("studio_pingpong", "clip ping pong|clip ping-pong|ping pong a clip|ping-pong a clip|ping pong video|ping-pong video|pingpong|play backwards|plays backward|play it backwards|forwards and backwards"
                     + "|back and forth clip|reverse leg",
-                    "Select the clip, tap Loop in the tool strip, choose Ping-pong, then extend it. After the clip's own "
-                            + "pass it plays backward, then forward again, each leg starting where the last one ended. The "
-                            + "export follows the same rule. In the preview, a seek far into the extension may show a stale "
-                            + "picture; the exported video is right.",
+                    "Select the clip, tap Loop in the tool strip, choose Ping-pong, then extend it (Extend to end, "
+                            + "or drag the edge). After the clip's own pass it plays backward, then forward again, each leg "
+                            + "starting where the last one ended, and the export does the same. This works for a clip up to 30 "
+                            + "seconds long; a longer one plays its tail forward and I say so. In the preview, a seek far into "
+                            + "the extension may show a stale picture; the exported video is right.",
                     "studio", null, "loop"),
             new Topic("studio_audio_only", "audio only|just the audio|only the audio|export the audio|export audio|m4a|sound only export"
                     + "|save the sound|music only|extract the soundtrack",
-                    "Tap Export at the top right of the Studio and choose Export audio only (.m4a). It saves the project's "
-                            + "whole sound, including the parts of video clips that have none (they stay silent). The file "
-                            + "lands in your Joy Creator folder.",
+                    "Tap Export (the arrow icon in the top bar, beside Joybot), tick Export audio only (.m4a), then "
+                            + "tap Export Now. It saves the project's whole sound, including the parts of video clips that "
+                            + "have none (they stay silent), as one audio file with no video. The file lands in your Joy "
+                            + "Creator folder; find it in the Library.",
                     "studio", null),
             new Topic("studio_text_width", "text width|fit to width|fit text|wrap text|wide text|narrow text|text case|upper case|lower case"
                     + "|capital letters|capitals|all caps",
-                    "Tap Text in the tool strip and open the text drawer. The width chip cycles Auto width, Wrap wide, "
-                            + "medium, narrow, Fit to width and back; Wrap and Fit show a slider beside the chip. The case "
-                            + "button changes the letters' case, one tap at a time.",
+                    "Tap Text in the tool strip to add a title (or double-tap one you have) and open its Text tab. "
+                            + "In the top row the width chip cycles Auto width, Wrap · wide, Wrap · medium, Wrap · narrow, Fit "
+                            + "to width and back to Auto; Wrap and Fit show a slider beside the chip. The Aa button changes "
+                            + "the letters' case one tap at a time: normal, Capitalize first letters (Tt), All caps (TT), "
+                            + "Small caps.",
                     "studio", null, "text"),
             new Topic("studio_voice", "studio voice",
-                    "Studio Voice is now under Older clean-ups in the clip's Effects tab, kept to compare. Remove background "
-                            + "noise (under Clean up) takes away much more noise and keeps the voice brighter. Studio Voice "
-                            + "prepares a cleaned copy with a Cancel button and keeps your original: Undo or the card's x "
-                            + "puts it back. A clip that is already quiet is left as it is.",
+                    "Studio Voice is now called Studio Voice (older). It is under Older clean-ups in the clip's "
+                            + "Effects tab, kept to compare. Remove background noise (under Clean up) takes away much more "
+                            + "noise and keeps the voice brighter. Studio Voice (older) makes a cleaned copy and keeps your "
+                            + "original: Undo or the card's x puts it back. A clip that is already quiet is left as it is.",
                     "studio", null),
             new Topic("studio_title_sliders", "look sliders|title look sliders|change my title's look|as it came"
                     + "|adjust the look of my title",
@@ -1178,9 +1259,9 @@ public final class HelpBook {
             new Topic("joybrush_paper_picks", "flag a paper|flag paper|paper flag|paper picks|favourite paper|favorite paper|only flagged"
                     + "|share my picks|keep a paper|paper i like",
                     "In JoyBrush's Paper sheet (the Paper circle in the layer column), tap ⚑ flag under a paper to "
-                            + "cycle Keep, Maybe a pack, Don't like or none; the paper you're on has buttons at the top. Tick "
-                            + "Only flagged to see just those, or tap Share my picks. Picks are saved in your Joy Creator "
-                            + "folder.",
+                            + "cycle Keep, Pack? (maybe a pack), Don't like or none; the paper you're on has buttons at the "
+                            + "top. Tick Only flagged to see just those, or tap Share my picks. Picks are saved in your Joy "
+                            + "Creator folder.",
                     "joybrush", null),
             new Topic("joybrush_tilt_pad", "tilt pad|tip the paper|make paint run|paint run downhill|tilt with phone|water gauge"
                     + "|drier brush|wetter brush",
@@ -1192,7 +1273,7 @@ public final class HelpBook {
                     + "|chosen style|brush swash|size button|mono caps",
                     "In JoyBrush, tap Joybot, Look, then Look…. Tap a row to change it: Headings, Chosen style, "
                             + "Chosen colour, Size button (Number or Wedge), Strip + layers backing (Very dark, Glass, "
-                            + "Invisible or Pure black) and Edge. Each changes at once.",
+                            + "Invisible or Pure black), Edge and Pen hover outline. Each changes at once.",
                     "joybrush", null),
             new Topic("joybrush_peek", "peek|see the drawing behind the settings|settings cover my drawing"
                     + "|sheet fades|brush settings see through|slider fades the panel",
@@ -1201,9 +1282,9 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybot_language", "joybot language|other language|speak spanish|in my language|change language"
                     + "|answer in french|idioma|langue|sprache|translate joybot",
-                    "Settings, Joybot's language: Automatic answers in your phone's language when Joybot speaks it, "
-                            + "or pick one of 23. You can also just write to Joybot in your language and he answers "
-                            + "in it. Button and menu names stay in English, as they are on screen.", null, null),
+                    "Settings › Studio › Joybot's language: Automatic answers in your phone's language when I speak "
+                            + "it, or pick one of 23. You can also just write to me in your language and I answer in it. "
+                            + "Button and menu names stay in English, as they are on screen.", null, null),
             new Topic("joybrush_palettes", "palette in joybrush|colour palette|color palette|colour set|swatches"
                     + "|my colours in joybrush|palette from a pack",
                     "In JoyBrush, tap the colour button: your colour sets show under the wheel, one tap per colour. "
@@ -1229,8 +1310,9 @@ public final class HelpBook {
                             + "with their first lines. Tap one to open Joy Creator's own editor: it saves a moment after "
                             + "you type. New document, under the Documents chip, makes Untitled.md. Sharing a .md or .txt "
                             + "file, or plain words, into Joy Creator saves it as a document too.", "library", null),
-            new Topic("capture_prompter", "teleprompter|prompter|autocue|read a script while recording"
-                    + "|read my script|script on screen while filming|words under the lens",
+            new Topic("capture_prompter", "teleprompter|prompter|autocue|read a script while recording|read my script|"
+                    + "script on screen while filming|words under the lens|read a script|script while|script+film|"
+                    + "script+record|read+film",
                     "In Capture, Camera mode, tap the lines button at the top left of the picture and choose a "
                             + "script (a .md or .txt in the Joy Creator folder, or New script). The words roll near the "
                             + "top, close to the lens, past a reading line; only the camera is recorded, never the words. "
@@ -1240,11 +1322,12 @@ public final class HelpBook {
                             + "A finger scrubs the words, and Bluetooth remote or keyboard keys work too.", "record", null),
             new Topic("studio_document", "document in studio|script on the video|markdown on the video"
                     + "|scroll a document|notes on the video|lesson on the video|document object",
-                    "In Studio, Add, Document: pick a .md or .txt (or New document); it lands at the playhead with "
-                            + "its drawer open. The Document tab has the look, Page background, Text size, then Scroll, "
-                            + "Zoom and Aspect rows: two Scroll keys and the page scrolls between those two places. The "
-                            + "Outline tab lists the headings: tap one to show it at the top from the playhead. Edit the "
-                            + "words and the video follows the file.", "studio", null),
+                    "In Studio, tap Add, then Document: pick a .md or .txt from your folder (or New script). It "
+                            + "lands at the playhead with its drawer open. The Document tab has the look chips, Heading look, "
+                            + "Page background, Background look, Text (size), then Scroll, Zoom and Aspect rows: put a Scroll "
+                            + "key at two times and the page scrolls between those two places. The Outline tab lists the "
+                            + "headings: tap one to put a Scroll key there that shows it at the top. Tap Edit words, change "
+                            + "the words, and the video follows the file.", "studio", null),
             new Topic("joybrush_document_board", "document board|paint over my notes|draw over a document"
                     + "|script in joybrush|notes in joybrush|markdown in joybrush|page board",
                     "In JoyBrush, Tools (the set square), Boards, Document board: drag out its shape and pick a .md "
@@ -1322,8 +1405,9 @@ public final class HelpBook {
                             + "JoyBrush and the phone's own timeout applies again. A Quick sketch from the lock screen is the "
                             + "exception: it lets the screen time out, and the sketch saves by itself.",
                     "joybrush", null),
-            new Topic("joybrush_brush_drag", "brush size|drag the brush button|resize the brush|bigger brush|smaller brush|eyedropper"
-                    + "|pick a colour from the drawing|pick a color from the drawing|unibrush lines",
+            new Topic("joybrush_brush_drag", "brush size|drag the brush button|resize the brush|bigger brush|smaller brush|eyedropper|"
+                    + "pick a colour from the drawing|pick a color from the drawing|unibrush lines|brush bigger|"
+                    + "brush smaller|brush+bigger|brush+smaller|thicker line|thicker brush|thinner line",
                     "In JoyBrush, drag the brush button on the tool strip up or down to change size. Slide sideways "
                             + "onto the drawing and it becomes an eyedropper: lift to take that colour. (Off while lines are "
                             + "selected.) Unibrush brushes start as editable lines; hold one to switch Editable lines off.",
@@ -1346,15 +1430,16 @@ public final class HelpBook {
             new Topic("joybot_beside", "chat beside|beside my work|joybot side panel|side panel|floating card|chat on a wide screen"
                     + "|chat covers|keep working while joybot|keep editing while|move the chat",
                     "On a tablet or sideways phone my chat can stand beside your work as a see-through panel, and in "
-                            + "the lobby, Studio, Library, Sprite Lab, MusicScape and TitleScreen you can keep working. In ⚙, “The chat "
-                            + "on a wide screen” picks Side panel or Floating card. Back or my button closes it.",
+                            + "the lobby, Studio, Library, SpriteLab, MusicScape and TitleScreen you can keep working. In ⚙, "
+                            + "“The chat on a wide screen” picks Side panel or Floating card. On an upright phone ⚙ has a tick "
+                            + "box instead: “A card I can move and size, instead of the full screen”.",
                     null, null),
             new Topic("joybot_record", "ask joybot to record|joybot record|can you record my screen|can you start recording"
                     + "|start a recording for me|show my webcam|hide my webcam|move the camera bubble"
                     + "|shrink the camera bubble",
-                    "With an AI connected, say “record my screen”: Android asks and you tap Start. I can pause or "
-                            + "stop it, and show, hide, shrink, grow or move your camera bubble to a corner. I only turn the "
-                            + "camera on when you ask in your own words, and permissions are yours to allow.",
+                    "With an AI connected, say “record my screen”: Android asks and you tap Start now. I can pause "
+                            + "or stop it, and show, hide, shrink, grow or move your camera bubble to a corner. I only turn "
+                            + "the camera on when you ask in your own words, and permissions are yours to allow.",
                     "record", null),
             new Topic("joybot_before_after", "before and after|before/after|before after picture|what did you change|nothing here",
                     "When I change your video in Studio, my result card can show two small pictures, Before and "
@@ -1374,9 +1459,9 @@ public final class HelpBook {
                     "studio", null),
             new Topic("joybot_step_models", "models for each step|model for each step|different model|cheaper model|cheap model"
                     + "|model for planning|model for looking|quick steps",
-                    "In this chat, tap the model name at the top, then Models for each step. Choose a model for "
-                            + "Planning (the first step), Quick steps (later ones) and Looking (a picture step). Leave one on "
-                            + "“Same as mine” to use the model you picked.",
+                    "In this chat, tap the model name at the top, then Find and star more models…, then the Models "
+                            + "for each step button. Choose a model for Planning (the first step), Quick steps (later ones) "
+                            + "and Looking (a picture step). Leave one on “Same as mine” to use the model you picked.",
                     null, null),
             // HYG-5 / BOT-2 (12-05), Studio: rows STATE marked help pending. Words read from the code.
             new Topic("studio_ripple_line", "layers after a length change|layers after the cut|moved with the clips"
@@ -1406,9 +1491,10 @@ public final class HelpBook {
                     "studio", null, "canvas"),
             new Topic("studio_effect_picker", "effect picker|add effect|generate effect|stained glass|led board|flag wave|steamed glass"
                     + "|burn away|glitter effect|brushed metal|chipped wear|caustics|halftone|textlab effects",
-                    "Open an item's Effects tab and tap ＋ Add effect: a grid of pictures, and each added effect's "
-                            + "card shows a live swatch. Under Generate: Tiles, Cells, Halftone, Brushed Metal, Chipped Wear, "
-                            + "Caustics, Glitter. Also Burn Away, Stained Glass, LED Board, Flag Wave and Steamed Glass.",
+                    "Open an item's Effects tab and tap ＋ Add effect: a grid of pictures, in groups. Under Generate: "
+                            + "Tiles, Cells, Halftone / Stripes / Checks, Brushed Metal, Chipped Wear, Caustics, Glitter. Also "
+                            + "Burn Away, Stained Glass, LED Board, Flag Wave and Steamed Glass. Each added effect's card "
+                            + "shows a live swatch.",
                     "studio", null),
             new Topic("studio_link_pin", "link to a pin|follow a pin|follow what|stick to the hand|stick it to a hand|link button"
                     + "|link tool|link two objects|link an object|make one object follow",
@@ -1429,15 +1515,17 @@ public final class HelpBook {
                     "studio", null, "add_asset"),
             new Topic("studio_pin_voice", "follow voice|follow the voice|pin follow the sound|pin move with|move with my voice"
                     + "|move with the voice|jaw move with|talking picture|make my picture talk",
-                    "Put a voice or music layer under the picture. Double-tap the picture, open Puppet, select a pin,"
-                            + " and under Selected open Follow voice: pick A little, Medium or A lot, then Down, Up, Left or "
-                            + "Right. The pin moves with the loudness; one Undo removes it.",
+                    "Put a voice or music layer under the picture (not muted). Double-tap the picture, open its "
+                            + "Puppet tab and select a pin (Selected is the default view). Scroll to the Follow voice rows: "
+                            + "pick A little, Medium or A lot, then tap Down, Up, Left or Right. The pin moves with the "
+                            + "loudness of the sound; one Undo removes it. It isn't offered for Dangle or Stiff pins.",
                     "studio", null),
             new Topic("studio_trim_selected", "trim selected|trim several|trim multiple|trim many objects|trim all selected|trim them all"
                     + "|trim at the playhead",
-                    "Use Select to pick several pictures, sprites or visualizers, long-press the selection and tap "
-                            + "Trim selected at playhead…. Choose Cut the start or Cut the end. It is one Undo step; nothing "
-                            + "else shifts. Frame-sequence sprites are trimmed by dragging their edge.",
+                    "Use Select to pick several pictures, titles, sprites or visualizers, then long-press the "
+                            + "selection and tap Trim selected…. Choose Trim the start or Trim the end, then To the playhead "
+                            + "or a set length. Only things the playhead is inside are cut. It is one Undo step; nothing else "
+                            + "shifts. Frame-sequence sprites are trimmed by dragging their edge.",
                     "studio", null, "select"),
             new Topic("studio_export_small", "smaller file|small file|low bandwidth|draft export|export a draft|faster export"
                     + "|export faster|play on an old phone|old phone|file is too big|file too big"
@@ -1447,9 +1535,9 @@ public final class HelpBook {
                     "studio", null),
             new Topic("studio_add_image", "add image|generate a picture|generate an image|add a picture from files|add several pictures"
                     + "|import a picture into studio|add a picture to my video",
-                    "Tap Add in the tool strip, then Add image: Generate asks Joybot for a picture (needs a connected"
-                            + " AI), Paste picture brings in one you copied, Files picks from your phone. Each lands as a new "
-                            + "layer.",
+                    "Tap Add in the tool strip, then Add image: Generate asks Joybot for a picture (needs a "
+                            + "connected AI), Paint on this frame in JoyBrush opens the frame at the playhead to paint on, "
+                            + "Paste picture brings in one you copied, Files picks from your phone. Each lands as a new layer.",
                     "studio", null, "add_asset"),
             new Topic("vislab_key_knobs", "this look's own|this looks own|look's own sliders|looks own sliders|visualizer sliders"
                     + "|visualiser sliders|tweak the look in studio|keyframe the look's",
@@ -1457,13 +1545,13 @@ public final class HelpBook {
                             + "matter most in that look. 100% is the look as made, and each one can be keyframed.",
                     "studio", null, "visualizer"),
             // HYG-5 / BOT-2 (12-05), Avatar Studio: rows STATE marked help pending. Words read from the code.
-            new Topic("avatar_new_character", "make a character|new character|create a character|new avatar|create an avatar|make an avatar"
-                    + "|make my own avatar|bring in my art|bring my art|bring art into|character from my drawing"
-                    + "|parts sheet|sheet of parts|whole drawing|add pictures to my character",
-                    "In Avatar Studio, open Menu (top left). Under Make a new one: Create new avatar with a layered "
-                            + "file (.psd), a sheet of parts (tap each part), one whole drawing (tap head, hands, feet) or "
-                            + "separate pictures. The first card in Characters starts a blank page; Add pictures puts more "
-                            + "drawings into the open one.",
+            new Topic("avatar_new_character", "make a character|new character|create a character|new avatar|create an avatar|make an avatar|"
+                    + "make my own avatar|bring in my art|bring my art|bring art into|character from my drawing|"
+                    + "parts sheet|sheet of parts|whole drawing|add pictures to my character|make my own character",
+                    "In Avatar Studio, open Menu (top left) and tap the Create new avatar card. Pick how you start: "
+                            + "a blank page, a layered file (.psd), a sheet of parts (tap each part), cut out parts, one whole "
+                            + "drawing (tap its head, hands and feet) or separate pictures. Add pictures, further down the "
+                            + "Menu, puts more drawings into the open one.",
                     "avatar", null),
             new Topic("avatar_photoshop", "psd|import a psd|photoshop file|layered file|update the art|repainted|clipping layer"
                     + "|clipped layer|blend mode on my avatar|photoshop layers",
@@ -1488,10 +1576,11 @@ public final class HelpBook {
             new Topic("avatar_export", "export my avatar|export my character|export the character|save my character|save my avatar"
                     + "|video of my character|video of my avatar|avatar to studio|character to studio"
                     + "|picture of my character|see through picture of my",
-                    "In Avatar Studio tap the export button, top right. Pick Joy Creator file, One frame (tick "
-                            + "See-through for no background), Video (a new Studio project with your character on green, blue, "
-                            + "black or any colour) or Send to Studio, then Make it. Menu, Save keeps the character in your Joy"
-                            + " Creator folder.",
+                    "In Avatar Studio tap the export button, top right. Joy Creator file: tap Share the file, or "
+                            + "Send to Studio to put the character with its performance and voice in a project. One frame: "
+                            + "keep See-through ticked for no background, then Share the picture. Video: pick the colour "
+                            + "behind it, then Make the video, which opens a new Studio project ready to export. Menu, then "
+                            + "the save icon, keeps the character in your Joy Creator folder.",
                     "avatar", null),
             new Topic("avatar_face_pins", "face pin|face pins|point of my face|pin my face|my smile pull|my face pull",
                     "In Avatar Studio's Set up, pick a part (not an arm or leg) and tap Face pins. Pick a point on "
@@ -1524,9 +1613,9 @@ public final class HelpBook {
             new Topic("avatar_in_studio", "character to my video|avatar to my video|avatar in my video|character in my video"
                     + "|avatar in studio|character in studio|add my avatar|add a character"
                     + "|character (avatar studio)",
-                    "In Studio tap Add, then Character (Avatar Studio), and pick Topps, Pip or one of yours. It lands"
-                            + " at the playhead on its own lane with its recorded performance and voice. Move, size and turn it"
-                            + " like a sprite.",
+                    "In Studio tap Add, then Character (Avatar Studio), and pick a ready-made one (Topps, Puddle, "
+                            + "Stripes, Bolt, Bramble or Pip) or one of yours. It lands at the playhead on its own lane with "
+                            + "its recorded performance and voice. Move, size and turn it like a sprite.",
                     "studio", null),
             new Topic("avatar_studio_perform", "perform in studio|perform over the timeline|perform my character on the timeline"
                     + "|record my character on the timeline|puppet my character in studio",
@@ -1559,9 +1648,10 @@ public final class HelpBook {
                     "avatar", null),
             new Topic("avatar_scene_export", "export a scene|export my scene|export this scene|send my scene|scene to studio"
                     + "|video of my scene|scene video",
-                    "With a scene open in Avatar Studio, tap the export button, top right: Joy Creator file, One "
-                            + "frame, Send to Studio (each thing as its own layer, with camera moves, takes and voices) or "
-                            + "Video (made in Studio at the scene's shape, as long as the longest take).",
+                    "With a scene open in Avatar Studio, tap the export button, top right. Joy Creator file: Share "
+                            + "the scene file, or Send to Studio, which puts each thing on its own layer with camera moves, "
+                            + "takes and voices. One frame: Share the picture. Video: Make the video, made in Studio at the "
+                            + "scene's shape, as long as the longest take.",
                     "avatar", null),
             new Topic("avatar_head_angles", "head angle|head turn angles|mirror the other side|copy this angle|tip the whole angle"
                     + "|landmarks|match the angles|angle dot",
@@ -1593,9 +1683,9 @@ public final class HelpBook {
             new Topic("capture_when", "record on motion|record only on motion|record on sound|record only on sound|record only when"
                     + "|when to record|on motion or on sound|sound activated|voice activated|motion activated"
                     + "|record when something moves|record when there is sound",
-                    "On Capture's camera screen, under the quick tiles, pick Always, On motion or On sound. On sound "
-                            + "waits paused, records when it hears something and pauses after it goes quiet. Its Sensitivity "
-                            + "and Post-roll are in Settings › Labs › Motion Lab.",
+                    "In Capture's Camera mode, When to record picks Always, On motion or On sound. On sound waits "
+                            + "paused, records when it hears something and pauses after it goes quiet. Its Sensitivity and "
+                            + "Post-roll are in Settings › Labs › Motion Lab.",
                     "record", null),
             new Topic("sprite_merge", "merge sprite sheets|merge sheets|merge my sheets|combine sprite sheets|combine my sheets"
                     + "|bake several sheets|bake all my sheets|sheets into one",
@@ -1641,15 +1731,419 @@ public final class HelpBook {
                     "setup", null),
             new Topic("live_pill", "recording pill|export pill|exporting pill|live pill|little pill|pill at the top|pill at top"
                     + "|still exporting|export still running",
-                    "While a recording or export runs, a small pill at the top of the lobby, Capture, Library and "
-                            + "Settings shows its time or progress. It's only a status; once it says finished or failed, tap it"
-                            + " to dismiss it.",
+                    "While a recording, export or other job runs, a small pill at the top of the lobby, Capture, "
+                            + "Library and Settings shows its time or progress. It's only a status. A finished one fades after "
+                            + "a few seconds; a failed one stays until you tap it.",
                     null, null),
             new Topic("sprite_bg_key", "bg key|background key|sprite background|sheet background|background of my sheet"
                     + "|background from my sprite|key colour on a sheet|key color on a sheet|sprite eyedropper",
                     "In Sprite Lab, open Grid & slicing, tap Bg key, then tap the background colour on the sheet. "
                             + "Drag tol to catch more or less of it. Clear bg key brings the background back.",
-                    "spritelab", null)));
+                    "spritelab", null),
+            // 12-22: what a new person asks first, in their words (tools/jvm-harness/help_questions.txt).
+            new Topic("lost_drawing", "where did my drawing go|where are my drawings|where is my drawing|lost my drawing|"
+                    + "drawing disappeared|drawing+gone|find+drawing|where+drawing|old drawing",
+                    "Your drawing saved itself. In the lobby's Joy Brush room, the big picture (Carry on) opens your "
+                            + "last one, and the Drawings row under it has the rest. The Library shows them too, under "
+                            + "Drawings. If it was deleted: Settings › Folder and storage › Recently deleted, hold it, then "
+                            + "Restore.",
+                    "joybrush", null),
+            new Topic("uninstall_keep", "uninstall|delete the app|remove the app|reinstall|lose everything|lose my work|lose my stuff",
+                    "Everything in your Joy Creator folder stays on the phone if the app is removed. Install it "
+                            + "again, choose the same folder, and your work is back in the list. What goes is what lives only "
+                            + "inside the app: your settings, and recordings made before you chose a folder. Settings › Folder "
+                            + "and storage › Back up and restore makes a copy to keep somewhere else.",
+                    "setup", null),
+            new Topic("phone_full", "phone is full|phone+full|storage full|no space left|free up space|free up room|free+space|"
+                    + "running out of space|taking up space|out of storage",
+                    "Settings › Folder and storage › Space (or tap the storage line at the top of the lobby). Clear, "
+                            + "under Inside the app, clears the part that can be made again; your work is not touched. Biggest "
+                            + "files shows what else takes room, and an unused one can go to Trash. Emptying Recently deleted "
+                            + "is what really frees that room.",
+                    "space", null),
+            new Topic("crash_report", "app crashed|crashed|crash report|crash+report|keeps crashing|keeps closing|app froze|app+closed|"
+                    + "stopped working|app+freez",
+                    "Just open it again: your work saves by itself. I then ask “Send this crash report?”. It holds "
+                            + "the error, the app version, your phone's model and the Android version, never your pictures, "
+                            + "words or file names. Send lets you pick where it goes, Not now throws it away, and See what's "
+                            + "in it shows it first. Nothing is sent unless you tap Send.",
+                    null, null),
+            new Topic("privacy_app", "private|privacy|stuff+private|do you spy|collect my data|my data|tracking|who can see|"
+                    + "see my videos|need an account",
+                    "Your work stays on your phone, in the folder you chose. There is no account, no ads and no "
+                            + "tracking. If you connect an AI, what you ask me goes to that AI service. Videos can hold where "
+                            + "you filmed them, but only if you switch on Settings › Recording › Location in video files. "
+                            + "Settings › Privacy can lock the app.",
+                    null, null),
+            new Topic("offline_use", "need the internet|need internet|need+wifi|work offline|works offline|offline|without internet|"
+                    + "without wifi|no internet",
+                    "Recording, drawing, editing and backups all work with no internet. It is only needed for "
+                            + "talking to an AI through me, downloading a speech model the first time you make captions, and "
+                            + "checking for updates.",
+                    null, null),
+            new Topic("app_cost", "cost money|costs money|does this cost|does it cost|is it free|is this free|how much is|"
+                    + "how much does|have to pay|subscription|cost+app",
+                    "There is no subscription, no account and no ads. Talking to me in your own words needs an AI "
+                            + "service, and there are free ones: say “connect an AI” and I'll set one up with you. Some "
+                            + "services charge you directly. Everything on the buttons, and questions like this one, work "
+                            + "without it.",
+                    null, null),
+            new Topic("app_theme", "app look different|look+app|change the theme|app theme|dark mode|light mode|app colours|"
+                    + "app colors|colour of the app|color of the app",
+                    "Settings › Appearance › Theme, language and icon, then Theme: Joy Creator (black and greys, "
+                            + "with colour where you act) or Faded Night (pure black, no colour). There is no light theme. The "
+                            + "same screen has the language.",
+                    "setup", null),
+            new Topic("app_language", "app's language|app language|change the language|language of the app|change+language|"
+                    + "app in spanish|app in my language",
+                    "Settings › Appearance › Theme, language and icon, then Language, and pick one; the app starts "
+                            + "again in it. My own language is separate: Settings › Studio › Joybot's language.",
+                    "setup", null),
+            new Topic("new_project", "start a new video|start+video|new video|new project|start+project|make a video|make a movie|"
+                    + "edit a video|start editing|edit my video",
+                    "In the lobby, tap Project in the New row. Start New Project asks where your video comes from: "
+                            + "Browse Device, Your Recordings, Blank audio project or Start from a template. Pick one and the "
+                            + "Studio opens. Already have the video in the Library? Hold it and tap Open in Studio.",
+                    "studio", null),
+            new Topic("send_video", "send+video|send+friend|share+video|share+friend|send it to|email+video|whatsapp|post it|"
+                    + "post+video|send+drawing",
+                    "In the Library, hold it and tap Share, then pick the app. Too big to send? Open the video, tap "
+                            + "the scissors beside me and pick Shrink to send. (If Location in video files is on in Settings, "
+                            + "the video says where it was filmed.)",
+                    "library", null),
+            new Topic("rename_file", "rename a video|rename+video|rename+recording|rename a file|rename+file|rename+drawing|"
+                    + "change+name+video|change the name of",
+                    "In the Library, hold it, tap Rename and type the new name. Everything that uses it follows, and "
+                            + "one Undo takes it back.",
+                    "library", null),
+            new Topic("to_gallery", "my gallery|phone's gallery|to the gallery|in gallery|save to gallery|camera roll|photos app|"
+                    + "google photos",
+                    "In the Library, hold the video and tap Save to gallery: a copy goes where your gallery app can "
+                            + "see it, and yours stays. For many at once, tap Choose several at the top first.",
+                    "library", null),
+            new Topic("player_tools", "scissors|quick edit|quick edits|edit in the player|flags|finish flag",
+                    "Open a video from the Library and tap the scissors beside me: Clean my voice, the two flags "
+                            + "(Delete before here and Delete after here), Cut out this bit, Remove the silences, Steady it, "
+                            + "turning, cropping, looks, captions, speed, a GIF and more. My own row in this chat has the same "
+                            + "ones. Your original is never changed.",
+                    "library", null),
+            new Topic("player_trim", "trim a video quickly|trim+quick|trim+video|cut the start|cut the beginning|cut the end off|"
+                    + "cut+beginning|shorten+video|make+video+shorter|delete before|delete after",
+                    "Open the video from the Library, stop where it should start, tap the scissors beside me, then "
+                            + "Delete before here. For the end, stop where it should finish and tap Delete after here. Your "
+                            + "original is never changed, and Undo in my row takes a cut back.",
+                    "library", null),
+            new Topic("player_cut_middle", "middle of a video|out of the middle|cut+middle|cut a bit out|cut+bit+video|remove+middle|"
+                    + "remove a part of a video",
+                    "Open the video from the Library, stop where the bit starts, tap the scissors beside me, then "
+                            + "Cut out this bit. Slide From and To round the bit and tap Do it: the rest closes up. Your "
+                            + "original is never changed. In the Studio: Split at both ends of the bit, select it and tap "
+                            + "Delete.",
+                    "library", null),
+            new Topic("player_turn", "right way up|video+sideways|video+upside|upside down|turn my video|rotate+video|turn+video|"
+                    + "video is sideways|turn it round|straighten",
+                    "Open the video from the Library, tap me, then Turn or straighten…: Turn right, Turn left, "
+                            + "Upside down, or Straighten for a crooked horizon. Your original is never changed. In the "
+                            + "Studio, select the clip and tap Rotate.",
+                    "library", null),
+            new Topic("player_speed", "speed+player|watch it faster|watch+faster|play it faster|playback speed",
+                    "In the player, tap me: 0.5×, 1×, 1.5× and 2× speed change how it plays, and nothing is saved. "
+                            + "To make the video itself faster or slower, tap Speed, GIF, loop…: 2× speed, Slow motion, "
+                            + "Time-lapse or Any speed. Your original is never changed.",
+                    "library", null),
+            new Topic("player_clean", "clean+voice+player|clean+sound+player|preview the clean|before keeping|hear it before|"
+                    + "wind noise|wind+noise|background noise|remove+noise|rid+noise",
+                    "Open the video from the Library, tap the scissors beside me, then Clean my voice: it takes out "
+                            + "noise, like wind and fans, room echo and hum. It plays the cleaned one straight away. Tap "
+                            + "“Edited · see original” at the top left to hear the two in turn. Undo takes it off; Save as new "
+                            + "video keeps it as a file.",
+                    "library", null),
+            new Topic("player_original", "edited copy|is my original safe|original safe|original video|back to the original|"
+                    + "back to original|where does my edit|where+edit+go|undo+player|undo+edit+video|see original|undo",
+                    "Your original is never changed. The player only remembers your edits and plays the video with "
+                            + "them; “Edited · see original” at the top left flips between the two. Undo in my row takes back "
+                            + "the last one, and Back to original takes off all of them. Save as new video makes a real file "
+                            + "beside the original.",
+                    "library", null),
+            new Topic("player_words", "captions+player|title+player|music+player|blur+player|auto fix|fix+dark|caption|add+title|"
+                    + "add+music",
+                    "Open the video from the Library and tap me. Captions, title, blur… has Captions, Title or logo "
+                            + "and Blur faces. Sound… has Even out the sound, Add music and Take out the sound. Black & white, "
+                            + "looks… has Auto fix, for a dark or tinted video. Each is an edit you can Undo; Save as new "
+                            + "video makes a file.",
+                    "library", null),
+            new Topic("capture_self", "switch to the front camera|film myself|film me|record myself|front camera|selfie|switch camera|switch+camera|other camera|"
+                    + "turn the camera round|flip the camera",
+                    "In Capture, pick Camera at the top and tap Switch camera, beside the big round button; tap it "
+                            + "again to go back. Then tap the big button to start. The picture shows you while you record.",
+                    "record", null),
+            new Topic("capture_audio", "microphone button|microphone|record sound|only sound|just sound|sound only|record audio|"
+                    + "record my voice|audio recorder|voice memo|record+song",
+                    "Open Capture and pick Audio at the top: it records only sound. Tap Record; you can Pause, drop "
+                            + "a Bookmark, then Stop and save. It lands in the Library under Recordings. To record your voice "
+                            + "over a video, use the Studio's Add, then Record voiceover.",
+                    "record", null),
+            new Topic("capture_wont", "won't record|wont record|won't it record|not recording|can't record|cant record|doesn't record|"
+                    + "didn't record|recording+work|camera+not work|camera is black|camera+black",
+                    "Look at what Capture says. If it asks for the camera or microphone, tap Allow and say yes. If "
+                            + "the camera didn't start, another app may be using it: close that and try again. If the phone is "
+                            + "full, free some room in Settings › Folder and storage › Space. If it only waits, set When to "
+                            + "record to Always. For the screen, Android asks each time and you say yes.",
+                    "record", null),
+            new Topic("studio_vertical", "vertical|tiktok|reel|9:16|shorts|portrait video|make+tall|instagram|make this square|"
+                    + "square video|shape of my video",
+                    "Tap Canvas in the tool strip and pick 9:16 Portrait. A wide video then sits in the middle with "
+                            + "black bars; to fill the screen, tap Crop and drag the box to the part you want. Undo puts it "
+                            + "back.",
+                    "studio", null),
+            new Topic("studio_music", "music behind|music under|add music|put music|background music|add a song|song+video|put+song|"
+                    + "my own music|music+video",
+                    "Move the playhead to where the music should start, tap Add in the tool strip, then Audio, and "
+                            + "pick the song. It lands on its own lane. Select it and tap Sound to make it quieter or louder.",
+                    "studio", null),
+            new Topic("studio_duck", "quieter when|music quieter|music+quieter|music+talk|lower the music|duck|music too loud|"
+                    + "music is too loud|hear my voice over",
+                    "Select the music and tap Sound to turn it down everywhere. To turn it down only while you talk: "
+                            + "hold the music lane's name on the timeline, tap Duck under… and pick the lane your voice is on. "
+                            + "If your voice is inside the video, select the video and tap Extract audio first, so it has a "
+                            + "lane.",
+                    "studio", null),
+            new Topic("studio_cut_mistake", "mess up|messed up|cut out the part|cut out a part|cut+mistake|remove+mistake|cut+part|"
+                    + "remove a part|take out a part|cut out the bit",
+                    "Stop where the bad part starts and tap Split; stop where it ends and tap Split again. Select "
+                            + "the piece between and tap Delete: the gap closes up. Or open Transcript and strike the words "
+                            + "you don't want. The Undo arrow, left of Play, brings it back.",
+                    "studio", null),
+            new Topic("studio_join", "join two|join+video|two videos together|put+videos+together|combine+video|merge+video|"
+                    + "stick+together|another clip after",
+                    "Tap Add in the tool strip, then Video clip, tap the videos in the order you want them, then "
+                            + "Add. They line up one after another. For a soft change between two, tap Transitions and pick "
+                            + "Crossfade.",
+                    "studio", null),
+            new Topic("studio_colours", "colours look better|colors look better|colour+better|color+better|brighter|too dark|lighting|"
+                    + "colour correct|color correct|contrast|saturation|look warmer|more colourful|more colorful",
+                    "Select the clip and tap Filter in the tool strip. Pick a look, or slide Exposure, Contrast, "
+                            + "Saturation, Temperature and more. To grade everything at once, tap Add, then FX Adjustment "
+                            + "Layer.",
+                    "studio", null),
+            new Topic("studio_fade", "fade in|fade out|fade+out|fade to black|fade the music|fade+music|fade+sound|fade a clip",
+                    "Sound: open the clip's drawer and slide Fade in and Fade out. Pictures and titles: drag the "
+                            + "little knob at the start or end of its bar on the timeline. Between two video clips: tap "
+                            + "Transitions, then Crossfade or Fade Black.",
+                    "studio", null),
+            new Topic("studio_blur_face", "blur a face|blur+face|hide a face|hide+face|blur something|blur+out|pixelate|censor a face|"
+                    + "blur+number plate|blur part",
+                    "Quickest: open the video from the Library, tap the scissors beside me, then Blur faces. The "
+                            + "blur follows each face, and your original is never changed. For anything else, in the Studio: "
+                            + "tap Add, then FX Adjustment Layer, add Gaussian Blur, then in its Mask tab tap + and turn on "
+                            + "Show only inside the box. That one stays where you put it.",
+                    "studio", null),
+            new Topic("studio_zoom", "zoom in|zoom on|zoom+video|zoom+clip|zoom+picture|ken burns|slow zoom|close up",
+                    "A picture: double-tap it, tap the animation button on its Transform tab and pick Zoom In or "
+                            + "Zoom Out. A video that slowly zooms: add it with Add, then Video overlay (PiP), open its "
+                            + "Transform tab, tap the ◇ beside Scale, then move the playhead and change Scale. A main clip can "
+                            + "only be made bigger the whole way through: tap it and pull a corner.",
+                    "studio", null),
+            new Topic("studio_place", "move something|move+screen|resize|make+bigger|make+smaller|move a picture|move the picture|"
+                    + "move the title|move+text|move+picture|place it|position",
+                    "Tap it, in the picture or on the timeline, and handles appear: drag inside to move it, pull a "
+                            + "corner to resize it, use the arc above it to turn it. For exact numbers, double-tap it and use "
+                            + "its Transform tab. To move it in time, drag its bar on the timeline, or use its Move tab.",
+                    "studio", null),
+            new Topic("studio_move_tab", "move tab|lanes tab|move in time|line up|change lanes|another lane|start here",
+                    "Double-tap a picture, title, video overlay, sprite or sound and open its Move tab. Lane puts it "
+                            + "in front of or behind others, Time has Start here, End here and Full length, and Line up snaps "
+                            + "it to its neighbours. To move it on the screen, drag it in the picture instead.",
+                    "studio", null),
+            new Topic("studio_remove_background", "remove the background|remove+background|background+video|green screen|greenscreen|"
+                    + "cut out a person|background+gone|change the background",
+                    "If the background is one plain colour, like a green screen: tap Add, then Video overlay (PiP), "
+                            + "and pick that video. Double-tap it, open its Chroma key tab, turn on Key out a colour, tap Pick "
+                            + "from video and tap the colour, then slide Tolerance until it's gone. I can't cut a person out "
+                            + "of an ordinary background; a Mask can hide the edges.",
+                    "studio", null),
+            new Topic("studio_reverse", "reverse|backward|rewind a video|play+back to front",
+                    "There is no reverse yet. The nearest: select the clip, tap Loop, pick Ping-pong and extend it. "
+                            + "It plays forward, then backward (for clips up to 30 seconds), and the export does the same.",
+                    "studio", null),
+            new Topic("studio_freeze", "freeze frame|freeze+frame|freeze the picture|freeze+video|pause on a frame|hold a frame|"
+                    + "hold the last frame|still frame",
+                    "Stop on the frame you want and tap Split. Select the piece before the cut, tap Loop and pick "
+                            + "Still, then extend it: its last frame holds for as long as you make it.",
+                    "studio", null),
+            new Topic("studio_no_sound", "no sound|can't hear|cant hear|no audio|sound is gone|sound+gone|sound not working|sound+missing|"
+                    + "silent video|video is silent",
+                    "Select the clip and look at the Sound tool: if it says Muted, tap it and tap the speaker, and "
+                            + "raise the bar. For a video overlay or a sound, double-tap it and check Mute at the top. A lane "
+                            + "has its own speaker too. While you record a voiceover, playback is muted unless headphones are "
+                            + "in. Then check the phone's own volume.",
+                    "studio", null),
+            new Topic("studio_overlay", "video on top|video over|video on top of|two videos at once|side by side|picture in picture|"
+                    + "picture-in-picture|pip|small video|split screen",
+                    "Tap Add, then Video overlay (PiP), and pick the second video. It lands on top as its own layer: "
+                            + "drag it to place it, pull a corner to size it, and double-tap it for its drawer. Its own sound "
+                            + "is on; Mute, in the drawer, turns it off.",
+                    "studio", null),
+            new Topic("studio_hide_lock", "hide a layer|hide+layer|lock a layer|lock+layer|lock+clip|stop it moving|hide+clip|hide+picture",
+                    "Double-tap the picture, title, overlay, sprite or visualizer. In the round buttons at the top "
+                            + "of its drawer, Hide (the eye) takes it out of the picture without deleting it, and Lock (the "
+                            + "padlock) stops it being moved. Each is one Undo. Sounds have Lock and Mute.",
+                    "studio", null),
+            new Topic("joybrush_new", "start a drawing|start+drawing|new drawing|make a drawing|start drawing|new canvas|new page",
+                    "In the lobby's Joy Brush room, tap New: a page the size of your screen. Hold it instead to pick "
+                            + "a size: square, wide, tall, A4 or from a photo. Already in JoyBrush: Joybot → Files → New "
+                            + "drawing.",
+                    "joybrush", null),
+            new Topic("joybrush_colour", "change the colour|change the color|change colour|change color|change+colour|change+color|"
+                    + "pick a colour|pick a color|choose+color|choose+colour|colour wheel|color wheel|other colour",
+                    "In JoyBrush, tap the round colour button on the tool strip. Turn the ring for the colour, and "
+                            + "use the triangle for how rich and how light. Recent colours are one tap on the strip. To take a "
+                            + "colour from your picture, drag the colour button onto it and lift.",
+                    "joybrush", null),
+            new Topic("joybrush_erase", "erase|eraser|rub out|rubber|remove a line",
+                    "In JoyBrush, tap the Eraser on the tool strip and rub out. Tap it again for the other erasers, "
+                            + "and hold it for its settings. To empty a whole layer, tap the layer, tap it again, then Clear "
+                            + "layer. Undo brings anything back.",
+                    "joybrush", null),
+            new Topic("joybrush_add_layer", "add a layer|add+layer|new layer|another layer|make a layer",
+                    "In JoyBrush, tap the Layers button at the top right, then the + at the top of the column: a new "
+                            + "layer lands above the one you're on. Tap a layer to draw on it; tap it again for its options.",
+                    "joybrush", null),
+            new Topic("joybrush_straight", "straight line|straight+line|draw straight|ruler|straight edge|draw a circle|draw a square|"
+                    + "draw+shape",
+                    "In JoyBrush, tap Tools at the top, then Ruler under Rulers and guides. Drag its ends where you "
+                            + "want them, then draw along it. The same list has Grid and Perspective. I can also draw a shape "
+                            + "for you if you ask me.",
+                    "joybrush", null),
+            new Topic("joybrush_photo", "photo in my drawing|photo+drawing|picture in my drawing|picture+drawing|image+drawing|"
+                    + "put a photo|import a picture|trace|draw over a photo|paint over+photo|photo+draw",
+                    "In JoyBrush, tap Joybot, Files, then Bring in pictures…, and pick your photos. Each lands on "
+                            + "its own layer, ready to move and size, and one Undo takes them away. To paint on a photo at its "
+                            + "own size, hold it in the Library and tap Paint in JoyBrush.",
+                    "joybrush", null),
+            new Topic("joybrush_save_picture", "save my drawing as a picture|drawing as a picture|save+drawing+picture|drawing+png|save+png|export my drawing|export+drawing|"
+                    + "drawing+gallery|drawing as an image|drawing as a photo|share my drawing",
+                    "In JoyBrush, tap Joybot, Files, Export…. Pick Whole drawing and Flat picture, then Export ›. "
+                            + "The PNG goes in your Joy Creator folder and shows in the Library. The drawing itself saves by "
+                            + "itself, so you never need this just to keep it.",
+                    "joybrush", null),
+            new Topic("joybrush_animate", "make an animation|make+animation|animate my drawing|animate+drawing|animate|draw an animation|"
+                    + "flipbook|flip book|frame by frame|add a frame",
+                    "In JoyBrush, tap Tools at the top, then Animation board, and drag out where it goes. Draw your "
+                            + "first frame, tap + under the board for the next one, and draw again. The play button under the "
+                            + "board shows it moving, and the onion skin button shows the frames beside it faintly. Its export "
+                            + "icon makes a GIF, or sends it to the Studio.",
+                    "joybrush", null),
+            new Topic("joybrush_hide_ui", "hide the buttons|hide+button|hide the menu|hide+tools|full screen|fullscreen|buttons are gone|"
+                    + "buttons+gone|buttons disappeared|tools disappeared",
+                    "In JoyBrush, tap the drawing with four fingers at once: the buttons go and only your picture "
+                            + "stays. Four fingers again brings them back.",
+                    "joybrush", null),
+            new Topic("joybrush_undo", "undo+drawing|undo a stroke|undo+joybrush|redo|undo+finger|two finger|undo a mistake|undo",
+                    "In JoyBrush, Undo and Redo are at the top left. Or tap the drawing with two fingers to undo, "
+                            + "and three to redo.",
+                    "joybrush", null),
+            new Topic("joybrush_turn_page", "turn the page|turn+page|rotate the page|rotate+drawing|rotate+canvas|move the page|move+canvas|"
+                    + "turn+drawing|move around",
+                    "In JoyBrush, use two fingers on the drawing: drag to move the page, pinch to zoom, twist to "
+                            + "turn it. Once you have drawn with a pen, one finger moves the page too.",
+                    "joybrush", null),
+            new Topic("delete_drawing", "delete a drawing|delete+drawing|throw away a drawing|remove+drawing",
+                    "In the lobby's Joy Brush room, open Drawings, hold the drawing and tap Delete. Or hold it in "
+                            + "the Library and tap Move to Trash. It waits in Recently deleted, so you can get it back.",
+                    "joybrush", null),
+            new Topic("avatar_me", "cartoon of me|cartoon+me|cartoon+talk|character that talks|cartoon that talks|animated me|"
+                    + "talking character|avatar of me|looks like me",
+                    "I can't turn a photo into a cartoon, but a character can move and talk as you do. In Avatar "
+                            + "Studio, tap Menu and pick one (Topps, Puddle, Stripes, Bolt, Bramble or Pip), then in Perform "
+                            + "tap Face to drive it with your own face, or Mic for just your voice. The red dot records it, "
+                            + "and the export button makes a video. For one that looks like you, draw it, then Menu, Create "
+                            + "new avatar.",
+                    "avatar", null),
+            new Topic("avatar_ready_made", "ready made|ready-made|readymade|starter+character|built in character|built-in character|topps|"
+                    + "puddle|stripes|bolt|bramble|characters+come with",
+                    "There are six: Topps, Puddle, Stripes, Bolt, Bramble and Pip. In Avatar Studio, tap Menu, top "
+                            + "left: they stand after your own characters. Tap one to open it, then play it in Perform. In the "
+                            + "Studio: Add, then Character (Avatar Studio).",
+                    "avatar", null),
+            new Topic("avatar_change_look", "character's face|character's hair|character's clothes|change+character|change+face|change+hair|"
+                    + "change+clothes|change+outfit|dress up|dress+character|new clothes",
+                    "In Avatar Studio's Set up, tap the part, then Change its picture for another drawing, or Its "
+                            + "looks if it has several. Colour sets recolours hair or clothes. Edit in JoyBrush paints on the "
+                            + "part. There is no dress-up screen with ready clothes yet.",
+                    "avatar", null),
+            new Topic("avatar_delete", "delete a character|delete+character|remove a character|remove+character|delete+avatar|"
+                    + "remove+avatar",
+                    "In Avatar Studio tap Menu, hold the character's card and tap Remove, then Remove again. The "
+                            + "ready-made ones stay.",
+                    "avatar", null),
+            new Topic("avatar_mouth_still", "mouth moving|mouth+move|mouth not moving|mouth doesn't|lips+move|not talking|doesn't talk|"
+                    + "won't talk",
+                    "In Perform, hold Hold to talk. If the mouth moves, turn on Mic or Face and allow the microphone "
+                            + "or camera. If it doesn't, no part is marked as the mouth: in Set up tap the mouth drawing, tap "
+                            + "What is this? and pick Mouth. In the Studio, tap the character, then Lip sync to the voice.",
+                    "avatar", null),
+            new Topic("title_cool", "cool title|nice title|fancy title|movie title|title look|make a title|make+title|fancy words|"
+                    + "fancy text|3d text|metal text|gold text|fire text|neon text",
+                    "Open TitleScreen from the lobby, pick a look from the row of pictures, and type your words. The "
+                            + "sliders below change it, and + Pieces adds fire, rust, glass or lightning. Then tap Send to "
+                            + "Studio at the top to put it on a video, or the export icon for a picture or video of it.",
+                    "textlab", null),
+            new Topic("studio_words_on_video", "words on my video|words on+video|words+video|text on+video|text+video|put a title|"
+                    + "title on my video|title+video|write on my video|write+video|add text|add words|add a title",
+                    "Move the playhead to where the words should appear, tap Text in the tool strip and type. Drag "
+                            + "the words to place them. The Look row in the drawer dresses them like a film title. For the "
+                            + "words you speak, use Transcript, then Captions.",
+                    "studio", null),
+            new Topic("music_video", "music video|video for my song|video from a song|lyric video|video to music",
+                    "In the lobby tap Project, then Start from a template, and pick Music visualiser: add a cover "
+                            + "picture, your song and its name, and it builds a video that moves to the music. Or in "
+                            + "MusicScape tap A song, pick a look and tap Send to Studio. Add your own clips on top, then "
+                            + "Export.",
+                    "vislab", null),
+            new Topic("vislab_export", "export+vislab|save+vislab|vislab+video|vislab as a video|look as a video|record+vislab|"
+                    + "visualizer+video|visualiser+video|export this look|export",
+                    "MusicScape has no export of its own. Tap A song and pick your song, choose a look, then tap "
+                            + "Send to Studio at the top. The Studio opens with the look on your music; tap its Export icon, "
+                            + "then Export Now.",
+                    "vislab", null),
+            new Topic("vislab_song", "my own song|my song|own music|play my song|choose a song|pick a song|different song|"
+                    + "change the song|change+song|change the music",
+                    "In MusicScape, tap A song and pick one from your phone (MIDI and .mod files too), or Microphone "
+                            + "to follow the sound in the room.",
+                    "vislab", null),
+            new Topic("make_gif", "a gif|make+gif|animated gif|gif+video|gif from|video into a gif",
+                    "From a video: open it from the Library, tap the scissors beside me, then Make a GIF, slide From "
+                            + "and To (up to 15 seconds) and tap Do it. From a drawing: a JoyBrush Animation board's export "
+                            + "icon has GIF. From a sprite: in Sprite Lab's Clips tab, tap a clip, then Send as GIF.",
+                    "spritelab", null),
+            new Topic("drawings_to_sprite", "drawings into a sprite|drawing+sprite|picture+into+sprite|make a sprite|make+sprite sheet|"
+                    + "create a sprite|make a game character",
+                    "In JoyBrush, tap Tools, then Sprite board, and draw one picture in each square. Its export icon "
+                            + "has Open in SpriteLab. For drawings you already have as separate pictures: in the Studio tap "
+                            + "Sprites, then Image sequence from files…. For one picture with a grid of drawings: open it in "
+                            + "Sprite Lab, and on the Slice tab tap Detect.",
+                    "spritelab", null),
+            new Topic("joybot_off", "turn you off|turn joybot off|turn+joybot+off|hide you|hide joybot|hide+joybot|get rid of you|"
+                    + "get rid of joybot|stop talking|be quiet|shut up|stop reading|leave me alone",
+                    "You can quiet me: the speaker icon at the top of this chat stops me reading out loud, and in ⚙, "
+                            + "under How Joybot arrives, I can come in more quickly and quietly. My button itself stays; there "
+                            + "is no switch that hides it. I never do anything until you ask.",
+                    null, null),
+            new Topic("joybot_private", "tell you private|what i tell you|do you share|do you store|who sees this chat|is this chat|"
+                    + "chat+private|where do my messages",
+                    "With no AI connected, nothing you type leaves your phone. With one connected, your message, an "
+                            + "outline of the open project and any picture you attach go straight to the service you chose, "
+                            + "and its own privacy rules apply. Your key is kept locked on your phone. We have no servers.",
+                    null, null),
+            new Topic("joybot_undo", "undo what you|undo+joybot|undo+you did|take back what you|you broke|you did it wrong",
+                    "Tap Undo on the card under what I did, or just type “undo”. After a big job, the Review card "
+                            + "has Undo from here for each change.",
+                    null, null),
+            new Topic("joybot_clear_chat", "delete the chat|delete+chat|clear the chat|clear+chat|new chat|start over+chat|chat history",
+                    "There is no button for that yet. A project's chat lives with the project and goes when it does. "
+                            + "In the lobby and the other rooms, the chat starts fresh when you close Joy Creator completely.",
+                    null, null)));
 
     /**
      * L37: no answer about a place on the launch list, nor a topic listed by itself as {@code help_<id>}
@@ -1661,15 +2155,30 @@ public final class HelpBook {
                 && !("studio_motion_blur".equals(t.id) && com.fadcam.launch.LaunchList.hidden(t.id));
     }
 
-    /** The best topic for a question, or null. */
+    /** The best topic for a question asked nowhere in particular, or null. */
     @Nullable
     public static Topic find(@NonNull String question) {
+        return find(question, JoybotWords.english(), IdeaEngine.Room.LOBBY);
+    }
+
+    /**
+     * P074: the best topic for a question in Joybot's language: the English words, or the language's own words for each
+     * topic ({@link JoybotWords#helpScore}), whichever fits longer. Between topics that fit about as well, the one about
+     * the {@code room} the person is standing in wins: "how do I change the colour" is a different question in each.
+     */
+    @Nullable
+    public static Topic find(@NonNull String question, @NonNull JoybotWords words, @NonNull IdeaEngine.Room room) {
         String q = normalise(question);
+        String local = words.isEnglish() || words.helpKeyCount() == 0 ? null
+                : " " + question.toLowerCase(Locale.ROOT).replaceAll("[“”\"?!.,¿¡？！。，、«»„:;]", " ")
+                .replaceAll("\\s+", " ") + " ";
         Topic best = null;
         int bestLen = 0;
         for (Topic t : TOPICS) {
             if (!shown(t)) continue;
             int s = score(t, q);
+            if (local != null) s = Math.max(s, words.helpScore(t.id, local));
+            if (s > 0) s += here(t, room);
             if (s > bestLen) {
                 best = t;
                 bestLen = s;
@@ -1678,27 +2187,20 @@ public final class HelpBook {
         return best;
     }
 
-    /**
-     * P074: the best topic for a question in Joybot's language: the English words as {@link #find(String)} reads them,
-     * or the language's own words for each topic ({@link JoybotWords#helpScore}), whichever fits longer.
-     */
+    /** {@link #find(String, JoybotWords, IdeaEngine.Room)} asked nowhere in particular. */
     @Nullable
     public static Topic find(@NonNull String question, @NonNull JoybotWords words) {
-        if (words.isEnglish() || words.helpKeyCount() == 0) return find(question);
-        String q = normalise(question);
-        String local = " " + question.toLowerCase(Locale.ROOT).replaceAll("[“”\"?!.,¿¡？！。，、«»„:;]", " ")
-                .replaceAll("\\s+", " ") + " ";
-        Topic best = null;
-        int bestLen = 0;
-        for (Topic t : TOPICS) {
-            if (!shown(t)) continue;
-            int s = Math.max(score(t, q), words.helpScore(t.id, local));
-            if (s > bestLen) {
-                best = t;
-                bestLen = s;
-            }
-        }
-        return best;
+        return find(question, words, IdeaEngine.Room.LOBBY);
+    }
+
+    /** What a topic about the room the person is in is worth on top of its words. */
+    private static final int HERE = 6;
+
+    /** {@link #HERE} for a topic about {@code room}, else 0. The player's topics are named player_…: it has no route. */
+    static int here(@NonNull Topic t, @NonNull IdeaEngine.Room room) {
+        if (room == IdeaEngine.Room.LOBBY) return 0;
+        if (room == IdeaEngine.Room.PLAYER) return t.id.startsWith("player_") ? 2 * HERE : 0;
+        return room.name().toLowerCase(Locale.US).equals(t.route) ? HERE : 0;
     }
 
     /** The question as {@link #score} reads it: lower case, padded, punctuation as spaces. */
@@ -1710,15 +2212,39 @@ public final class HelpBook {
                 .replaceAll("\\s+", " ") + " ";
     }
 
-    /** How well a topic fits a {@link #normalise normalised} question: its longest matching key, 0 for none. */
+    /**
+     * How well a topic fits a {@link #normalise normalised} question: its longest matching key, 0 for none.
+     * A key with a + is words in any order, each at the start of a word: "undo+mistake" fits "I made a mistake,
+     * how do I undo it". It is worth all its letters.
+     */
     static int score(@NonNull Topic t, @NonNull String q) {
         int best = 0;
         for (String k : t.keys) {
+            if (k.indexOf('+') > 0) {
+                int letters = 0;
+                for (String w : k.split("\\+")) {
+                    if (!q.contains(" " + w)) { letters = 0; break; }
+                    letters += w.length();
+                }
+                if (letters > best) best = letters;
+                continue;
+            }
             // Short keys only at a word start: "ums" must not match "drums".
             boolean hit = k.length() <= 3 ? q.contains(" " + k) : q.contains(k);
             if (hit && k.length() > best) best = k.length();
         }
         return best;
+    }
+
+    /**
+     * The person is ASKING, whatever the sentence ends with: "how do I cut the pauses", "why is it paused". Such words
+     * get an answer (and a button that does it), never the thing done to their work. "Can you cut the pauses?" and
+     * "cut the pauses?" are requests.
+     */
+    public static boolean asksOnly(@NonNull String text) {
+        String t = text.toLowerCase(Locale.US).trim();
+        return t.matches("(so |ok |okay |hey |hi |joybot |and |but )*(how|where|why|what|which|when|who|can i|could i|is there"
+                + "|is it|is my|are my|are there|does|do i|will|won't|should i|help)\\b(?s).*") && !t.startsWith("how about");
     }
 
     /** True for "how do I…", "where is…", "can I…" — a question, not an order. */

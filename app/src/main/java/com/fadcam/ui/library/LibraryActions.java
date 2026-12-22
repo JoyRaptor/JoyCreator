@@ -364,9 +364,7 @@ final class LibraryActions {
             if (failed == 0) m = app.getResources().getQuantityString(R.plurals.library_batch_trashed, moved, moved);
             else if (moved == 0) m = why != null ? why : app.getString(R.string.library_trash_failed, "");
             else m = app.getString(R.string.library_batch_trashed_some, moved, failed, why != null ? why : "");
-            final boolean ch = moved > 0;
-            final List<com.fadcam.model.TrashItem> added = ch ? TrashUndo.added(before, trashNow(app)) : Collections.emptyList();
-            MAIN.post(() -> done.onTrashed(m, ch, added));
+            tellTrashed(app, before, m, moved > 0, done);
         });
     }
 
@@ -472,11 +470,22 @@ final class LibraryActions {
                 msg = cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(app.getString(R.string.library_trash_failed, String.valueOf(e.getMessage())));
             }
             final String m = msg == null ? app.getString(R.string.library_trashed) : msg;
-            final boolean ch = changed;
-            final long t2 = android.os.SystemClock.elapsedRealtime();
-            final List<com.fadcam.model.TrashItem> added = ch ? TrashUndo.added(before, trashNow(app)) : Collections.emptyList();
-            FLog.i("LibraryActions", "trash timing: list after " + (android.os.SystemClock.elapsedRealtime() - t2) + " ms");
-            MAIN.post(() -> done.onTrashed(m, ch, added));
+            tellTrashed(app, before, m, changed, done);
+        });
+    }
+
+    /**
+     * What the move added to the Trash, then the word to the person. In its own turn on the folder thread: a project's folder
+     * copy is moved there by a job queued behind the delete (StudioMirror.onProjectDeleted), so looking at once found nothing
+     * and a project never got its Undo (12-22).
+     */
+    private static void tellTrashed(@NonNull Context app, @NonNull List<com.fadcam.model.TrashItem> before, @NonNull String message,
+                                    boolean changed, @NonNull TrashDone done) {
+        JoyFolderHome.io().execute(() -> {
+            final long t = android.os.SystemClock.elapsedRealtime();
+            final List<com.fadcam.model.TrashItem> added = changed ? TrashUndo.added(before, trashNow(app)) : Collections.emptyList();
+            FLog.i("LibraryActions", "trash timing: list after " + (android.os.SystemClock.elapsedRealtime() - t) + " ms");
+            MAIN.post(() -> done.onTrashed(message, changed, added));
         });
     }
 

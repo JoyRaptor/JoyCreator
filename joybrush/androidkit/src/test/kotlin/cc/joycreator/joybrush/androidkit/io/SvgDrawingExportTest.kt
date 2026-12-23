@@ -84,4 +84,57 @@ class SvgDrawingExportTest {
         assertEquals(1, Regex("<path").findAll(r.svg).count())
         assertTrue(r.warnings.isEmpty(), r.warnings.toString())
     }
+
+    // Edge hunt 12-23: what's exported matches the page.
+
+    /** A 256 px tile painted [argb] (opaque) over x and y in [box]. */
+    private fun tile(argb: Int, box: IntRange): ByteArray = ByteArray(TILE_SIZE * TILE_SIZE * 4).also { t ->
+        for (y in box) for (x in box) { val i = (y * TILE_SIZE + x) * 4
+            t[i] = (argb shr 16).toByte(); t[i + 1] = (argb shr 8).toByte(); t[i + 2] = argb.toByte(); t[i + 3] = -1 }
+    }
+    private fun JbContents.painted(vararg tiles: Pair<String, ByteArray>) =
+        copy(tiles = tiles.associate { (l, t) -> Triple(l, "c$l", "0_0") to t })
+    private fun paintLayer(id: String) = Layer(id, id, LayerKind.PAINT, cels = listOf(Cel("c$id", tiles = listOf("0_0"))))
+    private fun count(what: String, svg: String) = Regex(what).findAll(svg).count()
+
+    /** Words are paint: they were left out of the file. */
+    @Test fun wordsAreInTheFileAsAPicture() {
+        val c = contents(listOf(paintLayer("words"), layer("l")), mapOf("l" to listOf(stroke("a", 1, 10f)))).painted("words" to tile(0xFF2040C0.toInt(), 20..60))
+        val r = SvgDrawingExport.encode(c, RectPx(0, 0, 200, 100), null)
+        assertEquals(1, count("<image", r.svg), r.warnings.toString())
+        assertEquals(1, count("<path", r.svg))
+        assertTrue(r.svg.indexOf("<image") < r.svg.indexOf("<path"), "the words are under the line, as on the page")
+    }
+
+    /** ... and a page of only words could not be exported at all. */
+    @Test fun aDrawingOfOnlyWordsExports() {
+        val c = contents(listOf(paintLayer("words")), emptyMap()).painted("words" to tile(0xFF2040C0.toInt(), 20..60))
+        assertEquals(1, count("<image", SvgDrawingExport.encodeDrawing(c, "b", null).svg))
+    }
+
+    /** A half see-through layer is see-through as one: where its lines cross there is no darker spot. */
+    @Test fun aLayersOpacityIsTheWholeLayers() {
+        val c = contents(listOf(layer("l", opacity = 0.5f)), mapOf("l" to listOf(stroke("a", 1, 10f), stroke("b", 2, 20f))))
+        val svg = SvgDrawingExport.encode(c, RectPx(0, 0, 200, 100), null).svg
+        assertEquals(1, count("<g [^>]*opacity=\"0\\.5\"", svg), svg)
+        assertEquals(0, count("fill-opacity=\"0", svg), svg)
+    }
+
+    /** A line an SVG can't hold (an eraser's) takes its layer in as a picture instead of going missing. */
+    @Test fun aLayerWithAnErasedLineIsAPicture() {
+        val eraser = BrushPreset(id = "rub", name = "Rub", size = Param(6f), blend = "erase")
+        val l = layer("l").let { l -> l.copy(cels = l.cels.map { it.copy(looks = listOf("0_0")) }) }
+        val c = contents(listOf(l), mapOf("l" to listOf(stroke("a", 1, 10f), stroke("e", 2, 20f, brush = "rub"))), mapOf("rub" to eraser))
+            .copy(looks = mapOf(Triple("l", "cl", "0_0") to tile(0xFF112233.toInt(), 10..40)))
+        val r = SvgDrawingExport.encode(c, RectPx(0, 0, 200, 100), null)
+        assertEquals(1, count("<image", r.svg), r.warnings.toString())
+        assertEquals(0, count("<path", r.svg), "drawn once, not twice")
+    }
+
+    /** A blend an SVG has too is kept; it was written as Normal. */
+    @Test fun aLayersBlendIsKept() {
+        val c = contents(listOf(layer("low"), layer("high").copy(blend = BlendMode.MULTIPLY)),
+            mapOf("low" to listOf(stroke("a", 1, 10f)), "high" to listOf(stroke("b", 1, 20f))))
+        assertEquals(1, count("mix-blend-mode:multiply", SvgDrawingExport.encode(c, RectPx(0, 0, 200, 100), null).svg))
+    }
 }

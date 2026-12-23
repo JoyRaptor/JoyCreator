@@ -331,4 +331,16 @@ class PaintFloatTest {
         assertEquals(0, c.coverage(15, 15))
         assertNull(f.shownInstead()[Tiles.key(5, 5)])
     }
+
+    /** Edge hunt 12-23: a paste or a drag by a part of a pixel softened words and paint; a plain move keeps every pixel. */
+    @Test
+    fun aMoveByAPartOfAPixelKeepsPaintSharp() {
+        paint(10, 10, 9, 9, red)
+        val f = lift(RectPx(0, 0, 40, 40))
+        place(f, Homography.translate(30.4, 7.7))
+        assertEquals(red.toList(), at(40, 18)); assertEquals(red.toList(), at(48, 26))
+        assertEquals(listOf(0, 0, 0, 0), at(39, 18)); assertEquals(listOf(0, 0, 0, 0), at(49, 18)); assertEquals(listOf(0, 0, 0, 0), at(40, 17))
+        val pasted = PaintFloat.pasted(f.paintNow(), f.coverNow(), Homography.translate(0.5, 0.25)) as PaintFloat.Lifted.Ok
+        assertTrue(pasted.float.floatingTiles.values.all { t -> (0 until t.size / 4).all { t[it * 4 + 3].toInt() == 0 || t[it * 4 + 3].toInt() == -1 } })
+    }
 }

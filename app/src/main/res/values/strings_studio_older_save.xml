@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The newest save of a project was cut off (a crash, a flat battery) and the one before it opens. -->
+<resources>
+    <string name="studio_older_save_title">The last save was damaged</string>
+    <string name="studio_older_save_message">This is the save before it, from %1$s. Anything you changed after that is missing here.</string>
+</resources>

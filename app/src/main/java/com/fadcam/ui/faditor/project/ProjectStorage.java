@@ -541,6 +541,7 @@ public class ProjectStorage {
         FileReader mainReader = null;
         long[] stamp;
         synchronized (writeLock(projectDir)) {
+            finishStoppedSave(projectDir, projectId);
             stamp = DiskStamp.of(file);
             if (file.exists()) {
                 try {
@@ -600,6 +601,7 @@ public class ProjectStorage {
                 // the backup only when the backup has something the main file does not.
                 if (p != null && (emptyMain == null || hasAnyContent(p))) {
                     FLog.i(TAG, "Recovered project from backup: " + projectId);
+                    p.setOpenedFromOlderSave(true);   // the editor tells the person
                     // Same sync-point bookkeeping as the main-file path above.
                     p.setDiskLastModifiedAtLastSync(p.getLastModified());
                     if (remember) seenOnDisk.put(projectId, stamp);
@@ -676,6 +678,18 @@ public class ProjectStorage {
         } catch (Exception invalid) {
             return false;
         }
+    }
+
+    /**
+     * The app was stopped between the two renames of a save: project.json has become the backup and the newest save
+     * still lies in project.json.tmp, whole (it is synced before the first rename). Finish that save, or the project
+     * would open one save behind. Call under the write lock.
+     */
+    private void finishStoppedSave(@NonNull File projectDir, @NonNull String projectId) {
+        File file = new File(projectDir, PROJECT_FILE);
+        File stage = new File(projectDir, PROJECT_FILE + ".tmp");
+        if (file.exists() || !readableGeneration(stage, projectId)) return;
+        if (stage.renameTo(file)) FLog.i(TAG, "Finished a save that was stopped half way: " + projectId);
     }
 
     private static void keepUnreadable(@NonNull File projectDir, @NonNull File file) {

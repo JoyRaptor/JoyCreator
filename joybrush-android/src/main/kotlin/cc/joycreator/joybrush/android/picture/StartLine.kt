@@ -168,6 +168,6 @@ class StartTouch(
 
     companion object {
         /** Longer than this on the line is a stroke or a hold, not a tap. */
-        const val TAP_MS = 180L
+        const val TAP_MS = 300L
     }
 }

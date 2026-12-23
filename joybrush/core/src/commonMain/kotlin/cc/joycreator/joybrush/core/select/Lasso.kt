@@ -41,6 +41,29 @@ internal object Lasso {
     /** How far from the origin a box corner may be and still be addressable as an Int pixel. */
     private const val MAX_COORD = 1073741824
 
+    /** Four corners in turn, square to the page and on whole pixels: every sample of every pixel is in or out. */
+    private fun isPixelRect(p: List<Pt>): Boolean {
+        if (p.size != 4 || p.any { floor(it.x) != it.x || floor(it.y) != it.y }) return false
+        return (p[0].y == p[1].y && p[1].x == p[2].x && p[2].y == p[3].y && p[3].x == p[0].x) ||
+            (p[0].x == p[1].x && p[1].y == p[2].y && p[2].x == p[3].x && p[3].y == p[0].y)
+    }
+
+    /** [isPixelRect] filled a run at a time: "Select all paint" on a large drawing is 11 million pixels, all of them 255. */
+    private fun rect(x0: Int, y0: Int, width: Int, height: Int): SelectionMask {
+        val s = Tiles.SIZE
+        val tiles = HashMap<Long, ByteArray>()
+        val x1 = x0 + width; val y1 = y0 + height
+        for (ty in y0.floorDiv(s)..(y1 - 1).floorDiv(s)) for (tx in x0.floorDiv(s)..(x1 - 1).floorDiv(s)) {
+            val from = maxOf(x0 - tx * s, 0); val until = minOf(x1 - tx * s, s)
+            val top = maxOf(y0 - ty * s, 0); val bottom = minOf(y1 - ty * s, s)
+            if (from == 0 && top == 0 && until == s && bottom == s) { tiles[Tiles.key(tx, ty)] = FULL_TILE; continue }
+            val t = ByteArray(s * s)
+            for (y in top until bottom) t.fill(255.toByte(), y * s + from, y * s + until)
+            tiles[Tiles.key(tx, ty)] = t
+        }
+        return SelectionMask(tiles)
+    }
+
     /**
      * @return the filled polygon, or [SelectionMask.EMPTY] for fewer than three points, a
      *   non-finite coordinate, a box with no area, or a box wider or taller than
@@ -91,6 +114,8 @@ internal object Lasso {
         if (x0 < -MAX_COORD || x0 > MAX_COORD || y0 < -MAX_COORD || y0 > MAX_COORD) {
             return SelectionMask.EMPTY
         }
+
+        if (isPixelRect(points)) return rect(x0, y0, width, height)
 
         val edges = Edges(points)
         if (edges.count == 0) return SelectionMask.EMPTY

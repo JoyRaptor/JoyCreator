@@ -136,8 +136,8 @@ class InterruptionTest {
         }
         source.attachInfo(activity, ProviderInfo().apply { authority = "picked.picture" })
         ShadowContentResolver.registerProviderInternal("picked.picture", source)
-        JoyBrushActivity::class.java.getDeclaredMethod("importPictures", List::class.java, Int::class.javaPrimitiveType)
-            .also { it.isAccessible = true }.invoke(activity, listOf(Uri.parse("content://picked.picture/1")), 0)
+        JoyBrushActivity::class.java.getDeclaredMethod("importPictures", List::class.java, Int::class.javaPrimitiveType, Pair::class.java)
+            .also { it.isAccessible = true }.invoke(activity, listOf(Uri.parse("content://picked.picture/1")), 0, null)
         shadowOf(Looper.getMainLooper()).idle()
         field("loadingDrawing").setBoolean(activity, false)
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))

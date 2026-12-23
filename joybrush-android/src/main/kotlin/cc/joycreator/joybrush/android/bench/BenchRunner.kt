@@ -253,6 +253,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var lineMoveBench: LineMoveBench? = null
     private var paintReorderBench: PaintReorderBench? = null
     private var wordsBench: WordsBench? = null
+    private var movePlacesBench: MovePlacesBench? = null
     /** Null for ordinary/non-Select work; a request captures the exact Select session's read-only guard. */
     internal val selectCopyGuard: (() -> Boolean)? get() =
         selectBench?.acceptsCopyResult ?: selectBrushModeBench?.acceptsCopyResult
@@ -263,7 +264,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val a10Stopped = selectBrushModeBench?.abort() == true
         val paintStopped = selectPaintBench?.abort() == true
         val fillStopped = fillBench?.abort() == true
-        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort()
+        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort(); movePlacesBench?.abort()
         if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
@@ -364,9 +365,12 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 canvas.runMergeLookProbe { result ->
                     // The probe itself logs a line for each check as it goes.
                     val report = org.json.JSONObject(result)
-                    Log.i(TAG, "mergeLook TOTAL ran=${report.optInt("ran")} failed=${report.optInt("failed")} passed=${report.optBoolean("passed")} ${report.optString("error")}")
-                    Log.i(TAG, "done")
-                    onDone()
+                    // A breath later: hundreds of lines at once and the phone's log drops the ones that follow (Note 9, 12-23).
+                    ui.postDelayed({
+                        Log.i(TAG, "mergeLook TOTAL ran=${report.optInt("ran")} failed=${report.optInt("failed")} passed=${report.optBoolean("passed")} ${report.optString("error")}")
+                        Log.i(TAG, "done")
+                        onDone()
+                    }, 1500)
                 }
             }
             look(); return
@@ -389,6 +393,12 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             val screen = wordsScreen
             if (screen == null) { Log.i(TAG, "words TOTAL failed=no screen"); onDone(); return }
             wordsBench = WordsBench(canvas, screen, onDone).also { it.start() }
+            return
+        }
+        if ("moves" in spec.cases) {
+            val screen = wordsScreen
+            if (screen == null) { Log.i(TAG, "moves TOTAL failed=no screen"); onDone(); return }
+            movePlacesBench = MovePlacesBench(canvas, screen, onDone).also { it.start() }
             return
         }
         if ("linesMove" in spec.cases) { lineMoveBench = LineMoveBench(canvas, onDone).also { it.start() }; return }

@@ -89,28 +89,11 @@ class WordsBench(private val canvas: JbCanvasView, private val screen: Screen, p
         later(200) { if (ready() || left == 0) later(500, then) else once(ready, left - 1, then) }
     }
 
-    private class Page(val tiles: Map<Long, ByteArray>, val undo: Int) {
-        /** x0, y0, x1, y1 (inclusive) of what is painted; null = nothing. */
-        val box: IntArray? = run {
-            val s = Tiles.SIZE; var b: IntArray? = null
-            for ((k, t) in tiles) for (i in 3 until t.size step 4) if (t[i].toInt() != 0) {
-                val p = i / 4; val x = Tiles.tx(k) * s + p % s; val y = Tiles.ty(k) * s + p / s
-                val o = b ?: intArrayOf(x, y, x, y).also { b = it }
-                if (x < o[0]) o[0] = x; if (y < o[1]) o[1] = y; if (x > o[2]) o[2] = x; if (y > o[3]) o[3] = y
-            }
-            b
-        }
-        fun same(o: Page): Boolean {
-            val clear = { t: ByteArray? -> t == null || t.all { it.toInt() == 0 } }
-            return (tiles.keys + o.tiles.keys).all { k -> val a = tiles[k]; val b = o.tiles[k]; if (a != null && b != null) a.contentEquals(b) else clear(a) && clear(b) }
-        }
-    }
-
     /** The active layer's paint as it is now. */
-    private fun page(then: (Page) -> Unit) = canvas.benchState { s, why ->
+    private fun page(then: (BenchPage) -> Unit) = canvas.benchState { s, why ->
         if (!active) return@benchState
         if (s == null) problems.add("could not read the page: $why")
-        then(Page(s?.planes?.get("visible").orEmpty(), s?.undoDepth ?: -1))
+        then(BenchPage(s?.planes?.get("visible").orEmpty(), s?.undoDepth ?: -1))
     }
 
     private fun check(ok: Boolean, words: () -> String) { if (!ok) problems.add(words()) }
@@ -152,7 +135,7 @@ class WordsBench(private val canvas: JbCanvasView, private val screen: Screen, p
 
     private fun shown(layer: String): Double = canvas.layerText(layer)?.let { r -> r.map()?.let(r::letterPxOn) } ?: -1.0
 
-    private fun sized(c: Case, layer: String, turned: Page, next: () -> Unit) {
+    private fun sized(c: Case, layer: String, turned: BenchPage, next: () -> Unit) {
         val size = shown(layer)
         check(abs(size - c.px * c.scale) < c.px * 0.02) { "the words were not told of the new size: $size, not ${c.px * c.scale}" }
         PaintClipboard.clearForTest()
@@ -177,7 +160,7 @@ class WordsBench(private val canvas: JbCanvasView, private val screen: Screen, p
         }
     }
 
-    private fun anotherFont(c: Case, layer: String, turned: Page, size: Double, next: () -> Unit) {
+    private fun anotherFont(c: Case, layer: String, turned: BenchPage, size: Double, next: () -> Unit) {
         val font = PlainLetters.families.map { it.key }.first { it != c.font }
         screen.text.standingNow(layer) { stand ->
             if (stand == null) { problems.add("the words could not be opened again"); next(); return@standingNow }
@@ -228,7 +211,7 @@ class WordsBench(private val canvas: JbCanvasView, private val screen: Screen, p
     }
 
     /** The PNG and SVG as the menu writes them, both with and without paper; [page]: the drawing's only paint, compared with the PNG here. */
-    private fun files(name: String, page: Page?, then: () -> Unit) = canvas.snapshot({ contents ->
+    private fun files(name: String, page: BenchPage?, then: () -> Unit) = canvas.snapshot({ contents ->
         Thread {
             val said = try {
                 val png = screen.export(contents, svg = false, paper = false)
@@ -243,7 +226,7 @@ class WordsBench(private val canvas: JbCanvasView, private val screen: Screen, p
     }, { why -> problems.add("no snapshot: $why"); then() })
 
     /** Where [png] is not the page's own paint, in words; null = the same. */
-    private fun differs(page: Page, png: ByteArray, contents: JbContents): String? {
+    private fun differs(page: BenchPage, png: ByteArray, contents: JbContents): String? {
         val r = ExportPicture.wholeDrawing(ExportPicture.asShown(contents))
         val o = BitmapFactory.Options().apply { inPremultiplied = false }
         val b = BitmapFactory.decodeByteArray(png, 0, png.size, o) ?: return "the PNG does not open"

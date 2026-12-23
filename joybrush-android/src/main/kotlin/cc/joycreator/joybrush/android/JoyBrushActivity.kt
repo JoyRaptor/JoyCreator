@@ -883,6 +883,12 @@ class JoyBrushActivity : Activity() {
         @Suppress("DEPRECATION") if (!refuseWhileLocked()) super.startActivityForResult(intent, requestCode, options)
     }
 
+    /** A bench says who closed its screen: on the Note 9 the first one after an install closed itself, twice (12-23). */
+    override fun finish() {
+        activeBench?.screen("finish asked by " + Throwable().stackTrace.drop(1).take(4).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName })
+        super.finish()
+    }
+
     override fun onStop() {
         super.onStop()
         activeBench?.screen("stopped")
@@ -964,6 +970,13 @@ class JoyBrushActivity : Activity() {
             }
         }
         root.addView(canvas, FrameLayout.LayoutParams(MATCH, MATCH))
+        cc.joycreator.joybrush.android.picture.PictureDrop.listen(this, root) { uris, x, y ->
+            when {
+                refuseWhileLocked() -> Unit
+                uris.isEmpty() -> toast("Only pictures can be dropped onto a drawing.")
+                else -> importPictures(uris, at = x to y)
+            }
+        }
         boardBackdrop=cc.joycreator.joybrush.android.board.BoardBackdrop(this,canvas)
         val fillPreview=cc.joycreator.joybrush.android.board.FillPenPreview(this,canvas.view)
         root.addView(fillPreview,FrameLayout.LayoutParams(MATCH,MATCH))
@@ -2970,6 +2983,8 @@ class JoyBrushActivity : Activity() {
         // Another layer in the hand ends a selection; a layer hidden or deleted takes its lines out from under one.
         // EVD-m: a paint selection picking the layer its paint is on keeps itself up through that switch.
         if (lastActiveLayer != null && lastActiveLayer != stack.activeId && !canvas.pickingPaintLayer) endSelection()
+        // Paint selected on a layer that is then hidden: the box would move and delete what nobody can see.
+        else if (!stack.active.visible && selection?.tool?.selection is SelectionState.Pixels) endSelection()
         lastActiveLayer = stack.activeId
         selection?.tool?.let { tool -> selectionHost?.let { SelectionSync.afterLinesChanged(tool, it) } }
         canvas.maxLayers = budget()
@@ -5104,8 +5119,10 @@ class JoyBrushActivity : Activity() {
         popovers.close()
         val uri = cc.joycreator.joybrush.android.picture.ClipboardPictures.find(this)
         if (uri == null) { toast("There is no picture to paste. Copy a picture in another app first."); return }
-        if (uri.authority == "$packageName.provider" && uri.path?.contains("jb-clipboard") == true &&
-            cc.joycreator.joybrush.android.select.PaintClipboard.clip != null) {
+        val ours = uri.authority == "$packageName.provider" && uri.path?.contains("jb-clipboard") == true
+        if (ours && cc.joycreator.joybrush.android.select.SystemPaintClipboard.isLines(uri)) {
+            if (cc.joycreator.joybrush.android.select.LineSelectionClipboard.hasLines) selection?.let { s -> takeSelectInHand(); s.pasteCopiedLines(); return }
+        } else if (ours && cc.joycreator.joybrush.android.select.PaintClipboard.clip != null) {
             selection?.let { s -> takeSelectInHand(); s.pastePaint(); return }
         }
         importPictures(listOf(uri))
@@ -5116,13 +5133,15 @@ class JoyBrushActivity : Activity() {
      * (several share it side by side). Read off the main thread; laid down as ONE undo step. The last one stays selected
      * with Select in the hand, so its box moves, sizes and corners it at once.
      */
-    private fun importPictures(uris: List<Uri>, waited: Int = 0) {
+    private fun importPictures(uris: List<Uri>, waited: Int = 0, at: Pair<Float, Float>? = null) {
         if (uris.isEmpty() || destroyed) return
         // JBO-3: a brand-new drawing has no page size until the canvas has been laid out; wait for it. A screen Android
         // built again for the picker's answer is still opening its drawing: wait for that too (30 s at most).
-        if ((canvas.pageWidth <= 0 || loadingDrawing) && waited < 300) { ui.postDelayed({ importPictures(uris, waited + 1) }, 100L); return }
+        if ((canvas.pageWidth <= 0 || loadingDrawing) && waited < 300) { ui.postDelayed({ importPictures(uris, waited + 1, at) }, 100L); return }
         if (!joybotEnv.ready() || canvas.pageWidth <= 0) { toast("The drawing is still opening; try again in a moment."); return }
-        val area = pictureArea()
+        // [at]: where on the screen they were dropped from another app
+        val area = pictureArea().let { a -> if (at == null) a else canvas.view.screenToDoc(at.first, at.second).let { (x, y) ->
+            cc.joycreator.joybrush.android.picture.PicturePlacement.areaAt(a, x, y) } }
         if (uris.size > 1) toast("Bringing in ${minOf(uris.size, cc.joycreator.joybrush.android.picture.PictureImport.MOST)} pictures…")
         referenceIo.execute {
             val made = cc.joycreator.joybrush.android.picture.PictureImport.prepare(contentResolver, uris, area)
@@ -5588,19 +5607,27 @@ class JoyBrushActivity : Activity() {
                     is cc.joycreator.joybrush.androidkit.lines.LineCopyResult.Ready -> {
                         if (!LineSelectionClipboard.accept(result.payload)) {
                             selectUi.say(if (cut) "Those lines couldn't be cut. Nothing was taken away." else "Those lines couldn't be copied.")
-                        } else if (!cut) {
-                            selectUi.say("Lines copied. Paste now, or later from Select settings or More.", "Paste") {
-                                this@JoyBrushActivity.selection?.pasteCopiedLines()
-                            }
-                        } else {
-                            // Delete only the lines that were copied, and only if they are still the selection.
-                            if (cc.joycreator.joybrush.android.select.SelectionSync.cutAfterCopy(
-                                    this@JoyBrushActivity.selection?.tool, lines.ids))
-                                selectUi.say("Lines cut. Paste now, or later from Select settings or More.", "Paste") {
-                                    this@JoyBrushActivity.selection?.pasteCopiedLines()
-                                }
-                            else selectUi.say("Lines copied, but they changed, so nothing was taken away.")
+                            return@requestLineCopy
                         }
+                        val points = selected.flatMap { it.record.samples }
+                        LineSelectionClipboard.fromPage = points.any { it.x >= 0f && it.y >= 0f && it.x < canvas.pageWidth && it.y < canvas.pageHeight }
+                        // As copied paint: other apps get a picture of them (or, before 12-23, whatever had been copied earlier).
+                        canvas.linePicture(lines.ids) { tiles ->
+                            cc.joycreator.joybrush.android.select.SystemPaintClipboard.offerLines(this@JoyBrushActivity, tiles.orEmpty())
+                        }
+                        // Delete only the lines that were copied, and only if they are still the selection.
+                        val gone = cut && cc.joycreator.joybrush.android.select.SelectionSync.cutAfterCopy(this@JoyBrushActivity.selection?.tool, lines.ids)
+                        val said = { paint: Boolean ->
+                            if (cut && !gone) selectUi.say("Lines copied, but they changed, so nothing was taken away.")
+                            else selectUi.say(when {
+                                !paint -> "Lines ${if (cut) "cut" else "copied"}. Paste now, or later from Select settings or More."
+                                cut -> "Lines cut. The paint inside the loop stayed."
+                                else -> "Lines copied. The paint inside the loop wasn't: tap Paint, then Copy."
+                            }, "Paste") { this@JoyBrushActivity.selection?.pasteCopiedLines() }
+                        }
+                        val loop = lines.loop
+                        if (loop == null) said(false)
+                        else canvas.paintInside(cc.joycreator.joybrush.core.select.SelectionMask.polygon(loop)) { if (!destroyed) said(it) }
                     }
                     is cc.joycreator.joybrush.androidkit.lines.LineCopyResult.Refused -> selectUi.say(result.message)
                 }

@@ -106,7 +106,15 @@ internal class FakeCanvas : HostCanvas {
     override fun layerName(id: String): String? = "Layer $id"
     override fun selectLayer(id: String) { activePaintLayer = id; layersSelected += id }
     override fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: cc.joycreator.joybrush.core.select.Homography,
-                            refused: (String) -> Unit) = cc.joycreator.joybrush.androidkit.select.PaintLift.paste(paint, "L", clip, h, refused)
+                            refused: (String) -> Unit) = cc.joycreator.joybrush.androidkit.select.PaintLift.paste(paint, activePaintLayer, clip, h, refused)
+    override fun activeLayerId(): String = activePaintLayer
+    override fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<cc.joycreator.joybrush.core.select.Homography>, from: Int,
+                           ours: Boolean, onLayer: String, done: (cc.joycreator.joybrush.androidkit.select.PasteLook.Answer) -> Unit) =
+        cc.joycreator.joybrush.androidkit.select.PasteLook.Answer(
+            cc.joycreator.joybrush.androidkit.select.PasteLook.step(clip, moves, from, ours) { paint.readTile(onLayer, it) }, null)
+            .let { answer -> val held = looks; if (held != null) held += { done(answer) } else done(answer) }
+    /** Not null: a paste's question is answered only when the test says so. */
+    var looks: MutableList<() -> Unit>? = null
 }
 
 /** A paint layer of premultiplied tiles for the paint-lift tests; each write is one undo step. */
@@ -120,7 +128,9 @@ internal class FakePaintGl : cc.joycreator.joybrush.androidkit.select.PaintLiftG
     /** Something else (a stroke, an undo) changed the drawing. */
     fun somethingElseChanged() { top = Any() }
     override fun onGl(block: () -> Unit) = block()
-    override fun post(block: () -> Unit) = block()
+    /** Something the person does while the canvas is working on its answer. */
+    var duringNextPost: (() -> Unit)? = null
+    override fun post(block: () -> Unit) { duringNextPost?.let { duringNextPost = null; it() }; block() }
     /** EVD-m: other paint layers by id ("L" is [tiles]). */
     val layers = HashMap<String, HashMap<Long, ByteArray>>()
     private fun of(layerId: String): HashMap<Long, ByteArray> = if (layerId == "L") tiles else layers.getOrPut(layerId) { HashMap() }

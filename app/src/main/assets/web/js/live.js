@@ -5,6 +5,9 @@
  * The phone lists its newest two-second pieces at /live.m3u8. This reads that list, fetches what is new and hands it
  * to the browser. A new take on the phone (a new header in the list) starts the picture afresh. iPhones without
  * MediaSource play the list by themselves.
+ *
+ * A browser that was promised sound shows nothing until sound comes. A take whose microphone gives none (another app
+ * holds it) is therefore opened as a silent film; when sound comes after all, the picture starts afresh with it.
  */
 class LivePicture {
     /** @param {(state: string) => void} onState 'waiting', 'live' or 'unsupported' */
@@ -63,7 +66,10 @@ class LivePicture {
             this.drop();
             const from = LivePicture.startAt(list.whole);
             if (from < 0) { this.say('waiting'); return; } // the phone has been asked for a whole picture
-            if (!await this.open(list.header)) { this.say('unsupported'); return; }
+            const p = await fetch(list.pieces[from], { credentials: 'same-origin', cache: 'no-store' });
+            if (!p.ok) return;
+            const piece = new Uint8Array(await p.arrayBuffer());
+            if (!await this.open(list.header, piece)) { this.say('unsupported'); return; }
             this.last = list.first + from - 1;
         }
         if (!this.buffer) return; // a format this browser cannot play
@@ -73,7 +79,9 @@ class LivePicture {
             const p = await fetch(list.pieces[i], { credentials: 'same-origin', cache: 'no-store' });
             this.last = n;
             if (!p.ok) continue; // it left the list while we were asking; the next one follows
-            await this.append(await p.arrayBuffer());
+            const bytes = new Uint8Array(await p.arrayBuffer());
+            if (this.changed(bytes)) { this.drop(); return; } // sound came or went: open again on the next look
+            await this.append(LivePicture.without(bytes, this.deaf));
             this.follow();
             if (this.video.buffered.length) this.say('live');
         }
@@ -81,11 +89,16 @@ class LivePicture {
     }
 
     /** Open the browser's player for one take. False when this browser cannot play the phone's format. */
-    async open(header) {
+    async open(header, piece) {
         const r = await fetch(header, { credentials: 'same-origin', cache: 'no-store' });
         if (!r.ok) throw new Error('header');
-        const bytes = await r.arrayBuffer();
-        const type = LivePicture.typeOf(new Uint8Array(bytes));
+        const whole = new Uint8Array(await r.arrayBuffer());
+        this.tracks = LivePicture.soundTracks(whole);
+        const sound = LivePicture.heard(piece, this.tracks);
+        this.deaf = sound ? [] : this.tracks; // the sound tracks the browser is not told about
+        this.odd = 0;
+        const bytes = LivePicture.without(whole, this.deaf);
+        const type = LivePicture.typeOf(whole, sound);
         this.take = header;
         if (!type || !MediaSource.isTypeSupported(type)) return false;
         const source = new MediaSource();
@@ -96,6 +109,14 @@ class LivePicture {
         this.buffer = source.addSourceBuffer(type);
         await this.append(bytes);
         return true;
+    }
+
+    /** Two pieces in a row that do not fit how the film was opened: one alone may just be a late microphone. */
+    changed(bytes) {
+        if (!this.tracks.length) return false;
+        const fits = LivePicture.heard(bytes, this.tracks) !== this.deaf.length > 0;
+        this.odd = fits ? 0 : this.odd + 1;
+        return this.odd >= LivePicture.ODD_PIECES;
     }
 
     append(bytes) {
@@ -181,8 +202,58 @@ class LivePicture {
         return null;
     }
 
+    static u32(b, i) {
+        return ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+    }
+
+    /** Every box of one kind, also inside the boxes that hold others: {at, from, to}. */
+    static boxes(b, kind, from = 0, to = b.length, out = []) {
+        for (let at = from; at + 8 <= to;) {
+            const size = LivePicture.u32(b, at), end = at + size;
+            const name = String.fromCharCode(b[at + 4], b[at + 5], b[at + 6], b[at + 7]);
+            if (size < 8 || end > to) break;
+            if (name === kind) out.push({ at, from: at + 8, to: end });
+            if (['moov', 'trak', 'mdia', 'mvex', 'moof', 'traf'].includes(name)) LivePicture.boxes(b, kind, at + 8, end, out);
+            at = end;
+        }
+        return out;
+    }
+
+    /** The number of the track that a trak, traf or trex box is about. */
+    static trackOf(b, kind, t) {
+        if (kind === 'trex') return LivePicture.u32(b, t.from + 4);
+        const h = LivePicture.boxes(b, kind === 'trak' ? 'tkhd' : 'tfhd', t.from, t.to)[0];
+        if (!h) return 0;
+        return LivePicture.u32(b, h.from + (kind === 'traf' ? 4 : b[h.from] ? 20 : 12));
+    }
+
+    /** The numbers of the sound tracks a header promises. */
+    static soundTracks(b) {
+        return LivePicture.boxes(b, 'trak').filter((t) => LivePicture.boxes(b, 'hdlr', t.from, t.to)
+            .some((h) => String.fromCharCode(...b.slice(h.from + 8, h.from + 12)) === 'soun'))
+            .map((t) => LivePicture.trackOf(b, 'trak', t));
+    }
+
+    /** Whether a piece really holds sound for one of these tracks. */
+    static heard(b, tracks) {
+        return LivePicture.boxes(b, 'traf').some((t) => tracks.includes(LivePicture.trackOf(b, 'traf', t))
+            && LivePicture.boxes(b, 'trun', t.from, t.to).some((r) => LivePicture.u32(b, r.from + 4) > 0));
+    }
+
+    /** The same bytes without these tracks: their boxes are renamed "free", so nothing else has to move. */
+    static without(b, tracks) {
+        if (!tracks.length) return b;
+        const out = b.slice();
+        for (const kind of ['trak', 'traf', 'trex']) {
+            for (const t of LivePicture.boxes(b, kind)) {
+                if (tracks.includes(LivePicture.trackOf(b, kind, t))) out.set([0x66, 0x72, 0x65, 0x65], t.at + 4);
+            }
+        }
+        return out;
+    }
+
     /** The browser's name for the format in an MP4 header, or null when it is not one it knows. */
-    static typeOf(b) {
+    static typeOf(b, sound = true) {
         const find = (word) => {
             for (let i = 0; i + 4 <= b.length; i++) {
                 if (b[i] === word.charCodeAt(0) && b[i + 1] === word.charCodeAt(1)
@@ -210,12 +281,13 @@ class LivePicture {
         } else {
             return null;
         }
-        if (find('mp4a') > 0) codecs.push('mp4a.40.2');
+        if (sound && find('mp4a') > 0) codecs.push('mp4a.40.2');
         return 'video/mp4; codecs="' + codecs.join(', ') + '"';
     }
 }
 LivePicture.POLL_MS = 1000;
 LivePicture.START_PIECES = 2;   // begin this many pieces behind now
+LivePicture.ODD_PIECES = 2;
 LivePicture.BEHIND_S = 4;
 LivePicture.MAX_BEHIND_S = 12;
 LivePicture.KEEP_S = 20;

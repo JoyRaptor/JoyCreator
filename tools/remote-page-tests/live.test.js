@@ -27,5 +27,28 @@ is(L.typeOf(bytes('....avc1....avcC', [1, 0x64, 0, 0x28, 0xff], 'mp4a')), 'video
 is(L.typeOf(bytes('avc1avcC', [1, 0x42, 0xc0, 0x1f])), 'video/mp4; codecs="avc1.42C01F"', 'H.264 without sound');
 is(L.typeOf(bytes('hvc1hvcC', [1, 1, 0x60, 0, 0, 0, 0x90, 0, 0, 0, 0, 0, 93])), 'video/mp4; codecs="hvc1.1.6.L93.90"', 'HEVC main');
 is(L.typeOf(bytes('nothing here')), null, 'an unknown format is not guessed');
+
+// A take whose microphone gave nothing (12-22, emulator run 51242848106): the header promises sound, no piece holds any.
+const n4 = (v) => [v >>> 24 & 255, v >>> 16 & 255, v >>> 8 & 255, v & 255];
+const box = (kind, ...inside) => { const b = [...bytes(...inside)]; return [...n4(b.length + 8), ...bytes(kind), ...b]; };
+const trak = (id, kind) => box('trak', box('tkhd', n4(0), n4(0), n4(0), n4(id)), box('mdia', box('hdlr', n4(0), n4(0), kind)));
+const trex = (id) => box('trex', n4(0), n4(id));
+const header = bytes(box('moov', trak(1, 'soun'), trak(2, 'vide'), box('mvex', trex(1), trex(2))), 'avc1avcC', [1, 0x42, 0xc0, 0x1f], 'mp4a');
+const traf = (id, samples) => box('traf', box('tfhd', n4(0), n4(id)), box('trun', n4(0), n4(samples)));
+const both = bytes(box('moof', traf(1, 95), traf(2, 6))), dumb = bytes(box('moof', traf(2, 60))), empty = bytes(box('moof', traf(1, 0), traf(2, 60)));
+is(L.soundTracks(header), [1], 'the header promises sound on track 1');
+is([both, dumb, empty].map((p) => L.heard(p, [1])), [true, false, false], 'whether a piece holds sound');
+is(L.typeOf(header, false), 'video/mp4; codecs="avc1.42C01F"', 'opened as a silent film');
+is(L.soundTracks(L.without(header, [1])), [], 'its header then promises none');
+is([L.boxes(L.without(header, [1]), 'trak').length, L.boxes(L.without(header, [1]), 'trex').length], [1, 1], 'the picture stays');
+is(L.boxes(L.without(both, [1]), 'traf').length, 1, 'sound in a piece is blanked out');
+is(L.without(both, [1]).length, both.length, 'nothing moves');
+const film = (deaf, tracks = [1]) => Object.assign(Object.create(L.prototype), { tracks, deaf, odd: 0 });
+let f = film([1]);
+is([dumb, both, dumb, both, both].map((p) => f.changed(p)), [false, false, false, false, true], 'sound that comes and stays opens it again');
+f = film([]);
+is([both, dumb, both, dumb, dumb].map((p) => f.changed(p)), [false, false, false, false, true], 'so does sound that stops');
+f = film([], []);
+is([dumb, dumb, dumb].map((p) => f.changed(p)), [false, false, false], 'a take without a microphone is left alone');
 console.log((bad ? 'FAIL' : 'PASS') + ' live ' + (n - bad) + '/' + n);
 process.exit(bad ? 1 : 0);

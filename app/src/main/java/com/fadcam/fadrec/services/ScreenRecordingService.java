@@ -1982,6 +1982,7 @@ public class ScreenRecordingService extends Service {
     @Override
     public void onDestroy() {
         FLog.d(TAG, "onDestroy: Cleaning up");
+        projectionGone = true;      // a take that ends now has no service left to stay ready in
         
         // Stop recording if still in progress
         if (recordingState != ScreenRecordingState.NONE) {

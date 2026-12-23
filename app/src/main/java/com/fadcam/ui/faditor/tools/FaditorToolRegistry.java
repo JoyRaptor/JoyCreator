@@ -28,20 +28,51 @@ public final class FaditorToolRegistry {
     private FaditorToolRegistry() {}
 
     /**
-     * Builds the default (canonical) ordered tool list. Order here mirrors the
-     * historical XML exactly so the default carousel is byte-for-byte the same
-     * left-to-right sequence users had before the refactor.
+     * Builds the default (canonical) ordered tool list, in the order a new person meets it.
      */
     @NonNull
     public static List<FaditorTool> defaultTools(@NonNull Context ctx) {
         List<FaditorTool> t = new ArrayList<>();
 
-        add(t, "speed", R.id.tool_speed, R.id.tool_speed_icon, R.id.tool_speed_label,
-                ctx.getString(R.string.faditor_tool_speed), "speed",
+        // A first film's own tools first: Add, Split, Text and Delete lay past the screen's edge behind Opacity, Rotate and
+        // Flip (12-22). Only never-used tools follow this order; a used or pinned one keeps its place (FaditorToolPrefs).
+        add(t, "add_asset", R.id.tool_add_asset, R.id.tool_add_asset_icon, R.id.tool_add_asset_label,
+                ctx.getString(R.string.faditor_tool_add), "add_circle",
+                FaditorTool.BindMode.CLICK, false);
+        add(t, "split", R.id.tool_split, R.id.tool_split_icon, R.id.tool_split_label,
+                ctx.getString(R.string.faditor_tool_split), "content_cut",
+                FaditorTool.BindMode.CLICK, false);
+        add(t, "text", R.id.tool_text, R.id.tool_text_icon, R.id.tool_text_label,
+                ctx.getString(R.string.faditor_tool_text), "text_fields",
+                FaditorTool.BindMode.CLICK, false);
+        add(t, "delete", R.id.tool_delete, R.id.tool_delete_icon, R.id.tool_delete_label,
+                ctx.getString(R.string.faditor_tool_delete), "delete",
                 FaditorTool.BindMode.CLICK, false);
         add(t, "mute", R.id.tool_mute, R.id.tool_mute_icon, R.id.tool_mute_label,
                 ctx.getString(R.string.faditor_tool_sound), "volume_up",
                 FaditorTool.BindMode.TOUCH_VOLUME, false);
+        add(t, "speed", R.id.tool_speed, R.id.tool_speed_icon, R.id.tool_speed_label,
+                ctx.getString(R.string.faditor_tool_speed), "speed",
+                FaditorTool.BindMode.CLICK, false);
+        add(t, "duplicate", R.id.tool_duplicate, R.id.tool_duplicate_icon, R.id.tool_duplicate_label,
+                ctx.getString(R.string.faditor_tool_duplicate), "content_copy",
+                FaditorTool.BindMode.CLICK, false);
+        // SPEC_20260829_QUICK_WINS S1: Image (overlay) is the common documentary action;
+        // image-as-clip (spine segment) is rare. Promote overlay to sit beside Add so it
+        // is reachable in <=2 taps, beside the other primary Add/Transition/Captions/Visualizer
+        // entry points. The clip path is demoted to Add's secondary section / long-press.
+        add(t, "sticker", R.id.tool_sticker, R.id.tool_sticker_icon, R.id.tool_sticker_label,
+                ctx.getString(R.string.faditor_tool_sticker), "image",
+                FaditorTool.BindMode.CLICK, false);
+        add(t, "transitions", R.id.tool_transitions, R.id.tool_transitions_icon, R.id.tool_transitions_label,
+                ctx.getString(R.string.faditor_tool_transitions), "auto_awesome_motion",
+                FaditorTool.BindMode.CLICK, false);
+        add(t, "crop", R.id.tool_crop, R.id.tool_crop_icon, R.id.tool_crop_label,
+                ctx.getString(R.string.faditor_tool_crop), "crop",
+                FaditorTool.BindMode.CLICK, false);
+        add(t, "canvas", R.id.tool_canvas, R.id.tool_canvas_icon, R.id.tool_canvas_label,
+                ctx.getString(R.string.faditor_tool_canvas), "aspect_ratio",
+                FaditorTool.BindMode.CLICK, false);
         add(t, "opacity", R.id.tool_opacity, R.id.tool_opacity_icon, R.id.tool_opacity_label,
                 ctx.getString(R.string.faditor_tool_opacity), "opacity",
                 FaditorTool.BindMode.TOUCH_OPACITY, false);
@@ -51,36 +82,8 @@ public final class FaditorToolRegistry {
         add(t, "flip", R.id.tool_flip, R.id.tool_flip_icon, R.id.tool_flip_label,
                 ctx.getString(R.string.faditor_tool_flip), "flip",
                 FaditorTool.BindMode.CLICK, false);
-        add(t, "crop", R.id.tool_crop, R.id.tool_crop_icon, R.id.tool_crop_label,
-                ctx.getString(R.string.faditor_tool_crop), "crop",
-                FaditorTool.BindMode.CLICK, false);
-        add(t, "canvas", R.id.tool_canvas, R.id.tool_canvas_icon, R.id.tool_canvas_label,
-                ctx.getString(R.string.faditor_tool_canvas), "aspect_ratio",
-                FaditorTool.BindMode.CLICK, false);
         add(t, "audio", R.id.tool_audio, R.id.tool_audio_icon, R.id.tool_audio_label,
                 ctx.getString(R.string.faditor_tool_audio), "call_split",
-                FaditorTool.BindMode.CLICK, false);
-        add(t, "split", R.id.tool_split, R.id.tool_split_icon, R.id.tool_split_label,
-                ctx.getString(R.string.faditor_tool_split), "content_cut",
-                FaditorTool.BindMode.CLICK, false);
-        add(t, "delete", R.id.tool_delete, R.id.tool_delete_icon, R.id.tool_delete_label,
-                ctx.getString(R.string.faditor_tool_delete), "delete",
-                FaditorTool.BindMode.CLICK, false);
-        add(t, "duplicate", R.id.tool_duplicate, R.id.tool_duplicate_icon, R.id.tool_duplicate_label,
-                ctx.getString(R.string.faditor_tool_duplicate), "content_copy",
-                FaditorTool.BindMode.CLICK, false);
-        add(t, "add_asset", R.id.tool_add_asset, R.id.tool_add_asset_icon, R.id.tool_add_asset_label,
-                ctx.getString(R.string.faditor_tool_add), "add_circle",
-                FaditorTool.BindMode.CLICK, false);
-        // SPEC_20260829_QUICK_WINS S1: Image (overlay) is the common documentary action;
-        // image-as-clip (spine segment) is rare. Promote overlay to sit beside Add so it
-        // is reachable in <=2 taps, beside the other primary Add/Transition/Captions/Visualizer
-        // entry points. The clip path is demoted to Add's secondary section / long-press.
-        add(t, "sticker", R.id.tool_sticker, R.id.tool_sticker_icon, R.id.tool_sticker_label,
-                ctx.getString(R.string.faditor_tool_sticker), "image",
-                FaditorTool.BindMode.CLICK, false);
-        add(t, "text", R.id.tool_text, R.id.tool_text_icon, R.id.tool_text_label,
-                ctx.getString(R.string.faditor_tool_text), "text_fields",
                 FaditorTool.BindMode.CLICK, false);
         add(t, "visualizer", R.id.tool_visualizer, R.id.tool_visualizer_icon, R.id.tool_visualizer_label,
                 // graphic_eq, not music_note: Beats already wears the note, and the owner tells
@@ -98,9 +101,6 @@ public final class FaditorToolRegistry {
                 FaditorTool.BindMode.CLICK, false);
         add(t, "move", R.id.tool_move, R.id.tool_move_icon, R.id.tool_move_label,
                 ctx.getString(R.string.faditor_tool_move), "open_with",
-                FaditorTool.BindMode.CLICK, false);
-        add(t, "transitions", R.id.tool_transitions, R.id.tool_transitions_icon, R.id.tool_transitions_label,
-                ctx.getString(R.string.faditor_tool_transitions), "auto_awesome_motion",
                 FaditorTool.BindMode.CLICK, false);
         add(t, "transcript", R.id.tool_transcript, R.id.tool_transcript_icon, R.id.tool_transcript_label,
                 ctx.getString(R.string.faditor_transcript), "subtitles",

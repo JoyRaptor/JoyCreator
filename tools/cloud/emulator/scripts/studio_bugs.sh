@@ -51,7 +51,7 @@ settle 4
 if tap_text "Blank audio project" >/dev/null 2>&1; then
     settle 10
     tap_text "=Add" >/dev/null 2>&1; settle 3
-    tap_text "Audio" >/dev/null 2>&1; settle 5
+    tap_text "Music or sound" >/dev/null 2>&1; settle 5
     dump audio_picker
     if ! python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "sound_only" | grep -qv '^0$'; then
         tap_text "Show roots" >/dev/null 2>&1; settle 2

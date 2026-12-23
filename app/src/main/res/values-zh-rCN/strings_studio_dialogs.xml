@@ -5,7 +5,6 @@
     <string name="studio_ui_rename_project">重命名项目</string>
     <string name="studio_ui_make_project_self_contained">让项目自成一体？</string>
     <string name="studio_ui_consolidate">整合</string>
-    <string name="studio_ui_analyze_audio_waveforms">分析音频波形</string>
     <string name="studio_ui_export_failed">导出失败</string>
     <string name="studio_ui_export_error_details">导出错误详情</string>
     <string name="studio_ui_link_objects">链接对象</string>
@@ -57,7 +56,6 @@
     <string name="studio_ui_running_fix_audio_chain">正在运行修复音频流程…</string>
     <string name="studio_ui_rename">重命名</string>
     <string name="studio_ui_copy_files">复制文件</string>
-    <string name="studio_ui_eagerly">马上分析</string>
     <string name="studio_ui_retry">重试</string>
     <string name="studio_ui_copy">复制</string>
     <string name="studio_ui_delete">删除</string>
@@ -79,7 +77,6 @@
     <string name="studio_ui_delete_both">两个都删除</string>
     <string name="studio_ui_later">稍后</string>
     <string name="studio_ui_cancel">取消</string>
-    <string name="studio_ui_lazily">需要时再分析</string>
     <string name="studio_ui_close">关闭</string>
     <string name="studio_ui_export_anyway">仍然导出</string>
     <string name="studio_ui_open_last_backup">打开上次的备份</string>

@@ -5,7 +5,6 @@
     <string name="studio_integrity_one_file_missing">1 fichier est manquant</string>
     <string name="studio_integrity_n_files_missing">%1$d fichiers sont manquants</string>
     <string name="studio_integrity_missing_message">Ils s\'afficheront en noir et ne s\'exporteront pas correctement :\n\n%1$s\n\nS\'ils sont sur une carte SD ou dans un stockage cloud, reconnecte-la et rouvre le projet. Rien n\'a été modifié ni retiré.</string>
-    <string name="studio_waveform_analyze_message">Quand faut-il analyser la forme d\'onde audio détaillée ?\n\n• Tout de suite : dès que tu ajoutes de l\'audio (demande plus de travail au départ)\n• Plus tard, au besoin : seulement à la première ouverture d\'un clip</string>
     <string name="studio_marquee_delete_title">Supprimer les %1$d objets sélectionnés ?</string>
     <string name="studio_link_unlink_title">Délier %1$s</string>
     <string name="studio_link_unlink_this_object_only">Cet objet seulement</string>

@@ -65,7 +65,8 @@ public final class GuidedWalkView {
         GuidedWalkView w = new GuidedWalkView(a, room);
         content.addView(w.layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         w.paint();
-        RoomAnim.sheetUp(w.bubble);
+        w.bubble.setAlpha(0f);                                               // (once the first card has faded: it would be in the blurred copy)
+        w.bubble.postDelayed(() -> FirstRunDoor.frostUp(a, w.bubble, w.dp), FirstRunDoor.CLOSE_MS + 40);
         return w;
     }
 
@@ -96,7 +97,7 @@ public final class GuidedWalkView {
         bubble = new LinearLayout(a);
         bubble.setOrientation(LinearLayout.VERTICAL);
         bubble.setPadding(px(12), px(10), px(10), px(10));
-        bubble.setBackground(FirstRunDoor.glass(a, dp));
+        bubble.setBackground(FirstRunDoor.glass(a, dp, RoomLook.SHEET_ALPHA_NO_BLUR));
         bubble.setClickable(true);
         row.addView(bubble, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(land ? px(460) : ViewGroup.LayoutParams.MATCH_PARENT,

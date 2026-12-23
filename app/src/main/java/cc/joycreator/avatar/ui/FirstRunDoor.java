@@ -155,8 +155,13 @@ public final class FirstRunDoor {
         layer.addView(card, lp);
         content.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // The panel's words printed through the card ("No take yet" under "Topps is ready to play"): blurred, as behind the room's sheets.
+        frostUp(a, card, dp);
+    }
+
+    /** Brings an unseen card (or Joybot's walk-through bubble) up with the room blurred behind it. */
+    static void frostUp(Context c, View card, float dp) {
         card.setAlpha(0f);
-        SheetFrost.card(a, card, dp, () -> glass(a, dp, RoomLook.SHEET_ALPHA), () -> {
+        SheetFrost.card(c, card, dp, () -> glass(c, dp, RoomLook.SHEET_ALPHA), () -> {
             card.setAlpha(1f);
             RoomAnim.sheetUp(card);
         });
@@ -168,10 +173,13 @@ public final class FirstRunDoor {
         return content != null && content.findViewWithTag(LAYER_TAG) != null;
     }
 
+    /** How long the card takes to fade. */
+    static final int CLOSE_MS = 160;
+
     static void close(final View layer) {
         if (!(layer.getParent() instanceof ViewGroup)) return;
         layer.setTag(null);                                                 // (gone at once for anyone asking; the fade is only the look)
-        layer.animate().alpha(0f).setDuration(160).withEndAction(() -> {
+        layer.animate().alpha(0f).setDuration(CLOSE_MS).withEndAction(() -> {
             if (layer.getParent() instanceof ViewGroup) ((ViewGroup) layer.getParent()).removeView(layer);
         }).start();
     }
@@ -198,13 +206,9 @@ public final class FirstRunDoor {
 
     /**
      * The room's frosted glass: the panel grey at the sheets' see-through (never solid; the drawer slider's fill if more), 18 dp all
-     * round, the sheets' hairline. Joybot's walk-through lies over the playing stage with it, so there it is never a frozen blurred copy.
+     * round, the sheets' hairline.
      */
-    static GradientDrawable glass(Context c, float dp) {
-        return glass(c, dp, RoomLook.SHEET_ALPHA);
-    }
-
-    private static GradientDrawable glass(Context c, float dp, float see) {
+    static GradientDrawable glass(Context c, float dp, float see) {
         int user = com.fadcam.ui.faditor.tools.DrawerFill.fill(c) >>> 24;
         int alpha = Math.max(user, Math.round(see * 255));
         GradientDrawable g = new GradientDrawable();

@@ -848,7 +848,7 @@ object JoybotHands {
      * `svg <path data>` (several strokes when the path has several parts), `star cx,cy r points [inner]`,
      * `ngon cx,cy r sides`, `arc cx,cy r start end` (degrees clockwise from 3 o'clock).
      */
-    private fun shapeStrokes(line: String, w: Float, h: Float): List<List<Pair<Float, Float>>> {
+    internal fun shapeStrokes(line: String, w: Float, h: Float): List<List<Pair<Float, Float>>> {
         val kind = line.substringBefore(' ').lowercase(Locale.US)
         val rest = line.substringAfter(' ', "")
         val n = numbers(rest)

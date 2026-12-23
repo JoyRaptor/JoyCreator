@@ -92,8 +92,8 @@ tap_text "$N" >/dev/null 2>&1; settle 8; shot stu_3_drawer
 up 88 66; shot stu_4_drawer_down
 up 88 66; shot stu_5_drawer_down
 dump stu_drawer >/dev/null; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60
-for i in 1 2 3; do tap_text "=Outline" >/dev/null 2>&1; settle 5; dump o >/dev/null; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Tap a heading" | grep -qv '^0$' && break; done; shot stu_6_outline
-tap_text "What to say" >/dev/null 2>&1; settle 4; shot stu_7_jumped
+for i in 1 2 3 4 5 6 7 8; do tap_text "=Outline" >/dev/null 2>&1; settle 5; dump o >/dev/null; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "tap a heading" | grep -qv '^0$' && break; done; shot stu_6_outline
+tap_text "=What to say" >/dev/null 2>&1; settle 5; shot stu_7_jumped
 outside studio stu_8_after_outside
 if adb logcat -d -b crash | grep -q "com.fadcam"; then say "FAIL the app crashed"; adb logcat -d -b crash | tail -40; else say "PASS no crash"; fi
 cat "$OUT/result.txt"

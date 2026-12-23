@@ -15,7 +15,7 @@ class SpaceReserveTest {
 
     @Test fun keepsRoomForOneMoreSaveAndGivesItBackOnce() {
         SpaceReserve.keep(drawing, usable = 10L shl 30)
-        assertEquals((5L shl 20) + (8L shl 20), SpaceReserve.file(drawing).length())
+        assertEquals((5L shl 20) + (64L shl 20), SpaceReserve.file(drawing).length())
         assertTrue(SpaceReserve.release(drawing))
         assertFalse(SpaceReserve.release(drawing))
     }

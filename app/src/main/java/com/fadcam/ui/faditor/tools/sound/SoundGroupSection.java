@@ -150,7 +150,7 @@ public final class SoundGroupSection {
         LinearLayout addRow = new LinearLayout(ctx);
         addRow.setOrientation(LinearLayout.HORIZONTAL);
         for (SoundEffectCatalog.Entry e : SoundEffectCatalog.all()) {
-            if (e.kind != SoundEffectCatalog.Kind.LIVE) continue;
+            if (e.kind != SoundEffectCatalog.Kind.LIVE || SoundEffectCatalog.STEP_BACK.equals(e.ref)) continue;
             String name = SoundEffectsTab.entryName(ctx, e.key);
             TextView c = chip(ctx, "+ " + name, ctx.getString(R.string.p020_group_add_fx_hover, name));
             c.setOnClickListener(v -> {

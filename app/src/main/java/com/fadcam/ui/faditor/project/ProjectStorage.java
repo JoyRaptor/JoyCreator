@@ -3716,6 +3716,13 @@ public class ProjectStorage {
             // duplicated here — each layer item references its payload in the flat
             // lists by discriminator + id (§4.2). Old builds ignore this key.
             timelineJson.addProperty("rippleMode", src.getTimeline().getRippleMode());
+            // W1-P014 (G1): when somebody talks, for music that steps back; only a project that has such music.
+            if (!src.getTimeline().getTalkOf().isEmpty()) {
+                JsonArray talk = new JsonArray();
+                for (long[] r : src.getTimeline().getTalk()) { talk.add(r[0]); talk.add(r[1]); }
+                timelineJson.add("talk", talk);
+                timelineJson.addProperty("talkOf", src.getTimeline().getTalkOf());
+            }
             // STU-5 choice A: written when on, and as false once the new clock is the default (so a project switched
             // back to the older clock stays there; absent means a project older than the choice, which moves on load).
             // Until then an off project keeps byte-identical JSON.
@@ -4969,6 +4976,12 @@ public class ProjectStorage {
                 JsonObject tl = obj.getAsJsonObject("timeline");
                 if (hasValue(tl, "rippleMode")) {
                     project.getTimeline().setRippleMode(tl.get("rippleMode").getAsString());
+                }
+                if (hasValue(tl, "talk")) {
+                    JsonArray t = tl.getAsJsonArray("talk");
+                    java.util.List<long[]> talk = new java.util.ArrayList<>();
+                    for (int i = 0; i + 1 < t.size(); i += 2) talk.add(new long[]{t.get(i).getAsLong(), t.get(i + 1).getAsLong()});
+                    project.getTimeline().setTalk(talk, hasValue(tl, "talkOf") ? tl.get("talkOf").getAsString() : "");
                 }
                 // Absent = the older clock (clips end to end), whatever a new project would start on.
                 project.getTimeline().setClipsOverlapAtTransitions(hasValue(tl, "clipsOverlapAtTransitions")

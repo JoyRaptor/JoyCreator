@@ -85,6 +85,18 @@ public class Timeline {
      */
     @NonNull
     private String rippleMode = "ripple";
+    /** W1-P014 (G1): when somebody talks, {from, to} in timeline ms, and what that was worked out from. */
+    private java.util.List<long[]> talk = java.util.Collections.emptyList();
+    private String talkOf = "";
+
+    @NonNull public java.util.List<long[]> getTalk() { return talk; }
+
+    @NonNull public String getTalkOf() { return talkOf; }
+
+    public void setTalk(@NonNull java.util.List<long[]> talk, @NonNull String of) {
+        this.talk = new java.util.ArrayList<>(talk);
+        talkOf = of;
+    }
     /**
      * STU-5 choice A (owner, 11-27): clips overlap at a transition, so the project is shorter by the transition, as
      * the export has always been. Off = the older editor clock (clips end to end, the export overlaps them). Every clip

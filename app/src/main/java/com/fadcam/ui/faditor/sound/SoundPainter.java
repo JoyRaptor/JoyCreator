@@ -57,6 +57,32 @@ public final class SoundPainter {
         }
     }
 
+    /** How far this music steps back, as the dark that comes down over its wave. */
+    public void steps(@NonNull Canvas c, @NonNull com.fadcam.ui.faditor.model.AudioClip a, @NonNull X x, float left, float right,
+                      float top, float bottom) {
+        com.fadcam.ui.faditor.audio.fx.AudioFxCard k = com.fadcam.ui.faditor.audio.StepBack.card(a);
+        if (k == null || !k.enabled || k.curveMs == null || k.curveGain == null) return;
+        dip.rewind();
+        dip.moveTo(x.of(a.getOffsetMs()), top);
+        float last = top;
+        for (int i = 0; i < k.curveMs.length; i++) {
+            last = top + (bottom - top) * (1 - k.curveGain[i]);
+            float px = x.of(a.getOffsetMs() + k.curveMs[i]);
+            if (i == 0) dip.lineTo(x.of(a.getOffsetMs()), last);
+            dip.lineTo(px, last);
+        }
+        dip.lineTo(x.of(a.getEndOnTimelineMs()), last);
+        dip.lineTo(x.of(a.getEndOnTimelineMs()), top);
+        dip.close();
+        c.save();
+        c.clipRect(Math.max(left, x.of(a.getOffsetMs())), top, Math.min(right, x.of(a.getEndOnTimelineMs())), bottom);
+        fill.setColor(Studio.alpha(Studio.GROUND, 0x99));
+        c.drawPath(dip, fill);
+        c.restore();
+    }
+
+    private final android.graphics.Path dip = new android.graphics.Path();
+
     /** One bar, lit as far as {@code lit}. Clean has a row of its own: it can stand with either of the others. */
     private void bar(@NonNull Canvas c, @NonNull String kind, float x0, float x1, float left, float right, float bottom, boolean big, float lit) {
         if (x1 < left || x0 > right) return;

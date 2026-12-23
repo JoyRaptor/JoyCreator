@@ -123,6 +123,7 @@ public final class CloseUpView extends View {
             }
             c.restore();
         }
+        for (AudioClip a : src.lane()) painter.steps(c, a, this::x, 0, w, top, bottom);
         for (AudioClip a : src.lane()) painter.stretches(c, a, src.making(), this::x, 0, w, top, bottom, true);
         painter.marks(c, focus, this::x, 0, w, top, bottom, true);
         painter.picked(c, focus, this::x, src.playheadMs(), top, bottom, true);

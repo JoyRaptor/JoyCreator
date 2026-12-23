@@ -33,6 +33,9 @@ public final class JoyFolder {
     static final String ROLES_FILE = HIDDEN + "/folders.json";
     static final String INDEX_FILE = HIDDEN + "/index.json";
     static final String TRASH_FILE = HIDDEN + "/trash.json";
+    /** A little room set aside while there is some, so a full phone can still note where a trashed file came from. */
+    static final String ROOM_FILE = HIDDEN + "/room";
+    private static final int ROOM_BYTES = 128 * 1024;
     static final String TMP_SUFFIX = ".joytmp";
     static final String OLD_SUFFIX = ".joyold";
     /** Trash keeps things this long. */
@@ -234,6 +237,23 @@ public final class JoyFolder {
     public void saveIndex() throws IOException {
         synchronized (writeLock(INDEX_FILE)) {
             writeJson(INDEX_FILE, index.toJson());
+        }
+        keepRoom();
+    }
+
+    /** True once this handle has seen {@link #ROOM_FILE} in its place. */
+    private volatile boolean roomKept;
+
+    private void keepRoom() {
+        if (roomKept) return;
+        synchronized (writeLock(ROOM_FILE)) {
+            try {
+                JoyFs.Entry e = fs.stat(ROOM_FILE);
+                if (e == null || e.size < ROOM_BYTES) writeAtomic(ROOM_FILE, new byte[ROOM_BYTES]);
+                roomKept = true;
+            } catch (IOException | RuntimeException noRoom) {
+                // there is none to set aside now
+            }
         }
     }
 
@@ -708,7 +728,13 @@ public final class JoyFolder {
      */
     private void writeTrashLog(JsonObject log) {
         try {
-            writeJson(TRASH_FILE, log);
+            try {
+                writeJson(TRASH_FILE, log);
+            } catch (IOException noRoom) {
+                roomKept = false;
+                if (fs.stat(ROOM_FILE) == null || !fs.delete(ROOM_FILE)) throw noRoom;
+                writeJson(TRASH_FILE, log);   // with the room set aside for it
+            }
             unwritten = null;
         } catch (IOException | RuntimeException noRoom) {
             unwritten = log;

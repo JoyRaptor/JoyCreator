@@ -59,6 +59,7 @@ public final class JoyFolderTests {
         run("index: a clip another app took out is copied again, a moved one is found, one look a folder (JF-gone)", JoyFolderTests::indexGone);
         run("index: a subfolder deleted during the read is gone, the rest is read; one listing a folder (LIB-MESS)", JoyFolderTests::indexFolderGoes);
         run("trash: a full phone still trashes and remembers the folder (LIB-MESS)", JoyFolderTests::trashFullDisk);
+        run("trash: a full phone, then the app closed: still knows the folder (LIB-MESS)", JoyFolderTests::trashFullDiskThenClosed);
         run("names: illegal characters, dots, length", JoyFolderTests::namesSanitize);
         run("names: code-like detection", JoyFolderTests::namesCodeLike);
         run("names: share-in and recordings", JoyFolderTests::namesShareIn);
@@ -645,6 +646,23 @@ public final class JoyFolderTests {
         JoyFolder again = JoyFolder.open(disk);
         eq(3, again.trashItems().size());
         for (JoyFolder.TrashItem t : again.trashItems()) check(t.from.startsWith("Clips/Summer/"), "knows its folder: " + t.from);
+    }
+
+    /** No room at all, and the app is closed before there is any: the place it came from is on the disk, not in memory. */
+    static void trashFullDiskThenClosed() throws IOException {
+        final FileJoyFs disk = tempFs();
+        final boolean[] full = {false};
+        JoyFs fs = troubled(disk, (call, a) -> {
+            if (!full[0]) return;
+            if (call.equals("delete")) full[0] = false;   // whatever is given up makes a little room
+            if (call.equals("create") || call.equals("writeNew")) throw new IOException("write failed: ENOSPC (No space left on device)");
+        });
+        JoyFolder jf = JoyFolder.open(fs);
+        write(disk, "Clips/Summer/a.mp4", "a");
+        jf.saveIndex();
+        full[0] = true;
+        jf.trash("Clips/Summer/a.mp4", T);
+        eq("Clips/Summer/a.mp4", JoyFolder.open(disk).trashItems().get(0).from);
     }
 
     static void index() throws IOException {

@@ -215,6 +215,11 @@ def see(name):
         small = size[1] < h * .45 and size[0] < w * .2
         if small and cover > 5:
             say("FAIL", "[%s] the drawer stands on the small picture" % name)
+        # its own close button: on the screen, whole, and in its top corner (the sound drawer's was pushed off the edge)
+        if nodes and "keyboard" not in name:
+            shut = [n for n in nodes if n.desc == "Close" and n.b[0] >= d[0] and n.b[2] <= d[2]
+                    and n.b[1] >= d[1] and n.b[3] <= d[1] + 60 * j.DENSITY and n.b[2] - n.b[0] >= 30 * j.DENSITY]
+            say("PASS" if shut else "FAIL", "[%s] the drawer's close button is in sight" % name)
         if d[0] < 0 or d[1] < 0 or d[2] > w or d[3] > h:
             say("LOOK", "[%s] the drawer goes off the screen: %s of %d x %d" % (name, d, w, h))
     if EDITOR not in front():

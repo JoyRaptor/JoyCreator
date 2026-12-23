@@ -36794,6 +36794,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         right.getHostOffsetMs() + (cut - start));
             }
             timeline.addTextOverlay(right);
+            timeline.carryLinks(left.getId(), right.getId());
             undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_split_text),
                     () -> {
                         left.setTimeRange(start, cut);
@@ -36834,6 +36835,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             right.setLayerId(left.getLayerId());   // same lane as its left half (see the text split)
             rebaseOverlayKeyframes(right.getKeyframes(), left.getKeyframes(), cut - start);
             timeline.addSpriteOverlay(right);
+            timeline.carryLinks(left.getId(), right.getId());
             undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_split_sprite),
                     () -> {
                         left.setTimeRange(start, cut);
@@ -36876,6 +36878,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             final com.fadcam.ui.faditor.model.ItemOpsBind.PipState leftAfter =
                     com.fadcam.ui.faditor.model.ItemOpsBind.state(left);
             timeline.addOverlayClip(right);
+            timeline.carryLinks(left.getId(), right.getId());
             undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_split_pip),
                     () -> {
                         com.fadcam.ui.faditor.model.ItemOpsBind.restore(left, leftAfter);
@@ -36954,6 +36957,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         left.setDurationMs(cut - left.getStartMs());
         project.getTimeline().addAdjustmentLayer(right);
+        project.getTimeline().carryLinks(left.getId(), right.getId());
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_split_adjustment_layer),
                 () -> {
                     left.setStartMs(beforeStart);

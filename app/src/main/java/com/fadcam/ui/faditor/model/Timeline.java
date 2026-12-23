@@ -540,6 +540,7 @@ public class Timeline {
         clips.add(clipIndex, clipA); // A goes first
 
         reanchorAfterSplit(originalId, clipIndex);
+        carryLinks(originalId, clipA.getId(), clipB.getId());
 
         return clipIndex;
     }
@@ -3509,6 +3510,20 @@ public class Timeline {
                 }
                 m.virtualStartMs = s;
                 m.lastKnownDurMs = resolveLinkDurationMs(m.kind, m.id);
+            }
+        }
+    }
+
+    /**
+     * {@code from} was cut into pieces: they are kept together with whatever it was. Call it once, when the cut is made.
+     * Undo needs nothing: a piece that is gone is skipped, and what was cut is still in the group when it comes back.
+     */
+    public void carryLinks(@NonNull String from, @NonNull String... pieces) {
+        for (com.fadcam.ui.faditor.layers.LinkGroup g : linkGroups) {
+            com.fadcam.ui.faditor.layers.LinkMember was = g.getHost() == null ? g.findMember(from) : null;
+            if (was == null) continue;
+            for (String id : pieces) {
+                if (g.findMember(id) == null) g.members.add(new com.fadcam.ui.faditor.layers.LinkMember(was.kind, id, false));
             }
         }
     }

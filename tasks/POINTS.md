@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 296 points**
+**Total open: 295 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 43 |
-| JoyBrush | 72 |
+| JoyBrush | 71 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 24 |
-| **Total** | **296** |
+| **Total** | **295** |
 
-**Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 129.
+**Owner (needs the owner): 154 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 141.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -83,12 +83,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (72)
+## JoyBrush (71)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| INT-save-late | Pictures brought in while the screen goes off can stay unsaved for some seconds: ending the app then lost them (seen once, emulator) | 1 | [ROADMAP](ROADMAP.md) | worker |
-| INT-folder | The Joy folder vanishing while an export is being written throws the export away without asking where else (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| INT-psd-mem | On a small-memory phone (256 MB for the app) a drawing with a 12 MP or bigger photo cannot be saved as a layered Photoshop file: it says there is too little memory and keeps the drawing; PNG works (emulator) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | REC-ref | A pinned reference picture is only a link; if it cannot be read it disappears without a word (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -1083,3 +1082,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 Cards and the web, the owner's rule (ours load nothing, theirs what they like, a stranger's asks once, copies kept in the project, a missing picture is said before the film; pictures, styles, fonts, scripts and data all work, and nothing from the web reaches the app's insides); Joybot says Wi-Fi to the computer isn't ready and shows the USB cable: found and fixed the same day: 0
 - 2026-12-23 OWN-24: every old question has a one-line recommended answer; 8 of the 29 parts were already settled by what is built. Points unchanged until he answers: 0
 - 2026-12-23 FR2-d: the Space page says how many recordings are kept only inside the app, their size, what an uninstall would do and how to keep a copy (emulator space_inside_line). Encryption for everything goes to after launch as P123 (16), by the owner's "No" for Google. Points unchanged
+- 2026-12-23 INT-save-late and INT-folder fixed, each test failing first: -2. Small-memory emulator walk (jb_lowmem) added: 12 and 48 MP photos, ten at once, a big PSD, paint, undo, export, no crash. Found and fixed: photo-sized and A4 pages could not export as PNG, PSD or ORA, and a second Photoshop export was named so nothing could open it: 0. INT-psd-mem opened: +1. Net -1

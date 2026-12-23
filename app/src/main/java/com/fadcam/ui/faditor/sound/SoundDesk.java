@@ -81,6 +81,13 @@ public final class SoundDesk {
         boolean canClean(@NonNull List<AudioClip> pieces);
         /** Cleans them (noise, echo, hum, even loudness) as one step, and says whether it did. */
         void clean(@NonNull List<AudioClip> pieces, @NonNull Consumer<Boolean> done);
+        /** Who talks when in the clip's whole file, and how loud, on the main thread; {@code people} = who has which part. */
+        void turns(@NonNull AudioClip clip, @NonNull List<com.fadcam.ui.faditor.audio.fx.VoiceTurns.Turn> people,
+                   @NonNull Consumer<List<com.fadcam.ui.faditor.audio.fx.VoiceTurns.Turn>> then, @NonNull Runnable failed);
+        /** These sounds' cards are others now: the players, the wave and the save. */
+        void cardsChanged(@NonNull List<AudioClip> of);
+        /** Asks who says words {@code from} to {@code to}, and puts the name on them. */
+        void askWho(@NonNull Transcript of, int from, int to);
         /** Make the project's sound into this file, then ask where to send it. */
         void send(@NonNull com.fadcam.ui.faditor.export.SoundFile file);
         /** The next step remembered belongs to the one before it: one Undo for both. */
@@ -106,6 +113,7 @@ public final class SoundDesk {
     private final FindPanel panel;
     private final TidyPanel tidy;
     private final SendPanel sending;
+    private final VoicesDesk voices;
     /** What Tidy found; null while it listens. */
     @Nullable private Found found;
     private boolean tidying;
@@ -146,6 +154,7 @@ public final class SoundDesk {
         mark = small(row, R.string.sound_mark, this::mark);
         small(row, R.string.sound_find, this::find);
         small(row, R.string.sound_tidy, this::openTidy);
+        small(row, R.string.sound_voices, this::openVoices);
         wordsButton = small(row, R.string.sound_words, host::openWords);
         small(row, R.string.sound_send, this::openSend);
         HorizontalScrollView s = new HorizontalScrollView(a);
@@ -170,6 +179,7 @@ public final class SoundDesk {
                 focus.dropPick();
                 if (w >= 0) host.fixWord(w);
             }
+            @Override public void who() { askWho(); }
             @Override public void done() { focus.dropPick(); }
         });
         panel = new FindPanel(a, focus, new FindPanel.Actions() {
@@ -189,6 +199,7 @@ public final class SoundDesk {
             }
             @Override public void close() { closeSend(); }
         });
+        voices = new VoicesDesk(a, host, this::closeVoices, this::locked);
         focus.addListener(this::focusChanged);
         stage.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (b - t != ob - ot || r - l != or - ol) v.post(this::placeCloseUp);
@@ -259,6 +270,8 @@ public final class SoundDesk {
             focus.clear();
             closeTidy();
         }
+        if (moved || v == null) closeVoices();
+        voices.check();
         placeCloseUp();
         tellWords();
         wave.invalidate();
@@ -282,6 +295,7 @@ public final class SoundDesk {
     public void wordsChanged() {
         words = null;
         tellWords();
+        voices.check();
         wave.invalidate();
     }
 
@@ -313,6 +327,7 @@ public final class SoundDesk {
     public void pickingStarted() {
         focus.clear();
         closeTidy();
+        closeVoices();
     }
 
     public void playheadMoved() {
@@ -342,6 +357,7 @@ public final class SoundDesk {
         else {
             focus.clear();
             closeSend();
+            closeVoices();
             closeTidy();
         }
         placeCloseUp();
@@ -401,6 +417,7 @@ public final class SoundDesk {
     /** Back closes the newest thing first. */
     public boolean back() {
         if (sending.getParent() != null) { closeSend(); return true; }
+        if (voices.isOpen()) { closeVoices(); return true; }
         if (tidying) { closeTidy(); return true; }
         if (focus.finding()) { focus.stopFinding(); return true; }
         if (focus.picked() || focus.markedAt() >= 0) { focus.dropPick(); return true; }
@@ -409,7 +426,7 @@ public final class SoundDesk {
     }
 
     private void focusChanged() {
-        if (focus.finding() || focus.picked()) { closeTidy(); closeSend(); }
+        if (focus.finding() || focus.picked()) { closeTidy(); closeSend(); closeVoices(); }
         boolean marking = focus.markedAt() >= 0;
         if (marking || focus.finding() || focus.picked()) host.endPicking();
         mark.setText(marking ? R.string.sound_mark_end : R.string.sound_mark);
@@ -431,7 +448,7 @@ public final class SoundDesk {
         float cleaning = -1;
         for (StretchCards.Making m : making()) for (StretchCards.Part p : parts) if (m.in(p.clip) && m.from < p.to && m.to > p.from) cleaning = m.done;
         bar.show(focus, k -> cards != null && !parts.isEmpty() && cards.can(k), k -> cards != null && cards.on(k, parts), cleaning,
-                focus.oneWord() >= 0 && host.wordsOpen());
+                focus.oneWord() >= 0 && host.wordsOpen(), pickedWords() != null);
     }
 
     @NonNull
@@ -630,6 +647,7 @@ public final class SoundDesk {
         if (voice == null) return;
         focus.clear();
         closeSend();
+        closeVoices();
         host.endPicking();
         tidying = true;
         found = null;
@@ -651,9 +669,55 @@ public final class SoundDesk {
     private void openSend() {
         focus.clear();
         closeTidy();
+        closeVoices();
         host.endPicking();
         sending.show(host.endMs());
         put(sending, root, true, false);
+    }
+
+    // ── voices ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+    private void openVoices() {
+        if (voice == null) return;
+        focus.clear();
+        closeTidy();
+        closeSend();
+        host.endPicking();
+        voices.open(voice);
+        put(voices.panel(), root, true, false);
+    }
+
+    private void closeVoices() {
+        voices.close();
+        put(voices.panel(), root, false, false);
+    }
+
+    /** The first and the last of the picked words; null when none is picked. */
+    @Nullable
+    private int[] pickedWords() {
+        int[] r = null;
+        for (SoundWords.Word w : words().words) {
+            long mid = (w.from + w.to) / 2;
+            if (!w.plays() || mid < focus.from() || mid >= focus.to()) continue;
+            if (r == null) r = new int[]{w.index, w.index};
+            r[1] = Math.max(r[1], w.index);
+        }
+        return r;
+    }
+
+    private void askWho() {
+        int[] w = pickedWords();
+        Transcript t = voice == null ? null : voice.getTranscript();
+        if (w == null || t == null) return;
+        focus.dropPick();
+        host.askWho(t, w[0], w[1]);
+    }
+
+    /** The words a name goes on: those of every piece of the recording {@code t} belongs to. */
+    @NonNull
+    public List<Transcript> sameWords(@NonNull Transcript t) {
+        Timeline tl = host.timeline();
+        return VoicesDesk.transcripts(tl == null ? Collections.emptyList() : tl.getAudioClips(), t);
     }
 
     private void closeSend() { put(sending, root, false, false); }

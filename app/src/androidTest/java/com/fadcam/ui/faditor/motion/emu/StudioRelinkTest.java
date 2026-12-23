@@ -143,6 +143,42 @@ public final class StudioRelinkTest {
         }
     }
 
+    /** The same lost film is a main clip too, and the new file is shorter: what lies later moves along with its footage. */
+    @Test public void aShorterFileForALayerMovesWhatComesLater() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File lost = new File(app.getCacheDir(), "TEST_lost_long.mp4"), found = film(app, "shorter", 90), other = film(app, "other", 180);
+        FaditorProject p = new FaditorProject("TEST relink shorter");
+        p.getTimeline().addClip(clip(lost, 6000));
+        p.getTimeline().addClip(clip(other, 6000));
+        Clip gone = clip(lost, 6000), later = clip(other, 2000);
+        gone.setLayerId("video-a");
+        later.setLayerId("video-b");
+        later.setOverlayStartMs(7000);
+        p.getTimeline().addOverlayClip(gone);
+        p.getTimeline().addOverlayClip(later);
+        FaditorEditorActivity a = open(app, p);
+        try {
+            onMain(() -> invoke(a, "applyRelink", new Class<?>[]{int.class, Uri.class, String.class, long.class},
+                    com.fadcam.ui.faditor.project.RelinkIndex.ofLayerFilm(0), Uri.fromFile(found), found.getName(), 3000L));
+            Thread.sleep(3000);
+            shot("3-shorter");
+            assertEquals("the main clip has the shorter file", 3000, timeline(a).getClip(0).getOutPointMs());
+            assertEquals("the later layer moved with its footage", 4000, layer(a, later).getOverlayStartMs());
+            onMain(() -> invoke(a, "performUndo"));
+            Thread.sleep(2000);
+            assertEquals("one Undo: the main clip", 6000, timeline(a).getClip(0).getOutPointMs());
+            assertEquals("one Undo: the later layer", 7000, layer(a, later).getOverlayStartMs());
+            assertEquals("one Undo: the relinked layer", Uri.fromFile(lost), layer(a, gone).getSourceUri());
+        } finally {
+            close(a);
+        }
+    }
+
+    private static Clip layer(FaditorEditorActivity a, Clip like) {
+        for (Clip c : timeline(a).getOverlayClips()) if (c.getId().equals(like.getId())) return c;
+        throw new AssertionError("that layer is gone");
+    }
+
     @Test public void playRunsThroughAClipWhoseFileIsGone() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
         FaditorProject p = new FaditorProject("TEST gap middle");

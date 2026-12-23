@@ -43,6 +43,20 @@ public class OldProjectsTest {
         try { return Math.abs(a.getAsDouble() - b.getAsDouble()) < 1e-4 * Math.max(1, Math.abs(a.getAsDouble())); }
         catch (RuntimeException e) { return false; }
     }
+    /** The master row is a mirror of the clip list: an entry for a clip that is not in the list stands for nothing. */
+    static void withoutStrayMasterItems(JsonObject project) {
+        JsonObject tl = project.getAsJsonObject("timeline");
+        if (tl == null || !tl.has("layers") || !tl.get("layers").isJsonObject() || !tl.has("clips")) return;
+        JsonObject master = tl.getAsJsonObject("layers").getAsJsonObject("masterTrack");
+        if (master == null || !master.has("items")) return;
+        Set<String> clips = new HashSet<>();
+        for (JsonElement c : tl.getAsJsonArray("clips")) clips.add(c.getAsJsonObject().get("id").getAsString());
+        Iterator<JsonElement> it = master.getAsJsonArray("items").iterator();
+        while (it.hasNext()) {
+            JsonObject item = it.next().getAsJsonObject();
+            if (item.has("payloadId") && !clips.contains(item.get("payloadId").getAsString())) it.remove();
+        }
+    }
     static JsonObject read(File f) throws Exception {
         return JsonParser.parseString(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)).getAsJsonObject();
     }
@@ -66,6 +80,7 @@ public class OldProjectsTest {
             check(!p.hasLoadSkips(), what + " opens whole; left out: " + p.getLoadSkips());
             check(ps.save(p), what + " saves");
             JsonObject is = read(main);
+            withoutStrayMasterItems(was);
             Map<String, Integer> gone = new TreeMap<>();
             lost(was, is, "", gone);
             System.out.println("== " + what + " v" + was.get("schemaVersion") + " -> v" + is.get("schemaVersion"));

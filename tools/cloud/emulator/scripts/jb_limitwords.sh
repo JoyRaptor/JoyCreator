@@ -11,11 +11,11 @@ size=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*: //'); W=${size%x*};
 
 room 65534 0
 shot room
-swipe $((W * 3 / 10)) $((H / 2)) $((W * 7 / 10)) $((H * 6 / 10)) 600
+adb shell input stylus swipe $((W * 3 / 10)) $((H / 2)) $((W * 7 / 10)) $((H * 6 / 10)) 600
 banner_shots nearly
 
 room 3 0.9
-swipe $((W * 3 / 10)) $((H * 4 / 10)) $((W * 7 / 10)) $((H / 2)) 600
+adb shell input stylus swipe $((W * 3 / 10)) $((H * 4 / 10)) $((W * 7 / 10)) $((H / 2)) 600
 banner_shots refused
 key KEYCODE_BACK
 settle 3

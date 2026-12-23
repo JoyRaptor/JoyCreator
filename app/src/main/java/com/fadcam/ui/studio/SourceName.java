@@ -65,9 +65,10 @@ public final class SourceName {
         return null;
     }
 
-    private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("(?i)[0-9a-f]{8}(-?[0-9a-f]{4}){3}-?[0-9a-f]{12}");
+    private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("(?i)[0-9a-f]{8}(-?[0-9a-f]{4}){3}-?[0-9a-f]{12}|[0-9a-f]{64}");
 
-    /** The name without its ending, or null for the code the app files a shared-in video under: nobody can read that. */
+    /** The name without its ending, or null for the code the app files a shared-in or copied-in video under (an id, or the
+     * file's 64-letter fingerprint): nobody can read that. */
     @Nullable
     public static String readable(@NonNull String filename) {
         String name = stripExtension(filename);

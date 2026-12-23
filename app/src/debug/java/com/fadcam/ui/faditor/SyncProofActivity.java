@@ -22,7 +22,7 @@ import java.io.File;
  * whose white flashes and claps fall on the same instants and from two sound files clapping then too, each on its own note.
  * The queue script exports them and tools/sync_proof_measure.py says how far each clap is from its flash.
  *
- * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.SyncProofActivity -e dir (folder with clap.mp4, high.wav, top.wav)</pre>
+ * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.SyncProofActivity -e dir (folder with clap.mp4, high.wav, top.wav, top.mp3)</pre>
  * logcat SYNCPROOF: "PROJECT name id" for each.
  */
 public final class SyncProofActivity extends Activity {
@@ -44,6 +44,7 @@ public final class SyncProofActivity extends Activity {
             new EqBand(EqBand.PEAK, true, 200, 3, 1).to(g.getAudioFx().add(AudioFxTypes.EQ), 0);   // a card: the group is mixed first, then again in the film
             groups.route(AudioGroups.laneSource("sync-lane-b"), g.id);
             save("lanes", p);
+            save("cuts", cuts(dir));
             Log.i(TAG, "SYNCPROOF READY");
         } catch (Exception e) {
             Log.e(TAG, "FAIL " + e, e);
@@ -63,6 +64,28 @@ public final class SyncProofActivity extends Activity {
     private FaditorProject trimmed(File dir) {
         FaditorProject p = film(dir, 1f);
         p.getTimeline().getClip(0).setInPointMs(2_000);
+        return p;
+    }
+
+    /** Everything cut into short pieces that still lie end to end, as after an afternoon of trimming: nothing may move. */
+    private FaditorProject cuts(File dir) {
+        FaditorProject p = new FaditorProject(NAME);
+        for (long at = 0; at < LONG; ) {
+            long end = Math.min(LONG, at + 437 + at % 91);
+            Clip c = new Clip(Uri.fromFile(new File(dir, "clap.mp4")), LONG);
+            c.setInPointMs(at);
+            c.setOutPointMs(end);
+            p.getTimeline().addClip(c);
+            for (String file : new String[]{"high.wav", "top.mp3"}) {
+                AudioClip a = new AudioClip(Uri.fromFile(new File(dir, file)), LONG);
+                a.setLayerId("sync-" + file);
+                a.setInPointMs(at);
+                a.setOutPointMs(end);
+                a.setOffsetMs(at);
+                p.getTimeline().addAudioClip(a);
+            }
+            at = end;
+        }
         return p;
     }
 

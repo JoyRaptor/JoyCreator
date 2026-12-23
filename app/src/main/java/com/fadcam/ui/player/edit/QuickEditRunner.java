@@ -596,8 +596,11 @@ public final class QuickEditRunner {
                     try {
                         runPlan(EditRecipe.evenSound(input, flac.getPath(), amount), src, f.durationMs, l, 2, 45);
                         // -14 LUFS: what the video sites play everything at. False = digital silence (or unreadable sound)
-                        if (!com.fadcam.ui.faditor.audio.LoudnessAnalyzer.normalize(flac, sound, -14, false))
+                        if (!com.fadcam.ui.faditor.audio.LoudnessAnalyzer.normalize(flac, sound, -14, false, QuickEditRunner::mayStop)) {
+                            checkStop();
                             throw new EditRecipe.Refused("I couldn't hear anything in it to even out.");
+                        }
+                        checkStop();
                         progress(l, 90);
                         if (f.hasVideo) runPlan(EditRecipe.withSound(f, input, sound.getPath(), made.getPath()), src, f.durationMs, l, 90, 99);
                         else if (!sound.renameTo(made)) throw new IllegalStateException("the evened sound could not be kept");

@@ -161,6 +161,8 @@ public final class IdeaEngine {
             if (i.needsKey && !f.online) continue;
             if (quiet.contains(i.quietId()) || quiet.contains(i.key)) continue;
             if (!seen.add(i.quietId())) continue;
+            // Two clips with ums gave two "Cut the ums" buttons nobody could tell apart: the next clip has its turn after.
+            if (!seen.add("label " + i.label)) continue;
             kept.add(i);
             // The player's buttons are its old menu (REB-REC, 12-10): every one shows, in a scrolling row.
             if (kept.size() == (room == Room.PLAYER ? PlayerIdeas.MAX : room == Room.STORYBOARD ? StoryBoardIdeas.MAX : MAX_IDEAS)) break;

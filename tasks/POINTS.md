@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 299 points**
+**Total open: 303 points**
 
 | Wing | Points |
 |---|---|
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **299** |
+| **Total** | **303** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 135.
@@ -1051,3 +1051,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 icons lane: Rendering animation on the Note 9: seen moving in the player's quick edit and TextLab's video export (queue 1360); an export with the new movement is +1.1% (queue 1361, limit 2%). VOX-3f stays 1 (the sound drawer's phone look). 0
 - 2026-12-23 HYG5-b (front door + files): the two larger speech models proven on the Note 9 (queue 1362, 7 of 7 words each); 7 "~" rows left: 0
 - 2026-12-23 UX-GRP-g built and landed (46fa08b96; Studio suite 423 passed, move checks 8,675, emulator walk 12 of 12, pictures looked at): 5 -> 1. Net -4
+- 2026-12-23 jb-tools: an untouched new drawing is no longer kept (3be5c6062; emulator 51292696697, 10/0 and 2/0). No row was open: 0
+- 2026-12-23 jb-tools JB-FINGERS: JBF-b closed by the owner's own words of 12-23 (one finger paints until a pen is used; every finger paints in Kids) (-1). JBF-m1 to m3 (9 points) opened and closed in the same landing: Draw, Present and Kids work, with taps, holds and drags as jobs. Left: JBF-m4 (+3), JBF-m5 (+1), JBF-mp owner (+1): +4

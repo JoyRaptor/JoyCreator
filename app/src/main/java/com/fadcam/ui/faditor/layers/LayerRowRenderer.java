@@ -4836,6 +4836,20 @@ public final class LayerRowRenderer {
         return new float[]{b.left, b.right};
     }
 
+    /** The id of the item drawn under a point, leaving out {@code but} (what the finger carries); null = none. */
+    @Nullable
+    public String itemAt(float x, float y, float topPx, long totalMs, @NonNull TimeToX timeToX,
+                         @NonNull java.util.Set<String> but) {
+        for (RowLayout row : rows) {
+            for (TimedItem item : row.track.getItems()) {
+                if (but.contains(item.getId())) continue;
+                RectF r = itemBodyRect(item.getId(), topPx, totalMs, timeToX);
+                if (r != null && r.contains(x, y)) return item.getId();
+            }
+        }
+        return null;
+    }
+
     /**
      * The on-screen body of one item from the last {@link #layout} pass, or null when it is not
      * addressable: no such item, a collapsed/locked/hidden row, or a row scrolled out of the

@@ -4221,14 +4221,19 @@ class JoyBrushActivity : Activity() {
                             val remove: () -> Boolean = { runCatching { android.provider.DocumentsContract.deleteDocument(contentResolver, dest.uri) }.getOrDefault(false) }
                             // A refusal (nothing drawn, the drawing changed) removes the empty file the save screen made.
                             val removeEmpty: () -> Boolean = if (dest.uri.scheme == "content") remove else ({ false })
-                            val bytes = cc.joycreator.joybrush.android.board.ExportWrite.prepare({
-                                if (contents.doc.id != dest.target.documentId) throw JbArchiveException("the drawing changed; choose the board to export again")
-                                exportBytes(contents, dest.target) { warned.add(it) }
-                            }, removeEmpty)
-                            cc.joycreator.joybrush.android.board.ExportWrite.write(bytes,
-                                open = { contentResolver.openOutputStream(dest.uri, "wt") },
-                                writtenSize = { contentResolver.openFileDescriptor(dest.uri, "r")?.use { it.statSize }?.takeIf { it >= 0L } },
-                                remove = remove)
+                            val open = { contentResolver.openOutputStream(dest.uri, "wt") }
+                            val writtenSize = { contentResolver.openFileDescriptor(dest.uri, "r")?.use { it.statSize }?.takeIf { it >= 0L } }
+                            // A layered file holds every layer: it is built in a file of its own, never in memory (INT-psd-mem).
+                            val part = if (dest.target.layered) cc.joycreator.joybrush.android.board.FolderExport.stage(cacheDir, "layers.part") else null
+                            try {
+                                val bytes = cc.joycreator.joybrush.android.board.ExportWrite.orRemove(removeEmpty) {
+                                    if (contents.doc.id != dest.target.documentId) throw JbArchiveException("the drawing changed; choose the board to export again")
+                                    if (part == null) exportBytes(contents, dest.target) { warned.add(it) }
+                                    else { part.outputStream().buffered().use { writeLayered(it, contents, dest.target, part.parentFile) { w -> warned.add(w) } }; null }
+                                }
+                                if (bytes != null) cc.joycreator.joybrush.android.board.ExportWrite.write(bytes, open, writtenSize, remove)
+                                else cc.joycreator.joybrush.android.board.ExportWrite.write(part!!, open, writtenSize, remove)
+                            } finally { part?.let { cc.joycreator.joybrush.android.board.FolderExport.discard(it) } }
                             dest.warnings = warned
                         }
                         is SaveDest.BoardExport -> dest.warnings = cc.joycreator.joybrush.android.board.BoardExportCoordinator.write(
@@ -5053,15 +5058,20 @@ class JoyBrushActivity : Activity() {
             else cc.joycreator.joybrush.androidkit.io.AndroidStillEncoder.encodeRegion(
                 CanvasPng.boardContents(shown, board, t.frameId), null, t.includePaper, t.format, onWarning)
         }
-        if (t.psd) return java.io.ByteArrayOutputStream().also { out ->
+        error("a layered file is written by writeLayered")
+    }
+
+    /** The layers as a Photoshop or OpenRaster file, straight into [out]; [spoolDir] holds what is packed on the way. */
+    private fun writeLayered(out: java.io.OutputStream, contents: JbContents, t: PngTarget, spoolDir: File?, onWarning: (String) -> Unit) {
+        val board = t.boardId
+        val shown = cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents)
+        if (t.psd) {
             cc.joycreator.joybrush.androidkit.io.PsdExport.write(out, shown, board ?: "", if (board == null) null else t.frameId, t.includePaper,
-                onWarning = onWarning, region = if (board == null) cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown) else null)
-        }.toByteArray()
-        return java.io.ByteArrayOutputStream().also { out ->
-            if (board == null) cc.joycreator.joybrush.androidkit.io.OraExport.write(out, shown, "", null, t.includePaper,
-                onWarning = onWarning, brushLookup = null, region = cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown))
-            else cc.joycreator.joybrush.androidkit.io.OraExport.write(out, shown, board, t.frameId, t.includePaper, null, onWarning)
-        }.toByteArray()
+                onWarning = onWarning, region = if (board == null) cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown) else null,
+                spoolDir = spoolDir)
+        } else if (board == null) cc.joycreator.joybrush.androidkit.io.OraExport.write(out, shown, "", null, t.includePaper,
+            onWarning = onWarning, brushLookup = null, region = cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown))
+        else cc.joycreator.joybrush.androidkit.io.OraExport.write(out, shown, board, t.frameId, t.includePaper, null, onWarning)
     }
 
     private fun pngOptions(anchor: View, boardId: String? = boardController?.selectedBoardId) {

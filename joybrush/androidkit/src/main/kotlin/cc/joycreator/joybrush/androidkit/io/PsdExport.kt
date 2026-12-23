@@ -6,6 +6,8 @@ import cc.joycreator.joybrush.core.doc.BlendMode
 import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.render.RegionRenderer
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
 import java.io.OutputStream
 
 /**
@@ -13,6 +15,9 @@ import java.io.OutputStream
  * whole picture. [blendKey] is the four-letter PSD blend key (see [PsdWriter.blendKey]).
  */
 class PsdLayer(val name: String, val opacity: Float, val blendKey: String, val rgba: ByteArray)
+
+/** A [PsdLayer] whose pixels are asked for a band of rows at a time: [rows] answers `w * rows * 4` bytes from row `y`. */
+class PsdBandLayer(val name: String, val opacity: Float, val blendKey: String, val rows: (y: Int, rows: Int) -> ByteArray)
 
 /**
  * The `.psd` file (JBX-19): the drawing in layers that Photoshop, Krita, GIMP, Affinity and Clip Studio all open. Pure bytes
@@ -31,49 +36,116 @@ object PsdWriter {
     fun write(out: OutputStream, w: Int, h: Int, layers: List<PsdLayer>, merged: ByteArray) {
         require(w in 1..MAX_SIDE && h in 1..MAX_SIDE) { "a Photoshop file side is 1 to $MAX_SIDE pixels, not ${w}x$h" }
         require(merged.size == w * h * 4) { "the flattened image is the wrong size" }
+        for (layer in layers) require(layer.rgba.size == w * h * 4) { "layer \"${layer.name}\" is the wrong size" }
+        fun cut(all: ByteArray): (Int, Int) -> ByteArray = { y, n -> all.copyOfRange(y * w * 4, (y + n) * w * 4) }
+        writeInBands(out, w, h, 64, layers.map { PsdBandLayer(it.name, it.opacity, it.blendKey, cut(it.rgba)) }, cut(merged))
+    }
+
+    /**
+     * The same file from pictures handed over a band of rows at a time, so no layer and no flattened picture is ever held
+     * whole: a 48 MB layer a time ran a small phone out of memory (INT-psd-mem, 12-23). Each band is packed at once into
+     * four spool files in [spoolDir], one a channel, which are then read back in the order the file wants them. Every band
+     * is asked for before the first byte reaches [out], so a refusal from a layer leaves [out] untouched.
+     */
+    fun writeInBands(out: OutputStream, w: Int, h: Int, bandRows: Int, layers: List<PsdBandLayer>,
+        merged: (y: Int, rows: Int) -> ByteArray, spoolDir: File? = null) {
+        require(w in 1..MAX_SIDE && h in 1..MAX_SIDE) { "a Photoshop file side is 1 to $MAX_SIDE pixels, not ${w}x$h" }
         require(layers.size <= 32767) { "a Photoshop file holds at most 32767 layers" }
-        val o = ByteArrayOutputStream(64 * 1024)
-        // ---- header
-        o.ascii("8BPS"); o.u16(1); o.zeros(6); o.u16(4); o.u32(h); o.u32(w); o.u16(8); o.u16(3)
-        o.u32(0) // colour mode data
-        o.u32(0) // image resources
-        // ---- layer and mask information
-        val info = ByteArrayOutputStream(1024)
-        // A negative count means "the first alpha channel is the merged image's transparency".
-        info.i16(-layers.size)
-        val packed = ArrayList<Array<ByteArray>>(layers.size) // per layer, per channel: compression word + counts + rows
-        for (layer in layers) {
-            require(layer.rgba.size == w * h * 4) { "layer \"${layer.name}\" is the wrong size" }
-            require(layer.blendKey.length == 4) { "blend key must be four characters" }
-            val ch = Array(4) { c -> rle(layer.rgba, c, w, h) }
-            packed.add(ch)
-            info.u32(0); info.u32(0); info.u32(h); info.u32(w) // top, left, bottom, right
-            info.u16(4)
-            val ids = intArrayOf(0, 1, 2, -1)
-            for (c in 0 until 4) { info.i16(ids[c]); info.u32(ch[c].size) }
-            info.ascii("8BIM"); info.ascii(layer.blendKey)
-            info.u8((opacityOf01(layer.opacity) * 255f + 0.5f).toInt()); info.u8(0); info.u8(0); info.u8(0)
-            val extra = ByteArrayOutputStream(64)
-            extra.u32(0) // layer mask data
-            extra.u32(0) // blending ranges
-            extra.write(pascal(layer.name))
-            val luni = unicodeName(layer.name)
-            extra.ascii("8BIM"); extra.ascii("luni"); extra.u32(luni.size); extra.write(luni)
-            info.u32(extra.size()); info.write(extra.toByteArray())
-        }
-        for (ch in packed) for (c in ch) info.write(c)
-        if (info.size() % 2 != 0) info.u8(0)
-        o.u32(info.size() + 8); o.u32(info.size()); o.write(info.toByteArray())
-        o.u32(0) // global layer mask info
-        out.write(o.toByteArray())
-        // ---- the flattened image: one compression word, every row count, then the rows, plane by plane
-        out.write(byteArrayOf(0, 1))
-        val planes = Array(4) { c -> rleRows(merged, c, w, h) }
-        val counts = ByteArrayOutputStream(4 * h * 2)
-        for (p in planes) for (row in p) counts.u16(row.size)
-        out.write(counts.toByteArray())
-        for (p in planes) for (row in p) out.write(row)
-        out.flush()
+        require(bandRows >= 1)
+        for (layer in layers) require(layer.blendKey.length == 4) { "blend key must be four characters" }
+        val spools = ArrayList<File>(4)
+        try {
+            repeat(4) { spools.add(File.createTempFile("psd-", ".channel", spoolDir)) }
+            /** Packs one picture into the spools; answers each channel's row lengths. */
+            fun pack(sinks: List<OutputStream>, source: (Int, Int) -> ByteArray): Array<IntArray> {
+                val counts = Array(4) { IntArray(h) }
+                val row = ByteArray(w)
+                var y = 0
+                while (y < h) {
+                    val n = minOf(bandRows, h - y)
+                    val px = source(y, n)
+                    require(px.size == w * n * 4) { "a band of the picture is the wrong size" }
+                    for (c in 0 until 4) for (r in 0 until n) {
+                        val base = r * w * 4 + c
+                        for (x in 0 until w) row[x] = px[base + x * 4]
+                        val packed = packBits(row)
+                        counts[c][y + r] = packed.size
+                        sinks[c].write(packed)
+                    }
+                    y += n
+                }
+                return counts
+            }
+            val sinks = spools.map { it.outputStream().buffered(1 shl 16) }
+            val layerCounts: List<Array<IntArray>>
+            val mergedCounts: Array<IntArray>
+            try {
+                layerCounts = layers.map { pack(sinks, it.rows) }
+                mergedCounts = pack(sinks, merged)
+            } finally { for (s in sinks) s.close() }
+
+            // ---- layer records (small), then the sizes the header needs
+            val records = ByteArrayOutputStream(1024)
+            // A negative count means "the first alpha channel is the merged image's transparency".
+            records.i16(-layers.size)
+            var pixelBytes = 0L
+            for ((i, layer) in layers.withIndex()) {
+                records.u32(0); records.u32(0); records.u32(h); records.u32(w) // top, left, bottom, right
+                records.u16(4)
+                val ids = intArrayOf(0, 1, 2, -1)
+                for (c in 0 until 4) {
+                    val len = 2 + h * 2 + layerCounts[i][c].sum()
+                    pixelBytes += len
+                    records.i16(ids[c]); records.u32(len)
+                }
+                records.ascii("8BIM"); records.ascii(layer.blendKey)
+                records.u8((opacityOf01(layer.opacity) * 255f + 0.5f).toInt()); records.u8(0); records.u8(0); records.u8(0)
+                val extra = ByteArrayOutputStream(64)
+                extra.u32(0) // layer mask data
+                extra.u32(0) // blending ranges
+                extra.write(pascal(layer.name))
+                val luni = unicodeName(layer.name)
+                extra.ascii("8BIM"); extra.ascii("luni"); extra.u32(luni.size); extra.write(luni)
+                records.u32(extra.size()); records.write(extra.toByteArray())
+            }
+            val pad = ((records.size() + pixelBytes) % 2).toInt()
+            val infoSize = records.size() + pixelBytes + pad
+            require(infoSize <= Int.MAX_VALUE - 8) { "the layers are too big for a Photoshop file" }
+
+            val inputs = spools.map { it.inputStream().buffered(1 shl 16) }
+            try {
+                val buffer = ByteArray(1 shl 16)
+                fun copy(c: Int, length: Long) {
+                    var left = length
+                    while (left > 0) {
+                        val got = inputs[c].read(buffer, 0, minOf(left, buffer.size.toLong()).toInt())
+                        if (got < 0) throw IOException("a spooled layer came back short")
+                        out.write(buffer, 0, got)
+                        left -= got
+                    }
+                }
+                fun countsOf(counts: IntArray) = ByteArrayOutputStream(h * 2).also { for (n in counts) it.u16(n) }.toByteArray()
+                val o = ByteArrayOutputStream(64)
+                // ---- header
+                o.ascii("8BPS"); o.u16(1); o.zeros(6); o.u16(4); o.u32(h); o.u32(w); o.u16(8); o.u16(3)
+                o.u32(0) // colour mode data
+                o.u32(0) // image resources
+                // ---- layer and mask information
+                o.u32((infoSize + 8).toInt()); o.u32(infoSize.toInt())
+                out.write(o.toByteArray())
+                out.write(records.toByteArray())
+                for (counts in layerCounts) for (c in 0 until 4) {
+                    out.write(byteArrayOf(0, 1)); out.write(countsOf(counts[c])); copy(c, counts[c].sumOf { it.toLong() })
+                }
+                if (pad != 0) out.write(0)
+                out.write(byteArrayOf(0, 0, 0, 0)) // global layer mask info
+                // ---- the flattened image: one compression word, every row count, then the rows, plane by plane
+                out.write(byteArrayOf(0, 1))
+                for (c in 0 until 4) out.write(countsOf(mergedCounts[c]))
+                for (c in 0 until 4) copy(c, mergedCounts[c].sumOf { it.toLong() })
+                out.flush()
+            } finally { for (s in inputs) s.close() }
+        } finally { for (f in spools) f.delete() }
     }
 
     private fun opacityOf01(v: Float) = if (v.isNaN() || v < 0f) 0f else if (v > 1f) 1f else v
@@ -110,25 +182,6 @@ object PsdWriter {
         BlendMode.HUE -> "hue "
         BlendMode.SATURATION -> "sat "
         BlendMode.LUMINOSITY -> "lum "
-    }
-
-    /** A channel's compression word (RLE = 1), the per-row byte counts, then the packed rows. */
-    private fun rle(rgba: ByteArray, channel: Int, w: Int, h: Int): ByteArray {
-        val rows = rleRows(rgba, channel, w, h)
-        val o = ByteArrayOutputStream(2 + h * 2 + rows.sumOf { it.size })
-        o.u16(1)
-        for (r in rows) o.u16(r.size)
-        for (r in rows) o.write(r)
-        return o.toByteArray()
-    }
-
-    private fun rleRows(rgba: ByteArray, channel: Int, w: Int, h: Int): List<ByteArray> {
-        val row = ByteArray(w)
-        return List(h) { y ->
-            val base = y * w * 4 + channel
-            for (x in 0 until w) row[x] = rgba[base + x * 4]
-            packBits(row)
-        }
     }
 
     /** PackBits: a run of 2 to 128 equal bytes is (1 - n, byte); anything else is (n - 1, n literal bytes) up to 128. */
@@ -198,6 +251,7 @@ object PsdExport {
         brushLookup: ((String) -> BrushPreset?)? = null,
         onInkRefusal: (String) -> Unit = { throw JbArchiveException(it) },
         region: RectPx? = null,
+        spoolDir: File? = null,
     ) {
         val plan = try {
             OraExport.plan(contents, boardId, frameId, includePaper, paperRenderer, onWarning, brushLookup, onInkRefusal, region,
@@ -213,18 +267,21 @@ object PsdExport {
                 throw JbArchiveException("Photoshop has no \"${e.blend.name.lowercase().replace('_', ' ')}\" blend mode, and swapping in another would change the painting (layer \"${e.name}\"). Export as OpenRaster or PNG, or change that layer's blend mode.")
             }
         }
-        val layers = try {
-            plan.entries.map { PsdLayer(it.name, it.opacity, PsdWriter.blendKey(it.blend)!!, it.pixels(rect, frameId)) }
-        } catch (e: JbArchiveException) { throw e }
-        catch (e: Exception) { throw JbArchiveException("the Photoshop file could not be written: ${e.message ?: e.javaClass.simpleName}") }
-        val merged = ExportPicture.renderInBands(rect) { band ->
-            RegionRenderer.render(plan.doc, plan.tiles, band, frameId,
-                if (plan.renderer == null) plan.paper else null, plan.renderer, plan.lookup, plan.strokes, plan.refusal)
+        // A band at a time, packed to disk as it comes: a phone holds one band, never a whole layer (INT-psd-mem).
+        fun band(y: Int, rows: Int) = RectPx(rect.x, rect.y + y, rect.w, rows)
+        val layers = plan.entries.map { e ->
+            PsdBandLayer(e.name, e.opacity, PsdWriter.blendKey(e.blend)!!) { y, n -> e.pixels(band(y, n), frameId) }
         }
         try {
-            PsdWriter.write(out, rect.w, rect.h, layers, merged)
-        } catch (e: java.io.IOException) {
+            PsdWriter.writeInBands(out, rect.w, rect.h, CanvasPng.bandRows(rect.w, rect.h, CanvasPng.STRIP_PX), layers, { y, n ->
+                RegionRenderer.render(plan.doc, plan.tiles, band(y, n), frameId,
+                    if (plan.renderer == null) plan.paper else null, plan.renderer, plan.lookup, plan.strokes, plan.refusal)
+            }, spoolDir)
+        } catch (e: JbArchiveException) { throw e }
+        catch (e: IOException) {
             throw JbArchiveException("the Photoshop file could not be written: ${e.message ?: "write failed"}")
+        } catch (e: Exception) {
+            throw JbArchiveException("the Photoshop file could not be written: ${e.message ?: e.javaClass.simpleName}")
         }
     }
 }

@@ -33,19 +33,19 @@ try {
     $pick = @($old | Where-Object { $_ -match "FR2d-old-take" }) + @($old | Where-Object { $_ -notmatch "FR2d-old-take" } | Select-Object -First 4)
     foreach ($f in $pick) {
         $base = [IO.Path]::GetFileNameWithoutExtension(($f -split "/")[-1])
-        $word = if ($base -match "(\d{8}_\d{6})") { $Matches[1] } else { ($base -split " ")[-1] }
+        # the whole name: "sharp" alone found 75 things on 12-23, and the log names only the first 20
         # the debug door opens the Library with every kind on and this word searched, and logs what it lists. Try 1 (12-23)
         # looked for the search box by its label, matched the lobby's own, and never got into the Library: void.
         & $ph adb logcat -c | Out-Null
-        & $ph shell-write am start -W -n $door -e room library --ez all true -e q $word | Out-Null
-        $shown = $null   # a full Library (2400 items on 12-23) takes a while to load: up to a minute, "shown 0" is not final before that
-        for ($t = 0; $t -lt 12 -and "$shown" -notmatch "shown [1-9]"; $t++) {
+        & $ph shell-write "am start -W -n $door -e room library --ez all true -e q '$base'" | Out-Null
+        $shown = $null   # a full Library (2400 items on 12-23) takes a while to load: up to three minutes, "shown 0" is not final before that
+        for ($t = 0; $t -lt 36 -and "$shown" -notmatch "shown [1-9]"; $t++) {
             Start-Sleep 5
             $shown = @(& $ph adb logcat -d -s LibraryDoor:I | Where-Object { "$_" -match "shown \d+:" }) | Select-Object -Last 1
         }
-        if (-not $shown) { Add-Result "VOID the Library did not say what it lists for '$word'" }
-        elseif ("$shown" -match [regex]::Escape($word)) { Add-Result "PASS listed: $base" }
-        else { Add-Result "FAIL not listed: $base (searched '$word'; $(("$shown" -replace '^.*?shown', 'shown') -replace '^(.{0,200}).*', '$1'))" }
+        if (-not $shown) { Add-Result "VOID the Library did not say what it lists for '$base'" }
+        elseif ("$shown" -match [regex]::Escape($base)) { Add-Result "PASS listed: $base ($(@(Invoke-Sh "find /sdcard -name '$base.mp4' 2>/dev/null").Count) file(s) of that name on the phone)" }
+        else { Add-Result "FAIL not listed: $base ($(("$shown" -replace '^.*?shown', 'shown') -replace '^(.{0,200}).*', '$1'))" }
     }
 }
 catch { Add-Result ("FAIL run: " + $_.Exception.Message) }

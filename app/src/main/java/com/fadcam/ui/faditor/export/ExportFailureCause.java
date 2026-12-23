@@ -41,7 +41,7 @@ public enum ExportFailureCause {
      * never said why. The project is untouched, so another go is offered.
      */
     PROCESS_DIED("The export stopped before it finished. Your project is safe, so you can try"
-            + " again.", true),
+            + " again. The finished parts of a long film are kept, so it carries on from there.", true),
     /**
      * STU-8j: the export service could not use the project file it was handed (none, missing,
      * unreadable, or it held no project). The failure's message says which. The file is kept and a
@@ -59,6 +59,8 @@ public enum ExportFailureCause {
 
     /** The error "class" the editor reports for a dead export process (no real exception exists). */
     public static final String PROCESS_DIED_CLASS = "ExportProcessDied";
+    /** 12-23: the class the service reports when the phone has no room (before or partway). */
+    public static final String NO_ROOM_CLASS = "ExportNoRoom";
     /** STU-8j: the classes the service reports for the two project-file failures above. */
     public static final String SNAPSHOT_UNREADABLE_CLASS = "ExportSnapshotUnreadable";
     public static final String SNAPSHOT_INTERRUPTED_CLASS = "ExportSnapshotInterrupted";
@@ -147,6 +149,7 @@ public enum ExportFailureCause {
         String msg = message != null ? message : "";
         String lower = msg.toLowerCase(java.util.Locale.ROOT);
         if (PROCESS_DIED_CLASS.equals(className)) return PROCESS_DIED;
+        if (NO_ROOM_CLASS.equals(className)) return STORAGE_FULL;
         // STU-8j: by class first; the message carries a file's own error text that must not steer this.
         if (SNAPSHOT_UNREADABLE_CLASS.equals(className)) return SNAPSHOT_UNREADABLE;
         if (SNAPSHOT_INTERRUPTED_CLASS.equals(className)) return SNAPSHOT_INTERRUPTED;

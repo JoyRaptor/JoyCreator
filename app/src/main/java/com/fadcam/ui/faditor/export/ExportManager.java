@@ -876,6 +876,7 @@ public class ExportManager {
         String outputPath = generateOutputPath(project);
         // FIX-4: staging path hoisted so the catch below can discard it too.
         final String stagingPath = stagingPathFor(outputPath);
+        dropDeadStaging(outputPath);
         currentStagingPath = stagingPath;
         isExporting = true;
         resetChunkState();
@@ -974,13 +975,15 @@ public class ExportManager {
                     isExporting = false;
                     pendingSafCopy = false;
                     safExportFileName = null;
+                    Exception told = told(exception, estimateBytes(project,
+                            project.getTimeline().getTotalDurationMs(), false, false), false);
                     // FIX-4: a failed export leaves no file behind — not even in SAF-temp
                     // mode (that path is staging too now).
                     discardStaging(stagingPath);
                     FLog.e(TAG, "Export failed", exception);
                     writeExportErrorLog(project, exception, outputPath);
                     if (listener != null) {
-                        listener.onExportError(exception);
+                        listener.onExportError(told);
                     }
                 }
             });
@@ -1624,15 +1627,17 @@ public class ExportManager {
                     isExporting = false;
                     pendingSafCopy = false;
                     safExportFileName = null;
+                    Exception told = told(exception, estimateBytes(project,
+                            project.getTimeline().getTotalDurationMs(), true, false), false);
                     discardStaging(audioStagingPath);
                     FLog.e(TAG, "Audio-only export failed", exception);
                     writeExportErrorLog(project, exception, outputPath);
                     ExportListener term = audioTerminalOverride;
                     audioTerminalOverride = null;
                     if (term != null) {
-                        term.onExportError(exception);
+                        term.onExportError(told);
                     } else if (listener != null) {
-                        listener.onExportError(exception);
+                        listener.onExportError(told);
                     }
                 }
             });
@@ -2233,6 +2238,8 @@ public class ExportManager {
 
         List<int[]> ranges = computeChunkRanges(project.getTimeline());
         long planStart = System.currentTimeMillis();
+        dropHalfParts(chunkDirFor(project));   // a killed export's; it holds room the rest needs
+        dropDeadStaging(finalOutputPath);
         org.json.JSONObject manifest = planChunks(project, ranges);
         int reuse = 0;
         org.json.JSONArray planned = manifest.optJSONArray("chunks");
@@ -2251,8 +2258,14 @@ public class ExportManager {
                 audioOnlyRange);
         if (rangeStartMs >= 0 && rangeEndMs > rangeStartMs) run.limitTo(rangeStartMs, rangeEndMs);
         chunkRun = run;
-        startWaveformAnalysis(run);
         chunkWorkers.clear();
+        long room = stillNeeded(run);
+        makeRoom(chunkDirFor(project), room + ExportSpace.RESERVE_BYTES);
+        if (ExportSpace.shortOfSpace(room, freeBytes())) {
+            chunkFail(project, finalOutputPath, manifest, ranges, 0, new ExportSpace.NoRoom(room, reuse > 0, null));
+            return;
+        }
+        startWaveformAnalysis(run);
         String audioPath = manifest.optString("audioFile", "");
         if (manifest.optBoolean("audioDone", false) && !audioPath.isEmpty()
                 && new File(audioPath).length() > 0) {
@@ -2304,6 +2317,9 @@ public class ExportManager {
         /** Parts that show a visualizer, held until its analysis is in. */
         final java.util.ArrayDeque<Integer> waitingForWaveforms = new java.util.ArrayDeque<>();
         @Nullable ExportManager soundWorker;
+
+        /** Why the sound pass failed last. */
+        @Nullable Exception soundError;
 
         /** Parts this run renders and joins (all of them, unless it is a range export). */
         final boolean[] needed;
@@ -2434,6 +2450,134 @@ public class ExportManager {
         }
     }
 
+    // ── Room on the phone (12-23) ────────────────────────────────────────
+
+    /** Free bytes where exports are written (the smaller of the app's two places), or -1 when unknown. */
+    private long freeBytes() {
+        long free = context.getFilesDir().getUsableSpace();
+        File ext = context.getExternalFilesDir(null);
+        if (ext != null && ext.getUsableSpace() > 0L) free = Math.min(free, ext.getUsableSpace());
+        return free > 0L ? free : -1L;
+    }
+
+    /** What this project's film writes per second at its own size, rate and quality. */
+    private long filmBitsPerSecond(@NonNull FaditorProject project) {
+        ExportSettings s = project.getExportSettings();
+        String quality = s != null && s.getQuality() != null ? s.getQuality().name() : "HIGH";
+        try {
+            int[] dims = resolveCanvasDims(project.getTimeline(), project.getCanvasPreset());
+            if (dims == null) dims = inferSourceDims(project.getTimeline());
+            dims = capDimsToExportResolution(dims, s == null ? null : s.getResolution());
+            if (dims == null) return ExportSpace.videoBitsPerSecond(quality);
+            return ExportSpace.videoBitsPerSecond(quality, dims[0], dims[1], sourceFps(project.getTimeline()));
+        } catch (Exception e) {
+            FLog.w(TAG, "film size unknown, using the usual one", e);
+            return ExportSpace.videoBitsPerSecond(quality);
+        } finally {
+            releasePerThreadRetriever();
+        }
+    }
+
+    private float sourceFps(@NonNull Timeline timeline) {
+        for (Clip c : timeline.getClips()) {
+            if (c.isImageClip()) continue;
+            android.media.MediaExtractor x = new android.media.MediaExtractor();
+            try {
+                x.setDataSource(context, resolveSeekableSourceUri(c), null);
+                for (int i = 0; i < x.getTrackCount(); i++) {
+                    android.media.MediaFormat f = x.getTrackFormat(i);
+                    if (String.valueOf(f.getString(android.media.MediaFormat.KEY_MIME)).startsWith("video/")
+                            && f.containsKey(android.media.MediaFormat.KEY_FRAME_RATE)) {
+                        return f.getInteger(android.media.MediaFormat.KEY_FRAME_RATE);
+                    }
+                }
+            } catch (Exception e) {
+                FLog.w(TAG, "frame rate unknown", e);
+            } finally {
+                x.release();
+            }
+            break;
+        }
+        return 30f;
+    }
+
+    /** The most an export not made in parts writes. */
+    long estimateBytes(@NonNull FaditorProject project, long durationMs, boolean audioOnly, boolean singleFrame) {
+        return ExportSpace.estimateBytes(durationMs, audioOnly || singleFrame ? 0L : filmBitsPerSecond(project),
+                audioOnly, singleFrame);
+    }
+
+    /** Is this export made in parts (which look at the room themselves, once they know which parts exist)? */
+    static boolean madeInParts(@NonNull FaditorProject project, boolean audioOnly, boolean ranged) {
+        return !audioOnly && (ranged || project.getTimeline().getTotalDurationMs() >= CHUNKED_THRESHOLD_MS);
+    }
+
+    private long stillNeeded(@NonNull ChunkRun run) {
+        long left = 0L, film = 0L, made = 0L, bytes = 0L;
+        for (int i = 0; i < run.n; i++) {
+            if (!run.needed[i]) continue;
+            film += run.expected[i];
+            org.json.JSONObject c = run.manifest.optJSONArray("chunks") == null ? null
+                    : run.manifest.optJSONArray("chunks").optJSONObject(i);
+            File f = c != null && c.optBoolean("done", false) ? new File(c.optString("file")) : null;
+            if (f != null && f.length() > 0L) {
+                made += run.expected[i];
+                bytes += f.length();
+            } else {
+                left += run.expected[i];
+            }
+        }
+        return ExportSpace.stillNeeded(left, film, made, bytes, filmBitsPerSecond(run.project),
+                run.manifest.optBoolean("audioDone", false));
+    }
+
+    /** Frees kept parts (made to speed up a next export) until {@code want} bytes are free: other projects', oldest first. */
+    private void makeRoom(@Nullable File keep, long want) {
+        try {
+            File[] dirs = new File(context.getFilesDir(), "faditor/chunks").listFiles(File::isDirectory);
+            if (dirs == null) return;
+            java.util.Arrays.sort(dirs, (x, y) -> Long.compare(x.lastModified(), y.lastModified()));
+            for (File d : dirs) {
+                long free = freeBytes();
+                if (free < 0L || free >= want) return;
+                if (d.equals(keep)) continue;
+                trace("RENDER_CACHE made room: " + d.getName() + " (" + (CachePrune.evict(d, System.currentTimeMillis()) >> 20) + " MB)");
+            }
+        } catch (Exception e) {
+            FLog.w(TAG, "makeRoom failed", e);
+        }
+    }
+
+    private static void dropHalfParts(@NonNull File dir) {
+        File[] half = dir.listFiles((d, n) -> n.endsWith(".writing.mp4"));
+        if (half != null) for (File f : half) deleteQuietly(f);
+    }
+
+    /** Half-written films of an export whose process died: nothing has written to them for minutes, and nothing will. */
+    private static void dropDeadStaging(@NonNull String outputPath) {
+        long before = System.currentTimeMillis() - 120_000L;
+        File dir = new File(outputPath).getParentFile();
+        File[] dead = dir == null ? null : dir.listFiles((d, n) -> n.endsWith(".exporting"));
+        if (dead != null) for (File f : dead) if (f.lastModified() < before) deleteQuietly(f);
+    }
+
+    /**
+     * The error a failure is told as: when the phone is full that is the reason, whatever the engine called it (a muxer
+     * only says it failed). Asked before the half-written file goes, while the phone is still full.
+     */
+    @NonNull
+    private Exception told(@NonNull Throwable e, long neededBytes, boolean kept) {
+        long free = freeBytes();
+        if (ExportSpace.NoRoom.in(e) == null && (ExportSpace.saysFull(e) || (free >= 0L && free < FULL_BYTES))) {
+            trace("NO_ROOM " + (free >> 20) + " MB free (" + e + ")");
+            return new ExportSpace.NoRoom(neededBytes, kept, e);
+        }
+        return e instanceof Exception ? (Exception) e : new Exception(e);
+    }
+
+    /** With less than this left, a write that failed failed for want of room. */
+    private static final long FULL_BYTES = 24L * 1024 * 1024;
+
     /** Start whatever may start now; join when every part and the sound are in. */
     private void pumpChunks(@NonNull ChunkRun run) {
         if (run != chunkRun || chunkCancelled || !isExporting || run.joining) return;
@@ -2463,7 +2607,7 @@ public class ExportManager {
         } else if (run.soundState == 3 || run.soundState == 0) {
             if (run.soundState == 3 && run.soundRetried) {
                 chunkFail(run.project, run.finalOutputPath, run.manifest, run.ranges, run.n,
-                        new IllegalStateException("The sound pass failed twice"));
+                        new IllegalStateException("The sound pass failed twice", run.soundError));
                 return;
             }
             if (run.soundState == 3) run.soundRetried = true;
@@ -2669,7 +2813,7 @@ public class ExportManager {
                 if (run != chunkRun || chunkCancelled || !isExporting) return;
                 boolean parallel = run.maxParallel > 1 || run.active > 0
                         || run.soundState == 1;
-                if (parallel && run.retried.add(i)) {
+                if (parallel && ExportSpace.NoRoom.in(e) == null && run.retried.add(i)) {
                     run.maxParallel = 1;
                     run.retry.addFirst(i);
                     trace("CHUNK " + i + " failed with other work running (" + e
@@ -2763,6 +2907,7 @@ public class ExportManager {
                 run.soundWorker = null;
                 if (run != chunkRun || chunkCancelled || !isExporting) return;
                 run.soundState = 3;
+                run.soundError = error;
                 trace("CHUNK sound pass failed (" + error + ")"
                         + (run.soundRetried ? "" : " - it runs again alone after the parts"));
                 pumpChunks(run);
@@ -2883,7 +3028,7 @@ public class ExportManager {
                     stopProgressPolling();
                     if (!isExporting) return;
                     isExporting = false;
-                    cb.onError(exception);
+                    cb.onError(told(exception, 0L, true));
                 }
             });
             transformer = builder.build();
@@ -2959,12 +3104,23 @@ public class ExportManager {
                            @NonNull List<int[]> ranges, int step,
                            @NonNull Throwable error) {
         ChunkRun failedRun = chunkRun;
+        boolean full = ExportSpace.NoRoom.in(told(error, 0L, true)) != null;
+        long needed = full && failedRun != null ? stillNeeded(failedRun) : 0L;
+        boolean kept = false;
+        for (int i = 0; failedRun != null && i < failedRun.n; i++) kept |= failedRun.done[i];
+        ExportSpace.NoRoom early = error instanceof ExportSpace.NoRoom ? (ExportSpace.NoRoom) error : null;
+        if (early != null && early.neededBytes > 0L) {   // refused before the start
+            needed = early.neededBytes;
+            kept = early.kept;
+        }
         if (failedRun != null && failedRun.audioOnlyOutput) {
             cleanupAudioRangeIntermediates(failedRun);
         }
         isExporting = false;
         chunkRun = null;
         cancelChunkWorkers();
+        dropHalfParts(chunkDirFor(project));
+        if (full) deleteQuietly(new File(stagingPathFor(finalOutputPath)));
         resetChunkState();
         String where = step < ranges.size()
                 ? "Part " + (step + 1) + " of " + ranges.size()
@@ -2973,7 +3129,8 @@ public class ExportManager {
         writeExportErrorLog(project, error, finalOutputPath);
         if (listener != null) {
             String msg = error.getMessage() != null ? error.getMessage() : error.toString();
-            listener.onExportError(new Exception(where + ": " + msg, error));
+            listener.onExportError(full ? new ExportSpace.NoRoom(needed, kept, error)
+                    : new Exception(where + ": " + msg, error));
         }
     }
 
@@ -3362,6 +3519,7 @@ public class ExportManager {
                     boolean written = direct != null && direct.isDirect()
                             && direct.stagingPath().equals(stagingPathFor(outputPath));
                     if (written) directOutput = null;
+                    else makeRoom(null, new File(outputPath).length() + ExportSpace.RESERVE_BYTES);
                     String safResult = written ? finishInFolder(direct) : copyTempToSaf(outputPath);
                     if (safResult != null) {
                         finalPath = safResult;

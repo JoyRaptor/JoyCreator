@@ -181,11 +181,14 @@ public class ExportService extends Service {
         final boolean debugLaneCompositor;
         final boolean debugProjectLaneOrder;
         @Nullable final long[] debugLaneSampleUs;
+        /** The project copy it was read from: its name on the {@link ExportCarryOn} list. */
+        @Nullable final String snapshotPath;
 
         QueuedExport(@NonNull FaditorProject project, boolean audioOnly,
                      @Nullable String loudnessTargetName, @Nullable Long frameTimeMs,
                      boolean frameJpeg, @Nullable long[] range, boolean debugLaneCompositor, boolean debugProjectLaneOrder,
-                     @Nullable long[] debugLaneSampleUs) {
+                     @Nullable long[] debugLaneSampleUs, @Nullable String snapshotPath) {
+            this.snapshotPath = snapshotPath;
             this.project = project;
             this.audioOnly = audioOnly;
             this.loudnessTargetName = loudnessTargetName;
@@ -212,6 +215,8 @@ public class ExportService extends Service {
     private volatile boolean finalizing = false;
     /** E9: the project the running (or last) export belongs to, for the notice's tap. */
     @Nullable private volatile String runningProjectId;
+    /** The project copy of the running (or last) export. */
+    @Nullable private volatile String runningSnapshot;
 
     /**
      * Keeps the CPU running while an export is in flight. A foreground service keeps the
@@ -384,6 +389,7 @@ public class ExportService extends Service {
      * (already seen), so no other screen tells it again.
      */
     public static void recordDiedExportSeen(@NonNull Context context) {
+        ExportCarryOn.forget(context);   // the window offers Retry: it must not also start by itself
         try {
             long now = System.currentTimeMillis();
             freshLedger(context).edit()
@@ -414,9 +420,9 @@ public class ExportService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent == null) {
-            stopSelf();
-            return START_NOT_STICKY;
+        if (intent == null) {   // Android ended this process with an export under way, and starts it again
+            if (!carryOn()) stopSelf();
+            return isExporting ? START_STICKY : START_NOT_STICKY;
         }
 
         String action = intent.getAction();
@@ -432,6 +438,7 @@ public class ExportService extends Service {
             // refusal for space). So the notification goes up first, on every start request.
             if (!isExporting) ensureForeground();
             if (!isExporting) recordExportStarted(null);   // STU-1n: a death from here on is caught
+            ExportCarryOn.add(this, intent);
             String loudName = intent.getStringExtra("extra_loudness_target");
             if (loudName == null) {
                 loudName = getSharedPreferences("faditor_export", MODE_PRIVATE).getString("pending_loudness_target", "OFF");
@@ -458,9 +465,34 @@ public class ExportService extends Service {
                     intent.getLongArrayExtra(EXTRA_DEBUG_LANE_SAMPLE_US),
                     intent.getStringExtra(EXTRA_STEM_KEY),
                     intent.getLongExtra(EXTRA_STEM_LENGTH_MS, 0L));
+            return isExporting ? START_STICKY : START_NOT_STICKY;
         }
 
-        return START_NOT_STICKY;
+        return isExporting ? START_STICKY : START_NOT_STICKY;
+    }
+
+    /**
+     * 12-23: an export died with its process (it went without a word: the notice vanished, and the person found out when
+     * they next opened that project). The ones on {@link ExportCarryOn}'s list start again; when Android refuses that, or
+     * it keeps happening, a notice says it stopped and its tap opens the project, which offers Retry.
+     */
+    private boolean carryOn() {
+        if (!ExportCarryOn.any(this) || isExporting) return isExporting;
+        java.util.List<Intent> jobs = ExportCarryOn.take(this);
+        if (!jobs.isEmpty()) {
+            try {
+                startForeground(NOTIFICATION_ID, buildProgressNotification(0, true));
+                FLog.i(TAG, "The export process died; carrying on with " + jobs.size() + " export(s)");
+                for (Intent job : jobs) onStartCommand(job, START_FLAG_REDELIVERY, 0);
+                return isExporting;
+            } catch (RuntimeException e) {
+                FLog.w(TAG, "Could not carry the export on", e);
+            }
+        }
+        runningProjectId = freshLedger(this).getString("running_project_id", null);
+        showErrorNotification(getString(R.string.faditor_export_stopped));
+        ExportCarryOn.forget(this);
+        return false;
     }
 
     @Nullable
@@ -480,6 +512,7 @@ public class ExportService extends Service {
     public void onTimeout(int startId, int fgsType) {
         FLog.w(TAG, "System time limit reached: stopping the export");
         queue.clear();
+        ExportCarryOn.forget(this);
         terminal = true;
         finalizing = false;
         exportGeneration++;
@@ -565,16 +598,13 @@ public class ExportService extends Service {
         final SnapshotFailurePolicy.Decision snapshotVerdict = SnapshotFailurePolicy.decide(
                 snapshotPath == null, snapshotThere, readErrClass, readErrMessage,
                 snapshotThere && readErrClass == null && project == null, startRedelivered);
-        // Read and used: the file is done with. A failed read keeps it (evidence, and the editor's
-        // own sweep removes snapshots a day old when it writes its next one).
-        if (snapshotVerdict.deleteSnapshot && snapshotFile != null) {
-            //noinspection ResultOfMethodCallIgnored
-            snapshotFile.delete();
-        }
+        // The file stays until this export ends (ExportCarryOn.ended), so a dead process can go on with it.
+        // A failed read keeps it (evidence, and the editor's own sweep removes snapshots a day old).
 
         if (project == null) {
             FLog.e(TAG, "Export snapshot unusable (path=" + snapshotPath + ", case="
                     + snapshotVerdict.caseId + "): " + snapshotVerdict.detail + " — cannot export");
+            ExportCarryOn.drop(this, snapshotPath);
             // The notice says it plainly; the failure carries the case and the real error class.
             String msg = getString(SnapshotFailurePolicy.CAUSE_INTERRUPTED.equals(snapshotVerdict.causeId)
                     ? R.string.faditor_export_snapshot_interrupted
@@ -611,7 +641,7 @@ public class ExportService extends Service {
                 + " — concurrent edits cannot affect this export");
 
         var request = new QueuedExport(project, audioOnly, loudnessTargetName, frameTimeMs,
-                frameJpeg, range, debugLaneCompositor, debugProjectLaneOrder, debugLaneSampleUs);
+                frameJpeg, range, debugLaneCompositor, debugProjectLaneOrder, debugLaneSampleUs, snapshotPath);
         if (isExporting) {
             // Was: "already in progress" and the request (its snapshot already deleted above)
             // silently vanished. Now it waits its turn.
@@ -639,6 +669,7 @@ public class ExportService extends Service {
         terminal = false;
         finalizing = false;
         runningProjectId = project.getId();
+        runningSnapshot = request.snapshotPath;
         recordExportStarted(runningProjectId);   // STU-1n (a queued one too: it starts now)
         // Show initial foreground notification. C2: guarded. A queued export starts while the
         // service is still foreground (see leaveForegroundUnlessQueued), so this only updates
@@ -654,16 +685,14 @@ public class ExportService extends Service {
 
         // E15: refuse in plain words when the phone clearly cannot hold the export, before any
         // work (a long export used to run for an hour and then die on a full phone).
+        exportManager = new ExportManager(this, SharedPreferencesManager.getInstance(this));
         String noRoom = noRoomMessage(project, audioOnly, frameTimeMs, range);
         if (noRoom != null) {
-            failExportBeforeStart(noRoom, java.io.IOException.class.getName());
+            failExportBeforeStart(noRoom, ExportFailureCause.NO_ROOM_CLASS);
             return;
         }
         acquireExportWakeLock();
 
-        // Create ExportManager and run
-        SharedPreferencesManager prefsManager = SharedPreferencesManager.getInstance(this);
-        exportManager = new ExportManager(this, prefsManager);
         exportManager.setLaneRoute(request.debugLaneCompositor, request.debugProjectLaneOrder,
                 request.debugLaneSampleUs);
         // C4: apply pending loudness target from dialog (via intent or prefs)
@@ -820,13 +849,17 @@ public class ExportService extends Service {
                 finalizing = false;
                 FLog.e(TAG, "Export failed", error);
                 isExporting = false;
-                recordTerminalResult("error", null, error.getMessage(),
-                        error.getClass().getName());
+                ExportSpace.NoRoom full = ExportSpace.NoRoom.in(error);
+                String message = full != null ? noRoomWords(full) : error.getMessage();
+                String errorClass = full != null ? ExportFailureCause.NO_ROOM_CLASS : error.getClass().getName();
+                recordTerminalResult("error", null, message, errorClass);
                 leaveForegroundUnlessQueued();
-                showErrorNotification(error.getMessage());
+                // The window's words, not the engine's ("Part 3 of 12: Muxer error" was the notice).
+                showErrorNotification(full != null || (message != null && message.contains("Your project is safe"))
+                        ? message : ExportFailureCause.classify(errorClass, message).userMessage);
                 Intent broadcast = new Intent(ACTION_EXPORT_ERROR);
-                broadcast.putExtra(EXTRA_ERROR_MESSAGE, error.getMessage());
-                broadcast.putExtra(EXTRA_ERROR_CLASS, error.getClass().getName());
+                broadcast.putExtra(EXTRA_ERROR_MESSAGE, message);
+                broadcast.putExtra(EXTRA_ERROR_CLASS, errorClass);
                 sendExportBroadcast(broadcast);
                 finishOrRunNext();
             }
@@ -990,14 +1023,7 @@ public class ExportService extends Service {
                     FLog.e(TAG, "Export pre-flight probe failed: " + msg
                             + " codec=" + probeFailed.codecName
                             + " costMs=" + probeFailed.costMs);
-                    leaveForegroundUnlessQueued();
-                    showErrorNotification(msg);
-                    Intent broadcast = new Intent(ACTION_EXPORT_ERROR);
-                    broadcast.putExtra(EXTRA_ERROR_MESSAGE, msg);
-                    broadcast.putExtra(EXTRA_ERROR_CLASS,
-                            ExportManager.WindowProbeFailure.class.getName());
-                    sendExportBroadcast(broadcast);
-                    finishOrRunNext();
+                    failExportBeforeStart(msg, ExportManager.WindowProbeFailure.class.getName());
                     return;
                 }
                 if (!failed.isEmpty()) {
@@ -1006,14 +1032,7 @@ public class ExportService extends Service {
                             + " could not be prepared — free up space and retry,"
                             + " your project is safe";
                     FLog.e(TAG, "Export preparation failed: " + msg);
-                    leaveForegroundUnlessQueued();
-                    showErrorNotification(msg);
-                    Intent broadcast = new Intent(ACTION_EXPORT_ERROR);
-                    broadcast.putExtra(EXTRA_ERROR_MESSAGE, msg);
-                    broadcast.putExtra(EXTRA_ERROR_CLASS,
-                            java.io.IOException.class.getName());
-                    sendExportBroadcast(broadcast);
-                    finishOrRunNext();
+                    failExportBeforeStart(msg, java.io.IOException.class.getName());
                     return;
                 }
                 if (exportManager != null) {
@@ -1103,11 +1122,9 @@ public class ExportService extends Service {
         try {
             long durationMs = range != null ? range[1] - range[0]
                     : project.getTimeline().getTotalDurationMs();
-            String quality = project.getExportSettings() != null
-                    && project.getExportSettings().getQuality() != null
-                    ? project.getExportSettings().getQuality().name() : "HIGH";
-            long needed = ExportSpace.estimateBytes(durationMs, quality, audioOnly,
-                    frameTimeMs != null);
+            if (exportManager == null || (frameTimeMs == null
+                    && ExportManager.madeInParts(project, audioOnly, range != null))) return null;
+            long needed = exportManager.estimateBytes(project, durationMs, audioOnly, frameTimeMs != null);
             long free = freeBytesIn(getFilesDir());
             File ext = getExternalFilesDir(null);
             if (ext != null) {
@@ -1123,6 +1140,14 @@ public class ExportService extends Service {
             FLog.w(TAG, "Space check skipped", e);
             return null;
         }
+    }
+
+    /** An export that ran out of room (or had too little for the rest of it): how much to free, and what is kept. */
+    @NonNull
+    private String noRoomWords(@NonNull ExportSpace.NoRoom e) {
+        String missing = android.text.format.Formatter.formatShortFileSize(this, Math.max(100L << 20,
+                ExportSpace.missingBytes(e.neededBytes, freeBytesIn(getFilesDir()))));
+        return getString(e.kept ? R.string.faditor_export_ran_out_kept : R.string.faditor_export_ran_out, missing);
     }
 
     private static long freeBytesIn(@Nullable File dir) {
@@ -1308,6 +1333,7 @@ public class ExportService extends Service {
      * Posted, so the finished export's callbacks unwind before the next one takes the fields.
      */
     private void finishOrRunNext() {
+        ExportCarryOn.ended(this, runningSnapshot);
         final QueuedExport next = queue.poll();
         if (next == null) {
             stopSelf();
@@ -1345,6 +1371,7 @@ public class ExportService extends Service {
             }
             return;
         }
+        ExportCarryOn.forget(this);
         terminal = true;
         exportGeneration++;   // anything still preparing stands down (E8)
         // STU-1n: a cancel is an ending too, so the ledger never mistakes it for a dead export.
@@ -1523,6 +1550,7 @@ public class ExportService extends Service {
                         : getString(R.string.faditor_export_error, "something went wrong. Try again")))
                 .setOngoing(false)
                 .setAutoCancel(true)
+                .setContentIntent(openEditorPendingIntent())   // it had no tap: the editor's window has Retry
                 .build();
 
         if (notificationManager != null) {

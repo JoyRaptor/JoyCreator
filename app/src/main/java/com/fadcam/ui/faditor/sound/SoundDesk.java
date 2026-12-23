@@ -3,6 +3,7 @@ package com.fadcam.ui.faditor.sound;
 import android.app.Activity;
 import android.graphics.Canvas;
 import android.graphics.RectF;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -24,6 +25,7 @@ import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.RippleCheck;
 import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.ui.faditor.tools.DrawerPlace;
 import com.fadcam.ui.faditor.tools.RippleAnswerLine;
 import com.fadcam.ui.faditor.transcript.Transcript;
 import com.fadcam.ui.faditor.transcript.TranscriptPanelView;
@@ -81,6 +83,11 @@ public final class SoundDesk {
         void clean(@NonNull List<AudioClip> pieces, @NonNull Consumer<Boolean> done);
         /** The next step remembered belongs to the one before it: one Undo for both. */
         void joinNextStep();
+        /** The picture's small floating window in {@code root}, on a phone on its side; null while the picture is in its place. */
+        @Nullable Rect smallPicture();
+        void closeWords();
+        /** Its place in the preview's stacking order. */
+        float closeUpElevation();
     }
 
     private final Activity a;
@@ -312,6 +319,7 @@ public final class SoundDesk {
             JoyToast.selectFirst(a, R.string.studio_toast_select_an_audio_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
+        if (host.wordsOpen() && host.smallPicture() != null) { host.closeWords(); show(true); return; }   // one of them at a time
         show(!isShown());
     }
 
@@ -328,7 +336,9 @@ public final class SoundDesk {
     /** Shows, hides and sizes the close-up. */
     public void placeCloseUp() {
         boolean whole = host.nothingToSee();
-        boolean on = voice != null && (whole || asked) && !(whole && (host.recording() || host.wordsOpen()));
+        Rect small = whole ? null : host.smallPicture();
+        boolean on = voice != null && (whole || asked) && !(whole && host.recording())
+                && !((whole || small != null) && host.wordsOpen());
         if (!on) {
             if (closeUp.getVisibility() != View.GONE) closeUp.setVisibility(View.GONE);
             return;
@@ -336,14 +346,42 @@ public final class SoundDesk {
         close.setVisibility(whole ? View.GONE : View.VISIBLE);
         int h = whole ? ViewGroup.LayoutParams.MATCH_PARENT
                 : Math.min(SheetKit.dp(a, 264), Math.max(SheetKit.dp(a, 170), Math.round(stage.getHeight() * 0.72f)));
-        ViewGroup.LayoutParams lp = closeUp.getLayoutParams();
-        if (lp.height != h) { lp.height = h; closeUp.setLayoutParams(lp); }
+        if (small != null) besidePicture(small);
+        else {
+            standIn(stage);
+            ViewGroup.LayoutParams lp = closeUp.getLayoutParams();
+            if (lp.height != h) { lp.height = h; closeUp.setLayoutParams(lp); }
+        }
         closeUp.setBackgroundColor(whole ? Studio.SURFACE : Studio.alpha(Studio.GROUND, 0x8C));
         closeUp.setVisibility(View.VISIBLE);
         wordsButton.setText(voice.hasTranscript() ? R.string.sound_words : R.string.sound_write_words);
         SheetKit.label(wordsButton, wordsButton.getText());
         wave.invalidate();
         prelisten();
+    }
+
+    /**
+     * The small picture of a phone on its side is far too narrow to touch a sound in: the close-up stands beside it, on the
+     * roomier side, as wide as a drawer, and the rest of the timeline stays free.
+     */
+    private void besidePicture(@NonNull Rect small) {
+        standIn(root);
+        int all = root.getWidth(), gap = SheetKit.dp(a, 4), low = root.getHeight() - SheetKit.dp(a, 72);   // the tool row
+        boolean left = small.left >= all - small.right;
+        int w = Math.min(SheetKit.dp(a, DrawerPlace.PANEL_DP), (left ? small.left : all - small.right) - gap);
+        int h = Math.min(SheetKit.dp(a, 264), Math.max(SheetKit.dp(a, 190), small.height()));
+        FrameLayout.LayoutParams was = (FrameLayout.LayoutParams) closeUp.getLayoutParams();
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, Gravity.TOP | Gravity.LEFT);
+        lp.leftMargin = left ? small.left - gap - w : small.right + gap;
+        lp.topMargin = Math.max(0, Math.min(small.top, low - h));
+        if (was.width != w || was.height != h || was.leftMargin != lp.leftMargin || was.topMargin != lp.topMargin) closeUp.setLayoutParams(lp);
+    }
+
+    private void standIn(@NonNull FrameLayout in) {
+        if (closeUp.getParent() == in) return;
+        ((ViewGroup) closeUp.getParent()).removeView(closeUp);
+        closeUp.setElevation(in == root ? 0f : host.closeUpElevation());
+        in.addView(closeUp, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.BOTTOM));
     }
 
     /** Back closes the newest thing first. */

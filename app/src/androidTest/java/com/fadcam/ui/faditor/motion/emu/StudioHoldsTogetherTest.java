@@ -115,10 +115,17 @@ public final class StudioHoldsTogetherTest {
         look("a hold on a clip picks that clip", 1, false, steps);
         clear();
 
-        // From the clip up over ONE, which brings the voice it is kept together with.
+        // Held and carried up without lifting, the clip becomes a layer; the rest of the film closes up behind it.
         sweep(mid(b), mid(oneId));
-        check("a sweep from a clip over a title takes its group too", pickedIds().containsAll(Arrays.asList(b, oneId, voice)),
-                "" + pickedIds().size());
+        check("a clip held and lifted out leaves the film", timeline(a).getOverlayClips().size() == 1, state());
+        oneUndo("lifting a clip out", steps);
+        clear();
+
+        // Hold, let go, and sweep on from ONE to TWO: each brings the sound it is kept together with.
+        hold(mid(b));
+        slide(mid(oneId), mid(twoId));
+        check("a sweep from a picked clip over two titles takes their groups too",
+                pickedIds().containsAll(Arrays.asList(b, oneId, voice, twoId, guest)), "" + pickedIds().size());
         look("and moves nothing", -1, false, steps);
         shot("swept");
         clear();
@@ -317,6 +324,7 @@ public final class StudioHoldsTogetherTest {
         onMain(() -> {
             Timeline tl = timeline(a);
             for (Clip c : tl.getClips()) b.append(c.getId(), 0, 4).append(':').append(c.getInPointMs()).append('-').append(c.getOutPointMs()).append(' ');
+            for (Clip c : tl.getOverlayClips()) b.append("layer ").append(c.getId(), 0, 4).append(' ');
             for (TextOverlayItem o : tl.getTextOverlays()) b.append(o.getText()).append('=').append(o.getStartMs()).append('-').append(o.getEndMs()).append(' ');
             for (AudioClip c : tl.getAudioClips()) {
                 b.append(c.getLabel()).append('=').append(c.getOffsetMs()).append(':').append(c.getInPointMs()).append('-').append(c.getOutPointMs())
@@ -407,11 +415,34 @@ public final class StudioHoldsTogetherTest {
     /** The middle of what shows of a thing's bar. */
     private float[] mid(String id) {
         RectF r = bar(id);
-        float l = Math.max(r.left, 60 * d), g = Math.min(r.right, t.getWidth() - 24 * d);
+        float l = Math.max(r.left, 60 * d), g = Math.min(r.right, freeUpTo());
+        if (l > g - 24 * d) {
+            // Beside the small picture the close-up covers this one: one puts it away first, as a person would.
+            MotionEmu.log("INFO  " + name + ": the close-up lies over that one");
+            onMain(() -> desk().show(false));
+            SystemClock.sleep(700);
+            g = Math.min(r.right, freeUpTo());
+        }
         if (l > g || r.centerY() < 0 || r.centerY() > t.getHeight()) {
             MotionEmu.log("INFO  " + name + ": out of sight at " + r + " of " + t.getWidth() + "x" + t.getHeight());
         }
-        return on(t, (l + g) / 2 + 14 * d, r.centerY());
+        return on(t, Math.min(g - 6 * d, (l + g) / 2 + 14 * d), r.centerY());
+    }
+
+    /** How far right the timeline is free: the small picture and the close-up beside it lie over the rest. */
+    private float freeUpTo() {
+        float[] free = {t.getWidth() - 24 * d};
+        int[] o = new int[2], c = new int[2];
+        onMain(() -> {
+            t.getLocationOnScreen(o);
+            View small = ((com.fadcam.ui.faditor.player.PreviewPipController) field(a, "previewPip")).floatingWindow();
+            for (View v : new View[]{small, small == null ? null : desk().closeUp()}) {
+                if (v == null || !v.isShown()) continue;
+                v.getLocationOnScreen(c);
+                free[0] = Math.min(free[0], c[0] - o[0] - 8 * d);
+            }
+        });
+        return free[0];
     }
 
     /** Where a time is on the timeline, by ONE's bar (3.5 to 5.5 s). */
@@ -473,7 +504,10 @@ public final class StudioHoldsTogetherTest {
     }
 
     /** A slide that starts at once, as one moves what is picked. */
-    private void drag(float[] from, float dx, float dy) throws Exception {
+    private void drag(float[] from, float dx, float dy) throws Exception { slide(from, new float[]{from[0] + dx, from[1] + dy}); }
+
+    private void slide(float[] from, float[] to) throws Exception {
+        float dx = to[0] - from[0], dy = to[1] - from[1];
         long down = SystemClock.uptimeMillis();
         send(down, MotionEvent.ACTION_DOWN, from);
         for (int i = 1; i <= 12; i++) {

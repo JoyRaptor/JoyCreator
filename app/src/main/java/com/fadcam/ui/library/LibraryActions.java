@@ -173,7 +173,7 @@ final class LibraryActions {
      * LIB-MESS (12-23): true when the folder can be read and this file is no longer in it (another app deleted, moved or
      * renamed it). The person is told that, not only that it "couldn't", and its card leaves the list. Folder thread.
      */
-    private static boolean goneFromFolder(@NonNull Context app, @NonNull LibraryItem it) {
+    static boolean goneFromFolder(@NonNull Context app, @NonNull LibraryItem it) {
         if (it.folderPath == null) return false;
         try {
             com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(app);

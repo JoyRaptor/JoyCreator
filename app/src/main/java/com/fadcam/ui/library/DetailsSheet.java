@@ -222,6 +222,15 @@ final class DetailsSheet {
             final long[] file = it.size >= 0 && it.modified > 0 ? new long[] {it.size, it.modified}
                     : DetailsReader.sizeAndDate(app, Uri.parse(it.uri));
             final DetailsFacts f = DetailsReader.read(app, it);
+            if (f == null && LibraryActions.goneFromFolder(app, it)) {   // another app took it away while its card still showed
+                MAIN.post(() -> {
+                    LibraryShelf.get().gone(it.key);
+                    if (gone) return;
+                    d.dismiss();
+                    JoyToast.error(c, R.string.library_file_gone, Toast.LENGTH_LONG).show();
+                });
+                return;
+            }
             MAIN.post(() -> { if (!gone) fill(file, f); });
             final String town = f == null ? null : DetailsReader.town(app, f);
             if (town != null) MAIN.post(() -> {

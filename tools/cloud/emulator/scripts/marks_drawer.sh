@@ -70,7 +70,7 @@ if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Drop a bookmark" | grep -qv '^0
     key 4; settle 3
     # tap the mini-map near the dot at 6.0s: the playhead must land exactly there
     dump >/dev/null
-    XY=$(python3 - "$(adb shell wm density | tr -d '\r' | awk '{print $NF}')" <<'PY'
+    XY=$(python3 - "$(adb shell wm density | tr -d '\r' | tail -1 | awk '{print $NF}')" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 d = int(sys.argv[1]) / 160
 tl = tot = None
@@ -118,7 +118,7 @@ adb shell input swipe $CHIP $CHIP 900; settle 4; shot empty_list; dump empty_lis
 tap_text "colour 1 of 4" >/dev/null 2>&1; settle 3; shot first_dropped
 [ "$(count)" = 1 ] && res "PASS an empty list drops its first bookmark in one tap" || res "FAIL first drop: $(count)"
 
-adb shell "run-as $PKG cat files/faditor/projects/$PID/project.json" | python3 -c 'import json,sys; d=json.load(sys.stdin); d["timeline"]["clips"]=[]; json.dump(d,sys.stdout)' > /tmp/project.json
+adb shell "run-as $PKG cat files/faditor/projects/$PID/project.json" | python3 -c 'import json,sys; d=json.load(sys.stdin); d["timeline"]["clips"]=[]; d["timeline"].pop("transitions",None); json.dump(d,sys.stdout)' > /tmp/project.json
 cat > /tmp/marks.json <<'J'
 {"schemaVersion":1,"points":[{"id":"a","name":"Start","timeMs":0,"color":1},{"id":"b","name":"Middle","timeMs":8000,"color":0}],"regions":[],"activeRegionId":null,"loopEnabled":false}
 J

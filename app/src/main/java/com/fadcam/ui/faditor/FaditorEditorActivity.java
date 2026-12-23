@@ -2938,7 +2938,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         saveProjectNow();
     }
 
-    /** After pieces of the film changed angle: the piece under the playhead is the one selected and in the player. */
+    /** After pieces of the film changed angle, or came and went with Undo: the piece under the playhead is the one selected and in the player. */
     private void seatFilmAt(@NonNull Timeline tl, long head, boolean playOn) {
         int at = Math.max(0, cc.joycreator.angles.AngleStrip.indexAt(tl, head));
         Clip home = tl.getClip(at);
@@ -19416,14 +19416,24 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             selectedClipIndex = Math.max(0, clipCount - 1);
         }
 
-        // An undone or redone cut to another angle puts another FILM under the playhead, so here the player cannot be
-        // left alone, and the piece selected before may now lie somewhere else.
-        boolean angleStep = clipMembershipChanged && angleStrip != null && angleStrip.getVisibility() == View.VISIBLE;
-        if (angleStep) {
-            int under = cc.joycreator.angles.AngleStrip.indexAt(project.getTimeline(), Math.max(0L, lastPlayheadAbsoluteMs));
-            angleStep = under >= 0 && project.getTimeline().getClip(under).getTakeId() != null;
+        // A step that adds or takes away pieces: the piece selected before, by its place in the list, may now be another
+        // one. Undo of a cut left the NEXT clip's first frame in the preview with the playhead in the middle of this one
+        // (12-23; an angle cut did the same). The piece under the playhead is the one selected and in the player.
+        if (clipMembershipChanged) {
+            Timeline film = project.getTimeline();
+            long end = totalEffectiveMs(), head = Math.max(0L, lastPlayheadAbsoluteMs);
+            if (end > 0 && head >= end) lastPlayheadAbsoluteMs = head = end - 1;   // redo of a delete: past the new end
+            int at = Math.max(0, cc.joycreator.angles.AngleStrip.indexAt(film, head));
+            Clip under = film.getClip(at);
+            boolean still = under.isImageClip() || under.isGeneratedSlide();
+            if (still && playerManager != null && !playerManager.isGapless()) {
+                selectedClipIndex = at;   // no film to seat: the refresh at the end shows the picture or the slide
+                editorTimeline.setTimeline(film, at);
+                editorTimeline.setPlayheadPositionMs(head);
+            } else {
+                seatFilmAt(film, head, false);
+            }
         }
-        if (angleStep) seatFilmAt(project.getTimeline(), Math.max(0L, lastPlayheadAbsoluteMs), false);
 
         Clip clip = getSelectedClip();
         if (clip == null) return;
@@ -19438,9 +19448,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // rebuilds the playlist — so undoing a VOLUME or a TEXT COLOUR while playing at 0:42
         // stopped playback and snapped to the clip head. A fix for one action applied to all of
         // them. The caller records the id list beforehand; a plain equality test is enough.
-        if (clipMembershipChanged && !angleStep) {
-            resyncGaplessAfterStructuralEdit(clip.getId(), 0L, false);
-        }
+        // Done above, where the piece under the playhead is seated.
 
         // Rebuild timeline view completely (handles both action and snapshot changes)
         editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);

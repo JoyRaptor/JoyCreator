@@ -105,6 +105,18 @@ public final class LookStripPictures {
         WANTS.remove(into);
     }
 
+    /**
+     * A card's look on black, as its room shows it. Glow is light with hardly any cover of its own, and a picture
+     * file cannot hold that: read back from the cache, the same look came out duller than when it was drawn.
+     */
+    private static Bitmap onBlack(@NonNull Bitmap b) {
+        Bitmap out = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(out);
+        c.drawColor(android.graphics.Color.BLACK);
+        c.drawBitmap(b, 0, 0, null);
+        return out;
+    }
+
     private static void next(@NonNull Context app) {
         if (busy != null) return;
         Job j;
@@ -132,7 +144,7 @@ public final class LookStripPictures {
             com.fadcam.FLog.i("LookStripPictures", "still " + job.cacheKey + ": "
                     + (got == null ? "no picture" : got.isRecycled() ? "recycled" : "drawn " + got.getWidth() + "x" + got.getHeight()));
             if (got != null && !got.isRecycled()) {
-                Bitmap copy = got.copy(Bitmap.Config.ARGB_8888, false);           // StudioVis owns its picture: keep a copy
+                Bitmap copy = job.shown != null ? onBlack(got) : got.copy(Bitmap.Config.ARGB_8888, false);           // StudioVis owns its picture: keep a copy
                 if (copy != null) {
                     CACHE.put(job.cacheKey, copy);
                     if (job.cacheKey.equals(WANTS.get(job.into))) job.put(copy);

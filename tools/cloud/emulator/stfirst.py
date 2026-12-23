@@ -91,7 +91,7 @@ def tool(p, rid, words):
     return False
 
 
-def pick(p, names):
+def pick(p, names, wait=8):
     """In Android's own file picker."""
     n = seen("the file picker")
     if not find(names[0], n):
@@ -104,7 +104,7 @@ def pick(p, names):
         say("FAIL", "%s: %s is not in the picker" % (p.who, names[0]))
         return False
     if len(names) == 1:
-        p.at(first.cx, first.cy, names[0], wait=8)
+        p.at(first.cx, first.cy, names[0], wait=wait)
         return True
     p.count("hold " + names[0])
     swipe(first.cx, first.cy, first.cx, first.cy, 900)
@@ -419,12 +419,21 @@ def note_button(name, secs=8):
         vs = [v for v in viewtree.views("/tmp/top.txt") if v["vis"]]
         at = next((i for i, v in enumerate(vs) if v["id"] == "dialogkit_banner"), None)
         if at is not None:
-            words = [v["box"] for v in vs[at:] if v["cls"].endswith(("TextView", "Button")) and v["box"][2] > v["box"][0]]
+            time.sleep(.5)      # it slides in: read it again where it rests
+            open("/tmp/top.txt", "w", encoding="utf-8").write(sh("dumpsys activity top"))
+            vs = [v for v in viewtree.views("/tmp/top.txt") if v["vis"]]
+            at = next((i for i, v in enumerate(vs) if v["id"] == "dialogkit_banner"), None)
+            if at is None:
+                return None
+            mine = []           # the note's own views only, not what comes after it in the tree
+            for v in vs[at + 1:]:
+                if v["depth"] <= vs[at]["depth"]:
+                    break
+                mine.append(v)
+            b = next((v["box"] for v in mine if v["cls"].endswith("Button") and v["box"][2] > v["box"][0]), None)
+            say("INFO", "[%s] the note %s, its button %s" % (name, vs[at]["box"], b))
             shot(name)
-            if len(words) > 1:
-                b = max(words, key=lambda b: b[2])
-                return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
-            return None
+            return b and ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
         time.sleep(.3)
     return None
 
@@ -492,8 +501,8 @@ def walk_picks():
     p.goal("a song longer than the film")
     if tool(p, "tool_add_asset", "Add"):
         p.tap("Music or sound", wait=6)
-        pick(p, ["song"])
-        at = note_button("note_song")
+        pick(p, ["song"], wait=1)       # the note stays 8 s
+        at = note_button("note_song", 20)
         whole = None
         if check(bool(at), "the song's note has a button"):
             j.tap_xy(*at)

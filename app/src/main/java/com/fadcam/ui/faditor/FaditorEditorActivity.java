@@ -2536,6 +2536,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 project = loaded;
                 warnIfProjectIsReadOnly(loaded);
                 warnIfItemsSkipped(loaded, projectId, openBackup);
+                warnIfOlderSave(loaded);
 
                 // T8: split any legacy sprites that share one lane (pre-T8 placements all
                 // left layerId=null → one overlapping "sprite" track). Idempotent + purely
@@ -31508,6 +31509,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 .setMessage(R.string.studio_project_read_only_message)
                 .setPositiveButton(R.string.studio_ui_got_it, null)
                 .setCancelable(false)
+                .show();
+    }
+
+    /** The newest save could not be read, so this is the one before it: say so, with the time it is from. */
+    private void warnIfOlderSave(@NonNull FaditorProject p) {
+        if (!p.isOpenedFromOlderSave()) return;
+        String when = android.text.format.DateUtils.formatDateTime(this, p.getLastModified(),
+                android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_SHOW_TIME
+                        | android.text.format.DateUtils.FORMAT_ABBREV_MONTH);
+        StudioDialog.builder(this).kind(DialogKind.WARN)
+                .setTitle(R.string.studio_older_save_title)
+                .setMessage(getString(R.string.studio_older_save_message, when))
+                .setPositiveButton(R.string.studio_ui_got_it, null)
                 .show();
     }
 

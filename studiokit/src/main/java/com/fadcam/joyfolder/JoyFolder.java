@@ -97,7 +97,7 @@ public final class JoyFolder {
      * {@code name.joyold}; rename the temp into place; delete the old. {@link #open} finishes any
      * sequence a crash interrupted.
      */
-    public void writeAtomic(String rel, byte[] data) throws IOException {
+    public synchronized void writeAtomic(String rel, byte[] data) throws IOException {
         writeAtomic(rel, out -> out.write(data));
     }
 
@@ -106,7 +106,7 @@ public final class JoyFolder {
      * megabytes; holding all of it in memory just to copy it ran the phone out of memory while it
      * was already holding the picture (work-loss audit 2026-11-10). The stream is not closed here.
      */
-    public void writeAtomicFrom(String rel, InputStream in) throws IOException {
+    public synchronized void writeAtomicFrom(String rel, InputStream in) throws IOException {
         writeAtomic(rel, out -> {
             byte[] buf = new byte[256 * 1024];
             int n;
@@ -116,7 +116,7 @@ public final class JoyFolder {
 
     /** BR-slow: a file that is not there yet (checked by the caller against one listing), written without listing its folder. */
     public JoyFs.Entry writeNew(String rel, byte[] data) throws IOException {
-        synchronized (writeLock(rel)) {
+        synchronized (WRITE_LOCK) {
             return fs.writeNew(rel, data);
         }
     }
@@ -126,21 +126,14 @@ public final class JoyFolder {
     }
 
     /**
-     * One lock per file, shared by every handle in the process. The folder is opened once per screen and service, and a lock
-     * per handle let two of them write the same file (the index) at once, each taking the other's temp or old copy: "Could
-     * not move index.json.joytmp into place" (STU-7, 11-23). Per file, not one for all (12-22): copying a big recording in
-     * held it, and this object's own lock, until the last byte, and anything on the screen that asked the folder a small
-     * question waited with it. While a file's bytes are copied nothing but that file is held.
+     * One lock for every handle in the process. The folder is opened once per screen and service, and a lock per handle let
+     * two of them write the same file (the index) at once, each taking the other's temp or old copy: "Could not move
+     * index.json.joytmp into place" (STU-7, 11-23).
      */
-    private static final java.util.concurrent.ConcurrentHashMap<String, Object> WRITE_LOCKS =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static Object writeLock(String rel) {
-        return WRITE_LOCKS.computeIfAbsent(rel.toLowerCase(Locale.ROOT), k -> new Object());
-    }
+    private static final Object WRITE_LOCK = new Object();
 
     private void writeAtomic(String rel, Body body) throws IOException {
-        synchronized (writeLock(rel)) {
+        synchronized (WRITE_LOCK) {
             writeAtomicLocked(rel, body);
         }
     }
@@ -226,15 +219,11 @@ public final class JoyFolder {
     }
 
     public void saveRoles() throws IOException {
-        synchronized (writeLock(ROLES_FILE)) {   // read and written as one: a slower writer must not put an older list back
-            writeJson(ROLES_FILE, roles.toJson());
-        }
+        writeJson(ROLES_FILE, roles.toJson());
     }
 
     public void saveIndex() throws IOException {
-        synchronized (writeLock(INDEX_FILE)) {
-            writeJson(INDEX_FILE, index.toJson());
-        }
+        writeJson(INDEX_FILE, index.toJson());
     }
 
     // ── Placing new files ────────────────────────────────────────────────
@@ -244,11 +233,6 @@ public final class JoyFolder {
      */
     public String freeName(String dir, String desired) throws IOException {
         Set<String> taken = new HashSet<>();
-        synchronized (this) {   // before the listing: a copy that lands in between is in one or the other
-            for (String rel : arriving) {
-                if (Placement.parentOf(rel).equals(dir.toLowerCase(Locale.ROOT))) taken.add(Placement.nameOf(rel));
-            }
-        }
         for (JoyFs.Entry e : fs.list(dir)) taken.add(e.name.toLowerCase(Locale.ROOT));
         return ReadableNames.unique(taken, desired);
     }
@@ -274,11 +258,8 @@ public final class JoyFolder {
         void copied(long bytes);
     }
 
-    /** Files being copied in now (lower case): their names are taken although no file has them yet. Guarded by this. */
-    private final Set<String> arriving = new HashSet<>();
-
     /** Copy a stream into the folder as a new file, atomically, and index it. */
-    public String addFile(String dir, String desiredName, InputStream in, String origin)
+    public synchronized String addFile(String dir, String desiredName, InputStream in, String origin)
             throws IOException {
         return addFile(dir, desiredName, in, origin, null);
     }
@@ -286,33 +267,11 @@ public final class JoyFolder {
     /**
      * The same, reporting progress for a big file (FILE-1, large share-ins). The copy streams in 256 KB pieces, so memory
      * stays flat whatever the size; a failure part way (a stopped source, no room left) deletes the half-written file.
-     * This object's lock is held only to take the name and to put the finished file in place, never while the bytes move.
      */
-    public String addFile(String dir, String desiredName, InputStream in, String origin, Progress progress)
+    public synchronized String addFile(String dir, String desiredName, InputStream in, String origin, Progress progress)
             throws IOException {
-        String name, rel;
-        synchronized (this) {
-            name = freeName(dir, desiredName);
-            rel = Placement.join(dir, name);
-            arriving.add(rel.toLowerCase(Locale.ROOT));
-        }
-        final String held = rel.toLowerCase(Locale.ROOT);
-        try {
-            rel = copyIn(rel, name, dir, desiredName, in, progress);
-        } finally {
-            synchronized (this) {
-                arriving.remove(held);
-            }
-        }
-        JoyFs.Entry e = fs.stat(rel);
-        if (e == null) throw new IOException("Could not save " + rel);
-        index.put(rel, e.size, e.modified, Fingerprint.of(fs, rel), origin);
-        placed(rel, e.size, e.modified, origin);
-        return rel;
-    }
-
-    private String copyIn(String rel, String name, String dir, String desiredName, InputStream in, Progress progress)
-            throws IOException {
+        String name = freeName(dir, desiredName);
+        String rel = Placement.join(dir, name);
         String tmp = rel + TMP_SUFFIX;
         try (OutputStream out = fs.create(tmp)) {
             byte[] buf = new byte[256 * 1024];
@@ -336,14 +295,14 @@ public final class JoyFolder {
             }
             throw e;
         }
-        synchronized (this) {
-            if (fs.rename(tmp, name)) return rel;
-            // something else took the name while the bytes were copied: the next free one, not a lost copy
-            String next = freeName(dir, desiredName);
-            if (fs.rename(tmp, next)) return Placement.join(dir, next);
+        if (!fs.rename(tmp, name)) {
+            fs.delete(tmp);
+            throw new IOException("Could not save " + rel);
         }
-        fs.delete(tmp);
-        throw new IOException("Could not save " + rel);
+        JoyFs.Entry e = fs.stat(rel);
+        index.put(rel, e.size, e.modified, Fingerprint.of(fs, rel), origin);
+        placed(rel, e.size, e.modified, origin);
+        return rel;
     }
 
     /**
@@ -351,7 +310,7 @@ public final class JoyFolder {
      * Library it is there. For a file that keeps its own name and place, such as a voice recording's one sound file,
      * which is written again each time the recording changes.
      */
-    public String writeAndAnnounce(String rel, InputStream in, String origin) throws IOException {
+    public synchronized String writeAndAnnounce(String rel, InputStream in, String origin) throws IOException {
         writeAtomicFrom(rel, in);
         JoyFs.Entry e = fs.stat(rel);
         if (e == null) throw new IOException("Could not save " + rel);

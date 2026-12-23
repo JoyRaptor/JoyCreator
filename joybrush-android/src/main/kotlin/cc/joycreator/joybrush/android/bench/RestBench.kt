@@ -58,7 +58,7 @@ class RestBench(private val canvas: JbCanvasView, private val finished: () -> Un
         val source = if (0 in on) InputDevice.SOURCE_STYLUS or InputDevice.SOURCE_TOUCHSCREEN else InputDevice.SOURCE_TOUCHSCREEN
         val e = MotionEvent.obtain(downAt, clock, action or which, ids.size, props, coords, 0, 0, 1f, 1f, 0, 0, source, 0)
         try { canvas.rootView.dispatchTouchEvent(e) } finally { e.recycle() }
-        clock += 4
+        if (id == 0) clock += 4   // the hand's events take no time from the pen: it writes at the same pace with one and without
     }
     private fun down(id: Int, x: Float, y: Float) {
         on[id] = x.coerceIn(2f, w - 2) to y.coerceIn(2f, h - 2)
@@ -137,8 +137,9 @@ class RestBench(private val canvas: JbCanvasView, private val finished: () -> Un
             written("${m.name}, ${if (side > 0) "right" else "left"} hand", ink, LINES, side, alone) { canvas.fingerSettings = fingersBefore; n() }
         }
         for (b in brushes.filter { it.id != INK }.distinctBy { listOf(it.engine, it.media?.medium, it.id.contains("eras")) }) steps += { n ->
-            var one: BenchPage? = null
-            written("${b.name}, no hand", b, 1, 0, null) { one = it; written(b.name, b, 1, 1, one) { n() } }
+            // Twice with no hand first: a brush with chance or water in it is not the same twice, and no more is asked of it.
+            written("${b.name}, no hand", b, 1, 0, null) { one -> written("${b.name}, no hand again", b, 1, 0, null) { two ->
+                written(b.name, b, 1, 1, one, if (one != null && two != null) two.worst(one) else 0) { n() } } }
         }
         fun next() {
             if (!active) return
@@ -150,28 +151,26 @@ class RestBench(private val canvas: JbCanvasView, private val finished: () -> Un
         next()
     }
 
-    private fun written(name: String, brush: BrushPreset, lines: Int, side: Int, same: BenchPage?, then: (BenchPage?) -> Unit) {
-        val erases = brush.id.contains("eras") || brush.name.contains("eras", true)
+    private fun written(name: String, brush: BrushPreset, lines: Int, side: Int, same: BenchPage?, chance: Int = 0, then: (BenchPage?) -> Unit) {
+        val erases = brush.id.contains("eras") || brush.name.contains("eras", true) || brush.engine == cc.joycreator.joybrush.core.brush.ENGINE_PUSH
         fresh(brush, erases) {
             page { before ->
-                val strokes = ArrayList<Boolean>()
-                val ended = canvas.onStrokeEnded
-                canvas.onStrokeEnded = { strokes += true; ended?.invoke() }
                 val was = listOf(canvas.view.panX, canvas.view.panY, canvas.view.zoom, canvas.view.rotation)
                 write(lines, side) { page { p ->
-                    canvas.onStrokeEnded = ended
+                    // One line, or one step to undo, for each letter: a mark a palm began and that was called off is neither.
+                    val marks = if (brush.id == INK) canvas.lineSnapshot.planes.values.flatten().size else (p?.undo ?: 0) - (before?.undo ?: 0)
                     val letters = lines * WORDS * LETTERS
                     val now = listOf(canvas.view.panX, canvas.view.panY, canvas.view.zoom, canvas.view.rotation)
                     val problems = ArrayList<String>()
-                    if (strokes.size != letters) problems += "${strokes.size} marks for $letters letters"
+                    if (marks != letters) problems += "$marks marks for $letters letters"
                     if (now != was) problems += "the page went from $was to $now"
                     if (p?.box == null || before == null) problems += "nothing is written"
                     if (heard.isNotEmpty()) problems += heard.distinct().take(3).joinToString(" / ")
-                    val numbers = JSONObject().put("marks", strokes.size).put("letters", letters).put("box", p?.box?.toList().toString())
+                    val numbers = JSONObject().put("marks", marks).put("letters", letters).put("box", p?.box?.toList().toString())
                     if (p != null && same != null) {
-                        val off = p.worst(same); numbers.put("off", off)
+                        val off = p.worst(same); numbers.put("off", off).put("chance", chance)
                         // Real paint flows by the clock, so there it is the place that must agree, not the pixel.
-                        if (brush.media == null && off > 1) problems += "not the page written with no hand there: off by $off of 255"
+                        if (brush.media == null && off > maxOf(1, chance + chance / 2)) problems += "not the page written with no hand there: off by $off of 255"
                         val a = p.box; val b = same.box
                         if (a != null && b != null && a.indices.any { abs(a[it] - b[it]) > 30 }) problems += "paint where the pen never was: ${a.toList()} for ${b.toList()}"
                     }

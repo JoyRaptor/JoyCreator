@@ -286,6 +286,12 @@ class RestingHandTest {
         e.addBatch(now + 4, at(120f), 0); e.addBatch(now + 8, at(130f), 0)
         v.dispatchTouchEvent(e); e.recycle()
         assertEquals(listOf(110f, 120f, 130f), seen)
+        // The palm rolls, the pen stands still: nothing new is said of the pen, which would look as if it lingered.
+        val rolls = arrayOf(MotionEvent.PointerCoords().apply { this.x = 306f; y = 508f }, MotionEvent.PointerCoords().apply { this.x = 130f; y = 100f })
+        val r = MotionEvent.obtain(now, now + 16, MotionEvent.ACTION_MOVE, 2, props, rolls, 0, 0, 1f, 1f, 0, 0,
+            InputDevice.SOURCE_STYLUS or InputDevice.SOURCE_TOUCHSCREEN, 0)
+        v.dispatchTouchEvent(r); r.recycle()
+        assertEquals(listOf(110f, 120f, 130f), seen)
     }
 
     /**

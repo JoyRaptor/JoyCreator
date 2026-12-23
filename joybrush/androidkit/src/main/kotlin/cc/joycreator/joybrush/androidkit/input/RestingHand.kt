@@ -33,6 +33,14 @@ class RestingHand(
         var y = y0
         var stray = 0f
         var resting = false
+        private var felt = Float.NaN
+        /** Whether the contact did anything in [ev]: with a hand beside it a still pen is told of again each time the hand rolls. */
+        fun news(ev: MotionEvent, i: Int): Boolean {
+            val now = ev.getPressure(i) + 7 * ev.getAxisValue(MotionEvent.AXIS_TILT, i) + 31 * ev.getOrientation(i)
+            val same = now == felt && (0 until ev.historySize).all { ev.getHistoricalX(i, it) == x && ev.getHistoricalY(i, it) == y } && ev.getX(i) == x && ev.getY(i) == y
+            felt = now
+            return !same
+        }
         fun at(ev: MotionEvent, i: Int) {
             for (h in 0 until ev.historySize) stray = maxOf(stray, hypot(ev.getHistoricalX(i, h) - x0, ev.getHistoricalY(i, h) - y0))
             x = ev.getX(i); y = ev.getY(i)
@@ -93,7 +101,14 @@ class RestingHand(
                 return send(ev, if (first) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_POINTER_DOWN, to)
             }
             MotionEvent.ACTION_MOVE -> {
-                for (k in 0 until ev.pointerCount) down[key(ev, k)]?.let { it.at(ev, k); if (!it.finger) penAt = now }
+                var news = false
+                for (k in 0 until ev.pointerCount) {
+                    val c = down[key(ev, k)]
+                    if (c == null || c.news(ev, k) && !c.resting) news = true
+                    c?.at(ev, k)
+                    if (c?.finger == false) penAt = now
+                }
+                if (!news && down.values.any { it.resting }) return true
                 return send(ev, action, to)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {

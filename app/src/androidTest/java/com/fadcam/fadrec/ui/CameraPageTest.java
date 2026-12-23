@@ -96,7 +96,8 @@ public class CameraPageTest extends CameraRoomCase {
         assertTrue(wrong.toString(), wrong.isEmpty());
     }
 
-    @Test public void c_filmingOrBusy() throws Exception {
+    /** The very last: the Library lists the film while it is made, and then reads it with FFmpeg, which the x86 emulator cannot run. */
+    @Test public void g_filmingOrBusy() throws Exception {
         calm(true);
         room();
         page();
@@ -111,6 +112,9 @@ public class CameraPageTest extends CameraRoomCase {
             shell("cmd media.camera reset-uid-state " + rig.app.getPackageName());
         }
         until("the picture comes back by itself", 40_000, () -> !shown(byId(R.id.camera_page_words)) && live(R.id.camera_page_picture));
+        open(R.id.camera_page_shape);
+        chip("9:16");
+        sleep(2500);
         tap(byId(R.id.livepage_back));
         until("the room", 6000, () -> !shown(byId(R.id.camera_page)));
         until("live", 20_000, CameraRoomCase::live);
@@ -132,7 +136,7 @@ public class CameraPageTest extends CameraRoomCase {
         until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
         sleep(3000);
         File one = only();
-        assertEquals("one film, still upright", "9:16", shape(PageTouch.aside(one)));
+        assertEquals("one film, still the shape it began with", "9:16", shape(PageTouch.aside(one)));
     }
 
     /** Without the camera permission it asks, and everything can still be set. */

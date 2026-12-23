@@ -261,3 +261,8 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
   layer order; when the last title goes it hands the film back, and Redo takes it again. On the Note 9 the paused film slips one frame
   at each move. Re-seeking after the move looked right on the emulator but did nothing on the phone (queue 1296c): out again. The
   emulator never shows the slip, so judge it on a phone. Next: leave the film where it is (`claude/studio-surface-1222`).
+- 2026-12-22 STU-1ta, the stall at the first Undo is found and fixed. Undo asked `StudioMirror` whether a file had moved, and that
+  waited for the lock held through the whole copy into the folder, which starts 4 s after a save. The same wait sat in `JoyFolder`
+  (one lock for every call) and in the Library's edited marks. Now a copy holds only the name of the file it writes.
+  Note 9, 1.5 GB file: nine presses (Undo, Redo, Play, a drawer, Leave) during the 16 s copy, longest pause 0.18 s (001-stu-undo-copy-r2-note9). Before, one Undo stood 1.6 s behind the copy (12981).
+  Check again with `HeldCopyProbe` (debug builds): it times every folder call the screens make, with a copy held open and without.

@@ -101,10 +101,15 @@ final class OnTimeAudioEncoder implements Codec {
         return n;
     }
 
-    /** The next packet that belongs in the file is ready. */
-    private boolean ready() throws ExportException {
+    /**
+     * The next packet that belongs in the file, or null when none is ready. The packet is asked for before its details:
+     * media3's codec never gives the bytes of a packet whose details were asked for first (the export hung, Note 9, 12-22).
+     */
+    @Nullable
+    private ByteBuffer next() throws ExportException {
         if (ending) finish();
-        for (MediaCodec.BufferInfo i; (i = real.getOutputBufferInfo()) != null; real.releaseOutputBuffer(false)) {
+        for (ByteBuffer packet; (packet = real.getOutputBuffer()) != null; real.releaseOutputBuffer(false)) {
+            MediaCodec.BufferInfo i = real.getOutputBufferInfo();
             if (drop > 0) {
                 drop--;
                 continue;
@@ -112,13 +117,13 @@ final class OnTimeAudioEncoder implements Codec {
             long at = Math.max(0, i.presentationTimeUs - earlierUs);
             if (at >= endUs) continue;   // nothing but the silence of the end
             shifted.set(i.offset, i.size, at, i.flags);
-            return true;
+            return packet;
         }
-        return false;
+        return null;
     }
 
-    @Nullable @Override public ByteBuffer getOutputBuffer() throws ExportException { return ready() ? real.getOutputBuffer() : null; }
-    @Nullable @Override public MediaCodec.BufferInfo getOutputBufferInfo() throws ExportException { return ready() ? shifted : null; }
+    @Nullable @Override public ByteBuffer getOutputBuffer() throws ExportException { return next(); }
+    @Nullable @Override public MediaCodec.BufferInfo getOutputBufferInfo() throws ExportException { return next() != null ? shifted : null; }
     @Override public void releaseOutputBuffer(boolean render) throws ExportException { real.releaseOutputBuffer(render); }
     @Override public void releaseOutputBuffer(long renderUs) throws ExportException { real.releaseOutputBuffer(renderUs); }
     @Override public boolean isEnded() { return real.isEnded(); }

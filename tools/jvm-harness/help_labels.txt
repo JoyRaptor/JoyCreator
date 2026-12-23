@@ -865,3 +865,4 @@ transcribe_ask	Not now	app/src/main/res/values/strings.xml	<string name="studio_
 transcribe_ask	Don't ask me again	app/src/main/res/values/strings.xml	<string name="faditor_transcribe_prompt_dont_ask">Don\'t ask me again<
 transcribe_ask	Ask to transcribe when adding videos	app/src/main/res/values/strings.xml	<string name="faditor_settings_ask_transcribe_title">Ask to transcribe when adding videos<
 ums	Take out	app/src/main/res/values/strings_studio_leftovers.xml	<string name="filler_list_go">Take out<
+joybrush_fingers	Fingers and pen	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	PEN("pen", "Fingers and pen"

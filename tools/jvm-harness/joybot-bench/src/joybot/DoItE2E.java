@@ -1,8 +1,10 @@
 package com.fadcam.ui.faditor.ai.joybot;
 
 import com.fadcam.ui.faditor.ai.AIChatState;
+import com.fadcam.ui.faditor.ai.AIToolExecutor;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.project.ProjectStorage;
+import com.fadcam.ui.faditor.transcript.TranscriptionEngine;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -176,6 +178,15 @@ public final class DoItE2E {
         check("beside the Studio: Undo takes it all back", r.liveRequest != null && studio.takeBack(r.liveRequest)
                 && json().equals(was), json());
         AIChatState.clearLiveEditor(studio);
+
+        // Hidden ums are found by comparing two engines: the second must never quietly be the first again.
+        java.util.function.Predicate<TranscriptionEngine.ModelType> onlyFast = m -> m == TranscriptionEngine.ModelType.FAST;
+        check("plain transcribing takes the model that is there", AIToolExecutor.modelFor("whisper", false, onlyFast)
+                == TranscriptionEngine.ModelType.FAST, "");
+        check("comparing: Whisper asked for is Whisper, not the fast one again", AIToolExecutor.modelFor("whisper", true, onlyFast)
+                == TranscriptionEngine.ModelType.WHISPER_BASE_EN, "" + AIToolExecutor.modelFor("whisper", true, onlyFast));
+        check("comparing: Vosk asked for is Vosk", AIToolExecutor.modelFor("vosk", true,
+                m -> m == TranscriptionEngine.ModelType.WHISPER_BASE_EN) == TranscriptionEngine.ModelType.FAST, "");
 
         System.out.println();
         System.out.println(pass + " passed, " + fail + " failed");

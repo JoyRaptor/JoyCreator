@@ -349,7 +349,7 @@ public final class IdeaEngine {
                 // Speech engines quietly drop ums. The two-engine pass is how they are found.
                 out.add(Idea.of("find_ums", Idea.Kind.DIRECT, "Find the ums")
                         .target(c.id).say("Find and cut the ums in " + n)
-                        .hint("Compare two transcriptions and the quiet gaps to find hidden ums, then cut them")
+                        .hint("Listen twice, compare, and cut the hidden ums. The first time, it downloads a second speech model (about 57 MB)")
                         .undo("Find and cut the ums")
                         .step(Idea.Step.of("ai_enhance"))
                         .priority(52).build());

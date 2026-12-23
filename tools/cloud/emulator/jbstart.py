@@ -88,9 +88,12 @@ def walk():
     j.back()
     check(comes(True), "and back when it closes")
 
+    # a real phone has its file picker (the harness switches it off to skip the folder step)
+    j.sh("pm enable com.android.documentsui; pm enable com.google.android.documentsui")
+    time.sleep(3)
     a = pixels()
-    quick(n.cx, n.cy)
-    time.sleep(4)
+    j.tap_xy(n.cx, n.cy)            # down and up at once; the finger player above can take half a second on a slow emulator
+    time.sleep(6)
     shot("the_photos")
     check(not j.in_jb(), "one tap opens the phone's photos (front: %s)" % j.front())
     j.back()

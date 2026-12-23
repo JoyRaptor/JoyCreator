@@ -90,6 +90,7 @@ object DrawingLibrary {
         val dir = dir(context) ?: return emptyList()
         synchronized(lock) {
             val index = readIndex(dir)
+            if (!swept) { swept = true; sweepUntouched(dir, index) }
             val entries = index.optJSONObject("drawings") ?: JSONObject()
             // The original drawing is part of the library from the start, named after itself.
             val legacy = File(dir, LEGACY_FILE)
@@ -127,7 +128,7 @@ object DrawingLibrary {
             val now = System.currentTimeMillis()
             var file = "drawing-$now.joybrush"
             while (File(dir, file).exists() || entries.has(file)) file = "drawing-${now + 1}.joybrush"
-            entries.put(file, JSONObject().put("name", "Drawing $n").put("created", now))
+            entries.put(file, JSONObject().put("name", "Drawing $n").put("created", now).put(FRESH, true))
             index.put("drawings", entries)
             // A drawing that is not on the list would open as some OTHER drawing ([fileToOpen] falls back to the
             // last one): no new drawing rather than that.
@@ -177,6 +178,7 @@ object DrawingLibrary {
             val index = readIndex(dir)
             val e = index.optJSONObject("drawings")?.optJSONObject(file) ?: return false
             e.put("name", clean)
+            e.remove(FRESH)   // named by the person: theirs to keep, blank or not
             folderPath = e.optString("folderPath", "").ifEmpty { null }
             try { writeIndex(dir, index) } catch (ex: Exception) { Log.w(TAG, "not renamed: the list could not be saved", ex); return false }
         }
@@ -246,19 +248,92 @@ object DrawingLibrary {
         synchronized(lock) {
             val index = readIndex(dir)
             val entries = index.optJSONObject("drawings") ?: JSONObject()
+            // An untouched drawing taken off the list ([dropUntouched]) and asked for again (Recents): the same blank page
+            // back on the list, never some other drawing in its place.
+            index.optJSONObject(DROPPED)?.optJSONObject(asked ?: "")?.let { was ->
+                if (!entries.has(asked!!)) { entries.put(asked, was); index.put("drawings", entries) }
+                index.getJSONObject(DROPPED).remove(asked)
+            }
             var name = asked?.takeIf { it.endsWith(".joybrush") && !it.contains('/') && !it.contains('\\') && entries.has(it) }
                 ?: index.optString("lastOpened", "").takeIf { it.isNotEmpty() && entries.has(it) }
                 ?: LEGACY_FILE
             if (name == LEGACY_FILE && !entries.has(LEGACY_FILE)) {
-                entries.put(LEGACY_FILE, JSONObject().put("name", "My drawing").put("created", System.currentTimeMillis()))
+                entries.put(LEGACY_FILE, JSONObject().put("name", "My drawing").put("created", System.currentTimeMillis()).put(FRESH, true))
                 index.put("drawings", entries)
             }
+            openedHere.add(name)
+            val before = index.optString("lastOpened", "")
+            if (before.isNotEmpty() && before != name) index.put(OPENED_BEFORE, before)
             index.put("lastOpened", name)
             // "Last opened" is a convenience; failing to note it must never stop a drawing from opening.
             try { writeIndex(dir, index) } catch (e: Exception) { Log.w(TAG, "last opened not noted", e) }
             return File(dir, name)
         }
     }
+
+    // ── a drawing nobody touched isn't kept (LOB-blank, 12-23) ──
+
+    /** On a list entry: made by the app and never saved, named or given a cover. */
+    private const val FRESH = "fresh"
+    private const val DROPPED = "dropped"
+    private const val OPENED_BEFORE = "openedBefore"
+    private var swept = false
+    /** Opened since the app started: the drawing screen looks after these itself. */
+    private val openedHere = HashSet<String>()
+
+    /** True when nothing of [file] was ever saved: no file, no backup, no earlier version, no folder copy, and still [FRESH]. */
+    private fun neverSaved(dir: File, file: String, entry: JSONObject): Boolean {
+        val f = File(dir, file)
+        return entry.optBoolean(FRESH) && entry.optString("docId").isEmpty() && entry.optString("folderPath").isEmpty() &&
+            !f.exists() && !File(f.path + ".bak").exists() && !File(f.path + ".tmp").exists() &&
+            cc.joycreator.joybrush.androidkit.io.DrawingVersions.directory(f).list().isNullOrEmpty()
+    }
+
+    private fun takeOffList(dir: File, index: JSONObject, file: String) {
+        val entries = index.getJSONObject("drawings")
+        val kept = index.optJSONObject(DROPPED) ?: JSONObject().also { index.put(DROPPED, it) }
+        kept.put(file, entries.remove(file))
+        while (kept.length() > 20) kept.remove(kept.keys().asSequence().minByOrNull { kept.getJSONObject(it).optLong("created") } ?: break)
+        if (index.optString("lastOpened") == file) {
+            val before = index.optString(OPENED_BEFORE, "")
+            if (entries.has(before) && File(dir, before).isFile) index.put("lastOpened", before) else index.remove("lastOpened")
+        }
+    }
+
+    /**
+     * The person left the new drawing [file] without a mark on it: off the list. Only a line of the list goes, and only
+     * when nothing of the drawing was ever saved ([neverSaved]); no file is ever deleted here. True when it went.
+     */
+    fun dropUntouched(context: Context, file: String): Boolean {
+        val dir = dir(context) ?: return false
+        synchronized(lock) {
+            val index = readIndex(dir)
+            val entry = index.optJSONObject("drawings")?.optJSONObject(file) ?: return false
+            if (!neverSaved(dir, file, entry)) return false
+            takeOffList(dir, index, file)
+            try { writeIndex(dir, index) } catch (e: Exception) { Log.w(TAG, "a blank drawing stays listed: the list could not be saved", e); return false }
+        }
+        onChange?.run()
+        return true
+    }
+
+    /** Untouched drawings the drawing screen never got to leave (the app was swiped away or closed by the phone). */
+    private fun sweepUntouched(dir: File, index: JSONObject) {
+        val entries = index.optJSONObject("drawings") ?: return
+        val gone = entries.keys().asSequence().filter { it !in openedHere && neverSaved(dir, it, entries.getJSONObject(it)) &&
+            entries.getJSONObject(it).optLong("created") < startedAt }.toList()
+        if (gone.isEmpty()) return
+        for (f in gone) takeOffList(dir, index, f)
+        try { writeIndex(dir, index) } catch (e: Exception) { Log.w(TAG, "blank drawings not cleared from the list yet", e) }
+    }
+    private val startedAt = System.currentTimeMillis()
+
+    /** Tests: as if the app had just started. */
+    internal fun forgetThisRun() = synchronized(lock) { swept = false; openedHere.clear() }
+
+    /** Nothing at all in what a save read: no paint, line, media, mask or words, and only the one layer a new drawing has. */
+    internal fun isBlank(c: JbContents): Boolean = c.tiles.isEmpty() && c.slabs.isEmpty() && c.mediaTiles.isEmpty() &&
+        c.strokes.values.all { it.isEmpty() } && c.doc.layers.size <= 1 && c.doc.layers.all { it.mask == null && it.text == null }
 
     /**
      * After a successful save of [file] (the drawing screen's writer thread): refresh the thumbnail now and then, and
@@ -277,6 +352,7 @@ object DrawingLibrary {
                 val e = index.optJSONObject("drawings")?.optJSONObject(file.name)
                 if (e != null) {
                     e.put("docId", contents.doc.id)
+                    e.remove(FRESH)
                     // L4 §3b: the last view is kept on the list, so a picture made later (a restore, a missing one) frames the same part.
                     shown = pictureView(e, view)
                     if (view != null) e.put("view", viewJson(view))
@@ -817,6 +893,7 @@ object DrawingLibrary {
         synchronized(lock) {
             val index = readIndex(dir)
             val e = index.optJSONObject("drawings")?.optJSONObject(file) ?: return false
+            e.remove(FRESH)
             if (view != null && view.w > 0 && view.h > 0) e.put(COVER, viewJson(view)) else e.remove(COVER)
             return try { writeIndex(dir, index); true } catch (ex: Exception) { Log.w(TAG, "cover not kept: the list could not be saved", ex); false }
         }

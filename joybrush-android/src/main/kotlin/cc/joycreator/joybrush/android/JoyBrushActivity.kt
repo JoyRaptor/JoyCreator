@@ -320,6 +320,11 @@ class JoyBrushActivity : Activity() {
     private lateinit var canvas: JbCanvasView
     /** A real stroke since the last pause (BOT5-d: leaving after drawing reports [JoyBrushEvents.drew]). */
     private var drewThisVisit = false
+    /**
+     * LOB-blank: something was done to this drawing, or it was opened for a purpose (a board, a guide, Studio's picture).
+     * Only a NEW drawing nobody touched is not kept, so anything unsure sets this; it is never set back.
+     */
+    @Volatile private var touched = false
     /** SEL-i: a stroke of realistic paint ended inside a paint selection; its paint is lifted again once the water lets go. */
     private var reliftWhenMediaLetsGo = false
 
@@ -714,6 +719,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        touched = savedInstanceState?.getBoolean("touched") == true
         pendingBoardExport = cc.joycreator.joybrush.android.board.BoardExportCoordinator.restore(savedInstanceState?.getBundle("board_export"))
         savedInstanceState?.getString("png_document")?.let { document ->
             val board = savedInstanceState.getString("png_board")
@@ -1083,6 +1089,7 @@ class JoyBrushActivity : Activity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("touched", touched)
         pendingBoardExport?.let { outState.putBundle("board_export",cc.joycreator.joybrush.android.board.BoardExportCoordinator.save(it)) }
         pendingPng?.let { target ->
             outState.putString("png_document", target.documentId)
@@ -3124,6 +3131,7 @@ class JoyBrushActivity : Activity() {
         guideOverlay.settings = guides
         // A finished edit (finger up, slider let go, toggle) is one Undo step; the drag's frames in between never get here.
         if (guides != committedGuides) {
+            touched = true
             guideHistory.noteGuide(committedGuides, guides)
             committedGuides = guides
             if (::undoBtn.isInitialized) updateHistoryButtons(canvasCanUndo, canvasCanRedo)
@@ -3678,6 +3686,7 @@ class JoyBrushActivity : Activity() {
 
     /** Something changed on the canvas: (re)start the clock before the autosave ([AUTOSAVE_AFTER_MS]). */
     private fun noteChange() {
+        touched = true
         changes += 1
         if (changes == 1) backWatch.sync()
         ui.removeCallbacks(idleSave)
@@ -3835,6 +3844,7 @@ class JoyBrushActivity : Activity() {
         // remembered and reads everything; leaving reads everything; and this one reads everything again if the file
         // cannot stand in for what was not read.
         val leaving = viewPausePending
+        val going = isFinishing
         // L4: what the screen shows now, in drawing pixels, so the Library picture is the view the person left (ThumbFrame).
         val shownView = cc.joycreator.joybrush.android.library.ThumbFrame.shownRect(canvas.view, canvas.width, canvas.height)
         // JBX-36 S3: leaving reads only what changed too (switch sparseLeave), and the thumbnail is made from the file.
@@ -3853,7 +3863,13 @@ class JoyBrushActivity : Activity() {
                 var needsWhole = false
                 val problem = try {
                     when (dest) {
-                        is SaveDest.Working -> {
+                        // LOB-blank: a new drawing nobody touched is never written, and leaving it takes it off the list. A
+                        // drawing that has a file is always saved as before.
+                        is SaveDest.Working -> if (!touched && !benchMode && benchLifeFile == null && given.whole &&
+                            !file!!.exists() && cc.joycreator.joybrush.android.library.DrawingLibrary.isBlank(contents)) {
+                            val off = going && cc.joycreator.joybrush.android.library.DrawingLibrary.dropUntouched(this, file.name)
+                            android.util.Log.i("JoyBrushSave", "nothing was done to this new drawing: not saved${if (off) ", and off the list" else ""}")
+                        } else {
                             // Only what changed since this screen's last save of this file is compressed again; the rest
                             // is carried from the file as it lies (JbArchive.saveCarrying: a full page of oil took 9 s to
                             // write when all of it was compressed every time, Note 9 2026-11-15). The memo belongs to
@@ -4144,6 +4160,7 @@ class JoyBrushActivity : Activity() {
     private fun workingPath(): String? = workingFile()?.absoluteFile?.normalize()?.path
 
     private fun finishStartup(loaded: Boolean) {
+        if (intent?.extras?.keySet().orEmpty().any { it != cc.joycreator.joybrush.android.library.DrawingLibrary.EXTRA_DRAWING }) touched = true
         workingSaveAllowed = loaded
         if (loaded) workingPath()?.let { WorkingFileOwners.claim(it, this) }
         if (loaded) ui.post { if (!destroyed) applyLaunchPreset() }

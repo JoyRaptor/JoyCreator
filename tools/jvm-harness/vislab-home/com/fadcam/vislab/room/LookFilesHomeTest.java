@@ -159,6 +159,12 @@ public class LookFilesHomeTest {
         check(!BuiltInFiles.has(known, "Supplies/Looks/Outrun.vis.json", builtIn.length() + 3), "not once its file has changed");
         BuiltInFiles.note(known, "Supplies/Looks/Outrun.vis.json", builtIn + " ", builtIn);
         check(known.isEmpty(), "and a changed look is the person's");
+        // After a reinstall the folder still holds the app's looks and nothing is remembered.
+        java.util.Map<String, String> own = new java.util.HashMap<>();
+        own.put("Outrun", builtIn);
+        Set<String> found = BuiltInFiles.byName(java.util.Arrays.asList("Supplies/Looks/Outrun.vis.json", "Supplies/Looks/Rain on tin.vis.json"), own);
+        check(BuiltInFiles.has(found, "Supplies/Looks/Outrun.vis.json", builtIn.length()), "the app's look is known by name and length");
+        check(!BuiltInFiles.has(found, "Supplies/Looks/Outrun.vis.json", builtIn.length() + 1) && found.size() == 1, "a changed one, or the person's own, is not");
 
         System.out.println("LookFilesHomeTest: " + passes + " passed, " + fails + " failed");
         System.exit(fails > 0 ? 1 : 0);

@@ -988,7 +988,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         long avail = availableBytes;
         String left = avail < 0 ? "—" : getString(R.string.capture_ui_left,
                 CaptureRule.leftLabel(CaptureRule.secondsLeft(CaptureRule.bytesLeft(avail, elapsed, bps, live), bps)));
-        info.show(what, left, CaptureRule.elapsedLabel(elapsed), live);
+        info.show(what, left, CaptureRule.elapsedLabel(elapsed), live, live && paused);
         if (prompter != null) prompter.onTake(live);                 // DOC-1g: a take that begins rolls the words
 
         // The record row.
@@ -1027,7 +1027,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         boolean marks = live && mode != Mode.AUDIO;
         recLine.setVisibility(marks ? View.VISIBLE : View.GONE);
         timePill.setVisibility(marks ? View.VISIBLE : View.GONE);
-        if (marks) timePill.setText("● " + CaptureRule.clock(elapsed));
+        if (marks) {                                              // paused says so by its sign too, not by colour alone
+            timePill.setText((paused ? "❚❚ " : "● ") + CaptureRule.clock(elapsed));
+            timePill.setTextColor(ContextCompat.getColor(c, paused ? R.color.s_careful : R.color.s_live));
+        }
     }
 
     @NonNull

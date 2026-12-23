@@ -1045,6 +1045,9 @@ class JoyBrushActivity : Activity() {
     }
 
     override fun onPause() {
+        // First: closing the panels below puts the tool down, and Android then cancels the touch; either one throws the
+        // stroke away. Kept here, the save further down has it.
+        if (::canvas.isInitialized) canvas.liftInterruptedStroke()
         if (drewThisVisit && !benchMode) { drewThisVisit = false; JoyBrushEvents.drew() }   // BOT5-d: the app counts a first drawing
         if (chatMade) roomChat?.onPause()
         activeBench?.screen("paused")
@@ -1061,8 +1064,6 @@ class JoyBrushActivity : Activity() {
         viewPausePending = true
         ui.removeCallbacks(pauseView)
         ui.postDelayed(pauseView, PAUSE_FALLBACK_MS)
-        // Before Android cancels the touch, which would throw the stroke away, and before the save below, which then has it.
-        if (::canvas.isInitialized) canvas.liftInterruptedStroke()
         // A request, never a skipped call: if another save is running this one waits behind it and
         // the view stays running until the queue is empty (see [pauseViewIfDrained]).
         // Register before queuing: an existing copy/export/save can delay beginSave.

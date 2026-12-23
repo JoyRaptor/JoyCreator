@@ -91,6 +91,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val copyTwo: Boolean? = null,
                /** `jb_band_batch`: a banded paste step's bands as one atlas pass (MediaLayerEngine.bandBatch; shipped true). */
                val bandBatch: Boolean? = null,
+               /** `jb_soak_minutes`: how long the `mediaSoak` case paints. */
+               val soakMinutes: Double = 30.0,
                /** `jb_steps_at_once`: a blade's steps many at a time (MediaLayerEngine.stepsAtOnce; shipped STEPS_AT_ONCE_SHIPPED). */
                val stepsAtOnce: Boolean? = null,
                /** `jb_pair_bands`: banded paste steps pair (MediaLayerEngine.pairBands; shipped PAIR_BANDS_SHIPPED). */
@@ -1397,6 +1399,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val capturedJoint = case == "recordedCapturedJointProbe"
         val watercolourEdits = case == "recordedWatercolourEditProbe"
         val watercolourOrdinary = case == "recordedWatercolourOrdinaryProbe"
+        // 12-23: half an hour of painting with all three media, its delay, memory and heat over time, its paint checked as it goes.
+        if (case == "mediaSoak") { MediaSoakBench(canvas, spec.soakMinutes, spec.settleMs) { next() }.start(); return }
         if (case == "cellSwapLiveProbe" || case == "boardDragLiveProbe") {
             // R2-JB-03, in the real canvas: oil on a sprite cell (or in an animation board's frame), the cells swapped (the
             // board dragged over itself) at once, oil again, undo and redo, then saved to a file and opened again.
@@ -1868,6 +1872,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 pasteBands = intent.getIntExtra("jb_paste_bands", 0).takeIf { it > 0 },
                 copyTwo = if (intent.hasExtra("jb_copy_two")) intent.getBooleanExtra("jb_copy_two", true) else null,
                 bandBatch = if (intent.hasExtra("jb_band_batch")) intent.getBooleanExtra("jb_band_batch", true) else null,
+                soakMinutes = intent.getFloatExtra("jb_soak_minutes", 30f).toDouble(),
                 stepsAtOnce = if (intent.hasExtra("jb_steps_at_once")) intent.getBooleanExtra("jb_steps_at_once", true) else null,
                 pairBands = if (intent.hasExtra("jb_pair_bands")) intent.getBooleanExtra("jb_pair_bands", true) else null,
                 glBinaries = if (intent.hasExtra("jb_gl_binaries")) intent.getBooleanExtra("jb_gl_binaries", true) else null,

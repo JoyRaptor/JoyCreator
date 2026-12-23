@@ -177,7 +177,7 @@ public final class StudioSoundOnlyTest {
             MotionEmu.log("P014i cut: " + cut);
             // the gaps are a little shorter than the film's own: the microphone keeps the ends of its words
             String[] f = cut.substring(5, cut.indexOf(" | mic")).split(" ");
-            assertEquals("the film is in three pieces, then the next clip: " + cut, 4, f.length);
+            assertEquals("the film is in three pieces, then the next clip, then the black under the end of the music: " + cut, 5, f.length);
             assertEquals("the microphone is cut at the same places", f[0] + " " + f[1] + " " + f[2],
                     cut.substring(cut.indexOf("mic ") + 4, cut.indexOf(" | music")));
             long next = Long.parseLong(f[3].substring(0, f[3].indexOf(':'))), saved = 10_000 - next;

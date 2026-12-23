@@ -58173,7 +58173,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             String hash = com.fadcam.ui.faditor.slides.SlideFiles
                     .contentHash(html, dims[0], dims[1], durationMs);
             java.io.File renderMp4 = new com.fadcam.ui.faditor.slides.SlideCache(projectDir)
-                    .mp4ForState(hash, com.fadcam.ui.faditor.slides.SlideRenderer
+                    .mp4ForState(hash, com.fadcam.ui.faditor.slides.SlideCache
                             .initialRenderStateHash(hash, durationMs));
             java.io.File htmlFile = new java.io.File(
                     com.fadcam.ui.faditor.slides.SlideFiles.slidesDir(projectDir),

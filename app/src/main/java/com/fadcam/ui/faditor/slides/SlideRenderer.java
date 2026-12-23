@@ -62,23 +62,10 @@ public final class SlideRenderer {
      * the trim window and freeze zones the stretch mapping bakes in. Compared
      * against {@link GeneratedSource#renderStateHash} to detect stale renders.
      */
-    /**
-     * Renderer/runtime revision folded into the state stamp: bumping it makes
-     * every existing bake stale so runtime fixes (e.g. the true-duration seek
-     * rescale) reach already-rendered slides. r3: the web only where it is allowed, a note elsewhere (12-23).
-     */
-    private static final String RENDERER_REV = "r3";
-
     @NonNull
     public static String renderStateHash(@NonNull Clip clip, @NonNull GeneratedSource gs) {
         return gs.contentHash + "|" + clip.getInPointMs() + "|" + clip.getOutPointMs()
-                + "|" + gs.freezeStartMs + "|" + gs.freezeEndMs + "|" + RENDERER_REV;
-    }
-
-    /** State stamp for a brand-new slide clip: untrimmed, no freeze zones. */
-    @NonNull
-    public static String initialRenderStateHash(@NonNull String contentHash, long durationMs) {
-        return contentHash + "|0|" + durationMs + "|0|0|" + RENDERER_REV;
+                + "|" + gs.freezeStartMs + "|" + gs.freezeEndMs + "|" + SlideCache.RENDERER_REV;
     }
 
     /**
@@ -233,7 +220,7 @@ public final class SlideRenderer {
             @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o, @NonNull GeneratedSource gs) {
         long span = (o.getEndMs() == Long.MAX_VALUE || o.getEndMs() <= o.getStartMs())
                 ? gs.authoredDurationMs : o.getEndMs() - o.getStartMs();
-        return gs.contentHash + "|ov|" + span + "|" + RENDERER_REV;
+        return gs.contentHash + "|ov|" + span + "|" + SlideCache.RENDERER_REV;
     }
 
     /** Overlay slides whose PNG frame sequence is missing or stale. */

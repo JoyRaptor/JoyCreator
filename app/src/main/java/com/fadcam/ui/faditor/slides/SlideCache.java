@@ -21,6 +21,19 @@ public class SlideCache {
 
     public static final String CACHE_DIR_NAME = "slide_cache";
 
+    /**
+     * Renderer/runtime revision folded into the state stamp: bumping it makes
+     * every existing bake stale so runtime fixes (e.g. the true-duration seek
+     * rescale) reach already-rendered slides. r3: the web only where it is allowed, a note elsewhere (12-23).
+     */
+    static final String RENDERER_REV = "r3";
+
+    /** State stamp for a brand-new slide clip: untrimmed, no freeze zones. */
+    @NonNull
+    public static String initialRenderStateHash(@NonNull String contentHash, long durationMs) {
+        return contentHash + "|0|" + durationMs + "|0|0|" + RENDERER_REV;
+    }
+
     @NonNull
     private final File cacheDir;
 

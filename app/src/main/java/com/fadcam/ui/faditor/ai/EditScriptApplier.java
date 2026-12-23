@@ -733,7 +733,7 @@ public class EditScriptApplier {
 
             SlideCache cache = new SlideCache(projectDir);
             File renderMp4 = cache.mp4ForState(hash,
-                    com.fadcam.ui.faditor.slides.SlideRenderer
+                    com.fadcam.ui.faditor.slides.SlideCache
                             .initialRenderStateHash(hash, durationMs));
             Uri sourceUri = Uri.fromFile(renderMp4);
 

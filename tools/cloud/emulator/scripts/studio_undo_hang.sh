@@ -9,8 +9,11 @@ yes_no() { if [ "$2" = 1 ]; then say "PASS $1"; else say "FAIL $1"; fi; }
 sum() { md5sum "$(ls "$OUT"/*_$1.png | tail -1)" | cut -c1-8; }
 open_studio TEST-film; for i in 1 2 3; do tap_text "Got it" >/dev/null 2>&1 || break; settle 1; done
 for i in 1 2 3 4; do has tool_text_icon && break; swipe 918 2120 300 2120 300; settle 2; done
-tap_text tool_text_icon >/dev/null 2>&1; settle 5; key 4; settle 2; tap 1033 38; settle 12
+tap_text tool_text_icon >/dev/null 2>&1; settle 5; key 4; settle 2; adb logcat -c; CLOSE=$(adb shell date +%s.%N | cut -c1-14); tap 1033 38; settle 12
 shot closed
+adb logcat -d -v epoch -s TextLab:* | grep preview | tail; echo "drawer closed at $CLOSE"
+END=$(adb logcat -d -v epoch -s TextLab:* | grep preview | tail -1 | awk '{print $1}'); echo "the last look ended at ${END:-none}"
+[ -z "$END" ] || awk -v a="$END" -v b="$CLOSE" 'BEGIN{exit !(a-b<=2)}' && r=1 || r=0; yes_no "drawing stops at once when the drawer closes (2 s allowed on the emulator, tap included)" $r
 PID=$(adb shell pidof $PKG | tr -d '\r')
 echo "idle threads:"; adb shell top -b -n1 -H -p $PID | head -12
 adb logcat -c; adb shell input tap 452 1661; settle 6; shot undone

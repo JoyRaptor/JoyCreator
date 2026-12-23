@@ -40,8 +40,29 @@ class WordsTest {
         for (words in listOf("Joy", "aeon", "Hello there")) {
             val b = PlainLetters.render(words, "sans-serif", black, 100.0)!!
             val recipe = TextRecipe(words, font = "sans-serif", argb = black, letterPx = 100.0, w = b.width, h = b.height)
-            assertEquals("the letters of $words change size", 100.0, recipe.letterPxShown(ink(b).h), 3.0)
+            // a drawing from before the place was kept: the paint alone says where and how big
+            val at = ink(b).let { RectPx(it.x + 500, it.y + 300, it.w, it.h) }
+            val map = recipe.placeFrom(at, PlainLetters.inkBox(b))
+            assertEquals("the letters of $words change size", 100.0, recipe.letterPxOn(map), 0.001)
+            assertEquals(500.0, map.m[2], 0.001); assertEquals(300.0, map.m[5], 0.001)
         }
+    }
+
+    /** Lines wrap between words at the width asked for, at any letter size alike, and a word is never broken for it. */
+    @Test fun longWordsWrapTheSameAtEverySize() {
+        val b = PlainLetters.render("the quick brown fox jumps over the lazy dog", "sans-serif", black, 60.0, 8.0)!!
+        assertTrue("it is several lines", ink(b).h > 60 * 2.5)
+        assertTrue("it keeps to the width", ink(b).w <= 60 * 8 + 4)
+        val big = PlainLetters.render("the quick brown fox jumps over the lazy dog", "sans-serif", black, 180.0, 8.0)!!
+        assertEquals("the same lines", ink(b).h * 3.0, ink(big).h.toDouble(), 12.0)
+    }
+
+    /** Too long for one picture: drawn smaller and shown larger, not refused and not cut. */
+    @Test fun aPageOfWordsIsStillDrawn() {
+        val words = List(300) { "lorem ipsum" }.joinToString(" ").take(TextStamp.MAX_CHARS)
+        val d = PlainLetters.fit(words, "sans-serif", black, 200.0, 12.0)
+        assertTrue("a full text layer draws", d != null && d.letterPx <= 200.0)
+        ink(d!!.picture)
     }
 
     /** Nothing of a letter is cut off at the picture's edge, whatever the font and script. */

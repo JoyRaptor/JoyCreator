@@ -391,6 +391,8 @@ object OraExport {
          * invite a second invocation and a second, possibly different, answer.
          */
         val isPaper: Boolean get() = paperRenderer != null
+        /** The layer this entry is, null for the paper. */
+        val layerId: String? get() = layer?.id
         /**
          * `rect.w * rect.h * 4` bytes of straight RGBA8 for this entry.
          *

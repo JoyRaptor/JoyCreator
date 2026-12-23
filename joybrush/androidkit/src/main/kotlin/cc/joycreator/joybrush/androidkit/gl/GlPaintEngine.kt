@@ -1182,7 +1182,12 @@ class GlPaintEngine(
                 mask = if (state.hasMask) base.mask ?: Cel(UUID.randomUUID().toString()) else null)
         }
         // GOTO-d: a drawing that keeps words is a version 17 file (an older build says it is from a newer Joy Brush).
-        val version = if (next.any { it.text != null }) maxOf(doc.version, TEXT_LAYER_DOC_VERSION) else doc.version
+        // Where the words stand came with version 18.
+        val version = when {
+            next.any { it.text?.let { t -> t.place != null || t.wrapEm != null } == true } -> maxOf(doc.version, TEXT_PLACE_DOC_VERSION)
+            next.any { it.text != null } -> maxOf(doc.version, TEXT_LAYER_DOC_VERSION)
+            else -> doc.version
+        }
         return doc.copy(version = version, layers = next, activeLayerId = target.activeId).also {
             require(DocOps.validate(it).isEmpty()) { "Invalid board layer stack" }
         }
@@ -1206,6 +1211,21 @@ class GlPaintEngine(
         applyStack(after)
         next?.let(::setBoardDocument)
         undo.push(UndoLog.Step(emptyList(), before, after, documentBefore = oldDoc, documentAfter = next))
+    }
+
+    /**
+     * A text layer's words, when they can follow its paint through a move ([keepWords]); null on any other layer, and on
+     * one with editable lines (its moves keep their own account of the newest step).
+     */
+    internal fun wordsThatFollow(layerId: String): cc.joycreator.joybrush.core.text.TextRecipe? =
+        layers[layerId]?.text?.takeUnless { nativeLines.hasItemsOnLayer(layerId) }
+
+    /** [layerId]'s words as they stand after the paint write just made, in that write's own undo step. */
+    internal fun keepWords(layerId: String, words: cc.joycreator.joybrush.core.text.TextRecipe) {
+        val now = stack(layerId)
+        val made = undo.undoDepth
+        pushStackStep(now, now.withText(layerId, words))
+        if (undo.undoDepth > made) undo.mergeNewest(2)
     }
 
     /** The stack made [target] with NO undo step: loading a drawing. */

@@ -695,8 +695,8 @@ def walk_twomin():
                 say("INFO", "Android asked for the microphone")
                 break
         time.sleep(4)
-        n = seen("speaking")
-        stop = play or find("Stop", n)
+        shot("speaking")        # reading the words of a screen that moves takes a minute, all of it recorded
+        stop = play or find("Stop")
         if stop:
             say("INFO", "Stop is at %s" % (stop.b,))
             time.sleep(6)
@@ -715,6 +715,15 @@ def walk_twomin():
         coach(p)
 
     p.goal("a song under all of it")
+    now = by_id("time_current")
+    if now and now.text not in ("00:00", "0:00"):
+        p.doubt("after the voice the playhead stands at its end (%s): a song added now would start there, so one goes back to the start first" % now.text)
+        for i in range(6):
+            slide(p, -640, "flick back")
+            time.sleep(1.5)
+            now = by_id("time_current")
+            if now and now.text in ("00:00", "0:00"):
+                break
     if tool(p, "tool_add_asset", "Add"):
         p.tap("Music or sound", wait=6)
         pick(p, ["tune"], wait=1)
@@ -763,12 +772,19 @@ def walk_twomin():
     check(len(t.get("textOverlays", [])) == 2, "thumb: two titles")
 
     p.goal("move a clip to another place")
+    t = by_id("editor_timeline_view")
+    at = film_edge(BLUE)       # the seventh, which starts at 1:12
+    if at:
+        p.at(at[0] + 60, at[1], "the clip")
     seen("looking for a way to move a clip")
     if not tool(p, "tool_move", "Move"):
         p.doubt("no tool of the row moves a clip")
-    seen("moving a clip")
-    p.count("Back")
-    back()
+    n = seen("moving a clip")
+    if find("Close", n, exact=True):
+        close_drawer(p)
+    elif not by_id("tool_move", n):
+        p.count("Back")
+        back()
     time.sleep(2)
 
     p.goal("see it")

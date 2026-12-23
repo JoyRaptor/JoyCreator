@@ -49,6 +49,7 @@ import java.util.regex.Pattern;
  *       nearly full (a stand-in free space) Save as new is refused in plain words.</li>
  *   <li>The source's bytes never change. Every bench file then goes to Recently deleted.</li>
  * </ol>
+ * {@code --es only shapes}: the same tools on a tall, a silent and a five-minute clip ({@link QuickEditShapes}).
  * One PASS/FAIL line per check to logcat (tag PTKBENCH) and files/ptk/bench.txt; "PTKBENCH DONE" ends the run.
  * {@code adb shell am start -n com.fadcam.beta/com.fadcam.ui.player.edit.QuickEditBenchActivity}
  */
@@ -58,7 +59,7 @@ public final class QuickEditBenchActivity extends Activity {
     private TextView text;
     private File outFile;
     private int pass, fail;
-    private final List<LibraryItem> made = new ArrayList<>();
+    final List<LibraryItem> made = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -76,13 +77,13 @@ public final class QuickEditBenchActivity extends Activity {
         new Thread(this::runAll, "ptk-bench").start();
     }
 
-    private void line(String s) {
+    void line(String s) {
         Log.i(TAG, s);
         try (FileWriter w = new FileWriter(outFile, true)) { w.write(s + "\n"); } catch (IOException ignored) { }
         runOnUiThread(() -> text.append(s + "\n"));
     }
 
-    private void check(boolean ok, String what) {
+    void check(boolean ok, String what) {
         if (ok) pass++; else fail++;
         line((ok ? "PASS " : "FAIL ") + what);
     }
@@ -132,7 +133,9 @@ public final class QuickEditBenchActivity extends Activity {
             double srcSat = saturation(Uri.parse(video.uri));
             line(String.format(Locale.ROOT, "INFO source colour (saturation) %.1f", srcSat));
 
-            if ("talk".equals(getIntent().getStringExtra("only"))) { talkTools(stray, work); return; }
+            String only = getIntent().getStringExtra("only");
+            if ("talk".equals(only)) { talkTools(stray, work); return; }
+            if (only != null && !only.isEmpty()) { new QuickEditShapes(this, stray, work).run(only); return; }
 
             // 2. every tool on the video: a step of its recipe (one cached render, nothing written beside it), then
             //    Undo back to the original; Shrink to send and GIF write their file
@@ -495,7 +498,7 @@ public final class QuickEditBenchActivity extends Activity {
     }
 
     /** The picture at {@code atS} of a finished version, kept for the queue script to fetch: exactly that moment, unlike a screenshot. */
-    private void frame(File version, double atS, String name) {
+    void frame(File version, double atS, String name) {
         ff("-y", "-ss", String.valueOf(atS), "-i", version.getPath(), "-frames:v", "1",
                 new File(getExternalFilesDir("ptk"), "frame-" + name + ".png").getPath());
     }
@@ -586,7 +589,7 @@ public final class QuickEditBenchActivity extends Activity {
 
     // ── the edits ──
 
-    private static final class Result {
+    static final class Result {
         boolean changed;
         File version;
         LiveLook look;
@@ -597,11 +600,11 @@ public final class QuickEditBenchActivity extends Activity {
         long ms;
     }
 
-    private interface Call {
+    interface Call {
         void run(android.content.Context c, LibraryItem source, Uri uri, QuickEditRunner.Listener l);
     }
 
-    private static QuickEditRunner.Listener listen(AtomicReference<QuickEditRunner.Outcome> out, CountDownLatch l) {
+    static QuickEditRunner.Listener listen(AtomicReference<QuickEditRunner.Outcome> out, CountDownLatch l) {
         return new QuickEditRunner.Listener() {
             @Override public void progress(int percent) { }
             @Override public void done(QuickEditRunner.Outcome o) { out.set(o); l.countDown(); }
@@ -609,13 +612,13 @@ public final class QuickEditBenchActivity extends Activity {
     }
 
     /** Undo, redo or Save as new, the way the player calls them. */
-    private Result job(Call call, LibraryItem source) throws InterruptedException {
+    Result job(Call call, LibraryItem source) throws InterruptedException {
         AtomicReference<QuickEditRunner.Outcome> out = new AtomicReference<>();
         CountDownLatch l = new CountDownLatch(1);
         long t0 = System.currentTimeMillis();
         runOnUiThread(() -> call.run(this, source, Uri.parse(source.uri), listen(out, l)));
         Result r = new Result();
-        if (!l.await(10, TimeUnit.MINUTES)) { r.said = "timed out"; return r; }
+        if (!l.await(30, TimeUnit.MINUTES)) { r.said = "timed out"; return r; }
         return from(out.get(), r, t0);
     }
 
@@ -637,14 +640,18 @@ public final class QuickEditBenchActivity extends Activity {
     }
 
     private Result edit(LibraryItem source, QuickEdit e, Map<String, Double> v, Map<String, String> texts) throws InterruptedException {
+        return edit(source, e, v, texts, PLAYHEAD);
+    }
+
+    Result edit(LibraryItem source, QuickEdit e, Map<String, Double> v, Map<String, String> texts, double playhead) throws InterruptedException {
         Result r = new Result();
         AtomicReference<QuickEditRunner.Outcome> out = new AtomicReference<>();
         CountDownLatch l = new CountDownLatch(1);
         long t0 = System.currentTimeMillis();
         QuickEditRunner.lastEncoder = "";
-        runOnUiThread(() -> QuickEditRunner.run(this, source, Uri.parse(source.uri), e, v, texts, PLAYHEAD, listen(out, l)));
-        if (!l.await(5, TimeUnit.MINUTES)) {
-            r.said = "timed out after 5 min";
+        runOnUiThread(() -> QuickEditRunner.run(this, source, Uri.parse(source.uri), e, v, texts, playhead, listen(out, l)));
+        if (!l.await(30, TimeUnit.MINUTES)) {
+            r.said = "timed out after 30 min";
             for (Map.Entry<Thread, StackTraceElement[]> t : Thread.getAllStackTraces().entrySet()) {
                 StringBuilder b = new StringBuilder("STUCK " + e.id + " thread " + t.getKey().getName() + " " + t.getKey().getState());
                 StackTraceElement[] st = t.getValue();
@@ -662,7 +669,7 @@ public final class QuickEditBenchActivity extends Activity {
     }
 
     /** The values a person would pick: defaults, the bit from 6 to 9 s, a 3 s GIF and loop, 5 degrees, 5 MB. */
-    private static Map<String, Double> values(QuickEdit e) {
+    static Map<String, Double> values(QuickEdit e) {
         Map<String, Double> v = new HashMap<>();
         switch (e.id) {
             case QuickEdits.CUT_BIT: v.put("from", 6.0); v.put("to", 9.0); break;
@@ -830,7 +837,7 @@ public final class QuickEditBenchActivity extends Activity {
         return white;
     }
 
-    private MediaFacts facts(Uri u, String name) {
+    MediaFacts facts(Uri u, String name) {
         String in = MediaProbe.input(this, u);
         return MediaProbe.read(in, name, "file".equals(u.getScheme()) ? new File(u.getPath()).length() : 0);
     }
@@ -847,7 +854,7 @@ public final class QuickEditBenchActivity extends Activity {
     }
 
     /** Asks the queue script for a screenshot now and waits (up to 45 s) for it to say it took it. */
-    private void shot(String name) throws InterruptedException {
+    void shot(String name) throws InterruptedException {
         File flag = new File(outFile.getParentFile(), "shot-" + name + ".done");
         flag.delete();
         line("PTKBENCH SHOT " + name);
@@ -883,13 +890,13 @@ public final class QuickEditBenchActivity extends Activity {
 
     /** The bench's recipes and renders go (the person's own edits are left alone). */
     /** Drops the bench files' recipes, renders and saved-version trail (the test files' paths come back each run). */
-    private void forget(String... keys) {
+    void forget(String... keys) {
         EditStackStore.change(this, s -> { for (String k : keys) s.forget(k); });
         TrailStore.change(this, t -> { for (String k : keys) t.forget(k); });
         for (String k : keys) EditStackStore.cache(this).forget(k);
     }
 
-    private static boolean ff(String... args) {
+    static boolean ff(String... args) {
         FFmpegSession s = FFmpegKit.executeWithArguments(args);
         if (!ReturnCode.isSuccess(s.getReturnCode())) {
             String log = s.getAllLogsAsString();
@@ -899,7 +906,7 @@ public final class QuickEditBenchActivity extends Activity {
         return true;
     }
 
-    private String md5(LibraryItem it) throws Exception {
+    String md5(LibraryItem it) throws Exception {
         MessageDigest d = MessageDigest.getInstance("MD5");
         try (InputStream in = getContentResolver().openInputStream(Uri.parse(it.uri))) {
             byte[] b = new byte[1 << 16];

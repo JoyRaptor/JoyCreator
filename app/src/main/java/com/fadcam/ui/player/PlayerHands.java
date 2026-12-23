@@ -63,6 +63,8 @@ public final class PlayerHands {
         // ── PTK-1, the player toolkit; PTK-r (12-18): edits are a recipe on the original ──
         /** True when the file has a picture (a sound file gets the sound tools only). */
         boolean hasPicture();
+        /** False when what plays has no sound at all (the sound tools are not offered). */
+        boolean hasSound();
         /** True when the file plays with edits on. */
         boolean edited();
         /**

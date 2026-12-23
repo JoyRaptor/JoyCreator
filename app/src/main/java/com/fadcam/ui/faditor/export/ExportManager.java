@@ -1152,6 +1152,7 @@ public class ExportManager {
      */
     @Nullable
     private androidx.media3.transformer.Codec.EncoderFactory qualityEncoderFactoryOrNull(@NonNull FaditorProject project) {
+        videoEncPerf = ExportProfilePlan.encoderPerf(biggestPixels(project));
         ExportSettings exportSettings = project.getExportSettings();
         boolean qualityIsDefault = exportSettings == null
                 || exportSettings.getQuality() == ExportSettings.Quality.HIGH;
@@ -6589,9 +6590,30 @@ public class ExportManager {
     /**
      * STU-5e: the video encoder's speed hints for every export, "operating rate,priority". Note 9 A/B (queue 1013, 3-layer
      * 60 s 1080p): media3's own INT_MAX,1 = 32.8 / 29.3 s, MAX,0 = 29.5 s, unset = 30.5 s, 240,0 = 22.0 s. An operating
-     * rate the codec can plan clocks for, at realtime priority, runs the encoder at full speed.
+     * rate the codec can plan clocks for, at realtime priority, runs the encoder at full speed. Bigger films share the
+     * chip with their decoders ({@link ExportProfilePlan#encoderPerf}). Set by {@link #qualityEncoderFactoryOrNull}.
      */
-    static final String EXPORT_ENC_PERF = "240,0";
+    private volatile String videoEncPerf = ExportProfilePlan.FULL_SPEED;
+
+    /** The most pixels of anything this export decodes or encodes; 0 when a film's size cannot be read. */
+    private long biggestPixels(@NonNull FaditorProject project) {
+        Timeline tl = project.getTimeline();
+        ExportSettings settings = project.getExportSettings();
+        int[] out = resolveCanvasDims(tl, project.getCanvasPreset());
+        if (out == null) out = inferSourceDims(tl);
+        if (settings != null) out = capDimsToExportResolution(out, settings.getResolution());
+        long most = out == null ? 0 : (long) out[0] * out[1];
+        java.util.List<Clip> all = new java.util.ArrayList<>(tl.getClips());
+        all.addAll(tl.getOverlayClips());
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Clip c : all) {
+            if (c.isImageClip() || c.isGeneratedSlide() || c.getSourceUri() == null || !seen.add(c.getSourceUri().toString())) continue;
+            int[] d = sourceDisplayDims(c);
+            if (d[0] <= 0 || d[1] <= 0) return 0;
+            most = Math.max(most, (long) d[0] * d[1]);
+        }
+        return most;
+    }
 
     /** Whether this export asks its video decoders for an operating rate (STU-5e; a timing run may choose). */
     static boolean decoderOperatingRate() {
@@ -6631,7 +6653,7 @@ public class ExportManager {
                         new androidx.media3.transformer.AudioEncoderSettings.Builder()
                                 .setBitrate(soundBitrate).build());
         // debug timing runs may ask for other hints; "media3" leaves media3's own (the pre-STU-5e export)
-        String perf = encPerfForTiming != null ? encPerfForTiming : EXPORT_ENC_PERF;
+        String perf = encPerfForTiming != null ? encPerfForTiming : videoEncPerf;
         VideoEncoderSettings timed = "media3".equals(perf) ? null : withTimingPerf(video, perf);
         if (timed != null) video = timed;
         if (video != null) b.setRequestedVideoEncoderSettings(video);

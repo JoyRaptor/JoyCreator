@@ -45,6 +45,9 @@ public final class SoundEffectCatalog {
     public static final String VOICE_MIC = "voice_mic";
     public static final String VOICE_WIND = "voice_wind";
 
+    /** W1-P014: music under a voice. Only a sound clip has it: it looks at everything else in the project. */
+    public static final String STEP_BACK = "stepback";
+
     public static final class Entry {
         /** Stable key; the drawer maps it to its words and hover label. */
         public final String key;
@@ -72,6 +75,7 @@ public final class SoundEffectCatalog {
             new Entry("voice_mic", Family.CLEAN_UP, Kind.BAKE, VOICE_MIC),
             new Entry("normalize", Family.CLEAN_UP, Kind.BAKE, CHAIN_LOUDNORM),
             new Entry("voice_cleanup", Family.CLEAN_UP, Kind.VOICE, null),
+            new Entry("step_back", Family.CLEAN_UP, Kind.LIVE, STEP_BACK),
             new Entry("eq", Family.TONE, Kind.LIVE, "eq"),
             new Entry("low_high_cut", Family.TONE, Kind.COMING, null),
             new Entry("compressor", Family.TONE, Kind.COMING, null),

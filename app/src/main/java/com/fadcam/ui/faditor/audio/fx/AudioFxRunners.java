@@ -8,6 +8,7 @@ import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.ECHO;
 import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.EQ;
 import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.QUIET;
 import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.REVERB;
+import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.STEP_BACK;
 import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.TONE;
 
 /** The processor behind each card type ({@link AudioFxTypes}), and handing it the card's values. */
@@ -21,6 +22,7 @@ final class AudioFxRunners {
             case ECHO: return new EchoProcessor();
             case REVERB: return new ReverbProcessor();
             case EQ: return new EqCardProcessor();
+            case STEP_BACK: return new GainCurveProcessor();
             case TONE:
             case QUIET: return new ToneProcessor();   // quiet = no tone, and the clip turned down
             default: return null;
@@ -35,6 +37,8 @@ final class AudioFxRunners {
         } else if (p instanceof ReverbProcessor) {
             ((ReverbProcessor) p).setParams(card.get("roomSize"), card.get("damping"),
                     card.get("mix"));
+        } else if (p instanceof GainCurveProcessor) {
+            ((GainCurveProcessor) p).setCard(card);
         } else if (p instanceof EqCardProcessor) {
             ((EqCardProcessor) p).setCard(card);
         } else if (p instanceof ToneProcessor) {

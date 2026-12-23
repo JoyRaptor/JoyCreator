@@ -46,6 +46,9 @@ public final class AudioFxCard {
     private long stretchFrom, stretchTo;
     /** The cleaned copy of its stretch (a Clean card), else null. */
     @Nullable public String file;
+    /** How loud along the clip, worked out from the rest of the project (music that steps back); null = as it is. Never saved. */
+    @Nullable public long[] curveMs;
+    @Nullable public float[] curveGain;
     /** The same on the clip's clock, for the chain ({@link AudioFxStack#onClip}); never saved. */
     double heardFrom, heardTo;
 
@@ -206,6 +209,8 @@ public final class AudioFxCard {
         c.enabled = enabled;
         c.live = live;
         c.file = file;
+        c.curveMs = curveMs;
+        c.curveGain = curveGain;
         c.stretchFrom = stretchFrom;
         c.stretchTo = stretchTo;
         c.heardFrom = heardFrom;

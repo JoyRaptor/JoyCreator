@@ -89,7 +89,7 @@ public final class AudioFxCardChain extends TailAudioProcessor {
         AudioFormat f = format;
         int frame = f == null ? 2 : 2 * f.channelCount;
         long frames = in.remaining() / frame;
-        if (f == null || !c.hasKeys() && !c.hasStretch()) {
+        if (f == null || !c.hasKeys() && !c.hasStretch() && !(p instanceof GainCurveProcessor)) {
             p.queueInput(in);
             fed[i] += frames;
             return p.getOutput();
@@ -100,7 +100,8 @@ public final class AudioFxCardChain extends TailAudioProcessor {
             fed[i] += frames;
             return onStretch(i, p, c, in, ms, per);
         }
-        if (p instanceof EqCardProcessor) ((EqCardProcessor) p).clock(c, ms, per);
+        if (p instanceof GainCurveProcessor) ((GainCurveProcessor) p).clock(ms, per);
+        else if (p instanceof EqCardProcessor) ((EqCardProcessor) p).clock(c, ms, per);
         else if (p instanceof ToneProcessor) ((ToneProcessor) p).clock(c, ms, per);
         else AudioFxRunners.applyParams(p, c.at(ms + frames * per / 2));
         p.queueInput(in);

@@ -72,10 +72,9 @@ public final class AudioFxStack {
         for (AudioFxCard c : cards) any |= c.hasStretch();
         if (!any) return this;
         AudioFxStack s = copy();
-        double per = 1.0 / (speed > 0 ? speed : 1f);
         for (AudioFxCard c : s.cards) {
-            c.heardFrom = (c.stretchFrom() - inMs) * per;
-            c.heardTo = (c.stretchTo() - inMs) * per;
+            c.heardFrom = com.fadcam.ui.faditor.model.SpeedSpan.editorRound(speed, c.stretchFrom() - inMs);
+            c.heardTo = com.fadcam.ui.faditor.model.SpeedSpan.editorRound(speed, c.stretchTo() - inMs);
         }
         return s;
     }

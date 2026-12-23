@@ -54,8 +54,10 @@ public final class DocPages {
     private static final class Words {
         final long size, modified;
         final List<Block> blocks;
+        final com.fadcam.doc.DocPictures pictures;
 
-        Words(long size, long modified, List<Block> blocks) {
+        Words(long size, long modified, List<Block> blocks, com.fadcam.doc.DocPictures pictures) {
+            this.pictures = pictures;
             this.size = size;
             this.modified = modified;
             this.blocks = blocks;
@@ -145,7 +147,7 @@ public final class DocPages {
             look.background = 0x00000000;   // only the words (code boxes and table bands keep their own colours)
         }
         // a measurer per page: the page keeps it and the drawing thread paints with its Paints, never the thread laying out
-        p = DocPage.of(w.blocks, DocWindow.layoutWidth(d.textSize), DocWindow.REF_WIDTH, look, new AndroidTextMeasurer());
+        p = DocPage.of(w.blocks, DocWindow.layoutWidth(d.textSize), DocWindow.REF_WIDTH, look, new AndroidTextMeasurer(), w.pictures);
         pages.put(key, p);
         return prepareHeadings(d, key, p);
     }
@@ -190,7 +192,8 @@ public final class DocPages {
             if (e == null || e.dir || e.size > DocText.MAX_EDIT_BYTES) return null;
             Words w = words.get(rel);
             if (w != null && w.size == e.size && w.modified == e.modified) return w;
-            w = new Words(e.size, e.modified, MdParser.parse(DocText.decode(jf.readAll(rel)).body));
+            List<Block> blocks = MdParser.parse(DocText.decode(jf.readAll(rel)).body);
+            w = new Words(e.size, e.modified, blocks, com.fadcam.doc.DocPictures.read(app, rel, blocks));
             words.put(rel, w);
             pages.keySet().removeIf(k -> k.startsWith(rel + "|"));
             return w;

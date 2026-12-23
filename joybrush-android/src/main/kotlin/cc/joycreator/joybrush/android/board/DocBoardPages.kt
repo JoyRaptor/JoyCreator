@@ -8,6 +8,7 @@ import cc.joycreator.joybrush.core.doc.DocBoardScroll
 import com.fadcam.doc.AndroidTextMeasurer
 import com.fadcam.doc.DocDrawer
 import com.fadcam.doc.DocPage
+import com.fadcam.doc.DocPictures
 import com.fadcam.markdoc.DocLooks
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -27,6 +28,14 @@ class DocBoardPages {
 
     private val measurer = AndroidTextMeasurer()
     private val entries = HashMap<String, Entry>()
+    private val pictures = HashMap<String, DocPictures>()
+
+    /** The pictures board [id]'s document names, once read; true when its page has to be drawn again. */
+    fun setPictures(id: String, p: DocPictures): Boolean {
+        if ((pictures[id] ?: DocPictures.NONE) === p) return false
+        pictures[id] = p
+        return true
+    }
 
     /** The laid-out page of document board [b] (made again when its words, look or width change). */
     fun page(b: Board): DocPage? = entry(b)?.page
@@ -59,6 +68,7 @@ class DocBoardPages {
 
     /** Forget the pages of boards that are gone (and every page with [all]). */
     fun retain(ids: Set<String>, all: Boolean = false) {
+        if (all) pictures.clear() else pictures.keys.retainAll(ids)
         val it = entries.entries.iterator()
         while (it.hasNext()) { val e = it.next(); if (all || e.key !in ids) { e.value.drawer.release(); it.remove() } }
     }
@@ -66,9 +76,10 @@ class DocBoardPages {
     private fun entry(b: Board): Entry? {
         val d = b.doc ?: return null
         if (b.kind != BoardKind.DOCUMENT) return null
-        val key = "${b.rect.w}|${d.look}|${d.text.length}|${d.text.hashCode()}"
+        val pics = pictures[b.id] ?: DocPictures.last(d.path)
+        val key = "${b.rect.w}|${d.look}|${d.text.length}|${d.text.hashCode()}|${System.identityHashCode(pics)}"
         entries[b.id]?.let { if (it.key == key) return it; it.drawer.release() }
-        val page = DocPage.of(d.text, b.rect.w.toFloat(), DocLooks.byId(d.look), measurer)
+        val page = DocPage.of(d.text, b.rect.w.toFloat(), DocLooks.byId(d.look), measurer, pics)
         val drawer = DocDrawer(DocDrawer.DEFAULT_STRIP_PX).apply { setDocument(page) }
         return Entry(key, page, drawer).also { entries[b.id] = it }
     }

@@ -56,10 +56,11 @@ final class PrompterTune {
         for (DocLook l : DocLooks.all()) {
             TextView chip = SheetKit.chip(a, l.name);
             SheetKit.label(chip, a.getString(R.string.capture_prompter_look_pick, l.name));
-            SheetKit.setChipSelected(chip, l.id.equals(look[0]));
+            com.fadcam.doc.DocLookMark.on(chip, l);
+            choose(chip, l.id.equals(look[0]));
             chip.setOnClickListener(v -> {
                 look[0] = l.id;
-                for (int i = 0; i < all.size(); i++) SheetKit.setChipSelected(all.get(i), DocLooks.IDS.get(i).equals(l.id));
+                for (int i = 0; i < all.size(); i++) choose(all.get(i), DocLooks.IDS.get(i).equals(l.id));
                 apply.run();
             });
             all.add(chip);
@@ -116,6 +117,17 @@ final class PrompterTune {
         d.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
         if (d.getWindow() != null) d.getWindow().setDimAmount(0f);   // the words stay in sight while you change them
         d.show();
+    }
+
+    /** The chosen look is solid cyan with dark words, as every other choice in this room (owner rule: never a tint). */
+    private static void choose(TextView chip, boolean on) {
+        SheetKit.setChipSelected(chip, on);
+        if (!on) return;
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setCornerRadius(SheetKit.dp(chip.getContext(), 20));
+        g.setColor(Studio.ARMED);
+        chip.setBackground(g);
+        chip.setTextColor(androidx.core.content.ContextCompat.getColor(chip.getContext(), R.color.s_on_go));
     }
 
     private interface Value { String now(); }

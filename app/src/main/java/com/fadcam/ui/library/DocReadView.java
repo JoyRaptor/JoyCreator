@@ -33,6 +33,9 @@ public final class DocReadView extends android.view.View {
     private final GestureDetector gestures;
     @Nullable private String text;
     @Nullable private DocPage page;
+    /** The file the words come from (its pictures are looked for beside it), and the pictures found so far. */
+    @NonNull private String rel = "";
+    @NonNull private com.fadcam.doc.DocPictures pictures = com.fadcam.doc.DocPictures.NONE;
     private int laidOutWidth = -1;
     private float scroll;
 
@@ -59,8 +62,22 @@ public final class DocReadView extends android.view.View {
     }
 
     /** Show these words; the same words again keep the place. */
-    public void setText(@NonNull String body) {
+    public void setText(@NonNull String rel, @NonNull String body) {
         if (body.equals(text)) return;
+        this.rel = rel;
+        java.util.List<com.fadcam.markdoc.Block> blocks = com.fadcam.markdoc.MdParser.parse(body);
+        if (com.fadcam.doc.DocPictures.wanted(blocks)) {
+            pictures = com.fadcam.doc.DocPictures.last(rel);
+            com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
+                com.fadcam.doc.DocPictures got = com.fadcam.doc.DocPictures.read(getContext(), rel, blocks);
+                post(() -> {
+                    if (!body.equals(text) || got == pictures) return;
+                    pictures = got;
+                    laidOutWidth = -1;
+                    layOut();
+                });
+            });
+        }
         boolean first = text == null;
         text = body;
         laidOutWidth = -1;
@@ -96,11 +113,16 @@ public final class DocReadView extends android.view.View {
         float base = look.style(colW).base / look.bodyScale;
         look.bodyScale *= (16f * getResources().getDisplayMetrics().density) / Math.max(1f, base);
         float keep = progress();
-        page = DocPage.of(text, colW, look, measurer);
+        DocPage was = page;
+        float at = scroll;
+        page = DocPage.of(text, colW, look, measurer, pictures);
         drawer.setDocument(page);
         setBackgroundColor(look.background);                             // the margins match the page
         laidOutWidth = w;
-        scroll = DocScroll.atProgress(page.layout, getHeight(), keep);
+        // new words at the same width: the line being read stays; a turned phone keeps how far down it was
+        scroll = was != null && was.layout.width == page.layout.width
+                ? Math.min(maxScroll(), DocScroll.carry(was.layout, page.layout, at))
+                : DocScroll.atProgress(page.layout, getHeight(), keep);
         FLog.i(TAG, "shown look=" + DocLooks.CLEAN_DARK + " lines=" + page.layout.lines.size()
                 + " height=" + Math.round(page.layout.height) + " width=" + Math.round(colW));
         invalidate();

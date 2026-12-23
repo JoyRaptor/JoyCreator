@@ -56,6 +56,9 @@ public final class PrompterView extends View {
     @Nullable private Listener listener;
     @Nullable private DocPage page;
     @Nullable private String text;
+    @NonNull private com.fadcam.doc.DocPictures pictures = com.fadcam.doc.DocPictures.NONE;
+    /** The script's words changed while it shows: the next layout keeps the line under the reader's eyes. */
+    private boolean keepLine;
     private String lookId = DocLooks.CLEAN_DARK;
     private float size = 1f, share = PrompterPlace.DEFAULT_WIDTH, lensX = -1f;
     private boolean mirror;
@@ -106,6 +109,21 @@ public final class PrompterView extends View {
 
     /** A new script; {@code progress} (0..1) is where to open it (its remembered place). */
     public void setText(@Nullable String body, float progress) {
+        setText(body, progress, com.fadcam.doc.DocPictures.NONE);
+    }
+
+    /** The script showing was changed in another app: its new words, the line being read where it was, still rolling. */
+    public void changeText(@NonNull String body, @NonNull com.fadcam.doc.DocPictures pics) {
+        if (page == null || getHeight() <= 0) { setText(body, progress(), pics); return; }
+        if (body.equals(text) && pics == pictures) return;
+        text = body;
+        pictures = pics;
+        keepLine = true;
+        rebuild();
+    }
+
+    public void setText(@Nullable String body, float progress, @NonNull com.fadcam.doc.DocPictures pics) {
+        pictures = pics;
         text = body;
         pendingProgress = progress;
         rebuild();
@@ -287,12 +305,28 @@ public final class PrompterView extends View {
         float base = look.style(colW).base / look.bodyScale;
         look.bodyScale *= size * (18f * getResources().getDisplayMetrics().density) / Math.max(1f, base);
         int keep = pendingWord >= 0 ? pendingWord : (words != null && pendingProgress < 0f ? wordNow() : -1);
-        page = DocPage.of(text, colW, look, measurer);
+        DocPage was = keepLine ? page : null;
+        PrompterWords wasWords = words;
+        keepLine = false;
+        page = DocPage.of(text, colW, look, measurer, pictures);
         drawer.setDocument(page);
         TextMeasurer.Font body = new TextMeasurer.Font(page.style.base, false, false, false, page.style.bodyFace);
         linePx = Math.max(1f, measurer.lineHeight(body) * look.lineSpacing);
         words = PrompterWords.of(page.layout, page.style.base);
         words.measure(measurer);
+        if (was != null && wasWords != null) {
+            boolean tick = shape == Prompter.Shape.TICKER;
+            int w0 = tick ? wasWords.wordAtTicker(motion.scroll) : 0;
+            // the ticker's place is a word: go by where that word stands in the column
+            float s = tick ? wasWords.columnScroll(w0, getHeight()) : motion.scroll;
+            float eyes = PrompterWords.readingY(s, getHeight()) - s;
+            float to = Math.max(0f, com.fadcam.markdoc.DocScroll.carry(was.layout, page.layout, s, eyes));
+            if (tick) pendingWord = Math.max(0, Math.min(words.count() - 1,
+                    words.wordAtColumn(to, getHeight()) + w0 - wasWords.wordAtColumn(s, getHeight())));
+            else motion.scroll = to;
+            keep = -1;
+            pendingProgress = -1f;
+        }
         if (shape == Prompter.Shape.TICKER && keep >= 0) pendingWord = keep;   // a new look or size: the same word
         if (pendingWord < 0 && pendingProgress >= 0f && getHeight() > 0) {
             motion.scroll = Math.max(0f, Math.min(1f, pendingProgress)) * maxScroll();

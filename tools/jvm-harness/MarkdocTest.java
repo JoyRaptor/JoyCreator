@@ -44,6 +44,69 @@ public class MarkdocTest {
         return s;
     }
 
+    /** 12-23: what the owner's Obsidian notes hold, and Hebrew in its own order. */
+    private static void obsidian(DocStyle st) {
+        check(spans(Inline.parse("see [[Genesis 1|the first page]] and [[Notes#Light]]")).contains("the first page"),
+                "note links show their words: " + spans(Inline.parse("see [[Genesis 1|the first page]] and [[Notes#Light]]")));
+        String shown = Inline.text(Inline.parse("see [[Genesis 1|the first page]] and [[Notes#Light]]"));
+        check(!shown.contains("[[") && !shown.contains("]]") && !shown.contains("|"), "no link signs left over: " + shown);
+        boolean mark = false;
+        for (Span s : Inline.parse("a ==marked **bold**== b")) if (s.mark && s.text.contains("marked")) mark = true;
+        check(mark && Inline.text(Inline.parse("a ==marked **bold**== b")).equals("a marked bold b"), "marked words");
+        check(Inline.text(Inline.parse("a %%hidden%% b, 5 == 5, [[ ]] and 10% off")).equals("a  b, 5 == 5, [[ ]] and 10% off"),
+                "hidden notes go; loose signs stay: " + Inline.text(Inline.parse("a %%hidden%% b, 5 == 5, [[ ]] and 10% off")));
+        List<Block> b = MdParser.parse("---\ntags: [talk]\ndate: 2026\n---\n# T\n\n![[boat.png|300]]\n\n![a *boat*](Pictures/b.jpg)\n\n"
+                + "> [!note]- Before you film\n> Slow **down**.\n> - a\n> - b\n\n> [!tip]\n> x\n\n%%\nhidden\n%%\nend");
+        StringBuilder k = new StringBuilder();
+        for (Block x : b) k.append(x.kind.name(), 0, 2).append(x.box > 0 ? "+" : "").append(' ');
+        check(k.toString().trim().equals("HE PI PI PA+ PA+ BU+ BU+ PA+ PA+ PA"), "properties go, pictures and callouts are blocks: " + k);
+        check(b.get(3).box == b.get(6).box && b.get(7).box != b.get(6).box, "each callout is a box of its own");
+        check(b.get(1).src.equals("boat.png") && b.get(1).askedWidth == 300 && b.get(2).src.equals("Pictures/b.jpg"), "picture sources and size");
+        check(b.get(3).calloutTitle && b.get(3).text().equals("Before you film") && b.get(3).callout.equals("note")
+                && b.get(7).text().equals("Tip") && !b.get(4).calloutTitle, "a callout's title, or its type's name");
+        check(MdParser.parse("---\n\nWords\n\n---").size() == 3, "a rule at the top is not properties");
+
+        DocLayout l = DocLayout.of(b, 600, st, FAKE, src -> src.equals("boat.png") ? new float[]{900, 500} : null);
+        DocLayout.Line pic = null, title = null;
+        for (DocLayout.Line x : l.lines) { if (x.kind == DocLayout.LineKind.PICTURE) pic = x; if (x.calloutTitle && title == null) title = x; }
+        check(pic != null && Math.abs(pic.h / pic.w - 500f / 900f) < 1e-3 && pic.x >= pic.left - .01f && pic.x + pic.w <= pic.right + .01f,
+                "a picture keeps its shape inside the page");
+        boolean alt = false;
+        for (DocLayout.Line x : l.lines) for (DocLayout.Run r : x.runs) if (r.text.contains("boat")) alt = true;
+        check(alt, "a picture that is not there shows its words");
+        check(title != null && title.left > st.margin && title.right < 600 - st.margin, "a callout's words stand inside its box");
+
+        // three Hebrew words in an English line run right to left; the English around them stays
+        String he = "\u05d1\u05e8\u05d0 \u05d0\u05dc \u05d0\u05d5\u05e8";
+        DocLayout mixed = DocLayout.of(MdParser.parse("say " + he + ", now"), 900, st, FAKE);
+        DocLayout.Run first = null, last = null, say = null, now = null;
+        StringBuilder order = new StringBuilder();
+        for (DocLayout.Run x : mixed.lines.get(0).runs) {
+            order.append(x.text);
+            if (x.text.contains("\u05d1\u05e8\u05d0")) first = x;
+            if (x.text.contains("\u05d0\u05d5\u05e8")) last = x;
+            if (x.text.contains("say")) say = x;
+            if (x.text.contains("now")) now = x;
+        }
+        check(first != null && last != null && first.rtl && say != null && now != null && say.x < last.x && last.x < first.x && first.x < now.x,
+                "Hebrew words in an English line run right to left");
+        check(order.toString().equals("say " + he + ", now"), "the runs stay in reading order (the ticker reads them): " + order);
+        DocLayout all = DocLayout.of(MdParser.parse(he), 900, st, FAKE);
+        DocLayout.Run a = all.lines.get(0).runs.get(0);
+        check(Math.abs(a.x + FAKE.width(a.text, a.font) - (900 - st.margin)) < .01f, "a Hebrew paragraph begins at the right edge");
+
+        // the words change above and below the reader
+        StringBuilder w = new StringBuilder();
+        for (int i = 0; i < 40; i++) w.append("Paragraph number ").append(i).append("\n\n");
+        DocLayout was = DocLayout.of(MdParser.parse(w.toString()), 600, st, FAKE);
+        DocLayout more = DocLayout.of(MdParser.parse("New first\n\n" + w.toString().replace("number 35", "number thirty-five")), 600, st, FAKE);
+        float y = was.lines.get(20).y + 5, to = DocScroll.carry(was, more, y);
+        check(Math.abs(to - more.lines.get(21).y - 5) < .01f, "the line being read stays when words are added above (and changed below): " + to);
+        check(DocScroll.carry(was, was, y) == y && DocScroll.carry(was, more, 0) == 0, "nothing changed, nothing moves; the top stays the top");
+        DocLayout gone = DocLayout.of(MdParser.parse("One\n\nTwo"), 600, st, FAKE);
+        check(DocScroll.carry(was, gone, y) <= gone.height, "a cut-down document still has a place");
+    }
+
     public static void main(String[] a) {
         // ── inline ──
         check(spans(Inline.parse("a **b** c")).equals("[a ][B:b][ c]"), "bold: " + spans(Inline.parse("a **b** c")));
@@ -69,13 +132,13 @@ public class MarkdocTest {
         for (Block x : b) kinds.append(x.kind.name().charAt(0)).append(x.kind == Block.Kind.HEADING ? String.valueOf(x.level) : "")
                 .append(x.kind == Block.Kind.BULLET_ITEM || x.kind == Block.Kind.ORDERED_ITEM ? String.valueOf(x.level) : "").append(' ');
         check(kinds.toString().trim().equals("H1 P P H2 B0 B0 B1 B2 O0 O0 B0 B0 Q Q R C T H1 H2"), "block kinds: " + kinds);
-        check(b.get(1).text().equals("First para line one line two."), "soft break joins with a space: '" + b.get(1).text() + "'");
+        check(b.get(1).text().equals("First para line one\nline two."), "a line stays a line, as Obsidian shows it: '" + b.get(1).text() + "'");
         check(b.get(2).text().equals("Hard break\nnext line"), "two trailing spaces keep the break: '" + b.get(2).text().replace("\n", "\\n") + "'");
         check(b.get(8).number == 1 && b.get(9).number == 2, "ordered numbers as typed");
         check(b.get(10).checked == Boolean.FALSE && b.get(10).text().equals("todo") && b.get(11).checked == Boolean.TRUE
                 && b.get(11).text().equals("done"), "task boxes: '" + b.get(10).text() + "' '" + b.get(11).text() + "'");
-        check(b.get(12).level == 1 && b.get(12).text().equals("quoted words more") && b.get(13).level == 2,
-                "quotes join and nest: '" + b.get(12).text() + "' level " + b.get(13).level);
+        check(b.get(12).level == 1 && b.get(12).text().equals("quoted words\nmore") && b.get(13).level == 2,
+                "quote lines keep and nest: '" + b.get(12).text() + "' level " + b.get(13).level);
         check(spans(b.get(12).spans).contains("[I:words]"), "inline marks inside a quote");
         Block code = b.get(15);
         check(code.lang.equals("kotlin") && code.lines.size() == 2 && code.lines.get(1).equals("  indented"), "fenced code keeps lines and indent");
@@ -87,7 +150,7 @@ public class MarkdocTest {
         check(b.get(17).text().equals("Setext") && b.get(18).text().equals("Sub"), "setext headings");
         check(MdParser.title(b).equals("Title"), "title is the first heading");
         List<Block> txt = MdParser.parse("Just a note\nfrom a .txt file\n\nSecond paragraph");
-        check(txt.size() == 2 && txt.get(0).kind == Block.Kind.PARAGRAPH && MdParser.title(txt).equals("Just a note from a .txt file"),
+        check(txt.size() == 2 && txt.get(0).kind == Block.Kind.PARAGRAPH && MdParser.title(txt).equals("Just a note"),
                 "plain text reads as paragraphs, title from the first line: " + MdParser.title(txt));
         check(MdParser.parse("").isEmpty() && MdParser.parse(null).isEmpty(), "empty and null give no blocks");
         boolean threw = false;
@@ -185,6 +248,7 @@ public class MarkdocTest {
         DocLayout empty = DocLayout.of(MdParser.parse(""), 300, st, FAKE);
         check(empty.height == 0 && DocScroll.lineAt(empty, 10) == -1 && DocScroll.byLines(empty, 100, 0, 3) == 0, "an empty document scrolls nowhere");
 
+        obsidian(st);
         System.out.println(fail == 0 ? "MarkdocTest: all " + pass + " passed" : "MarkdocTest: " + fail + " FAILED of " + (pass + fail));
         System.exit(fail == 0 ? 0 : 1);
     }

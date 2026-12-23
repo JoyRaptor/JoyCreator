@@ -66,11 +66,22 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
     @Nullable private String loaded;
     private int loadSerial;
     private final PrompterCues cues;
+    /** The script changed in another app while it shows: the new words come in under the reader's eyes. */
+    private final com.fadcam.doc.DocWatch watch;
 
     public Prompter(@NonNull Fragment host, @NonNull View root) {
         this.host = host;
         Context c = root.getContext();
         prefs = new PrompterPrefs(c);
+        watch = new com.fadcam.doc.DocWatch(c, new com.fadcam.doc.DocWatch.Room() {
+            @NonNull @Override public java.util.Collection<String> documents() {
+                return visible && loaded != null ? java.util.Collections.singletonList(loaded) : java.util.Collections.emptyList();
+            }
+
+            @Override public void changed(@NonNull String rel) {
+                if (rel.equals(loaded)) load(rel, true);
+            }
+        });
         slot = root.findViewById(R.id.capture_prompter_slot);
         picture = root.findViewById(R.id.capture_picture);
         frame = root.findViewById(R.id.capture_frame);
@@ -196,14 +207,17 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
     /** The screen came back (from the editor, another tab): read the script again, it may have been edited. */
     public void onEnter() {
         if (visible) load(prefs.script(), true);
+        watch.start();
     }
 
     public void onLeave() {
+        watch.stop();
         cues.stopRunning();
         savePlace();
     }
 
     public void release() {
+        watch.stop();
         savePlace();
         main.removeCallbacksAndMessages(null);
         if (picker != null) picker.dismiss();
@@ -274,16 +288,19 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         final Context app = slot.getContext().getApplicationContext();
         JoyFolderHome.io().execute(() -> {
             String body = null;
+            com.fadcam.doc.DocPictures pics = com.fadcam.doc.DocPictures.NONE;
             try {
                 JoyFolder jf = JoyFolderHome.open(app);
                 if (jf != null) {
                     JoyFs.Entry e = jf.fs.stat(rel);
                     if (e != null && e.size <= DocText.MAX_EDIT_BYTES) body = DocText.decode(jf.readAll(rel)).body;
+                    if (body != null) pics = com.fadcam.doc.DocPictures.read(app, rel, com.fadcam.markdoc.MdParser.parse(body));
                 }
             } catch (Exception ex) {
                 FLog.w(TAG, "could not read the script " + rel, ex);
             }
             final String text = body;
+            final com.fadcam.doc.DocPictures pictures = pics;
             main.post(() -> {
                 if (serial != loadSerial) return;
                 if (text == null) {
@@ -297,7 +314,8 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
                 float at = same ? words.progress() : prefs.place(rel);
                 loaded = rel;
                 controls.setScript(rel);
-                words.setText(text, at);
+                if (same) words.changeText(text, pictures);
+                else words.setText(text, at, pictures);
                 if (words.shape() == Shape.TICKER) fit();             // the ticker's height follows the words' size
                 FLog.i(TAG, "script " + rel + " chars=" + text.length() + " place=" + at + " first="
                         + firstWords(text));

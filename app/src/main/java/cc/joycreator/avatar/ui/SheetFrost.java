@@ -44,39 +44,44 @@ public final class SheetFrost {
      */
     public static void apply(Context c, View sheet, float dp) {
         if (RoomMenu.blurs(c)) return;
-        frost(c, sheet, () -> RoomMenu.ground(sheet.getContext(), dp, RoomLook.SHEET_ALPHA), false, dp, () -> {});
+        frost(c, sheet, () -> RoomMenu.ground(sheet.getContext(), dp, RoomLook.SHEET_ALPHA), false, dp, 0, () -> {});
     }
 
     /**
      * The same frost for a card that lies in the room's own window, on every Android: the window's blur only reaches what is behind
      * a window. {@code ground} is the card's fill over the blurred copy, rounded at all four corners. The card must not show yet
-     * (alpha 0), or it would be in its own copy; {@code ready} runs once, copied or not, and shows it.
+     * (alpha 0), or it would be in its own copy; {@code ready} runs once, copied or not, and shows it. A room that has only just
+     * opened has nothing to copy yet (the very first visit), so the card waits up to a second and a half for its first picture.
      */
     static void card(Context c, View card, float dp, java.util.function.Supplier<Drawable> ground, Runnable ready) {
-        frost(c, card, ground, true, dp, ready);
+        frost(c, card, ground, true, dp, 15, ready);
     }
 
-    private static void frost(Context c, View sheet, java.util.function.Supplier<Drawable> ground, boolean allRound, float dp, Runnable ready) {
+    private static void frost(Context c, View sheet, java.util.function.Supplier<Drawable> ground, boolean allRound, float dp, int tries, Runnable ready) {
         if (android.os.Build.VERSION.SDK_INT < 26) {
             ready.run();
             return;
         }
+        final java.util.function.Consumer<Boolean> end = copied -> {
+            if (copied || tries <= 0) ready.run();                          // (never copied: the plain ground stays)
+            else sheet.postDelayed(() -> frost(c, sheet, ground, allRound, dp, tries - 1, ready), 100);
+        };
         Activity a = activity(c);
         Window rw = a == null ? null : a.getWindow();
         View decor = rw == null ? null : rw.getDecorView();
         if (decor == null || decor.getWidth() < FrostBlur.SCALE || decor.getHeight() < FrostBlur.SCALE) {
-            ready.run();
+            end.accept(false);
             return;
         }
         try {
-            copy(rw, decor, sheet, ground, allRound, dp, ready);
+            copy(rw, decor, sheet, ground, allRound, dp, end);
         } catch (RuntimeException e) {
-            ready.run();                                                    // (a copy refused: the plain ground stays)
+            end.accept(false);                                              // (a copy refused, as before the window's first picture)
         }
     }
 
     @android.annotation.TargetApi(26)
-    private static void copy(Window rw, View decor, View sheet, java.util.function.Supplier<Drawable> ground, boolean allRound, float dp, Runnable ready) {
+    private static void copy(Window rw, View decor, View sheet, java.util.function.Supplier<Drawable> ground, boolean allRound, float dp, java.util.function.Consumer<Boolean> end) {
         final int W = decor.getWidth(), H = decor.getHeight(), bw = Math.max(1, W / FrostBlur.SCALE), bh = Math.max(1, H / FrostBlur.SCALE);
         final int[] origin = new int[2];
         decor.getLocationOnScreen(origin);
@@ -91,7 +96,7 @@ public final class SheetFrost {
         final Runnable done = () -> {
             if (--waiting[0] > 0) return;
             if (!ok[0]) {
-                ready.run();
+                end.accept(false);
                 return;
             }
             Bitmap out = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
@@ -105,7 +110,7 @@ public final class SheetFrost {
             FrostBlur.blur(px, bw, bh, FrostBlur.radius(sheet.getResources().getDisplayMetrics().density), FrostBlur.PASSES);
             out.setPixels(px, 0, bw, 0, 0, bw, bh);
             sheet.setBackground(new Frost(out, ground.get(), sheet, new int[]{origin[0], origin[1], W, H}, com.fadcam.ui.faditor.SheetKit.SHEET_RADIUS_DP * dp, allRound));
-            ready.run();
+            end.accept(true);
         };
         PixelCopy.request(rw, win, r -> { if (r != PixelCopy.SUCCESS) ok[0] = false; done.run(); }, main);
         for (int i = 0; i < stages.size(); i++) {

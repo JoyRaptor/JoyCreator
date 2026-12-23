@@ -37,11 +37,25 @@ public class AvatarShareLipTest {
         return f.get(o);
     }
 
+    /** With no folder to save in there is nothing to film from: Share still sends the character, whole. With one, it opens on the video. */
     @Test
     public void shareWritesOneFileThatOpensAgain() throws Exception {
         File out = Emu.dir("sharelip");
         Emu.turn();
-        ActivityScenario.launch(AvatarRoomActivity.class);
+        android.content.Context app = Emu.ins().getTargetContext();
+        app.getSharedPreferences("avatar_export", android.content.Context.MODE_PRIVATE).edit().clear().commit();
+        if (!com.fadcam.joyfolder.android.JoyFolderHome.isReachable(app)) {
+            try (ActivityScenario<AvatarRoomActivity> s = ActivityScenario.launch(AvatarRoomActivity.class)) {
+                shareAndRead(out, "0-no-folder", false);
+            }
+            AvatarSendToStudioTest.chooseFolder(app, out, new StringBuilder());
+        }
+        try (ActivityScenario<AvatarRoomActivity> s = ActivityScenario.launch(AvatarRoomActivity.class)) {
+            shareAndRead(out, "1-share-sheet", true);
+        }
+    }
+
+    private static void shareAndRead(File out, String shot, boolean sheet) throws Exception {
         Emu.sleep(4000);
         final AvatarRoomActivity room = Emu.resumed(AvatarRoomActivity.class, 60_000);
         CharacterDoc doc = (CharacterDoc) field(room, "character");
@@ -49,12 +63,19 @@ public class AvatarShareLipTest {
         File file = new File(room.getCacheDir(), "avatar-share/" + cc.joycreator.avatar.file.CharacterShare.fileName(doc.name));
         file.delete();
         if (!"rest".equals(Emu.fault())) Emu.ins().runOnMainSync(room::shareNow);      // the planted fault: Share is never pressed
+        if (sheet) {
+            assertNotNull("Share opens on the video, with the copy one tap away", Emu.find("=Editable copy", 40_000));
+            Emu.sleep(800);
+            Emu.save(Emu.screen(), new File(out, "0-share-opens-on.png"));
+            Emu.tapText("=Editable copy", 3000);
+            Emu.sleep(500);
+            Emu.tapText("=Share the copy", 3000);
+        }
         long end = android.os.SystemClock.uptimeMillis() + 40_000;
         while (!file.exists() && android.os.SystemClock.uptimeMillis() < end) Emu.sleep(500);
         Emu.sleep(1500);
-        Bitmap s = Emu.screen();
-        Emu.save(s, new File(out, "1-share-sheet.png"));
-        assertTrue("Share wrote " + file.getName() + " (" + file.length() + " bytes)", file.exists() && file.length() > 1000);
+        Emu.save(Emu.screen(), new File(out, shot + ".png"));
+        assertTrue(shot + ": Share wrote " + file.getName() + " (" + file.length() + " bytes)", file.exists() && file.length() > 1000);
         String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
         CharacterDoc back = CharacterOpen.read(text);
         assertNotNull("the shared file opens as a character", back);
@@ -64,6 +85,7 @@ public class AvatarShareLipTest {
         assertTrue("every picture is inside the file (" + inside + " of " + back.pictures.size() + ")", back.pictures.size() > 0 && inside == back.pictures.size());
         assertTrue("it holds as many pictures as the stage's character (" + back.pictures.size() + " vs " + doc.pictures.size() + ")", back.pictures.size() == doc.pictures.size());
         Emu.shell("input keyevent 4");                                                  // the share sheet closes
+        Emu.sleep(1500);
     }
 
     @Test

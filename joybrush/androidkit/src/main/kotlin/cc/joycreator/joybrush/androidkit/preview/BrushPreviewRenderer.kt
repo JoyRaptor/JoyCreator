@@ -235,7 +235,7 @@ class BrushPreviewRenderer(private val memory: () -> Pair<Long, Long>) {
         // 11-16: its tapers, edges and warping show), a strip for the eraser to cut. Every other brush on plain paper: the
         // selector shows just the stroke (owner, 11-16: the colour lines distracted there).
         val ground = HashMap<Long, ByteArray>()
-        if (kind == PreviewKind.SMUDGE || shown.engine == cc.joycreator.joybrush.core.brush.ENGINE_PUSH) {
+        if (PreviewPlan.onCheckerboard(shown)) {
             PreviewRaster.checker(ground, 0, 0, w, h, maxOf(CHECKER_CELL, h / 3))
         } else if (erase) {
             PreviewRaster.fillRect(ground, 0, (h * STRIP_INSET).toInt(), w, h - (h * STRIP_INSET).toInt(), req.style.strip)

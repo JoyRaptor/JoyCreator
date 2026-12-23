@@ -26,6 +26,12 @@ public final class LibraryArrivals {
     /** Package-only broadcast: a file joined the folder in another of the app's processes (the export runs in ":export"). */
     static final String ACTION_PLACED = "com.fadcam.library.PLACED";
 
+    /**
+     * Phone checks only: set by the debug room door ("folder-news") so news from the export's process comes this many ms late, as
+     * on a slow device, or never (-1). Never set by the app itself.
+     */
+    public static volatile int debugNewsMs = 0;
+
     public static void install(@NonNull android.content.Context c) {
         final android.content.Context app = c.getApplicationContext();
         final int me = android.os.Process.myPid();
@@ -45,10 +51,11 @@ public final class LibraryArrivals {
             @Override public void onReceive(android.content.Context ctx, android.content.Intent i) {
                 if (i.getIntExtra("pid", me) == me) return;   // placed here: already on this shelf
                 final String rel = i.getStringExtra("rel");
-                if (rel == null) return;
+                if (rel == null || debugNewsMs < 0) return;
                 final long size = i.getLongExtra("size", 0L), modified = i.getLongExtra("modified", 0L);
                 final String fp = i.getStringExtra("fingerprint"), origin = i.getStringExtra("origin");
                 com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
+                    if (debugNewsMs > 0) android.os.SystemClock.sleep(debugNewsMs);
                     JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
                     if (jf == null) return;
                     // This process's copy of the index learns the file as the writer's did (origin, fingerprint).
@@ -59,6 +66,30 @@ public final class LibraryArrivals {
         };
         android.content.IntentFilter f = new android.content.IntentFilter(ACTION_PLACED);
         androidx.core.content.ContextCompat.registerReceiver(app, r, f, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    /**
+     * News of a file another process placed never came (or is still queued): look for the newest file of this name in the folder
+     * ourselves and put it on the shelf. Runs behind whatever the folder is already doing; any thread.
+     */
+    static void lookFor(@NonNull android.content.Context c, @NonNull String name) {
+        final android.content.Context app = c.getApplicationContext();
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
+            if (LibraryShelf.get().find(keyOfUri(name)) != null) return;   // the news came while this waited
+            try {
+                JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
+                if (jf == null) return;
+                jf.index.scan(jf.fs);
+                com.fadcam.joyfolder.FolderIndex.Item newest = null;
+                for (com.fadcam.joyfolder.FolderIndex.Item it : jf.index.items()) {
+                    if (name.equals(com.fadcam.joyfolder.Placement.nameOf(it.path)) && (newest == null || it.modified > newest.modified)) newest = it;
+                }
+                FLog.d(TAG, "looked for " + name + ": " + (newest == null ? "not there" : newest.path));
+                if (newest != null) shelve(jf, newest.path, newest.origin);
+            } catch (Exception e) {
+                FLog.w(TAG, "looking for " + name, e);
+            }
+        });
     }
 
     private static void shelve(@NonNull JoyFolder folder, @NonNull String rel, @Nullable String origin) {

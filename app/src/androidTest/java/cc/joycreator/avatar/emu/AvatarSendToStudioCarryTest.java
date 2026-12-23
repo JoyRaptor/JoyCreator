@@ -99,7 +99,7 @@ public class AvatarSendToStudioCarryTest {
             AvatarSendToStudioTest.shot(out, "1-room-after-pass", log);
 
             // ── into a new project ──
-            Emu.tapText("Export: keep it", 5000);
+            Emu.tapText("Export: make a video", 5000);
             Emu.find("Send to Studio", 15000);
             Emu.sleep(500);
             Emu.tapText("Send to Studio", 5000);
@@ -180,7 +180,7 @@ public class AvatarSendToStudioCarryTest {
             Emu.ins().runOnMainSync(ed::finish);
             Emu.resumed(AvatarRoomActivity.class, 20000);
             Emu.sleep(1500);
-            Emu.tapText("Export: keep it", 5000);
+            Emu.tapText("Export: make a video", 5000);
             Emu.find("Send to Studio", 15000);
             Emu.sleep(500);
             Emu.tapText("Send to Studio", 5000);

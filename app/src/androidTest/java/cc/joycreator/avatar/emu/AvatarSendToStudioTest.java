@@ -78,8 +78,8 @@ public class AvatarSendToStudioTest {
             Emu.sleep(1000);
             shot(out, "2-room-after-pass", log);
 
-            // the export mark, then Send to Studio (the Joy Creator file's own second button, lane F item 40), A new project
-            Emu.tapText("Export: keep it", 5000);
+            // the export mark, then Send to Studio (beside the video's own button), A new project
+            Emu.tapText("Export: make a video", 5000);
             Emu.find("Send to Studio", 15000);
             Emu.sleep(500);
             shot(out, "3-export-sheet", log);

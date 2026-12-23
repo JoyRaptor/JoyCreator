@@ -140,6 +140,10 @@ public class RecordingService extends Service {
     /** REC-uw: when this take was asked for (elapsedRealtime), and whether it already fell over to the main lens. */
     private long takeAskedAtMs = -1L;
     private boolean earlyFailoverTried, failoverRestarting;
+    private final com.fadcam.media.FilmWatch filmWatch = new com.fadcam.media.FilmWatch(new Handler(Looper.getMainLooper()));
+    private boolean begunAgain;                     // this take was started again because the first got no picture
+    private static volatile boolean beginningAgain; // the first is being put away, the second not yet asked for
+    @Nullable private Intent askedWith;
     /**
      * FR1-lens2: the physical sub-camera every session output is routed to under the opened logical back camera
      * (API 28+, a PHYSICAL_ONLY lens chosen in the lens row); null = the opened camera itself, as always.
@@ -1246,6 +1250,9 @@ public class RecordingService extends Service {
                 takeAskedAtMs = SystemClock.elapsedRealtime();
                 earlyFailoverTried = failoverRestarting;   // the restarted take may not fall over again
                 failoverRestarting = false;
+                begunAgain = beginningAgain;
+                beginningAgain = false;
+                askedWith = new Intent(intent);
                 clearRecordingTimelineState();
                 sharedPreferencesManager.setRecordingInProgress(true);
                 CameraType selectedType = sharedPreferencesManager.getCameraSelection();
@@ -1316,6 +1323,7 @@ public class RecordingService extends Service {
             }
         } else if (Constants.INTENT_ACTION_STOP_RECORDING.equals(action)) {
             FLog.i(TAG, "dispatch stop_action_received via onStartCommand");
+            beginningAgain = false;
             stopRecording();
             return START_STICKY;
         } else if (Constants.INTENT_ACTION_PAUSE_RECORDING.equals(action)) {
@@ -1824,6 +1832,7 @@ public class RecordingService extends Service {
 
         isStopping = true;
         stopStorageWatch();
+        filmWatch.cancel();
         FLog.i(TAG, ">> stopRecording sequence initiated. Current state: " + recordingState);
 
         // Stop black frame rendering if active
@@ -6260,6 +6269,41 @@ public class RecordingService extends Service {
         });
     }
 
+    private void watchForFilm() {
+        final com.fadcam.opengl.GLRecordingPipeline watched = glRecordingPipeline;
+        if (watched == null) return;
+        filmWatch.start(begunAgain ? com.fadcam.media.FilmWatch.AGAIN_S : com.fadcam.media.FilmWatch.FIRST_S,
+                watched::picturesWritten, () -> recordingState == RecordingState.IN_PROGRESS, () -> noFilm(watched));
+    }
+
+    /** The take has run for a while and no picture reached its file: says so and starts it again, once. */
+    private void noFilm(com.fadcam.opengl.GLRecordingPipeline watched) {
+        if (recordingState != RecordingState.IN_PROGRESS || isStopping || glRecordingPipeline != watched) return;
+        if (begunAgain) {
+            FLog.e(TAG, "No picture again: stopping the take");
+            com.fadcam.media.RecorderSays.warn(this, R.string.record_did_not_start);
+            stopRecording();
+            return;
+        }
+        FLog.w(TAG, "No picture has reached the file: starting the take again");
+        com.fadcam.media.RecorderSays.warn(this, R.string.record_starting_again);
+        final Intent again = askedWith != null ? askedWith
+                : new Intent(this, RecordingService.class).setAction(Constants.INTENT_ACTION_START_RECORDING);
+        final Context app = getApplicationContext();
+        beginningAgain = true;
+        stopRecording();
+        whenPutAway(SystemClock.elapsedRealtime() + 12_000, () -> {
+            if (!beginningAgain) return;        // stopped by hand meanwhile
+            try {
+                androidx.core.content.ContextCompat.startForegroundService(app, again);
+            } catch (Exception e) {
+                beginningAgain = false;
+                FLog.e(TAG, "The take could not be started again", e);
+                com.fadcam.media.RecorderSays.warn(app, R.string.record_did_not_start);
+            }
+        });
+    }
+
     /** In 1.8 s, or as soon after as the last take is closed: a Start before that is turned away. */
     private void whenPutAway(long latest, Runnable then) {
         mainHandler.postDelayed(() -> {
@@ -6346,6 +6390,7 @@ public class RecordingService extends Service {
 
                 // Broadcast that recording has started
                 broadcastOnRecordingStarted();
+                watchForFilm();
 
                 // Notify RemoteStreamManager about active recording file
                 if (currentSegmentFile != null) {

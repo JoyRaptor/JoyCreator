@@ -187,7 +187,10 @@ public class ScreenRecordingPipeline {
     private final Object encoderDrainLock = new Object();
 
     // Audio recording components
-    private AudioRecord audioRecord;
+    private volatile AudioRecord audioRecord;
+    private volatile com.fadcam.media.MicReader mic;
+    /** The microphone the person plugged in and chose; null: the phone's own. */
+    @Nullable private android.media.AudioDeviceInfo preferredMic;
     private MediaCodec audioEncoder;
     private int audioTrackIndex = -1;
     private Thread audioRecordingThread;
@@ -199,9 +202,29 @@ public class ScreenRecordingPipeline {
     private Handler audioEncodingHandler;
     
     // State management
-    private boolean isRecording = false;
-    private boolean isStopped = false;
-    private boolean muxerStarted = false;
+    private volatile boolean isRecording = false;
+    private volatile boolean isStopped = false;
+    private volatile boolean muxerStarted = false;
+    /** Pictures from before the file could open: it waits for the sound to begin, and a still screen sends no others. */
+    private final java.util.ArrayDeque<HeldPicture> held = new java.util.ArrayDeque<>();
+    private static final int MOST_HELD = 240;
+    private volatile long picturesWritten;
+    /** Tests only: this take gets no picture into its file. */
+    private boolean filmless;
+    /** Longer than any healthy renderer needs to let go of its encoder. */
+    private static final long STUCK_MS = 2000;
+
+    private static final class HeldPicture {
+        final ByteBuffer data;
+        final MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+
+        HeldPicture(ByteBuffer from, MediaCodec.BufferInfo i) {
+            data = ByteBuffer.allocateDirect(i.size);
+            data.put(from);
+            data.flip();
+            info.set(0, i.size, i.presentationTimeUs, i.flags);
+        }
+    }
     private volatile boolean audioMuted = false;
 
     // Timestamp management — the pause/rebase math now lives in RecordingClock
@@ -245,6 +268,13 @@ public class ScreenRecordingPipeline {
         private long maxFileSizeBytes = Long.MAX_VALUE;
         private SegmentCallback segmentCallback;
         private RecordingClock recordingClock;
+        @Nullable private VirtualDisplay display;
+
+        /** The screen as an earlier pipeline had it: Android lets a permission make only one. */
+        public Builder setDisplay(@Nullable VirtualDisplay display) {
+            this.display = display;
+            return this;
+        }
 
         public Builder(Context context) {
             this.context = context.getApplicationContext();
@@ -361,6 +391,7 @@ public class ScreenRecordingPipeline {
         this.segmentCallback = builder.segmentCallback;
         this.currentOutputFilePath = builder.outputFilePath;
         this.currentOutputFd = builder.outputFd;
+        this.virtualDisplay = builder.display;
         this.recordingClock = builder.recordingClock != null
                 ? builder.recordingClock
                 : new RecordingClock();
@@ -466,8 +497,9 @@ public class ScreenRecordingPipeline {
             // for the rest of this process lifetime.
             int candidateWidth = candidates[0][0];
             int candidateHeight = candidates[0][1];
+            MediaCodec encoder = null;
             try {
-                MediaCodec encoder = MediaCodec.createEncoderByType(VIDEO_MIME_TYPE);
+                encoder = MediaCodec.createEncoderByType(VIDEO_MIME_TYPE);
                 configureVideoEncoder(encoder, false, candidateWidth, candidateHeight);
 
                 videoEncoder = encoder;
@@ -477,6 +509,7 @@ public class ScreenRecordingPipeline {
                 FLog.i(TAG, "Hardware H.264 encoder initialized: " + screenWidth + "x" + screenHeight);
                 return;
             } catch (Exception e) {
+                if (encoder != null) encoder.release();
                 lastException = new IOException("Hardware encoder failed for " + candidateWidth + "x" + candidateHeight, e);
                 preferSoftwareAvcEncoder = true;
                 FLog.w(TAG, "Hardware encoder failed for " + candidateWidth + "x" + candidateHeight + ": " + e.getMessage());
@@ -489,8 +522,9 @@ public class ScreenRecordingPipeline {
         for (int i = 0; i < candidates.length; i++) {
             int candidateWidth = candidates[i][0];
             int candidateHeight = candidates[i][1];
+            MediaCodec encoder = null;
             try {
-                MediaCodec encoder = softwareCodecName != null
+                encoder = softwareCodecName != null
                         ? MediaCodec.createByCodecName(softwareCodecName)
                         : MediaCodec.createEncoderByType(VIDEO_MIME_TYPE);
                 configureVideoEncoder(encoder, true, candidateWidth, candidateHeight);
@@ -502,6 +536,7 @@ public class ScreenRecordingPipeline {
                 FLog.i(TAG, "Software H.264 encoder initialized: " + screenWidth + "x" + screenHeight);
                 return;
             } catch (Exception e) {
+                if (encoder != null) encoder.release();
                 lastException = new IOException("Software encoder failed for " + candidateWidth + "x" + candidateHeight, e);
                 FLog.w(TAG, "Software encoder failed for " + candidateWidth + "x" + candidateHeight + ": " + e.getMessage());
             }
@@ -571,7 +606,19 @@ public class ScreenRecordingPipeline {
         // FLog.d(TAG, String.format("Configuring %s encoder: %dx%d @%dfps, bitrate=%d, mode=VBR",
         //     isSoftware ? "software" : "hardware", width, height, videoFramerate, effectiveBitrate));
 
-        encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        try {
+            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        } catch (RuntimeException refused) {
+            // Android 11 and older refuse a profile that comes without a level, some phones the bitrate mode: ask plainly.
+            FLog.w(TAG, "Encoder refused the full format at " + width + "x" + height + ", asking plainly: " + refused.getMessage());
+            encoder.reset();
+            MediaFormat plain = MediaFormat.createVideoFormat(VIDEO_MIME_TYPE, width, height);
+            plain.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
+            plain.setInteger(MediaFormat.KEY_BIT_RATE, effectiveBitrate);
+            plain.setInteger(MediaFormat.KEY_FRAME_RATE, videoFramerate);
+            plain.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, resolveIFrameInterval());
+            encoder.configure(plain, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        }
         encoderInputSurface = encoder.createInputSurface();
     }
     
@@ -773,22 +820,8 @@ public class ScreenRecordingPipeline {
                     }
                 }
 
-                audioRecord = new android.media.AudioRecord.Builder()
-                    .setAudioSource(MediaRecorder.AudioSource.MIC)
-                    .setAudioFormat(new AudioFormat.Builder()
-                        .setEncoding(audioFormat)
-                        .setSampleRate(sampleRate)
-                        .setChannelMask(channelConfig)
-                        .build())
-                    .setBufferSizeInBytes(bufferSize)
-                    .build();
-
-                if (preferredDevice != null) {
-                    boolean routed = audioRecord.setPreferredDevice(preferredDevice);
-                    FLog.i(TAG, "FadRec: setPreferredDevice -> " + preferredDevice.getProductName() + ": " + (routed ? "SUCCESS" : "FAILED"));
-                } else {
-                    FLog.i(TAG, "FadRec: Using default device mic (no external selected)");
-                }
+                preferredMic = preferredDevice;
+                audioRecord = openMic(false);
             }
             
             if (audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
@@ -815,6 +848,53 @@ public class ScreenRecordingPipeline {
     }
     
     
+    /** @param any not only the microphone the person chose: that one gives nothing */
+    private AudioRecord openMic(boolean any) {
+        int rate = Constants.DEFAULT_AUDIO_SAMPLING_RATE;
+        int least = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+        AudioRecord mic = new AudioRecord.Builder()
+                .setAudioSource(MediaRecorder.AudioSource.MIC)
+                .setAudioFormat(new AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(rate)
+                        .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                        .build())
+                .setBufferSizeInBytes(least * 2)
+                .build();
+        android.media.AudioDeviceInfo chosen = any ? null : preferredMic;
+        if (chosen != null) {
+            boolean routed = mic.setPreferredDevice(chosen);
+            FLog.i(TAG, "Microphone " + chosen.getProductName() + ": " + (routed ? "chosen" : "could not be chosen"));
+        } else {
+            FLog.i(TAG, "Using the phone's own microphone");
+        }
+        return mic;
+    }
+
+    /** The sound thread's second try: lets go of the microphone that gives nothing and opens one afresh. */
+    private AudioRecord reopenMic(boolean any) {
+        AudioRecord old = audioRecord;
+        audioRecord = null;
+        if (old != null) old.release();
+        AudioRecord fresh = openMic(any);
+        audioRecord = fresh;
+        fresh.startRecording();
+        return fresh;
+    }
+
+    /** How many pictures have been handed to this recording's file. */
+    public long picturesWritten() {
+        return picturesWritten;
+    }
+
+    /** Hands over the screen, so that a take begun again after this one stops can go on showing it. */
+    @Nullable public VirtualDisplay giveUpDisplay() {
+        VirtualDisplay d = virtualDisplay;
+        virtualDisplay = null;
+        if (d != null) d.setSurface(null);
+        return d;
+    }
+
     /**
      * Start recording
      */
@@ -843,6 +923,7 @@ public class ScreenRecordingPipeline {
 
         isRecording = true;
         isStopped = false;
+        filmless = com.fadcam.media.FilmWatch.filmless();
         
         // Start encoding loops
         startVideoEncodingLoop();
@@ -965,6 +1046,11 @@ public class ScreenRecordingPipeline {
                 ? glScreenInputSurface
                 : encoderInputSurface;
 
+        if (virtualDisplay != null) {
+            virtualDisplay.resize(screenWidth, screenHeight, screenDensity);
+            virtualDisplay.setSurface(targetSurface);
+            return;
+        }
         virtualDisplay = mediaProjection.createVirtualDisplay(
                 "ScreenRecording",
                 screenWidth,
@@ -1042,6 +1128,7 @@ public class ScreenRecordingPipeline {
      */
     private void drainVideoEncoder(boolean endOfStream) {
         synchronized (encoderDrainLock) {
+        if (filmless) return;
         if (endOfStream) {
             videoEncoder.signalEndOfInputStream();
         }
@@ -1069,7 +1156,7 @@ public class ScreenRecordingPipeline {
 
                 cc.joycreator.remote.WholePicture.serve(videoEncoder);
 
-                if (bufferInfo.size > 0 && muxerStarted && !recordingClock.isPaused()) {
+                if (bufferInfo.size > 0 && !recordingClock.isPaused()) {
                     // Normalize timestamp
                     long presentationTimeUs = recordingClock.videoPtsUs(bufferInfo.presentationTimeUs);
                     bufferInfo.presentationTimeUs = presentationTimeUs;
@@ -1077,7 +1164,15 @@ public class ScreenRecordingPipeline {
                     outputBuffer.position(bufferInfo.offset);
                     outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
 
+                    if (!muxerStarted) {
+                        if (held.size() < MOST_HELD) held.add(new HeldPicture(outputBuffer, bufferInfo));
+                        videoEncoder.releaseOutputBuffer(outputBufferIndex, false);
+                        if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
+                        continue;
+                    }
+                    writeHeld();
                     mediaMuxer.writeSampleData(videoTrackIndex, outputBuffer, bufferInfo);
+                    picturesWritten++;
 
                     // Track segment bytes for auto-splitting
                     segmentBytesWritten += bufferInfo.size;
@@ -1099,7 +1194,19 @@ public class ScreenRecordingPipeline {
                 break;
             }
         }
+        writeHeld();
         } // end synchronized (encoderDrainLock)
+    }
+
+    /** Once the file is open: the pictures that waited for it. */
+    private void writeHeld() {
+        while (muxerStarted && !held.isEmpty()) {
+            HeldPicture p = held.poll();
+            mediaMuxer.writeSampleData(videoTrackIndex, p.data, p.info);
+            picturesWritten++;
+            segmentBytesWritten += p.info.size;
+            lastVideoSegmentBytes += p.info.size;
+        }
     }
     
     /**
@@ -1110,9 +1217,16 @@ public class ScreenRecordingPipeline {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
             
             ByteBuffer audioBuffer = ByteBuffer.allocateDirect(16384);
+            byte[] sound = new byte[16384];
+            boolean fromMic = !Constants.AUDIO_SOURCE_INTERNAL.equals(audioSource) || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q;
+            com.fadcam.media.MicReader mic = new com.fadcam.media.MicReader(audioRecord, Constants.DEFAULT_AUDIO_SAMPLING_RATE, 1,
+                    fromMic ? this::reopenMic : null, fromMic ? com.fadcam.media.RecorderSays.microphone(context) : null);
+            mic.muted = audioMuted;
+            this.mic = mic;
             
             while (isRecording && !isStopped) {
                 if (recordingClock.isPaused()) {
+                    mic.rest();
                     try {
                         Thread.sleep(10);
                     } catch (InterruptedException e) {
@@ -1122,9 +1236,11 @@ public class ScreenRecordingPipeline {
                 }
                 
                 audioBuffer.clear();
-                int bytesRead = audioRecord.read(audioBuffer, audioBuffer.capacity());
-                
-                if (bytesRead > 0) {
+                int bytesRead = mic.read(sound, sound.length, () -> isRecording && !isStopped && !recordingClock.isPaused());
+
+                if (bytesRead > 0 && isRecording) {
+                    audioBuffer.put(sound, 0, bytesRead);
+                    audioBuffer.position(0);
                     if (audioMuted) {
                         zeroAudioBuffer(audioBuffer, bytesRead);
                     }
@@ -1132,6 +1248,7 @@ public class ScreenRecordingPipeline {
                     queueAudioData(audioBuffer, bytesRead);
                 }
             }
+            if (mic.endedInSilence() && !audioMuted) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);
         });
         audioRecordingThread.start();
     }
@@ -1467,12 +1584,14 @@ public class ScreenRecordingPipeline {
      */
     public void setAudioMuted(boolean muted) {
         this.audioMuted = muted;
+        com.fadcam.media.MicReader m = mic;
+        if (m != null) m.muted = muted;
     }
     
     /**
      * Stop recording and release resources
      */
-    public void stopRecording() {
+    public synchronized void stopRecording() {
         if (isStopped) {
             return;
         }
@@ -1495,7 +1614,14 @@ public class ScreenRecordingPipeline {
         if (enableAudio && audioEncoder != null) {
             drainAudioEncoder(true);
         }
-        
+        synchronized (encoderDrainLock) {
+            if (!muxerStarted && videoTrackIndex >= 0 && !held.isEmpty()) {     // the sound never began: the film is kept without it
+                mediaMuxer.start();
+                muxerStarted = true;
+            }
+            writeHeld();
+        }
+
         // Release resources (the muxer finishes the file), then tag a mostly-sideways file to play turned.
         stopFollowingTurns();
         int turn = turnTally.savedTurn(System.currentTimeMillis());
@@ -1525,12 +1651,28 @@ public class ScreenRecordingPipeline {
     /**
      * Release all resources
      */
-    public void release() {
+    public synchronized void release() {
         stopFollowingTurns();
         // Release GL renderer first — this stops frame callbacks and clears the GL thread.
         // Must happen before releasing the encoder surface (GLWatermarkRenderer holds a
         // reference to encoderInputSurface via its EGL window surface).
+        // An encoder that takes no more pictures keeps the drawing thread waiting on it for ever, with the renderer's lock in
+        // its hand: letting the encoder go wakes it. Otherwise a take without film could never be stopped or started again.
+        final MediaCodec encoder = videoEncoder;
+        final java.util.concurrent.CountDownLatch letGo = new java.util.concurrent.CountDownLatch(1);
+        if (encoder != null && glWatermarkRenderer != null) {
+            new Thread(() -> {
+                try {
+                    if (letGo.await(STUCK_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) return;
+                    FLog.w(TAG, "the video encoder is stuck: let go of before the renderer");
+                    encoder.release();
+                } catch (InterruptedException | RuntimeException e) {
+                    FLog.w(TAG, "a stuck encoder would not be let go of", e);
+                }
+            }, "StuckEncoder").start();
+        }
         cleanupGLRenderer();
+        letGo.countDown();
 
         // Release VirtualDisplay
         if (virtualDisplay != null) {
@@ -1542,6 +1684,10 @@ public class ScreenRecordingPipeline {
         if (videoEncoder != null) {
             try {
                 videoEncoder.stop();
+            } catch (Exception e) {
+                FLog.w(TAG, "Error stopping video encoder", e);
+            }
+            try {
                 videoEncoder.release();
             } catch (Exception e) {
                 FLog.e(TAG, "Error releasing video encoder", e);

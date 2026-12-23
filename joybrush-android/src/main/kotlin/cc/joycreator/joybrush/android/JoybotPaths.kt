@@ -6,6 +6,7 @@ import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -19,8 +20,13 @@ object JoybotPaths {
 
     class PathError(message: String) : IllegalArgumentException(message)
 
-    /** Curve pieces per unit of length: fine enough for a crisp logo at page scale, never fewer than 8 per curve. */
-    private const val PER_UNIT = 1.5f
+    /**
+     * Straight pieces a curve [len] units long is drawn with. A turn of up to a full circle strays from its curve by at most
+     * 2 pi len / (8 n n), so n grows with the root of the length: a 1% circle keeps its flat sides under 0.0025 units (a
+     * tenth of a pixel on a 4000 px page) as a 100% one does. At 1.5 pieces a unit, small circles came out as octagons and a
+     * huge one took millions of points.
+     */
+    private fun pieces(len: Float): Int = max(8, kotlin.math.ceil(18.0 * sqrt(len.toDouble())).toInt())
 
     /** SVG path data to subpaths. Throws [PathError] with a plain sentence on anything it can't read. */
     fun svg(d: String): List<List<Pair<Float, Float>>> {
@@ -133,7 +139,8 @@ object JoybotPaths {
     fun arc(cx: Float, cy: Float, r: Float, startDeg: Float, endDeg: Float, ry: Float = r): List<Pair<Float, Float>> {
         val span = endDeg - startDeg
         if (span == 0f) throw PathError("An arc needs different start and end angles.")
-        val steps = max(8, (abs(span) / 360f * 2 * PI * max(r, ry) * PER_UNIT).toInt())
+        val turns = max(1.0, abs(span) / 360.0)   // each turn keeps a circle's own pieces
+        val steps = kotlin.math.ceil(turns * pieces((min(abs(span) / 360.0, 1.0) * 2 * PI * max(r, ry)).toFloat())).toInt()
         return (0..steps).map { k ->
             val a = Math.toRadians((startDeg + span * k / steps).toDouble())
             (cx + r * cos(a)).toFloat() to (cy + ry * sin(a)).toFloat()
@@ -142,22 +149,34 @@ object JoybotPaths {
 
     // ------------------------------------------------------------------ internals
 
+    /** Ten thousand pages away: past it a place is a mistake, and Float can no longer tell two pixels apart. */
+    private const val TOO_BIG = 1_000_000f
+
     private fun tokens(d: String): List<Any> {
         val out = ArrayList<Any>()
         val re = Regex("[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?")
         var last = 0
+        var arc = false; var place = -1
         for (m in re.findAll(d)) {
             val gap = d.substring(last, m.range.first)
             if (gap.any { !it.isWhitespace() && it != ',' }) throw PathError("I can't read “${gap.trim()}” in the path.")
             val v = m.value
-            out.add(if (v.length == 1 && v[0].isLetter()) v[0] else v.toFloat())
             last = m.range.last + 1
+            if (v.length == 1 && v[0].isLetter()) { out.add(v[0]); place = -1; arc = v[0] == 'A' || v[0] == 'a'; continue }
+            place++
+            // an arc's 4th and 5th numbers are flags, one digit each, and may run into what follows ("0 01.5.5" = 0, 0, 1.5, .5)
+            var rest = v
+            while (arc && place % 7 in 3..4 && rest.length > 1 && (rest[0] == '0' || rest[0] == '1')) {
+                out.add(if (rest[0] == '1') 1f else 0f); rest = rest.substring(1); place++
+            }
+            // what is left of ".5.5"-style runs is one number again; anything else was never a number
+            val n = rest.toFloatOrNull() ?: throw PathError("I can't read “$v” in the path.")
+            if (!n.isFinite() || abs(n) > TOO_BIG) throw PathError("“$v” is too big: 0 to 100 is the page.")
+            out.add(n)
         }
         if (d.substring(last).any { !it.isWhitespace() && it != ',' }) throw PathError("I can't read “${d.substring(last).trim()}” in the path.")
         return out
     }
-
-    private fun pieces(len: Float) = max(8, (len * PER_UNIT).toInt())
 
     private fun cubic(o: MutableList<Pair<Float, Float>>, x0: Float, y0: Float, x1: Float, y1: Float,
                       x2: Float, y2: Float, x3: Float, y3: Float) {

@@ -95,7 +95,7 @@ swing = [k for k in max(keys(it), key=len, default=[]) if k.get("d")]
 print("INFO 3 ends at", it["endMs"], "swing keys", len(swing), "last", json.dumps(swing[-1:])[:160])
 last = max([k.get("t", k.get("ms", -1)) for k in swing], default=-1)
 print(("PASS" if it["endMs"] > 3200 else "FAIL") + " 3 the picture was made longer")
-print(("PASS" if last + 40 > it["endMs"] - it["startMs"] else "FAIL") + " 3 the swing reaches the new end (%s of %s)" % (last, it["endMs"]))
+print(("PASS" if last + 40 > it["endMs"] - it.get("startMs", 0) else "FAIL") + " 3 the swing reaches the new end (%s of %s)" % (last, it["endMs"]))
 PY
 tap_text "Undo" >/dev/null 2>&1; settle 3; shot undone
 adb logcat -d -b crash > "$OUT/crash.txt"; grep -q "Process: $PKG" "$OUT/crash.txt" && res "FAIL the app closed" || res "PASS no crash"

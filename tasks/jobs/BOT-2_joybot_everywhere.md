@@ -175,6 +175,7 @@ Select, symmetry, Send to Studio. Hover labels: ~220 controls done 10-15; the ch
   again from the project the moment it runs (`DirectRunner.runNow`, `IdeaEngine.Offer.now`), covers every clip as one step, and with
   nothing left to do he says so and changes nothing. **Tests:** `run-joybot-bench.sh --doit` (`DoItE2E`, in the joybot suite),
   `run-ideas.sh`, emulator walks `help_doit_all` and `help_doit_awkward`. Transcribe and captions from nothing: Note 9 PASS on
-  two spoken clips, each with one Undo (queue `1298-bot2j-doit-speech-note9`). **Owed (BOT2-k):** finding hidden ums (offered from
-  40 words a clip; the first round's clips were shorter) and an edit rendered in the player with its card's Undo: Note 9 queue
-  `1298-bot2k-ums-player-r2-note9`.
+  two spoken clips, each with one Undo (queue `1298-bot2j-doit-speech-note9`). **BOT2-k, done 12-23:** finding hidden
+  ums on the Note 9 (`1298-bot2k-ums-r7-note9`: six of six, both orders, one Undo) and a player edit taken back from its card
+  (`1298-bot2k-ums-player-r2-note9`). It had never worked: see `TwoListens` and `run-twolistens.sh`. Real people's speech, where
+  an um runs into the next word, is not tried yet.

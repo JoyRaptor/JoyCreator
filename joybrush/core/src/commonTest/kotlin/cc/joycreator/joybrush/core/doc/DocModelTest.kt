@@ -703,7 +703,7 @@ class DocModelTest {
         val doc = fresh().copy(paper = everyPaperField())
         val back = DocJson.decode(DocJson.encode(doc))
         assertEquals(everyPaperField(), back.paper, "a paper must come back exactly as it went in")
-        assertEquals(TEXT_LAYER_DOC_VERSION, back.version, "v17 retains every earlier semantic and adds text layers")
+        assertEquals(TEXT_PLACE_DOC_VERSION, back.version, "v18 retains every earlier semantic and adds where words stand")
         assertEquals(DOC_VERSION, back.version, "and reads it from the one constant, not a literal here")
     }
 

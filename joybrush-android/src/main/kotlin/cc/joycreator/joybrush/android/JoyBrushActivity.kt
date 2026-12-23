@@ -674,6 +674,8 @@ class JoyBrushActivity : Activity() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         if (chatMade) roomChat?.onConfigurationChanged(newConfig)
+        // JBW-4: the standing brush panels belong to a wide window; turned upright, a phone has no room beside them.
+        if (newConfig.screenWidthDp < BRUSH_DOCK_FROM_DP) closeBrushDock()
     }
 
     /** Pausing the GL thread, once a snapshot has answered or the wait for one is up. */
@@ -818,7 +820,8 @@ class JoyBrushActivity : Activity() {
         }
         root.addView(symmetryWidget, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.START))
         symmetryWidget.topClearance = { if (::topBar.isInitialized && topBar.visibility == View.VISIBLE && topBar.alpha > 0f) topBar.bottom else 0 }
-        boardOverlay = FrameLayout(this)
+        boardOverlay = cc.joycreator.joybrush.android.board.BoardUnderChrome(this) { listOf(strip, column) }
+            .apply { onMoved = { post { boardController?.refreshTransform() } } }
         root.addView(boardOverlay, FrameLayout.LayoutParams(MATCH, MATCH))
         boardController = BoardRuntimeController(this, boardOverlay, object : BoardRuntimeController.Host {
             override fun ensureDocument(ready: (cc.joycreator.joybrush.core.doc.JbDocument) -> Unit) = canvas.ensureBoardDocument(ready)
@@ -1000,7 +1003,7 @@ class JoyBrushActivity : Activity() {
             benchMode = true
             finishStartup(false)
             cc.joycreator.joybrush.android.bench.SelectPaintBench.bringIn = ::benchBringIn
-            activeBench = cc.joycreator.joybrush.android.bench.BenchRunner(canvas, bench, boardController) { finish() }.also { it.start() }
+            activeBench = cc.joycreator.joybrush.android.bench.BenchRunner(canvas, bench, boardController, wordsScreen = wordsScreen) { finish() }.also { it.start() }
             return
         }
         // Where the person left off, if they left off anywhere.
@@ -1045,6 +1048,9 @@ class JoyBrushActivity : Activity() {
     }
 
     override fun onPause() {
+        // A stroke under the finger is kept, and the save further down has it. Said outright: stopping the boards below
+        // also finishes it today, but only as a side effect of clearing the tile, and Android's cancel would discard it.
+        if (::canvas.isInitialized) canvas.liftInterruptedStroke()
         if (drewThisVisit && !benchMode) { drewThisVisit = false; JoyBrushEvents.drew() }   // BOT5-d: the app counts a first drawing
         if (chatMade) roomChat?.onPause()
         activeBench?.screen("paused")
@@ -1581,7 +1587,7 @@ class JoyBrushActivity : Activity() {
      */
     private fun toggleBrushDock(start: BrushShelf.Kind, current: String?) {
         val host = topBar.parent as? FrameLayout ?: return
-        brushDock?.let { host.removeView(it); brushDock = null; closeSettingsDock(); return }
+        if (brushDock != null) { closeBrushDock(); return }
         popovers.close()
         lateinit var drawer: BrushDrawerView
         drawer = BrushDrawerView(kit, tunedBrushes(), start, current, onPick = { picked ->
@@ -1605,7 +1611,7 @@ class JoyBrushActivity : Activity() {
             gravity = Gravity.CENTER
             setTextColor(kit.p.roomEnd)
             kit.label(this, "Done: put the brushes away")
-            setOnClickListener { brushDock?.let { host.removeView(it) }; brushDock = null; closeSettingsDock() }
+            setOnClickListener { closeBrushDock() }
         }
         head.addView(close, LinearLayout.LayoutParams(dp(40), dp(40)))
         dock.addView(head, LinearLayout.LayoutParams(MATCH, WRAP))
@@ -1620,6 +1626,15 @@ class JoyBrushActivity : Activity() {
         })
         brushDock = dock
         fitPaperBesidePanels()
+        backWatch.sync()
+    }
+
+    /** Puts the standing brush panel away, and the settings beside it. */
+    private fun closeBrushDock() {
+        val dock = brushDock ?: return
+        (dock.parent as? android.view.ViewGroup)?.removeView(dock)
+        brushDock = null
+        closeSettingsDock()
     }
 
     /** Size on a slider: a log scale, so a 2 px pen and a 400 px wash are both easy to set. */
@@ -1728,11 +1743,12 @@ class JoyBrushActivity : Activity() {
      * phone held sideways or a tablet's landscape screen.
      */
     private fun scrollingBelow(box: View, anchor: View): View {
-        val at = IntArray(2).also { anchor.getLocationOnScreen(it) }
-        val room = resources.displayMetrics.heightPixels - (at[1] + anchor.height) - dp(48)
         return object : android.widget.ScrollView(this) {
-            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val at = IntArray(2).also { anchor.getLocationOnScreen(it) }     // read each time: the phone may turn under an open menu
+                val room = resources.displayMetrics.heightPixels - (at[1] + anchor.height) - dp(48)
                 super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxOf(room, dp(200)), MeasureSpec.AT_MOST))
+            }
         }.apply { isVerticalScrollBarEnabled = true; addView(box) }
     }
 
@@ -1761,7 +1777,7 @@ class JoyBrushActivity : Activity() {
      */
     private val backWatch: cc.joycreator.joybrush.android.chrome.BackWatch by lazy {
         cc.joycreator.joybrush.android.chrome.BackWatch(
-            anyOpen = { (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() },
+            anyOpen = { brushDock != null || settingsDock != null || (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() },
             closeOne = { closeOneOver() || run { leave(); true } },
             register = register@{ step ->
                 if (android.os.Build.VERSION.SDK_INT < 33) return@register null
@@ -1799,6 +1815,9 @@ class JoyBrushActivity : Activity() {
     private fun closeOneOver(): Boolean {
         if (chatMade && roomChat?.back() == true) return true
         if (popovers.isOpen) { popovers.close(); return true }
+        // JBW-1: Back with the standing panels open (a tablet, a phone sideways) left JoyBrush.
+        if (settingsDock != null) { closeSettingsDock(); return true }
+        if (brushDock != null) { closeBrushDock(); return true }
         return false
     }
 
@@ -2355,6 +2374,7 @@ class JoyBrushActivity : Activity() {
             closed?.invoke()
         }
         fitPaperBesidePanels()
+        backWatch.sync()
     }
 
     /** TAB-1 K11: how far the drawing is slid aside for the standing panels, screen px (0 = not slid). */
@@ -2413,6 +2433,7 @@ class JoyBrushActivity : Activity() {
         settingsDock = dock
         settingsDockClosed = onClosed
         fitPaperBesidePanels()
+        backWatch.sync()
     }
 
     /** The preview's crossing stroke: the colour in hand turned well round the wheel, so it reads against it (and dark on light). */
@@ -3980,12 +4001,22 @@ class JoyBrushActivity : Activity() {
             JbArchive.save(temp, contents)
             val out = contentResolver.openOutputStream(uri, "wt")
                 ?: throw JbArchiveException("the file you chose could not be opened for writing")
-            out.use { stream -> temp.inputStream().use { source -> source.copyTo(stream) } }
+            try {
+                out.use { stream -> temp.inputStream().use { source -> source.copyTo(stream) } }
+            } catch (e: Exception) {
+                removeCutOff(uri)   // a half-written copy would look like a finished one
+                throw e
+            }
         } finally {
             // Whatever happened, the temporary is not left lying around: it is a whole drawing
             // sitting in a cache directory, and the next copy would overwrite it anyway.
             temp.delete()
         }
+    }
+
+    private fun removeCutOff(uri: Uri) {
+        val gone = try { android.provider.DocumentsContract.deleteDocument(contentResolver, uri) } catch (_: Exception) { false }
+        if (!gone) try { contentResolver.delete(uri, null, null) } catch (_: Exception) { }
     }
 
     /**
@@ -4503,7 +4534,7 @@ class JoyBrushActivity : Activity() {
             }, REQUEST_EXPORT_PNG)
         })
         // JBX-19: the editable lines as a vector file, for the board or the whole drawing chosen above. One tap, one picker.
-        box.addView(menuRow("Export as SVG  ›", "Save the editable lines as a vector picture (paint isn't included)") {
+        box.addView(menuRow("Export as SVG  ›", "Sharp at any size: editable lines stay lines; words and paint go in as pictures") {
             val boardId = if (whole) null else boardController?.selectedBoardId
                 ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
             if (!whole && boardId == null) { toast("Choose a board to export"); return@menuRow }
@@ -4675,7 +4706,7 @@ class JoyBrushActivity : Activity() {
     private fun exportBytes(contents: JbContents, t: PngTarget, onWarning: (String) -> Unit = {}): ByteArray {
         val board = t.boardId
         if (t.svg) {
-            val svg = cc.joycreator.joybrush.androidkit.io.SvgDrawingExport.encodeDrawing(contents, board, t.frameId)
+            val svg = cc.joycreator.joybrush.androidkit.io.SvgDrawingExport.encodeDrawing(contents, board, t.frameId, t.includePaper)
             if (svg.warnings.isNotEmpty()) onWarning(svg.warnings.joinToString(". "))
             return svg.svg.toByteArray(Charsets.UTF_8)
         }
@@ -4740,9 +4771,14 @@ class JoyBrushActivity : Activity() {
         // written to a staged file as the save screen's file would be, and filed into the folder when it is done.
         if ((request == REQUEST_EXPORT_PNG || request == REQUEST_BOARD_EXPORT) && intent.action == Intent.ACTION_CREATE_DOCUMENT &&
             cc.joycreator.joybrush.android.board.FolderExport.on(this, prefs.getBoolean(PREF_EXPORT_TO_FOLDER, true))) {
+            // A folder taken away (card out, renamed, permission gone) would take the finished export with it: ask where.
+            if (!com.fadcam.joyfolder.android.JoyFolderHome.isReachable(this)) {
+                toast("Your Joy Creator folder can't be reached just now, so choose where to save this one. Your drawing is safe.")
+            } else {
             val staged = cc.joycreator.joybrush.android.board.FolderExport.stage(cacheDir, intent.getStringExtra(Intent.EXTRA_TITLE) ?: "JoyBrush export")
             onActivityResult(request, Activity.RESULT_OK, Intent().setData(Uri.fromFile(staged)))
             return
+            }
         }
         try {
             startActivityForResult(intent, request)
@@ -4821,8 +4857,9 @@ class JoyBrushActivity : Activity() {
      */
     private fun importPictures(uris: List<Uri>, waited: Int = 0) {
         if (uris.isEmpty() || destroyed) return
-        // JBO-3: a brand-new drawing has no page size until the canvas has been laid out; wait for it (5 s at most).
-        if (canvas.pageWidth <= 0 && waited < 50) { ui.postDelayed({ importPictures(uris, waited + 1) }, 100L); return }
+        // JBO-3: a brand-new drawing has no page size until the canvas has been laid out; wait for it. A screen Android
+        // built again for the picker's answer is still opening its drawing: wait for that too (30 s at most).
+        if ((canvas.pageWidth <= 0 || loadingDrawing) && waited < 300) { ui.postDelayed({ importPictures(uris, waited + 1) }, 100L); return }
         if (!joybotEnv.ready() || canvas.pageWidth <= 0) { toast("The drawing is still opening; try again in a moment."); return }
         val area = pictureArea()
         if (uris.size > 1) toast("Bringing in ${minOf(uris.size, cc.joycreator.joybrush.android.picture.PictureImport.MOST)} pictures…")
@@ -4840,6 +4877,13 @@ class JoyBrushActivity : Activity() {
     }
 
     /** SelectPaintBench (EVD-m/n/o): [bitmaps] brought in as a picker's photos are, without the picker (main thread). */
+    private val wordsScreen = object : cc.joycreator.joybrush.android.bench.WordsBench.Screen {
+        override val select get() = selection
+        override val text by lazy { textTool() }
+        override val outFolder get() = File(cacheDir, "words-bench")
+        override fun export(contents: JbContents, svg: Boolean, paper: Boolean) = exportBytes(contents, PngTarget(contents.doc.id, null, null, paper, svg = svg))
+    }
+
     private fun benchBringIn(bitmaps: List<android.graphics.Bitmap>) {
         val cells = cc.joycreator.joybrush.android.picture.PicturePlacement.cells(bitmaps.size, pictureArea())
         layDownPictures(bitmaps.mapIndexed { i, b -> cc.joycreator.joybrush.android.picture.PictureImport.fromBitmap(b, "bench ${i + 1}", cells[i]) }, bitmaps.size)
@@ -5176,28 +5220,31 @@ class JoyBrushActivity : Activity() {
             val sel = selection ?: return@place false
             takeSelectInHand()
             sel.placePaint(clip)
-        }, editable@{ clip, name, recipe ->
-            val sel = selection ?: return@editable false
-            endSelection()
-            takeSelectInHand()
-            canvas.beginUndoGroup()
-            var placed = false
-            try {
-                if (canvas.addLayer()) {
-                    val id = canvas.activeLayerId
-                    canvas.renameLayer(id, name)
-                    // the words are recorded BEFORE the paste: a layer change while the pasted paint floats drops it
-                    canvas.setLayerText(id, recipe)
-                    placed = sel.placePaint(clip)
-                    if (!placed) canvas.setLayerText(id, null)
-                } else toast("No room for another layer, so the words weren't placed.")
-            } finally { canvas.endUndoGroup("text-place-${System.nanoTime()}") }
-            placed
-        }, { endSelection() }, { words ->
+        }, ::placeWordsLayer, { endSelection() }, { words ->
             // The app's banner: Select's own note only shows with a selection on screen, and a look that could not be
             // drawn left no word at all (P037, owed-checks run 48602538765).
             cc.joycreator.joybrush.android.chrome.JbPopups.note(this, words)
         })
+
+    /** GOTO-d: [clip] on a NEW text layer called [name] that keeps [recipe], selected, ONE undo press; false = refused (said). */
+    private fun placeWordsLayer(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, name: String, recipe: cc.joycreator.joybrush.core.text.TextRecipe): Boolean {
+        val sel = selection ?: return false
+        endSelection()
+        takeSelectInHand()
+        canvas.beginUndoGroup()
+        var placed = false
+        try {
+            if (canvas.addLayer()) {
+                val id = canvas.activeLayerId
+                canvas.renameLayer(id, name)
+                // the words are recorded BEFORE the paste: a layer change while the pasted paint floats drops it
+                canvas.setLayerText(id, recipe)
+                placed = sel.placePaint(clip)
+                if (!placed) canvas.setLayerText(id, null)
+            } else toast("No room for another layer, so the words weren't placed.")
+        } finally { canvas.endUndoGroup("text-place-${System.nanoTime()}") }
+        return placed
+    }
 
     /** The "Whole lines" eraser is the tool in the hand: a stroke takes away whole editable lines, as one step. */
     private fun lineEraserInHand(): Boolean =
@@ -5237,6 +5284,11 @@ class JoyBrushActivity : Activity() {
         override fun brushIcon(brushId: String): JbIcon = if (host.brushOf(brushId)?.blend == "erase") JbIcon.ERASER else JbIcon.BRUSH
         override fun brushArt(brushId: String): String? = host.brushOf(brushId)?.let {
             cc.joycreator.joybrush.android.chrome.JbArt.category(cc.joycreator.joybrush.core.chrome.BrushShelf.kindOf(it))
+        }
+
+        override fun placeWords(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): Boolean {
+            val words = clip.words ?: return false
+            return placeWordsLayer(clip, cc.joycreator.joybrush.android.text.TextTool.layerName(words.words), words)
         }
 
         override fun newLineId(): String = host.newLineId()

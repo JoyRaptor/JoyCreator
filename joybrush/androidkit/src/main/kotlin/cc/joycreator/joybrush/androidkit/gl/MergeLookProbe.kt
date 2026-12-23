@@ -138,6 +138,13 @@ internal object MergeLookProbe {
                         unchanged { engine.flattenStep(plan.targetId, plan.merged, plan.discarded, s, plan.after) }
                     }
                 }
+                else row("the hole is asked about") {
+                    load(::blended)
+                    check(engine.mergeWouldChange("upper", "lower") != null) { "merging a hole said nothing" }
+                    check(engine.flattenWouldChange(listOf("under", "lower", "upper")) != null) { "flattening a hole said nothing" }
+                    load { it.withBlend("upper", BlendMode.MULTIPLY) }
+                    check(engine.mergeWouldChange("upper", "lower") == null) { "a merge that keeps the picture asked" }
+                }
                 // Lines under and in a layer with this mode, a mask and a clip: moved there == drawn there, and undo brings it back.
                 for (dress in listOf("plain", "masked", "clipped")) for (where in listOf("lower", "upper")) row("line moved in $where, $dress $mode") {
                     fun dressed(y: Float) {

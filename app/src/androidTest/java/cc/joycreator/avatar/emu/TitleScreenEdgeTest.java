@@ -261,7 +261,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             String hue = app.getString(com.fadcam.R.string.textlab_colour_hue);
             boolean open = true;
             for (int i = 0; i < 4 && open; i++) {                // (a tap on a window not drawn yet goes nowhere: again, as a person would)
-                Emu.tapText("=" + app.getString(com.fadcam.R.string.textlab_cancel), 10_000);
+                Emu.clickText("=" + app.getString(com.fadcam.R.string.textlab_cancel), 10_000);   // (pressed itself: a tap on a window the emulator has not drawn goes nowhere)
                 open = !until(8_000, () -> Emu.find(hue, 300) == null);
             }
             check(!open, "colour: Cancel closes it");

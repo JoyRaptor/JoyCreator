@@ -143,11 +143,18 @@ public final class StudioWebCardsTest {
             shot("7-code-sheet");
             server.close();
             assertTrue("refresh is offered", click("Refresh web copies"));
-            Thread.sleep(2500);
-            shot("8-didnt-load");
-            Thread.sleep(12000);
+            int tooBig = 0, seen = 0;
+            for (long until = System.currentTimeMillis() + 12000; System.currentTimeMillis() < until; Thread.sleep(100)) {
+                String now = ask(a);
+                if (now == null || !now.matches("\"\\d+ \\d+\"")) continue;
+                seen++;
+                if (Integer.parseInt(now.substring(1, now.indexOf(' '))) > 101 && tooBig++ == 0) shot("8-too-big");
+            }
+            MotionEmu.log("while it loads: looked " + seen + " times, too big " + tooBig);
             shot("9-after-refresh");
             fits(a);
+            assertTrue("the card was looked at while it loaded", seen > 10);
+            assertEquals("times it was seen too big", 0, tooBig);
             assertEquals("the old copy stays in the film", Color.MAGENTA, drawn(a) | 0xff000000);
             assertTrue(SlideWeb.missingFrom(folder, now(a)).isEmpty());
         } finally {
@@ -178,17 +185,22 @@ public final class StudioWebCardsTest {
 
     /** The card in the preview is ready, whole and with its picture, after it was loaded again. */
     private static void fits(FaditorEditorActivity a) throws Exception {
+        String said = ask(a);
+        MotionEmu.log("preview: stage % of the view and picture width " + said);
+        assertEquals("the card fits the preview, with its picture", "\"100 64\"", said);
+    }
+
+    /** How wide the card's stage is, in % of the preview, and its picture's own width. */
+    private static String ask(FaditorEditorActivity a) throws Exception {
         AtomicReference<com.fadcam.ui.faditor.slides.GeneratedSlideView> card = new AtomicReference<>();
         onMain(() -> look(a.getWindow().getDecorView(), card));
         assertTrue("a card is in the preview", card.get() != null);
         AtomicReference<String> said = new AtomicReference<>();
         java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
-        onMain(() -> card.get().evaluateJavascript("(function(){var r=document.getElementById('stage').getBoundingClientRect(),i=document.images[0];"
+        onMain(() -> card.get().evaluateJavascript("(function(){var s=document.getElementById('stage');if(!s||!s.offsetWidth)return '';var r=s.getBoundingClientRect(),i=document.images[0];"
                 + "return Math.round(100*r.width/innerWidth)+' '+(i?i.naturalWidth:0)})()", v -> { said.set(v); done.countDown(); }));
         assertTrue("the page answers", done.await(10, java.util.concurrent.TimeUnit.SECONDS));
-        MotionEmu.log("preview: ready " + card.get().isReady() + ", stage % of the view and picture width " + said.get());
-        assertTrue("the preview is ready", card.get().isReady());
-        assertEquals("the card fits the preview, with its picture", "\"100 64\"", said.get());
+        return said.get();
     }
 
     private static void look(android.view.View v, AtomicReference<com.fadcam.ui.faditor.slides.GeneratedSlideView> into) {

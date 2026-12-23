@@ -958,3 +958,18 @@ Still pools step one frame in three, whole, and are held exactly in between, so 
 [design](../joybrush/specs/WATER_POOL_RATES_20261222.md). Bench `jb_pool_rates`.
 **Measured the same day: no gain** (Note 9 `1272-jbpaint-pools`: still pools sat out 0-13 % of the step jobs, once 61 % and that frame was
 slower). The ⋯ row came out again; the code stays off, bench only. Step 1 ("Running water: Quick") still waits for the owner's try.
+
+## 2026-12-22 L2: a squeezed atlas paints what a roomy one paints (jb-paint)
+
+Old watercolour path only (wet sheet off); the wet sheet does not use the atlas. `mediaAtlasLedgerProbe`, Note 9, fixed clock,
+23 slots against 63, now compared at rest: the page dries as it does by itself before the tiles are read.
+
+| Queue | Code | Differing | Worst |
+|---|---|---|---|
+| 1292 | before | 125 tiles, all stores | paint and water |
+| 1294 | returning tiles do not restart the water; water measured wherever it is; equal water per frame | 25, look only, page still wet | 27 of 255 |
+| 1295 | same, page dried | 22 look, 22 water | 255 of 255 |
+| 1296 | a dried wash is redrawn tile by tile when it is wider than the atlas (`writeLook`) | 25 look, 22 water | 3 of 255 |
+| 1297 | tiles that were away give up their water when it dries (`waterDried`) | 6 look | 1 of 255 |
+
+While such a wash still runs, tiles drawn block by block show the step before the newest one; drying puts them right.

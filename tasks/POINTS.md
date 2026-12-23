@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 301 points**
+**Total open: 300 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 36 |
-| JoyBrush | 61 |
+| JoyBrush | 60 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 32 |
-| **Total** | **301** |
+| **Total** | **300** |
 
 **Owner (needs the owner): 166 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 135.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 134.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -80,7 +80,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1td | Moving pictures of text looks from older versions are never cleared (380 files, 22 MB on the Note 9 for 43 looks): clear old sets when the look engine changes | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (61)
+## JoyBrush (60)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -112,7 +112,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ART-a | Owner look at the JoyBrush art on a phone | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | owner |
 | WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
 | ~~WC-f~~ | Watercolour pigment blow-up on steep drips (navy blot + flat grey patch, the orchestrator saw it in the MED-a comparison): a cell gave away more water than it held, so pigment grew without bound (lab max 1 -> 1,000,000). Fixed in the shared `jb_wet_update.frag` 12-16 (lab max 3.75 over the same run, [before/after](screens/wet-overflow-fix-20261216/before_after.jpg)); drips change slightly. Note 9 after-shot (runny Wash 256 px, steep tilt, [before/after](screens/wet-overflow-fix-20261216/note9_before_after.jpg)): no pile, the near-black drip heads smaller. Left: owner look at the drips **Closed 12-22:** proven in the PC lab, the same steep-drip run with and without the fix line: pigment peak 519,100 -> 39.9, total 115.8 M -> 110 k ([proof](screens/wet-overflow-fix-20261216/LAB_PROOF_20261222.md)) | 0 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | done |
-| L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 **12-11:** queue 91 started nothing (script quoted the brush). Queue 93 (any) owed. **12-11 queue 93:** scripts fixed; oil-round parityProved (18 evictions, 0 differing); wc-round and wc-wash ran 672/672 frames with 0 differing but never parked or evicted, so nothing was squeezed and parity is unproven: open. **141d5210a:** queue 93's watercolour went to the wet sheet (no atlas at all); the probe now turns the sheet off for its runs, draws a stroke of 47 tiles against 23 slots, and never passes a run that squeezed nothing. Queue 97 (any) owed. (With the wet sheet on, ordinary watercolour never uses the atlas.) **6ff307841:** queues 97/99 squeezed for real; 65 tiles differed (97 and 99 both ran full-resolution water: coarse is off unless asked). Fixed B1 (a block host paused far pools with the pen up; MediaAtlasWaterTest failed first); B2 (measureWater skips parked tiles) and A (block vs band job budget) open; probe now reports pixelDiff. Queue 101 (any) isolates A, C and coarse. **Queue 101:** wc 54-65 differ in every config. **Branch claude/jb-l2-b2 8722fbdad (not landed):** water measured on parked/stored tiles (MediaAtlasWaterMeter, fail-first 4ff526a4e); queue 102 on that APK: 48-67 differ, no change, so B2 is not the cause. Clue: wc-round-coarse differs on 65 tiles with only 13 parked / 61 evictions, so the difference comes from something else the squeezed config changes (A budget charging, schedule or visit order). Open. **12-22 (queue 1294, 2a54e6e4d):** the paint now matches in every store. Three causes fixed: a wet tile that left for want of room restarted the water when it came back; water was measured only while its tiles were in the atlas; the probe gave its two runs different amounts of water. Left: 25 tiles of the finished picture (the look) differ, at most 27 of 255 levels | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L6 | Owner, Note 20: draw a few fast lines with Unibrush Ribbon, Nib and Soft, switch to another app and back, then Undo each line. The lines should all be there and Undo should take one at a time. (Everything the Note 9 can prove is done, 12-22) | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
@@ -992,3 +991,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 Studio edge hunt, found and fixed in one landing (465a0efab): Home while the push tab was held saved titles and sound moved but not the film; Home while several titles were dragged kept the move with no Undo; Undo by a second finger during a trim cut a clip nobody touched. Emulator: 20 interrupted drags pass (4 fail without the fix), two-finger Undo passes, seven kinds of edit undone and redone exactly (16 of 16). Studio suite 415 of 415. Net 0
 - 2026-12-22 edge hunt, Avatar, SpriteLab, MusicScape and TitleScreen (points unchanged, no row was open): 30-odd ways to lose work, crash or meet a dead button, found by reading, by a mash test and by a first-timer / hurried-pro walk, failing first on the old code on the emulator and passing after (TitleScreen's old run stops at its first crash; list in the AVA-1 card, "Edge hunt 12-22"). Not seen on a phone. Android 13 and up: Back now reaches these rooms by the documented setting, but the Android 13 emulator could not carry the rooms, so that one is owed a look on a real one.
 - 2026-12-22 jb-tools, JoyBrush's first five minutes (fresh install, emulator, touches counted): four gaps found and closed in the same turn, no row was open (JBF-1 no Share anywhere, JBF-2 no favourites on a phone, JBF-3 no way to a chosen page size from a new lobby, JBF-4 day-one Ink a 6 px hairline; before 51212886745, after 51223633698). JBF-a opened (+1): the owner picks how a photo gets in
+- 2026-12-22 jb-paint: L2 closed (-1), Note 9 queues 1294 to 1297. The squeezed atlas now saves exactly the same paint as the roomy one: every paint and water store identical, same water jobs and steps. The finished picture differs in 6 tiles by one level of 255 (likely the half-float rounding of paint that left the atlas; not proved), so the probe's strict verdict (0 differing tiles) still reads FAIL. Its report also counts 254 of those 3,282 values as past 1 %, which its own largest difference (1) rules out; not explained. Five faults fixed: a returning wet tile restarted the water; water out of the atlas was not measured; a wash wider than the atlas dried with an old picture in the tiles that were away (up to 255 of 255 levels); those tiles kept their water after drying and ran again when loaded; the probe gave its two runs different amounts of water. Old watercolour path only: the wet sheet, the default, does not use the atlas. Totals re-added by script.

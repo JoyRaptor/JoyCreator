@@ -32,10 +32,21 @@ av.ALL = " --ez all true"
 ui, seen, Person = av.ui, f.seen, f.Person
 
 
+def small():
+    """Half the pixels, the same layout: the emulator draws in software, and at full size MusicScape stood still for minutes."""
+    w, h = j.size_now
+    d = int(sh("wm density").split()[-1])
+    sh("wm size %dx%d; wm density %d" % (w // 2, h // 2, d // 2))
+    j.size_now = (w // 2, h // 2)
+    time.sleep(3)
+
+
 def fresh():
     sh("rm -r /sdcard/Documents/JoyCreatorTest; mkdir -p /sdcard/Documents/JoyCreatorTest /sdcard/Download")
     j.adb("push", ASSETS + "edge_media/emu_tune.mp3", "/sdcard/Download/" + SONG)
     sh("content call --uri content://media --method scan_volume --arg external_primary")
+    sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/" + SONG)
+    small()
     f.fresh()
 
 
@@ -56,7 +67,8 @@ def into_room(p, name, here):
     for _ in range(5):
         if find(name, n, True):
             break
-        swipe(900, 260, 200, 260, 250)
+        w, h = j.size_now
+        swipe(int(w * .83), int(h * .117), int(w * .19), int(h * .117), 250)
         p.count("swipe the names")
         time.sleep(2)
         n = ui()
@@ -94,21 +106,26 @@ def song(p):
             tap_xy(hit.cx, hit.cy)
             time.sleep(8)
         elif find("Show roots", n):
-            p.tap("Show roots", n, wait=3)
-            p.tap("Downloads", wait=4)
+            if k == 0:
+                p.doubt("the picker opens on Recent, empty")
+            p.tap("Show roots", n, wait=4)
+            n = j.ui()
+            shot("the picker's drawer")
+            say("INFO", "the drawer says: " + " / ".join(x.text for x in n if x.text))
+            p.tap("Downloads", n, wait=5) or p.tap("sdk", n, wait=5) or back()
     check(music(), "%s: back in MusicScape after the song (front: %s)" % (p.who, front()))
     n = look_at("my song is on")
     say("INFO", "moving with my song: %.2f %%" % sp.shows_moving())
 
 
-def pick_look(p, here, tries=3, box=None):
+def pick_look(p, here, tries=3, box=(.8, .97)):
     """A few pictures of the strip tapped, as one does until one pleases."""
     p.goal("a look I like")
     w, h = j.size_now
     names = []
     for k in range(tries):
         n = ui()
-        row = [c for c in n if c.click and c.desc and h * (box or (.62, .97))[0] < c.cy < h * (box or (.62, .97))[1]
+        row = [c for c in n if c.click and c.desc and h * box[0] < c.cy < h * box[1]
                and 40 < c.cx < w - 40]
         if not row:
             p.doubt("no picture of a look in reach")
@@ -168,8 +185,11 @@ def share(p, after=("Export",)):
     say("INFO", "export offers: " + " / ".join(x.text for x in n if x.text)[:700])
     shot("the export")
     for w in after:
-        if find(w, n, True):
-            p.tap(w, n, True, wait=6)
+        hit = [x for x in n if x.click and w.lower() in (x.text.lower(), x.desc.lower()) and x.cy > j.size_now[1] * .2]
+        if hit:                                     # the sheet's own button, not its heading or the icon behind it
+            p.count(w + " (the sheet's)")
+            tap_xy(hit[0].cx, hit[0].cy)
+            time.sleep(6)
             break
     for k in range(20):
         if sp.sharing():
@@ -200,10 +220,14 @@ def words(p, mine):
     shot("the words box, tapped")
     sh("input text " + mine)
     p.count("type")
-    time.sleep(4)
-    n = look_at("typed")
-    boxes = [c for c in n if "EditText" in c.cls]
-    now = boxes[0].text if boxes else ""
+    now, was = "", None
+    for _ in range(12):                             # the slow emulator takes the keys one at a time
+        time.sleep(4)
+        boxes = [c for c in ui() if "EditText" in c.cls]
+        was, now = now, boxes[0].text if boxes else ""
+        if now and now == was and len(now) >= len(mine):
+            break
+    look_at("typed")
     say("INFO", "the box now says: " + now)
     check(now.strip().upper() == mine, "%s: the words are mine alone (\"%s\")" % (p.who, now))
     if "mInputShown=true" in sh("dumpsys input_method"):
@@ -225,7 +249,7 @@ def journey(who, name, here, steps):
 
 
 def music_look(p): pick_look(p, music)
-def title_look(p): pick_look(p, title, box=(.4, .97))
+def title_look(p): pick_look(p, title, box=(.29, .36))
 
 
 def video_from_studio(p):

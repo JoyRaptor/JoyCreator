@@ -73,9 +73,7 @@ snap 2 studio FaditorEditorActivity 6
 
 # 3 captions: not here. The words need ffmpeg-kit, which has no x86_64 build, so that shot needs an arm64 phone.
 
-# 4 MusicScape, 5 TitleScreen, 6 Avatar, as they open
-door vislab;  snap 4 musicscape VisLabActivity 14
-door textlab; snap 5 titlescreen TextLabActivity 12
+# 6 Avatar, as it opens
 door avatar;  settle 12; tap_text "Play with Topps" >/dev/null 2>&1   # the first visit's card would cover the controls
 snap 6 avatar AvatarRoomActivity 4
 
@@ -104,6 +102,10 @@ door capture;     snap 8 capture MainActivity 12
 door joybot-chat --es chat_room LOBBY --es ask "'How do I split a clip?'"; snap 9 joybot ChatAssistantActivity 10
 door library;     settle 8; tap_text "Show everything" >/dev/null 2>&1; snap 10 library MainActivity 12
 adb shell am force-stop "$PKG"; launch_app; snap 1 lobby MainActivity 14
+
+# 5 TitleScreen, 4 MusicScape: the heavy rooms last, the emulator can die in them (run 51226576478 lost every shot after)
+door textlab; snap 5 titlescreen TextLabActivity 12
+door vislab;  snap 4 musicscape VisLabActivity 14
 
 dm exit
 grep -q '^FAIL' "$RES" && say "RESULT FAIL" || say "RESULT PASS"

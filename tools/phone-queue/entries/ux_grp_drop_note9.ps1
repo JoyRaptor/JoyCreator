@@ -117,9 +117,11 @@ print(l, r, top, bot)
         Hold-At $ax $fy
         $b = Find-Words (Get-Screen) '^Delete what is picked'
         if (-not $b) { Add-Result "FAIL $Tag : no Delete button after holding the first clip"; return $null }
-        Tap-At $b.X $b.Y; Start-Sleep 2
-        $ask = Get-Screen | Where-Object { $_.Text -eq 'Delete' -and $_.Y -lt $tl.T } | Select-Object -First 1
-        if ($ask) { Tap-At $ask.X $ask.Y; Start-Sleep 2 }
+        Tap-At $b.X $b.Y; Start-Sleep 2          # the middle of the button: its icon
+        $q = Get-Screen
+        if (-not (Find-Words $q '^Delete 1 picked')) { $null = Save-Shot "${Tag}_no_question"; Add-Result "FAIL $Tag : a tap on the bin asked nothing"; Stop-Picking; return $null }
+        $ask = $q | Where-Object { $_.Text -eq 'Delete' } | Select-Object -First 1
+        Tap-At $ask.X $ask.Y; Start-Sleep 2
         $null = Save-Shot $Tag
         $r = Read-State
         Undo-Once

@@ -13,6 +13,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.R;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 
@@ -20,7 +21,7 @@ import com.fadcam.ui.faditor.Studio;
 final class ScreenLookView extends View {
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), picture = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG),
-            words = new Paint(Paint.ANTI_ALIAS_FLAG);
+            words = new Paint(Paint.ANTI_ALIAS_FLAG), name = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF film = new RectF(), screen = new RectF(), still = new RectF();
     private final Path round = new Path();
     @Nullable private Bitmap shot;
@@ -29,6 +30,7 @@ final class ScreenLookView extends View {
 
     ScreenLookView(Context c) {
         super(c);
+        name.setTextAlign(Paint.Align.CENTER);
         words.setColor(Color.WHITE);
         words.setFakeBoldText(true);
         try {
@@ -37,8 +39,21 @@ final class ScreenLookView extends View {
     }
 
     void shot(@Nullable Bitmap b) {
-        shot = b;
+        shot = b == null || plain(b) ? null : b;
         invalidate();
+    }
+
+    /** One dark colour all over says nothing about what is filmed. */
+    private static boolean plain(@NonNull Bitmap b) {
+        int least = 255, most = 0;
+        for (int y = 1; y < 24; y++) {
+            for (int x = 1; x < 12; x++) {
+                int p = b.getPixel(x * (b.getWidth() - 1) / 12, y * (b.getHeight() - 1) / 24), g = Color.green(p);
+                least = Math.min(least, g);
+                most = Math.max(most, g);
+            }
+        }
+        return most - least < 12;
     }
 
     void film(int w, int h, int screenAcross, int screenDown) {
@@ -77,6 +92,10 @@ final class ScreenLookView extends View {
         if (shot != null) {
             fit(still, shot.getWidth(), shot.getHeight(), screen.left, screen.top, screen.right, screen.bottom);
             c.drawBitmap(shot, null, still, picture);
+        } else {
+            name.setColor(Studio.INK_DIM);
+            name.setTextSize(SheetKit.dp(getContext(), 13));
+            c.drawText(getContext().getString(R.string.screen_page_yours), screen.centerX(), screen.centerY(), name);
         }
         c.translate(film.left, film.top);
         c.scale(film.width() / filmW, film.width() / filmW);

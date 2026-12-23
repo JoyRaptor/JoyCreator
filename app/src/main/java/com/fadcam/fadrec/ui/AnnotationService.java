@@ -959,10 +959,6 @@ public class AnnotationService extends Service {
         com.fadcam.ui.faditor.util.HoverLabels.watch(arrowOverlay);   // HOV-b: overlay windows belong to no activity, so the global watch never sees them
         FLog.d(TAG, "Arrow overlay added at x=0, y=" + arrowParams.y + " (RIGHT edge, 60% down) - ALWAYS ON TOP");
 
-        // Set initial arrow size for RIGHT edge (vertical layout)
-        currentEdge = EdgePosition.RIGHT;
-        adaptLayoutForEdge(EdgePosition.RIGHT);
-
         // ===== MENU OVERLAY SETUP =====
         // Use the full unified layout as the menu overlay
         toolbarView = inflater.inflate(R.layout.annotation_toolbar_unified, null);
@@ -1094,6 +1090,9 @@ public class AnnotationService extends Service {
         expandableContent.setVisibility(View.GONE); // Only the content inside starts hidden
         windowManager.addView(toolbarView, menuParams);
         windowManager.addView(arrowOverlay, arrowParams);      // after the menu, so above it: the menu can cover its own tab
+        // Set initial arrow size for RIGHT edge (vertical layout); it has a size to change only once it is on the screen
+        currentEdge = EdgePosition.RIGHT;
+        adaptLayoutForEdge(EdgePosition.RIGHT);
         com.fadcam.ui.faditor.util.HoverLabels.watch(toolbarView);   // HOV-b: undo, redo, pages, record... get their hover labels
         FLog.d(TAG, "Menu overlay added at x=24dp, y=" + menuParams.y + " (offset from arrow)");
 

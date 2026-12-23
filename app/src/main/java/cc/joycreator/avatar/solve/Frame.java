@@ -427,8 +427,10 @@ final class Frame {
         JSONObject lid = J.o(n, "lid");
         if (lid != null) {
             double shut = J.t(set, "blinkLids") ? ("R".equals(J.s(n, "side")) ? s.blinkR : s.blinkL) : 0;
-            if ("lower".equals(J.s(lid, "kind"))) { ty -= Math.max(s.lidLow, shut * 0.35) * J.z(lid, "travel"); rot -= s.lidTilt * J.z(lid, "tilt") * 0.25 * DEG * J.z(lid, "sign"); }
-            else { ty += Math.max(s.lidUp, shut) * J.z(lid, "travel"); rot += s.lidTilt * J.z(lid, "tilt") * DEG * J.z(lid, "sign"); }
+            boolean lower = "lower".equals(J.s(lid, "kind"));
+            double up = Math.max(s.lidUp, shut), low = Math.max(s.lidLow, shut * 0.35), go = low > 0 ? LidLimit.of(!lower, up, low, shut, lidBeside(n, "upper"), lidBeside(n, "lower")) : up;
+            if (lower) { ty -= (low > 0 ? go : low) * J.z(lid, "travel"); rot -= s.lidTilt * J.z(lid, "tilt") * 0.25 * DEG * J.z(lid, "sign"); }
+            else { ty += go * J.z(lid, "travel"); rot += s.lidTilt * J.z(lid, "tilt") * DEG * J.z(lid, "sign"); }
             any = true;
         }
         JSONObject swing = J.o(n, "swing");
@@ -437,6 +439,19 @@ final class Frame {
         double[] p = pivotOf(n, this.sx.pivot);
         if (moving && c.ball != null && "on".equals(c.wrap)) { double[] bq = ballPt(c.ball.b, ballRot(c), c.ball.pr, p[0], p[1], 0, J.t(n, "back")); p = new double[] {bq[0], bq[1]}; }
         return Mat.trs(this.sx.local, tx, ty, rot, sx, sy, p[0], p[1]);   // (scratch: both callers multiply it out at once)
+    }
+
+    /** The eye's lid of this kind: the lid itself or the one beside it. */
+    private JSONObject lidBeside(JSONObject n, String kind) {
+        if (kind.equals(J.s(J.o(n, "lid"), "kind"))) return n;
+        JSONObject p = ix.p(id(n));
+        if (p == null) return null;
+        List<JSONObject> kids = ix.kids(p);
+        for (int i = 0; i < kids.size(); i++) {
+            JSONObject l = J.o(kids.get(i), "lid");
+            if (l != null && kind.equals(J.s(l, "kind"))) return kids.get(i);
+        }
+        return null;
     }
 
     private double[] worldOf(String nid) {

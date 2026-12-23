@@ -1,7 +1,7 @@
 /* AvatarLab: GOLDEN FILES for the phone's solver (AVA-1 step 0; the phone's CharacterSolver must land every vertex within 0.5 px).
  *
  *   AL.golden.cases(ch)          the standard list of poses for a character: rest, head turned left / right / up, both hands reaching,
- *                                talking, eyes shut, each stance at full (all fours for Topps), each mood that moves the lids
+ *                                talking, eyes shut, each stance at full (all fours for Topps), the moods that move the lids, the lids adding up
  *   AL.golden.make(ch, cases)    solves each case with a FRESH solver (nothing carried over from the room), settles it for 8 frames at
  *                                30 a second, and returns one document: { format: 'joycreator.golden/1', character, w, h, frames, cases:
  *                                [{ name, signals, items: [{ id, img, a, ghost, under, v: [x, y, ...] }] }] }. Vertices are character
@@ -30,6 +30,8 @@
     add('eyes shut', function (S) { S.blinkL = 1; S.blinkR = 1; });
     (ch.poses || []).forEach(function (p) { add('stance: ' + p.name, function (S) { if (p.trig) S.trig[p.trig] = true; S.pose[p.id] = 1; }); });
     ['Angry', 'Cheery'].forEach(function (m) { var q = AL.MOODS && AL.MOODS[m]; if (q) add('mood: ' + m, function (S) { S.lidUp = q[0]; S.lidTilt = q[1]; S.lidLow = q[2]; S.browL = S.browR = q[3]; }); });
+    /* the lids adding up (AL.lidLimit): Happy under half-closed eyes, and a hard laugh on the camera, frowning */
+    if (AL.hasLids(ch)) { add('lids: Happy and sleepy', function (S) { S.lidUp = 0.72; S.lidLow = 0.55; }); add('lids: a hard laugh', function (S) { S.lidUp = 0.8; S.lidTilt = 1; S.lidLow = 1; }); }
     return out;
   };
 

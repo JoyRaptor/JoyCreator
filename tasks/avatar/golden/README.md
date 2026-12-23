@@ -6,10 +6,14 @@ same order, the same opacity, every vertex within 0.5 px. On 11-27 every case ma
 
 | Files | Character | Cases | What it exercises |
 |---|---|---|---|
-| `topps.golden.json` | Topps, built-in (`tools/avatarlab/characters/topps.character.json`; the owner's art, in the repository at his word) | rest; turn left, right, up; both hands reaching; talking; eyes shut; All fours at full; moods Angry and Cheery; **mid-walk** (signals captured from the pilot's own walker: body 139 px along, both feet planted) | head angles, limbs (reach, elbows, foot bars), mouth hinge, lids, tail swing, breathing, a stance, walking feet |
+| `topps.golden.json` | Topps, built-in (`tools/avatarlab/characters/topps.character.json`; the owner's art, in the repository at his word) | rest; turn left, right, up; both hands reaching; talking; eyes shut; All fours at full; moods Angry and Cheery; the two lids adding up (12-22); **mid-walk** (signals captured from the pilot's own walker: body 139 px along, both feet planted) | head angles, limbs (reach, elbows, foot bars), mouth hinge, lids, tail swing, breathing, a stance, walking feet |
 | `pip.character.json`, `pip.golden.json` | Pip, the pilot's practice character (drawn in code by `al-demo.js`) | the same, plus wind with a turn, talking and breathing, and its button | masks, many lids, mouth shapes, bendy and stiff swings (the chain and charm) |
 | `squares.character.json`, `squares.golden.json` | three plain squares (made up) | turns toward B, past it, toward the mirrored B, toward C, between B and C | the owner's landmark model: here, behind, not here, a mirrored angle, "they meet" |
 | `gadget.character.json`, `gadget.golden.json` | made-up shapes | rest; head turned both ways; the hose arm reaching two ways; a button; wind | a plain round head and a turned outline (painted on, a part in one piece, one that sticks out), a hose arm, a hand that rides it and swaps by direction, a shape on pins, a loop, a stream, a stiff charm in the wind |
+
+**Made again 12-22 for Topps and Pip**, because Happy's lower lid went from 0.80 to 0.55 at the owner's word and two lids together no
+longer close an eye (`AL.lidLimit`, the phone's `LidLimit`): "mood: Cheery" changed, "lids: Happy and sleepy" and "lids: a hard
+laugh" are new, the other 10 cases of each came out character for character as before.
 
 How each case is made: a fresh solver (nothing carried over), the case's signals held for 8 frames at 30 a second (the frame
 clock `t` is set each frame), then every drawn piece written as `{ id, img, a, ghost, under, v }`: `v` is the vertices in

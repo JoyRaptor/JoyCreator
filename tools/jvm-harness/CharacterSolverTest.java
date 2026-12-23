@@ -220,9 +220,10 @@ public class CharacterSolverTest {
                 int c = u.indexOf(',');
                 BufferedImage im = ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(u.substring(c + 1))));
                 if (im == null) continue;
-                int w = im.getWidth(), h = im.getHeight();
+                JSONArray f = ch.optJSONObject("fine") == null ? null : ch.getJSONObject("fine").optJSONArray(k);     // (painted finer than the character: measured at its working size)
+                int W = im.getWidth(), H = im.getHeight(), w = f == null ? W : f.getInt(0), h = f == null ? H : f.getInt(1);
                 byte[] al = new byte[w * h];
-                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) al[y * w + x] = (byte) ((im.getRGB(x, y) >>> 24) & 0xff);
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) al[y * w + x] = (byte) ((im.getRGB(x * W / w, y * H / h) >>> 24) & 0xff);
                 size.put(k, new int[] {w, h}); alpha.put(k, al);
             }
         }

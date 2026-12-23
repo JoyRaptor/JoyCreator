@@ -1012,3 +1012,16 @@ so its other cases were found by reading and are only seen passing on the new co
 - **Not proven:** Back on Android 13 and up. The rooms were skipped there by a manifest setting; it is now the documented
   other way, but the Android 13 emulator could not carry the rooms (`back_rooms.sh`). One look on such a phone settles it:
   MusicScape, Edit, Back: the drawer closes and the room stays.
+
+## Happy's eyes 12-22
+
+The owner's pick: "Happy eyes somewhere between as they are and middle. I actually like the shaping that it makes. The only risk is
+the eyes looking closed with extreme expressions, which is why something closer to middle might be better."
+
+- The lower lid lifts by 0.55 (was 0.80; 0.45 was middle), in the app (`Moods`) and the pilot (`AL.MOODS`).
+- The risk was real: with the old numbers Happy with Sleepy, and a laugh on the camera, shut every character's eyes completely.
+  Now two lids together leave about 45% of the eye open (`solve/LidLimit`, the pilot's `AL.lidLimit`). The upper lid gives way first,
+  so Happy's curve from below stays. The solver does it, so takes, moods, your face and the Try sliders all get it.
+- Still closing fully: a blink, a wink, the blink drawings, the upper lid by itself. Wary and the other moods are as they were.
+- Proof: `run-avatar-lidlimit.sh` (Topps, Pip, six starters, nine head turns, Cheek reach at 150% too; failed first),
+  `run-avatar-solve.sh` against the pilot.

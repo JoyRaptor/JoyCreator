@@ -38,7 +38,7 @@
   P.blinkNow = function () { this.life.bt = 0; this.blinkManual = 0.2; };
   P.resetPose = function () { var p = this.pose; p.turnX = p.turnY = p.roll = p.sway = p.bounce = p.mouth = p.brow = p.lidUp = p.lidLow = p.lidTilt = p.wind = 0; p.mood = 'Neutral'; p.handL = p.handR = p.footL = p.footR = null; p.dial = {}; this.trig = {}; this.walker.home(); };
   /* a mood is three numbers for the lids and one for the brows */
-  AL.MOODS = { Neutral: [0, 0, 0, 0], Relaxed: [0.42, 0, 0, 0], Sleepy: [0.72, 0, 0.12, -0.3], Angry: [0.3, 1, 0.18, -0.9], Sad: [0.26, -1, 0, 0.35], Cheery: [0, 0, 0.8, 0.45], Wary: [0.4, 0.35, 0.45, -0.4] };
+  AL.MOODS = { Neutral: [0, 0, 0, 0], Relaxed: [0.42, 0, 0, 0], Sleepy: [0.72, 0, 0.12, -0.3], Angry: [0.3, 1, 0.18, -0.9], Sad: [0.26, -1, 0, 0.35], Cheery: [0, 0, 0.55, 0.45], Wary: [0.4, 0.35, 0.45, -0.4] };
   P.setMood = function (name) { var m = AL.MOODS[name] || AL.MOODS.Neutral, p = this.pose; p.mood = name; p.lidUp = m[0]; p.lidTilt = m[1]; p.lidLow = m[2]; p.brow = m[3]; this.held.face = true; var self = this; clearTimeout(this._mt); this._mt = setTimeout(function () { self.held.face = false; }, 700); };
 
   /* ── voice ── */

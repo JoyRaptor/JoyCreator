@@ -215,6 +215,27 @@
     return { cell: cell, cw: cw, ch: ch, x: n.x, y: n.y, f: f };
   }
 
+  /**
+   * An upper and a lower lid that add up never close an eye by accident (the owner, 12-22: "the only risk is the eyes looking closed with
+   * extreme expressions"). Past 0.55 of the eye covered (0.68 while the lower lid is no higher than Wary's, which covers 0.67 by itself and
+   * stays as it is) the upper lid gives way first, so Happy's curve from below stays. A blink or a wink still closes (from half shut on the limit lets go), and so does the upper lid by itself.
+   * The phone's LidLimit.java, number for number. up, low: how far each lid wants to go, the blink counted in; upper, lower: the two lid nodes.
+   */
+  AL.LID = { most: 0.55, mostWary: 0.68, happy: 0.287, wary: 0.213 };
+  AL.lidLimit = function (isUpper, up, low, shut, upper, lower) {
+    var want = isUpper ? up : low; if (low <= 0 || !lower) return want;
+    var lt = lower.lid.travel || 0, ut = upper ? upper.lid.travel || 0 : 0, made = !!(upper && upper.made), h = ut / (made ? 1.494 : 0.85);
+    if (!(h > 0) || !(lt > 0)) return want;
+    var ua = ut / h, uo = made ? 0.139 : 0, la = lt / h, lo = made ? 0.12 : 0, cu = Math.max(0, up * ua - uo), cl = Math.max(0, low * la - lo), sum = cu + cl, L = AL.LID;
+    if (cl <= 0 || sum <= L.most) return want;
+    var most = L.mostWary + (L.most - L.mostWary) * Math.max(0, Math.min(1, (cl - L.wary) / (L.happy - L.wary)));
+    var room = most + Math.max(0, cu - most) * (1 - Math.min(1, cl / 0.2)), f = Math.max(0, Math.min(1, (shut - 0.5) / 0.4));
+    f = f * f * (3 - 2 * f);
+    room += (sum - room) * f; if (room >= sum) return want;
+    var l = Math.min(cl, Math.max(L.happy, room - cu)), u = Math.min(cu, room - l);
+    return isUpper ? (cu > 0 ? (u + uo) / ua : up) : (l + lo) / la;
+  };
+
   AL.Solver = function (ch) { this.ch = ch; this.st = { pick: {}, fade: {}, swing: {}, flip: 0, frame: 0 }; this.grids = {}; this.geo = {}; };
   /**
    * A limb's mesh cut in two along a line across it (at = 0 shoulder .. 1 hand). Triangles the line passes through are
@@ -485,8 +506,9 @@
       }
       if (n.lid) {
         var shut = set.blinkLids ? (n.side === 'R' ? s.blinkR : s.blinkL) : 0;
-        if (n.lid.kind === 'lower') { ty -= Math.max(s.lidLow || 0, shut * 0.35) * n.lid.travel; rot -= (s.lidTilt || 0) * n.lid.tilt * 0.25 * DEG * n.lid.sign; }
-        else { ty += Math.max(s.lidUp || 0, shut) * n.lid.travel; rot += (s.lidTilt || 0) * n.lid.tilt * DEG * n.lid.sign; }
+        var lUp = Math.max(s.lidUp || 0, shut), lLow = Math.max(s.lidLow || 0, shut * 0.35), lGo = lLow > 0 ? AL.lidLimit(n.lid.kind !== 'lower', lUp, lLow, shut, lidBeside(n, 'upper'), lidBeside(n, 'lower')) : lUp;
+        if (n.lid.kind === 'lower') { ty -= (lLow > 0 ? lGo : lLow) * n.lid.travel; rot -= (s.lidTilt || 0) * n.lid.tilt * 0.25 * DEG * n.lid.sign; }
+        else { ty += lGo * n.lid.travel; rot += (s.lidTilt || 0) * n.lid.tilt * DEG * n.lid.sign; }
         any = true;
       }
       if (live && n.swing && n.swing.kind === 'stiff' && n.swing.on !== false) { var q = st.swing[n.id]; if (q && q.f === frame) { rot += q.out * q.sgn; any = true; } }
@@ -496,6 +518,12 @@
       return M.trs(tx, ty, rot, sx, sy, p.x, p.y);
     }
     var wm = {};
+    /** the eye's lid of this kind: the lid itself or the one beside it */
+    function lidBeside(n, kind) {
+      if (n.lid.kind === kind) return n;
+      var p = ix.p[n.id], ks = p && p.kids || []; for (var li = 0; li < ks.length; li++) if (ks[li].lid && ks[li].lid.kind === kind) return ks[li];
+      return null;
+    }
     function worldOf(id) {
       if (wm[id]) return wm[id];
       var n = ix.n[id]; if (!n) return M.id();

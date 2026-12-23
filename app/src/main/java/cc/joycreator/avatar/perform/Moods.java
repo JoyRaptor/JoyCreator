@@ -20,7 +20,7 @@ public final class Moods {
         m.put("Sleepy", new double[]{0.72, 0, 0.12, -0.3});
         m.put("Angry", new double[]{0.3, 1, 0.18, -0.9});
         m.put("Sad", new double[]{0.26, -1, 0, 0.35});
-        m.put("Cheery", new double[]{0, 0, 0.8, 0.45});
+        m.put("Cheery", new double[]{0, 0, 0.55, 0.45});
         m.put("Wary", new double[]{0.4, 0.35, 0.45, -0.4});
         TABLE = Collections.unmodifiableMap(m);
     }

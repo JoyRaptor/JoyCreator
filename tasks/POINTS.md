@@ -1000,3 +1000,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 STU-1td closed: picture sets of text looks made by an older look engine are cleared: -1
 - 2026-12-22 Recently deleted opened and closed: it listed all of Trash once per item; now one listing (8.1 s to 0.2 s on the Note 9). Net 0
 - 2026-12-22 three Studio faults opened and closed (emulator 51236174032, 7 of 7, pictures looked at): a saved look now keeps the title's text look; Captions with nothing captioned says how to start; the Media Catalog counts only the files it found. Net 0
+- 2026-12-22 Avatar, Happy's eyes (points unchanged, no row was open): the lower lid at 0.55, the owner's pick between 0.80 and middle, and the risk he named closed: Happy stacked with Sleepy or with a laugh on the camera shut every character's eyes completely; two lids now leave about 45% of the eye open, a blink and a wink still close (`run-avatar-lidlimit.sh`, failed first; the pilot page matches): 0

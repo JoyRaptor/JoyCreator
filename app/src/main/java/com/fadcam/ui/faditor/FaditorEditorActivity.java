@@ -49802,13 +49802,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         for (int i = 0; i < types.length; i++) {
             if (types[i] == transition.type) checked = i;
         }
-        String[] shown = new String[labels.length];   // PREVIEW-1: a tick before the current one, a small picture before each
-        for (int i = 0; i < labels.length; i++) shown[i] = (i == checked ? "✓  " : "") + labels[i];
+        String[] shown = new String[labels.length];
+        for (int i = 0; i < labels.length; i++) shown[i] = String.valueOf(labels[i]);
+        final int inUse = checked;
+        final android.graphics.drawable.Drawable[] moving = new android.graphics.drawable.Drawable[types.length];
         StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.faditor_transition_type_title)
                 .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, shown, new com.fadcam.ui.faditor.PartThumbs.Source() {
                     @Override public String key(int i) { return types[i] == Transition.Type.GL_SHADER ? null : "trans:" + types[i]; }
                     @Override public android.graphics.Bitmap load(int i) { return com.fadcam.ui.faditor.TransitionGlyphs.of(types[i]); }
+                    @Override public boolean chosen(int i) { return i == inUse; }
+                    @Override public android.graphics.drawable.Drawable live(int i) {
+                        if (moving[i] == null) moving[i] = transitionThumb(types[i],
+                                transition.glTransitionId != null ? transition.glTransitionId : "CrossZoom");
+                        return moving[i];
+                    }
                 }), (dialog, which) -> {
                     final TransitionLook before = new TransitionLook(transition);
                     Transition.Type picked = types[which];
@@ -49850,8 +49858,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         for (int i = 0; i < types.length; i++) {
             if (types[i] == transition.type) checked = i;
         }
+        final android.graphics.drawable.Drawable[] moving = new android.graphics.drawable.Drawable[types.length];
         StudioDialog.builder(this).kind(DialogKind.SETTING_LIST)
                 .setTitle(R.string.faditor_transition_direction_title)
+                .setRowPictures(new com.fadcam.ui.faditor.PartThumbs.Source() {
+                    @Override public String key(int i) { return null; }
+                    @Override public android.graphics.Bitmap load(int i) { return null; }
+                    @Override public android.graphics.drawable.Drawable live(int i) {
+                        if (moving[i] == null) moving[i] = transitionThumb(types[i], "CrossZoom");
+                        return moving[i];
+                    }
+                })
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     transition.type = types[which];
                     if (editorTimeline != null) {
@@ -49868,6 +49885,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 .show();
     }
 
+    /** A list row's moving picture of a transition: the drawer card's own preview, drawn small. */
+    @NonNull
+    private android.graphics.drawable.Drawable transitionThumb(@NonNull Transition.Type type, @NonNull String glId) {
+        com.fadcam.ui.faditor.player.TransitionPreviewCardView view =
+                new com.fadcam.ui.faditor.player.TransitionPreviewCardView(this);
+        Transition sample = new Transition(type, 1500, 0);
+        if (type == Transition.Type.GL_SHADER) sample.glTransitionId = glId;
+        view.setTransition(sample);
+        return new com.fadcam.ui.faditor.MovingThumb(1500L, view::drawThumb);
+    }
+
     /** Choose which of the 26 GL transitions a GL_SHADER transition uses (from the catalog). */
     private void showGlTransitionPicker(@NonNull Transition transition, int index,
                                         @NonNull TransitionLook before) {
@@ -49880,32 +49908,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             labels[i] = e.displayName + "  ·  " + e.category;
             if (e.id.equals(transition.glTransitionId)) checked = i;
         }
-        String[] shownGl = new String[labels.length];   // PREVIEW-1: a tick before the one in use, the real effect half way before each
-        for (int i = 0; i < labels.length; i++) shownGl[i] = (i == checked ? "✓  " : "") + labels[i];
+        String[] shownGl = new String[labels.length];
+        for (int i = 0; i < labels.length; i++) shownGl[i] = String.valueOf(labels[i]);
+        final int glInUse = checked;
+        final android.graphics.drawable.Drawable[] glMoving = new android.graphics.drawable.Drawable[entries.size()];
         StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.faditor_gl_transition_pick_title)
                 .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, shownGl, new com.fadcam.ui.faditor.PartThumbs.Source() {
                     @Override public String key(int i) { return "gl:" + entries.get(i).id; }
-                    @Override public android.graphics.Bitmap load(int i) {
-                        // the card baker's strip (the same real shader render the transition cards use); its middle frame
-                        com.fadcam.ui.faditor.gltransitions.GlTransitionCardBaker.request(FaditorEditorActivity.this,
-                                entries.get(i).id, null);
-                        android.graphics.Bitmap strip = null;
-                        try {
-                            // request() does nothing if the baker already has this one queued, so wait for the strip to appear
-                            for (int t = 0; t < 100 && strip == null; t++) {
-                                strip = com.fadcam.ui.faditor.gltransitions.GlTransitionCardBaker.peek(entries.get(i).id);
-                                if (strip == null) Thread.sleep(300);
-                            }
-                        } catch (InterruptedException e) {
-                            return null;
-                        }
-                        if (strip == null) return null;
-                        int frames = com.fadcam.ui.faditor.gltransitions.GlTransitionCardBaker.FRAME_COUNT;
-                        int fw = strip.getWidth() / frames;
-                        if (fw <= 0) return null;
-                        int mid = (frames / 2) * fw;
-                        return com.fadcam.ui.faditor.PartThumbs.square(strip, new android.graphics.Rect(mid, 0, mid + fw, strip.getHeight()));
+                    @Override public android.graphics.Bitmap load(int i) { return null; }
+                    @Override public boolean chosen(int i) { return i == glInUse; }
+                    @Override public android.graphics.drawable.Drawable live(int i) {
+                        // the same preview the transition cards play: the real effect once its frames are baked
+                        if (glMoving[i] == null) glMoving[i] = transitionThumb(Transition.Type.GL_SHADER, entries.get(i).id);
+                        return glMoving[i];
                     }
                 }), (dialog, which) -> {
                     transition.glTransitionId = entries.get(which).id;
@@ -50213,24 +50229,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         items[avatarsIdx] = getString(R.string.sprite_sheet_picker_avatars);
         items[libraryIdx] = getString(R.string.sprite_sheet_picker_other_projects);
 
-        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<String>(
-                this, android.R.layout.simple_list_item_1, items) {
-            @NonNull @Override
-            public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-                View v = super.getView(position, convertView, parent);
-                if (v instanceof TextView && position < missing.length && missing[position]) {
-                    ((TextView) v).setTextColor(Studio.DANGER); // red tint for missing sheets
-                }
-                if (v instanceof TextView && position < sheets.size()) { // PREVIEW-1: its first cell beside the name
-                    com.fadcam.ui.faditor.sprite.SpriteSheet shown = sheets.get(position);
-                    com.fadcam.ui.faditor.PartThumbs.startOf((TextView) v, "mgr:" + shown.getId(),
-                            () -> com.fadcam.ui.faditor.PartThumbs.sheetCell(FaditorEditorActivity.this, shown, 0));
-                } else if (v instanceof TextView) {
-                    ((TextView) v).setCompoundDrawablesRelative(null, null, null, null);
-                }
-                return v;
-            }
-        };
+        final android.widget.ArrayAdapter<String> adapter = com.fadcam.ui.faditor.PartThumbs.listAdapter(this, items,
+                new com.fadcam.ui.faditor.PartThumbs.Source() {
+                    @Override public String key(int i) { return i < sheets.size() ? "mgr:" + sheets.get(i).getId() : null; }
+                    @Override public android.graphics.Bitmap load(int i) {
+                        return com.fadcam.ui.faditor.PartThumbs.sheetCell(FaditorEditorActivity.this, sheets.get(i), 0);
+                    }
+                    @Override public android.graphics.Bitmap[] frames(int i) {
+                        return com.fadcam.ui.faditor.PartThumbs.sheetCells(FaditorEditorActivity.this, sheets.get(i), 24);
+                    }
+                    @Override public float fps(int i) { return sheets.get(i).getFps(); }
+                    @Override public boolean warns(int i) { return i < missing.length && missing[i]; }
+                });
 
         StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.sprite_sheet_picker_title)

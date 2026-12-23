@@ -135,6 +135,8 @@ public class LibraryFragment extends BaseFragment {
     /** Debug builds: what the RoomDoor asked for (LibraryDoor), until the first full load after it is logged. */
     @Nullable private LibraryDoor.Request door;
     private boolean complete;
+    /** The folder is chosen and can't be read now: an empty list then says so, never "Nothing here yet" (LIB-MESS). */
+    private boolean folderAway;
     /** Narrowest a grid card may be: a 360dp phone's two cards (TAB-1). */
     private static final int CARD_MIN_DP = 168;
     /** Narrowest a list row may be: a phone's full-width row (TAB-1). */
@@ -570,15 +572,18 @@ public class LibraryFragment extends BaseFragment {
         list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), gridFloor + lift);
 
         String n = getResources().getQuantityString(R.plurals.library_count, shown.size(), shown.size());
-        count.setText(complete ? n : getString(R.string.library_count_reading, n));
+        count.setText(complete ? (folderAway && shown.isEmpty() ? "" : n) : getString(R.string.library_count_reading, n));
         boolean nothing = shown.isEmpty() && complete;
         empty.setVisibility(nothing ? View.VISIBLE : View.GONE);
-        if (nothing) LibraryEmpty.paint(empty, filter, this::showEverything);
+        if (nothing && folderAway) LibraryEmpty.paintAway(empty, () -> startActivity(
+                com.fadcam.joyfolder.studio.JoyFolderSetupActivity.intent(requireContext())));
+        else if (nothing) LibraryEmpty.paint(empty, filter, this::showEverything);
     }
 
     private void showNotice(@NonNull LibrarySource.FolderState folder) {
         int words = folder == LibrarySource.FolderState.NOT_CHOSEN ? R.string.library_notice_no_folder
                 : folder == LibrarySource.FolderState.UNREACHABLE ? R.string.library_notice_unreachable : 0;
+        folderAway = folder == LibrarySource.FolderState.UNREACHABLE;
         notice.setVisibility(words == 0 ? View.GONE : View.VISIBLE);
         if (words != 0) notice.setText(words);
     }

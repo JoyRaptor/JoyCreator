@@ -34,6 +34,26 @@ final class LibraryEmpty {
         if (!f.query().isEmpty()) line = c.getString(R.string.library_empty_search, f.query());
         else if (f.shared() == LibraryFilter.Shared.ONLY) line = c.getString(R.string.library_empty_shared_only);
         else line = c.getString(LibraryKindStyle.empty(f.kind()));
+        box.addView(words(c, line));
+
+        if (f.narrowed() || f.kind() != null) {
+            View all = SheetKit.pillButton(c, c.getString(R.string.library_empty_show_all), false, v -> showAll.run());
+            box.addView(all);
+        }
+    }
+
+    /** LIB-MESS (12-23): the folder can't be reached (its permission cleared, its card out): the work is safe, and the way back. */
+    static void paintAway(@NonNull LinearLayout box, @NonNull Runnable settings) {
+        Context c = box.getContext();
+        box.removeAllViews();
+        box.addView(LibraryViews.glyph(c, 34f, Studio.alpha(Studio.INK_DIM, 0x99)));
+        ((TextView) box.getChildAt(0)).setText("folder_open");
+        box.addView(words(c, c.getString(R.string.library_empty_away)));
+        box.addView(SheetKit.pillButton(c, c.getString(R.string.library_empty_away_open), false, v -> settings.run()));
+    }
+
+    @NonNull
+    private static TextView words(@NonNull Context c, @NonNull String line) {
         TextView words = new TextView(c);
         words.setText(line);
         words.setTextColor(Studio.INK_DIM);
@@ -42,11 +62,6 @@ final class LibraryEmpty {
         words.setGravity(Gravity.CENTER);
         words.setLineSpacing(0, 1.25f);
         words.setPadding(0, LibraryViews.dp(c, 10), 0, LibraryViews.dp(c, 14));
-        box.addView(words);
-
-        if (f.narrowed() || f.kind() != null) {
-            View all = SheetKit.pillButton(c, c.getString(R.string.library_empty_show_all), false, v -> showAll.run());
-            box.addView(all);
-        }
+        return words;
     }
 }

@@ -29,13 +29,16 @@ public final class LibraryGlance {
          * first), for the lobby's Recent work row. The Library's own read, not a second scan.
          */
         @NonNull public final List<LibraryItem> recentParts;
+        /** LIB-MESS: the Joy Creator folder is chosen and can't be read now: what is missing here is not gone. */
+        public final boolean folderAway;
 
         Glance(int count, @Nullable LibraryItem newestSheet, @Nullable LibraryItem newestCharacter,
-               @NonNull List<LibraryItem> recentParts) {
+               @NonNull List<LibraryItem> recentParts, boolean folderAway) {
             this.count = count;
             this.newestSheet = newestSheet;
             this.newestCharacter = newestCharacter;
             this.recentParts = recentParts;
+            this.folderAway = folderAway;
         }
     }
 
@@ -70,7 +73,7 @@ public final class LibraryGlance {
                 complete ? new LibraryFilter().allCount(items) : -1,
                 newest(items, LibraryKind.SPRITE_SHEETS),
                 newest(items, LibraryKind.AVATARS),
-                recentParts(items))));
+                recentParts(items), complete && folder == LibrarySource.FolderState.UNREACHABLE)));
     }
 
     @NonNull

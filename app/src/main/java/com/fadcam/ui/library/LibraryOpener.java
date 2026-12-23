@@ -59,57 +59,109 @@ public final class LibraryOpener {
                 LibraryShelf.get().gone(it.key);
                 return true;
             }
-            switch (it.kind) {
-                case PROJECTS:
-                    if (it.needsRestore) restoreThenOpen(a, it.projectId);
-                    else openProject(a, it.projectId);
-                    return true;
-                case DRAWINGS:
-                    a.startActivity(cc.joycreator.joybrush.android.library.DrawingLibrary.openIntent(a, it.drawingFile));
-                    return true;
-                case SPRITE_SHEETS:
-                    if (it.projectId == null) return openWithOtherApp(a, it);
-                    a.startActivity(new Intent(a, SpriteSheetEditorActivity.class)
-                            .putExtra(SpriteSheetEditorActivity.EXTRA_PROJECT_ID, it.projectId)
-                            .putExtra(SpriteSheetEditorActivity.EXTRA_SHEET_ID, it.partId));
-                    return true;
-                case AVATARS:
-                    return openAvatar(a, it);
-                default:
-                    if (it.fileKind == FileKind.FONT || it.fileKind == FileKind.PLUGIN) return false;
-                    // A Joy pack file not yet installed: the pack screen (what it holds, Install)
-                    if (it.folderPath != null && it.uri != null
-                            && it.folderPath.toLowerCase(java.util.Locale.ROOT).endsWith(".joypack")) {
-                        a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(it.uri), a, cc.joycreator.textlab.PackOpenActivity.class)
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-                        return true;
-                    }
-                    FLog.i("LibraryOpener", "open " + it.key + " kind=" + it.kind + " fileKind=" + it.fileKind
-                            + " path=" + it.folderPath);
-                    // VisLab's own looks only: a .grade.json or .caption.json is a LOOK too, and not VisLab's.
-                    if (it.folderPath != null && it.folderPath.toLowerCase(java.util.Locale.ROOT).endsWith(".vis.json")) {
-                        a.startActivity(new Intent(a, com.fadcam.vislab.room.VisLabActivity.class)
-                                .putExtra(com.fadcam.vislab.room.VisLabActivity.EXTRA_LOOK_FILE, it.folderPath));
-                        return true;
-                    }
-                    // A TextLab look: the TextLab room, on that look (its words come with it).
-                    if (it.folderPath != null && it.folderPath.toLowerCase(java.util.Locale.ROOT).endsWith(".text.json")) {
-                        a.startActivity(new Intent(a, cc.joycreator.textlab.TextLabActivity.class)
-                                .putExtra(cc.joycreator.textlab.TextLabActivity.EXTRA_LOOK_FILE, it.folderPath));
-                        return true;
-                    }
-                    // DOC-1c: a .md or .txt in the folder opens in Joy Creator's own editor ("Open with" stays on the sheet).
-                    if (it.folderPath != null && com.fadcam.joyfolder.DocText.isDoc(it.folderPath)) {
-                        a.startActivity(DocEditActivity.intent(a, it.folderPath));
-                        return true;
-                    }
-                    if (it.isVideo() || it.isImage() || it.isAudio()) return openMedia(a, it);
-                    return openWithOtherApp(a, it);
+            if (isJsonWork(it)) {
+                openIfWhole(a, it);
+                return true;
             }
+            return openNow(a, it);
         } catch (Exception e) {
-            FLog.w("LibraryOpener", "open failed for " + it.key, e);
-            JoyToast.error(a, R.string.library_open_failed, Toast.LENGTH_SHORT).show();
-            return true;
+            return failed(a, it, e);
+        }
+    }
+
+    /** The rooms' own files that are one piece of JSON, opened by a room that shows something else when it can't read them. */
+    private static boolean isJsonWork(@NonNull LibraryItem it) {
+        if (it.folderPath == null || it.uri == null) return false;
+        String p = it.folderPath.toLowerCase(java.util.Locale.ROOT);
+        return p.endsWith(".vis.json") || p.endsWith(".text.json") || p.endsWith(".character.json") || p.endsWith(".scene.json");
+    }
+
+    /**
+     * LIB-MESS (12-23): a half-copied look or character opened its room on another one without a word (MusicScape on Sound
+     * City, Avatar Studio on Topps). Read through first, off the main thread; one that is cut short says so and stays shut.
+     */
+    private static void openIfWhole(@NonNull Activity a, @NonNull LibraryItem it) {
+        final Context app = a.getApplicationContext();
+        new Thread(() -> {
+            boolean whole;
+            try (java.io.InputStream in = app.getContentResolver().openInputStream(Uri.parse(it.uri));
+                 android.util.JsonReader r = new android.util.JsonReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
+                r.setLenient(true);
+                r.skipValue();
+                whole = true;
+            } catch (Exception | StackOverflowError e) {
+                FLog.w("LibraryOpener", "not whole: " + it.folderPath, e);
+                whole = false;
+            }
+            final boolean ok = whole;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (a.isFinishing()) return;
+                if (!ok) {
+                    JoyToast.warn(a, R.string.library_trouble_unreadable, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                try {
+                    openNow(a, it);
+                } catch (Exception e) {
+                    failed(a, it, e);
+                }
+            });
+        }, "library-open").start();
+    }
+
+    private static boolean failed(@NonNull Activity a, @NonNull LibraryItem it, @NonNull Exception e) {
+        FLog.w("LibraryOpener", "open failed for " + it.key, e);
+        JoyToast.error(a, R.string.library_open_failed, Toast.LENGTH_SHORT).show();
+        return true;
+    }
+
+    private static boolean openNow(@NonNull Activity a, @NonNull LibraryItem it) {
+        switch (it.kind) {
+            case PROJECTS:
+                if (it.needsRestore) restoreThenOpen(a, it.projectId);
+                else openProject(a, it.projectId);
+                return true;
+            case DRAWINGS:
+                a.startActivity(cc.joycreator.joybrush.android.library.DrawingLibrary.openIntent(a, it.drawingFile));
+                return true;
+            case SPRITE_SHEETS:
+                if (it.projectId == null) return openWithOtherApp(a, it);
+                a.startActivity(new Intent(a, SpriteSheetEditorActivity.class)
+                        .putExtra(SpriteSheetEditorActivity.EXTRA_PROJECT_ID, it.projectId)
+                        .putExtra(SpriteSheetEditorActivity.EXTRA_SHEET_ID, it.partId));
+                return true;
+            case AVATARS:
+                return openAvatar(a, it);
+            default:
+                if (it.fileKind == FileKind.FONT || it.fileKind == FileKind.PLUGIN) return false;
+                // A Joy pack file not yet installed: the pack screen (what it holds, Install)
+                if (it.folderPath != null && it.uri != null
+                        && it.folderPath.toLowerCase(java.util.Locale.ROOT).endsWith(".joypack")) {
+                    a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(it.uri), a, cc.joycreator.textlab.PackOpenActivity.class)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                    return true;
+                }
+                FLog.i("LibraryOpener", "open " + it.key + " kind=" + it.kind + " fileKind=" + it.fileKind
+                        + " path=" + it.folderPath);
+                // VisLab's own looks only: a .grade.json or .caption.json is a LOOK too, and not VisLab's.
+                if (it.folderPath != null && it.folderPath.toLowerCase(java.util.Locale.ROOT).endsWith(".vis.json")) {
+                    a.startActivity(new Intent(a, com.fadcam.vislab.room.VisLabActivity.class)
+                            .putExtra(com.fadcam.vislab.room.VisLabActivity.EXTRA_LOOK_FILE, it.folderPath));
+                    return true;
+                }
+                // A TextLab look: the TextLab room, on that look (its words come with it).
+                if (it.folderPath != null && it.folderPath.toLowerCase(java.util.Locale.ROOT).endsWith(".text.json")) {
+                    a.startActivity(new Intent(a, cc.joycreator.textlab.TextLabActivity.class)
+                            .putExtra(cc.joycreator.textlab.TextLabActivity.EXTRA_LOOK_FILE, it.folderPath));
+                    return true;
+                }
+                // DOC-1c: a .md or .txt in the folder opens in Joy Creator's own editor ("Open with" stays on the sheet).
+                if (it.folderPath != null && com.fadcam.joyfolder.DocText.isDoc(it.folderPath)) {
+                    a.startActivity(DocEditActivity.intent(a, it.folderPath));
+                    return true;
+                }
+                if (it.isVideo() || it.isImage() || it.isAudio()) return openMedia(a, it);
+                return openWithOtherApp(a, it);
         }
     }
 

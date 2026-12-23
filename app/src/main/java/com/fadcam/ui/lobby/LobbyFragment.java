@@ -1765,7 +1765,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             // Not read yet: say nothing rather than "Nothing yet", which may be false a moment later.
             if (!recentsComplete) return;
             TextView none = new TextView(requireContext());
-            none.setText(R.string.lobbyv2_nothing_yet);
+            none.setText(folderAway ? R.string.library_empty_away : R.string.lobbyv2_nothing_yet);
             none.setTextColor(DIMMER);
             none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
             none.setPadding(0, dp(16), 0, dp(16));
@@ -1814,6 +1814,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     @Nullable private com.fadcam.ui.library.LibraryGlance libraryGlance;
     /** The Library's count from its last full read, or -1 before the first; kept across visits. */
     private static int libraryItems = -1;
+    /** LIB-MESS (12-23): the last full read could not reach the Joy Creator folder, so an empty row is not "nothing yet". */
+    private static boolean folderAway;
     /** The Library's newest sprite sheet and character, for the Sprite Lab and Avatar heroes. */
     @Nullable private static com.fadcam.ui.library.LibraryItem newestSheet, newestCharacter;
     /** True once a Library read has landed, so "no sheet" means none rather than "not read yet". */
@@ -1827,7 +1829,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (libraryGlance == null) libraryGlance = new com.fadcam.ui.library.LibraryGlance(requireContext());
         libraryGlance.load(g -> {
             if (!isAdded() || getView() == null) return;
-            if (g.count >= 0) libraryItems = g.count;
+            if (g.count >= 0) {
+                libraryItems = g.count;
+                folderAway = g.folderAway;
+            }
             glanceRead = true;
             newestSheet = g.newestSheet;
             newestCharacter = g.newestCharacter;
@@ -1853,7 +1858,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             libraryCount.setText(getResources().getQuantityString(
                     R.plurals.lobbyv2_drawing_count, drawings.size(), drawings.size()));
         } else {
-            libraryCount.setText(libraryItems < 0 ? "" : getResources().getQuantityString(
+            libraryCount.setText(libraryItems < 0 || folderAway && libraryItems == 0 ? "" : getResources().getQuantityString(
                     R.plurals.library_count, libraryItems, libraryItems));
         }
     }

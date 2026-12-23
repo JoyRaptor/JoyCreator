@@ -102,7 +102,7 @@ public final class FirstRunDoor {
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(px(dp, 16), px(dp, 10), px(dp, 12), px(dp, 12));
-        card.setBackground(glass(a, dp));
+        card.setBackground(glass(a, dp, RoomLook.SHEET_ALPHA_NO_BLUR));                          // (until the frost is under it)
         card.setClickable(true);                                            // (a tap on the card's own ground stays on the card)
 
         LinearLayout head = new LinearLayout(a);
@@ -154,7 +154,12 @@ public final class FirstRunDoor {
         lp.leftMargin = lp.rightMargin = lp.bottomMargin = px(dp, 12);
         layer.addView(card, lp);
         content.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        RoomAnim.sheetUp(card);
+        // The panel's words printed through the card ("No take yet" under "Topps is ready to play"): blurred, as behind the room's sheets.
+        card.setAlpha(0f);
+        SheetFrost.card(a, card, dp, () -> glass(a, dp, RoomLook.SHEET_ALPHA), () -> {
+            card.setAlpha(1f);
+            RoomAnim.sheetUp(card);
+        });
     }
 
     /** Is the card on the screen? */
@@ -193,11 +198,15 @@ public final class FirstRunDoor {
 
     /**
      * The room's frosted glass: the panel grey at the sheets' see-through (never solid; the drawer slider's fill if more), 18 dp all
-     * round, the sheets' hairline. The stage keeps playing behind it, so it is never a frozen blurred copy.
+     * round, the sheets' hairline. Joybot's walk-through lies over the playing stage with it, so there it is never a frozen blurred copy.
      */
     static GradientDrawable glass(Context c, float dp) {
+        return glass(c, dp, RoomLook.SHEET_ALPHA);
+    }
+
+    private static GradientDrawable glass(Context c, float dp, float see) {
         int user = com.fadcam.ui.faditor.tools.DrawerFill.fill(c) >>> 24;
-        int alpha = Math.max(user, Math.round(RoomLook.SHEET_ALPHA * 255));
+        int alpha = Math.max(user, Math.round(see * 255));
         GradientDrawable g = new GradientDrawable();
         g.setColor((alpha << 24) | (Studio.PANEL & 0xFFFFFF));
         g.setCornerRadius(com.fadcam.ui.faditor.SheetKit.SHEET_RADIUS_DP * dp);                  // Studio's sheet corner (look ruling 12-11: was a hand-set 18)

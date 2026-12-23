@@ -43,20 +43,40 @@ public final class SheetFrost {
      * (Android 12 and later with blur on) or before Android 8 (no PixelCopy).
      */
     public static void apply(Context c, View sheet, float dp) {
-        if (RoomMenu.blurs(c) || android.os.Build.VERSION.SDK_INT < 26) return;
+        if (RoomMenu.blurs(c)) return;
+        frost(c, sheet, () -> RoomMenu.ground(sheet.getContext(), dp, RoomLook.SHEET_ALPHA), false, dp, () -> {});
+    }
+
+    /**
+     * The same frost for a card that lies in the room's own window, on every Android: the window's blur only reaches what is behind
+     * a window. {@code ground} is the card's fill over the blurred copy, rounded at all four corners. The card must not show yet
+     * (alpha 0), or it would be in its own copy; {@code ready} runs once, copied or not, and shows it.
+     */
+    static void card(Context c, View card, float dp, java.util.function.Supplier<Drawable> ground, Runnable ready) {
+        frost(c, card, ground, true, dp, ready);
+    }
+
+    private static void frost(Context c, View sheet, java.util.function.Supplier<Drawable> ground, boolean allRound, float dp, Runnable ready) {
+        if (android.os.Build.VERSION.SDK_INT < 26) {
+            ready.run();
+            return;
+        }
         Activity a = activity(c);
         Window rw = a == null ? null : a.getWindow();
         View decor = rw == null ? null : rw.getDecorView();
-        if (decor == null || decor.getWidth() < FrostBlur.SCALE || decor.getHeight() < FrostBlur.SCALE) return;
+        if (decor == null || decor.getWidth() < FrostBlur.SCALE || decor.getHeight() < FrostBlur.SCALE) {
+            ready.run();
+            return;
+        }
         try {
-            copy(rw, decor, sheet, dp);
+            copy(rw, decor, sheet, ground, allRound, dp, ready);
         } catch (RuntimeException e) {
-            // (a copy refused: the plain ground stays)
+            ready.run();                                                    // (a copy refused: the plain ground stays)
         }
     }
 
     @android.annotation.TargetApi(26)
-    private static void copy(Window rw, View decor, View sheet, float dp) {
+    private static void copy(Window rw, View decor, View sheet, java.util.function.Supplier<Drawable> ground, boolean allRound, float dp, Runnable ready) {
         final int W = decor.getWidth(), H = decor.getHeight(), bw = Math.max(1, W / FrostBlur.SCALE), bh = Math.max(1, H / FrostBlur.SCALE);
         final int[] origin = new int[2];
         decor.getLocationOnScreen(origin);
@@ -70,7 +90,10 @@ public final class SheetFrost {
         final Handler main = new Handler(Looper.getMainLooper());
         final Runnable done = () -> {
             if (--waiting[0] > 0) return;
-            if (!ok[0]) return;
+            if (!ok[0]) {
+                ready.run();
+                return;
+            }
             Bitmap out = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
             Canvas k = new Canvas(out);
             k.drawColor(com.fadcam.ui.faditor.Studio.GROUND);
@@ -81,7 +104,8 @@ public final class SheetFrost {
             out.getPixels(px, 0, bw, 0, 0, bw, bh);
             FrostBlur.blur(px, bw, bh, FrostBlur.radius(sheet.getResources().getDisplayMetrics().density), FrostBlur.PASSES);
             out.setPixels(px, 0, bw, 0, 0, bw, bh);
-            sheet.setBackground(new Frost(out, RoomMenu.ground(sheet.getContext(), dp, RoomLook.SHEET_ALPHA), sheet, new int[]{origin[0], origin[1], W, H}, com.fadcam.ui.faditor.SheetKit.SHEET_RADIUS_DP * dp));
+            sheet.setBackground(new Frost(out, ground.get(), sheet, new int[]{origin[0], origin[1], W, H}, com.fadcam.ui.faditor.SheetKit.SHEET_RADIUS_DP * dp, allRound));
+            ready.run();
         };
         PixelCopy.request(rw, win, r -> { if (r != PixelCopy.SUCCESS) ok[0] = false; done.run(); }, main);
         for (int i = 0; i < stages.size(); i++) {
@@ -120,16 +144,17 @@ public final class SheetFrost {
         private final Drawable ground;
         private final View host;
         private final int[] room;        // the room window on screen: x, y, w, h
-        private final float corner;
+        private final float corner, foot;   // the top corners and the bottom ones (0 on a sheet, which ends at the screen's edge)
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final Path clip = new Path();
 
-        Frost(Bitmap pic, Drawable ground, View host, int[] room, float corner) {
+        Frost(Bitmap pic, Drawable ground, View host, int[] room, float corner, boolean allRound) {
             this.pic = pic;
             this.ground = ground;
             this.host = host;
             this.room = room;
             this.corner = corner;
+            this.foot = allRound ? corner : 0;
         }
 
         @Override
@@ -152,7 +177,7 @@ public final class SheetFrost {
             x += r[0];
             y += r[1];
             clip.reset();
-            clip.addRoundRect(new RectF(b), new float[]{corner, corner, corner, corner, 0, 0, 0, 0}, Path.Direction.CW);
+            clip.addRoundRect(new RectF(b), new float[]{corner, corner, corner, corner, foot, foot, foot, foot}, Path.Direction.CW);
             int save = c.save();
             c.clipPath(clip);
             c.drawBitmap(pic, null, new RectF(room[0] - x, room[1] - y, room[0] - x + room[2], room[1] - y + room[3]), paint);

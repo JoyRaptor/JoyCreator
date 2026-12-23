@@ -289,21 +289,21 @@ class MovePlacesBench(private val canvas: JbCanvasView, private val screen: Word
     private fun lines(next: () -> Unit) = fresh { first, _ -> drawLine {
         tool.selectAllLines()
         val line = tool.benchActiveLines().singleOrNull() ?: run { problems.add("no line"); next(); return@drawLine }
-        val was = line.record
+        val was = line.geometry
         LineSelectionClipboard.clearForTests()
         select.copyForBench(cut = true)
         once({ LineSelectionClipboard.hasLines }) {
             check(tool.benchActiveLines().isEmpty()) { "the cut line is still there" }
-            otherApps("lines", was.samples.maxOf { it.x } - was.samples.minOf { it.x })
+            otherApps("lines", (was.xs.max() - was.xs.min()).toFloat())
             val second = newLayer()
             later { select.pasteCopiedLines(); later(1300) {
                 val there = tool.benchActiveLines()
                 check(there.size == 1 && canvas.activeLayerId == second) { "${there.size} lines on the other layer" }
-                check(there.singleOrNull()?.record?.samples?.map { it.x to it.y } == was.samples.map { it.x to it.y }) { "the line moved" }
+                check(there.singleOrNull()?.geometry?.let { it.xs.contentEquals(was.xs) && it.ys.contentEquals(was.ys) } == true) { "the line moved" }
                 select.pasteCopiedLines()
                 later(1300) {
                     val two = tool.benchActiveLines()
-                    val d = two.firstOrNull { it.address != there.firstOrNull()?.address }?.record?.samples?.first()?.let { it.x - was.samples.first().x } ?: 0f
+                    val d = two.firstOrNull { it.address != there.firstOrNull()?.address }?.geometry?.let { (it.xs[0] - was.xs[0]).toFloat() } ?: 0f
                     check(two.size == 2 && d >= 1f && abs(d - Math.round(d)) < .01f) { "the second copy is ${d} px on, ${two.size} lines" }
                     canvas.selectLayer(first)
                     later { canvas.undo(); canvas.undo(); page(second) {

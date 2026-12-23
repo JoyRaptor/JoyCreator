@@ -5,7 +5,16 @@ precision highp float;
 precision highp int;
 layout(location = 0) out vec4 o_a;
 layout(location = 1) out vec4 o_b;
-#ifdef JB_STORE_CELLS
+#if defined(JB_STORE_HAIR)
+// JB_STORE_HAIR: all of a hair brush's cells after jb_paste_hair.comp's last step, from the bank it wrote.
+layout(std430, binding = 3) readonly buffer Steps { vec4 b_cells[1024]; };
+uniform int u_bank;
+void main() {
+    ivec2 c = ivec2(gl_FragCoord.xy);
+    int i = u_bank * 512 + 2 * (c.y * 32 + c.x);
+    o_a = b_cells[i]; o_b = b_cells[i + 1];
+}
+#elif defined(JB_STORE_CELLS)
 layout(std430, binding = 3) readonly buffer Steps { vec4 b_cells[64]; };
 uniform highp sampler2D u_brush0;
 uniform highp sampler2D u_brush1;

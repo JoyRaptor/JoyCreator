@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 305 points**
+**Total open: 304 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 21 |
 | Play build | 7 |
 | Store and legal | 23 |
-| Wave 1 | 34 |
-| **Total** | **305** |
+| Wave 1 | 33 |
+| **Total** | **304** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 142.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 141.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -296,7 +296,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (34)
+## Wave 1 (33)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -312,7 +312,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P014 | Studio: A serious audio editor. Start from sound alone, audio lanes in their own colour on the mini-map, tools for audio-first people. **Design done 12-22, waiting on the owner's picks:** try the page (`tasks/design/UI-Sound-editor-options.html`, https://claude.ai/artifact/BLL1Xa1T5wNaatsHdf4Us1), then send the picks line; recommended `A4 B4 C1 D2 E1 F3 G1 H1 I1`. No app code yet; the picks become build rows (28 for the whole mix, 12 for the first four steps) | 13 | [design notes](design/W1-P014_audio_editor_research_and_design_20261222.md) | owner |
 | W1-P015 | Studio: Picture-in-picture sound fixes. **Done in code 12-11:** every PiP on screen with its sound on is heard in the preview, not just two (sound-only players, PipSoundTierTest 22/22, Studio 354/354); PiPs have no loop setting so loops need nothing. Left: a real listen on a phone with three overlapping PiPs **Owner:** play three overlapping picture-in-pictures with sound on and listen that all three are heard. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | owner |
 | W1-P004 | Studio: Live-performance polish. Built 12-09 (118e62c9c: takes follow the picture, no old frames left by a slow frame, a pass ends when Studio stops, voice lands where the Mic began, a puppet take closes on leaving), cloud-tested; Note 9 check owed (feel). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P004 | worker |
-| EDGE-undo-freeze | Studio stays stuck after adding a title, closing its drawer and pressing Undo (one core busy over a minute, seen on the emulator by the Studio bugs session; the emulator also stops drawing after a title drawer is dragged open, its graphics driver). Note 9 drag + Play kept drawing (queue 1330); Undo not yet tried on a phone (queued 1296) | 1 | - | worker |
 | W1-P019 | Studio: True surround sound export. Export 5.1 surround sound, not just stereo. (**broken on the Note 9, 12-22**: the 5.1 file has 6 channels but the left sound lands in the centre, the right sound in front left, front right is silent; measured on queue 1338 / 1295. The emulator proof only counted channels. Likely that phone's encoder takes AAC order C,L,R instead of L,R,C) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P019 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
 | AUD-1c | Studio: clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and picture-in-picture's sound: **built 12-11** (one route for preview and export: the clip's item carries its copy, `audio/CleanSoundSource` plays the file's picture with the copy's sound; card On/Off/x/Undo as on sound clips; saved; ping-pong backward legs play the copy reversed). Emulator 48752991935: export On = copy, Off = video's own, picture identical, preview players read the copy. **Note 9 queue 1015 (12-11): ping-pong passes** (forward and backward legs: copy 1320 Hz -21 dB, video's own 440 Hz -89 to -93 dB; reversed copy made) | 0 | [card](jobs/AUD-1_sound_drawer.md) | worker |
@@ -962,3 +961,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - AUD-1 sound drawer closed: Note 9 queue 1340/1336 (0ed8e9919): sound clip and film clip drawers show Sound / Effects / Move, channel chips, Hear dry, the picker, a Reverb card, the Sound late link and a new group (pictures): -1
 - AUD-1b closed: Note 9 queue 1340 set the film clip to Left only; its export holds only the left source (880 Hz, none of the 1320 Hz right source) on both sides (measured on the pulled files, queue 1295): -1
 - W1-P020 closed: Note 9 queue 1340/1338: group made on the Sound tab, stems wrote one file per lane/group plus film sound, each the full 6 s and holding only its own tones (measured): -1
+- EDGE-undo-freeze closed: Note 9 queue 1296 added a title, closed its drawer and pressed Undo; the title went, Play moved the playhead to the end, the app's threads were idle 40 s later, no ANR (pictures). The emulator's stuck screen is its graphics driver: -1

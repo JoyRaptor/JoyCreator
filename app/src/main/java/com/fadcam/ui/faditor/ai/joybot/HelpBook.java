@@ -2173,6 +2173,15 @@ public final class HelpBook {
                     "In JoyBrush, use two fingers on the drawing: drag to move the page, pinch to zoom, twist to "
                             + "turn it. Once you have drawn with a pen, one finger moves the page too.",
                     "joybrush", null),
+            new Topic("joybrush_fingers", "finger mode|finger modes|finger+settings|pen settings|fingers+do|finger+do|present mode|kids mode|"
+                    + "draw mode|lock+turning|lock+rotation|lock+zoom|stop+turning|page+keeps turning|page+turns by itself|"
+                    + "finger+paint|finger+draw|fingers+paint|change+gesture|what+gestures|toddler+draw|child+draw|kid+draw|kids+draw|"
+                    + "palm+draw|three fingers|four fingers",
+                    "In JoyBrush, your fingers and pen have three modes. Draw: the pen draws and your fingers move the page. "
+                            + "Present: the page stays put while you talk. Kids: every finger paints, and one Undo takes back the "
+                            + "lot. Tap Joybot, then Fingers and pen, to switch or to choose what each finger does. Or tell me here: "
+                            + "“switch to present”, “lock turning”.",
+                    "joybrush", null),
             new Topic("delete_drawing", "delete a drawing|delete+drawing|throw away a drawing|remove+drawing",
                     "In the lobby's JoyBrush room, open Drawings, hold the drawing and tap Delete. Or hold it in the "
                             + "Library and tap Move to Trash. It waits in Trash, so you can get it back.",

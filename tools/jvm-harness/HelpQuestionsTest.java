@@ -74,6 +74,14 @@ public final class HelpQuestionsTest {
         }
         check("60 questions or more", asked >= 60, String.valueOf(asked));
 
+        // JBF-m5: which sentences may change what fingers do. A question or a complaint never does.
+        for (String t : new String[]{"switch to present", "lock turning", "four fingers sideways do undo", "im presenting", "Can you lock zooming?",
+                "every finger paints", "kids are painting", "kids mode", "stop the page from turning", "swithc to kids mode"})
+            check("finger order: " + t, com.fadcam.ui.faditor.ai.joybot.FingerTalk.mayBe(t), "not offered to JoyBrush");
+        for (String t : new String[]{"how do i lock turning", "the page is turning on its own", "zooming doesn't work", "my pen stopped working again",
+                "why is turning locked", "is present mode on?", "the page keeps turning", "what does kids mode do"})
+            check("no finger order: " + t, !com.fadcam.ui.faditor.ai.joybot.FingerTalk.mayBe(t), "it would change the settings");
+
         // The screens' own words: a button's text nobody shows any more is as wrong as one that was renamed ("Audio" in the
         // Add sheet became "Music or sound", its old text stayed in the file, and the answer still said Audio, 12-23).
         Set<String> shown = new HashSet<>();

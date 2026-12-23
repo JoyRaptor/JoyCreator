@@ -276,6 +276,7 @@ public class AvatarExportChipsTest {
         assertNotNull(name + "'s chip has a picture", b);
         assertTrue(name + "'s picture is not blank (" + distinct(b) + " colours)", distinct(b) > 8);
         int onScreen = distinct(screenRect(iv));
+        for (int i = 0; i < 6 && onScreen <= 8; i++) { Emu.sleep(500); onScreen = distinct(screenRect(iv)); }   // (set, not drawn yet: a slow emulator)
         Log.i(Emu.TAG, "chip " + name + " picture " + b.getWidth() + "x" + b.getHeight() + ", " + onScreen + " colours on the screen");
         assertTrue(name + "'s picture shows on the screen (" + onScreen + " colours)", onScreen > 8);
     }

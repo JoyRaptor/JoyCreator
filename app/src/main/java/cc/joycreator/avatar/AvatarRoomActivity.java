@@ -1098,10 +1098,16 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         exportWaits = true;
         if (exportButton != null) exportButton.setAlpha(0.45f);
         final java.util.Map<String, Object> sig = lastSignals;
+        final String snap = share ? character.json.toString() : null, from = characterPath, called = character.name;    // (taken now, on this thread)
         saveCurrent(rel -> {
             exportWaits = false;
             if (exportButton != null) exportButton.setAlpha(1f);
             if (isFinishing()) return;
+            if (rel == null && share) {                         // no folder to save in: the copy can still go, whole (nothing to film from)
+                cc.joycreator.avatar.file.CharacterSend.send(this, () -> new org.json.JSONObject(snap), from,
+                        cc.joycreator.avatar.file.CharacterShare.fileName(called));
+                return;
+            }
             if (rel == null) {
                 JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
                 return;

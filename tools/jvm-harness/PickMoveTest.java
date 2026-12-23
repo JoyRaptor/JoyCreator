@@ -302,6 +302,28 @@ public class PickMoveTest {
         record(new PushMove(tl, tl.getClipStartMs(1), GAPS).commit(2_000));
         eq(onA.getStartMs(), 3_000, "push: what is kept with C goes with C");
 
+        // cut one of a group in two: the pieces stay in it, and nothing moves
+        project();
+        Together.join(tl, these(b.getId(), onB.getId(), song.getId()));
+        String uncut = onB.getStartMs() + " " + song.getOffsetMs();
+        int cutAt = tl.splitAt(1, b.getInPointMs() + 1_500);
+        tl.resyncLinkGroups();
+        java.util.Set<String> after = Together.whole(tl, these(onB.getId()));
+        check(after.size() == 4 && after.contains(tl.getClip(cutAt).getId()) && after.contains(tl.getClip(cutAt + 1).getId()),
+                "a film clip cut in two: both pieces, the title and the sound are together (" + after.size() + ")");
+        check((onB.getStartMs() + " " + song.getOffsetMs()).equals(uncut), "and the cut moves nothing");
+        project();
+        Together.join(tl, these(onC.getId(), song.getId()));
+        AudioClip[] half = com.fadcam.ui.faditor.model.ItemOpsBind.cut(song, song.getOffsetMs() + 600, 100);
+        com.fadcam.ui.faditor.undo.EditActions.SplitAudioClipAction cutSong =
+                new com.fadcam.ui.faditor.undo.EditActions.SplitAudioClipAction(tl, 0, song, half[0], half[1]);
+        cutSong.execute(); tl.resyncLinkGroups();
+        eq(Together.whole(tl, these(onC.getId())).size(), 3, "a sound cut in two: both pieces are with the title");
+        cutSong.undo(); tl.resyncLinkGroups();
+        check(Together.whole(tl, these(onC.getId())).equals(these(onC.getId(), song.getId())), "undo: the title and the whole sound");
+        cutSong.execute(); tl.resyncLinkGroups();
+        eq(Together.whole(tl, these(onC.getId())).size(), 3, "redo: the pieces again");
+
         // an old project's timing link is the same thing; a "follow" link is not
         project();
         com.fadcam.ui.faditor.layers.LinkGroup old = new com.fadcam.ui.faditor.layers.LinkGroup("old");

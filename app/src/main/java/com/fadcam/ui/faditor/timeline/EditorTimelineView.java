@@ -3975,6 +3975,7 @@ public class EditorTimelineView extends View {
     private RectF getTransitionRect(int transitionIndex, float fallbackBandW) {
         if (transitionIndex < 0 || transitionIndex >= transitions.size()) return null;
         com.fadcam.ui.faditor.model.Transition t = transitions.get(transitionIndex);
+        if (segments.size() < 2 || segRects.isEmpty()) return null;   // no seam to sit on
         int seam = Math.max(0, Math.min(t.clipIndex, segments.size() - 2));
         float seamX = timeToX(getSeamTimeMs(seam + 1));
         long leftDur = segments.get(seam).effectiveMs;

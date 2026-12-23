@@ -439,7 +439,10 @@ class JoyBrushActivity : Activity() {
     /** BRUSH-IMPORT: brushes the person brought in, kept in their folder's Supplies/Brushes. */
     private val brushImports = cc.joycreator.joybrush.android.library.BrushImportFlow(this,
         changed = { rebuildBrushList(); restoreImportedTool(); applyLateTool() }, say = { toast(it) },
-        offer = { text, button, run -> cc.joycreator.joybrush.android.chrome.JbPopups.note(this, text, action = button, onAction = Runnable(run)) })
+        offer = { text, button, run -> cc.joycreator.joybrush.android.chrome.JbPopups.note(this, text, action = button, onAction = Runnable(run)) },
+        arrived = { showArrivedBrushes() })
+    /** JBR-1: a stroke was started since the last import was asked for, so what came in does not open over the work. */
+    private var paintedSinceImport = false
     /**
      * The tools as saved when the screen opened, kept until the folder's brushes are in: a tool holding one of them
      * is restored then. Until that moment the saved tools are not written over, so a slow folder never loses the
@@ -1231,7 +1234,7 @@ class JoyBrushActivity : Activity() {
         // JB-0.06: the diagnostics overlay sees every pen event. It only stores numbers, and only
         // while it is visible, so drawing is untouched.
         canvas.onRawEvent = { ev -> diag.onRawEvent(ev); boardController?.penEvent(ev); penTrickAdapter.onMotion(ev)
-            if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) lastTool.used(handNow()) }
+            if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) { lastTool.used(handNow()); paintedSinceImport = true } }
         goFullScreen(overlays)
 
         // Debug: the owner's underpaint options as picture sheets (bench/UnderpaintSheetBench); nothing is read or saved.
@@ -1814,7 +1817,7 @@ class JoyBrushActivity : Activity() {
     private var unusableBrushesTold = false
 
     /** The brush drawer, opened on the shelf the tool's brush is on. Picking closes it at once (0 ms). */
-    private fun openBrushes(slot: ToolSlot) {
+    private fun openBrushes(slot: ToolSlot, shelf: BrushShelf.Kind? = null) {
         if (!unusableBrushesTold) {
             unusableBrushesTold = true
             BrushLibrary.unusableSentence()?.let { toast(it) }
@@ -1827,10 +1830,10 @@ class JoyBrushActivity : Activity() {
         }
         // A shelf of one is a nearly empty drawer (seen on the Note 9): open on All until the tool's own shelf has a choice.
         val ownCount = BrushShelf.shelves(brushes).firstOrNull { it.first == own }?.second?.size ?: 0
-        val start = if (ownCount >= 2) own else BrushShelf.Kind.ALL
+        val start = shelf ?: if (ownCount >= 2) own else BrushShelf.Kind.ALL
         // TAB-1 K10 (owner, 11-15): on a wide window the brushes stand in a panel that stays open while you paint.
         if (resources.configuration.screenWidthDp >= BRUSH_DOCK_FROM_DP) {
-            toggleBrushDock(start, current)
+            toggleBrushDock(start, current, openOnStart = shelf != null)
             return
         }
         val drawer = BrushDrawerView(kit, tunedBrushes(), start, current, onPick = { picked ->
@@ -1838,9 +1841,28 @@ class JoyBrushActivity : Activity() {
         }, onSettings = { held ->
             chooseDrawerBrush(held, settings = true)
         }, previews = drawerPreviewSource(), editableLines = { BrushLinePreferences(prefs).enabled(it) },
-            onImport = { popovers.close(); brushImports.ask() }, marks = cc.joycreator.joybrush.android.chrome.BrushMarks(this))
+            onImport = { popovers.close(); askForBrushes() }, marks = cc.joycreator.joybrush.android.chrome.BrushMarks(this),
+            onFinding = { on ->
+                // The sheet stands clear of the keyboard itself; Android sliding the whole room up as well would hide it.
+                if (on) window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+                popovers.sheetToTop(on)
+            })
         // Full width on a phone (the Note 9 at its dense setting is ~548 dp); capped on a tablet so strokes stay readable.
-        popovers.showSheet(drawer, maxWidthDp = 600f, alignEnd = placement.edge == StripPlacement.Edge.RIGHT)
+        val keys = window.attributes.softInputMode
+        popovers.showSheet(drawer, maxWidthDp = 600f, alignEnd = placement.edge == StripPlacement.Edge.RIGHT,
+            onClosed = { window.setSoftInputMode(keys) })
+    }
+
+    private fun askForBrushes() { paintedSinceImport = false; brushImports.ask() }
+
+    /**
+     * JBR-1: brushes came in, so they are shown: the drawer opens on Imported with their set on top. Not over a stroke, a
+     * panel or a sheet the person has gone on to meanwhile (a big set takes most of a minute).
+     */
+    private fun showArrivedBrushes() {
+        if (paintedSinceImport || popovers.isOpen || settingsDock != null) return
+        closeBrushDock()
+        openBrushes(ToolSlot.BRUSH, BrushShelf.Kind.IMPORTED)
     }
 
     /** TAB-1 K10: the brush panel standing beside the tool rail; null while closed. */
@@ -1851,7 +1873,7 @@ class JoyBrushActivity : Activity() {
      * latest picks on top (Mine), the kinds down its left, hold a brush for its settings. The same brush button, or its
      * close, puts it away. Only on a wide window; the phone keeps its drawer.
      */
-    private fun toggleBrushDock(start: BrushShelf.Kind, current: String?) {
+    private fun toggleBrushDock(start: BrushShelf.Kind, current: String?, openOnStart: Boolean = false) {
         val host = topBar.parent as? FrameLayout ?: return
         if (brushDock != null) { closeBrushDock(); return }
         popovers.close()
@@ -1863,7 +1885,7 @@ class JoyBrushActivity : Activity() {
         }, onSettings = { held ->
             chooseDrawerBrush(held, settings = true)
         }, previews = drawerPreviewSource(), editableLines = { BrushLinePreferences(prefs).enabled(it) },
-            onImport = { brushImports.ask() }, marks = cc.joycreator.joybrush.android.chrome.BrushMarks(this), tall = true)
+            onImport = { askForBrushes() }, marks = cc.joycreator.joybrush.android.chrome.BrushMarks(this), tall = true, openOnStart = openOnStart)
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val r = dp(14).toFloat()

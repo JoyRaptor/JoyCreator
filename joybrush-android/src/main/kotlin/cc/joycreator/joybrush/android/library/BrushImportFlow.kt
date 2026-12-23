@@ -8,6 +8,7 @@ import android.util.Log
 import cc.joycreator.joybrush.androidkit.BrushFileImport
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.FrozenBrushPngs
+import cc.joycreator.joybrush.core.brush.imports.ImportNotes
 import com.fadcam.joyfolder.android.JoyFolderHome
 
 /**
@@ -23,6 +24,8 @@ class BrushImportFlow(
     private val say: (String) -> Unit,
     /** BIM-e: a sentence with one button (text, button, what it does). */
     private val offer: (String, String, () -> Unit) -> Unit = { text, _, _ -> say(text) },
+    /** JBR-1: brushes from a file are in the list now; the screen shows them. */
+    private val arrived: () -> Unit = {},
 ) {
     /** The person's brushes from `Supplies/Brushes/`, empty until [load] finishes. UI thread. */
     var brushes: List<BrushPreset> = emptyList()
@@ -83,6 +86,7 @@ class BrushImportFlow(
             }
             ui {
                 // One line per import, for phone checks: the sentence and the take-back button it offered.
+                if (added != null) arrived()
                 Log.i(TAG, "import said: $sentence" + if (added != null && added.written.isNotEmpty()) " [${SuppliesBrushes.takeBackLabel(added.written.size)}]" else "")
                 if (added != null && added.written.isNotEmpty()) offer(sentence, SuppliesBrushes.takeBackLabel(added.written.size)) { takeBack(added) }
                 else say(sentence)
@@ -136,7 +140,11 @@ class BrushImportFlow(
             ?: return "JoyBrush keeps brushes in your Joy Creator folder. Choose the folder in Setup, then try again." to null
         if (stopAsked) return STOPPED to null
         // BR-slow: about a line a second or two, and Stop takes back what this import wrote.
-        val added = SuppliesBrushes.addCounted(jf, outcome.brushes) { done, total ->
+        val now = System.currentTimeMillis()
+        val brushes = outcome.brushes.mapIndexed { i, b ->
+            BrushFileImport.Brush(ImportNotes.tagged(b.preset, outcome.set, i, now), b.images, b.warnings)
+        }
+        val added = SuppliesBrushes.addCounted(jf, brushes) { done, total ->
             if (done > 0 && done % PROGRESS_EVERY == 0) ui { offer("Bringing in brushes: $done of $total", "Stop") { stopAsked = true } }
             !stopAsked
         }
@@ -146,7 +154,7 @@ class BrushImportFlow(
             return (if (back.removed == added.written.size) STOPPED else "Stopped. " + SuppliesBrushes.takenBackSentence(back)) to null
         }
         if (added.written.isEmpty() && added.alreadyHad == 0) return "Those brushes could not be saved in your folder. Nothing was added." to null
-        if (added.written.isEmpty()) return "Those brushes from the file are all in your brushes already. Nothing was added." to null
+        if (added.written.isEmpty()) return ALL_THERE to added // Shown where they are; nothing to take back.
         val list = SuppliesBrushes.load(jf)
         ui { publish(list) }
         return (outcome.sentence + SuppliesBrushes.alreadySentence(added.alreadyHad)) to added
@@ -203,6 +211,7 @@ class BrushImportFlow(
 
     companion object {
         private const val PROGRESS_EVERY = 25
+        private const val ALL_THERE = "Those brushes from the file are all in your brushes already. Nothing was added."
         private const val STOPPED = "Stopped. No brushes were added."
         const val REQUEST = 4106
         private const val TAG = "JoyBrushImport"

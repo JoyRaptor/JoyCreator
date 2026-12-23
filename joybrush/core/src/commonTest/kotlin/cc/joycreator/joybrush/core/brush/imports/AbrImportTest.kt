@@ -98,7 +98,8 @@ class AbrImportTest {
      * arrived nearly invisible.
      *
      * Every dynamics object here carries `bVTy = 2` (Pen Pressure) and a `Mnm ` of 10 %, so the
-     * expected curve on each is the two points `(0, 0.1)` and `(1, 1)` — `Mnm / 100 = 10 / 100`.
+     * expected curve on each is the two points `(0, 0.1)` and `(1, 1)` — `Mnm / 100 = 10 / 100`. The
+     * angle is the exception: its control turns the tip, a whole turn from no pressure to full.
      */
     @Test
     fun everyMappedControlBecomesACurveAndIsNeverReadAsABaseValue() {
@@ -111,21 +112,25 @@ class AbrImportTest {
             "size" to p.size,
             "opacity" to p.opacity,
             "flow" to p.flow,
-            "tip.angle" to p.tip.angle,
             "scatter.amount" to p.scatter.amount,
         )) {
-            val curve = param.inputs.singleOrNull()
+            val curve = param.inputs.singleOrNull { it.input != BrushInput.random }
             assertNotNull(curve, "$what has no curve: ${param.inputs}")
             assertEquals(BrushInput.pressure, curve.input, what)
             assertEquals(2, curve.curve.size, what)
             assertEquals(listOf(0f, 0.1f), curve.curve[0], "$what at the minimum")
             assertEquals(listOf(1f, 1f), curve.curve[1], "$what at full pressure")
         }
-        // The jitters the same objects carry: `jitter / 100`.
-        assertEquals(0.5f, p.sizeJitter, 1e-6f)          // szVr jitter 50 % of the diameter
+        val turn = p.tip.angle.inputs.single()
+        assertEquals(BrushInput.pressure, turn.input)
+        assertEquals("add", p.tip.angle.combine, "multiplied, a tip at 0 degrees never turns")
+        assertEquals(listOf(listOf(0f, 0f), listOf(1f, -360f)), turn.curve)
+        // The jitters the same objects carry, which only ever take away: 50 % leaves between half and all of the size.
+        assertEquals(listOf(listOf(0f, 0.5f), listOf(1f, 1f)), p.size.inputs.single { it.input == BrushInput.random }.curve)
+        assertEquals(0f, p.sizeJitter, "that one also makes dabs bigger than the brush")
         assertEquals(0.4f, p.scatter.countJitter, 1e-6f) // countDynamics jitter 40 %
-        // Angle jitter is degrees, so 30 % of a full turn: 30 / 100 × 360.
-        assertEquals(108f, p.angleJitter, 1e-4f)
+        // Angle jitter is degrees to either side, so 30 % of a half turn: 30 / 100 × 180.
+        assertEquals(54f, p.angleJitter, 1e-4f)
         // `countJitter` is a plain float with no curve, so a *controlled* count jitter is a loss —
         // and it is said, once, rather than dropped.
         assertNotNull(p.extensions["abr.countDynamics"])
@@ -151,8 +156,14 @@ class AbrImportTest {
         )
         val p = library.brushes.single().preset
         assertEquals(BrushInput.distance, p.size.inputs.single().input)
-        assertEquals(listOf(0f, 0.2f), p.size.inputs.single().curve[0])   // 20 % minimum
-        assertEquals(BrushInput.barrel, p.tip.angle.inputs.single().input)
+        // A fade starts whole and ends at the 20 % minimum, 5 dabs of 0.04 × 20 px on: 4 of the axis's 1000 px.
+        val fade = p.size.inputs.single().curve
+        assertEquals(listOf(0f, 1f), fade[0])
+        assertEquals(0.004f, fade[1][0], 1e-6f)
+        assertEquals(0.2f, fade[1][1], 1e-6f)
+        // The wheel turning a tip has nothing here to turn it with, and the person is told.
+        assertEquals(emptyList(), p.tip.angle.inputs)
+        assertTrue(ImportNotes.lostOf(p).any { it.contains("wheel") }, "${ImportNotes.lostOf(p)}")
         // A control of 0 with no fade steps produces no curve at all: there is nothing to control.
         val off = AbrImport.convert(
             file(desc = descSection(listOf(brush("Off", itemOf("Brsh", computedTip(itemOf("Dmtr", longV(20)))))))),
@@ -161,9 +172,9 @@ class AbrImportTest {
         assertEquals(emptyList(), off.brushes.single().preset.size.inputs)
     }
 
-    /** Codes 5 to 8 have no `BrushInput`, so they fall back to the fade curve **and** are said once. */
+    /** Codes 5 to 7 are the stroke's direction, which has no say over a size: no curve (a fade was made up), **and** said once. */
     @Test
-    fun anInferredControlCodeFallsBackToFadeAndIsSaidOnceForTheFile() {
+    fun aSizeThatFollowsADirectionKeepsItsSizeAndIsSaidOnceForTheFile() {
         val library = AbrImport.convert(
             file(desc = descSection(listOf(
                 brush("A", itemOf("Brsh", computedTip(itemOf("Dmtr", longV(20)))), itemOf("szVr", dynamics(6, minimum = 30))),
@@ -173,9 +184,7 @@ class AbrImportTest {
         )
         assertEquals(2, library.brushes.size)
         for (result in library.brushes) {
-            val curve = result.preset.size.inputs.single()
-            assertEquals(BrushInput.distance, curve.input, "the fallback")
-            assertEquals(listOf(0f, 0.3f), curve.curve[0])
+            assertEquals(emptyList(), result.preset.size.inputs)
         }
         // Each brush records its own control…
         assertEquals("6", library.brushes[0].preset.extensions["abr.bVTy.szVr"])
@@ -207,7 +216,7 @@ class AbrImportTest {
         assertEquals(40f, p.size.base, 1e-4f)
         assertEquals(0.75f, p.tip.hardness.base, 1e-4f)
         assertEquals(-0.5f, p.tip.aspect, 1e-4f)
-        assertEquals(33f, p.tip.angle.base, 1e-4f)
+        assertEquals(-33f, p.tip.angle.base, 1e-4f)   // counted the other way round: up is up in Photoshop
         assertEquals(0.25f, p.spacing, 1e-4f)
         assertEquals(emptyList(), BrushValidate.validate(p))
     }
@@ -268,7 +277,7 @@ class AbrImportTest {
         assertEquals("speed", speed.preset.extensions["abr.spacingMode"])
         assertTrue(speed.warnings.any { it.contains("spaces its dabs by speed") }, "${speed.warnings}")
 
-        // Roundness dynamics: no `Param` to put it on, so it is raw and named.
+        // Roundness dynamics: squeezes the tip with the pen, and with chance.
         val roundness = AbrImport.convert(
             file(desc = descSection(listOf(brush(
                 "Round",
@@ -277,8 +286,9 @@ class AbrImportTest {
             )))),
             "pack",
         ).brushes.single()
-        assertNotNull(roundness.preset.extensions["abr.roundnessDynamics"])
-        assertTrue(roundness.warnings.any { it.contains("roundness dynamics") }, "${roundness.warnings}")
+        val squeeze = assertNotNull(roundness.preset.tip.aspectDynamics)
+        assertEquals(listOf(BrushInput.pressure, BrushInput.random), squeeze.inputs.map { it.input })
+        assertEquals("add", squeeze.combine)
 
         // A flipped tip, and everything the file states that this build does not map.
         val flipped = AbrImport.convert(
@@ -289,7 +299,7 @@ class AbrImportTest {
             )))),
             "pack",
         ).brushes.single()
-        assertEquals("true", flipped.preset.extensions["abr.flipX"])
+        assertTrue(ImportNotes.lostOf(flipped.preset).contains("its second tip"), "${ImportNotes.lostOf(flipped.preset)}")
         assertNotNull(flipped.preset.extensions["abr.dualBrush"])
         // One warning per group, not one per key: both the tip's and the brush's unknowns are one line.
         assertEquals(1, flipped.warnings.count { it.contains("does not map") }, "${flipped.warnings}")
@@ -500,9 +510,9 @@ class AbrImportTest {
         assertTrue(clamp.single().contains("1.0"), clamp.single())
     }
 
-    /** Hue and saturation go through the same rule, and `colorDynamicsPerTip` sets `perStroke`. */
+    /** Hue and saturation go through the same rule, and `colorDynamicsPerTip` is a colour a dab. */
     @Test
-    fun hueAndSaturationUseTheSameRuleAndThePerTipFlagIsPerStroke() {
+    fun hueAndSaturationUseTheSameRuleAndThePerTipFlagIsPerDab() {
         val result = AbrImport.convert(
             file(desc = descSection(listOf(brush(
                 "Colour",
@@ -515,8 +525,10 @@ class AbrImportTest {
         ).brushes.single().preset
         assertEquals(0.25f, result.color.hue, 1e-6f)          // unresolved, read as 0..1
         assertEquals(0.3f, result.color.saturation, 1e-6f)     // 30 % read as 30 / 100
-        // `ColorJitter` has no `perDab`; the flag is `perStroke` (BrushPreset.kt:57).
-        assertTrue(result.color.perStroke)
+        // "Apply per tip" is a new colour for every dab, and it is drawn.
+        assertFalse(result.color.perStroke)
+        assertEquals(cc.joycreator.joybrush.core.brush.ColorMode.perDab, result.color.dynamics!!.mode)
+        assertEquals(45f, result.color.dynamics!!.hueRangeDegrees, 1e-3f)
         assertEquals(emptyList(), BrushValidate.validate(result))
     }
 
@@ -650,22 +662,22 @@ class AbrImportTest {
         assertTrue(reason.contains("px"), reason)
     }
 
-    /** `MAX_TIP_DIM` + 1 on a side, which is 2 049 px, is refused the same way. */
+    /** `MAX_TIP_DIM` + 1 on a side, which is 5 001 px, is refused the same way. */
     @Test
     fun aTipOverTheDimensionCapIsRefusedWithASentenceAboutItsSize() {
         val library = AbrImport.convert(
             file(
                 desc = descSection(listOf(brush("Wide", itemOf("Brsh", sampledTip(UUID))))),
                 samp = sampSection(listOf(
-                    TipEntry(UUID, bottom = 1, right = 2049, compression = 0, payload = ByteArray(2049))
+                    TipEntry(UUID, bottom = 1, right = 5001, compression = 0, payload = ByteArray(5001))
                 )),
             ),
             "pack",
         )
         assertEquals(0, library.brushes.size)
         val reason = library.refused.single().reason
-        assertTrue(reason.contains("2049x1"), reason)
-        assertTrue(reason.contains("2048"), reason)
+        assertTrue(reason.contains("5001x1"), reason)
+        assertTrue(reason.contains("5000"), reason)
         // The cap's own edge is not a refusal: 2 048 × 2 048 = 4 194 304 pixels, exactly
         // MAX_TIP_PIXELS, and 4 194 304 bytes, well inside MAX_TIP_BYTES.
         val edge = AbrImport.convert(

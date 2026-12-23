@@ -576,6 +576,7 @@ class SelectController(
         val copied = tool.selection
         h.copyPaint { ok ->
             if (!ok) { host.toast("That paint could not be copied."); return@copyPaint }
+            PaintClipboard.clip?.cover?.bounds()?.let { b -> PaintClipboard.fromPage = PastePlace.overlap(b, page()) }
             // SEL-f: other apps can paste it too (a picture on the phone's clipboard; Joy Brush pastes its own exact copy).
             PaintClipboard.clip?.let { SystemPaintClipboard.offer(kit.context, it) }
             if (cut && tool.selection === copied) tool.deleteSelection()
@@ -614,7 +615,10 @@ class SelectController(
      * another size, the canvas moved since), the middle of what is on screen, or it seemed not to have been pasted at all.
      */
     private fun pasteMove(b: cc.joycreator.joybrush.core.doc.RectPx): cc.joycreator.joybrush.core.select.Homography =
-        cc.joycreator.joybrush.android.select.PastePlace.move(b, nudged(), canvas.view, canvas.width, canvas.height)
+        cc.joycreator.joybrush.android.select.PastePlace.move(b, nudged(), canvas.view, canvas.width, canvas.height,
+            page().takeIf { PaintClipboard.fromPage })
+
+    private fun page() = cc.joycreator.joybrush.core.doc.RectPx(0, 0, canvas.pageWidth, canvas.pageHeight)
 
     /** G9: the copied paint onto the active layer ([pasteMove]), ONE step; it is then the selection. A text layer's words go on their own. */
     fun pastePaint() {

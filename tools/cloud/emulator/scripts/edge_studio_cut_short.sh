@@ -2,6 +2,7 @@
 # the phone, the app killed, Undo by a second finger). What is saved must be the film as it was, or the finished edit with
 # everything after it moved along and one Undo that takes it back: never something in between.
 . "$HERE_LIB/lib_owed.sh"
+. "$HERE_LIB/scripts/lib_studio_rows.sh"
 . "$HERE_LIB/lib_pick.sh"
 through_intro; settle 3
 pick_assets
@@ -20,11 +21,14 @@ print(" ".join(film), " ".join("%s=%d" % (i, r(s)) for i, s in sorted(rest)))
 PY
 }
 START="A:3000 B:3000 C:3000 D:3000 s=6200 t2=3500 t3=6500"
+fresh() { adb shell am force-stop "$PKG"; adb shell "run-as $PKG rm -rf files/faditor/projects/$P"; seed_project $P "TEST cut" "$TLJ"; park $P; }
 # grab <kind>: finger down on it and along, not lifted
 grab() {
     local a b c d
-    seed_project $P "TEST cut" "$TLJ"; park $P
+    fresh
     case $1 in
+        titles) tap_text btn_select_mode >/dev/null; settle 2; tap $((R_B + 170)) $((FILM_Y - 120)); settle 1; tap 540 $((FILM_Y - 120)); settle 1
+                echo "$(picked)"; GX=540; GY=$((FILM_Y - 120)); D=130 ;;
         trim) GX=$((R_B + 8)); GY=$FILM_Y; D=-150 ;;
         picked) tap_text btn_select_mode >/dev/null; settle 2; tap "$X_C" "$FILM_Y"; settle 1; tap "$X_B" "$FILM_Y"; settle 1
                 GX=$X_B; GY=$FILM_Y; D=200 ;;
@@ -44,7 +48,7 @@ judge() {   # <what>: the saved film against START and DONE, now, and after open
         else shot "undo_${1// /_}"; fail "$1: finished, but Undo gives [$s]"; fi
     else shot "wrong_${1// /_}"; fail "$1: half done [$s]"; fi
 }
-for kind in trim picked push; do
+for kind in trim picked titles push; do
     grab $kind; shot "${kind}_held"; echo "$kind held, saved so far: $(lens)"; up; DONE=$(lens); shot "${kind}_done"
     echo "$kind finished: $DONE"; [ "$DONE" != "$START" ] || { fail "$kind: the drag did nothing"; continue; }
     judge "$kind lifted"
@@ -82,12 +86,12 @@ fingers() {   # <device>
     adb shell "cd /data/local/tmp; for i in f_*.bin; do cat \$i > $1; sleep 0.25; done"
 }
 for d in $(awk '/^add device/ {d=$4} /ABS_MT_POSITION_X/ {print d}' /tmp/touch_list | sort -u -V); do
-    seed_project $P "TEST cut" "$TLJ"; park $P
-    tap_text "=Split" >/dev/null; settle 3; cut=$(lens); timeline_box; find_film; shot two_fingers_cut
+    fresh; tool_tap tool_split; settle 3; cut=$(lens)
+    timeline_box; find_film; tap $((R_B - 40)) "$FILM_Y"; settle 2; find_film; shot two_fingers_cut
     [ "$cut" != "$START" ] || { fail "Split did nothing"; break; }
     read -r a b c e <<< "$(bounds btn_undo)"
     [ -n "${e:-}" ] || { fail "no Undo button found"; break; }
-    # the second half is the selected one, its right handle where B's end was
+    # the second half was tapped, so its right handle is at B's end
     UX=$(((a + c) / 2)); UY=$(((b + e) / 2)); GX=$((R_B + 8)); GY=$FILM_Y; D=-90; echo "Undo at $UX,$UY; handle at $GX"
     fingers "$d"; settle 3; shot two_fingers_after; s=$(lens); echo "$d: cut [$cut] then [$s]"
     [ "$s" = "$cut" ] && continue

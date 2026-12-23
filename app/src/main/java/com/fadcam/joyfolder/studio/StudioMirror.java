@@ -15,7 +15,9 @@ import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.JoyFs;
 import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.ReadableNames;
+import com.fadcam.joyfolder.SharedCopy;
 import com.fadcam.joyfolder.UsageMap;
+import com.fadcam.joyfolder.Versions;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.android.SafJoyFs;
 import com.google.gson.Gson;
@@ -167,7 +169,11 @@ public final class StudioMirror {
      * Folder I/O: never the main thread.
      */
     public static boolean deleteUnsafe(Context context, String projectId) {
-        return JoyFolderHome.isChosen(context.getApplicationContext()) && !readyToDelete(context, projectId);
+        if (!JoyFolderHome.isChosen(context.getApplicationContext())) return false;
+        DELETING.add(projectId);
+        if (readyToDelete(context, projectId)) return false;
+        DELETING.remove(projectId);
+        return true;
     }
 
     /**
@@ -222,7 +228,8 @@ public final class StudioMirror {
                 if (jf == null) return;
                 State st = State.load(jf);
                 String rel = st.projectPath(projectId);
-                if (rel != null && jf.fs.stat(rel) != null) {
+                if (rel == null || jf.fs.stat(rel) == null) rel = findById(jf, projectId);
+                if (rel != null) {
                     String trashed = jf.trash(rel, System.currentTimeMillis());
                     synchronized (RECENTLY_TRASHED) {
                         RECENTLY_TRASHED.put(projectId, trashed);
@@ -232,6 +239,8 @@ public final class StudioMirror {
                 st.save(jf);
             } catch (Exception e) {
                 Log.w(TAG, "Could not move the folder copy of " + projectId + " to Trash", e);
+            } finally {
+                DELETING.remove(projectId);
             }
         });
     }
@@ -307,6 +316,10 @@ public final class StudioMirror {
         public long bytesCopied;
         /** Media that lives only inside the app and could not be copied into the folder this time. */
         public int uncopied;
+        /** 1 when another device's version took the place of the app's (BAK-2). */
+        int taken;
+        /** Another device's version, kept as a project of its own beside this one: its place in the folder. */
+        final List<String> beside = new ArrayList<>();
         public final List<String> problems = new ArrayList<>();
     }
 
@@ -358,7 +371,15 @@ public final class StudioMirror {
      * @param forceMedia copy the pictures, clips and sounds that live only inside the app even when the
      *                   person chose "Just the projects": a delete is about to remove the only copy
      */
-    static synchronized Result mirror(Context context, String projectId, Progress progress, boolean forceMedia)
+    static Result mirror(Context context, String projectId, Progress progress, boolean forceMedia) throws IOException {
+        return mirror(context, projectId, progress, forceMedia, false);
+    }
+
+    /**
+     * @param looking nothing was saved here: another device may have written the folder's copy (BAK-2). Only then may the
+     *             folder's copy replace the app's, and never under an editor that is on the screen.
+     */
+    private static synchronized Result mirror(Context context, String projectId, Progress progress, boolean forceMedia, boolean looking)
             throws IOException {
         Result res = new Result();
         final long began = android.os.SystemClock.elapsedRealtime();
@@ -373,7 +394,7 @@ public final class StudioMirror {
         if (progress != null) progress.onStep(name);
 
         State st = State.load(jf);
-        String workRel = placeProject(jf, st, projectId, name);
+        String workRel = placeProject(jf, st, projectId, name, looking);
 
         boolean copyMedia = forceMedia || JoyFolderHome.copyMediaAllowed(context);
         Map<String, String> files = new LinkedHashMap<>();
@@ -382,6 +403,7 @@ public final class StudioMirror {
         final FolderIndex.Look look = new FolderIndex.Look();
         final java.util.concurrent.atomic.AtomicReference<Map<String, String>> known =
                 new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicReference<JsonObject> written = new java.util.concurrent.atomic.AtomicReference<>();
         rewrite(root, com.fadcam.joyfolder.ProjectRefs.once(value -> {
             Uri uri = parse(value);
             // Already in the folder (a restored project): keep it as a folder path.
@@ -400,7 +422,16 @@ public final class StudioMirror {
                     return JOY + rel;
                 }
             }
-            if (value.startsWith(JOY)) return value;
+            if (value.startsWith(JOY)) {
+                // Not in the folder yet (it is still being copied or synced): what finds it later is carried on (BAK-2). It
+                // used to be dropped here, and the file, once there, was never joined up with its project.
+                if (written.get() == null) written.set(folderBlock(jf, st, projectId));
+                String rel = value.substring(JOY.length());
+                files.put(rel, textOf(written.get(), "files", rel));
+                String place = textOf(written.get(), "locals", rel);
+                if (place != null) locals.put(rel, place);
+                return value;
+            }
             if (isOutside(context, value)) outside.add(value);
             if (!copyMedia) return value;
             Source src = atRisk(context, projectDir, value, uri);
@@ -434,14 +465,63 @@ public final class StudioMirror {
         if (marks != null) block.add("sidecars", marks);
         root.add("joyFolder", block);
 
-        byte[] bytes = GSON.toJson(root).getBytes(StandardCharsets.UTF_8);
-        String hash = sha(bytes);
-        State.Project p = st.projects.get(projectId);
-        if (p == null || !hash.equals(p.hash) || jf.fs.stat(workRel) == null) {
-            jf.writeAtomic(workRel, bytes);
-            JoyFs.Entry e = jf.fs.stat(workRel);
-            if (e != null) jf.index.put(workRel, e.size, e.modified, null, "mirror");
+        String says = contentHash(root);
+        String hash = sha(GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
+        SharedCopy.Seen seen = seenOf(context, projectId);
+        JoyFs.Entry there = jf.fs.stat(workRel);
+        String theirs = null;
+        Map<String, Integer> theirSaves = new HashMap<>();
+        JsonObject theirRoot = null;
+        if (there != null && seen != null && seen.isAt(workRel, there.size, there.modified)) {
+            theirs = seen.hash;
+            theirSaves = seen.saves;
+        } else if (there != null) {
+            try {
+                theirRoot = JsonParser.parseString(new String(jf.readAll(workRel), StandardCharsets.UTF_8)).getAsJsonObject();
+                theirs = contentHash(theirRoot);
+                theirSaves = savesIn(theirRoot);
+            } catch (RuntimeException halfThere) {
+                theirRoot = null;   // cut short: nothing in it to keep
+            }
         }
+        SharedCopy.Turn turn = SharedCopy.turn(seen, says, theirs, theirSaves, theirRoot == null ? 0
+                : Long.compare(longOf(theirRoot, "lastModified"), longOf(root, "lastModified")));
+        if (turn == SharedCopy.Turn.TAKE) {
+            // Another device has worked on it since, and this one has not: its version is the project now. Not while the
+            // person has it open: the next save then keeps both.
+            if (looking && !projectId.equals(onScreen)) {
+                Versions.keep(jf, workRel, new java.io.ByteArrayInputStream(GSON.toJson(root).getBytes(StandardCharsets.UTF_8)));
+                File kept = com.fadcam.ui.faditor.project.DiskStamp.keepCopy(projectDir, json,
+                        com.fadcam.ui.faditor.project.DiskStamp.REPLACED_PREFIX, 20);
+                if (kept == null) throw new IOException("Could not keep what " + projectId + " was");
+                land(context, jf, JoyFolderHome.fsOf(jf), workRel, theirRoot, projectDir, true);
+                res.taken++;
+                Log.i(TAG, projectId + ": another device's version taken in; ours is kept as an earlier version");
+            }
+            st.projects.put(projectId, new State.Project(workRel, null));
+            st.save(jf);
+            noteDone(context.getApplicationContext(), projectId);
+            return res;
+        }
+        if (turn == SharedCopy.Turn.BOTH) {
+            String newId = SharedCopy.idBeside(projectId, theirs);
+            if (!hasSave(new File(projectsRoot(context), newId))) {
+                String beside = SharedCopy.setAside(jf, workRel, newId, System.currentTimeMillis(), java.util.TimeZone.getDefault());
+                res.beside.add(beside);
+                Log.i(TAG, projectId + " was changed here and on another device: theirs is kept as " + Placement.nameOf(beside));
+            }
+        }
+        State.Project p = st.projects.get(projectId);
+        if (turn != SharedCopy.Turn.SAME || (p != null && p.hash != null && !hash.equals(p.hash))) {
+            Map<String, Integer> saves = turn == SharedCopy.Turn.SAME ? theirSaves
+                    : SharedCopy.counted(seen, theirSaves, deviceKey(context));
+            if (!saves.isEmpty()) block.add("saves", SharedCopy.countsJson(saves));
+            jf.writeAtomic(workRel, GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
+            theirSaves = saves;
+            there = jf.fs.stat(workRel);
+            if (there != null) jf.index.put(workRel, there.size, there.modified, null, "mirror");
+        }
+        if (there != null) note(context, projectId, SharedCopy.Seen.next(seen, workRel, there.size, there.modified, says, theirSaves));
         st.projects.put(projectId, new State.Project(workRel, hash));
         st.save(jf);
         if (res.filesCopied > 0) jf.saveIndex();
@@ -451,21 +531,24 @@ public final class StudioMirror {
         noteDone(context.getApplicationContext(), projectId);
         // JF-MIR: a slow one left no trace in the owner's log (12-21)
         Log.i(TAG, "folder copy of " + projectId + " took " + (android.os.SystemClock.elapsedRealtime() - began) + " ms ("
-                + files.size() + " files in the folder, " + res.filesCopied + " copied, " + bytes.length / 1024 + " KB)");
+                + files.size() + " files in the folder, " + res.filesCopied + " copied, " + (there == null ? 0 : there.size / 1024) + " KB)");
+        for (String beside : res.beside) landNew(context, jf, beside);   // on the lists straight away
         return res;
     }
 
     /** The project's path in the folder: where it was, found again if moved, renamed with the project. */
-    private static String placeProject(JoyFolder jf, State st, String projectId, String name) throws IOException {
+    private static String placeProject(JoyFolder jf, State st, String projectId, String name, boolean look) throws IOException {
         String desired = ReadableNames.sanitize(name) + FileKind.PROJECT.ending();
         String rel = st.projectPath(projectId);
-        if (rel != null && jf.fs.stat(rel) == null) rel = findById(jf, projectId);
+        // The list of places is the folder's own file, and a second phone's list can land over it: a project missing from it
+        // was given a second file (BAK-2). So a project the list has not got is looked for too.
+        if (rel == null || jf.fs.stat(rel) == null) rel = findById(jf, projectId);
         if (rel == null) {
             String dir = jf.prepareDir(Placement.What.NEW_WORK, null, null, null);
             return Placement.join(dir, jf.freeName(dir, desired));
         }
         String current = Placement.nameOf(rel);
-        if (!current.equalsIgnoreCase(desired)) {
+        if (!look && !current.equalsIgnoreCase(desired)) {   // a look first reads: another device may have given it that name
             String dir = Placement.parentOf(rel);
             String fresh = jf.freeName(dir, desired);
             if (jf.fs.rename(rel, fresh)) {
@@ -482,6 +565,7 @@ public final class StudioMirror {
         jf.index.scan(jf.fs);
         for (FolderIndex.Item it : jf.index.items()) {
             if (FileKind.of(Placement.nameOf(it.path)) != FileKind.PROJECT) continue;
+            if (SharedCopy.clashOf(Placement.nameOf(it.path)) != null) continue;   // a sync app's: it becomes work of its own
             if (projectId.equals(readId(jf, it.path))) return it.path;
         }
         return null;
@@ -818,23 +902,64 @@ public final class StudioMirror {
      * if it was moved. Returns the number restored. Runs on the calling thread.
      */
     public static int restoreMissing(Context context, Progress progress) throws IOException {
+        int restored;
+        synchronized (LOOKING) {
+            // Listed afresh: files have just come (a restore, a folder just chosen), and a list from moments before misses them.
+            restored = look(context, progress, true);
+        }
+        // Characters and fonts the folder holds and the app does not come back too (audit F6).
+        SuppliesFolderCopy.sync(context);
+        return restored;
+    }
+
+    /**
+     * What the folder holds that this phone has not seen (BAK-2): projects the app has not got, a newer version another
+     * device wrote, and what a sync app set aside as the losing side of a clash. A file seen before and not changed since is
+     * not opened, so this costs the folder's listing and little else. Folder thread.
+     *
+     * @return how many projects came in or changed
+     */
+    public static int takeNews(Context context, Progress progress) throws IOException {
+        synchronized (LOOKING) {   // one look at a time; a save only waits for the one project being copied (mirror's lock)
+            return look(context, progress, false);
+        }
+    }
+
+    private static final Object LOOKING = new Object();
+
+    private static int look(Context context, Progress progress, boolean afresh) throws IOException {
         JoyFolder jf = JoyFolderHome.open(context);
         SafJoyFs saf = JoyFolderHome.fsOf(jf);
         if (jf == null || saf == null) return 0;
-        jf.index.scan(jf.fs);
+        if (afresh || !jf.index.scannedWithin(20_000)) jf.index.scan(jf.fs);
         State st = State.load(jf);
         int restored = 0;
+        boolean places = false;
         // Two files can hold one project (a copy made in a file manager, or by a restore before 12-22): the one that
-        // comes back is the one the app kept, else the latest, never just the first by name.
-        List<FolderIndex.Item> inOrder = new ArrayList<>(jf.index.items());
+        // comes back is the one the app kept, else the latest, never just the first by name; a sync app's own leftovers last.
+        List<FolderIndex.Item> inOrder = new ArrayList<>();
+        for (FolderIndex.Item it : jf.index.items()) if (FileKind.of(Placement.nameOf(it.path)) == FileKind.PROJECT) inOrder.add(it);
         final java.util.Set<String> kept = new java.util.HashSet<>();
         for (State.Project p : st.projects.values()) if (p != null && p.path != null) kept.add(p.path);
         inOrder.sort((a, b) -> {
+            boolean ca = SharedCopy.clashOf(Placement.nameOf(a.path)) != null, cb = SharedCopy.clashOf(Placement.nameOf(b.path)) != null;
+            if (ca != cb) return ca ? 1 : -1;
             boolean ka = kept.contains(a.path), kb = kept.contains(b.path);
             return ka != kb ? (ka ? -1 : 1) : Long.compare(b.modified, a.modified);
         });
+        android.content.SharedPreferences notes = notes(context);
+        final java.util.Set<String> looked = new java.util.HashSet<>();   // ids already met: a second file of one is a copy
+        List<String> look = new ArrayList<>();
         for (FolderIndex.Item it : inOrder) {
-            if (FileKind.of(Placement.nameOf(it.path)) != FileKind.PROJECT) continue;
+            String stamp = it.size + "|" + it.modified;
+            String known = notes.getString(FILE_NOTE + it.path, null);
+            if (known != null && known.startsWith(stamp + "|") && !known.endsWith("|" + COPY_NOTE)) {
+                String id = known.substring(stamp.length() + 1);
+                if (hasSave(new File(projectsRoot(context), id))) {
+                    looked.add(id);
+                    continue;   // nothing new in it
+                }
+            } else if (known != null && known.startsWith(stamp + "|")) continue;
             JsonObject root;
             try {
                 root = JsonParser.parseString(new String(jf.readAll(it.path), StandardCharsets.UTF_8)).getAsJsonObject();
@@ -842,62 +967,237 @@ public final class StudioMirror {
                 Log.w(TAG, "Not a readable project: " + it.path, e);
                 continue;
             }
-            if (!root.has("id")) continue;
+            if (!root.has("id") || !root.get("id").isJsonPrimitive()) continue;
             String id = root.get("id").getAsString();
+            if (DELETING.contains(id)) continue;
             File dir = new File(projectsRoot(context), id);
-            if (hasSave(dir)) {
-                if (st.projectPath(id) == null) st.projects.put(id, new State.Project(it.path, null));
+            String path = it.path;
+            if (SharedCopy.clashOf(Placement.nameOf(path)) != null && (hasSave(dir) || looked.contains(id))) {
+                // The losing side of a clash, by a sync app: it holds this project's id, so nothing ever showed it.
+                SharedCopy.Seen seen = seenOf(context, id);
+                String says = contentHash(root);
+                if (seen != null && (says.equals(seen.hash) || seen.past.contains(says))) {
+                    noteFile(context, path, it.size, it.modified, COPY_NOTE);   // nothing in it that is not here already
+                    continue;
+                }
+                String newId = SharedCopy.idBeside(id, says);
+                if (looked.contains(newId) || hasSave(new File(projectsRoot(context), newId))) {
+                    jf.trash(it.path, System.currentTimeMillis());   // the other device has already made it work of its own
+                    continue;
+                }
+                path = SharedCopy.setAside(jf, it.path, newId, it.modified > 0 ? it.modified : System.currentTimeMillis(),
+                        java.util.TimeZone.getDefault());
+                jf.trash(it.path, System.currentTimeMillis());
+                root = JsonParser.parseString(new String(jf.readAll(path), StandardCharsets.UTF_8)).getAsJsonObject();
+                id = root.get("id").getAsString();
+                dir = new File(projectsRoot(context), id);
+            }
+            if (!looked.add(id)) {
+                noteFile(context, path, it.size, it.modified, COPY_NOTE);
                 continue;
             }
-            if (progress != null) progress.onStep(Placement.nameOf(it.path));
-            final Map<String, String> fps = new HashMap<>();
-            if (root.has("joyFolder") && root.getAsJsonObject("joyFolder").has("files")) {
-                for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("joyFolder").getAsJsonObject("files").entrySet()) {
-                    fps.put(e.getKey(), e.getValue().isJsonNull() ? null : e.getValue().getAsString());
+            if (hasSave(dir)) {
+                SharedCopy.Seen seen = seenOf(context, id);
+                String place = seen != null ? seen.place : st.projectPath(id);
+                if (place != null && !place.equals(path) && jf.index.get(place) != null) {
+                    noteFile(context, path, it.size, it.modified, COPY_NOTE);   // a copy made in a file manager
+                    looked.remove(id);
+                    continue;
                 }
-            }
-            final Map<String, String> places = new HashMap<>();
-            if (root.has("joyFolder") && root.getAsJsonObject("joyFolder").has("locals")
-                    && root.getAsJsonObject("joyFolder").get("locals").isJsonObject()) {
-                for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("joyFolder").getAsJsonObject("locals").entrySet()) {
-                    if (e.getValue().isJsonPrimitive()) places.put(e.getKey(), e.getValue().getAsString());
+                if (st.projectPath(id) == null || !path.equals(st.projectPath(id))) {
+                    st.projects.put(id, new State.Project(path, null));
+                    places = true;
                 }
-            }
-            // The project's folder exists before its files are looked at: some go back inside it.
-            if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
-            rewrite(root, com.fadcam.joyfolder.ProjectRefs.once(value -> {
-                if (!value.startsWith(JOY)) return value;
-                String rel = value.substring(JOY.length());
-                String now = jf.index.find(jf.fs, rel, fps.get(rel));
-                // A file that lived inside the project goes back inside it (ProjectLocals).
-                if (now != null && places.containsKey(rel)) {
-                    String back = ProjectLocals.putBack(jf, now, dir, places.get(rel));
-                    if (back != null) return back;
+                if (seen == null && longOf(root, "lastModified") == lastModifiedOf(new File(dir, "project.json"))) {
+                    // The first look since the update, at a copy nobody has touched.
+                    note(context, id, SharedCopy.Seen.next(null, path, it.size, it.modified, contentHash(root), savesIn(root)));
+                } else if (seen == null || !seen.isAt(path, it.size, it.modified)) {
+                    look.add(id);
                 }
-                Uri doc = now == null ? null : saf.documentUri(now);
-                return doc == null ? value : doc.toString();   // a missing file shows in the relink screen
-            }));
-            JsonObject sidecars = root.has("joyFolder") && root.get("joyFolder").isJsonObject()
-                    && root.getAsJsonObject("joyFolder").has("sidecars")
-                    && root.getAsJsonObject("joyFolder").get("sidecars").isJsonObject()
-                    ? root.getAsJsonObject("joyFolder").getAsJsonObject("sidecars") : null;
-            root.remove("joyFolder");
-            if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
-            // Before project.json: a project with its file in place counts as restored, marks or not.
-            ProjectSidecars.restore(dir, sidecars);
-            File tmp = new File(dir, "project.json.tmp");
-            try (FileOutputStream out = new FileOutputStream(tmp)) {
-                out.write(GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
-                out.getFD().sync();
+                continue;
             }
-            if (!tmp.renameTo(new File(dir, "project.json"))) throw new IOException("Cannot save " + id);
-            st.projects.put(id, new State.Project(it.path, null));
+            if (progress != null) progress.onStep(Placement.nameOf(path));
+            land(context, jf, saf, path, root, dir, false);
+            if (isWaiting(dir)) notes.edit().putBoolean(WAITING + id, true).apply();
+            st.projects.put(id, new State.Project(path, null));
+            places = true;
             restored++;
         }
-        st.save(jf);
-        // Characters and fonts the folder holds and the app does not come back too (audit F6).
-        SuppliesFolderCopy.sync(context);
+        if (places) st.save(jf);
+        joinUpWaiting(context, notes);
+        for (String id : look) {
+            try {
+                Result r = mirror(context, id, null, false, true);
+                restored += r.taken + r.beside.size();
+            } catch (IOException | RuntimeException e) {
+                Log.w(TAG, "What another device did to " + id + " not looked at now", e);
+            }
+        }
         return restored;
+    }
+
+    private static final String WAITING = "waiting:";
+
+    /** It names files the folder does not hold yet. */
+    private static boolean isWaiting(File dir) {
+        try {
+            return readText(new File(dir, "project.json")).contains("\"" + JOY);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** Projects that came in before their files did: what has arrived since is joined up, so the lists show them whole. */
+    private static void joinUpWaiting(Context context, android.content.SharedPreferences notes) {
+        for (String key : notes.getAll().keySet()) {
+            if (!key.startsWith(WAITING)) continue;
+            String id = key.substring(WAITING.length());
+            if (id.equals(onScreen)) continue;   // the editor holds it; it joins up when it is opened next
+            File dir = new File(projectsRoot(context), id);
+            if (hasSave(dir)) healMovedFiles(context, id, new File(dir, "project.json"));
+            if (!isWaiting(dir)) notes.edit().remove(key).apply();
+        }
+    }
+
+    /** Projects being deleted now: their file in the folder is on its way to Trash and is not brought back in. */
+    private static final java.util.Set<String> DELETING = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    /** The project the person has open on the screen, or null. Its file is not replaced under them. */
+    private static volatile String onScreen;
+
+    /** The editor tells this when it comes onto the screen and leaves it. */
+    public static void onScreen(String projectId, boolean on) {
+        if (on) onScreen = projectId;
+        else if (projectId != null && projectId.equals(onScreen)) onScreen = null;
+    }
+
+    private static void landNew(Context context, JoyFolder jf, String path) throws IOException {
+        JsonObject root = JsonParser.parseString(new String(jf.readAll(path), StandardCharsets.UTF_8)).getAsJsonObject();
+        String id = root.get("id").getAsString();
+        land(context, jf, JoyFolderHome.fsOf(jf), path, root, new File(projectsRoot(context), id), false);
+        State st = State.load(jf);
+        st.projects.put(id, new State.Project(path, null));
+        st.save(jf);
+    }
+
+    /** Write the folder's copy {@code root}, found at {@code path}, as the app's own project in {@code dir}. */
+    private static void land(Context context, JoyFolder jf, SafJoyFs saf, String path, JsonObject root, File dir, boolean over)
+            throws IOException {
+        String id = root.get("id").getAsString(), says = contentHash(root);
+        Map<String, Integer> saves = savesIn(root);
+        JsonObject block = root.has("joyFolder") && root.get("joyFolder").isJsonObject() ? root.getAsJsonObject("joyFolder") : null;
+        // The project's folder exists before its files are looked at: some go back inside it.
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
+        rewrite(root, com.fadcam.joyfolder.ProjectRefs.once(value ->
+                value.startsWith(JOY) ? fromFolder(jf, saf, dir, block, value) : value));
+        JsonObject sidecars = block != null && block.has("sidecars") && block.get("sidecars").isJsonObject()
+                ? block.getAsJsonObject("sidecars") : null;
+        root.remove("joyFolder");
+        // Before project.json: a project with its file in place counts as restored, marks or not.
+        if (over) ProjectSidecars.replace(dir, sidecars);
+        else ProjectSidecars.restore(dir, sidecars);
+        File tmp = new File(dir, "project.json.tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
+        }
+        if (!tmp.renameTo(new File(dir, "project.json"))) throw new IOException("Cannot save " + id);
+        JoyFs.Entry e = jf.fs.stat(path);
+        if (e != null) note(context, id, SharedCopy.Seen.next(over ? seenOf(context, id) : null, path, e.size, e.modified, says, saves));
+    }
+
+    /** A "joy:" link as something the app can open; itself while its file is not in the folder (yet). */
+    private static String fromFolder(JoyFolder jf, SafJoyFs saf, File projectDir, JsonObject block, String value) throws IOException {
+        String rel = value.substring(JOY.length());
+        String now = jf.index.find(jf.fs, rel, textOf(block, "files", rel));
+        if (now == null) return value;   // shows in the relink screen; joined up when it arrives (healMovedFiles)
+        // A file that lived inside the project goes back inside it (ProjectLocals).
+        String place = textOf(block, "locals", rel);
+        String back = place == null ? null : ProjectLocals.putBack(jf, now, projectDir, place);
+        if (back != null) return back;
+        Uri doc = saf.documentUri(now);
+        return doc == null ? value : doc.toString();
+    }
+
+    // ── What this phone last saw in the folder (BAK-2, SharedCopy) ───────
+    //
+    // On the phone, not in the folder: two phones that share the folder share everything in it.
+
+    private static final String NOTES = "joy_folder_seen", FILE_NOTE = "file:", COPY_NOTE = "copy";
+
+    private static android.content.SharedPreferences notes(Context c) {
+        return c.getApplicationContext().getSharedPreferences(NOTES, Context.MODE_PRIVATE);
+    }
+
+    private static SharedCopy.Seen seenOf(Context c, String projectId) {
+        return SharedCopy.Seen.fromJson(notes(c).getString(projectId, null));
+    }
+
+    private static void note(Context c, String projectId, SharedCopy.Seen seen) {
+        notes(c).edit().putString(projectId, seen.toJson()).apply();
+        noteFile(c, seen.place, seen.size, seen.modified, projectId);
+    }
+
+    private static void noteFile(Context c, String path, long size, long modified, String holds) {
+        notes(c).edit().putString(FILE_NOTE + path, size + "|" + modified + "|" + holds).apply();
+    }
+
+    /** This phone's name in the counts: made up once, says nothing about it. */
+    private static String deviceKey(Context c) {
+        String key = notes(c).getString("device", null);
+        if (key == null) {
+            key = java.util.UUID.randomUUID().toString().substring(0, 8);
+            notes(c).edit().putString("device", key).apply();
+        }
+        return key;
+    }
+
+    /** What a project says, apart from where its files are now and who wrote it: the same on every phone. */
+    private static String contentHash(JsonObject folderForm) {
+        JsonObject o = folderForm.deepCopy();
+        JsonElement b = o.remove("joyFolder");
+        if (b != null && b.isJsonObject() && b.getAsJsonObject().has("sidecars")) o.add("joyFolder", b.getAsJsonObject().get("sidecars"));
+        return sha(GSON.toJson(o).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static Map<String, Integer> savesIn(JsonObject root) {
+        JsonElement b = root.get("joyFolder");
+        return SharedCopy.countsOf(b != null && b.isJsonObject() ? b.getAsJsonObject().get("saves") : null);
+    }
+
+    private static long longOf(JsonObject o, String key) {
+        try {
+            return o.has(key) ? o.get(key).getAsLong() : 0;
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    private static long lastModifiedOf(File json) {
+        try {
+            return longOf(JsonParser.parseString(readText(json)).getAsJsonObject(), "lastModified");
+        } catch (IOException | RuntimeException e) {
+            return -1;
+        }
+    }
+
+    private static String textOf(JsonObject block, String part, String key) {
+        JsonElement p = block == null ? null : block.get(part);
+        JsonElement v = p == null || !p.isJsonObject() ? null : p.getAsJsonObject().get(key);
+        return v == null || !v.isJsonPrimitive() ? null : v.getAsString();
+    }
+
+    /** What the folder's copy of a project says about its files, or null. */
+    private static JsonObject folderBlock(JoyFolder jf, State st, String projectId) {
+        try {
+            String rel = st.projectPath(projectId);
+            if (rel == null || jf.fs.stat(rel) == null) rel = findById(jf, projectId);
+            if (rel == null) return null;
+            JsonObject copy = JsonParser.parseString(new String(jf.readAll(rel), StandardCharsets.UTF_8)).getAsJsonObject();
+            return copy.has("joyFolder") && copy.get("joyFolder").isJsonObject() ? copy.getAsJsonObject("joyFolder") : null;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
     }
 
     // ── Rule 3: moving things never breaks anything ─────────────────────
@@ -925,7 +1225,8 @@ public final class StudioMirror {
                 if (id != null && text.contains(Uri.encode(id))) before.add(id);
             }
             // Fast path: a project pointing at nothing inside the folder needs no folder access at all.
-            if (treeId == null || (before.isEmpty() && !text.contains(Uri.encode(treeId)))) return false;
+            final boolean waiting = text.contains("\"" + JOY);   // files that were not in the folder when it came in
+            if (treeId == null || (before.isEmpty() && !waiting && !text.contains(Uri.encode(treeId)))) return false;
             JoyFolder jf = JoyFolderHome.open(app);
             SafJoyFs saf = JoyFolderHome.fsOf(jf);
             if (jf == null || saf == null) return false;
@@ -942,8 +1243,15 @@ public final class StudioMirror {
             };
             final boolean[] scanned = {false};
             final boolean[] changed = {false};
+            final JsonObject block = waiting ? folderBlock(jf, State.load(jf), projectId) : null;
             JsonObject root = JsonParser.parseString(text).getAsJsonObject();
             rewrite(root, com.fadcam.joyfolder.ProjectRefs.once(value -> {
+                if (value.startsWith(JOY)) {
+                    // BAK-2: restored, copied or synced before its files were: they have arrived since, or not.
+                    String now = fromFolder(jf, saf, projectJson.getParentFile(), block, value);
+                    if (!now.equals(value)) changed[0] = true;
+                    return now;
+                }
                 Uri u = parse(value);
                 String rel = saf.relOf(u);
                 if (rel == null && !before.isEmpty() && (rel = relInFolderBefore(u, before)) != null) {

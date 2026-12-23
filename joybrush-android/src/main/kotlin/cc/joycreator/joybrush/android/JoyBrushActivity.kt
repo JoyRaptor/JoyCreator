@@ -1378,7 +1378,7 @@ class JoyBrushActivity : Activity() {
         recoveryTimeout?.let { ui.removeCallbacks(it) }
         stopBrushLab()
         // In-flight writes and their request watchdogs finish normally; no new old-screen saves.
-        fileIo.execute { recovery.close() }
+        fileIo.execute { recovery.close(); cc.joycreator.joybrush.android.library.DrawingLibrary.held(this, null) }
         saves.drain() // Closed-screen Open requests release their private staging files.
         super.onDestroy()
     }
@@ -3948,7 +3948,7 @@ class JoyBrushActivity : Activity() {
         if (!dir.isDirectory && !dir.mkdirs()) return null
         // Which drawing this run works on: the lobby's choice, else the last one (DrawingLibrary). Fixed for the run.
         return (cc.joycreator.joybrush.android.library.DrawingLibrary.fileToOpen(this, intent) ?: File(dir, WORKING_FILE))
-            .also { openedDrawing = it }
+            .also { openedDrawing = it; cc.joycreator.joybrush.android.library.DrawingLibrary.held(this, it.name) }
     }
 
     /** The working file this run settled on; see [workingFile]. */

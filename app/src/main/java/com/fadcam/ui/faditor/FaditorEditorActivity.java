@@ -3407,6 +3407,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
 
+        // BAK-2: first, so another phone's version can't land between the look and the first edit
+        if (project != null) com.fadcam.joyfolder.studio.StudioMirror.onScreen(project.getId(), true);
         reloadIfChangedOnDisk();
 
         // From here this editor is the one on screen: its copy is the one to save (saveProjectNow).
@@ -3814,6 +3816,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Save project on pause (e.g. user switches away) — force-flush undo history.
         saveProjectNow(true);
         editorOnScreen = false;
+        if (project != null) com.fadcam.joyfolder.studio.StudioMirror.onScreen(project.getId(), false);
     }
 
     /** The project this editor holds, so a restart by Android reopens IT (see onCreate). */

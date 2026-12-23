@@ -83,6 +83,15 @@ public final class ProjectSidecars {
         }
     }
 
+    /** The project is another device's version now: its marks are too, and none where it has none (BAK-2). */
+    public static void replace(File projectDir, JsonObject sidecars) {
+        for (String name : NAMES) {
+            new File(projectDir, name).delete();
+            new File(projectDir, name + ".bak").delete();
+        }
+        restore(projectDir, sidecars);
+    }
+
     private static boolean known(String name) {
         for (String n : NAMES) if (n.equals(name)) return true;
         return false;

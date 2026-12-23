@@ -68,6 +68,10 @@ public class BackupActivity extends AppCompatActivity {
     static final String KEY_REMIND = "remind_weekly";
     static final String KEY_FIRST = "first_seen";
     static final String KEY_ASKED = "last_asked";
+    /** The backup a restore is reading now, and still there afterwards when the app was closed in the middle of it (BAK-2). */
+    static final String KEY_RESTORING = "restoring";
+    /** Opened because {@link #KEY_RESTORING} was still there. */
+    private static final String EXTRA_CARRY_ON = "backup_carry_on";
 
     private static final int REQ_CREATE = 4101;
     private static final int REQ_OPEN = 4102;
@@ -100,16 +104,19 @@ public class BackupActivity extends AppCompatActivity {
     }
 
     private static boolean remindedThisRun;
+    private static volatile boolean restoring;
 
     /**
      * The lobby's call: only when the app was opened from the launcher (a person tapping its icon), once per run. A test run
      * that starts a screen with {@code am start -n} never sees the reminder appear over the screen it drives.
      */
     public static void maybeRemindFromLauncher(Activity a) {
-        if (a == null || remindedThisRun) return;
-        Intent in = a.getIntent();
-        if (in == null || !Intent.ACTION_MAIN.equals(in.getAction()) || !in.hasCategory(Intent.CATEGORY_LAUNCHER)) return;
+        if (a == null || remindedThisRun || !com.fadcam.SplashActivity.fromIcon(a.getIntent())) return;
         remindedThisRun = true;
+        if (prefs(a).getString(KEY_RESTORING, null) != null && !restoring) {
+            a.startActivity(intent(a).putExtra(EXTRA_CARRY_ON, true));   // before the weekly ask: half a restore comes first
+            return;
+        }
         maybeRemind(a);
     }
 
@@ -175,6 +182,8 @@ public class BackupActivity extends AppCompatActivity {
             writeBackup(getIntent().getParcelableExtra(EXTRA_WRITE_TO));
         } else if (getIntent() != null && getIntent().getParcelableExtra(EXTRA_READ_FROM) != null) {
             readBackup(getIntent().getParcelableExtra(EXTRA_READ_FROM));
+        } else if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_CARRY_ON, false)) {
+            carryOn();
         } else if (getIntent() != null && getIntent().getBooleanExtra(EXTRA_REMINDER, false)) {
             reminder();
         } else {
@@ -328,6 +337,43 @@ public class BackupActivity extends AppCompatActivity {
         }
     }
 
+    /** The app was closed in the middle of a restore: the rest is one tap away. What came back is on its lists already. */
+    private void carryOn() {
+        final String zip = prefs(this).getString(KEY_RESTORING, null);
+        if (zip == null) {
+            home();
+            return;
+        }
+        show(getString(R.string.backup_half_title), getString(R.string.backup_half), null);
+        clearButtons();
+        addButton(getString(R.string.backup_half_go), true, v -> readBackup(Uri.parse(zip)));
+        addButton(getString(R.string.backup_half_not), false, v -> {
+            restoreOver();
+            finish();
+        });
+    }
+
+    private void restoreBegins(Uri zip) {
+        try {   // so the same file can still be read after the app was closed
+            getContentResolver().takePersistableUriPermission(zip, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (RuntimeException notLasting) {
+            // then the person picks it again
+        }
+        restoring = true;
+        prefs(this).edit().putString(KEY_RESTORING, zip.toString()).commit();   // now, not soon: the app may be closed next
+    }
+
+    private void restoreOver() {
+        restoring = false;
+        String zip = prefs(this).getString(KEY_RESTORING, null);
+        prefs(this).edit().remove(KEY_RESTORING).apply();
+        try {
+            if (zip != null) getContentResolver().releasePersistableUriPermission(Uri.parse(zip), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (RuntimeException neverHeld) {
+            // nothing to let go
+        }
+    }
+
     private void readBackup(Uri zip) {
         show(getString(R.string.backup_restore), getString(R.string.backup_reading), null);
         clearButtons();
@@ -363,6 +409,7 @@ public class BackupActivity extends AppCompatActivity {
                 add, same, beside, stamp), null);
         clearButtons();
         if (add + beside == 0) {
+            restoreOver();
             showBody(getString(R.string.backup_restore_nothing));
             addButton(getString(R.string.backup_close), true, v -> finish());
             return;
@@ -377,6 +424,7 @@ public class BackupActivity extends AppCompatActivity {
         addButton(getString(R.string.backup_cancel), false, v -> cancel = true);
         setBusy(true);
         cancel = false;
+        restoreBegins(zip);
         work(() -> {
             JoyFolder jf = JoyFolderHome.open(this);
             if (jf == null) throw new IOException(getString(R.string.backup_folder_missing_title));
@@ -391,6 +439,7 @@ public class BackupActivity extends AppCompatActivity {
                 listWhatCameBack(getApplicationContext());   // also when it stopped part-way: what landed is there to use
             }
             final FolderBackup.Result done = r;
+            restoreOver();
             runOnUiThread(() -> {
                 setBusy(false);
                 String words = getString(R.string.backup_restore_done, done.added, done.beside);
@@ -421,6 +470,7 @@ public class BackupActivity extends AppCompatActivity {
     }
 
     private void failedRestore(Exception e) {
+        restoreOver();   // the person is told here and now
         runOnUiThread(() -> {
             setBusy(false);
             show(getString(R.string.backup_restore_failed_title), getString(R.string.backup_restore_failed, cancel ? "" : why(e)), CAREFUL);

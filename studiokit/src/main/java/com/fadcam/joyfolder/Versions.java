@@ -141,6 +141,18 @@ public final class Versions {
         }
     }
 
+    /**
+     * Keep {@code data} as an earlier version of {@code rel} whatever the clock says: this phone's copy is about to give way
+     * to one another device made (BAK-2). Throws when it could not be kept, so that nothing is replaced.
+     */
+    public static void keep(JoyFolder jf, String rel, InputStream data) throws IOException {
+        long now = clock.now();
+        String dir = dirFor(rel);
+        jf.fs.mkdirs(dir);
+        jf.writeAtomicFrom(Placement.join(dir, jf.freeName(dir, ReadableNames.stamp(now, zone) + " " + Placement.nameOf(rel))), data);
+        prune(jf, rel, now);
+    }
+
     /** Versions beyond {@link #KEEP} go to Trash. */
     static void prune(JoyFolder jf, String rel, long now) throws IOException {
         List<Version> all = list(jf.fs, rel);

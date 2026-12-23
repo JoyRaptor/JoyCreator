@@ -422,6 +422,12 @@ public final class HelpBook {
                             + "Dropbox. On a new phone, install Joy Creator, choose a folder, then Restore from a backup and "
                             + "pick that file: it brings back what is missing and never replaces your files. To send one "
                             + "project or drawing to another device, hold it in the Library and tap Share.", null, null),
+            new Topic("syncfolder", "syncthing|sync my|sync the|sync between|sync two|synced folder|same folder on|shared folder|"
+                    + "phone and tablet|phone and my tablet|both my phones|both devices|conflict|other device",
+                    "Yes: let a sync app (Syncthing, FolderSync) keep your Joy Creator folder the same on both, "
+                            + "and choose it on each in Settings › Folder and storage. Work you did on one shows up on the other when you open "
+                            + "the lobby. If you changed the same project or drawing on both, you keep both: the other one is "
+                            + "beside it with “other device” in its name. Let the sync finish before you switch.", null, null),
             new Topic("folder", "folder|storage|where are my files|sd card",
                     "Your Joy Creator folder is a folder you chose, and your projects, drawings, recordings and "
                             + "exports are ordinary files in it, so nothing there is lost if the app is uninstalled. "

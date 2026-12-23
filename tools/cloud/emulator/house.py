@@ -261,8 +261,8 @@ def settled(least=0, most=150):
 def rooms_shown():
     """How many the Library shows of each kind, as the person sees it."""
     out = {}
-    lobby()
     for k in ("projects", "drawings", "characters", "documents", "supplies"):
+        lobby()                 # a Library still open would answer with the list it had
         sh("logcat -c")
         door("-e room library-new -e kind " + k)
         was = None

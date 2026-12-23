@@ -104,6 +104,8 @@ public final class FolderBackup {
     public static final class Plan {
         public final Contents backup;
         final Map<String, Action> actions = new LinkedHashMap<>();
+        /** Ids of the projects and drawings that are here in places the backup doesn't know. */
+        final java.util.Set<String> elsewhere = new java.util.HashSet<>();
 
         Plan(Contents backup) {
             this.backup = backup;
@@ -310,12 +312,56 @@ public final class FolderBackup {
     public static Plan plan(JoyFs fs, Contents backup) throws IOException {
         Plan plan = new Plan(backup);
         for (Item it : backup.items) plan.actions.put(it.rel, actionFor(fs, it, backup.made));
+        if (plan.count(Action.ADD) > 0) lookElsewhere(fs, plan);
         return plan;
+    }
+
+    /**
+     * BAK-2: what is missing from its place may only have been moved or renamed since the backup. The same file somewhere
+     * the backup doesn't know is that file: it is not brought back a second time. And a project or drawing that is here under
+     * another name, worked on since, is noted, so that the backup's becomes work of its own ({@link NewWork}): brought back
+     * with the same id it would be on no list.
+     */
+    private static void lookElsewhere(JoyFs fs, Plan plan) throws IOException {
+        java.util.Set<String> known = new java.util.HashSet<>();
+        java.util.Set<Long> sizes = new java.util.HashSet<>();
+        for (Item it : plan.backup.items) {
+            known.add(it.rel);
+            if (plan.actions.get(it.rel) == Action.ADD) sizes.add(it.size);
+        }
+        java.util.Set<String> moved = new java.util.HashSet<>();
+        lookIn(fs, "", known, sizes, moved, plan.elsewhere);
+        for (Item it : plan.backup.items) {
+            if (plan.actions.get(it.rel) == Action.ADD && !hidden(it.rel) && it.size > 0 && it.fingerprint != null
+                    && moved.contains(it.fingerprint)) plan.actions.put(it.rel, Action.SAME);
+        }
+    }
+
+    private static void lookIn(JoyFs fs, String dir, java.util.Set<String> known, java.util.Set<Long> sizes,
+                               java.util.Set<String> prints, java.util.Set<String> ids) throws IOException {
+        for (JoyFs.Entry e : fs.list(dir)) {
+            String rel = Placement.join(dir, e.name);
+            if (hidden(rel)) continue;
+            if (e.dir) {
+                lookIn(fs, rel, known, sizes, prints, ids);
+                continue;
+            }
+            if (known.contains(rel) || e.name.endsWith(JoyFolder.TMP_SUFFIX) || e.name.endsWith(JoyFolder.OLD_SUFFIX)) continue;
+            try {
+                if (sizes.contains(e.size)) prints.add(Fingerprint.of(fs, rel));
+                String id = NewWork.idOf(fs, rel);
+                if (id != null) ids.add(id);
+            } catch (IOException | RuntimeException unreadable) {
+                // can't tell: what is missing is brought back
+            }
+        }
     }
 
     private static Action actionFor(JoyFs fs, Item it, long made) throws IOException {
         JoyFs.Entry here = fs.stat(it.rel);
-        if (here == null) return Action.ADD;
+        String beside = Placement.join(Placement.parentOf(it.rel), besideName(it.rel, made, TimeZone.getDefault()));
+        FileKind kind = FileKind.of(Placement.nameOf(it.rel));
+        if (here == null) return (kind == FileKind.PROJECT || kind == FileKind.DRAWING) && fs.stat(beside) != null ? Action.SAME : Action.ADD;
         if (hidden(it.rel)) return Action.LEAVE;
         if (!here.dir && here.size == it.size) {
             if (it.fingerprint != null) {
@@ -329,7 +375,6 @@ public final class FolderBackup {
             }
         }
         // This backup was restored before: its copy is beside already.
-        String beside = Placement.join(Placement.parentOf(it.rel), besideName(it.rel, made, TimeZone.getDefault()));
         return fs.stat(beside) != null ? Action.SAME : Action.BESIDE;
     }
 
@@ -411,8 +456,14 @@ public final class FolderBackup {
                     if (jf.fs.stat(rel) != null) {   // appeared since the plan: never written over
                         r.keptHere++;
                     } else {
-                        jf.writeAtomicFrom(rel, counted);
-                        r.added++;
+                        String parent = Placement.parentOf(rel);
+                        String to = plan.elsewhere.isEmpty() ? null
+                                : Placement.join(parent, jf.freeName(parent, besideName(rel, plan.backup.made, zone)));
+                        if (to != null && NewWork.writeUnlessHere(jf, rel, counted, plan.elsewhere, to)) r.beside++;
+                        else {
+                            if (to == null) jf.writeAtomicFrom(rel, counted);
+                            r.added++;
+                        }
                     }
                 } else {
                     String parent = Placement.parentOf(rel);

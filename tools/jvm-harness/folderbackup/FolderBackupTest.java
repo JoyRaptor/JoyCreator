@@ -28,6 +28,48 @@ public final class FolderBackupTest {
         else { failed++; System.out.println("FAIL " + what); }
     }
 
+    /** Every file and what it says, whatever id new work was given. */
+    private static void said(File dir, String at, java.util.Map<String, String> out) throws IOException {
+        for (File f : dir.listFiles()) {
+            String rel = at + f.getName();
+            if (rel.equals(".joycreator")) continue;
+            if (f.isDirectory()) said(f, rel + "/", out);
+            else if (rel.endsWith(".joybrush")) out.put(rel, entry(Files.readAllBytes(f.toPath()), "document.json").replaceAll("\"id\"\\s*:\\s*\"(?!draw-9)[^\"]*\"", "new"));
+            else out.put(rel, new String(Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8).replaceAll("\"id\"\\s*:\\s*\"(?!p-1\")[^\"]*\"", "new"));
+        }
+    }
+
+    /** A folder on a phone that closes the app at one of its steps: nothing more reaches the disk, and nobody tidies up. */
+    private static final class Dying implements JoyFs {
+        static final class Closed extends Error { }
+        private final JoyFs fs;
+        private int left;
+        Dying(JoyFs fs, int steps) { this.fs = fs; left = steps; }
+        private void step() { if (left-- <= 0) { left = 0; throw new Closed(); } }
+        @Override public List<Entry> list(String d) throws IOException { if (left <= 0) step(); return fs.list(d); }
+        @Override public Entry stat(String r) throws IOException { if (left <= 0) step(); return fs.stat(r); }
+        @Override public InputStream open(String r) throws IOException { if (left <= 0) step(); return fs.open(r); }
+        @Override public boolean rename(String r, String n) throws IOException { step(); return fs.rename(r, n); }
+        @Override public boolean move(String r, String p) throws IOException { step(); return fs.move(r, p); }
+        @Override public void mkdirs(String d) throws IOException { step(); fs.mkdirs(d); }
+        @Override public boolean delete(String r) throws IOException { step(); return fs.delete(r); }
+        @Override public java.io.OutputStream create(String r) throws IOException {
+            step();
+            java.io.OutputStream to = fs.create(r);
+            return new java.io.OutputStream() {
+                @Override public void write(int b) throws IOException { step(); to.write(b); }
+                @Override public void write(byte[] b, int off, int len) throws IOException {
+                    if (left <= 0) step();
+                    to.write(b, off, len / 2);
+                    to.flush();
+                    step();
+                    to.write(b, off + len / 2, len - len / 2);
+                }
+                @Override public void close() throws IOException { to.close(); if (left <= 0) step(); }
+            };
+        }
+    }
+
     private static File tmp(String name) throws IOException {
         return Files.createTempDirectory("folderbackup-" + name).toFile();
     }
@@ -42,6 +84,12 @@ public final class FolderBackupTest {
     private static String text(File root, String rel) throws IOException {
         File f = new File(root, rel);
         return f.isFile() ? new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8) : null;
+    }
+
+    private static byte[] pack(File root, long made) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        FolderBackup.write(new FileJoyFs(root), FolderBackup.survey(new FileJoyFs(root), made), b, null);
+        return b.toByteArray();
     }
 
     private static final long T0 = 1_765_000_000_000L;   // a fixed moment, whole seconds
@@ -229,6 +277,75 @@ public final class FolderBackupTest {
         FolderBackup.Plan p5 = again == null ? null : FolderBackup.plan(new FileJoyFs(live), again);
         check(p5 != null && p5.count(FolderBackup.Action.BESIDE) == 0 && p5.count(FolderBackup.Action.ADD) == 0,
                 "restoring the same backup twice does not pile up copies");
+
+        // 3a. BAK-2: files moved or renamed since the backup are here, only elsewhere
+        File old = tmp("before"), tidy = tmp("tidied");
+        put(old, "clip.mp4", "the same film", T0);
+        put(old, "logo.png", "one logo", T0);
+        put(old, "Client A/logo.png", "one logo", T0);
+        put(old, "Promo.joyproject", "{\"id\":\"p-1\",\"name\":\"Promo\",\"v\":1}", T0);
+        Files.write(new File(old, "Dino.joybrush").toPath(), drawing("draw-9", "layer-1"));
+        put(tidy, "Films/holiday.mp4", "the same film", T0 + 5000);              // moved and renamed
+        put(tidy, "logo.png", "one logo", T0);                                    // the other one was deleted
+        put(tidy, "Client B/Launch.joyproject", "{\"id\":\"p-1\",\"name\":\"Launch\",\"v\":2}", T0 + 5000);   // renamed and worked on
+        new File(tidy, "Client B").mkdirs();
+        Files.write(new File(tidy, "Client B/Rex.joybrush").toPath(), drawing("draw-9", "layer-2"));
+        byte[] tz = pack(old, T0 + 1000);
+        for (int go = 0; go < 2; go++) {
+            FolderBackup.restore(JoyFolder.open(new FileJoyFs(tidy)), FolderBackup.plan(new FileJoyFs(tidy),
+                    FolderBackup.readContents(new ByteArrayInputStream(tz))), () -> new ByteArrayInputStream(tz), null);
+        }
+        String ts = ReadableNames.stamp(T0 + 1000, TimeZone.getDefault());
+        check(text(tidy, "clip.mp4") == null, "a film moved since the backup is not brought back a second time");
+        check("one logo".equals(text(tidy, "Client A/logo.png")), "one of two alike, deleted since, does come back");
+        String pb = text(tidy, "Promo (backup " + ts + ").joyproject");
+        check(text(tidy, "Promo.joyproject") == null && pb != null && pb.contains("\"v\": 1") && !pb.contains("p-1"),
+                "a project renamed since: the backup's comes back as a project of its own, or no list would show it");
+        check(text(tidy, "Dino.joybrush") == null && new File(tidy, "Dino (backup " + ts + ").joybrush").isFile(), "a drawing renamed since, the same");
+        check(text(tidy, "Client B/Launch.joyproject").contains("p-1"), "the renamed one is as it was");
+        check(new File(tidy, "").list().length == 6 + (new File(tidy, ".joycreator").exists() ? 1 : 0), "and a second restore adds nothing: " + java.util.Arrays.toString(tidy.list()));
+
+        // closed in the middle of a file: what is left of the writing holds all of it, but it is not the file (12-23)
+        File half = tmp("half");
+        new File(half, "Client A").mkdirs();
+        put(half, "Client A/logo.png.joytmp", "one logo", T0 + 5000);
+        put(half, "clip.mp4.joyold", "the same film", T0 + 5000);
+        FolderBackup.restore(JoyFolder.open(new FileJoyFs(half)), FolderBackup.plan(new FileJoyFs(half),
+                FolderBackup.readContents(new ByteArrayInputStream(tz))), () -> new ByteArrayInputStream(tz), null);
+        check("one logo".equals(text(half, "Client A/logo.png")) && "the same film".equals(text(half, "clip.mp4")),
+                "a restore cut off while writing a file brings that file back the next time");
+
+        // closed at any moment at all, twice over, then let finish: the same folder as a restore nobody touched
+        java.util.Map<String, String> whole = new java.util.TreeMap<>();
+        int steps = 0;
+        String wrong = null;
+        for (int n = -1; n < 4000; n++) {
+            File at = tmp("cut" + n);
+            put(at, "Films/holiday.mp4", "the same film", T0 + 5000);
+            put(at, "Client B/Launch.joyproject", "{\"id\":\"p-1\",\"name\":\"Launch\",\"v\":2}", T0 + 5000);
+            put(at, "logo.png", "a newer logo", T0 + 5000);
+            Files.write(new File(at, "Dino.joybrush").toPath(), drawing("draw-9", "layer-2"));
+            boolean cut = false;
+            for (int go = 0; go < (n < 0 ? 1 : 3); go++) {
+                Dying fs = new Dying(new FileJoyFs(at), n < 0 || go == 2 ? Integer.MAX_VALUE : n);
+                try {
+                    FolderBackup.restore(JoyFolder.open(fs), FolderBackup.plan(fs, FolderBackup.readContents(new ByteArrayInputStream(tz))),
+                            () -> new ByteArrayInputStream(tz), null);
+                } catch (Dying.Closed closed) {
+                    cut = true;
+                }
+            }
+            JoyFolder.open(new FileJoyFs(at));
+            java.util.Map<String, String> got = new java.util.TreeMap<>();
+            said(at, "", got);
+            if (n < 0) whole = got;
+            else if (!cut) break;
+            else {
+                steps++;
+                if (!whole.equals(got) && wrong == null) wrong = "closed at step " + n + ": " + got + " not " + whole;
+            }
+        }
+        check(steps > 12 && wrong == null, "a restore closed at any of its " + steps + " steps, and again, ends as one nobody closed" + (wrong == null ? "" : ": " + wrong));
 
         // 3b. work beside gets an id of its own, or no list shows it (edge hunt 12-22)
         File was = tmp("ids"), phone = tmp("newphone");

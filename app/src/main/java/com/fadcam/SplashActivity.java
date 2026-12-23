@@ -19,6 +19,15 @@ import com.fadcam.utils.RuntimeCompat;
 public class SplashActivity extends Activity {
     private static final long SPLASH_DELAY_MS = 800; // short, just to show logo
 
+    /** On the screen this opens: true when a person tapped the app's icon (its own intent no longer says so). */
+    public static final String EXTRA_FROM_ICON = "from_icon";
+
+    /** {@code in} came from a tap on the app's icon, straight or through this splash. */
+    public static boolean fromIcon(Intent in) {
+        return in != null && (in.getBooleanExtra(EXTRA_FROM_ICON, false)
+                || Intent.ACTION_MAIN.equals(in.getAction()) && in.hasCategory(Intent.CATEGORY_LAUNCHER));
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -28,7 +37,8 @@ public class SplashActivity extends Activity {
             Class<?> destination = RuntimeCompat.shouldUseWatchUi(SplashActivity.this)
                     ? WatchMainActivity.class
                     : MainActivity.class;
-            startActivity(new Intent(SplashActivity.this, destination));
+            startActivity(new Intent(SplashActivity.this, destination)
+                    .putExtra(EXTRA_FROM_ICON, fromIcon(getIntent())));
             // Apply fade transition instead of default activity animation
             overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
             finish();

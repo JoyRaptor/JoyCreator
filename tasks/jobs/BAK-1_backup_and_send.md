@@ -26,7 +26,7 @@ phone loses everything. And nothing hands a drawing or a project to another phon
   then each file; restore plans per file: ADD (missing), SAME, KEEP_HERE (the folder's copy is newer), BESIDE (the
   backup's copy is newer: written as `Name (backup 2026-12-18 14.03).ext`). Hidden files (Earlier versions, folder
   roles) are only ever added when missing. Zip paths that climb out are refused.
-- (c) two-device folder sync is left to the person's own sync apps (Syncthing, Drive).
+- (c) two-device folder sync is left to the person's own sync apps (Syncthing, Drive). Since 12-23 the app keeps both sides' work when they do (BAK-2, below).
 
 ## Where it stands
 Inventory 12-18: settings JSON backup (FadCam), a project bundle zip (`ProjectBundle`, Studio's Export/Import bundle),
@@ -61,3 +61,28 @@ project send, `.joybrush`/`.joy` not opened from Open with.
 - **12-22, edge hunt:** restore no longer skips a file that was changed after the backup: the backup's copy comes in beside
   it. A restored copy (and "Bring back an earlier copy") gets a new id inside, or the Library never listed it (`NewWork`).
   A damaged backup lists what landed before the damage. `run-folderbackup.sh` 42/42, 10 fail with the old rule. EDGE-b closed the same day: a damaged place loses only the file it is in, reading goes on after it, and the screen names what could not be read (53/53).
+
+## BAK-2: moving house (front door + files, 2026-12-23)
+
+A made-up messy folder (60 files, 82 MB: 10 projects in odd places and scripts, some sharing a name; 6 drawings, a character,
+looks, a caption style, a font, notes, films, broken files) goes through each move on the emulator. Every file (contents) and every room's list is
+compared before and after: `tools/cloud/emulator/house.py`, scripts `house_backup`, `house_move`, `house_two`.
+
+| Move | Before | Now |
+|---|---|---|
+| Back up, wipe, reinstall, restore | whole | whole |
+| Restore cut off half-way | nothing said so | the next opening offers Carry on; whole after it |
+| Restore onto newer work | whole, but files moved since came back twice | newer work stays, the backup's version is beside it |
+| New phone with only the folder | whole; files arriving after their project stayed missing | joined up as they arrive |
+| Folder moved, then to a memory card | whole | whole |
+| Two phones, one synced folder | **one phone's work overwrote the other's, unseen** | the other's work shows up; changed on both = both kept |
+
+- **How:** each phone notes the folder copy it last wrote or read (`SharedCopy`, pure Java). Another copy there was written by
+  somebody else: taken (ours kept in Earlier versions), or, if both changed, set aside as "<name> (other device <date>)", a piece of
+  work of its own with the same id on both phones. Names sync apps give the losing side are recognised.
+- **Weekly backup reminder never appeared:** the splash screen dropped the "opened by its icon" mark. Fixed (`SplashActivity.fromIcon`).
+- **Fail first:** `run-folderbackup.sh` SharedCopy 35 (13 failed, and 3,929 of 4,000 random edits lost, with the old rule), FolderBackup 61
+  (4 failed), and a restore closed at every step it takes on disk; the walks on the app before this: run 51406558724. `TwoPhonesTest` 6 in the cloud. Final walk: run 51448002514.
+- **Limits:** not tried with a real sync app or two real phones (POINTS BAK-c). A sync app that lays one phone's *drawing* over the other's
+  with a later date, without a conflict file, puts the other one in Earlier versions, not beside it. A look, character or
+  palette file changed on both phones follows the sync app's own rule. A project deleted on one phone while the other still works on it comes back.

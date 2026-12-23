@@ -7,6 +7,9 @@ where did my recording go	LOBBY	library
 I deleted something by accident, how do I get it back	LOBBY	trash_restore
 will I lose everything if I uninstall the app	LOBBY	uninstall_keep
 how do I move my stuff to a new phone	LOBBY	backup
+can I sync my projects between my phone and my tablet	LOBBY	syncfolder
+does it work with syncthing	LOBBY	syncfolder
+why is there a project with other device in its name	LOBBY	syncfolder
 how do I back up my work	LOBBY	backup
 my phone is full, how do I free up space	LOBBY	phone_full
 the app crashed, what do I do	LOBBY	crash_report

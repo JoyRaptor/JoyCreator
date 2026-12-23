@@ -2919,14 +2919,17 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     }
 
     /** Drawings in the Joy Creator folder the app doesn't have yet (a reinstall, Trash): once per visit. */
-    private boolean drawingsSynced;
+    private long drawingsSyncedAt = -1;
+    /** Coming back to the lobby looks again after this long: another device may have changed the folder meanwhile (BAK-2). */
+    private static final long LOOK_AGAIN_MS = 2 * 60_000L;
 
     private void syncDrawingsOnce() {
-        if (drawingsSynced) return;
-        drawingsSynced = true;
+        long at = android.os.SystemClock.elapsedRealtime();
+        if (drawingsSyncedAt >= 0 && at - drawingsSyncedAt < LOOK_AGAIN_MS) return;
+        drawingsSyncedAt = at;
         final android.content.Context app = requireContext().getApplicationContext();
         final boolean folder = com.fadcam.joyfolder.android.JoyFolderHome.isChosen(app);
-        // Three steps, each queued on the folder thread only when the one before is done, so something the person
+        // A few steps, each queued on the folder thread only when the one before is done, so something the person
         // asked for (a Move to Trash, a save) waits behind one step, never behind all three (LIB-trash, 12-11: a
         // Library Move to Trash waited 140 s on the Note 9 behind this). The folder is walked once, by the first step.
         final java.util.concurrent.ExecutorService io = com.fadcam.joyfolder.android.JoyFolderHome.io();
@@ -2951,13 +2954,23 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             }
             io.execute(thumbnails);
         };
+        final Runnable projects = () -> {
+            try {
+                // Projects the folder has and the app has not (a restore cut short, a folder still being copied over), and
+                // what another device changed (BAK-2). They used to wait for a visit to the folder's own screen.
+                added[0] += com.fadcam.joyfolder.studio.StudioMirror.takeNews(app, null);
+            } catch (Exception e) {
+                FLog.w("Lobby", "projects not looked at in the folder", e);
+            }
+            io.execute(supplies);
+        };
         io.execute(() -> {
             try {
                 if (folder) added[0] += cc.joycreator.joybrush.android.library.DrawingLibrary.syncFromFolder(app);
             } catch (Exception e) {
                 FLog.w("Lobby", "drawing sync failed", e);
             }
-            io.execute(folder ? supplies : thumbnails);
+            io.execute(folder ? projects : thumbnails);
         });
     }
 

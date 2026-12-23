@@ -37,6 +37,10 @@
     <string name="backup_restore_done">Brought back: %1$d. Put beside your own copies: %2$d. Your projects and drawings are on their lists again.</string>
     <string name="backup_restore_part_title">Restored, but the backup is damaged</string>
     <string name="backup_restore_lost">Files that could not be read from it: %1$d (the first is “%2$s”). Keep this backup file, and try an older one if you have it.</string>
+    <string name="backup_half_title">Your restore stopped part-way</string>
+    <string name="backup_half">Joy Creator was closed before the backup had all come back. What did come back is safe and on your lists. Carry on to bring back the rest.</string>
+    <string name="backup_half_go">Carry on</string>
+    <string name="backup_half_not">Not now</string>
     <string name="backup_restore_nothing">Everything in the backup is already in your folder.</string>
     <string name="backup_restore_failed_title">The restore stopped</string>
     <string name="backup_restore_failed">What came back so far stays; nothing was replaced. %1$s</string>

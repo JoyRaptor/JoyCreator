@@ -114,6 +114,7 @@ share	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" tr
 backup	Back up and restore	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_backup">Back up and restore<
 backup	Back up now	app/src/main/res/values/strings_backup.xml	<string name="backup_now">Back up now<
 folder	Joy Creator folder	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_joy_folder">Joy Creator folder<
+syncfolder	Folder and storage	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_section_folder">Folder and storage<
 folder	Folder and storage	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_section_folder">Folder and storage<
 space	Space	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_space">Space<
 trash	Trash	app/src/main/res/values/strings_trash.xml	<string name="trash_title">Trash<

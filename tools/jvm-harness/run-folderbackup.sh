@@ -14,4 +14,5 @@ javac -nowarn -encoding UTF-8 -cp "$GSON" -d "$OUT" \
   studiokit/src/main/java/com/fadcam/joyfolder/*.java \
   tools/jvm-harness/folderbackup/*.java || exit 1
 java -cp "$OUT${SEP}$GSON" com.fadcam.joyfolder.ProjectRefsTest || exit 1   # JF-MIR: one question per file
+java -cp "$OUT${SEP}$GSON" com.fadcam.joyfolder.SharedCopyTest || exit 1   # BAK-2: two devices, one folder
 java -cp "$OUT${SEP}$GSON" com.fadcam.joyfolder.FolderBackupTest

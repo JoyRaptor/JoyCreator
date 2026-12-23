@@ -250,11 +250,12 @@ public final class HelpBook {
                     + "|marks & regions|a region|regions|in and out point|in point|out point"
                     + "|loop a part|loop a region|loop part of|export a region|export just part|export part of"
                     + "|export only part",
-                    "In the Studio, tap the playhead time on the timeline to drop a bookmark; hold it for Marks & "
-                            + "regions. There you can rename a mark, jump Previous / Next, use Set In and Set Out to "
-                            + "make a region, turn Loop on to replay a region while it plays, and tick regions to "
-                            + "Export just those parts (video or sound only). Every change is one Undo. Or ask me to "
-                            + "drop a mark where the playhead is.", "studio", null),
+                    "In the Studio, tap the playhead time on the timeline to drop a bookmark in the last colour you "
+                            + "used; hold it for the Marks drawer. Tap a colour there to drop one without stopping the "
+                            + "film. Each shows as a dot along the top of the mini-map: tap a dot to go to it. Tap a "
+                            + "bookmark's colour to change it, or its pencil to rename it. The Regions tab has Set In "
+                            + "and Set Out, Loop, and Export for just those parts (video or sound only). Every change "
+                            + "is one Undo. Or ask me to drop a mark where the playhead is.", "studio", null),
             new Topic("studio_title_rename", "project title|title at the top|rename this project|rename the project here"
                     + "|change the project name|rename it in the studio|rename in the studio",
                     "Tap the project's title at the top of the Studio: Rename project opens at once (holding it works "
@@ -554,14 +555,14 @@ public final class HelpBook {
             new Topic("loud_moments", "loud moments|loud moment|loudest moments|claps and bangs|mark the claps|mark the bangs|mark the loud"
                             + "|find the bangs|find the claps|marks from the sound",
                     "In Studio, hold your finger on the playhead time on the timeline (a plain tap drops a bookmark) "
-                            + "to open Marks & regions, then tap Loud moments in the sound: a list of the loudest bangs, claps "
+                            + "to open the Marks drawer, then tap Loud moments in the sound: a list of the loudest bangs, claps "
                             + "and shouts in your clips, each with a small picture, the best ones ticked. Add marks drops them "
                             + "as “Loud 0:42” in one Undo step. Nothing is added unless you tap.",
                     "studio", null),
             new Topic("chapters_from_bookmarks", "chapters from my bookmarks|chapters from bookmarks|bookmarks into regions|bookmarks to regions"
                             + "|turn my bookmarks into|bookmarks into chapters|chapters from my marks",
                     "In Studio, hold your finger on the playhead time on the timeline (a plain tap drops a bookmark) "
-                            + "to open Marks & regions, then tap Chapters from my bookmarks: each bookmark starts a region "
+                            + "to open the Marks drawer, then tap Regions and Chapters from my bookmarks: each bookmark starts a region "
                             + "that runs to the next one (an Intro before the first, the last one to the end). It is one Undo "
                             + "step, your existing regions are left alone, and the new ones show on the Regions tab and as "
                             + "bands on the ruler.",

@@ -13254,6 +13254,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** One mix or a player for each piece, as the setting says now; the other one is let go. */
     private void pickLaneSync() {
         boolean one = com.fadcam.ui.faditor.audio.live.LiveLanesSetting.oneMix(this);
+        com.fadcam.ui.faditor.audio.live.LiveLanesSetting.tellPlayers(this);
         if (one == (liveLanes != null)) return;
         if (one) {
             audioLayerSync.bind(null, null, null);

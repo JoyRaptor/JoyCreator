@@ -400,6 +400,7 @@ public class MasterPlaybackEngine {
             }
         }
 
+        com.fadcam.ui.faditor.audio.live.LiveLanesSetting.tellPlayers(context);
         // AUD-1c: a clip's clean-up copy plays in place of its file's sound (CleanSoundSource; the export uses the same)
         ExoPlayer p = new ExoPlayer.Builder(context, fxChainRenderersFactory(anyVoiceFx,
                 com.fadcam.ui.faditor.audio.live.LiveLanesSetting.oneMix(context) && GaplessEligibility.runsOn(timeline)))

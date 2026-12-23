@@ -93,6 +93,17 @@ public final class SourceRunTest {
             check(q[0] == 0 && q[1] == 1, String.format(Locale.US, "%s: 60 pieces with silences cut out between them, opened once (%d wrong, %d opened)", names[i], q[0], q[1]));
             check(j[0] == 0 && j[1] >= 38, String.format(Locale.US, "%s: 40 pieces from all over, opened for each jump (%d wrong, %d opened)", names[i], j[0], j[1]));
         }
+        // cut at the playhead: the reader is a second ahead of what sounds, the new clip begins 0.4 s ahead
+        for (File f : files) {
+            SourceRun r2 = new SourceRun(0);
+            r2.format(f.rate, 1);
+            Piece whole = new Piece(0, f.rate * 5, f.rate * 5);
+            r2.add(whole);
+            long k = 0;
+            for (; f.us(k) < 3_000_000; k++) r2.sound(new byte[f.packet * 2], f.packet, f.us(k));
+            r2.remove(whole);
+            check(r2.reaches(2_400_000), "after a cut at the playhead the same reader goes on, packets of " + f.packet);
+        }
         SourceRun run = new SourceRun(0);
         run.format(48_000, 1);
         Piece one = new Piece(0, 48_000, 24_000), gone = new Piece(2_000_000, 4_800, 24_000);

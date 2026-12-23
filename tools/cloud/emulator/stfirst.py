@@ -33,10 +33,10 @@ def media():
     def ff(*a):
         subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
     for name, colour, secs in (("beach", "0xC82828", 8), ("dog", "0x2846C8", 6)):
-        ff("-f", "lavfi", "-i", "color=c=%s:s=540x960:r=30:d=%d" % (colour, secs), "-f", "lavfi", "-i", "sine=f=330:d=%d" % secs,
-           "-vf", "drawbox=x='mod(t*120,480)':y=440:w=60:h=60:color=white:t=fill", "-c:v", "libx264", "-preset", "ultrafast",
+        ff("-f", "lavfi", "-i", "color=c=%s:s=360x640:r=30:d=%d" % (colour, secs), "-f", "lavfi", "-i", "sine=f=330:d=%d" % secs,
+           "-vf", "drawbox=x='mod(t*80,320)':y=290:w=40:h=40:color=white:t=fill", "-c:v", "libx264", "-preset", "ultrafast",
            "-pix_fmt", "yuv420p", "-c:a", "aac", "/tmp/%s.mp4" % name)
-    ff("-f", "lavfi", "-i", "sine=f=220:d=20", "-c:a", "aac", "/tmp/song.m4a")
+    ff("-f", "lavfi", "-i", "sine=f=220:d=16", "-c:a", "aac", "/tmp/song.m4a")
     for f in ("song.m4a", "dog.mp4", "beach.mp4"):
         adb("push", "/tmp/" + f, "/sdcard/Download/" + f)
         sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/" + f)
@@ -186,9 +186,15 @@ def add_clip(p, name):
         p.tap("Browse files", n, wait=6)
     pick(p, [name])
     n = seen("after picking the second clip")
+    for _ in range(4):       # Joybot moves beside a question, and the screen cannot be read while something moves
+        if find("Transcribe this video", n) or by_id("btn_play_pause", n):
+            break
+        time.sleep(2)
+        n = ui()
     if find("Transcribe this video", n):
-        p.doubt("a question about transcribing comes up; only OK answers it")
-        p.tap("OK", exact=True, wait=3)
+        no = find("Not now", n, True)
+        p.doubt("a question about transcribing comes up" + ("" if no else "; only OK answers it"))
+        p.tap("Not now" if no else "OK", n, exact=True, wait=3)
     got = [c.get("displayName", "") for c in describe().get("clips", [])]
     check(len(got) == 2, "%s: the film holds two clips: %s" % (p.who, got))
     if len(got) == 2 and name in got[0]:

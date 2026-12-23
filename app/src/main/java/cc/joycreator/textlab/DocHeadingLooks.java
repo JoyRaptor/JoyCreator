@@ -55,6 +55,11 @@ public final class DocHeadingLooks implements DocDrawer.HeadingPictures {
         this.onReady = onReady;
     }
 
+    /** The look settled, as JoyBrush's titles and saved pictures have it. At 0 its letters are still arriving: grey, or not there at all. */
+    static final long AT_MS = Math.round(LookExport.PICTURE_AT * 1000);
+    /** A look's first picture builds its shaders, which takes a phone some seconds. */
+    static final long WAIT_MS = 30_000;
+
     /** Pictures are drawn at the heading's size rounded up to 16 px: crisp, and a zoom step reuses most of them. */
     static float renderEm(float sizePx) {
         return Math.max(16f, (float) Math.ceil(sizePx / 16f) * 16f);
@@ -121,7 +126,7 @@ public final class DocHeadingLooks implements DocDrawer.HeadingPictures {
     private DocDrawer.Picture draw(@NonNull TitleLook look, @NonNull String text, float em) {
         for (float at = em; ; at = Math.max(MIN_EM, at / 2f)) {
             try {
-                StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking(RENDER_KEY, look, text, 0L, at);
+                StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking(RENDER_KEY, look, text, AT_MS, at, WAIT_MS);
                 if (f != null) {
                     if (at < em) Log.w(TAG, "heading look " + look.name + " drawn at " + (int) at + " px instead of " + (int) em
                             + " (TextLab could not draw it bigger here, likely memory): it is shown softer, scaled up");

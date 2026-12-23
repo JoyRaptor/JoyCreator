@@ -93,10 +93,19 @@ public class TrashStoreTest {
         List<TrashItem> after = s.load();
         check("their rows are gone, the other two stay", after.size() == 2 && named(after, "VideoRecordings/a (1).mp4") != null && named(after, "ForensicsEvidence/shot.jpg") != null);
 
-        // a row whose file has gone: the row goes, nothing fails
+        // a row whose file has gone: said as gone, never as restored, and kept until the person clears it (12-22)
         new File(s.dir, "ForensicsEvidence/shot.jpg").delete();
-        check("restoring an item whose file is gone drops its row and is not a failure", s.restore(Arrays.asList(named(after, "ForensicsEvidence/shot.jpg")), TrashStore.intoFolder(out, null)) && s.load().size() == 1);
-
+        TrashItem lost = named(after, "ForensicsEvidence/shot.jpg");
+        check("restoring an item whose file is gone is not a success, and its row stays", !s.restore(Arrays.asList(lost), TrashStore.intoFolder(out, null)) && s.load().size() == 2);
+        write(new File(s.dir, "extra.mp4"), "EXTRA");
+        TrashItem there = new TrashItem("file:///x/extra.mp4", "extra.mp4", "extra.mp4", NOW, false, 5);
+        s.add(there);
+        TrashStore.Restored r = s.restoreCounted(Arrays.asList(lost, there), TrashStore.intoFolder(out, null));
+        check("of two, one gone: one came back, one is told as gone", r.back == 1 && r.gone.size() == 1 && r.gone.get(0).equals(lost) && r.ok && !r.all());
+        TrashItem live = named(s.load(), "VideoRecordings/a (1).mp4");
+        check("clearing drops only the entry whose file is gone", s.clearGone(Arrays.asList(lost, live)) == 1 && s.load().size() == 1 && s.fileOf(live).isFile());
+        TrashStore away = new TrashStore(new File(s.dir, "not there"), s.list);
+        check("with the Trash folder itself away nothing is called gone or cleared", !away.isGone(live) && away.clearGone(Arrays.asList(live)) == 0 && s.load().size() == 1);
         // a sink that refuses: the row stays, the call says so
         TrashItem left = s.load().get(0);
         check("a restore the sink refuses keeps the row and reports failure", !s.restore(Arrays.asList(left), (it, f) -> false) && s.load().size() == 1 && s.fileOf(left).isFile());

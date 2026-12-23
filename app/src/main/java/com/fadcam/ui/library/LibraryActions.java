@@ -522,10 +522,14 @@ final class LibraryActions {
                     own = new java.util.ArrayList<>();
             TrashUndo.split(added, com.fadcam.joyfolder.studio.JoyTrashBridge::isFolderItem, folder, saf, own);
             int back = 0;
+            final List<com.fadcam.model.TrashItem> gone = new java.util.ArrayList<>();
             try {
-                if (!folder.isEmpty()) back += com.fadcam.joyfolder.studio.JoyTrashBridge.restore(app, folder);
-                if (!saf.isEmpty() && TrashManager.restoreItemsFromTrash(app, saf, TrashManager.RestoreDestination.SAF_STORAGE)) back += saf.size();
-                if (!own.isEmpty() && TrashManager.putBack(app, own)) back += own.size();
+                if (!folder.isEmpty()) back += com.fadcam.joyfolder.studio.JoyTrashBridge.restore(app, folder, gone);
+                com.fadcam.utils.TrashStore.Restored s = TrashManager.restoreCounted(app, saf, TrashManager.RestoreDestination.SAF_STORAGE),
+                        o = TrashManager.putBack(app, own);
+                back += s.back + o.back;
+                gone.addAll(s.gone);
+                gone.addAll(o.gone);
                 if (!saf.isEmpty() || !own.isEmpty()) {
                     app.sendBroadcast(new Intent(com.fadcam.Constants.ACTION_FILES_RESTORED).setPackage(app.getPackageName()));
                 }
@@ -533,9 +537,10 @@ final class LibraryActions {
                 FLog.w("LibraryActions", "undo of trash failed", e);
             }
             final int n = back;
-            final int total = added.size();
-            String msg = n == total ? app.getResources().getQuantityString(R.plurals.trash_done_restored, n, n)
-                    : app.getString(R.string.trash_done_restored_part, n, total);
+            final int total = added.size() - gone.size();
+            String lost = gone.isEmpty() ? "" : app.getResources().getQuantityString(R.plurals.trash_gone_undo, gone.size(), gone.size());
+            String msg = total == 0 ? lost : (n == total ? app.getResources().getQuantityString(R.plurals.trash_done_restored, n, n)
+                    : app.getString(R.string.trash_done_restored_part, n, total)) + (lost.isEmpty() ? "" : " " + lost);
             MAIN.post(() -> done.onDone(msg, n > 0));
         });
     }

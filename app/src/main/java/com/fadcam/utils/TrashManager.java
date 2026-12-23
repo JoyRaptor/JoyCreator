@@ -218,30 +218,57 @@ public class TrashManager {
      * lists it and a project that uses it still finds it (Undo used to put them in Downloads, where neither looks: edge hunt
      * 12-22). One whose old place is not a plain folder any more goes to the app's recordings folder.
      */
-    public static boolean putBack(Context context, List<TrashItem> items) {
-        if (context == null || items == null || items.isEmpty()) return true;
-        if (classicEngine(context)) return TrashManagerClassic.restoreItemsFromTrash(context, items, RestoreDestination.INTERNAL_STORAGE);
+    public static TrashStore.Restored putBack(Context context, List<TrashItem> items) {
+        if (context == null || items == null || items.isEmpty()) return new TrashStore.Restored();
         TrashStore s = store(context);
+        if (s != null && classicEngine(context)) return classicRestore(context, s, items, RestoreDestination.INTERNAL_STORAGE);
         File inApp = folderFor(context, RestoreDestination.INTERNAL_STORAGE);
-        if (s == null || inApp == null) return false;
-        return s.restore(items, TrashStore.whereItWas(inApp));
+        if (s == null || inApp == null) return nothingBack();
+        return s.restoreCounted(items, TrashStore.whereItWas(inApp));
+    }
+
+    private static TrashStore.Restored nothingBack() {
+        TrashStore.Restored r = new TrashStore.Restored();
+        r.ok = false;
+        return r;
+    }
+
+    /** The old code answers only yes or no and drops the row of a missing file, so it is given only the files that are there. */
+    private static TrashStore.Restored classicRestore(Context context, TrashStore s, List<TrashItem> items, RestoreDestination destination) {
+        TrashStore.Restored r = new TrashStore.Restored();
+        List<TrashItem> there = new ArrayList<>();
+        for (TrashItem it : items) if (it != null && it.getTrashFileName() != null) (s.isGone(it) ? r.gone : there).add(it);
+        r.ok = there.isEmpty() || TrashManagerClassic.restoreItemsFromTrash(context, there, destination);
+        for (TrashItem it : there) if (r.ok || s.isGone(it)) r.back++;
+        return r;
+    }
+
+    /** Drops the rows of items whose file is gone (never one whose file is there). How many went. */
+    public static int clearGone(Context context, List<TrashItem> items) {
+        TrashStore s = context == null ? null : store(context);
+        return s == null ? 0 : s.clearGone(items);
+    }
+
+    /** True when every item came back. */
+    public static boolean restoreItemsFromTrash(Context context, List<TrashItem> itemsToRestore, RestoreDestination destination) {
+        return restoreCounted(context, itemsToRestore, destination).all();
     }
 
     /** Puts these items back, under their old names (a taken name gets " (1)"), in the chosen place; their rows go. */
-    public static boolean restoreItemsFromTrash(Context context, List<TrashItem> itemsToRestore, RestoreDestination destination) {
-        if (context == null || itemsToRestore == null || itemsToRestore.isEmpty()) return true;
-        if (classicEngine(context)) return TrashManagerClassic.restoreItemsFromTrash(context, itemsToRestore, destination);
+    public static TrashStore.Restored restoreCounted(Context context, List<TrashItem> itemsToRestore, RestoreDestination destination) {
+        if (context == null || itemsToRestore == null || itemsToRestore.isEmpty()) return new TrashStore.Restored();
         TrashStore s = store(context);
-        if (s == null) return false;
+        if (s == null) return nothingBack();
+        if (classicEngine(context)) return classicRestore(context, s, itemsToRestore, destination);
         if (destination == RestoreDestination.SAF_STORAGE) {
             DocumentFile tree = safTree(context);
-            return tree != null && s.restore(itemsToRestore, (it, f) -> intoSaf(context, tree, it, f));
+            return tree == null ? nothingBack() : s.restoreCounted(itemsToRestore, (it, f) -> intoSaf(context, tree, it, f));
         }
         File to = folderFor(context, destination);
-        if (to == null) return false;
-        if (!to.isDirectory() && !to.mkdirs() && destination == RestoreDestination.INTERNAL_STORAGE) return false;
+        if (to == null) return nothingBack();
+        if (!to.isDirectory() && !to.mkdirs() && destination == RestoreDestination.INTERNAL_STORAGE) return nothingBack();
         boolean scan = destination == RestoreDestination.DOWNLOADS_FOLDER;
-        return s.restore(itemsToRestore, TrashStore.intoFolder(to, f -> {
+        return s.restoreCounted(itemsToRestore, TrashStore.intoFolder(to, f -> {
             if (scan) Utils.scanFileWithMediaStore(context, f.getAbsolutePath());   // so it shows in gallery apps
         }));
     }

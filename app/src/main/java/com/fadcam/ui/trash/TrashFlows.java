@@ -26,12 +26,22 @@ final class TrashFlows {
         TrashActions.split(items, folder, recordings);
         if (recordings.isEmpty()) {
             // Folder things go back where they were: nothing to choose (TrashFragment.restoreFolderItems).
-            TrashActions.restore(c, items, null, done);
+            TrashActions.restore(c, items, null, done, (gone, others) -> offerClear(c, gone, others, done));
             return;
         }
         TrashSheets.destination(c, items.size(), !folder.isEmpty(),
                 TrashManager.getAvailableRestoreDestinations(recordings),
-                d -> TrashActions.restore(c, items, d, done));
+                d -> TrashActions.restore(c, items, d, done, (gone, others) -> offerClear(c, gone, others, done)));
+    }
+
+    /** Some files are no longer there: says so plainly (after how the others went), and offers to take their entries off the list. */
+    private static void offerClear(@NonNull Context c, @NonNull List<TrashItem> gone, @NonNull String others, @NonNull TrashActions.Done done) {
+        if (c instanceof android.app.Activity && (((android.app.Activity) c).isFinishing() || ((android.app.Activity) c).isDestroyed())) return;
+        int n = gone.size();
+        TrashSheets.confirm(c, c.getResources().getQuantityString(R.plurals.trash_gone_title, n, n),
+                (others.isEmpty() ? "" : others + "\n") + (n == 1 ? c.getString(R.string.trash_gone_detail_one, gone.get(0).getOriginalDisplayName())
+                        : c.getString(R.string.trash_gone_detail_many)),
+                c.getResources().getQuantityString(R.plurals.trash_gone_clear, n), () -> TrashActions.clearGone(c, gone, done));
     }
 
     static void deleteForever(@NonNull Context c, @NonNull List<TrashItem> items, @NonNull TrashActions.Done done) {

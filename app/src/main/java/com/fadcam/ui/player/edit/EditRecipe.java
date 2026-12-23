@@ -410,7 +410,9 @@ public final class EditRecipe {
         String vf = null, af = null;
         if (f.hasVideo) {
             vf = "setpts=PTS/" + n(s);
-            if (f.fps * s > 60) vf += ",fps=" + (silent ? 30 : 60);
+            // Said outright: left to the encoder, the frames it drops put the picture a frame or two behind its sound.
+            double most = silent ? 30 : s > 1 && f.fps >= 1 ? Math.min(60, f.fps) : 60;
+            if (f.fps * s > most) vf += ",fps=" + n(most);
         }
         if (f.hasAudio && !silent) af = atempo(s);
         if (!f.hasVideo && af == null) throw new Refused("There's nothing to speed up.");

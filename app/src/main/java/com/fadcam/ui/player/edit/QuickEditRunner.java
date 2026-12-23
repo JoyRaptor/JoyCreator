@@ -807,10 +807,13 @@ public final class QuickEditRunner {
         final String input = SOURCE;
         double[] times = frameTimes(src.get());
         if (times.length < 5) throw new EditRecipe.Refused("That's too short to follow a face in.");
+        final String none = "I couldn't find a face in it to " + (follow ? "follow." : "lock on to.");
+        if (f.seconds() > 15 && FaceTracker.nobody(app, src.get(), f)) throw new EditRecipe.Refused(none);
+        checkStop();
         List<FacePath.Sample> samples = FaceTracker.track(app, src.get(), f, times, p -> progress(l, 2 + p * 58 / 100));
         int seen = 0;
         for (FacePath.Sample s : samples) if (s.eyes != null) seen++;
-        if (seen == 0) throw new EditRecipe.Refused("I couldn't find a face in it to " + (follow ? "follow." : "lock on to."));
+        if (seen == 0) throw new EditRecipe.Refused(none);
         File cmds = new File(cache, "face-" + t0 + ".txt");
         try {
             String text;

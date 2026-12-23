@@ -7,7 +7,6 @@
     <string name="studio_ui_consolidate">Topla</string>
     <string name="studio_ui_export_failed">Dışa aktarma başarısız</string>
     <string name="studio_ui_export_error_details">Dışa aktarma hatası ayrıntıları</string>
-    <string name="studio_ui_link_objects">Nesneleri bağla</string>
     <string name="studio_ui_duck_under_which_lane">Hangi şeridin altında kısılsın?</string>
     <string name="studio_ui_react_to_which_band">Hangi banda tepki versin?</string>
     <string name="studio_ui_drive_which_property">Hangi özelliği yönetsin?</string>
@@ -59,7 +58,6 @@
     <string name="studio_ui_retry">Tekrar dene</string>
     <string name="studio_ui_copy">Kopyala</string>
     <string name="studio_ui_delete">Sil</string>
-    <string name="studio_ui_link">Bağla</string>
     <string name="studio_ui_remove">Kaldır</string>
     <string name="studio_ui_save">Kaydet</string>
     <string name="studio_ui_set">Ayarla</string>

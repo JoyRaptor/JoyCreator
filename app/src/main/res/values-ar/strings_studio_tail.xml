@@ -8,5 +8,4 @@
     <string name="studio_tail_split_linked_pair">تقسيم الزوج المرتبط</string>
     <string name="studio_tail_delete_linked_pair">حذف الزوج المرتبط</string>
     <string name="studio_tail_duplicate">تكرار</string>
-    <string name="studio_tail_link_clips_pair">ربط المقاطع (الشاشة + كاميرا الويب)</string>
 </resources>

@@ -7,7 +7,6 @@
     <string name="studio_ui_consolidate">Συγκέντρωση</string>
     <string name="studio_ui_export_failed">Η εξαγωγή απέτυχε</string>
     <string name="studio_ui_export_error_details">Λεπτομέρειες σφάλματος εξαγωγής</string>
-    <string name="studio_ui_link_objects">Σύνδεση αντικειμένων</string>
     <string name="studio_ui_duck_under_which_lane">Χαμήλωμα κάτω από ποια λωρίδα;</string>
     <string name="studio_ui_react_to_which_band">Αντίδραση σε ποια μπάντα;</string>
     <string name="studio_ui_drive_which_property">Ποια ιδιότητα να οδηγείται;</string>
@@ -59,7 +58,6 @@
     <string name="studio_ui_retry">Επανάληψη</string>
     <string name="studio_ui_copy">Αντιγραφή</string>
     <string name="studio_ui_delete">Διαγραφή</string>
-    <string name="studio_ui_link">Σύνδεση</string>
     <string name="studio_ui_remove">Αφαίρεση</string>
     <string name="studio_ui_save">Αποθήκευση</string>
     <string name="studio_ui_set">Ορισμός</string>

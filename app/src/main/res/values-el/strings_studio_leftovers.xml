@@ -87,14 +87,6 @@
     <string name="studio_marquee_deleted">%1$d διαγράφηκαν</string>
     <string name="studio_marquee_locked_kept">\" · %1$d κλειδωμένα, διατηρήθηκαν\"</string>
     <string name="studio_marquee_skipped">\" · %1$d παραλείφθηκαν\"</string>
-    <string name="studio_link_axis_timing_option">Χρονισμός (μετακινούνται μαζί)</string>
-    <string name="studio_link_axis_opacity_option">Αδιαφάνεια (ξεθωριάζουν μαζί — κείμενα και sprites)</string>
-    <string name="studio_link_dropped_timing_linked">χρονισμός (ήδη συνδεδεμένος)</string>
-    <string name="studio_link_dropped_opacity_linked">αδιαφάνεια (ήδη συνδεδεμένη)</string>
-    <string name="studio_link_dropped_opacity_unsupported">αδιαφάνεια (μη υποστηριζόμενος τύπος)</string>
-    <string name="studio_link_nothing_to_link">Δεν υπάρχει τίποτα για σύνδεση — %1$s</string>
-    <string name="studio_link_objects_linked">%1$d αντικείμενα συνδέθηκαν (%2$s)</string>
-    <string name="studio_link_objects_linked_dropped">%1$d αντικείμενα συνδέθηκαν (%2$s) — παραλείφθηκαν: %3$s</string>
     <string name="studio_link_axes_timing_opacity">χρονισμός + αδιαφάνεια</string>
     <string name="studio_link_axes_opacity">αδιαφάνεια</string>
     <string name="studio_link_axes_timing">χρονισμός</string>

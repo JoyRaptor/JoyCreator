@@ -87,14 +87,6 @@
     <string name="studio_marquee_deleted">%1$d gelöscht</string>
     <string name="studio_marquee_locked_kept">\" · %1$d gesperrt, behalten\"</string>
     <string name="studio_marquee_skipped">\" · %1$d übersprungen\"</string>
-    <string name="studio_link_axis_timing_option">Timing (zusammen bewegen)</string>
-    <string name="studio_link_axis_opacity_option">Deckkraft (zusammen ausblenden — Text &amp; Sprites)</string>
-    <string name="studio_link_dropped_timing_linked">Timing (bereits verknüpft)</string>
-    <string name="studio_link_dropped_opacity_linked">Deckkraft (bereits verknüpft)</string>
-    <string name="studio_link_dropped_opacity_unsupported">Deckkraft (nicht unterstützter Typ)</string>
-    <string name="studio_link_nothing_to_link">Nichts zu verknüpfen — %1$s</string>
-    <string name="studio_link_objects_linked">%1$d Objekte verknüpft (%2$s)</string>
-    <string name="studio_link_objects_linked_dropped">%1$d Objekte verknüpft (%2$s) — weggelassen: %3$s</string>
     <string name="studio_link_axes_timing_opacity">Timing + Deckkraft</string>
     <string name="studio_link_axes_opacity">Deckkraft</string>
     <string name="studio_link_axes_timing">Timing</string>

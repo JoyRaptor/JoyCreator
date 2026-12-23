@@ -21,7 +21,6 @@
     <string name="studio_toast_exporting_in_background_edits_won_t">Mengekspor di latar belakang — suntingan tidak memengaruhi ekspor ini</string>
     <string name="studio_toast_visualizer_removed">Visualizer dibuang</string>
     <string name="studio_toast_nothing_deletable_in_the_selection">Tidak ada yang bisa dihapus dalam pilihan</string>
-    <string name="studio_toast_clips_linked_edits_mirror_across_both">Klip tertaut — suntingan menyebar ke keduanya</string>
     <string name="studio_toast_clip_unlinked">Tautan klip dilepas</string>
     <string name="studio_toast_clips_unlinked">Tautan klip dilepas</string>
     <string name="studio_toast_nothing_to_duck_under_no_speech">Tidak ada yang bisa diturunkan volumenya — tidak ada ucapan di jalur itu</string>

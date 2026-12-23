@@ -7,7 +7,6 @@
     <string name="studio_ui_consolidate">Zusammenführen</string>
     <string name="studio_ui_export_failed">Export fehlgeschlagen</string>
     <string name="studio_ui_export_error_details">Details zum Exportfehler</string>
-    <string name="studio_ui_link_objects">Objekte verknüpfen</string>
     <string name="studio_ui_duck_under_which_lane">Unter welcher Spur absenken?</string>
     <string name="studio_ui_react_to_which_band">Auf welches Frequenzband reagieren?</string>
     <string name="studio_ui_drive_which_property">Welche Eigenschaft steuern?</string>
@@ -59,7 +58,6 @@
     <string name="studio_ui_retry">Wiederholen</string>
     <string name="studio_ui_copy">Kopieren</string>
     <string name="studio_ui_delete">Löschen</string>
-    <string name="studio_ui_link">Verknüpfen</string>
     <string name="studio_ui_remove">Entfernen</string>
     <string name="studio_ui_save">Speichern</string>
     <string name="studio_ui_set">Festlegen</string>

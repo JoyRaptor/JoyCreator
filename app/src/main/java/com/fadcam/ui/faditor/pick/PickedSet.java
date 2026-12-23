@@ -18,6 +18,15 @@ public final class PickedSet {
 
     public interface Listener { void onPickedChanged(@NonNull PickedSet set); }
 
+    /** What is kept together with a thing, itself included. */
+    public interface Groups { @NonNull Set<String> of(@NonNull String id); }
+
+    /** The one thing picked out of a group is tapped once more: to work on it. */
+    public interface OpenOne { void open(@NonNull String id); }
+
+    @NonNull private Groups groups = Collections::singleton;
+    @Nullable private OpenOne openOne;
+
     private final LinkedHashSet<String> ids = new LinkedHashSet<>();
     private final List<Listener> listeners = new ArrayList<>();
     private boolean picking;
@@ -37,22 +46,54 @@ public final class PickedSet {
     public void startWith(@NonNull String id) {
         if (picking && ids.contains(id)) return;
         picking = true;
-        ids.add(id);
+        ids.addAll(groups.of(id));
         changed();
     }
 
     /** Picking stays on with nothing picked, until Done or Back (how it was before the 12-23 picks). */
     public void setStays(boolean on) { stays = on; }
 
-    /** A tap: take it or let go of it; null = an empty spot. Nothing left means picking is over. */
+    public void keepTogether(@NonNull Groups g, @NonNull OpenOne open) {
+        groups = g;
+        openOne = open;
+    }
+
+    /** These, and all that is kept together with them. */
+    @NonNull
+    public Set<String> whole(@NonNull Collection<String> some) {
+        Set<String> out = new LinkedHashSet<>();
+        for (String id : some) if (!out.contains(id)) out.addAll(groups.of(id));
+        return out;
+    }
+
+    /**
+     * A tap: take it or let go of it; null = an empty spot. Nothing left means picking is over.
+     *
+     * <p>Things kept together are taken as one. Tap one of them again and it alone is picked, and again to open it;
+     * while other things are picked as well, a second tap lets the whole group go.</p>
+     */
     public void tap(@Nullable String id) {
+        Set<String> group = id == null ? Collections.emptySet() : groups.of(id);
+        if (group.size() > 1) {
+            boolean none = Collections.disjoint(ids, group), all = ids.containsAll(group);
+            if (all && ids.size() == group.size()) ids.retainAll(Collections.singleton(id));
+            else if (all) ids.removeAll(group);
+            else if (none) ids.addAll(group);
+            else if (ids.size() == 1 && ids.contains(id)) {
+                setPicking(false);
+                if (openOne != null) openOne.open(id);
+                return;
+            } else if (!ids.remove(id)) ids.add(id);
+            changed();
+            return;
+        }
         if (!stays && (id == null || (ids.size() == 1 && ids.contains(id)))) setPicking(false);
         else if (id == null) clear();
         else toggle(id);
     }
 
     /** More, and never fewer: a finger swept over things. */
-    public void addAll(@NonNull Collection<String> more) { if (ids.addAll(more)) changed(); }
+    public void addAll(@NonNull Collection<String> more) { if (ids.addAll(whole(more))) changed(); }
 
     public void toggle(@NonNull String id) {
         if (!ids.remove(id)) ids.add(id);

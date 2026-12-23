@@ -702,6 +702,7 @@ public final class EditActions {
             this.originalClip = originalClip;
             this.leftClip = leftClip;
             this.rightClip = rightClip;
+            timeline.carryLinks(originalClip.getId(), leftClip.getId(), rightClip.getId());
         }
 
         @Override public void execute() {

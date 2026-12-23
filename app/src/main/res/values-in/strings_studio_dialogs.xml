@@ -7,7 +7,6 @@
     <string name="studio_ui_consolidate">Gabungkan</string>
     <string name="studio_ui_export_failed">Ekspor gagal</string>
     <string name="studio_ui_export_error_details">Detail kesalahan ekspor</string>
-    <string name="studio_ui_link_objects">Tautkan objek</string>
     <string name="studio_ui_duck_under_which_lane">Turunkan volume di bawah jalur yang mana?</string>
     <string name="studio_ui_react_to_which_band">Bereaksi ke pita yang mana?</string>
     <string name="studio_ui_drive_which_property">Gerakkan properti yang mana?</string>
@@ -59,7 +58,6 @@
     <string name="studio_ui_retry">Coba lagi</string>
     <string name="studio_ui_copy">Salin</string>
     <string name="studio_ui_delete">Hapus</string>
-    <string name="studio_ui_link">Tautkan</string>
     <string name="studio_ui_remove">Buang</string>
     <string name="studio_ui_save">Simpan</string>
     <string name="studio_ui_set">Atur</string>

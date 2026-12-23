@@ -21,7 +21,6 @@
     <string name="studio_toast_exporting_in_background_edits_won_t">Export läuft im Hintergrund — Änderungen wirken sich nicht auf diesen Export aus</string>
     <string name="studio_toast_visualizer_removed">Visualizer entfernt</string>
     <string name="studio_toast_nothing_deletable_in_the_selection">In der Auswahl lässt sich nichts löschen</string>
-    <string name="studio_toast_clips_linked_edits_mirror_across_both">Clips verknüpft — Änderungen wirken auf beide</string>
     <string name="studio_toast_clip_unlinked">Clip getrennt</string>
     <string name="studio_toast_clips_unlinked">Clips getrennt</string>
     <string name="studio_toast_nothing_to_duck_under_no_speech">Nichts zum Absenken — auf dieser Spur wurde keine Sprache gefunden</string>

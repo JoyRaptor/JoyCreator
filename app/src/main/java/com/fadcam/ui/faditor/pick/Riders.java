@@ -2,6 +2,7 @@ package com.fadcam.ui.faditor.pick;
 
 import androidx.annotation.NonNull;
 
+import com.fadcam.ui.faditor.layers.LinkGroup;
 import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
@@ -11,6 +12,8 @@ import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -22,10 +25,10 @@ final class Riders {
     private final Map<String, String> kinds = new LinkedHashMap<>();
     final Map<String, Long> starts = new LinkedHashMap<>();
 
-    /** {@code ids} plus whatever is linked to them in time; film clips among them are not riders. */
+    /** {@code ids} plus whatever follows them in time; film clips among them are not riders. */
     Riders(@NonNull Timeline tl, @NonNull Collection<String> ids, @NonNull Set<String> movedFilm) {
         this.tl = tl;
-        LinkedHashSet<String> all = tl.expandWithTimeLinks(ids);
+        LinkedHashSet<String> all = tl.expandWithTimeLinks(ids, false);
         for (WaveformOverlayInstance w : tl.getWaveformOverlays()) {
             // A visualizer attached to a clip that moves goes with its clip by itself.
             if (w.getAttachedClipId() != null && movedFilm.contains(w.getAttachedClipId())) all.remove(w.getId());
@@ -53,6 +56,28 @@ final class Riders {
         for (AdjustmentLayer al : tl.getAdjustmentLayers()) if (al.getStartMs() >= fromMs) out.add(al.getId());
         for (WaveformOverlayInstance w : tl.getWaveformOverlays()) {
             if (w.getAttachedClipId() == null && w.getStartMs() >= fromMs) out.add(w.getId());
+        }
+        return out;
+    }
+
+    /**
+     * What a push from {@code fromMs} takes besides the film clips {@code movedFilm}: all that starts there, and what
+     * is kept together with it. A film clip decides for its whole group, because it goes or stays with the film.
+     */
+    @NonNull
+    static Set<String> pushed(@NonNull Timeline tl, long fromMs, @NonNull Set<String> movedFilm) {
+        Set<String> out = startingFrom(tl, fromMs);
+        List<LinkGroup> layersOnly = new ArrayList<>();
+        for (LinkGroup g : tl.getLinkGroups()) {
+            if (!Together.is(g)) continue;
+            Set<String> ids = Together.ids(tl, g), film = Together.film(tl, ids);
+            if (film.isEmpty()) layersOnly.add(g);
+            else if (java.util.Collections.disjoint(film, movedFilm)) out.removeAll(ids);
+            else for (String id : ids) if (!film.contains(id)) out.add(id);
+        }
+        for (LinkGroup g : layersOnly) {
+            Set<String> ids = Together.ids(tl, g);
+            if (!java.util.Collections.disjoint(ids, out)) out.addAll(ids);
         }
         return out;
     }

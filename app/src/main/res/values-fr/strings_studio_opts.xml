@@ -11,8 +11,6 @@
     <string name="studio_opt_volume_keyframes_off">Images clés de volume DÉSACTIVÉES</string>
     <string name="studio_opt_opacity_keyframes_on_adjust_opacity">Images clés d\'opacité ACTIVÉES : règle l\'opacité à chaque point pour créer des fondus</string>
     <string name="studio_opt_opacity_keyframes_off">Images clés d\'opacité DÉSACTIVÉES</string>
-    <string name="studio_opt_not_enough_linkable_objects">Pas assez d\'objets à lier</string>
-    <string name="studio_opt_select_at_least_2_linkable">Sélectionne au moins 2 objets à lier</string>
     <string name="studio_opt_show_object">Afficher l\'objet</string>
     <string name="studio_opt_hide_object">Masquer l\'objet</string>
     <string name="studio_opt_unlock_object">Déverrouiller l\'objet</string>
@@ -132,6 +130,5 @@
     <string name="studio_opt_everything_selected_is_locked">Tout ce qui est sélectionné est verrouillé</string>
     <string name="studio_opt_nothing_in_the_selection_can">Rien dans la sélection ne peut être dupliqué</string>
     <string name="studio_opt_delete_selected">Supprimer la sélection</string>
-    <string name="studio_opt_link_objects">Lier des objets…</string>
     <string name="studio_opt_unlink_clips">Délier des clips</string>
 </resources>

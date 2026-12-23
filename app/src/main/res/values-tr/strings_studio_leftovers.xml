@@ -87,14 +87,6 @@
     <string name="studio_marquee_deleted">%1$d silindi</string>
     <string name="studio_marquee_locked_kept">\" · %1$d kilitli, korundu\"</string>
     <string name="studio_marquee_skipped">\" · %1$d atlandı\"</string>
-    <string name="studio_link_axis_timing_option">Zamanlama (birlikte hareket eder)</string>
-    <string name="studio_link_axis_opacity_option">Opaklık (birlikte solar: metin ve sprite\'lar)</string>
-    <string name="studio_link_dropped_timing_linked">zamanlama (zaten bağlı)</string>
-    <string name="studio_link_dropped_opacity_linked">opaklık (zaten bağlı)</string>
-    <string name="studio_link_dropped_opacity_unsupported">opaklık (desteklenmeyen tür)</string>
-    <string name="studio_link_nothing_to_link">Bağlanacak bir şey yok: %1$s</string>
-    <string name="studio_link_objects_linked">%1$d nesne bağlandı (%2$s)</string>
-    <string name="studio_link_objects_linked_dropped">%1$d nesne bağlandı (%2$s), atlananlar: %3$s</string>
     <string name="studio_link_axes_timing_opacity">zamanlama + opaklık</string>
     <string name="studio_link_axes_opacity">opaklık</string>
     <string name="studio_link_axes_timing">zamanlama</string>

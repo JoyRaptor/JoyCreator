@@ -11,8 +11,6 @@
     <string name="studio_opt_volume_keyframes_off">Lautstärke-Keyframes AUS</string>
     <string name="studio_opt_opacity_keyframes_on_adjust_opacity">Deckkraft-Keyframes AN — stelle an jedem Punkt die Deckkraft ein, um Ein- und Ausblendungen zu setzen</string>
     <string name="studio_opt_opacity_keyframes_off">Deckkraft-Keyframes AUS</string>
-    <string name="studio_opt_not_enough_linkable_objects">Nicht genug verknüpfbare Objekte</string>
-    <string name="studio_opt_select_at_least_2_linkable">Wähle mindestens 2 verknüpfbare Objekte aus</string>
     <string name="studio_opt_show_object">Objekt zeigen</string>
     <string name="studio_opt_hide_object">Objekt ausblenden</string>
     <string name="studio_opt_unlock_object">Objekt entsperren</string>
@@ -132,6 +130,5 @@
     <string name="studio_opt_everything_selected_is_locked">Alles Ausgewählte ist gesperrt</string>
     <string name="studio_opt_nothing_in_the_selection_can">Nichts in der Auswahl kann dupliziert werden</string>
     <string name="studio_opt_delete_selected">Auswahl löschen</string>
-    <string name="studio_opt_link_objects">Objekte verknüpfen…</string>
     <string name="studio_opt_unlink_clips">Clips trennen</string>
 </resources>

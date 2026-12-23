@@ -11,8 +11,6 @@
     <string name="studio_opt_volume_keyframes_off">Keyframe volume MATI</string>
     <string name="studio_opt_opacity_keyframes_on_adjust_opacity">Keyframe opasitas AKTIF — atur opasitas di tiap titik untuk membuat pemudaran</string>
     <string name="studio_opt_opacity_keyframes_off">Keyframe opasitas MATI</string>
-    <string name="studio_opt_not_enough_linkable_objects">Objek yang bisa ditautkan kurang</string>
-    <string name="studio_opt_select_at_least_2_linkable">Pilih setidaknya 2 objek yang bisa ditautkan</string>
     <string name="studio_opt_show_object">Tampilkan objek</string>
     <string name="studio_opt_hide_object">Sembunyikan objek</string>
     <string name="studio_opt_unlock_object">Buka kunci objek</string>
@@ -132,6 +130,5 @@
     <string name="studio_opt_everything_selected_is_locked">Semua yang dipilih terkunci</string>
     <string name="studio_opt_nothing_in_the_selection_can">Tidak ada isi pilihan yang bisa digandakan</string>
     <string name="studio_opt_delete_selected">Hapus yang dipilih</string>
-    <string name="studio_opt_link_objects">Tautkan objek…</string>
     <string name="studio_opt_unlink_clips">Lepas tautan klip</string>
 </resources>

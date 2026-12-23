@@ -120,11 +120,15 @@ public final class SetMove {
      * finger lifts (the timeline draws where it will land), because the player is running on that film.
      */
     public void preview(long deltaMs) {
-        if (filmPicked == 0) riders.placeAll(landing(deltaMs));
+        if (filmPicked > 0) return;
+        riders.placeAll(landing(deltaMs));
+        tl.rebaselineLinkOffsets();         // what was not picked stays, kept together or not
     }
 
     public void cancel() {
-        if (filmPicked == 0) before.restoreRiders(tl);
+        if (filmPicked > 0) return;
+        before.restoreRiders(tl);
+        tl.rebaselineLinkOffsets();
     }
 
     /** Do it. Null when nothing moved. */

@@ -44,11 +44,13 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
         void moved(@NonNull MoveStep step);
         void delete(@NonNull List<ItemHit> items);
         void more(@NonNull List<ItemHit> items);
+        /** Who is kept together changed: one Undo, and say so. */
+        void together(@NonNull Together.Step step, int said);
         /** Picking started or stopped: handles, drawer and the Select button follow. */
         void pickingChanged(boolean on);
     }
 
-    private static final int WIDTH_DP = 316;
+    private static final int WIDTH_DP = 336;
     private final EditorTimelineView view;
     private final Host host;
     private final PickedSet picked;
@@ -87,12 +89,18 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         bar = new PickBar(c, new PickBar.Actions() {
             @Override public void after() { pickAfter(); }
+            @Override public void together() { tie(); }
             @Override public void delete() { host.delete(view.getMarqueeSelectedItems()); }
             @Override public void more() { host.more(view.getMarqueeSelectedItems()); }
             @Override public void done() { picked.setPicking(false); }
         });
         view.setMarqueeListener(this);
         view.setPickBoxFullOnly(PickSettings.boxFullOnly(c));
+        picked.keepTogether(id -> {
+            Timeline tl = host.timeline();
+            return tl == null ? java.util.Collections.singleton(id)
+                    : Together.whole(tl, java.util.Collections.singleton(id));
+        }, this::open);
         picked.listen(set -> changed());
         pushTab = new PushTab(view, this);
         pile = new Pile(root, preview, picture, picked, host);
@@ -157,12 +165,94 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
         return afterMs >= 0 && picked.ids().equals(PushMove.idsFrom(tl, afterMs));
     }
 
+    // ── kept together ─────────────────────────────────────────────────────────────────────────────────────────
+
+    /** The Together button: join them, free them, or take one out. Nothing ever moves. */
+    private void tie() {
+        Timeline tl = host.timeline();
+        if (tl == null) return;
+        Together.Step step;
+        int said;
+        switch (tieNow(tl)) {
+            case JOIN:
+                step = Together.join(tl, picked.ids());
+                said = com.fadcam.R.string.pick_said_together;
+                break;
+            case FREE:
+                step = Together.apart(tl, Together.common(tl, picked.ids()));
+                said = com.fadcam.R.string.pick_said_free;
+                break;
+            case TAKE_OUT:
+                step = Together.takeOut(tl, picked.ids());
+                said = com.fadcam.R.string.pick_said_out;
+                break;
+            default:
+                return;
+        }
+        if (step == null) return;
+        host.together(step, said);
+        changed();
+    }
+
+    @NonNull
+    private PickBar.Tie tieNow(@NonNull Timeline tl) {
+        com.fadcam.ui.faditor.layers.LinkGroup g = picked.isEmpty() ? null : Together.common(tl, picked.ids());
+        if (g != null) {
+            return picked.size() == Together.ids(tl, g).size() ? PickBar.Tie.FREE : PickBar.Tie.TAKE_OUT;
+        }
+        return Together.canJoin(tl, picked.ids()) ? PickBar.Tie.JOIN : PickBar.Tie.NOTHING;
+    }
+
+    /**
+     * An ordinary tap on something, outside picking: when it is kept together with others they are all picked, and
+     * true is returned. Inside a group that was opened, and for everything else, the tap is an ordinary one.
+     */
+    public boolean tapped(@NonNull String id) {
+        Timeline tl = host.timeline();
+        if (tl == null || picked.isPicking()) return false;
+        com.fadcam.ui.faditor.layers.LinkGroup g = Together.of(tl, id);
+        if (g != null && g.id.equals(tl.getOpenLinkGroup())) return false;
+        tl.setOpenLinkGroup(null);
+        if (g == null) return false;
+        host.select(null);
+        picked.startWith(id);
+        return true;
+    }
+
+    /** The one thing in a group that was tapped again: it is selected as if it stood alone, and moves alone. */
+    private void open(@NonNull String id) {
+        for (ItemHit h : view.itemsByIds(java.util.Collections.singleton(id))) host.select(h.item);
+    }
+
+    /** Something was selected, or let go of (null): a group stays open only while one of its own is selected. */
+    public void selected(@Nullable String id) {
+        Timeline tl = host.timeline();
+        if (tl == null || tl.getOpenLinkGroup() == null) return;
+        com.fadcam.ui.faditor.layers.LinkGroup g = id == null ? null : Together.of(tl, id);
+        if (g == null || !g.id.equals(tl.getOpenLinkGroup())) tl.setOpenLinkGroup(null);
+    }
+
+    /** Is this one of several kept together, with that group not opened? Then it is never selected by itself. */
+    public boolean closedGroup(@NonNull String id) {
+        Timeline tl = host.timeline();
+        com.fadcam.ui.faditor.layers.LinkGroup g = tl == null ? null : Together.of(tl, id);
+        return g != null && !g.id.equals(tl.getOpenLinkGroup());
+    }
+
+    /** The touch that just picked a group on the picture goes on here: a drag moves the group, a lift does nothing. */
+    public void adoptTouch(@NonNull android.view.MotionEvent e) {
+        if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) layer.adopt();
+        layer.dispatchTouchEvent(e);
+    }
+
     /** After any edit: what was deleted or undone away is no longer picked. */
     public void projectChanged() {
         pushTab.changed();
+        view.tiesChanged();
         if (!picked.isPicking()) return;
         Timeline tl = host.timeline();
         if (tl != null && !picked.isEmpty()) picked.keepOnly(aliveIds(tl));
+        if (tl != null) bar.tie(tieNow(tl));
         layer.invalidate();
     }
 
@@ -190,6 +280,8 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
         if (!on) afterMs = -1L;
         bar.show(picked.size());
         if (on) bar.canAfter(canPush(view.getPlayheadPositionMs()));
+        Timeline tl = host.timeline();
+        if (on && tl != null) bar.tie(tieNow(tl));
         placeBar();
     }
 
@@ -247,6 +339,8 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
     // ── moving the set in time ────────────────────────────────────────────────────────────────────────────────
 
     @Override public void onBatchActionRequested(@NonNull List<ItemHit> items) { host.more(items); }
+
+    @Override public boolean onThingTapped(@NonNull String id) { return tapped(id); }
 
     @Override
     public void onGroupMoveStart(@NonNull Set<String> ids) {

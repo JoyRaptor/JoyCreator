@@ -11,8 +11,6 @@
     <string name="studio_opt_volume_keyframes_off">Fotogramas clave de volumen DESACTIVADOS</string>
     <string name="studio_opt_opacity_keyframes_on_adjust_opacity">Fotogramas clave de opacidad ACTIVADOS — ajusta la opacidad en cada punto para crear fundidos</string>
     <string name="studio_opt_opacity_keyframes_off">Fotogramas clave de opacidad DESACTIVADOS</string>
-    <string name="studio_opt_not_enough_linkable_objects">No hay suficientes objetos vinculables</string>
-    <string name="studio_opt_select_at_least_2_linkable">Selecciona al menos 2 objetos vinculables</string>
     <string name="studio_opt_show_object">Mostrar objeto</string>
     <string name="studio_opt_hide_object">Ocultar objeto</string>
     <string name="studio_opt_unlock_object">Desbloquear objeto</string>
@@ -132,6 +130,5 @@
     <string name="studio_opt_everything_selected_is_locked">Todo lo seleccionado está bloqueado</string>
     <string name="studio_opt_nothing_in_the_selection_can">Nada de la selección se puede duplicar</string>
     <string name="studio_opt_delete_selected">Eliminar selección</string>
-    <string name="studio_opt_link_objects">Vincular objetos…</string>
     <string name="studio_opt_unlink_clips">Desvincular clips</string>
 </resources>

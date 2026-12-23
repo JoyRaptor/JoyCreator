@@ -7,7 +7,6 @@
     <string name="studio_ui_consolidate">راټولول</string>
     <string name="studio_ui_export_failed">صادرول ونه شو</string>
     <string name="studio_ui_export_error_details">د صادرولو د ستونزې جزئیات</string>
-    <string name="studio_ui_link_objects">شیان ونښلوئ</string>
     <string name="studio_ui_duck_under_which_lane">د کومې لارې لاندې ټیټ شي؟</string>
     <string name="studio_ui_react_to_which_band">کومې کتارې ته غبرګون وښيي؟</string>
     <string name="studio_ui_drive_which_property">کوم ځانګړتیا وچلوي؟</string>
@@ -59,7 +58,6 @@
     <string name="studio_ui_retry">بیا هڅه</string>
     <string name="studio_ui_copy">کاپي</string>
     <string name="studio_ui_delete">ړنګول</string>
-    <string name="studio_ui_link">نښلول</string>
     <string name="studio_ui_remove">لرې کول</string>
     <string name="studio_ui_save">ساتل</string>
     <string name="studio_ui_set">ټاکل</string>

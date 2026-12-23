@@ -87,14 +87,6 @@
     <string name="studio_marquee_deleted">已删除 %1$d 个</string>
     <string name="studio_marquee_locked_kept">\" · %1$d 个已锁定，保留\"</string>
     <string name="studio_marquee_skipped">\" · 跳过 %1$d 个\"</string>
-    <string name="studio_link_axis_timing_option">时间（一起移动）</string>
-    <string name="studio_link_axis_opacity_option">不透明度（一起淡化：文字和精灵）</string>
-    <string name="studio_link_dropped_timing_linked">时间（已链接）</string>
-    <string name="studio_link_dropped_opacity_linked">不透明度（已链接）</string>
-    <string name="studio_link_dropped_opacity_unsupported">不透明度（类型不支持）</string>
-    <string name="studio_link_nothing_to_link">没有可链接的内容：%1$s</string>
-    <string name="studio_link_objects_linked">已链接 %1$d 个对象（%2$s）</string>
-    <string name="studio_link_objects_linked_dropped">已链接 %1$d 个对象（%2$s），未包含：%3$s</string>
     <string name="studio_link_axes_timing_opacity">时间和不透明度</string>
     <string name="studio_link_axes_opacity">不透明度</string>
     <string name="studio_link_axes_timing">时间</string>

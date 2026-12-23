@@ -11,8 +11,6 @@
     <string name="studio_opt_volume_keyframes_off">Helitugevuse võtmekaadrid VÄLJAS</string>
     <string name="studio_opt_opacity_keyframes_on_adjust_opacity">Läbipaistmatuse võtmekaadrid SEES – seadista läbipaistmatus igas punktis, et määrata hajumised</string>
     <string name="studio_opt_opacity_keyframes_off">Läbipaistmatuse võtmekaadrid VÄLJAS</string>
-    <string name="studio_opt_not_enough_linkable_objects">Seotavaid objekte pole piisavalt</string>
-    <string name="studio_opt_select_at_least_2_linkable">Vali vähemalt 2 seotavat objekti</string>
     <string name="studio_opt_show_object">Näita objekti</string>
     <string name="studio_opt_hide_object">Peida objekt</string>
     <string name="studio_opt_unlock_object">Ava objekti lukk</string>
@@ -132,6 +130,5 @@
     <string name="studio_opt_everything_selected_is_locked">Kõik valitu on lukus</string>
     <string name="studio_opt_nothing_in_the_selection_can">Valikus pole midagi, mida saaks dubleerida</string>
     <string name="studio_opt_delete_selected">Kustuta valitud</string>
-    <string name="studio_opt_link_objects">Seo objektid…</string>
     <string name="studio_opt_unlink_clips">Eralda klipid</string>
 </resources>

@@ -87,14 +87,6 @@
     <string name="studio_marquee_deleted">تم حذف %1$d</string>
     <string name="studio_marquee_locked_kept">\" · %1$d مقفلة، أُبقيت\"</string>
     <string name="studio_marquee_skipped">\" · %1$d متخطاة\"</string>
-    <string name="studio_link_axis_timing_option">التوقيت (تتحرك معًا)</string>
-    <string name="studio_link_axis_opacity_option">الشفافية (تتلاشى معًا — النصوص والسبرايتات)</string>
-    <string name="studio_link_dropped_timing_linked">التوقيت (مرتبط أصلًا)</string>
-    <string name="studio_link_dropped_opacity_linked">الشفافية (مرتبطة أصلًا)</string>
-    <string name="studio_link_dropped_opacity_unsupported">الشفافية (نوع غير مدعوم)</string>
-    <string name="studio_link_nothing_to_link">لا شيء للربط — %1$s</string>
-    <string name="studio_link_objects_linked">تم ربط %1$d عناصر (%2$s)</string>
-    <string name="studio_link_objects_linked_dropped">تم ربط %1$d عناصر (%2$s) — لم يُربط: %3$s</string>
     <string name="studio_link_axes_timing_opacity">التوقيت + الشفافية</string>
     <string name="studio_link_axes_opacity">الشفافية</string>
     <string name="studio_link_axes_timing">التوقيت</string>

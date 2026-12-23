@@ -21,7 +21,6 @@
     <string name="studio_toast_exporting_in_background_edits_won_t">Εξαγωγή στο παρασκήνιο — οι αλλαγές δεν επηρεάζουν αυτή την εξαγωγή</string>
     <string name="studio_toast_visualizer_removed">Ο οπτικοποιητής αφαιρέθηκε</string>
     <string name="studio_toast_nothing_deletable_in_the_selection">Τίποτα στην επιλογή δεν μπορεί να διαγραφεί</string>
-    <string name="studio_toast_clips_linked_edits_mirror_across_both">Τα κλιπ συνδέθηκαν — οι αλλαγές αντικατοπτρίζονται και στα δύο</string>
     <string name="studio_toast_clip_unlinked">Το κλιπ αποσυνδέθηκε</string>
     <string name="studio_toast_clips_unlinked">Τα κλιπ αποσυνδέθηκαν</string>
     <string name="studio_toast_nothing_to_duck_under_no_speech">Δεν υπάρχει τίποτα για χαμήλωμα — δεν βρέθηκε ομιλία σε εκείνη τη λωρίδα</string>

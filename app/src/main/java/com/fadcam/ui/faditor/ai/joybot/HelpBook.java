@@ -1781,6 +1781,13 @@ public final class HelpBook {
                             + "(Picks it, or Opens its drawer), where the buttons for what is picked sit (By the thumb, or "
                             + "Above it), and what dragging a box takes (All it touches, or Only what is fully inside).",
                     "studio", null, "select"),
+            new Topic("studio_together", "keep together|kept together|stay together|group things|group+objects|group+clips|ungroup|make a group"
+                    + "|link objects|tie together|stick together|tied together|coloured line|colored line",
+                    "In the Studio, pick two things or more (hold one, tap the others), then tap Together at the bottom. "
+                            + "Nothing moves, but from then on they're picked and moved as one, and a coloured line ties "
+                            + "them. Tap one again to pick just that one, and once more to work on it. To free them, tap "
+                            + "one and tap Together again; to let only one go, pick just that one and tap Take out.",
+                    "studio", null, "select"),
             new Topic("studio_push_tab", "everything after|make room|open a gap|close a gap|close the gap|push+along|slide everything|insert+space",
                     "Put the playhead where the gap should start, then drag the small arrow tab beside the playhead's time. "
                             + "Everything after it slides together, clips and sounds too: right opens a gap, left closes one. "

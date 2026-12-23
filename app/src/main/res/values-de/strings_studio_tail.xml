@@ -8,5 +8,4 @@
     <string name="studio_tail_split_linked_pair">Verknüpftes Paar teilen</string>
     <string name="studio_tail_delete_linked_pair">Verknüpftes Paar löschen</string>
     <string name="studio_tail_duplicate">Duplizieren</string>
-    <string name="studio_tail_link_clips_pair">Clips verknüpfen (Bildschirm + Webcam)</string>
 </resources>

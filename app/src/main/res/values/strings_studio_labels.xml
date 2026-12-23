@@ -6,8 +6,6 @@
     <string name="studio_label_separate_overlapping_objects">Separate overlapping objects</string>
     <string name="studio_label_add_transition">Add transition</string>
     <string name="studio_label_remove_visualizer">Remove visualizer</string>
-    <string name="studio_label_link_objects">Link objects</string>
-    <string name="studio_label_link_clips">Link clips</string>
     <string name="studio_label_unlink_clips">Unlink clips</string>
     <string name="studio_label_duck_under_voice">Duck under voice</string>
     <string name="studio_label_beat_reactive_link">Beat-reactive link</string>

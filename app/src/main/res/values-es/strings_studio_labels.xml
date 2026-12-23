@@ -5,8 +5,6 @@
     <string name="studio_label_separate_overlapping_objects">Separar objetos superpuestos</string>
     <string name="studio_label_add_transition">Agregar transición</string>
     <string name="studio_label_remove_visualizer">Quitar visualizador</string>
-    <string name="studio_label_link_objects">Vincular objetos</string>
-    <string name="studio_label_link_clips">Vincular clips</string>
     <string name="studio_label_unlink_clips">Desvincular clips</string>
     <string name="studio_label_duck_under_voice">Bajar bajo la voz</string>
     <string name="studio_label_beat_reactive_link">Vínculo reactivo al pulso</string>

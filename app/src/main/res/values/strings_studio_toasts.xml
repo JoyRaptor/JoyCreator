@@ -22,7 +22,6 @@
     <string name="studio_toast_exporting_in_background_edits_won_t">Exporting in background — edits won\'t affect this export</string>
     <string name="studio_toast_visualizer_removed">Visualizer removed</string>
     <string name="studio_toast_nothing_deletable_in_the_selection">Nothing deletable in the selection</string>
-    <string name="studio_toast_clips_linked_edits_mirror_across_both">Clips linked — edits mirror across both</string>
     <string name="studio_toast_clip_unlinked">Clip unlinked</string>
     <string name="studio_toast_clips_unlinked">Clips unlinked</string>
     <string name="studio_toast_nothing_to_duck_under_no_speech">Nothing to duck under — no speech found in that lane</string>

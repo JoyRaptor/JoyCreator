@@ -23,6 +23,7 @@ ALLOWED = {
     "startSharedProject": "builds a fresh project from shared files before the editor shows it; no layer exists yet",
     "initProject": "loads the project; nothing is edited",
     "autoRelinkSiblings": "only called from applyRelink, inside its replaceSource bracket",
+    "relinkSameFileNow": "only called from relinkSameFile, inside its bracket",
     "gapDeleteSelectedSegment": "gap-mode delete: the clip becomes a black spacer of the same length; nothing moves",
     "syncTrailingBlankForOverhang": "the automatic black padding after the last clip; no layer lies after it",
     "addDualStreamLinkedPair": "the forward path adds no spine clip; the clip-list calls are its undo/redo, run inside "

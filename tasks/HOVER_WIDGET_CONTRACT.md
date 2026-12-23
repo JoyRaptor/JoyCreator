@@ -171,7 +171,7 @@ A rebuild fixes these. Nothing here is changed before the tests above exist. 1 t
 11. The Snap guides switch says Off at first while the guides are on, so the first tap does nothing you can see.
 12. Words aligned left or right with a background: the background sits beside the words, not behind them.
 13. A shape picked with Select does not move when you drag it, though words do. Holding a finger on the shape while drawing does move it.
-14. At its smallest size the webcam bubble cuts off its own Close button.
-15. A visualiser box narrower than about nine tenths of the screen cuts off its own buttons: Close goes first, then full screen and the phone's sound.
+14. (mended) At its smallest size the webcam bubble cut off its own Close button.
+15. (mended) A visualiser box narrower than about nine tenths of the screen cut off its own buttons: Close goes first, then full screen and the phone's sound.
 16. (mended) A shape you added did not show until something else was drawn or picked; words you changed or deleted likewise.
 17. (mended) Its question boxes were hard to read on a phone in light mode; they are now the app's own dark boxes (old look: pictures 23, 43, 50, 53).

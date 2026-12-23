@@ -49,7 +49,12 @@ final class OverlayControls extends LinearLayout {
         void togglePhoneAudio();
     }
 
+    /** The buttons' size, the row's edge, and the name's width when there is room and when there is not. */
+    private static final int BUTTON_DP = 40, EDGE_DP = 6, NAME_DP = 128, NAME_LEAST_DP = 64;
+
     private final TextView name, hears, mode, phone;
+    private final LinearLayout row;
+    private final View words;
     private final OverlayPicker picker;
     private final Actions actions;
 
@@ -64,14 +69,16 @@ final class OverlayControls extends LinearLayout {
         pl.bottomMargin = Ui.dp(c, 6);
         addView(picker, pl);
 
-        LinearLayout row = new LinearLayout(c);
-        row.setOrientation(HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int p = Ui.dp(c, 6);
+        row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER);
+        LinearLayout looks = new LinearLayout(c), box = new LinearLayout(c);
+        looks.setGravity(Gravity.CENTER_VERTICAL);
+        int p = Ui.dp(c, EDGE_DP);
         row.setPadding(p, p, p, p);
-        row.setBackground(Ui.round(VisOverlayService.LEGIBLE, Ui.dp(c, 999)));
-        row.addView(button(c, "chevron_left", c.getString(R.string.vl_ov_prev), v -> a.step(-1)));
+        row.setBackground(Ui.round(VisOverlayService.LEGIBLE, Ui.dp(c, EDGE_DP + BUTTON_DP / 2)));
+        looks.addView(button(c, "chevron_left", c.getString(R.string.vl_ov_prev), v -> a.step(-1)));
         LinearLayout words = new LinearLayout(c);
+        this.words = words;
         words.setOrientation(VERTICAL);
         words.setGravity(Gravity.CENTER);
         name = Ui.text(c, "", 13, Studio.INK, false, 600);
@@ -87,15 +94,38 @@ final class OverlayControls extends LinearLayout {
             Motion.press(v);
             togglePicker();
         });
-        LayoutParams wl = new LayoutParams(Ui.dp(c, 128), LayoutParams.WRAP_CONTENT);
-        row.addView(words, wl);
-        row.addView(button(c, "chevron_right", c.getString(R.string.vl_ov_next), v -> a.step(1)));
+        looks.addView(words, new LayoutParams(Ui.dp(c, NAME_DP), LayoutParams.WRAP_CONTENT));
+        looks.addView(button(c, "chevron_right", c.getString(R.string.vl_ov_next), v -> a.step(1)));
         phone = button(c, "speaker", c.getString(R.string.vl_ov_phone_on_tip), v -> a.togglePhoneAudio());
-        row.addView(phone);
+        box.addView(phone);
         mode = button(c, "fullscreen", c.getString(R.string.vl_ov_full_tip), v -> a.toggleFull());
-        row.addView(mode);
-        row.addView(button(c, "close", c.getString(R.string.vl_ov_off), v -> a.close()));
+        box.addView(mode);
+        box.addView(button(c, "close", c.getString(R.string.vl_ov_off), v -> a.close()));
+        row.addView(looks);
+        row.addView(box);
         addView(row, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+    }
+
+    /** Every button whole in this much width: the name gives way first, then the row folds in two. */
+    void fit(int width) {
+        Context c = getContext();
+        int room = width - Ui.dp(c, 5 * BUTTON_DP + 2 * EDGE_DP);
+        boolean two = room < Ui.dp(c, NAME_LEAST_DP);
+        if (two) room = width - Ui.dp(c, 2 * BUTTON_DP + 2 * EDGE_DP);
+        room = Math.max(0, Math.min(Ui.dp(c, NAME_DP), room));
+        int list = Math.min(Ui.dp(c, 300), width);
+        if (words.getLayoutParams().width == room && picker.getLayoutParams().width == list) return;
+        row.setOrientation(two ? VERTICAL : HORIZONTAL);
+        words.getLayoutParams().width = room;
+        picker.getLayoutParams().width = list;
+        requestLayout();
+        words.requestLayout();
+        picker.requestLayout();
+    }
+
+    /** How tall the buttons are now, in pixels. */
+    int rowHeight() {
+        return Ui.dp(getContext(), 2 * EDGE_DP + (row.getOrientation() == VERTICAL ? 2 : 1) * BUTTON_DP);
     }
 
     void setLook(@NonNull String look) {
@@ -144,7 +174,7 @@ final class OverlayControls extends LinearLayout {
                                    @NonNull View.OnClickListener l) {
         TextView t = Ui.icon(c, lig, 22, Studio.INK);
         t.setGravity(Gravity.CENTER);
-        int s = Ui.dp(c, 40);
+        int s = Ui.dp(c, BUTTON_DP);
         t.setLayoutParams(new LayoutParams(s, s));
         Ui.label(t, hover);
         t.setOnClickListener(v -> {

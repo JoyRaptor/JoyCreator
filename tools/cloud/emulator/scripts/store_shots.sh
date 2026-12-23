@@ -76,7 +76,8 @@ snap 2 studio FaditorEditorActivity 6
 # 4 MusicScape, 5 TitleScreen, 6 Avatar, as they open
 door vislab;  snap 4 musicscape VisLabActivity 14
 door textlab; snap 5 titlescreen TextLabActivity 12
-door avatar;  snap 6 avatar AvatarRoomActivity 14
+door avatar;  settle 12; tap_text "Play with Topps" >/dev/null 2>&1   # the first visit's card would cover the controls
+snap 6 avatar AvatarRoomActivity 4
 
 # 7 JoyBrush: a new drawing with a few strokes
 door joybrush-new; settle 8; calm
@@ -99,7 +100,8 @@ snap 7 joybrush JoyBrush 3
 
 # 8 Capture, 9 Joybot, 10 Library
 door capture;     snap 8 capture MainActivity 12
-door joybot-chat; snap 9 joybot ChatAssistantActivity 10
+# a question and its answer from his own help, scrolled past the greeting (it says "free", a word kept off the pictures)
+door joybot-chat --es chat_room LOBBY --es ask "'How do I split a clip?'"; snap 9 joybot ChatAssistantActivity 10
 door library;     settle 8; tap_text "Show everything" >/dev/null 2>&1; snap 10 library MainActivity 12
 adb shell am force-stop "$PKG"; launch_app; snap 1 lobby MainActivity 14
 

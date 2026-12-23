@@ -825,6 +825,7 @@ object JoybotHands {
         val c = e.canvas
         if (c.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
         if (!layer.isNullOrBlank()) c.selectLayer(resolve(c, layer).id)
+        e.selectTool()?.end()   // a paint selection would keep the shape inside itself; a floating piece is put down first
         val done = ArrayList<String>()
         val w = c.pageWidth.toFloat(); val h = c.pageHeight.toFloat()
         var strokes = 0

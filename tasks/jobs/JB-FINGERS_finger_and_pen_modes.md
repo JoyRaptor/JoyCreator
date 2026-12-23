@@ -38,7 +38,9 @@ drag that changes a value or walks through history. Those two are ours.
 
 ## Rules that keep gestures apart
 1. The number of fingers down at once names the gesture; adding a finger promotes it and cancels what the fewer fingers had begun.
-2. Up within a quarter second without moving = tap. Still for the hold time = hold, and then the drag is off. Moved = drag.
+2. One or two fingers: up within a quarter second without moving = tap. Still for the hold time = hold, and then the drag is off. Moved = drag.
+   Three or four fingers never land, press and lift together: their tap is timed from the last landing to the first lift and may roll
+   14 dp; a drag needs all but one finger going the same way; one that was over at once is put back and counts as the tap.
 3. Two fingers dragging is always the page's; only its zoom and turn can be switched off.
 4. Three and four fingers choose up/down or sideways in the first few millimetres and keep it until they lift.
 5. A pen always wins, and a palm is offered to nobody.
@@ -49,8 +51,14 @@ drag that changes a value or walks through history. Those two are ours.
 - [x] JBF-m1 (3): modes, their file and the rules above in core, with tests; Draw default
 - [x] JBF-m2 (3): the canvas obeys the mode: jobs, locks, live values, pen range, hold times
 - [x] JBF-m3 (3): Kids: several strokes at once, one Undo
+- [x] Second round (12-23, no row): more ways to ask (`FingerWords`, `FingerVocabulary`: it answers only when it knows every word), the side button
+      held selects or nudges, Last tool (`core/chrome/LastTool`), sloppy taps, how to leave Kids, a shorter page
+- [ ] JB-2.11b (3): hold at the end of a stroke to tidy it into a shape. The shape finder and the hold are built and tested
+      (`core/shape/HoldToShape`, `ShapePerfecter`) but nothing on the canvas uses them. Needs: the pen's points and a clock fed to it, the tidy
+      shape shown before the pen lifts, the rough stroke taken back and the shape laid with the same brush as one Undo (wet watercolour and oil
+      cannot simply be taken back), a hold time of its own in the mode, a check with a real pen. Not shown anywhere until it works
 - [ ] JBF-m4 (3): the settings screen in Joybot's place, after the owner's look at the page
-- [ ] JBF-m5 (1 left of 2): JoyBrush's side is built (`JoybotHands.fingers`, `fingersUndo`, `fingerModes`, `openFingerSettings`); Joybot's side is left. Present offered once at a recording (left out if it nags)
+- [ ] JBF-m5 (1 left of 2): JoyBrush's side is built (`JoybotHands.fingers`, `fingersUndo`, `fingerModes`, `openFingerSettings`); Joybot's side is left. `fingers(words)` answers a `FingerAnswer` (said, changed, undoId, opens, choices as buttons); null = not about fingers. Present offered once at a recording (left out if it nags)
 
 ## Files and traps
 - `androidkit/CanvasGestures.kt`, `JbCanvasView.kt` (jb-paint and jb-lines also work here), `JoyBrushActivity.kt`.

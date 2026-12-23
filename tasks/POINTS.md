@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 304 points**
+**Total open: 307 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 42 |
-| JoyBrush | 70 |
+| JoyBrush | 73 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **304** |
+| **Total** | **307** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 136.
@@ -82,7 +82,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (70)
+## JoyBrush (73)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -115,6 +115,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JBF-m4 | Finger modes: the full settings page in Joybot's place (each gesture a row of round pictures, save your own under a name). Waits for the owner's look at the [working page](joybrush/design/finger_modes_page.html) | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBF-m5 | Finger modes by asking Joybot, with no key, and its buttons: JoyBrush's side is built (`JoybotHands.fingers`), Joybot's side is left; offering Present once when a recording starts, left out if it nags | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBF-mp | Owner tries the finger modes with a real hand and the S Pen: Draw, Present, Kids with a child | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | owner |
+| JB-2.11b | Hold still at the end of a stroke and it becomes a clean line, circle or shape, with its own hold time (the owner uses it in Concepts). The shape finder is built and tested; the canvas does not use it yet | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBR-a | Owner look at JoyBrush on brand, and the Look-sheet calls | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
 | JBR-b | Look-sheet trims from his calls | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | JBR-c | Owner, S Pen in hand: draw a watercolour stroke and watch the drop by the tilt pad go down and refill; then tilt the phone and watch the puck follow. (Layer options tick done 12-22, 757527cfc) | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
@@ -1056,3 +1057,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 UX-GRP-e closed on the Note 9 (queue 1364): 37 titles kept together, dragged and undone as one, never black. Net -1. STU-8v's time and line-up buttons proven there too (1353, 1365; no row was open)
 - 2026-12-23 HOV-fan opened and closed the same day (+8, -8): the floating recorder is the owner's Fan. One touch to draw, one to stop; red swell while recording, yellow blink while paused, on every record button; the classic menu stays one switch away. The 106 promises pass on both looks (47 tests on the classic menu; the same on the fan) and nine new ones are tested. Emulator only. REM-overlay stays at 2 for a real phone, the owner's use and the small bar.
 - 2026-12-23 jb-paint: 41 minutes of non-stop painting in two runs on the Note 9 (queues 1363, 1367: 799 strokes, three media, three layers, zoom, undo): 88 checks of the paint, none changed when it should not; memory level, battery 38.5 C at most. Two slowdowns found and fixed the same day: a wash still wet slowed every other brush, and the first stroke after picking another layer waited about 0.25 s. MED-f opened for what is left: +2
+- 2026-12-23 jb-tools JB-FINGERS, second round after the orchestrator tried the page: asking in plain words, the side button, Last tool, sloppy four-finger taps, how to leave Kids. No row was open: 0. JB-2.11b opened (+3): holding at the end of a stroke to tidy it into a shape. Net +3

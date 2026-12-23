@@ -187,3 +187,31 @@ not saved), the auto-lock timer, the alarm's sound files.
 - A take whose microphone gave nothing left the browser waiting for ever (run 51242848106); fixed, proven with that take's own pieces in a browser. Sound that comes back in the middle is proven by unit test only.
 - Owed: a real phone with a real browser; Trust on a secured Wi-Fi; two real phones; lining up by sound.
 - Remote is plain HTTP: someone who can listen in on the Wi-Fi could read what is sent.
+
+## Owed: checks only the owner can do (steps, 12-23)
+These need Wi-Fi, and for the second and third a second phone. Where a step goes differently, that is the finding: say which step.
+
+**A. Remote over real Wi-Fi, and Trust (one phone, one computer or tablet; REM-trust)**
+1. Put the phone and the computer on your home Wi-Fi, the one with a password. On the phone: lobby, **Remote**, tap the ring.
+2. On the computer, open a browser and type the address the card shows, with `http://`. It should ask for a code.
+3. Type the pairing code from the card. Tap the record button on the page, wait for the picture, tap the speaker to hear it, then tap the
+   record button again and **Stop**. Look in the Library: the recording should be there, with its sound.
+4. On the phone, tick **Trust this Wi-Fi**. Android asks for location: allow it (it is only used to read the Wi-Fi's name), then
+   **Trust it**.
+5. On the computer, open the address in a private window. It should open without a code.
+6. On the phone, change to another Wi-Fi (a phone hotspot will do) and open Remote again. **Trust this Wi-Fi** should have unticked itself.
+   Go back to the first Wi-Fi: it should stay off until you tick it.
+7. Tap the ring to turn Remote off.
+
+**B. Two phones filming together (REM-fleet)**
+1. Both phones on the same Wi-Fi, both with this version. On the second phone: **Remote**, **Join as a camera**. Leave that screen open.
+2. On the first phone: **Remote**, **Add a phone**. The second phone should appear by name. Tap **Let it join**.
+   If it does not appear, type the number the second phone shows.
+3. Both phones show a number. If they match, tap **Let it in** on the second phone. Its live picture should appear on the first.
+4. Tick both phones and tap the one record button. Film about a minute. **Clap once, loudly, near the start**, where both can hear and see it.
+5. Tap stop. The second phone says it is putting the take away, and its recording comes over to the first.
+
+**C. The angles in Studio (FLD-e; carries on from B)**
+1. Tap **Cut the angles in Studio**. Both recordings should be there whole, one under the other.
+2. Play from before the clap. The clap should look and sound like **one** moment in both angles. If it is early or late, say by how much.
+3. While it plays, tap the other angle: the film cuts to it. Tap **Undo** once: only that cut goes away.

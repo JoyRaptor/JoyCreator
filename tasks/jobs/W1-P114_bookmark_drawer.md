@@ -25,7 +25,8 @@ keeps the full edit sheet (name, exact time, region end, colour, delete).
 
 Proof: emulator walk `marks_drawer` (run 51306541909): drop while playing, one-tap delete, one Undo, dot tap,
 empty list, upright and sideways; sound-only project drawn with its dots; `run-marks.sh`, `run-helppick.sh`.
-Before pictures: run 51284896817. No phone run.
+Before pictures: run 51284896817. **Note 9 12-23 (queue 1366-bkmk-drawer-note9): all PASS** (drop while playing,
+one-tap delete, one Undo, dot tap; the time pill read 00:14.988 for a bookmark at 15.000, under one frame).
 
 ## What is left
 - [ ] Owner: open the Marks drawer (hold the time on the playhead), drop a few while it plays, tap a dot.

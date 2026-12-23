@@ -187,8 +187,9 @@ public final class StudioSoundDeskTest {
     /** Tidy: the ends and the gaps are ticked, the ums are not; Do it is one cut and one Undo. */
     @Test public void tidyDoesWhatIsTicked() throws Exception {
         FaditorProject p = new FaditorProject("p014-tidy");
+        NamedTranscript said = voice().getTranscripts().get(0);   // first: it writes the same file, 10 s long
         AudioClip v = sound("voice", "v", 0, 12_000, false);   // 2 s of quiet after the last word
-        v.addTranscript(voice().getTranscripts().get(0));
+        v.addTranscript(said);
         p.getTimeline().addAudioClip(v, false);
         try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
             FaditorEditorActivity a = activity(sc);

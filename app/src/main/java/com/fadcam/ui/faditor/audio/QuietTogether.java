@@ -1,6 +1,7 @@
 package com.fadcam.ui.faditor.audio;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.model.AudioClip;
 
@@ -99,29 +100,38 @@ public final class QuietTogether {
             for (long[] c : cut) any |= c[0] < g[1] && c[1] > g[0];
             if (!any) p.kept++;
         }
-        List<AudioClip> pieces = lay(voice, cut);
-        if (pieces.isEmpty()) {
+        List<AudioClip> pieces = without(voice, cut);
+        if (pieces == null || pieces.isEmpty()) {
             p.gaps = 0;
             p.savedMs = 0;
             return p;
         }
         p.cuts.put(voice, pieces);
         for (AudioClip a : recordings) {
-            List<AudioClip> own = lay(a, cut);
-            if (!own.isEmpty()) p.cuts.put(a, own);
+            List<AudioClip> own = without(a, cut);
+            if (own != null && !own.isEmpty()) p.cuts.put(a, own);
         }
         return p;
     }
 
-    private static boolean isRecording(@NonNull AudioClip a, @NonNull List<long[]> keep) {
+    /** True for people talking: a good share of it is quiet. A bed (music, room tone) has no gaps of its own. */
+    public static boolean isRecording(@NonNull AudioClip a, @NonNull List<long[]> keep) {
         long heard = 0, len = a.getOutPointMs() - a.getInPointMs();
         for (long[] r : keep) heard += r[1] - r[0];
-        return len > 0 && len - heard >= len * RECORDING_QUIET_SHARE;
+        return quietEnough(len, heard);
     }
 
-    /** {@code a} without the cut stretches of the timeline, each piece at its new place; empty when none touches it. */
-    @NonNull
-    private static List<AudioClip> lay(@NonNull AudioClip a, @NonNull List<long[]> cut) {
+    /** Enough of a sound this long is quiet for it to be people talking. */
+    public static boolean quietEnough(long lenMs, long heardMs) {
+        return lenMs > 0 && lenMs - heardMs >= lenMs * RECORDING_QUIET_SHARE;
+    }
+
+    /**
+     * {@code a} without the cut stretches of the timeline (in order, apart), each piece at its new place: null when no cut
+     * touches it, empty when nothing of it is left.
+     */
+    @Nullable
+    public static List<AudioClip> without(@NonNull AudioClip a, @NonNull List<long[]> cut) {
         List<AudioClip> out = new ArrayList<>();
         final long end = a.getEndOnTimelineMs();
         long from = a.getOffsetMs(), gone = 0;
@@ -135,7 +145,7 @@ public final class QuietTogether {
             }
             gone += g[1] - g[0];
         }
-        if (!touched) return new ArrayList<>();
+        if (!touched) return null;
         if (from < end) add(out, a, a.timelineToSourceMs(from), a.getOutPointMs(), from - gone);
         return out;
     }

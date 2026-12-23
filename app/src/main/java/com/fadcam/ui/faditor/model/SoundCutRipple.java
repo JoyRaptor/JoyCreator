@@ -49,6 +49,66 @@ public final class SoundCutRipple {
         return new SoundCutRipple(k, original.getEndOnTimelineMs(), pieces.get(pieces.size() - 1).getEndOnTimelineMs());
     }
 
+    /** True when time was put back in instead of taken out: what ended at that moment still ends there. */
+    private boolean opens;
+
+    /** The ripple of taking these stretches of the timeline out (in order, apart). */
+    @NonNull
+    static SoundCutRipple without(@NonNull List<long[]> spans) {
+        long[][] k = new long[spans.size()][];
+        long from = 0, gone = 0;
+        for (int i = 0; i < k.length; i++) {
+            k[i] = new long[]{from, spans.get(i)[0], from - gone};
+            from = spans.get(i)[1];
+            gone += from - spans.get(i)[0];
+        }
+        return new SoundCutRipple(k, from, from - gone);
+    }
+
+    /** The ripple of putting {@code byMs} back in at {@code atMs}: a cut stretch returns. */
+    @NonNull
+    static SoundCutRipple opened(long atMs, long byMs) {
+        long far = Long.MAX_VALUE / 4;
+        SoundCutRipple r = new SoundCutRipple(new long[][]{{0, atMs - 1, 0}, {atMs, far, atMs + byMs}}, far, far + byMs);
+        r.opens = true;
+        return r;
+    }
+
+    /**
+     * Stretches of the timeline were taken out, or one put back ({@code spans} null: {@code byMs} at {@code atMs}), and
+     * the sounds that changed are in place: both answers for every other layer, the timeline left in the default one.
+     *
+     * @param inPlace what the edit laid itself
+     * @param voice   sounds that go with the edited one whatever the layers do, and where to: the rest of its recording
+     */
+    @NonNull
+    static RippleAnswer.Outcome close(@NonNull Timeline tl, @NonNull SoundCutRipple how, @NonNull List<AudioClip> inPlace,
+                                      @NonNull java.util.Map<AudioClip, Long> voice) {
+        RippleAnswer.Times start = RippleAnswer.capture(tl);
+        for (java.util.Map.Entry<AudioClip, Long> e : voice.entrySet()) e.getKey().setOffsetMs(e.getValue());
+        RippleAnswer.Times stay = RippleAnswer.capture(tl);
+        RippleAnswer.restore(tl, start);
+        how.move(tl, inPlace);
+        RippleAnswer.Times go = RippleAnswer.capture(tl);
+        boolean moved = layersFollow(tl);
+        if (!moved) RippleAnswer.restore(tl, stay);
+        return new RippleAnswer.Outcome(new Timeline.AnchorShiftResult(), moved ? go : stay, moved ? stay : go, moved);
+    }
+
+    @NonNull
+    public static RippleAnswer.Outcome closeWithout(@NonNull Timeline tl, @NonNull List<long[]> spans,
+                                                    @NonNull List<AudioClip> inPlace,
+                                                    @NonNull java.util.Map<AudioClip, Long> voice) {
+        return close(tl, without(spans), inPlace, voice);
+    }
+
+    @NonNull
+    public static RippleAnswer.Outcome closeOpened(@NonNull Timeline tl, long atMs, long byMs,
+                                                   @NonNull List<AudioClip> inPlace,
+                                                   @NonNull java.util.Map<AudioClip, Long> voice) {
+        return close(tl, opened(atMs, byMs), inPlace, voice);
+    }
+
     /** Where the moment {@code t} of the old timeline is now. A moment inside a cut gap lands on its seam. */
     long map(long t) {
         if (t >= oldEnd) return t - (oldEnd - newEnd);
@@ -63,7 +123,7 @@ public final class SoundCutRipple {
 
     private long mapEnd(long start, long newStart, long end) {
         if (end == Long.MAX_VALUE) return end;   // "to the end of the project"
-        return Math.max(newStart + Math.min(MIN_LEN_MS, end - start), map(end));
+        return Math.max(newStart + Math.min(MIN_LEN_MS, end - start), opens ? map(end - 1) + 1 : map(end));
     }
 
     /** True when the project has film of the user's own: the automatic black under a layer is not film. */

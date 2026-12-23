@@ -82,6 +82,26 @@ public final class HelpQuestionsTest {
                 "why is turning locked", "is present mode on?", "the page keeps turning", "what does kids mode do"})
             check("no finger order: " + t, !com.fadcam.ui.faditor.ai.joybot.FingerTalk.mayBe(t), "it would change the settings");
 
+        // The 13 Editor settings by words: what each sentence asks for. A question never changes one.
+        for (String[] c : new String[][]{
+                {"drawers more see through", "SEE_THROUGH +10"}, {"make the drawers less see-through", "SEE_THROUGH -10"},
+                {"drawer transparency 60", "SEE_THROUGH 60"}, {"drawers beside the picture", "WIDE beside"},
+                {"set wide screen drawers to drop down", "WIDE drop"}, {"put the second drawer on the other side", "SECOND_SIDE on"},
+                {"turn off the second drawer", "SECOND_SIDE off"}, {"left handed drawers", "LEFT on"}, {"i am right handed", "LEFT off"},
+                {"use the tall column", "COLUMN on"}, {"turn the safe zone off", "SAFE_ZONE off"}, {"show the safe area", "SAFE_ZONE on"},
+                {"stop asking to transcribe", "TRANSCRIBE off"}, {"Editor settings: turn the safe zone on", "SAFE_ZONE on"}, {"ask me to transcribe new videos", "TRANSCRIBE on"},
+                {"after a length change always move the layers", "LAYERS_AFTER MOVE"},
+                {"keep the objects when i delete a clip", "ORPHANS reanchor"}, {"ask me about objects on a deleted clip", "ORPHANS ask"},
+                {"turn off overlap at transitions", "OVERLAP off"}, {"open the waveform visualizer", "WAVEFORM open"},
+                {"set sound delay to 120", "SOUND_DELAY 120"}, {"open av sync", "SOUND_DELAY open"},
+                {"make this project self contained", "SELF_CONTAINED open"},
+                {"how do i turn off the safe zone", null}, {"what is the safe zone", null}, {"the drawers are broken", null},
+                {"make the text more see through", null}, {"add a safe zone sticker", null}, {"transcribe this clip", null}}) {
+            com.fadcam.ui.faditor.ai.joybot.StudioSettingsTalk.Ask a = com.fadcam.ui.faditor.ai.joybot.StudioSettingsTalk.read(c[0]);
+            String got = a == null ? null : a.setting + " " + a.value;
+            check("setting order: " + c[0], java.util.Objects.equals(got, c[1]), "want " + c[1] + ", got " + got);
+        }
+
         // The screens' own words: a button's text nobody shows any more is as wrong as one that was renamed ("Audio" in the
         // Add sheet became "Music or sound", its old text stayed in the file, and the answer still said Audio, 12-23).
         Set<String> shown = new HashSet<>();

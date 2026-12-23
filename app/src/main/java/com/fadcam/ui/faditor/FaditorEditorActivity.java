@@ -3445,6 +3445,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
+    /** An Editor setting Joybot was asked for that only this screen can do. */
+    private void takeJoybotSetting() {
+        String what = com.fadcam.ui.faditor.ai.AIChatState.openSetting;
+        if (what == null || project == null) return;
+        com.fadcam.ui.faditor.ai.AIChatState.openSetting = null;
+        if (what.equals("safezone")) setSafeZoneOverlayEnabled(prefsManager.isFaditorSafeZoneOverlayEnabled());
+        else if (what.equals("waveform")) openWaveformVisualizerSheet();
+        else if (what.equals("avsync")) showAvSyncSheet();
+        else if (what.equals("selfcontained")) consolidateProjectMedia();
+        else if (what.startsWith("overlap:") && com.fadcam.ui.faditor.model.OverlapMigration.ENABLED) {
+            boolean on = what.endsWith("true");
+            if (project.getTimeline().isClipsOverlapAtTransitions() != on) setClipsOverlapAtTransitions(on);
+        }
+    }
+
     /** What Joybot left for this editor: the live link for his writes, pictures to layer, Show me / Show me how. */
     private void takeJoybotRequests() {
         // Joybot's long jobs outlive his chat: while this editor is on screen, his reads and writes
@@ -3476,6 +3491,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             com.fadcam.ui.faditor.ai.joybot.JoybotPulse.lightButton(findViewById(R.id.btn_ai_assistant),
                     project.getId(), com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.STUDIO);
         }
+
+        takeJoybotSetting();
 
         // Joybot's "Show me how": ring the real tool button so the person taps it themselves.
         String jbHow = com.fadcam.ui.faditor.ai.AIChatState.showHowTool;
@@ -5344,6 +5361,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     @Nullable private com.fadcam.ui.faditor.tools.TopBarPlacement topBarPlacement;
+
+    /** Editor settings' Joybot: his chat, with the words about a setting ready to finish. */
+    void askJoybotAboutSettings() {
+        openJoybot(findViewById(R.id.btn_ai_assistant), getString(R.string.settings_joybot_starter));
+    }
 
     /** Joybot's chat for this project, from {@code from}; {@code starter} puts words in the box ready to finish. */
     private void openJoybot(@NonNull View from, @Nullable String starter) {

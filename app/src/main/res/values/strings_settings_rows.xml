@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Editor settings, one line each (owner's pick A, 12-23). The long words are each row's hover and hold. -->
+    <string name="settings_group_screen">Screen</string>
+    <string name="settings_group_editing">Editing</string>
+    <string name="settings_group_phone">Phone and project</string>
+    <string name="settings_row_wide">Drawers on wide screens</string>
+    <string name="settings_row_second">Second drawer other side</string>
+    <string name="settings_row_transcribe">Ask to transcribe new videos</string>
+    <string name="settings_wide_auto">Automatic</string>
+    <string name="settings_wide_drop">Drop down</string>
+    <string name="settings_wide_beside">Beside</string>
+    <string name="settings_policy_ask">Ask</string>
+    <string name="settings_policy_move">Move</string>
+    <string name="settings_policy_leave">Leave</string>
+    <string name="settings_policy_keep">Keep</string>
+    <string name="settings_policy_delete">Delete</string>
+    <string name="settings_ask_joybot">Ask Joybot about these settings</string>
+    <string name="settings_joybot_starter">"Editor settings: "</string>
+</resources>

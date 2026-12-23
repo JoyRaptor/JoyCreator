@@ -256,3 +256,8 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
   kept list on reopen, a killed copy leaves nothing under the finished name, the copy finishes with the editor closed
   and the next open uses it. Its one FAIL ("no timeline") was a crash-report card left from an earlier run covering the
   timeline; the pictures show the project open at 34:24. A dead 194 MB `.part` waits for the next sweep (>10 min).
+- 2026-12-22 STU-1ta, the first Undo of a title. Two things meet there. (1) The drawer drew all 40 look pictures and went on after it
+  closed; fixed (`LookQuiet`, only what is in view). (2) With a title in the project `FxLivePreviewController` takes the film for true
+  layer order; when the last title goes it hands the film back, and Redo takes it again. On the Note 9 the paused film slips one frame
+  at each move. Re-seeking after the move looked right on the emulator but did nothing on the phone (queue 1296c): out again. The
+  emulator never shows the slip, so judge it on a phone. Next: leave the film where it is (`claude/studio-surface-1222`).

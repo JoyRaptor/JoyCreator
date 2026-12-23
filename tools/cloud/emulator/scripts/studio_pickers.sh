@@ -56,6 +56,8 @@ d = json.load(open('/tmp/demo.json', encoding='utf-8'))
 c = next(c for c in d['timeline']['clips'] if not c.get('imageClip'))
 def words(*w): return [{"t": t, "s": i * 400, "e": i * 400 + 350} for i, t in enumerate(w)]
 c.pop('transcriptRefs', None)
+# (no music under the clip: with a sound under the playhead the panel shows no version chips)
+d['timeline']['layers']['audioTracks'] = []; d['timeline']['audioClips'] = []
 c['transcripts'] = [{"id": "tv1", "label": "TEST first listen", "engine": "whisper", "words": words('this', 'is', 'a', 'test')},
                     {"id": "tv2", "label": "TEST second listen", "engine": "whisper", "words": words('this', 'was', 'the', 'test')}]
 json.dump(d, open('/tmp/demo_t.json', 'w', encoding='utf-8'))

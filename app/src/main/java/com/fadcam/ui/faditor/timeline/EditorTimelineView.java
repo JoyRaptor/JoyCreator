@@ -9030,7 +9030,9 @@ if (sd.clip.hasVolumeKeyframes()) {
                         pickDownId = pickDownThing;
                     }
                     if (pickDownId != null && marqueeListener != null
-                            && (picked.size() > 1 || marqueeDownItemHit == null)) {
+                            && (picked.size() > 1 || marqueeDownItemHit == null
+                                // One of several kept together: only the picked one goes, so not the way that takes them all.
+                                || (liveTimeline != null && com.fadcam.ui.faditor.pick.Together.of(liveTimeline, pickDownId) != null))) {
                         // Drag started on a picked thing: the whole set moves, film clips too.
                         marqueeGroupDragActive = true;
                         marqueeListener.onGroupMoveStart(new java.util.LinkedHashSet<>(picked.ids()));

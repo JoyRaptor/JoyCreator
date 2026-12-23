@@ -36,6 +36,7 @@ Invoke-Sh "am force-stop $pkgName" | Out-Null; Start-Sleep 2
 $before = Get-Takes
 $mine = @()
 $forwarded = $false
+$reached = $false
 try {
     & $ph shell-write am start -W -n $door -e room remote | Out-Null; Start-Sleep 8
     $on = Find-Node "Turn Remote on"
@@ -56,9 +57,24 @@ try {
     $at = 0
     foreach ($p in 8080..8089) { if ((Invoke-Sh "cat /proc/net/tcp6 /proc/net/tcp") -match (":{0:X4} 0+:0000 0A" -f $p)) { $at = $p; break } }
     if (-not $at) { throw "nothing listens on 8080 to 8089" }
-    & $ph adb forward "tcp:$port" "tcp:$at" | Out-Null
+    $said = (& $ph adb forward "tcp:$port" "tcp:$at" 2>&1 | Out-String).Trim()
     $forwarded = $true
-    Add-Result "INFO the phone's server is on port $at"
+    $line = @(Invoke-Sh "cat /proc/net/tcp6 /proc/net/tcp") -match (":{0:X4} 0+:0000 0A" -f $at) | Select-Object -First 1
+    $owner = if ("$line" -match ' 0A \S+ \S+ \S+\s+(\d+)') { $Matches[1] } else { "?" }
+    $app = if ((Invoke-Sh "dumpsys package $pkgName | grep userId=") -join " " -match 'userId=(\d+)') { $Matches[1] } else { "?" }
+    Add-Result "INFO the server is on port $at, opened by user $owner (our app is $app); forward said '$said'"
+
+    # Can this PC reach it at all? If not, say where it stops before the browser is blamed.
+    $reached = $false
+    for ($i = 1; $i -le 6 -and -not $reached; $i++) {
+        $try = (& cmd /c "curl.exe -s -S -m 8 -o NUL -w %{http_code} http://127.0.0.1:$port/ 2>&1") -join " "
+        if ($try -match '^200') { $reached = $true } else { Add-Result "INFO try ${i}: this PC got '$try'"; Start-Sleep 2 }
+    }
+    if (-not $reached) {
+        foreach ($to in "127.0.0.1", "::1") { Add-Result "INFO from inside the phone, ${to}: '$((Invoke-Sh "printf 'GET / HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n' | nc -w 5 $to $at | head -n 1") -join ' ')'" }
+        throw "the PC cannot reach the phone's server over USB"
+    }
+    Add-Result "PASS this PC reaches the phone's page over USB"
 
     $env:REMOTE_CODE = $code
     & node "$tree\tools\phone-checks\remote_browser.js" "http://127.0.0.1:$port" $Out 25 | ForEach-Object { Add-Result "$_" }
@@ -91,7 +107,7 @@ try {
     if (Tap-Label "Turn Remote off") {
         Start-Sleep 4
         $code401 = & curl.exe -s -m 5 -o NUL -w "%{http_code}" "http://127.0.0.1:$port/"
-        if ($code401 -eq "000") { Add-Result "PASS turned off on the phone, the browser reaches nothing" } else { Add-Result "FAIL turned off, but the server still answers ($code401)" }
+        if (-not $reached) { Add-Result "VOID turned off: it was never reached" } elseif ($code401 -eq "000") { Add-Result "PASS turned off on the phone, the browser reaches nothing" } else { Add-Result "FAIL turned off, but the server still answers ($code401)" }
     } else { Add-Result "FAIL no Turn Remote off on the card" }
 }
 catch { Add-Result ("FAIL run: " + $_.Exception.Message) }

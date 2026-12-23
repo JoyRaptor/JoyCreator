@@ -35,6 +35,12 @@ public abstract class SteadyServer extends NanoHTTPD {
         setAsyncRunner(places);
     }
 
+    /** Every answer goes out as written, with its length said once, by the library. */
+    @Override
+    protected boolean useGzipWhenAccepted(Response r) {
+        return false;   // never zipped
+    }
+
     @Override
     protected ClientHandler createClientHandler(Socket socket, InputStream in) {
         ClientHandler c = super.createClientHandler(socket, new HangUp(in, socket));

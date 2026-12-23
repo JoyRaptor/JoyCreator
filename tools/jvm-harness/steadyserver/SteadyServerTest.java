@@ -51,6 +51,7 @@ public class SteadyServerTest {
             @Override
             public Response serve(IHTTPSession q) {
                 served.incrementAndGet();
+                if (q.getUri().equals("/json")) return NanoHTTPD.newFixedLengthResponse(Response.Status.OK, "application/json", "{}");
                 String body = q.getUri().equals("/big") ? BIG : "hello";
                 return NanoHTTPD.newFixedLengthResponse(body);
             }
@@ -69,6 +70,14 @@ public class SteadyServerTest {
                 int got = in.read(b);
                 ok("request " + (i + 1) + " on one connection", got > 0 && new String(b, 0, got).contains("200 OK"));
             }
+        }
+
+        // A strict visitor turns away an answer whose length is missing or said twice (seen with a real phone, 12-23).
+        try (Socket k = dial("127.0.0.1")) {
+            k.getOutputStream().write("GET /json HTTP/1.1\r\nHost: x\r\nAccept-Encoding: gzip\r\nConnection: close\r\n\r\n".getBytes());
+            String all = new String(k.getInputStream().readAllBytes(), "ISO-8859-1").toLowerCase();
+            ok("the length is said exactly once: " + all.split("\r\n\r\n")[0].replace("\r\n", " | "), all.split("content-length:", -1).length == 2);
+            ok("and the answer is as it was written", all.endsWith("\r\n\r\n{}"));
         }
 
         // Half a request, then nothing more, while still listening.

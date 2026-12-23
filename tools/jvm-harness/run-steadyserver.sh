@@ -16,6 +16,8 @@ run() { # $1 = source dir
 }
 run $S; REAL=$?
 bad=0
+# The library says the length itself; a server that adds its own says it twice.
+if grep -rln 'extends SteadyServer' app/src/main/java | xargs grep -n 'addHeader("Content-Length"'; then echo "FAIL a server says Content-Length by hand"; bad=1; fi
 fault() { # name, sed expression
   rm -rf "$OUT/f"; mkdir -p "$OUT/f"; cp $S/SteadyServer.java "$OUT/f/"
   sed -i "$2" "$OUT/f/SteadyServer.java"
@@ -26,4 +28,5 @@ fault "half a request answered for ever" 's/if (got == -1) socket.close();//'
 fault "no limit" 's/if (held.size() >= atOnce) {/if (false) {/'
 fault "the newcomer is turned away when full" 's/out = toLetGo(who);/{ c.close(); return; }/; s/held.remove(out);//'
 fault "the oldest goes, whoever it is" 's/if (n > most) {/if (best == null) {/'
+fault "short answers zipped behind the server's back" 's/return false;   \/\/ never zipped/return super.useGzipWhenAccepted(r);/'
 exit $(( REAL != 0 || bad != 0 ))

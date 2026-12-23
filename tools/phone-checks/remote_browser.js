@@ -153,4 +153,4 @@ async function main() {
     }
 }
 
-main().then(() => process.exit(0), (e) => { say(false, 'the browser part broke', e.message); process.exit(1); });
+main().then(() => process.exit(0), (e) => { say(false, 'the browser part broke', e.message + (e.cause ? ': ' + (e.cause.code || e.cause.message) : '')); process.exit(1); });

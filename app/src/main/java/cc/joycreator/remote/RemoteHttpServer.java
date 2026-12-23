@@ -277,7 +277,6 @@ public final class RemoteHttpServer extends SteadyServer {
 
     private static Response bytes(Response.Status status, String type, byte[] data) {
         Response r = newFixedLengthResponse(status, type, new ByteArrayInputStream(data), data.length);
-        r.addHeader("Content-Length", String.valueOf(data.length));   // said by hand, or NanoHTTPD would zip it
         r.addHeader("Cache-Control", "no-store");
         return r;
     }

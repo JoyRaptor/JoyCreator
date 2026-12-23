@@ -504,6 +504,10 @@ public class IdeaEngineTest {
             ProjectFacts fa = facts(c2); fa.totalMs = 119_000;
             eq("outcome: ums cut, shorter", "Cut 12 filler words. The video is 6 s shorter (2:05 → 1:59).", Outcome.describe(fb, fa));
             eq("outcome: nothing changed", null, Outcome.describe(fb, fb));
+            // Hidden ums: in no words list before, found and cut in one go.
+            ProjectFacts hb = facts(transcribed("c1", "Talk", 120_000, 300));
+            ProjectFacts.ClipFacts hc = transcribed("c1", "Talk", 120_000, 300); hc.fillersCut = 3;
+            eq("outcome: hidden ums are counted", "Cut 3 filler words.", Outcome.describe(hb, facts(hc)));
 
             ProjectFacts tb = facts(transcribed("a", "A", 1, 1)); ProjectFacts ta = facts(transcribed("a", "A", 1, 1));
             ta.transitions = 3;

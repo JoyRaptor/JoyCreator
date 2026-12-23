@@ -68,6 +68,30 @@ public final class LibraryArrivals {
         androidx.core.content.ContextCompat.registerReceiver(app, r, f, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
+    /**
+     * News of a file another process placed never came (or is still queued): look for the newest file of this name in the folder
+     * ourselves and put it on the shelf. Runs behind whatever the folder is already doing; any thread.
+     */
+    static void lookFor(@NonNull android.content.Context c, @NonNull String name) {
+        final android.content.Context app = c.getApplicationContext();
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
+            if (LibraryShelf.get().find(keyOfUri(name)) != null) return;   // the news came while this waited
+            try {
+                JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
+                if (jf == null) return;
+                jf.index.scan(jf.fs);
+                com.fadcam.joyfolder.FolderIndex.Item newest = null;
+                for (com.fadcam.joyfolder.FolderIndex.Item it : jf.index.items()) {
+                    if (name.equals(com.fadcam.joyfolder.Placement.nameOf(it.path)) && (newest == null || it.modified > newest.modified)) newest = it;
+                }
+                FLog.d(TAG, "looked for " + name + ": " + (newest == null ? "not there" : newest.path));
+                if (newest != null) shelve(jf, newest.path, newest.origin);
+            } catch (Exception e) {
+                FLog.w(TAG, "looking for " + name, e);
+            }
+        });
+    }
+
     private static void shelve(@NonNull JoyFolder folder, @NonNull String rel, @Nullable String origin) {
         LibraryItem it = FolderReader.placedItem(folder, rel);
         if (it == null) return;

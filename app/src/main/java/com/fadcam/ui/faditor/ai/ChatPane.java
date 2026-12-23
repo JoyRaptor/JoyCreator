@@ -3124,7 +3124,8 @@ public final class ChatPane extends android.content.ContextWrapper {
             addBotMessage("Undone — it's back how it was.");
             refreshIdeas(false);
         } else {
-            addBotMessage("You've changed something since, so I left it alone. The Studio's own Undo goes back one step at a time.");
+            addBotMessage(live == null ? "I can only take that back beside the open project. Its own Undo button still can."
+                    : "You've changed something since, so I left it alone. The project's own Undo goes back one step at a time.");
         }
     }
 

@@ -34,6 +34,8 @@ adb shell "run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/pick_sheet.
 editor; shot editor; dump editor
 # the Transitions tool's Crossfade card lays a transition on the cut and opens its bar
 strip_to "tool_transitions" transitions && tap_or "transition_cross_dissolve" card
+# the panel closes as the cut is shown; opened again, the laid transition's bar is at its foot
+dump >/dev/null; grep -q transition_inspector_type /tmp/ui.xml || strip_to "tool_transitions" transitions_again
 shot inspector; dump inspector
 if tap_or "transition_inspector_type" type; then
     two transition_types
@@ -44,7 +46,24 @@ fi
 editor; tap_or "tool_add" add && { tap_or "Sprite" sprite && { tap_or "Load sprite sheet" load_sheet && { sleep 2; two sprite_sheets; }; }; }
 editor; tap_or "tool_add" add2 && { tap_or "Character (Avatar" character && two characters; }
 # the transcript version menu: hold a version's chip
-editor; strip_to "tool_transcript" transcript && {
+# the version menu needs a clip with sound: two TEST versions go on the demo project's first video clip
+adb shell am force-stop "$PKG"; settle 2
+DEMO=$(adb shell "run-as $PKG ls -t files/faditor/projects" | tr -d '\r' | grep -v TEST | head -1)
+adb shell "run-as $PKG cat files/faditor/projects/$DEMO/project.json" > /tmp/demo.json
+python3 - <<'PY'
+import json
+d = json.load(open('/tmp/demo.json', encoding='utf-8'))
+c = next(c for c in d['timeline']['clips'] if not c.get('imageClip'))
+def words(*w): return [{"t": t, "s": i * 400, "e": i * 400 + 350} for i, t in enumerate(w)]
+c.pop('transcriptRefs', None)
+c['transcripts'] = [{"id": "tv1", "label": "TEST first listen", "engine": "whisper", "words": words('this', 'is', 'a', 'test')},
+                    {"id": "tv2", "label": "TEST second listen", "engine": "whisper", "words": words('this', 'was', 'the', 'test')}]
+json.dump(d, open('/tmp/demo_t.json', 'w', encoding='utf-8'))
+PY
+adb push /tmp/demo_t.json /data/local/tmp/demo_t.json >/dev/null
+adb shell "run-as $PKG cp /data/local/tmp/demo_t.json files/faditor/projects/$DEMO/project.json"
+adb shell am start -n "$PKG/com.fadcam.ui.faditor.FaditorEditorActivity" --es faditor_project_id "$DEMO" >/dev/null; settle 22
+strip_to "tool_transcript" transcript && {
     dump >/dev/null; XY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "TEST second listen")
     if [ -n "$XY" ]; then adb shell input swipe $XY $XY 900; settle 4; two version_menu
         tap_or "edit" rename && { shot version_rename; res "SHOT version_rename"; }

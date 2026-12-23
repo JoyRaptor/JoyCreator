@@ -2173,6 +2173,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 cleanVoice(pieces, done);
             }
             @Override public void joinNextStep() { undoManager.mergeNextIntoTop(); }
+            @Nullable @Override public android.graphics.Rect smallPicture() {
+                View shell = previewPip == null ? null : previewPip.floatingWindow();
+                if (shell == null || shell.getWidth() <= 0) return null;
+                int l = Math.round(shell.getLeft() + shell.getTranslationX()), t = Math.round(shell.getTop() + shell.getTranslationY());
+                return new android.graphics.Rect(l, t, l + shell.getWidth(), t + shell.getHeight());
+            }
+            @Override public void closeWords() { showTranscriptPanel(false); }
+            @Override public float closeUpElevation() { return CLOSE_UP_STACK_DP * getResources().getDisplayMetrics().density; }
         };
     }
 
@@ -16504,6 +16512,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     // assuming it: missingOverlayView sits at the top of the elevation-0 group (it calls
     // bringToFront), and the keyframe ribbon sits BELOW the transcript panel, not above it.
     // Both would have been guessed wrong.
+    private static final float CLOSE_UP_STACK_DP = 9.6f;
     private static final float[] PREVIEW_STACK_DP = {
             0.5f,   // waveform_overlay
             1.0f,   // layer_image_overlay
@@ -16522,7 +16531,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             8.0f,   // previewHandlesOverlay
             9.0f,   // transformOverlay
             9.5f,   // the pick layer           UX-GRP: while picking it takes every touch on the picture
-            9.6f,   // the sound's close-up     W1-P014: over the picture's foot, or all of an empty one
+            CLOSE_UP_STACK_DP,   // the sound's close-up     W1-P014: over the picture's foot, or all of an empty one
             9.7f,   // the big Record button    W1-P014
             10.0f,  // keyframeRibbon           — unchanged, keeps its shadow
             11.0f,  // transcript_reopen_tab    — unchanged, keeps its shadow
@@ -16565,6 +16574,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         for (int i = 0; i < bottomToTop.length && i < PREVIEW_STACK_DP.length; i++) {
             View v = bottomToTop[i];
             if (v == null) continue;
+            if (soundDesk != null && v == soundDesk.closeUp() && v.getParent() != findViewById(R.id.player_container)) continue;   // beside the small picture
             v.setElevation(PREVIEW_STACK_DP[i] * d);
             // A view with a background and an elevation casts a shadow. The three that already
             // did keep theirs (their values are unchanged); nothing else may GAIN one, and
@@ -20607,6 +20617,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                 fitTranscriptWidth();
                                 placeTranscriptPanel();
                                 applyTranscriptReflow(false);
+                                if (soundDesk != null) editorTimeline.post(soundDesk::placeCloseUp);
                                 // An open drawer stands beside the picture's new place.
                                 if (objectDrawer != null && objectDrawer.isShowing()) {
                                     objectDrawer.post(FaditorEditorActivity.this::replaceObjectDrawer);
@@ -34419,10 +34430,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             card.setTranslationY(-8 * d);
             card.animate().alpha(1f).translationY(0f).setDuration(220).start();
 
-            gotIt.setTooltipText(gotIt.getContext().getString(com.fadcam.R.string.faditor_coachmark_got_it));
+            gotIt.setTooltipText(getString(com.fadcam.R.string.hover_sweep_gesture_tip_hide));
             gotIt.setOnClickListener(v -> dismissGestureCoachMark());
-            card.setContentDescription(card.getContext().getString(com.fadcam.R.string.hover_sweep_gesture_tip_hide));
-            card.setOnClickListener(v -> dismissGestureCoachMark());
+            // On a phone on its side the tip lies over the timeline: a touch anywhere on it sends it away and goes on to what
+            // is under it, so the drag it teaches is not swallowed by it (12-23).
+            card.setOnTouchListener((v, e) -> {
+                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) v.post(this::dismissGestureCoachMark);
+                return false;
+            });
             card.postDelayed(this::dismissGestureCoachMark, 7000);
         } catch (Exception e) {
             FLog.e(TAG, "coach-mark show failed (non-fatal)", e);

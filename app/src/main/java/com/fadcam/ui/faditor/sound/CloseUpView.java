@@ -9,7 +9,6 @@ import android.text.TextPaint;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -64,7 +63,8 @@ public final class CloseUpView extends View {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
-    private final float d, slop;
+    private final float d;
+    private float slop;
 
     private enum Do { NOTHING, WAIT, SCRUB, SWEEP, FROM, TO }
     private Do now = Do.NOTHING;
@@ -79,7 +79,6 @@ public final class CloseUpView extends View {
         this.focus = focus;
         painter = new SoundPainter(c);
         d = c.getResources().getDisplayMetrics().density;
-        slop = ViewConfiguration.get(c).getScaledTouchSlop();
         tiles = new TapeTileCache(d);
         text.setTypeface(Type.body(c, Type.MEDIUM));
         text.setTextSize(15 * c.getResources().getDisplayMetrics().scaledDensity);
@@ -198,6 +197,7 @@ public final class CloseUpView extends View {
                 getParent().requestDisallowInterceptTouchEvent(true);
                 downX = e.getX();
                 downY = e.getY();
+                slop = com.fadcam.ui.faditor.pick.HoldSlop.px(e, d);
                 downPlayhead = src.playheadMs();
                 now = Do.WAIT;
                 if (focus.picked()) {

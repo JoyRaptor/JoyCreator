@@ -116,6 +116,17 @@ class InterruptionTest {
         assertFalse("the screen closed and the export went with it", activity.isFinishing)
     }
 
+    /** The folder goes while the export is being written: the finished file must survive to be saved elsewhere. */
+    @Test fun anExportTheFolderRefusesIsKept() {
+        val activity = Robolectric.buildActivity(JoyBrushActivity::class.java).get()
+        val staged = cc.joycreator.joybrush.android.board.FolderExport.stage(activity.cacheDir, "Board 1.psd")
+        staged.writeBytes(ByteArray(64) { 1 })
+        val refused = try { cc.joycreator.joybrush.android.board.FolderExport.file(activity, staged); false }
+            catch (e: Exception) { true }
+        assertTrue("no folder is chosen, so it must be refused", refused)
+        assertTrue("the finished export was thrown away", staged.isFile)
+    }
+
     /** A picture picked in Android's own picker comes back while the drawing is still being opened again. */
     @Test fun aPickedPictureWaitsForTheDrawingToOpenInsteadOfBeingDropped() {
         val controller = Robolectric.buildActivity(JoyBrushActivity::class.java).setup()

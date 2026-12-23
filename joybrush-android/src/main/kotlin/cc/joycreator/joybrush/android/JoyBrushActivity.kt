@@ -183,6 +183,8 @@ private const val REQUEST_BOARD_EXPORT = 4105
 private const val REQ_RECORD_SOUND = 4106
 /** EVD-a / EVD-e: "Bring in pictures…" (several at once). */
 private const val REQUEST_IMPORT_PICTURES = 4132
+/** Where to put an export the Joy Creator folder would not take. */
+private const val REQUEST_SAVE_STAGED = 4133
 private const val PREF_EXPORT_PAPER = "export_paper"
 private const val PREF_NEW_PAPER = "new_drawing_paper"
 
@@ -325,6 +327,11 @@ class JoyBrushActivity : Activity() {
     private lateinit var canvas: JbCanvasView
     /** A real stroke since the last pause (BOT5-d: leaving after drawing reports [JoyBrushEvents.drew]). */
     private var drewThisVisit = false
+    private var inFront = false
+    /** Arrived while this screen was not in front (screen off, another app over it); done when it is. */
+    private val whenInFront = ArrayList<() -> Unit>()
+    /** An export the folder refused, waiting for the person to say where it goes instead. */
+    private var stagedToSave: String? = null
     /**
      * LOB-blank: something was done to this drawing, or it was opened for a purpose (a board, a guide, Studio's picture).
      * Only a NEW drawing nobody touched is not kept, so anything unsure sets this; it is never set back.
@@ -899,6 +906,7 @@ class JoyBrushActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         touched = savedInstanceState?.getBoolean("touched") == true
+        stagedToSave = savedInstanceState?.getString("staged_to_save")
         pendingBoardExport = cc.joycreator.joybrush.android.board.BoardExportCoordinator.restore(savedInstanceState?.getBundle("board_export"))
         savedInstanceState?.getString("png_document")?.let { document ->
             val board = savedInstanceState.getString("png_board")
@@ -1239,9 +1247,13 @@ class JoyBrushActivity : Activity() {
         if (chromeShown) boardController?.resume()
         startBrushLab()
         saves.drain()
+        inFront = true
+        val held = ArrayList(whenInFront); whenInFront.clear()
+        held.forEach { it() }
     }
 
     override fun onPause() {
+        inFront = false
         // A stroke under the finger is kept, and the save further down has it. Said outright: stopping the boards below
         // also finishes it today, but only as a side effect of clearing the tile, and Android's cancel would discard it.
         if (::canvas.isInitialized) canvas.liftInterruptedStroke()
@@ -1278,6 +1290,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("touched", touched)
+        outState.putString("staged_to_save", stagedToSave)
         pendingBoardExport?.let { outState.putBundle("board_export",cc.joycreator.joybrush.android.board.BoardExportCoordinator.save(it)) }
         pendingPng?.let { target ->
             outState.putString("png_document", target.documentId)
@@ -5072,6 +5085,7 @@ class JoyBrushActivity : Activity() {
      */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_SAVE_STAGED) { saveStaged(data?.data?.takeIf { resultCode == Activity.RESULT_OK }); return }
         if (chatMade) roomChat?.onActivityResult(requestCode, resultCode, data)
         if (unibrush?.onActivityResult(requestCode, resultCode, data) == true) return
         if (brushImports.onActivityResult(requestCode, resultCode, data)) return
@@ -5145,7 +5159,8 @@ class JoyBrushActivity : Activity() {
         if (uris.size > 1) toast("Bringing in ${minOf(uris.size, cc.joycreator.joybrush.android.picture.PictureImport.MOST)} pictures…")
         referenceIo.execute {
             val made = cc.joycreator.joybrush.android.picture.PictureImport.prepare(contentResolver, uris, area)
-            ui.post { if (!destroyed) layDownPictures(made, uris.size) }
+            // Laid down only in front: a paused screen draws nothing, so paint put down then could not be saved.
+            ui.post { if (destroyed) return@post; if (inFront) layDownPictures(made, uris.size) else whenInFront += { layDownPictures(made, uris.size) } }
         }
     }
 
@@ -5195,6 +5210,8 @@ class JoyBrushActivity : Activity() {
         } finally { canvas.endUndoGroup("import-pictures-${System.nanoTime()}") }
         val missed = made.size - placed + (asked - made.size)
         android.util.Log.i(tag, "placed $placed of $asked pictures")
+        // Saved now, not at the next quiet autosave: ending the app in between lost them.
+        if (placed > 0) saves.request(SaveReason.IDLE, SaveDest.Working)
         toast(when {
             placed == 0 -> "No room for another layer, so nothing was brought in."
             placed == 1 && missed == 0 -> "Picture on a new layer. Drag its box to move it; the corners size it."
@@ -5236,10 +5253,51 @@ class JoyBrushActivity : Activity() {
             val (rel, why) = try { cc.joycreator.joybrush.android.board.FolderExport.file(app, staged) to null }
                 catch (e: Exception) { android.util.Log.w("JoyBrushExport", "not filed into the folder", e); null to (e.message ?: "it could not be saved there") }
             ui.post {
-                if (rel == null) { cc.joycreator.joybrush.android.chrome.JbPopups.note(app, "Couldn't put the export in your Joy Creator folder: $why. Your drawing is safe."); return@post }
+                if (rel == null) {
+                    if (destroyed || !staged.isFile) { cc.joycreator.joybrush.android.chrome.JbPopups.note(app, "Couldn't put the export in your Joy Creator folder: $why. Your drawing is safe."); return@post }
+                    ui.removeCallbacks(leaveNow)   // stay: there is a question to answer
+                    stagedToSave = staged.path
+                    if (inFront) askWhereForStaged(why) else whenInFront += { askWhereForStaged(why) }
+                    return@post
+                }
                 val said = (listOf("$words to your Joy Creator folder") + warnings).joinToString(". ")
                 val show = cc.joycreator.joybrush.android.board.FolderExport.notice
                 if (destroyed || show == null) cc.joycreator.joybrush.android.chrome.JbPopups.note(app, said) else show(this, said, rel)
+            }
+        }
+    }
+
+    /** The folder would not take a finished export: Android's save screen, so it is not thrown away. */
+    private fun askWhereForStaged(why: String?) {
+        val staged = stagedToSave?.let { File(it) }?.takeIf { it.isFile } ?: return
+        toast("Couldn't put it in your Joy Creator folder: $why. Choose where to save it instead. Your drawing is safe.")
+        val type = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(staged.extension.lowercase(Locale.US))
+        launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(type ?: "application/octet-stream").putExtra(Intent.EXTRA_TITLE, staged.name), REQUEST_SAVE_STAGED)
+    }
+
+    private fun saveStaged(uri: Uri?) {
+        val staged = stagedToSave?.let { File(it) }?.takeIf { it.isFile } ?: return
+        stagedToSave = null
+        if (uri == null) {
+            cc.joycreator.joybrush.android.board.FolderExport.discard(staged)
+            toast("Not saved. Your drawing is safe, so export it again whenever you like.")
+            return
+        }
+        val resolver = applicationContext.contentResolver
+        fileIo.execute {
+            val problem = try {
+                (resolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("it could not be opened"))
+                    .use { out -> staged.inputStream().use { it.copyTo(out) } }
+                null
+            } catch (e: Exception) {
+                runCatching { android.provider.DocumentsContract.deleteDocument(resolver, uri) }   // no half file
+                e.message ?: "it could not be written"
+            }
+            if (problem == null) cc.joycreator.joybrush.android.board.FolderExport.discard(staged)
+            ui.post {
+                if (problem == null) toast("Saved where you chose.")
+                else { stagedToSave = staged.path; askWhereForStaged(problem) }
             }
         }
     }

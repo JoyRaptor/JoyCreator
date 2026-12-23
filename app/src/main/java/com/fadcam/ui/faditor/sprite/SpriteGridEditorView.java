@@ -426,12 +426,25 @@ public class SpriteGridEditorView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         super.onSizeChanged(w, h, oldW, oldH);
-        if (!moved && matrixInitialized && w > 0 && h > 0) fitToView();
-        else keepOnScreen();
+        if (moved || !matrixInitialized || w <= 0 || h <= 0) keepOnScreen();
+        else refit.run();
     }
 
     /** Set by the hand that zooms or drags the sheet; until then it stays fitted, whatever size the panels leave it. */
     private boolean moved;
+
+    /** When a finger last tapped. The first frame added brings the film strip and a smaller sheet; quick taps after it must still land on the same cell. */
+    private long tappedAt;
+    private final Runnable refit = new Runnable() {
+        @Override public void run() {
+            removeCallbacks(this);
+            if (moved || getWidth() <= 0 || getHeight() <= 0) return;
+            long wait = tappedAt + 450 - android.os.SystemClock.uptimeMillis();
+            if (wait > 0) { postDelayed(this, wait); return; }
+            fitToView();
+            invalidate();
+        }
+    };
 
     // Double tap fits. Fitted, a tap acts at once, so tapping a cell four times still adds it four times. Zoomed or
     // dragged, a tap waits a moment to see whether it is the first half of a double tap, so fitting never adds a frame.
@@ -569,6 +582,7 @@ public class SpriteGridEditorView extends View {
                         && listener != null) {
                     listener.onCellDragged(dragFrom, dragOver);
                 } else if (maybeTap) {
+                    tappedAt = android.os.SystemClock.uptimeMillis();
                     tapped(x, y);
                 }
                 dragFrom = dragOver = -1;

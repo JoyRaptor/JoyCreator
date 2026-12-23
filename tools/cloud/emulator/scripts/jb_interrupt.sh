@@ -46,4 +46,5 @@ echo "STEP full layers $full -> $after"
 [ "$full" = "$after" ] || echo "RESULT FAIL full phone lost layers ($full -> $after)"
 
 adb logcat -d -v time | grep -E "JoyBrush|FATAL|AndroidRuntime" | tail -300 > "$OUT/interrupt-logcat.txt"
-grep -E "FATAL" "$OUT/interrupt-logcat.txt" && echo "RESULT FAIL crashed" || echo "no crash"
+# Only ours: other apps on the emulator fall over when the storage is full.
+grep -E "Process: $PKG" "$OUT/interrupt-logcat.txt" && echo "RESULT FAIL crashed" || echo "no crash"

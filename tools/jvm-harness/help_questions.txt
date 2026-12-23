@@ -28,6 +28,8 @@ how do I get rid of wind noise	STUDIO	voice_wind
 make this vertical	STUDIO	studio_vertical
 how do I make my video vertical for tiktok	STUDIO	studio_vertical
 how do I put music behind my video	STUDIO	studio_music
+my song is longer than the film, what now	STUDIO	studio_song_longer
+why did my new clip go in front of the others	STUDIO	studio_clip_place
 how do I make the music quieter when I talk	STUDIO	studio_duck
 how do I add words on my video	STUDIO	studio_words_on_video
 how do I cut out the part where I mess up	STUDIO	studio_cut_mistake

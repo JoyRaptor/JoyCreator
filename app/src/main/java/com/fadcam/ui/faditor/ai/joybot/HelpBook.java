@@ -1567,6 +1567,18 @@ public final class HelpBook {
                             + "black clip, Blank (auto), so the video has a length. It goes away when it is no longer needed. A"
                             + " sound-only project stays without one.",
                     "studio", null),
+            new Topic("studio_clip_place", "where does a new clip go|where do new clips go|new clip went|clip went first|clip went to the front"
+                    + "|clip went in front|clips in the wrong order|clips out of order|add clips in order|move it to the end",
+                    "A new clip goes right after the one you just added, so several in a row keep their order. Once you "
+                            + "move the playhead or play, the next clip goes to the cut nearest the playhead instead. If it does not "
+                            + "land last, a note offers Move it to the end. Undo takes it back.",
+                    "studio", null),
+            new Topic("studio_song_longer", "song is longer|song longer than|music is longer|music longer than|longer than the film"
+                    + "|longer than my film|past the film|end it with the film|song runs past|end the song with",
+                    "A song stays whole, and the film grows with black until it ends. The note that says how far it runs "
+                            + "past the film has End it with the film: the song then fades out where the film ends. The rest is "
+                            + "only hidden, so you can pull the song's end back out, and one Undo brings it all back.",
+                    "studio", null),
             new Topic("studio_look_missing", "look not found|look can't draw|look cant draw|showing the classic style|classic style"
                     + "|visualizer looks different|visualiser looks different",
                     "“Look not found” or “Look can't draw here” means the visualiser's MusicScape look is missing or "

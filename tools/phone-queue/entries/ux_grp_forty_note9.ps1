@@ -13,7 +13,7 @@ $script:PyExe = $pyCmd.Source
 if (-not (Test-Path -LiteralPath $Apk)) { Add-Result "FAIL setup: APK missing ($Apk)"; exit 0 }
 & $Phone holds *> (Join-Path $Out 'holds.txt')
 if ($LASTEXITCODE -ne 0) { Add-Result 'FAIL setup: the queue does not hold the phone (holds.txt)'; exit 0 }
-$Media = @('TEST_ux_A.png', 'TEST_ux_B.png', 'TEST_ux_C.png', 'TEST_ux_D.png')
+$Media = @('TEST_ux_A.png', 'TEST_ux_B.png', 'TEST_ux_C.png', 'TEST_ux_D.png', 'TEST_ux_V.mp4')
 $Film = "$DevTmp/TEST_ux.mp4"
 
 function New-Json([string]$Id, [int]$Extra) {
@@ -44,6 +44,10 @@ function Measure-Black([string]$What, [string]$Touch, $box) {
     $r = (& $script:PyExe -I (Join-Path $Work 'black.py') $mp4 $x $y $box.ScreenW | Out-String).Trim()
     $on = ([regex]::Matches((Get-Log), 'live FX preview engaged')).Count
     Add-Result "INFO black, ${What}: $r; the effects engine started $on time(s)"
+    if ($What -ne 'flip') {
+        $ms = if ($r -match '^(\d+) ms black') { [int]$Matches[1] } else { 99999 }
+        Add-Verdict "no black as the drag begins, $What" ($ms -le 17) "$ms ms"
+    }
 }
 
 try {
@@ -59,6 +63,8 @@ pkg, pid, extra, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 base = "file:///data/data/%s/files/faditor/projects/%s/TEST_ux_" % (pkg, pid)
 clips = [dict(id="TEST-" + n, sourceUri=base + n + ".png", imageClip=True, inPointMs=0, outPointMs=3000,
               sourceDurationMs=3600000, audioMuted=True, displayName=n) for n in "ABCD"]
+if extra < 0:       # the first clip is a film, not a photo
+    clips[0] = dict(id="TEST-A", sourceUri=base + "V.mp4", inPointMs=0, outPointMs=3000, sourceDurationMs=3000, audioMuted=True, displayName="V")
 def title(i, text, cx, cy, start, end, lane, size):
     return dict(id="TEST-" + i, text=text, colorInt=-1, centerX=cx, centerY=cy, sizeFraction=size, startMs=start, endMs=end, layerId=lane)
 t = [title("t1", "ONE", 0.5, 0.3, 0, 3000, "L1", 0.09)]
@@ -85,7 +91,10 @@ print("%d ms black of %d ms filmed" % (len(dark) * 1000 // 60, len(raw) * 1000 /
         & ffmpeg -loglevel error -y -f lavfi -i "color=c=$($c[$k]):s=360x640" -frames:v 1 $png | Out-Null
         & $Phone adb push $png "$DevTmp/TEST_ux_$k.png" | Out-Null
     }
-    & $Phone shell-write "chmod 644 $DevTmp/TEST_ux_A.png $DevTmp/TEST_ux_B.png $DevTmp/TEST_ux_C.png $DevTmp/TEST_ux_D.png" | Out-Null
+    $mov = Join-Path $Work 'TEST_ux_V.mp4'
+    & ffmpeg -loglevel error -y -f lavfi -i "color=c=0xC82828:s=360x640:r=30:d=3" -c:v libx264 -pix_fmt yuv420p $mov | Out-Null
+    & $Phone adb push $mov "$DevTmp/TEST_ux_V.mp4" | Out-Null
+    & $Phone shell-write "chmod 644 $DevTmp/TEST_ux_V.mp4 $DevTmp/TEST_ux_A.png $DevTmp/TEST_ux_B.png $DevTmp/TEST_ux_C.png $DevTmp/TEST_ux_D.png" | Out-Null
 
     # --- 1. forty things
     $id = "TEST-looks-uxforty-$RunTag"
@@ -144,15 +153,17 @@ print((best[0]+best[1])//2)" $png ([int](($tl.L + $tl.R) / 2 + 12 * $d)) $ruler 
     if ($way) { Measure-Black 'flip' "input tap $($way.X) $($way.Y)" $box } else { Add-Result 'INFO black, flip: no Flip Horizontal found' }
     $null = Save-Shot 'flip_after'
 
-    $id = "TEST-looks-uxmove-$RunTag"
-    $n = Open-Seeded $id 0
-    $sel = Find-Node $n 'btn_select_mode'
-    Tap-At $sel.X $sel.Y; Start-Sleep 2
-    $cx = [int](($box.L + $box.R) / 2); $hy = [int]($box.T + ($box.B - $box.T) * 0.3); $ly = [int]($box.T + ($box.B - $box.T) * 0.85)
-    Tap-At $cx $hy; Start-Sleep 1; Tap-At $cx $ly; Start-Sleep 1
-    $null = Save-Shot 'move_two_picked'
-    Measure-Black 'move' "input swipe $cx $hy $($cx + 80) $($hy + 60) 3000" $box
-    $null = Save-Shot 'move_after'
+    foreach ($kind in @('move', 'movefilm')) {
+        $id = "TEST-looks-ux$kind-$RunTag"
+        $n = Open-Seeded $id $(if ($kind -eq 'movefilm') { -1 } else { 0 })
+        $sel = Find-Node $n 'btn_select_mode'
+        Tap-At $sel.X $sel.Y; Start-Sleep 2
+        $cx = [int](($box.L + $box.R) / 2); $hy = [int]($box.T + ($box.B - $box.T) * 0.3); $ly = [int]($box.T + ($box.B - $box.T) * 0.85)
+        Tap-At $cx $hy; Start-Sleep 1; Tap-At $cx $ly; Start-Sleep 1
+        $null = Save-Shot "${kind}_two_picked"
+        Measure-Black $kind "input swipe $cx $hy $($cx + 80) $($hy + 60) 3000" $box
+        $null = Save-Shot "${kind}_after"
+    }
     Test-NoCrash 'black-no-crash'
 }
 catch { if ("$_" -ne 'STOP') { Add-Result "FAIL the script stopped: $_" } }
@@ -162,6 +173,7 @@ finally {
         & $Phone shell-write am force-stop $Pkg | Out-Null
         & $Phone shell-write rm -f $Film | Out-Null
         foreach ($k in @('A', 'B', 'C', 'D')) { & $Phone shell-write rm -f "$DevTmp/TEST_ux_$k.png" | Out-Null }
+        & $Phone shell-write rm -f "$DevTmp/TEST_ux_V.mp4" | Out-Null
         if (Test-Path -LiteralPath $Work) { Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue }
     } catch { Add-Result "INFO cleanup did not finish: $_" }
     try { Write-Temp 'end' } catch { }

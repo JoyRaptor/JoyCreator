@@ -167,6 +167,8 @@ Owner: "I really like the interface. I think you did an excellent job. The organ
 - [ ] 6. "Nearly black" becomes real black with Studio's film graffiti texture (Studio's own, reused).
 - [ ] 7. Opening by tapping the edge is a settings option (edge swipes fight with some Samsung phones).
 - [ ] Red and yellow also differ in movement: a slow pulse for recording, a distinct blink for paused (colour-blind people). Look at what the film itself catches of the tab and Joybot.
+- [ ] The lobby's switch wears the widget's own mark, the same as the tab's: a tapping finger does not say "screen recorder" (project lead, 12-23). Reuse an icon we already have. Same mark on the Quick Settings tile and the Capture room's Overlay pill.
+- [ ] No "Annotation Disabled - Use phone normally" message when the widget is switched on (seen 12-23): it reads as a fault.
 - [ ] One touch back to the app after drawing, as on the page: the X stops drawing and the panel leaves.
 - [ ] All 104 contract lines pass on the new one; the old widget stays selectable until the owner has used the new one on their phone.
 

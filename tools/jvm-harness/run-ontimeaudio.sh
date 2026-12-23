@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# OnTimeAudioTest - AUD-late: an export's sound starts at 0 and is all there, whatever run-up the phone's encoder has.
+# OnTimeAudioTest and SoundSpanTest - AUD-late: an export's sound starts at 0 and is all there, whatever run-up the phone's
+# encoder has; each piece plays at its own speed and ends where its place on the timeline ends.
 #
 # Same classpath archaeology as run-resample.sh: real media3 classes resolve from the
 # patched tree's compile jars, android.jar satisfies stub-level references.
@@ -39,6 +40,7 @@ ARGS=$(mktemp); RUNARGS=$(mktemp)
   echo '-sourcepath "tools/jvm-harness/stubs;app/src/main/java;studiokit/src/main/java"'; } > "$ARGS"
 printf -- '-cp "%s;%s"\n' "$OUT" "$CP" > "$RUNARGS"
 
-javac @"$ARGS" tools/jvm-harness/stubs-ontimeaudio/android/media/MediaCodec.java tools/jvm-harness/OnTimeAudioTest.java || exit 1
+javac @"$ARGS" tools/jvm-harness/stubs-ontimeaudio/android/media/MediaCodec.java tools/jvm-harness/OnTimeAudioTest.java tools/jvm-harness/SoundSpanTest.java || exit 1
 [ -f "$OUT/com/fadcam/ui/faditor/export/OnTimeAudioTest.class" ] || { echo "no OnTimeAudioTest class — compile did not run"; exit 1; }
 java @"$RUNARGS" com.fadcam.ui.faditor.export.OnTimeAudioTest || exit 1
+java @"$RUNARGS" com.fadcam.ui.faditor.export.SoundSpanTest || exit 1

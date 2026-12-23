@@ -6,7 +6,7 @@ trap 'stop_srv; adb shell settings put system font_scale 1.0' EXIT
 through_intro; settle 3
 point_at "$LOCAL_AI"
 i=0
-for words in "One moment, I am here" "One moment, I am here now" "One moment, I am here to go" "One moment, I am here today" "One moment, I am here with it"; do
+for words in "One moment, I am here with the answer" "One moment, I am here with the answer to" "One moment, I am here with the answer to it" "One moment, I am here with the answer now, ok" "One moment, I am here with the answer today, ok"; do
     i=$((i+1))
     serve "len$i" <<< "[{\"text\": \"$words.\"}]"
     ask "Number $i please"; said 25 >/dev/null; settle 2

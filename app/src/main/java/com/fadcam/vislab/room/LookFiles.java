@@ -281,6 +281,7 @@ final class LookFiles {
             if (!h.fs.rename(rel, to)) return rel;
             String moved = Placement.join(dir, to);
             if (h.folder != null) {
+                com.fadcam.joyfolder.Versions.follow(h.folder, rel, moved);
                 h.folder.index.remove(rel);
                 JoyFs.Entry e = h.fs.stat(moved);
                 if (e != null) h.folder.index.put(moved, e.size, e.modified, Fingerprint.of(h.fs, moved), null);

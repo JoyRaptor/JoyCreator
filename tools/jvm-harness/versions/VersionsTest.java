@@ -98,6 +98,76 @@ public class VersionsTest {
             check("restoring a double ending keeps it",
                     Versions.restoreAsCopy(jf, Versions.list(jf.fs, "Supplies/Looks/Gold.text.json").get(0), "Supplies/Looks/Gold.text.json")
                             .startsWith("Supplies/Looks/Gold (") , "");
+            // the lead's ruling 12-23: earlier versions go to Trash with their item, and come back with it
+            String waiting = ".joycreator/Trash versions";
+            String logo = "Client A/Logo.joyproject";
+            String kept = text(jf, Versions.list(jf.fs, logo).get(0).rel);
+            long before = jf.fs.stat(logo).size;
+            String gone = jf.trash(logo, t);
+            check("deleting takes the versions out of the versions folder", jf.fs.stat(Versions.dirFor(logo)) == null, "");
+            check("Trash lists the item once, not its versions",
+                    jf.trashItems().stream().filter(i -> i.from.contains("Logo")).count() == 1, "");
+            check("Trash counts their size with the item", jf.trashSizes().get(gone) == before + kept.length(),
+                    "" + jf.trashSizes().get(gone));
+            save(jf, logo, "another");
+            check("a new item of that name has none of them", Versions.list(jf.fs, logo).isEmpty(), "");
+            String back = jf.restore(gone);
+            v = Versions.list(jf.fs, back);
+            check("put back beside it, its versions come with it", back.equals("Client A/Logo 2.joyproject")
+                    && v.size() == 1 && text(jf, v.get(0).rel).equals(kept), back + " " + v.size());
+            check("the other item still has none", Versions.list(jf.fs, logo).isEmpty(), "");
+
+            // renamed or moved, an item keeps its versions, so they are found when it is deleted
+            String named = jf.renameFile(back, "Badge");
+            check("a renamed item keeps its versions",
+                    Versions.list(jf.fs, named).size() == 1 && Versions.list(jf.fs, back).isEmpty(), named);
+            named = jf.moveFile(named, "");
+            check("a moved item keeps its versions", Versions.list(jf.fs, named).size() == 1, named);
+
+            // coming back where a version of the same name already is: both are kept
+            String same = "2025-12-09 17.07 Badge.joyproject";
+            save(jf, Versions.dirFor(named) + "/" + same, "first");
+            gone = jf.trash(named, t);
+            save(jf, Versions.dirFor(named) + "/" + same, "stray");
+            back = jf.restore(gone);
+            check("nothing is overwritten when versions meet",
+                    back.equals(named) && Versions.list(jf.fs, back).size() == 3, "" + Versions.list(jf.fs, back).size());
+
+            // when Trash lets the item go, its versions go too, and not before
+            for (int how = 0; how < 3; how++) {
+                gone = jf.trash(back, t);
+                check("its versions wait in Trash " + how, jf.fs.list(waiting).size() == 1, "" + jf.fs.list(waiting).size());
+                if (how == 0) jf.deleteFromTrash(gone);
+                else if (how == 1) jf.emptyTrash();
+                else jf.emptyOlderThan(t + 10, 1);
+                check("gone for good with it " + how, jf.fs.list(waiting).isEmpty(), "" + jf.fs.list(waiting).size());
+                save(jf, back, "n" + how);
+                t += Versions.SPACING_MS;
+                save(jf, back, "m" + how);
+            }
+
+            // versions kept elsewhere (JoyBrush's own) join the item's by the time of the work in them, never over another
+            Versions.add(jf, back, 1_765_000_000_000L, new java.io.ByteArrayInputStream("p1".getBytes(StandardCharsets.UTF_8)));
+            Versions.add(jf, back, 1_765_000_000_000L, new java.io.ByteArrayInputStream("p2".getBytes(StandardCharsets.UTF_8)));
+            v = Versions.list(jf.fs, back);
+            check("versions added from elsewhere are listed", v.size() == 3
+                    && v.get(2).at / 60_000 == 1_765_000_000_000L / 60_000, "" + v.size());
+
+            check("a backup leaves them out, as it does Trash", !FolderBackup.backsUp(waiting + "/x/y.joyproject"), "");
+
+            // versions that cannot be moved never stop a delete, and are not lost
+            int had = Versions.list(jf.fs, back).size();
+            JoyFs plain = new FileJoyFs(root);
+            JoyFolder stuck = JoyFolder.open((JoyFs) java.lang.reflect.Proxy.newProxyInstance(JoyFs.class.getClassLoader(),
+                    new Class<?>[]{JoyFs.class}, (proxy, method, args) -> {
+                if (method.getName().equals("move") && ((String) args[1]).startsWith(waiting)) return false;
+                return method.invoke(plain, args);
+            }));
+            stuck.trash(back, t);
+            check("versions that cannot be moved stay where they were, under their names",
+                    stuck.fs.stat(back) == null && Versions.list(stuck.fs, back).size() == had && had > 0,
+                    Versions.list(stuck.fs, back).size() + "/" + had);
+
             check("stampOf rejects a name without a stamp", Versions.stampOf("Promo.joyproject") == -1, "");
         } finally {
             deleteTree(root);

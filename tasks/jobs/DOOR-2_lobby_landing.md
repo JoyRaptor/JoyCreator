@@ -207,5 +207,5 @@ the magnifier did nothing; Enter on a real keyboard did not rename; the photo vi
 
 Still there:
 - The empty lobby: a grey sentence in an empty box, a faint demo line, nothing in the lower third. Owner's pick: `tasks/screens/lobby-first-five-20261223/empty_lobby_options.png` (LF-a).
-- MusicScape looks are grey cards with no picture (LF-b).
-- Looking into JoyBrush and leaving keeps a blank "Drawing 1" in the row. Left alone: whether a blank page is kept is JoyBrush's to say.
+- Closed later on 12-23: MusicScape looks draw themselves on their cards (LF-b, `lfb_looks`); a blank "Drawing 1" is no longer kept (jb-tools, 3be5c6062); the Library's number in the lobby, and the lobby's row, went stale after a change inside the Library (`lobfirst_count`: 2 against 6 before, 5 and 5 after).
+- By design, not a fault: the empty "My look" card is a plain dark picture, because the look is empty.

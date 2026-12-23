@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 309 points**
+**Total open: 307 points**
 
 | Wing | Points |
 |---|---|
@@ -28,17 +28,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
-| Lobby/first-run | 20 |
+| Lobby/first-run | 18 |
 | FadCam freedom | 36 |
 | Library/files/safety | 14 |
 | App-wide UI | 27 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **309** |
+| **Total** | **307** |
 
 **Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 154.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 140.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -188,7 +188,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
 | PTK-o | Owner tries the player toolkit on his own recordings | 1 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | owner |
 
-## Lobby/first-run (20)
+## Lobby/first-run (18)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -198,7 +198,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR2-d | Device rest: Fold grey hero box seen gone on the Fold itself (a picture-only project in the lobby). **Cover width done 12-11:** the wordmark reserve never took effect (set mid-layout, dropped); fixed (posted), emulator `dr2d_cover_width` at 904x2316/352 (411dp) 5/0, fail-first 4 FAIL with no reserve; the cover cannot be checked on the test Fold (never folded) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-e | Nav spec rest: AI and transcribe live-strip pills seen running; palette and fan on a real phone (touch, hover labels, Frost); wide (tablet) lobby. **12-11 Frost half proven on the API 33 emulator (`phone33`, Frost turned ON; default is OFF):** the lobby behind the fan goes from sharp to blurred (Laplacian variance 298 -> 0.7) and behind the palette likewise (run 48757382090 vs 48755586675; shots in tasks/screens/dr2e-frost-20261211). **Wide lobby seen 12-11 on the tablet emulator (new `tablet33` profile, 2560x1800, API 33; runs 48758715084 Frost ON, 48758736547 OFF, 48758757976 API 29):** the fan opens and arcs correctly at width and Frost blurs the whole lobby behind it; the palette ran edge to edge across the full 2560 px; centred 640 dp column since 12-11 (TAB-e). **12-22 Note 9:** the AI pill shows and ends, a swipe opens the palette, holding Bits fans out and a slide opens Torch. Left: "Reading the words" caught on a phone (the test clip was read in 2 s; its "Finished" was seen), typing in the palette there, and the owner's S Pen hover look | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | LF-a | Owner picks what the front page shows before anything is made: an example in every room, six big doors, or Joybot asking ([three pictures](screens/lobby-first-five-20261223/empty_lobby_options.png); none is built) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | owner |
-| LF-b | MusicScape looks have no picture in the Library: under Supplies and presets they are 46 grey cards with the same star, told apart only by name. Give each a still of itself | 2 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR3-a | S5: the intro text | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DR3-c | Hands-on fresh install on a real phone: the real folder chooser and how the first two minutes feel (steps in the card). The flow and layout are proven on the emulator (12-22, `first_run_play` 13/13) | 1 | [DOOR-3](jobs/DOOR-3_first_run.md) | owner |
 | DR3-d | Joybot first-run guide and tours (the owner's own job) | 2 | [BOT-5](jobs/BOT-5_joybot_character.md) | owner |
@@ -1040,3 +1039,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 UX-GRP-d built and landed (3b7a2fd78; Studio suite 423 passed, emulator walk 21 of 21, pictures looked at): 6 -> 1, the Note 9 run is left. Net -5
 - 2026-12-23 UX-GRP-e built and landed (3677e29ee; Studio suite 423 passed, move checks 8,672, emulator walk 25 of 25, pictures looked at): 8 -> 1, the Note 9 run is left. Net -7
 - 2026-12-23 capture-edges: BOT2-l (orchestrator's ask, opened and closed the same day): Joybot asked by somebody in a hurry. Typing slips, half sentences and loose word order are understood; a question about something else gets "I can't work that one out"; a misspelt question ("hwo do i cut the silences") or "stop asking to transcribe" no longer changes the project; the answers follow the floating recorder's switch, Stay ready to record, the finished screen, Music or sound, and the list Clean fillers shows. No change to the count.
+- 2026-12-23 LF-b closed (front door + files): MusicScape looks draw themselves on their Library cards, and keep their glow on a second visit (`lfb_looks`). Also fixed, no row was open: a clip made longer swings on (`lfb_dangle`); the lobby's Library number and row went stale after a change in the Library (`lobfirst_count`): -2

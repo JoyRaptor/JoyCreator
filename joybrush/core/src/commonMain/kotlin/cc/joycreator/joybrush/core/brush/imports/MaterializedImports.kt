@@ -33,6 +33,8 @@ data class MaterializedImportLibrary(val brushes: List<MaterializedBrushImport>,
 internal class MaterializedImportSession(private val codec: ImportedTipPngCodec,
                                          private val options: MaterializedImportOptions = MaterializedImportOptions()) {
     private val limits = FrozenBrushPngs.Limits()
+    /** All of one file's tip pictures together. A big set of real tips passes the 32 MB one brush may hold. */
+    private val mostTogether = 96L * 1024 * 1024
     private val kept = ArrayList<FrozenBrushPngs>()
     private var encodedBytes = 0L
 
@@ -46,7 +48,11 @@ internal class MaterializedImportSession(private val codec: ImportedTipPngCodec,
         return Png(bytes, size)
     }
 
-    fun alpha(width: Int, height: Int, bytes: ByteArray): Png {
+    /** The picture as a PNG, made smaller by whole steps until its longer side is at most [longest] (and the engine's own limit). */
+    fun alpha(width: Int, height: Int, bytes: ByteArray, longest: Int = SampleMaskLimits.MAX_IMAGE_DIMENSION): Png {
+        val most = minOf(longest, SampleMaskLimits.MAX_IMAGE_DIMENSION)
+        if (width > 0 && height > 0 && maxOf(width, height) > most && bytes.size.toLong() == width.toLong() * height)
+            return smaller(width, height, bytes, (maxOf(width, height) + most - 1) / most)
         dimensions(width, height)
         if (bytes.size.toLong() != width.toLong() * height) throw BrushException("the sampled tip has incomplete alpha pixels")
         val result = png(codec.encodeAlpha(width, height, bytes))
@@ -55,14 +61,28 @@ internal class MaterializedImportSession(private val codec: ImportedTipPngCodec,
         return result
     }
 
+    /** Every [step] x [step] block averaged into one; a block at the edge counts its missing part as empty. */
+    private fun smaller(width: Int, height: Int, bytes: ByteArray, step: Int): Png {
+        val w = (width + step - 1) / step
+        val h = (height + step - 1) / step
+        val out = ByteArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) {
+            var sum = 0
+            for (sy in y * step until minOf((y + 1) * step, height)) for (sx in x * step until minOf((x + 1) * step, width))
+                sum += bytes[sy * width + sx].toInt() and 0xFF
+            out[y * w + x] = ((sum + step * step / 2) / (step * step)).toByte()
+        }
+        return alpha(w, h, out)
+    }
+
     fun tip(tip: TipSpec): TipSpec = tip.copy(source = "image", image = TIP_FILE,
         sampled = SampledTipSpec(listOf(TIP_FILE), coverage = options.coverage, invert = options.invert))
 
     /** Call only after the entire definition passes validation; a refused brush reserves no assets. */
     fun record(result: ImportResult, png: Png?): ImportResult {
         val bytes = png?.bytes?.size?.toLong() ?: 0L
-        if (bytes > limits.maxTotalBytes - encodedBytes)
-            throw BrushException("the imported pack exceeds ${limits.maxTotalBytes} materialized PNG bytes")
+        if (bytes > mostTogether - encodedBytes)
+            throw BrushException("the imported pack exceeds $mostTogether materialized PNG bytes")
         val frozen = if (png == null) FrozenBrushPngs.empty()
             else FrozenBrushPngs.snapshot(mapOf(TIP_FILE to png.bytes), limits)
         kept.add(frozen); encodedBytes += bytes

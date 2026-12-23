@@ -35,4 +35,5 @@ def main(out, count=500, tip=256):
     print(out, len(data), "bytes,", count, "brushes")
 
 
-main(sys.argv[1], *(int(a) for a in sys.argv[2:4]))
+if __name__ == "__main__":
+    main(sys.argv[1], *(int(a) for a in sys.argv[2:4]))

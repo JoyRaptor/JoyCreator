@@ -4,12 +4,17 @@ import cc.joycreator.joybrush.core.brush.BrushException
 import cc.joycreator.joybrush.core.brush.BrushInput
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.BrushValidate
+import cc.joycreator.joybrush.core.brush.ColorDynamicsSpec
 import cc.joycreator.joybrush.core.brush.ColorJitter
+import cc.joycreator.joybrush.core.brush.ColorMode
 import cc.joycreator.joybrush.core.brush.GrainSpec
 import cc.joycreator.joybrush.core.brush.InputCurve
+import cc.joycreator.joybrush.core.brush.LineStyleSpec
+import cc.joycreator.joybrush.core.brush.PaperResponse
 import cc.joycreator.joybrush.core.brush.Param
 import cc.joycreator.joybrush.core.brush.ScatterSpec
 import cc.joycreator.joybrush.core.brush.SampleCoverage
+import cc.joycreator.joybrush.core.brush.TipAngleSource
 import cc.joycreator.joybrush.core.brush.TipSpec
 
 /**
@@ -147,11 +152,15 @@ object ProcreateImport {
     private fun convertBrushImpl(bytes: ByteArray, idPrefix: String, materialized: MaterializedImportSession?): ImportLibrary {
         val zip = Zip.read(bytes)
         val notes = PackNotes()
-        val archive = zip.find(ARCHIVE_NAME)
+        // Zipped again on a computer, the brush sits in a folder of its own; a "set" of several under this name is still a set.
+        val folders = brushFolders(zip)
+        if (folders.size > 1) return convertBrushSetImpl(bytes, idPrefix, materialized)
+        val folder = folders.firstOrNull()
             ?: throw BrushException("this .brush has no $ARCHIVE_NAME, so it holds no brush")
+        val archive = zip.find(folder.archive)!!
         val root = KeyedArchive.read(zip.read(archive)).root()
         val name = nameOf(root, 0)
-        val result = ProcreateBrush(zip, notes, hasDual(zip), "", materialized).build(root, name, brushId(idPrefix, name))
+        val result = ProcreateBrush(zip, notes, hasDual(zip, folder.prefix), folder.prefix, materialized).build(root, name, brushId(idPrefix, name))
         return ImportLibrary(listOf(result.withPackNotes(notes)), emptyList())
     }
 
@@ -187,16 +196,20 @@ object ProcreateImport {
         val setName = readSetName(zip, folders, notes)
 
         for ((index, folder) in folders.withIndex()) {
+            var called = folder.uuid
             try {
                 val entry = zip.find(folder.archive)
                     ?: throw BrushException("its folder has no $ARCHIVE_NAME inside it")
                 val root = KeyedArchive.read(zip.read(entry)).root()
                 val own = nameOf(root, index)
+                called = own
                 val name = if (setName == null) own else setName + SET_SEPARATOR + own
                 brushes += ProcreateBrush(zip, notes, hasDual(zip, folder.prefix), folder.prefix, materialized)
                     .build(root, name, brushId(idPrefix, name))
+                    .let { r -> if (setName == null) r else r.copy(preset = r.preset.copy(extensions = r.preset.extensions + (ImportNotes.SET to setName))) }
             } catch (e: BrushException) {
-                refused += RefusedBrush(index, folder.uuid, e.message ?: "it cannot be read")
+                // By its own name once that could be read: a folder's id says nothing to the person.
+                refused += RefusedBrush(index, called, e.message ?: "it cannot be read")
             }
         }
         return ImportLibrary(brushes.withPackNotes(notes), refused)
@@ -208,20 +221,20 @@ object ProcreateImport {
     private class BrushFolder(val uuid: String, val archive: String, val prefix: String)
 
     /**
-     * Every `<uuid>/Brush.archive` in the zip, in folder-name order.
+     * Every folder of the zip that holds a `Brush.archive`, at any depth (a set zipped again on a computer has one more
+     * folder around it), in folder-name order.
      *
-     * **One folder deep only, and never a nested `Sub01/`**: a dual brush's own archive belongs to
+     * **Never a nested `Sub01/`**: a dual brush's own archive belongs to
      * the brush above it, not to the pack, and importing it as a brush of its own would give one
      * artist one dual brush and two presets.
      */
     private fun brushFolders(zip: Zip): ArrayList<BrushFolder> {
         val out = ArrayList<BrushFolder>()
         for (entry in zip.entries) {
-            val slash = entry.name.indexOf('/')
-            if (slash <= 0 || entry.name.indexOf('/', slash + 1) >= 0) continue
-            if (!entry.name.regionMatches(slash + 1, ARCHIVE_NAME, 0, ARCHIVE_NAME.length, true)) continue
-            val uuid = entry.name.substring(0, slash)
-            out += BrushFolder(uuid, entry.name, uuid + "/")
+            if (!entry.name.substringAfterLast('/').equals(ARCHIVE_NAME, true)) continue
+            val prefix = entry.name.dropLast(ARCHIVE_NAME.length)
+            if (prefix.endsWith("/$DUAL_FOLDER", true) || prefix.equals(DUAL_FOLDER, true)) continue
+            out += BrushFolder(prefix.trimEnd('/').substringAfterLast('/').ifEmpty { "brush" }, entry.name, prefix)
         }
         out.sortBy { it.uuid }
         return out
@@ -240,7 +253,7 @@ object ProcreateImport {
      * means no prefix, and one sentence per pack.
      */
     private fun readSetName(zip: Zip, folders: ArrayList<BrushFolder>, notes: PackNotes): String? {
-        val plist = zip.find(SET_PLIST_NAME)
+        val plist = zip.find(SET_PLIST_NAME) ?: zip.entries.firstOrNull { it.name.endsWith("/$SET_PLIST_NAME", ignoreCase = true) }
         if (plist == null) {
             notes.plain("this pack has no $SET_PLIST_NAME, so every folder is imported in name order")
             return null
@@ -613,6 +626,11 @@ private class Zip private constructor(
                     throw BrushException("this zip's entry ${n + 1} runs past the end of the file")
                 }
                 val name = zipLatin1(bytes, nameAt, nameLength)
+                // A folder's own entry ("My Set/") holds nothing; it used to refuse the whole file for its empty last part.
+                if (name.length > 1 && name.endsWith("/") && unsafeReason(name.dropLast(1)) == null) {
+                    at = nameAt + nameLength + extraLength + commentLength
+                    continue
+                }
                 unsafeReason(name)?.let { throw BrushException("this zip's entry ${n + 1} is refused: $it") }
                 entries += Entry(name, method, compressed.toInt(), uncompressed.toInt(), local.toInt())
                 at = nameAt + nameLength + extraLength + commentLength
@@ -724,11 +742,19 @@ private class ProcreateBrush(
 
     private val warnings = ArrayList<String>()
     private val extensions = LinkedHashMap<String, String>()
+    /** What the person is told did not come along, in plain words ([ImportNotes.LOST]). */
+    private val losses = LinkedHashSet<String>()
     private val rawKept = LinkedHashSet<String>()
 
     private var aspect = 0f
     private var angleBase = 0f
     private var followDirection = false
+    private var angleSource: TipAngleSource? = null
+    private var angleJitter = 0f
+    private var shapeInverted = false
+    private var opacityBase = 1f
+    private var flowBase = 1f
+    private var line: LineStyleSpec? = null
     private var sizeBase = 0f
     private val sizeInputs = ArrayList<InputCurve>()
     private val opacityInputs = ArrayList<InputCurve>()
@@ -794,8 +820,14 @@ private class ProcreateBrush(
                     "may not extract (R4 §5), and the archive carries no ${ProcreateImport.SHAPE_NAME}"
             )
         }
-        val maxSize = root.float("maxSize")
+        val maxSize = root.float("maxSize")?.takeIf { it.isFinite() && it > 0f }
         sizeBase = when {
+            // Procreate keeps its sizes as shares of its own largest brush (1.0 = 100 %), not as pixels: taken as pixels, every
+            // brush came in one pixel wide. A share gives a size to start from; the size slider does the rest.
+            maxSize != null && maxSize <= SHARE_AT_MOST -> {
+                notes.approximate("maxSize")
+                (maxSize * SHARE_TO_PX).coerceIn(SHARE_MIN_PX, SHARE_MAX_PX)
+            }
             maxSize != null -> diameter(maxSize, "maxSize")
             bytes != null -> {
                 // The `IHDR` is at file offsets 16..20. A `Shape.png` that is not a PNG is refused
@@ -870,8 +902,18 @@ private class ProcreateBrush(
             raw(declared, amount)
             if (input == BrushInput.tilt) notes.approximate(amount)
         }
-        val points = root.items(amount + "Curve") ?: return
-        if (points.isEmpty()) return
+        // How far the pen moves the setting: 0 not at all, 1 the whole way, below 0 the other way round. With no curve beside
+        // it the curve is straight. (Before 12-23 an amount alone did nothing and a curve always worked at full strength.)
+        val share = declared?.let { numberOf(it) }?.takeIf { it.isFinite() }?.coerceIn(-1f, 1f)
+        if (share == 0f) return
+        val kept = root.at(amount + "Curve")
+        val points = root.items(amount + "Curve") ?: (kept as? PlistValue.Dict)?.items("points")
+        if (points.isNullOrEmpty()) {
+            if (kept != null) { raw(kept, amount + "Curve"); warn("$amount's curve is stored in a way this build does not read, so it is a straight line; kept raw in extensions") }
+            if (share == null || into.size >= BrushValidate.MAX_INPUTS) return
+            into += InputCurve(input, listOf(listOf(0f, 0f), listOf(1f, 1f)).map { (x, y) -> listOf(x, share(share, y)) })
+            return
+        }
         if (into.size >= BrushValidate.MAX_INPUTS) {
             throw BrushException(
                 "$amount would be input ${into.size + 1} on one setting, and a setting takes at most " +
@@ -890,10 +932,13 @@ private class ProcreateBrush(
                 throw BrushException("$amount point ${i + 1}: x $x is not in 0..1, so it is a ramp nobody drew")
             }
             if (!y.isFinite()) throw BrushException("$amount point ${i + 1}: y $y is not a number")
-            out += listOf(x, y)
+            out += listOf(x, if (share == null) y else share(share, y))
         }
         into += InputCurve(input, out)
     }
+
+    /** A curve's answer [y] applied by [amount]: at 0.4 a light touch still gives 60 % of the size; negative turns it round. */
+    private fun share(amount: Float, y: Float): Float = if (amount >= 0f) 1f - amount + amount * y else 1f + amount * y
 
     /**
      * `"{x, y}"` → the two numbers, or a refusal naming the key and the point.
@@ -926,7 +971,10 @@ private class ProcreateBrush(
                 warn("shapeRoundness $raw clamped to $clamped (tip.aspect is -1..1)")
                 aspect = clamped
             } else {
-                aspect = raw
+                // 1 is the whole, uncompressed shape; less squeezes it across its own angle. Joy Brush's aspect is the other way
+                // round (0 as drawn, -1 squeezed to an edge): taken as stored, a round tip came in as a hairline. 0 cannot
+                // mean "no width at all", so it is a tip that says nothing.
+                aspect = if (raw > 0f) raw - 1f else 0f
             }
         }
         root.float("shapeRotation")?.let { value ->
@@ -935,8 +983,18 @@ private class ProcreateBrush(
             // stroke, zero means it does not. The *amount* is unverified, so it goes in the one
             // pack-level sentence and not into a per-brush warning (Decision 10).
             followDirection = value > 0f
+            // The stroke's own direction, and not the older hybrid, which follows the pen's lean instead.
+            if (value > 0f) angleSource = TipAngleSource.stroke
+            if (value < 0f) { raw(root.at("shapeRotation")!!, "shapeRotation"); warn("shapeRotation $value turns the shape against the stroke, which has no Joy Brush field, so it stays still; kept raw in extensions") }
             notes.approximate("shapeRotation")
         }
+        if (on(root, "shapeAzimuth")) angleSource = TipAngleSource.penAzimuth
+        root.float("shapeScatter")?.takeIf { it.isFinite() && it > 0f }?.let {
+            angleJitter = if (it <= 1f) it * 180f else it.coerceAtMost(180f)
+            notes.approximate("shapeScatter")
+        }
+        if (on(root, "shapeRandomise")) angleJitter = 180f
+        shapeInverted = on(root, "shapeInverted")
         root.float("shapeCount")?.let { value ->
             val wanted = value.toInt()
             val clamped = wanted.coerceIn(1, 16)
@@ -946,6 +1004,7 @@ private class ProcreateBrush(
         root.float("shapeCountJitter")?.let { countJitter = unit("shapeCountJitter", it) }
         for (key in FLIP_KEYS) {
             root.at(key)?.let { value ->
+                if (on(root, key)) losses += "a tip that flips over"
                 warn(
                     "$key has no Joy Brush field — the tip is never flipped — so the jitter is lost; " +
                         "kept raw in extensions"
@@ -953,6 +1012,13 @@ private class ProcreateBrush(
                 raw(value, key)
             }
         }
+    }
+
+    /** A switch, however it is stored: true, or a number above 0. */
+    private fun on(root: PlistValue.Dict, key: String): Boolean = when (val v = root.at(key)) {
+        is PlistValue.Flag -> v.value
+        null -> false
+        else -> (numberOf(v) ?: 0f) > 0f
     }
 
     // ---- stroke path -------------------------------------------------------------------------------
@@ -1018,15 +1084,10 @@ private class ProcreateBrush(
         val bytes = zip.findIn(folder, ProcreateImport.GRAIN_NAME)?.let { zip.read(it) }
         val bundled = root.text("bundledGrainPath")
         if (bytes == null && !bundled.isNullOrBlank()) {
-            // Decision 8 again, and the reason **also** carries TEXTURE_NOT_DRAWN so that a grep for
-            // the R40 sentence finds the brushes refused for a texture as well as the ones that
-            // stored one.
-            throw BrushException(
-                "it needs Procreate's built-in grain \"$bundled\", which Joy Brush does not ship and " +
-                    "may not extract (R4 §5), and the archive carries no ${ProcreateImport.GRAIN_NAME}; " +
-                    TEXTURE_NOT_DRAWN
-            )
+            // Not a reason to refuse the brush (12-23): a brush's own grain picture is not drawn either, and its tip is fine.
+            warn("$TEXTURE_NOT_DRAWN; its grain is Procreate's built-in \"$bundled\", which Joy Brush does not ship and may not extract")
         }
+        if ((bytes != null || !bundled.isNullOrBlank()) && root.float("grainDepth") != 0f) losses += "its grain (your own paper shows instead)"
         root.at("grainDepth")?.let { grainDepth = unit("grainDepth", numberOf(it) ?: 0f) }
         root.at("grainDepthMinimum")?.let { value ->
             raw(value, "grainDepthMinimum")
@@ -1093,8 +1154,11 @@ private class ProcreateBrush(
             hue = colourJitter(root, "dynamicsJitterHue"),
             saturation = colourJitter(root, "dynamicsJitterSaturation"),
             value = colourJitter(root, "dynamicsJitterLightness"),
-            perStroke = true,
         )
+        // The three numbers above are a record; what is drawn is `dynamics` (12-23: the jitter was "mapped" and never drawn).
+        // A tip picture that is only stored is not drawn, and colour that moves needs a tip that is.
+        if ((materialized != null || storedTip == null) && (color.hue != 0f || color.saturation != 0f || color.value != 0f)) color = color.copy(dynamics = ColorDynamicsSpec(
+            mode = ColorMode.perDab, hueRangeDegrees = color.hue * 180f, saturationRange = color.saturation, valueRange = color.value))
     }
 
     private fun colourJitter(root: PlistValue.Dict, key: String): Float {
@@ -1118,17 +1182,23 @@ private class ProcreateBrush(
     // ---- rendering ----------------------------------------------------------------------------------
 
     private fun rendering(root: PlistValue.Dict) {
+        // How strong the paint is and how fast it builds: without them every glaze came in as solid paint.
+        (root.float("paintOpacity") ?: root.float("maxOpacity"))?.takeIf { it > 0f && it < 1f }?.let {
+            opacityBase = it; notes.approximate("paintOpacity")
+        }
+        root.float("dynamicsGlazedFlow")?.takeIf { it > 0f && it < 1f }?.let { flowBase = it; notes.approximate("dynamicsGlazedFlow") }
         for (key in BLEND_KEYS) {
             val value = root.at(key) ?: continue
             raw(value, key)
-            val text = root.text(key) ?: continue
+            val number = numberOf(value)?.toInt()
+            if (number == 0) return
+            val text = root.text(key) ?: number?.let { NUMBERED_BLENDS[it] ?: "mode $it" } ?: continue
             when (text.lowercase()) {
-                "normal" -> blend = "normal"
-                "erase" -> blend = "erase"
-                else -> warn(
-                    "$key \"$text\" is not one of normal or erase, so the stroke is composited as " +
+                "normal", "erase", "multiply", "screen" -> blend = text.lowercase()
+                else -> { losses += "its blend mode"; warn(
+                    "$key \"$text\" is not one of normal, multiply, screen or erase, so the stroke is composited as " +
                         "normal and the mode is lost; kept raw in extensions"
-                )
+                ) }
             }
             return
         }
@@ -1155,6 +1225,14 @@ private class ProcreateBrush(
         }
         if (found.isEmpty()) return
         extensions[TAPER_KEY] = PlistValue.Dict(found).render()
+        fun length(name: String) = root.float(name)?.takeIf { it.isFinite() && it > 0f }?.coerceAtMost(1f)?.times(TAPER_DIAMETERS) ?: 0f
+        val start = length("pencilTaperStartLength")
+        val end = length("pencilTaperEndLength")
+        if (start > 0f || end > 0f) {
+            line = LineStyleSpec(taperIn = start, taperOut = end)
+            notes.approximate("pencilTaperStartLength")
+            return
+        }
         val named = found.keys.take(4).joinToString(", ")
         val rest = if (found.size > 4) " and ${found.size - 4} more" else ""
         warn(
@@ -1169,6 +1247,7 @@ private class ProcreateBrush(
     private fun dual() {
         if (!dual) return
         extensions[DUAL_KEY] = "true"
+        losses += "its second brush"
         warn(
             "this brush is a dual brush (${ProcreateImport.DUAL_FOLDER}), and Joy Brush has no masking " +
                 "tip, so only the first brush of the pair is imported; kept raw in extensions"
@@ -1184,6 +1263,7 @@ private class ProcreateBrush(
      * brush does not glaze.
      */
     private fun unknowns(root: PlistValue.Dict) {
+        for ((key, words) in WET) if ((root.float(key) ?: 0f) > 0f) losses += words
         val left = root.values.keys.filter { it !in READ_KEYS }
         for (key in left) root.values[key]?.let { raw(it, key) }
         if (left.isNotEmpty()) {
@@ -1211,10 +1291,12 @@ private class ProcreateBrush(
             aspect = aspect,
             angle = Param(angleBase),
             followDirection = followDirection,
+            angleSource = angleSource,
         )
         val materializedTip = if (materialized != null) storedTip?.let { materialized.png(it.bytes) } else null
         if (materializedTip != null) {
             tip = checkNotNull(materialized).tip(tip)
+            if (shapeInverted) tip = tip.copy(sampled = tip.sampled!!.let { it.copy(invert = !it.invert) })
             warn("the archive's Shape.png is materialized as a sampled PNG tip")
         }
         // R40's store, written now that the extensions budget is known. Over the cap the image is
@@ -1273,6 +1355,7 @@ private class ProcreateBrush(
             warn("kept raw in extensions: $named$rest")
         }
 
+        if (losses.isNotEmpty()) extensions[ImportNotes.LOST] = ImportNotes.join(losses)
         val characters = extensionChars()
         if (characters > MAX_EXTENSION_BYTES) {
             throw BrushException("its extensions come to $characters characters, at most $MAX_EXTENSION_BYTES")
@@ -1284,9 +1367,14 @@ private class ProcreateBrush(
             engine = "stamp",
             tip = tip,
             size = Param(sizeBase, sizeInputs),
-            opacity = Param(1f, opacityInputs),
+            opacity = Param(opacityBase, opacityInputs),
+            flow = Param(flowBase),
             spacing = spacing,
             paperGrain = paperGrain,
+            // The brush's own grain picture is not drawn; the drawing's paper stands in, so a pastel still has a tooth.
+            paper = if (grainDepth > 0f) PaperResponse(influence = grainDepth.coerceIn(0.2f, 0.8f)) else PaperResponse(),
+            line = line,
+            angleJitter = angleJitter,
             scatter = ScatterSpec(Param(scatterAmount), scatterCount, countJitter),
             color = color,
             blend = blend,
@@ -1367,6 +1455,17 @@ private class ProcreateBrush(
          */
         private const val DEFAULT_DIAMETER_PX = 13f
 
+        /** A `maxSize` up to this is a share of Procreate's largest brush; above it, a file that states pixels. */
+        private const val SHARE_AT_MOST = 16f
+        /** Where such a brush starts: a 100 % brush at 60 px, never a speck and never the whole page. */
+        private const val SHARE_TO_PX = 60f
+        private const val SHARE_MIN_PX = 8f
+        private const val SHARE_MAX_PX = 240f
+        /** The longest taper, in brush widths. */
+        private const val TAPER_DIAMETERS = 10f
+        private val WET = listOf("dilution" to "wet paint", "wetEdgesAmount" to "wet edges", "burntEdgesAmount" to "burnt edges")
+        private val NUMBERED_BLENDS = mapOf(1 to "multiply", 2 to "screen")
+
         /** Below this a dab is not a brush, and the validator has no lower rule to catch it. */
         private const val MIN_DIAMETER_PX = 0.01f
 
@@ -1429,6 +1528,8 @@ private class ProcreateBrush(
          * "nothing is dropped in silence" a fact about the code rather than an intention.
          */
         private val READ_KEYS: Set<String> = METADATA_KEYS + setOf(
+            "shapeAzimuth", "shapeScatter", "shapeRandomise", "shapeInverted",
+            "paintOpacity", "maxOpacity", "dynamicsGlazedFlow",
             "maxSize", "shapeAngle", "shapeRoundness", "shapeRotation",
             "shapeCount", "shapeCountJitter", "shapeFlipXJitter", "shapeFlipYJitter",
             "plotSpacing", "plotJitter", "plotSmoothing",

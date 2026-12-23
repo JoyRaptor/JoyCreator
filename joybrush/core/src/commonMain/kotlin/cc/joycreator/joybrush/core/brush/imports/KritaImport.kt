@@ -6,9 +6,14 @@ import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.BrushValidate
 import cc.joycreator.joybrush.core.brush.GrainSpec
 import cc.joycreator.joybrush.core.brush.InputCurve
+import cc.joycreator.joybrush.core.brush.PaperResponse
 import cc.joycreator.joybrush.core.brush.Param
+import cc.joycreator.joybrush.core.brush.SampleCoverage
 import cc.joycreator.joybrush.core.brush.ScatterSpec
+import cc.joycreator.joybrush.core.brush.SmudgeSpec
 import cc.joycreator.joybrush.core.brush.TipSpec
+import cc.joycreator.joybrush.core.input.Angles
+import kotlin.math.PI
 
 /**
  * Krita `.kpp` and `.bundle` → Joy Brush presets. JB-8.04. **Pixel and colour smudge engines only.**
@@ -180,8 +185,7 @@ object KritaImport {
      * is this spec's and test 16 pins it.
      */
     const val SMUDGE_NOT_BUILT =
-        "this brush uses Krita's ColorSmudge engine; Joy Brush's smudge engine is not built yet, " +
-            "so this brush stamps for now"
+        "this brush uses Krita's ColorSmudge engine; Joy Brush's own smudge draws it, so its smear is close, not the same"
 
     /** Decision 4: where the stored tip bytes go, and the file name that names their encoding. */
     const val TIP_IMAGE_KEY = "krita.tipImage"
@@ -228,10 +232,12 @@ object KritaImport {
 
     private fun convertKppImpl(bytes: ByteArray, idPrefix: String, materialized: MaterializedImportSession?): ImportLibrary {
         val file = readKppFile(bytes)
-        val title = file.title
-        val name = title ?: PLACEHOLDER_NAME
+        var name = file.title ?: PLACEHOLDER_NAME
         return try {
-            val result = KritaBrush(file, null, null, materialized).build(name, brushId(idPrefix, name))
+            val brush = KritaBrush(file, null, null, materialized)
+            val title = file.title ?: brush.ownName
+            if (title != null) name = title
+            val result = brush.build(name, brushId(idPrefix, name))
             val warnings =
                 if (title == null) listOf(PLACEHOLDER_NAME_WARNING) + result.warnings else result.warnings
             ImportLibrary(listOf(result.copy(warnings = warnings)), emptyList())
@@ -290,7 +296,10 @@ object KritaImport {
             }
             try {
                 val file = readKppFile(zip.read(entry))
-                brushes += KritaBrush(file, zip, meta, materialized).build(name, brushId(idPrefix, name))
+                val brush = KritaBrush(file, zip, meta, materialized)
+                // The name Krita shows; the file's has underscores for its spaces.
+                val called = brush.ownName ?: name
+                brushes += brush.build(called, brushId(idPrefix, called))
             } catch (e: BrushException) {
                 refused += RefusedBrush(index, name, e.message ?: "it cannot be read")
             }
@@ -421,12 +430,20 @@ object KritaImport {
         // and the caller turns that into a [RefusedBrush] naming the brush.
         // Real Krita presets (`<Preset paintopid=…>` + `<param>` list) are translated into the layout below first
         // (KritaRealPreset, 11-13); anything else is read as it always was.
-        private val root = parseKritaXml(KritaRealPreset.translate(file.presetXml) ?: file.presetXml,
+        private val translated = KritaRealPreset.translate(file.presetXml)
+        private val real = translated?.facts
+        private val root = parseKritaXml(translated?.xml ?: file.presetXml,
             "this .kpp's preset XML")
 
         private val warnings = ArrayList<String>()
         private val extensions = LinkedHashMap<String, String>()
         private val rawKept = ArrayList<String>()
+        /** What the person is told did not come along, in plain words ([ImportNotes.LOST]). */
+        private val losses = LinkedHashSet<String>()
+        private val ratioInputs = ArrayList<InputCurve>()
+        /** A real preset's picture tip, once found, and whether it is dark-on-light with no see-through of its own. */
+        private var pictureTip: MaterializedImportSession.Png? = null
+        private var pictureIsInk = false
 
         private var engine = "stamp"
         private var aspect = 0f
@@ -466,6 +483,9 @@ object KritaImport {
          * `size.base` — the diameter in px — and the bitmap is *additional*. A grain has no width, hence 0.
          */
         private class KritaStored(val bytes: ByteArray, val fileName: String, val width: Int)
+
+        /** The name written inside a real preset, when it is one a file can be called. */
+        val ownName: String? = real?.name?.takeIf { unsafeReason(it) == null && it.length <= MAX_ENTRY_NAME_CHARS && '/' !in it }
 
         fun build(name: String, id: String): ImportResult {
             engine = engineOf(paintopId())
@@ -544,6 +564,8 @@ object KritaImport {
                 // not carry the picture. The texture is kept by name and not drawn, so it carries the R40
                 // sentence like everywhere else.
                 val named = definition.attr("name")?.takeIf { it.isNotBlank() } ?: "(unnamed)"
+                if (materialized != null && real != null && picture(named, materialized)) return
+                losses += "its own tip picture (it is not in the file, so a round tip stands in)"
                 extensions[TIP_PREDEFINED_KEY] = named
                 warn(
                     "$TEXTURE_NOT_DRAWN; this brush's tip is the Krita resource \"$named\", which this file " +
@@ -594,7 +616,36 @@ object KritaImport {
                 warn("this brush's auto mask is \"$raw\", which is not two numbers, so tip.aspect stays 0")
                 return 0f
             }
-            return (rx - ry).coerceIn(-1f, 1f)
+            // Wider than tall is squeezed down, which is below 0 here (12-23: it came in turned a quarter).
+            return (ry - rx).coerceIn(-1f, 1f)
+        }
+
+        /**
+         * The tip named [file], from the preset's own resources or the bundle's `brushes/`. False when it is in neither.
+         * A picture this build cannot read is as good as absent: the brush still comes in, and says so.
+         */
+        private fun picture(file: String, session: MaterializedImportSession): Boolean {
+            val key = file.substringAfterLast('/').lowercase()
+            val bytes = try {
+                real?.resources?.get(key)?.takeIf { it.length <= MAX_BASE64_CHARS }?.let { kritaBase64Decode(it, "its tip") }
+                    ?: bundle?.entries?.firstOrNull { it.name.startsWith("brushes/", ignoreCase = true) &&
+                        it.name.substringAfterLast('/').lowercase() == key }?.let { bundle.read(it) }
+            } catch (e: BrushException) { null } ?: return false
+            return try {
+                pictureTip = if (isPngSignature(bytes, 0)) {
+                    // Without see-through of its own the picture is ink on white: dark paints.
+                    pictureIsInk = bytes.size > PNG_COLOR_TYPE && bytes[PNG_COLOR_TYPE].toInt() in INK_COLOR_TYPES
+                    session.png(bytes)
+                } else {
+                    val tip = GimpTip.read(bytes)
+                    if (tip.pictures > 1) losses += "the other ${tip.pictures - 1} pictures of its tip"
+                    session.alpha(tip.width, tip.height, tip.alpha)
+                }
+                true
+            } catch (e: BrushException) {
+                warn("its tip \"$file\" cannot be read: ${e.message}")
+                false
+            }
         }
 
         /** The `base64` payload of a `<brush_definition>`, decoded, or null when there is not one. */
@@ -671,21 +722,23 @@ object KritaImport {
                     Target.OPACITY -> opacityInputs += InputCurve(input, points)
                     Target.FLOW -> flowInputs += InputCurve(input, points)
                     Target.TIP_ANGLE -> angleInputs += InputCurve(input, points)
+                    Target.RATIO -> ratioInputs += InputCurve(input, points)
                     Target.SCATTER -> {
                         scatterInputs += InputCurve(input, points)
                         // The scatter *amount* is the curve's own top: at full sensor value that is all the
-                        // scatter this brush asks for.
-                        scatterAmount = points.last()[1]
+                        // scatter this brush asks for. A real preset states its amount, and the curve scales it.
+                        scatterAmount = real?.scatter ?: points.last()[1]
                     }
                     Target.HARDNESS -> {
                         tipHardnessInputs += InputCurve(input, points)
-                        tipHardnessBase = points.last()[1]
+                        if (real == null) tipHardnessBase = points.last()[1]
                     }
                 }
             }
 
             if (bothTilts) warn(BOTH_TILTS)
             if (unmappedSensors.isNotEmpty()) {
+                losses += "what follows the pen's ${unmappedSensors.joinToString(" and ")}"
                 warn(
                     "Krita sensors this build has no Joy Brush input for: " +
                         "${unmappedSensors.joinToString(", ")}; their curves are kept raw in extensions and " +
@@ -737,7 +790,8 @@ object KritaImport {
                     val body = pair.trim()
                     if (body.isEmpty()) continue
                     val bits = body.split(',')
-                    if (bits.size != 2) {
+                    // A third part ("is_corner") is newer Krita's note on how the curve bends there.
+                    if (bits.size < 2 || (bits.size > 2 && real == null)) {
                         throw BrushException("its $where curve point \"$body\" is ${bits.size} numbers, not 2")
                     }
                     out += listOf(number(bits[0].trim(), where, "x"), number(bits[1].trim(), where, "y"))
@@ -801,7 +855,8 @@ object KritaImport {
                             // wild: a `0.3` and a `30`. A value above 1 can only be a percentage — a spacing
                             // over one diameter is a dotted line, which no Krita preset is — and the
                             // interpretation is said rather than applied in silence.
-                            val fraction = if (v > 1f) v / 100f else v
+                            // A real preset always writes the fraction, and one over 1 is a dotted brush.
+                            val fraction = if (v > 1f && real == null) v / 100f else v
                             if (fraction < SPACING_MIN || fraction > SPACING_MAX) {
                                 warn(
                                     "its spacing is $v, which reads as $fraction of the diameter and is " +
@@ -846,6 +901,12 @@ object KritaImport {
             // sensor is the one a `size` slider is really about. "The first" is a decision rather than an
             // accident — "the last" is also deterministic, and picking one out loud is the whole of it.
             val top = sizeInputs.firstOrNull()?.curve?.maxByOrNull { it[0] }
+            pictureTip?.let {
+                val across = maxOf(it.dimensions.width, it.dimensions.height) * (real?.tipScale ?: 1f)
+                pixelSize = across.coerceIn(1f, BrushValidate.MAX_SIZE_PX)
+            }
+            // A real preset's size curve is always a share, never a width: with no width at all, the usual one.
+            if (real != null && pixelSize == null) pixelSize = UNKNOWN_TIP_PX
             var from = pixelSize
             // A real Krita size curve runs 0..1: it scales the diameter, it is not one. With a PixelSize to scale,
             // a curve that tops out at 1 or less is that multiplier and the diameter stays PixelSize (11-13: Val's
@@ -1020,18 +1081,30 @@ object KritaImport {
         // ---- finish -------------------------------------------------------------------------------------
 
         private fun finish(name: String, id: String): ImportResult {
+            val f = real
+            f?.hardness?.let { tipHardnessBase = it }
+            val round = 1f + aspect
             var tip = TipSpec(
                 aspect = aspect,
-                corner = 2f,
-                angle = Param(0f, angleInputs),
+                corner = if (f?.square == true) SQUARE else 2f,
+                angle = if (f == null) Param(0f, angleInputs) else
+                    Param(Angles.wrap(f.angleDegrees.toDouble() * PI / 180.0).toFloat() * 180f / PI.toFloat(), f.angleInputs,
+                        if (f.angleInputs.isEmpty()) "multiply" else "add"),
+                angleSource = f?.angleSource,
+                aspectDynamics = if (ratioInputs.isEmpty()) null else Param(aspect, ratioInputs.map { c ->
+                    InputCurve(c.input, c.curve.map { (x, y) -> listOf(x, (round * (y - 1f)).coerceIn(-round, 0f)) }) }, "add"),
                 hardness = Param(tipHardnessBase, tipHardnessInputs),
             )
+            if (f != null) losses += f.losses
             // R40's store, written now that the extensions budget is known. Over the cap the image is dropped
             // **whole**: a prefix of an image is a file that is not the thing it says it is, so `tip.source`
             // stays `"procedural"` and nothing downstream believes there is a picture.
-            var size = sizeBase
-            val materializedTip = if (materialized != null) storedTip?.let { materialized.png(it.bytes) } else null
-            if (materializedTip != null) {
+            var size = sizeBase * (f?.size ?: 1f)
+            val materializedTip = pictureTip ?: if (materialized != null) storedTip?.let { materialized.png(it.bytes) } else null
+            if (pictureTip != null) {
+                tip = checkNotNull(materialized).tip(tip)
+                if (pictureIsInk) tip = tip.copy(sampled = tip.sampled!!.copy(coverage = SampleCoverage.luminance, invert = true))
+            } else if (materializedTip != null) {
                 tip = checkNotNull(materialized).tip(tip)
                 size = materializedTip.dimensions.width.toFloat()
                 warn("the embedded PNG is materialized as a sampled tip")
@@ -1087,6 +1160,8 @@ object KritaImport {
                 }
             }
 
+            if (engine == "smudge" && f == null) losses += "how strongly it smudges"
+            if (losses.isNotEmpty()) extensions[ImportNotes.LOST] = ImportNotes.join(losses)
             val characters = extensionChars()
             if (characters > MAX_EXTENSION_BYTES) {
                 throw BrushException(
@@ -1095,17 +1170,31 @@ object KritaImport {
                 )
             }
 
+            // Building up, Krita lays every dab at its own opacity and lets them add; that is flow here. Washing, opacity is
+            // the most a stroke may reach, as here.
+            var opacity = Param(f?.opacity ?: 1f, opacityInputs)
+            var flow = Param(f?.flow ?: 1f, flowInputs)
+            val buildUp = f?.buildUp == true && engine == "stamp" && flowInputs.size + opacityInputs.size <= BrushValidate.MAX_INPUTS
+            if (buildUp) { flow = Param(flow.base * opacity.base, flowInputs + opacityInputs); opacity = Param(1f) }
             val preset = BrushPreset(
                 id = id,
                 name = name,
                 engine = engine,
                 tip = tip,
                 size = Param(size, sizeInputs),
-                opacity = Param(1f, opacityInputs),
-                flow = Param(1f, flowInputs),
+                opacity = opacity,
+                flow = flow,
+                accumulate = if (buildUp) "buildup" else "wash",
+                blend = f?.blend?.takeIf { engine == "stamp" || it == "normal" } ?: "normal",
+                angleJitter = f?.angleJitter ?: 0f,
+                paper = if (f != null && f.texture > 0f) PaperResponse(influence = f.texture) else PaperResponse(),
+                // A long smear picks up little of what is under it; with no colour of its own it only moves paint.
+                smudge = if (f == null) SmudgeSpec() else SmudgeSpec(pickup = (1f - f.smudgeRate).coerceIn(0.05f, 1f),
+                    load = f.colorRate, paint = f.colorRate > 0f),
                 spacing = spacing,
                 paperGrain = paperGrain,
-                scatter = ScatterSpec(Param(scatterAmount, scatterInputs), scatterCount, scatterCountJitter),
+                scatter = ScatterSpec(Param(if (scatterInputs.isEmpty()) f?.scatter ?: 0f else scatterAmount, scatterInputs), scatterCount, scatterCountJitter,
+                    f?.bothAxes ?: true),
                 smoothing = smoothing,
                 // Decision 14. A `.kpp` on its own carries no licence at all, so this is "unknown" and
                 // **never "CC0"**, which is `BrushPreset`'s own default and a claim about somebody else's
@@ -1590,7 +1679,7 @@ object KritaImport {
                         throw BrushException("this .bundle's entry ${n + 1} runs past the end of the file")
                     }
                     entries += Entry(
-                        KritaImport.kritaLatin1(bytes, nameAt, nameLength),
+                        KritaImport.zipName(bytes, nameAt, nameLength),
                         method,
                         compressed.toInt(),
                         uncompressed.toInt(),
@@ -1775,7 +1864,7 @@ object KritaImport {
     // ---- the small tables ----------------------------------------------------------------------------
 
     /** Where a Krita curve's `name` puts it. Every value is a name Krita's own `KoInput*` classes write. */
-    private enum class Target { SIZE, OPACITY, FLOW, TIP_ANGLE, SCATTER, HARDNESS }
+    private enum class Target { RATIO, SIZE, OPACITY, FLOW, TIP_ANGLE, SCATTER, HARDNESS }
 
     private val TARGETS: Map<String, Target> = mapOf(
         // KoInputSize writes "sizes". The flat form's own names, from Decision 2's preamble.
@@ -1786,6 +1875,7 @@ object KritaImport {
         // KoInputRotation writes "angle".
         "angle" to Target.TIP_ANGLE, "rotation" to Target.TIP_ANGLE, "anglejitter" to Target.TIP_ANGLE,
         "scattering" to Target.SCATTER, "scatter" to Target.SCATTER,
+        "ratio" to Target.RATIO,
         "hardness" to Target.HARDNESS, "pressurehardness" to Target.HARDNESS,
     )
 
@@ -1810,6 +1900,8 @@ object KritaImport {
         "speed" to BrushInput.speed,
         "drawingangle" to BrushInput.direction,
         "distance" to BrushInput.distance,
+        "fuzzy" to BrushInput.random,
+        "fuzzystroke" to BrushInput.strokeRandom,
     )
 
     /**
@@ -1831,6 +1923,13 @@ object KritaImport {
     private val AUTHOR_TAGS = setOf("creator", "contributor", "author")
 
     private const val DEFAULT_DIAMETER_PX = 20f
+    /** For a real preset whose tip is not in the file: wide enough to see what it is. */
+    private const val UNKNOWN_TIP_PX = 40f
+    /** The superellipse that reads as a rectangle. */
+    private const val SQUARE = 24f
+    /** Where a PNG says what its pixels are; 0 and 2 have no see-through. */
+    private const val PNG_COLOR_TYPE = 25
+    private val INK_COLOR_TYPES = setOf(0, 2)
     private const val DEFAULT_SPACING = 0.04f
     private const val DEFAULT_SMOOTHING = 0.3f
     /** `TipSpec.hardness`'s own default (`BrushPreset.kt:41`), restated so the number is stated once here. */
@@ -1875,6 +1974,11 @@ object KritaImport {
     private val PNG_SIGNATURE = byteArrayOf(
         0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
     )
+
+    /** A name inside the zip: UTF-8 when it is that (Krita writes it), else one letter a byte. */
+    private fun zipName(bytes: ByteArray, at: Int, length: Int): String =
+        try { bytes.decodeToString(at, at + length, throwOnInvalidSequence = true) }
+        catch (e: CharacterCodingException) { kritaLatin1(bytes, at, length) }
 
     private fun kritaLatin1(bytes: ByteArray, at: Int, length: Int): String {
         val sb = StringBuilder(length)

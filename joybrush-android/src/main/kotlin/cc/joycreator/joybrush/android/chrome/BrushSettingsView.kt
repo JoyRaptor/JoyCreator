@@ -140,6 +140,7 @@ class BrushSettingsView(
         addView(stageActions, LayoutParams(MATCH, WRAP))
 
         val list = LinearLayout(context).apply { orientation = VERTICAL }
+        BroughtInLine.of(kit, base)?.let { list.addView(it, LayoutParams(MATCH, WRAP)) }
         if (editableLines == null) {
             list.addView(text(cc.joycreator.joybrush.android.select.BrushModeBadge.PIXELS_LABEL, 12f).apply {
                 setPadding(kit.dpi(6f), kit.dpi(8f), kit.dpi(6f), kit.dpi(8f))

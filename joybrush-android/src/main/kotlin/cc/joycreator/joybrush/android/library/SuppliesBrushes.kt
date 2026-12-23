@@ -5,6 +5,7 @@ import cc.joycreator.joybrush.androidkit.BrushFileImport
 import cc.joycreator.joybrush.androidkit.brush.BrushFile
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.FrozenBrushPngs
+import cc.joycreator.joybrush.core.brush.imports.ImportNotes
 import com.fadcam.joyfolder.FileKind
 import com.fadcam.joyfolder.Fingerprint
 import com.fadcam.joyfolder.JoyFolder
@@ -153,7 +154,7 @@ object SuppliesBrushes {
     fun add(jf: JoyFolder, brushes: List<BrushFileImport.Brush>): List<String> = addCounted(jf, brushes).written
 
     /**
-     * Like [add], but a brush that is already in the folder byte for byte (the same set imported twice) is not written
+     * Like [add], but a brush that is already in the folder just as it is (the same set imported twice) is not written
      * again. Only files that were there BEFORE this call count, so two like-named brushes in one file still both come.
      *
      * <p>BR-slow (12-22): the folder is listed once and names are kept in memory. Asking the folder about each name cost
@@ -199,8 +200,9 @@ object SuppliesBrushes {
             val rel = Placement.join(dir, cand)
             if (cand.lowercase(Locale.ROOT) !in taken) return false
             if (rel in justWritten) continue
-            val same = BrushFile.write(named(b.preset, cand), b.images).encodeToByteArray()
-            if (jf.readAll(rel).contentEquals(same)) return true
+            // JBR-1: when it came in, and under which set's name, does not make it another brush ("Inks.abr", "Inks (1).abr").
+            val had = try { BrushFile.read(jf.readAll(rel).decodeToString()) } catch (t: Throwable) { continue }
+            if (BrushFile.write(ImportNotes.bare(had.preset), had.images) == BrushFile.write(ImportNotes.bare(named(b.preset, cand)), b.images)) return true
         }
         return false
     }

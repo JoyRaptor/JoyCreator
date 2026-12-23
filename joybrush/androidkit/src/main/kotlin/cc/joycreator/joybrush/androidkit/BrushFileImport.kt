@@ -3,6 +3,7 @@ package cc.joycreator.joybrush.androidkit
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.FrozenBrushPngs
 import cc.joycreator.joybrush.core.brush.imports.BrushFileKind
+import cc.joycreator.joybrush.core.brush.imports.ImportNotes
 import cc.joycreator.joybrush.core.brush.imports.MaterializedImportLibrary
 import cc.joycreator.joybrush.core.brush.imports.MypaintImport
 
@@ -24,16 +25,22 @@ object BrushFileImport {
         val reasons: List<String>,
         /** The sentence for the toast. Never technical, never empty. */
         val sentence: String,
+        /** JBR-1: what the set is called on the Imported shelf: the file's name. */
+        val set: String = "",
     )
 
     /**
-     * The most a picked file may be; a bigger one is refused before it is read whole. A real Photoshop set is a few MB
-     * and a big one ~30 MB, and the file is held whole while its tips are converted, on a phone with a small heap.
+     * The most a picked file may be; a bigger one is refused before it is read whole. A real Photoshop set is a few MB, a
+     * big one 35 MB and more (the owner's own was refused at 32, 12-23), and the file is held whole while its tips are
+     * converted, so a phone with little memory for one app takes less.
      */
-    const val MAX_BYTES = 32L * 1024 * 1024
+    val MAX_BYTES: Long = capFor(Runtime.getRuntime().maxMemory())
 
-    /** The sentence for a file over [MAX_BYTES]. */
-    const val TOO_BIG = "That file is too big to be a brush set JoyBrush can read."
+    internal fun capFor(memory: Long): Long = (memory / 5).coerceIn(32L * 1024 * 1024, 64L * 1024 * 1024)
+
+    /** The sentence for a file over [max]. */
+    fun tooBig(max: Long = MAX_BYTES): String =
+        "That file is too big to bring in on this phone. A brush set can be up to ${max / (1024 * 1024)} MB."
 
     /** What reading a picked file's stream came to: its bytes, or the one sentence to say instead. */
     class Read(val bytes: ByteArray?, val sentence: String?)
@@ -44,7 +51,7 @@ object BrushFileImport {
      * second copy); an unknown or understated size grows in steps, never past [max].
      */
     fun readCapped(input: java.io.InputStream?, declared: Long, max: Long = MAX_BYTES): Read {
-        if (declared > max) return Read(null, TOO_BIG)
+        if (declared > max) return Read(null, tooBig(max))
         if (input == null) return Read(null, "That file could not be opened.")
         var buf = ByteArray(if (declared in 1..max) declared.toInt() else minOf(64L * 1024, max).toInt())
         var total = 0
@@ -53,7 +60,7 @@ object BrushFileImport {
                 // Full: either the file has ended exactly here, or it is longer than it said.
                 val probe = input.read()
                 if (probe < 0) break
-                if (buf.size.toLong() >= max) return Read(null, TOO_BIG)
+                if (buf.size.toLong() >= max) return Read(null, tooBig(max))
                 buf = buf.copyOf(minOf(max, buf.size.toLong() * 2).toInt())
                 buf[total++] = probe.toByte()
                 continue
@@ -73,6 +80,8 @@ object BrushFileImport {
         val plainPicture = kinds == listOf(BrushFileKind.KRITA_PRESET) &&
             name?.substringAfterLast('.', "")?.lowercase()?.trim() != "kpp" && !pngHasText(bytes, "preset")
         if (kinds.isEmpty() || plainPicture) return nothing("\"$title\" isn't a brush file JoyBrush can read. It takes Photoshop, Procreate, Krita and MyPaint brushes.")
+        // Several sets zipped together, as shops send them: each one inside is brought in as itself.
+        if (name?.lowercase()?.endsWith(".zip") == true) setsInside(bytes)?.let { return together(title, it) }
         val prefix = "imported." + title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "brush" }
         val reasons = ArrayList<String>()
         for (kind in kinds) {
@@ -85,6 +94,41 @@ object BrushFileImport {
         return Outcome(emptyList(), emptyList(), reasons,
             "None of the brushes in \"$title\" could come across. Nothing was added.")
     }
+
+    /** The brush files inside a plain .zip by name, or null when it holds none. Never deeper than one zip. */
+    private fun setsInside(bytes: ByteArray): List<Pair<String, ByteArray>>? {
+        val out = ArrayList<Pair<String, ByteArray>>()
+        var total = 0L
+        try {
+            java.util.zip.ZipInputStream(bytes.inputStream()).use { zip ->
+                while (out.size < MOST_INSIDE) {
+                    val e = zip.nextEntry ?: break
+                    val short = e.name.substringAfterLast('/')
+                    // "._Inks.abr" is a note a Mac leaves beside each file, not a brush set.
+                    if (e.isDirectory || short.startsWith(".") || short.substringAfterLast('.', "").lowercase() !in SETS) continue
+                    val read = readCapped(object : java.io.FilterInputStream(zip) { override fun close() {} }, -1, MAX_BYTES - total)
+                    val b = read.bytes ?: break
+                    total += b.size
+                    out += short to b
+                }
+            }
+        } catch (e: java.io.IOException) { if (out.isEmpty()) return null } catch (e: IllegalArgumentException) { if (out.isEmpty()) return null }
+        return out.ifEmpty { null }
+    }
+
+    private fun together(title: String, files: List<Pair<String, ByteArray>>): Outcome {
+        val all = files.map { (n, b) -> run(n, b) }
+        val brushes = all.flatMap { o -> o.brushes.map { b ->
+            // Each keeps the name of its own file as its set.
+            if (b.preset.extensions[ImportNotes.SET] != null) b else
+                Brush(b.preset.copy(extensions = b.preset.extensions + (ImportNotes.SET to o.set)), b.images, b.warnings)
+        } }
+        val lost = all.indices.filter { all[it].brushes.isEmpty() && all[it].leftOut.isEmpty() }.map { files[it].first }
+        return describe(title, brushes, all.flatMap { it.leftOut } + lost, all.flatMap { it.reasons })
+    }
+
+    private const val MOST_INSIDE = 64
+    private val SETS = setOf("abr", "brushset", "brush", "bundle", "kpp", "myb")
 
     private class Converted(val brushes: List<Brush>, val leftOut: List<String>, val reasons: List<String>)
 
@@ -117,7 +161,7 @@ object BrushFileImport {
             val more = if (leftOut.size > 3) " and ${leftOut.size - 3} more" else ""
             " ${leftOut.size} could not come across: $shown$more."
         }
-        return Outcome(brushes, leftOut, reasons, added + missing)
+        return Outcome(brushes, leftOut, reasons, added + ImportNotes.summary(brushes.map { it.preset }) + missing, title)
     }
 
     /**

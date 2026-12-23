@@ -216,7 +216,8 @@ internal sealed class AbrValue {
     class Ref(val index: Int) : AbrValue()
 
     class Desc(val descriptor: AbrDescriptor) : AbrValue()
-    class Num(val value: Double) : AbrValue()
+    /** [unit] is the file's own word for what is counted ("#Prc", "#Pxl", "#Ang"), or empty. */
+    class Num(val value: Double, val unit: String = "") : AbrValue()
     class Text(val value: String) : AbrValue()
     class Enum(val typeId: String, val valueId: String) : AbrValue()
     class Items(val values: List<AbrValue>) : AbrValue()
@@ -261,10 +262,11 @@ internal object AbrReader {
         }
         val cur = AbrCursor(bytes, 0, bytes.size, "this .abr")
         val version = cur.u16()
+        if (version == 1 || version == 2) return AbrOldFile.read(cur, version, bytes)
         val subVersion = cur.u16()
         if (version !in VERSIONS) {
             throw BrushException(
-                "a .abr of version $version cannot be read; this build reads 6, 7, 9 and 10"
+                "a .abr of version $version cannot be read; this build reads 1, 2, 6, 7, 9 and 10"
             )
         }
         // ag-psd reads the minor version only on the 6/7/9/10 path and refuses anything but 1/2:
@@ -378,9 +380,7 @@ internal object AbrReader {
             val dataStart = entry.at
             // The pixel region is bounded by the entry, and its own size is computed from bounds
             // that have been range-checked, so nothing below is an allocation a file chose freely.
-            val error = tipError(top, left, bottom, right, depth.toLong(), compression.toLong(), entry.remaining())
-            val dataEnd = pixelEnd(entry, top, left, bottom, right, depth.toLong(), compression.toLong(), error)
-            into += AbrTip(id, top, left, bottom, right, depth, compression, dataStart, dataEnd, error)
+            into += tipOf(entry, id, top, left, bottom, right, depth, compression, dataStart)
             if (into.size > AbrImport.MAX_LIST_ITEMS) {
                 throw AbrCap("a .abr carries at most ${AbrImport.MAX_LIST_ITEMS} sampled tips")
             }
@@ -550,6 +550,18 @@ internal object AbrReader {
             }
         }
         return o - outAt
+    }
+
+    /** One tip, its faults kept on it: a damaged tip costs the brushes that use it, never the other hundred in the file. */
+    fun tipOf(entry: AbrCursor, id: String, top: Long, left: Long, bottom: Long, right: Long,
+              depth: Int, compression: Int, dataStart: Int): AbrTip {
+        val error = tipError(top, left, bottom, right, depth.toLong(), compression.toLong(), entry.remaining())
+        val dataEnd = try {
+            pixelEnd(entry, top, left, bottom, right, depth.toLong(), compression.toLong(), error)
+        } catch (e: BrushException) {
+            return AbrTip(id, top, left, bottom, right, depth, compression, dataStart, entry.end, e.message ?: "it is damaged")
+        }
+        return AbrTip(id, top, left, bottom, right, depth, compression, dataStart, dataEnd, error)
     }
 
     // ---- `desc` --------------------------------------------------------------------------------------
@@ -757,7 +769,7 @@ internal object AbrReader {
                 AbrValue.Items(values)
             }
             "doub" -> AbrValue.Num(cur.f64())
-            "UntF" -> { cur.ascii(4); AbrValue.Num(cur.f64()) }   // unit key, then the number
+            "UntF" -> { val unit = cur.ascii(4); AbrValue.Num(cur.f64(), unit) }   // unit key, then the number
             "long" -> AbrValue.Num(cur.u32().toDouble())
             "comp" -> AbrValue.Num(cur.u64().toDouble())
             "bool" -> AbrValue.Num(if (cur.u8() != 0) 1.0 else 0.0)

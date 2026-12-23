@@ -65,12 +65,12 @@ class KritaImportTest {
         assertEquals("stamp", p.engine)
         assertEquals(12f, p.size.base, "diameter, not the size curve's top")
         assertEquals(0.1f, p.spacing)
-        assertEquals(0.5f, p.tip.aspect)
+        assertEquals(-0.5f, p.tip.aspect, "half as tall as it is wide, as Krita draws it")
+        assertEquals("multiply", p.blend)
         assertEquals(listOf(BrushInput.pressure, BrushInput.speed), p.size.inputs.map { it.input })
         assertEquals(listOf(listOf(0f, 0.25f), listOf(1f, 1f)), p.size.inputs.first().curve)
         assertEquals(listOf(BrushInput.pressure), p.opacity.inputs.map { it.input })
         assertTrue(p.flow.inputs.isEmpty(), "flow's sensor is off in the file")
-        assertTrue(p.extensions.values.any { it == "multiply" }, "CompositeOp kept raw: ${p.extensions.keys}")
         assertEquals(emptyList(), BrushValidate.validate(p), "${result.warnings}")
     }
 
@@ -599,7 +599,7 @@ class KritaImportTest {
             ),
         )
         assertEquals(
-            listOf(BrushInput.pressure, BrushInput.tilt),
+            listOf(BrushInput.pressure, BrushInput.tilt, BrushInput.random),
             p.preset.size.inputs.map { it.input },
             "size inputs",
         )
@@ -611,16 +611,13 @@ class KritaImportTest {
             "ytilt must not become a second tilt, and must not become an input at all",
         )
         assertEquals(listOf(BrushInput.barrel), p.preset.tip.angle.inputs.map { it.input })
-        // The auto mask's cell is `1.0;0.6` and `tip.aspect` is `rx − ry` in −1..1: 1.0 − 0.6, computed the
-        // same way the importer computes it, because 1.0f − 0.6f is 0.39999998f and not 0.4f.
-        assertEquals(1.0f - 0.6f, p.preset.tip.aspect)
+        // The auto mask's cell is `1.0;0.6`, wider than tall, and `tip.aspect` squeezes the height below 0: 0.6 − 1.
+        assertEquals(0.6f - 1.0f, p.preset.tip.aspect)
         assertEquals(2f, p.preset.tip.corner)
         assertEquals(emptyList(), BrushValidate.validate(p.preset), "${p.warnings}")
 
-        assertNotNull(p.preset.extensions["krita.fuzzy"], "${p.preset.extensions.keys}")
         assertNotNull(p.preset.extensions["krita.ytilt"], "${p.preset.extensions.keys}")
         val said = p.warnings.joinToString(" | ")
-        assertTrue(said.contains("fuzzy"), said)
         assertTrue(said.contains("ytilt"), said)
     }
 
@@ -1062,11 +1059,11 @@ class KritaImportTest {
      * per sensor would be a different sentence entirely.
      */
     @Test
-    fun colorSmudgeImportsAsSmudgeAndSaysTheEngineIsNotBuiltYetExactlyOnce() {
+    fun colorSmudgeImportsAsSmudgeAndSaysItIsCloseExactlyOnce() {
         val result = single(pixel(ink(), engine = "ColorSmudge"))
         assertEquals("smudge", result.preset.engine)
         assertEquals(emptyList(), BrushValidate.validate(result.preset), "${result.warnings}")
-        val matches = result.warnings.filter { it.contains("smudge engine is not built yet") }
+        val matches = result.warnings.filter { it.contains("its smear is close") }
         assertEquals(1, matches.size, "${result.warnings}")
         assertTrue(matches.single().contains(KritaImport.SMUDGE_NOT_BUILT), matches.single())
     }

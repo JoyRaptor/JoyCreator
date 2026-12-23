@@ -104,7 +104,7 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
                     TitleLook t = TitleLook.of(lookKey, item != null ? item.name : lookKey, look.toString());
                     t.light = TitleLook.STILL;
                     StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking(RENDER_KEY, t, words,
-                            Math.round(LookExport.PICTURE_AT * 1000), letterPx, PICTURE_WAIT_MS);
+                            t.settledMs(words, Math.round(LookExport.PICTURE_AT * 1000)), letterPx, PICTURE_WAIT_MS);
                     if (f != null) {
                         picture = f.bitmap;
                         em = f.em;

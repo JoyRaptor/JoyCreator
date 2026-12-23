@@ -49,13 +49,14 @@ public final class DocHeadingLooks implements DocDrawer.HeadingPictures {
         app = c.getApplicationContext();
         for (Map.Entry<Integer, TitleLook> e : looks.entrySet()) {
             TitleLook t = e.getValue().copy();
+            t.holdReadable();
             t.light = TitleLook.STILL;   // a still picture: the look's light at rest, not mid-sway
             byLevel.put(e.getKey(), t);
         }
         this.onReady = onReady;
     }
 
-    /** The look settled, as JoyBrush's titles and saved pictures have it. At 0 its letters are still arriving: grey, or not there at all. */
+    /** The look settled (or later, for many letters: {@link TitleLook#settledMs}), as JoyBrush's titles and saved pictures have it. At 0 its letters are still arriving: grey, or not there at all. */
     static final long AT_MS = Math.round(LookExport.PICTURE_AT * 1000);
     /** A look's first picture builds its shaders, which takes a phone some seconds. */
     static final long WAIT_MS = 30_000;
@@ -126,7 +127,7 @@ public final class DocHeadingLooks implements DocDrawer.HeadingPictures {
     private DocDrawer.Picture draw(@NonNull TitleLook look, @NonNull String text, float em) {
         for (float at = em; ; at = Math.max(MIN_EM, at / 2f)) {
             try {
-                StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking(RENDER_KEY, look, text, AT_MS, at, WAIT_MS);
+                StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking(RENDER_KEY, look, text, look.settledMs(text, AT_MS), at, WAIT_MS);
                 if (f != null) {
                     if (at < em) Log.w(TAG, "heading look " + look.name + " drawn at " + (int) at + " px instead of " + (int) em
                             + " (TextLab could not draw it bigger here, likely memory): it is shown softer, scaled up");

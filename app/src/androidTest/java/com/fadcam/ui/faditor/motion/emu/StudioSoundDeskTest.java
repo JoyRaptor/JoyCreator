@@ -183,6 +183,36 @@ public final class StudioSoundDeskTest {
         }
     }
 
+    /** Tidy: the ends and the gaps are ticked, the ums are not; Do it is one cut and one Undo. */
+    @Test public void tidyDoesWhatIsTicked() throws Exception {
+        FaditorProject p = new FaditorProject("p014-tidy");
+        AudioClip v = sound("voice", "v", 0, 12_000, false);   // 2 s of quiet after the last word
+        v.addTranscript(voice().getTranscripts().get(0));
+        p.getTimeline().addAudioClip(v, false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            choose(a, "voice");
+            Thread.sleep(3000);
+            tap("Tidy");
+            Thread.sleep(4000);
+            shot(p, "1-tidy");
+            onMain(() -> ((View) find(a.getWindow().getDecorView(), "Clean the voice").getParent().getParent()).performClick());   // off: this one is about the cuts
+            Thread.sleep(300);
+            tap("Do it");
+            Thread.sleep(3000);
+            shot(p, "2-tidied");
+            String[] got = new String[1];
+            onMain(() -> got[0] = places(a, "voice"));
+            MotionEmu.log("P014 tidy " + got[0]);
+            assertEquals("three pieces: " + got[0], 3, got[0].split(" ").length);
+            assertTrue("the end is trimmed: " + got[0], Long.parseLong(got[0].substring(got[0].lastIndexOf('-') + 1)) < 10_500);
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(1500);
+            onMain(() -> assertEquals("one Undo", "0:0-12000", places(a, "voice")));
+        }
+    }
+
     /** The transcript of a sound: speakers, ums, gaps; a sweep picks, Cut cuts, a tap on a cut word brings it back. */
     @Test public void theTranscriptReadsASoundAsSound() throws Exception {
         FaditorProject p = new FaditorProject("p014-words");

@@ -39,7 +39,7 @@ wait $REC; adb pull /sdcard/flight.mp4 "$OUT/flight.mp4" >/dev/null 2>&1 && res 
 anim 0
 settle 4; shot settings; res "SHOT settings"
 # a hold on a name says what the row does
-adb shell input swipe 130 956 130 956 900; sleep 1; shot settings_held; res "SHOT settings_held"
+adb shell input swipe 130 956 130 956 2500; sleep 1; shot settings_held; res "SHOT settings_held"
 # the drag: the picture is taken while the finger is still down
 editor; strip_to "tool_settings" drag && { settle 6
     adb shell input swipe 815 762 930 762 6000 & SW=$!

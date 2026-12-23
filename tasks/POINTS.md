@@ -1031,3 +1031,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 STU-1ta: Undo and Redo of a title keep the paused film's frame (Note 9: frame 1 four times over, frame 4 on the build before; plays, pauses and scrubs as before). The first title added still slips, so it stays 1: 0
 - 2026-12-23 STU-1te opened: back from Home the paused film shows another moment than the playhead (old and new build alike): +1
 - 2026-12-23 JF-gone opened: a clip removed from the folder with another app is not copied again at the next save: +1
+- 2026-12-23 jb-tools: JoyBrush on a tablet and on a phone held sideways, by finger and pen on the emulator: six faults found and fixed (JBW-1 to 6 in the JoyBrush roadmap). No row was open and none is left by them: 0

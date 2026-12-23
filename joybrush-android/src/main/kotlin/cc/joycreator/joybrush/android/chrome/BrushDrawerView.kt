@@ -173,7 +173,8 @@ class BrushDrawerView(
         }
         // Tall shelves scroll rather than push the drawer off the screen.
         kindScroll.layoutParams.height = LayoutParams.WRAP_CONTENT
-        if (marks != null && swap == null && marks.mine().any { id -> all.any { it.id == id } }) showMine()
+        // JBF-2: the phone's drawer keeps opening on the shelf of the brush in hand; Mine is one tap above it.
+        if (tall && marks != null && swap == null && marks.mine().any { id -> all.any { it.id == id } }) showMine()
         else showShelf(shown)
     }
 

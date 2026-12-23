@@ -73,6 +73,30 @@ public class PlayerViewHandBackTest {
         check(rebuild.contains("releaseGaplessEngine()"),
                 "a rebuild that finds the project no longer gapless goes through releaseGaplessEngine()");
 
+        // STU-1ta / STU-1te (Note 9, 12-23): the paused picture stays the playhead's frame through every surface move
+        // and through Home and back.
+        String move = body(src, "public void moveVideo(");
+        check(move.contains("SeekParameters.EXACT") && move.indexOf("move.run()") < move.indexOf("p.seekTo("),
+                "a surface move of a paused film is followed by an exact seek");
+        check(move.indexOf("DrawnFrame.on(p)") >= 0 && move.indexOf("DrawnFrame.on(p)") < move.indexOf("move.run()"),
+                "the frame on screen is read before the move (after it the next frame may be drawn)");
+        check(body(src, "public void restoreLiveVideoOutput()").contains("moveVideo(p"),
+                "giving the PlayerView its picture back is such a move");
+        String init = body(src, "private void initializePlayer()");
+        check(init.contains("preparePlayer(currentClip, lastPosition)"),
+                "a player made again opens AT the place it was left, not at the clip's start");
+        check(init.contains("setPlaybackParameters(lastSpeed)")
+                && body(src, "private void releasePlayer()").contains("lastSpeed = player.getPlaybackParameters()"),
+                "a player made again keeps the clip's speed");
+        String fx = code(read("app/src/main/java/com/fadcam/ui/faditor/compositor/FxLivePreviewController.java"));
+        check(count(fx, "p.setVideoSurface(") == 1 && body(fx, "private void route()").contains("host.moveVideo(p,"),
+                "the live effects view takes the picture by such a move");
+        String editor = code(read("app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java"));
+        check(body(editor, "protected void onResume()").contains("showPlayheadPicture()"),
+                "coming back puts the playhead's picture up (and a paused blend, which leaving took down)");
+        check(body(editor, "private void showPlayheadPicture()").contains("seekExactAtPlayhead()"),
+                "it is an exact seek");
+
         System.out.println("PlayerViewHandBackTest: " + pass + " passed, " + fail + " failed");
         System.exit(fail == 0 ? 0 : 1);
     }

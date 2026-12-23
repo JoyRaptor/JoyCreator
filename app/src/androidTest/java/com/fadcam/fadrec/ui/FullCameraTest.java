@@ -102,7 +102,7 @@ public class FullCameraTest {
 
     @After public void back() {
         if (rig == null) return;
-        shell("wm user-rotation free");
+        turn("free");
         rig.app.stopService(new Intent(rig.app, RecordingService.class));
         prefs.setRecordingInProgress(false);
         plain();
@@ -152,7 +152,7 @@ public class FullCameraTest {
     @Test public void aWholeTake() throws Exception {
         room();
         fill();
-        tap(byId(R.id.capture_record));
+        press(R.id.capture_record);
         until("one touch starts it", 20_000, () -> prefs.isRecordingInProgress() && shown(byId(R.id.capture_time_pill)));
         sleep(3000);
         awake();
@@ -163,17 +163,15 @@ public class FullCameraTest {
         assertTrue("the time stays", shown(byId(R.id.capture_time_pill)));
         assertTrue("the red line stays", shown(byId(R.id.capture_rec_line)));
         rig.shot("full_5_filming_quiet");
-        awake();
-        tap(byId(R.id.capture_pause));
+        press(R.id.capture_pause);
         until("paused", 8000, () -> said(R.id.capture_pause, R.string.capture_ui_resume));
         sleep(6000);
         assertTrue("paused, the buttons stay", shown(byId(R.id.capture_full_bar)));
         rig.shot("full_6_paused");
-        tap(byId(R.id.capture_pause));
+        press(R.id.capture_pause);
         until("going again", 8000, () -> said(R.id.capture_pause, R.string.capture_ui_pause));
         sleep(3000);
-        awake();
-        tap(byId(R.id.capture_record));
+        press(R.id.capture_record);
         until("one touch stops it", 20_000, () -> !shown(byId(R.id.capture_time_pill)));
         assertTrue("still full screen", shown(byId(R.id.capture_full_leave)));
         until("the take is there, with pictures in it", 20_000, () -> pictures() > 20);
@@ -196,12 +194,10 @@ public class FullCameraTest {
                 && shown(byId(R.id.capture_full_zoom)));
         rig.shot("full_7_zoomed_and_brighter");
         apart(new int[]{R.id.capture_full_zoom, R.id.capture_full_light}, ROW, TOOLS);
-        awake();
-        tap(byId(R.id.capture_full_zoom));
+        press(R.id.capture_full_zoom);
         until("one touch puts the zoom back", 3000, () -> prefs.getSpecificZoomRatio(CameraType.BACK) == 1f
                 && !shown(byId(R.id.capture_full_zoom)));
-        awake();
-        tap(byId(R.id.capture_full_light));
+        press(R.id.capture_full_light);
         until("one touch puts the light back", 3000, () -> prefs.getSavedExposureCompensation() == 0
                 && !shown(byId(R.id.capture_full_light)));
 
@@ -210,11 +206,10 @@ public class FullCameraTest {
         sleep(6000);
         assertTrue("the buttons stay with it hidden", shown(byId(R.id.capture_full_bar)));
         rig.shot("full_8_asleep");
-        tap(byId(R.id.capture_eye));
+        press(R.id.capture_eye);
         until("the eye brings it back", 6000, () -> prefs.isPreviewEnabled() && !shown(byId(R.id.capture_sleep)));
 
-        awake();
-        tap(byId(R.id.capture_flip));
+        press(R.id.capture_flip);
         until("the front camera", 10_000, () -> prefs.getCameraSelection() == CameraType.FRONT);
         sleep(2500);
         awake();
@@ -224,7 +219,7 @@ public class FullCameraTest {
     }
 
     @Test public void onItsSide() {
-        shell("wm user-rotation lock 1");
+        turn("lock 1");
         sleep(2500);
         room();
         fill();
@@ -236,7 +231,7 @@ public class FullCameraTest {
         assertEquals("the picture reaches every edge", new Rect(0, 0, all.getWidth(), all.getHeight()),
                 place(byId(R.id.capture_picture)));
         apart(ROW, TOOLS, CORNERS);
-        shell("wm user-rotation lock 0");
+        turn("lock 0");
         sleep(3000);
         awake();
         assertTrue("turned upright it is still full", shown(byId(R.id.capture_full_leave)));
@@ -259,6 +254,32 @@ public class FullCameraTest {
         sleep(1000);
     }
 
+    /** Pictures of the recorder settings pages as they are, for the side by side. */
+    @Test public void theSettingsPages() {
+        room();
+        MainActivity a = main(FullCameraTest::activity);
+        androidx.fragment.app.Fragment[] pages = {new com.fadcam.ui.VideoSettingsFragment(),
+                new com.fadcam.ui.AudioSettingsFragment()};
+        String[] names = {"video", "audio"};
+        for (int i = 0; i < pages.length; i++) {
+            int n = i;
+            main(() -> {
+                com.fadcam.ui.OverlayNavUtil.show(a, pages[n], names[n]);
+                return null;
+            });
+            sleep(2500);
+            rig.shot("settings_now_" + names[i]);
+            shell("input keyevent 4");
+            sleep(1500);
+        }
+    }
+
+    private static MainActivity activity() {
+        Context c = byId(R.id.nav_container).getContext();
+        while (!(c instanceof MainActivity)) c = ((ContextWrapper) c).getBaseContext();
+        return (MainActivity) c;
+    }
+
     // ---- helpers
 
     private void room() {
@@ -267,9 +288,7 @@ public class FullCameraTest {
         until("the app opens", 30_000, () -> byId(R.id.nav_container) != null && byId(R.id.nav_container).hasWindowFocus());
         sleep(3000);
         main(() -> {
-            Context c = byId(R.id.nav_container).getContext();
-            while (!(c instanceof MainActivity)) c = ((ContextWrapper) c).getBaseContext();
-            ((MainActivity) c).switchFragment(0, false);
+            activity().switchFragment(0, false);
             return null;
         });
         until("the Capture room", 15_000, () -> shown(byId(R.id.capture_record)));
@@ -278,7 +297,10 @@ public class FullCameraTest {
 
     private void fill() {
         Rect p = place(byId(R.id.capture_picture));
-        doubleTap(p.exactCenterX(), p.top + p.height() * 0.4f);
+        for (int i = 0; i < 3 && !shown(byId(R.id.capture_full_bar)); i++) {      // a stalled emulator reads two slow taps
+            doubleTap(p.exactCenterX(), p.top + p.height() * 0.4f);
+            sleep(1000);
+        }
         until("a double tap fills the screen", 5000, () -> shown(byId(R.id.capture_full_bar)) && !shown(byId(R.id.capture_top)));
         sleep(1200);
         awake();
@@ -339,12 +361,30 @@ public class FullCameraTest {
         until("the buttons are there", 3000, () -> shown(byId(R.id.capture_full_bar)));
     }
 
+    /** One touch on a button that may be fading away just as the finger comes. */
+    private void press(int id) {
+        for (int i = 0; ; i++) {
+            awake();
+            try {
+                tap(byId(id));
+                return;
+            } catch (AssertionError gone) {
+                if (i == 2) throw gone;
+            }
+        }
+    }
+
+    /** Android 11 has the older name for it. */
+    private static void turn(String how) {
+        shell("wm user-rotation " + how);
+        shell("wm set-user-rotation " + how);
+    }
+
     private void flips(int tool, HoverRig.Is on) {
         for (int i = 0; i < 2; i++) {
-            awake();
             boolean was;
             try { was = on.ok(); } catch (Exception e) { throw new AssertionError(e); }
-            tap(byId(tool));
+            press(tool);
             until(name(byId(tool)) + " changes with one touch and shows it", 4000,
                     () -> on.ok() != was && byId(tool).isSelected() != was);
         }

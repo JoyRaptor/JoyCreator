@@ -193,6 +193,7 @@ final class CaptureFull {
         side.removeView(lens);
         strip.addView(lens, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
+        lens.setOnPicture(true);
         bar.addView(row);
         top.setVisibility(View.GONE);
         side.setVisibility(View.GONE);
@@ -227,6 +228,7 @@ final class CaptureFull {
         leave.setVisibility(View.GONE);
         bar.removeView(row);
         strip.removeView(lens);
+        lens.setOnPicture(false);
         side.addView(lens, lensAt, lensWas);       // taken out last, so put back first
         side.addView(row, rowAt, rowWas);
         top.setVisibility(View.VISIBLE);

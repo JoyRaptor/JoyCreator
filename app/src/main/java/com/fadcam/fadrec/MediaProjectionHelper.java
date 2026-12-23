@@ -34,12 +34,36 @@ public class MediaProjectionHelper {
      */
     private static volatile Intent sessionGrant;
 
+    /**
+     * Between takes the recorder kept Android's yes alive ("Stay ready to record", {@link #stayReady}): the next take starts
+     * with the same one. It is the only way not to be asked again on Android 14 and newer.
+     */
+    private static volatile boolean ready;
+
+    public static boolean isReady() { return ready; }
+
+    public static void setReady(boolean now) { ready = now; }
+
+    /** The person's own setting; off until they turn it on, because Android shows that the screen is shared all that time. */
+    public static boolean stayReady(@NonNull Context c) {
+        return com.fadcam.SharedPreferencesManager.getInstance(c).sharedPreferences.getBoolean("screen_stay_ready", false);
+    }
+
+    public static void setStayReady(@NonNull Context c, boolean on) {
+        com.fadcam.SharedPreferencesManager.getInstance(c).sharedPreferences.edit().putBoolean("screen_stay_ready", on).apply();
+        if (!on && ready) {
+            c.startService(new Intent(c, ScreenRecordingService.class).setAction(ScreenRecordingService.ACTION_END_READY));
+        }
+    }
+
     public static void rememberGrant(Intent data) {
+        if (ready) return;          // this take goes on with the live one; data is empty
         sessionGrant = android.os.Build.VERSION.SDK_INT < 34 ? data : null;
     }
 
     /** The reusable consent, or null when we must ask. */
     public static Intent reusableGrant() {
+        if (ready) return new Intent();
         Intent g = sessionGrant;
         return com.fadcam.fadrec.RecordingGeometry.needsConsent(g != null) ? null : g;
     }

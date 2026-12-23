@@ -3636,7 +3636,7 @@ class GlPaintEngine(
         for (r in lines) {
             val unit = unitOf(r) ?: continue
             val tex = unit.tiles[key] ?: continue
-            items += OrderedRecordedUnit(r.seq, tex, unit.op, clips)
+            items += OrderedRecordedUnit(r.seq, tex, unit.op, clips, unit.areas[key])
         }
         if (withSlabs) for (s in nativeLines.slabsAt(plane, key)) items += OrderedRecordedUnit(s.seq, s.texture, s.op, clips)
         items.sortBy { it.seq }
@@ -4321,6 +4321,7 @@ class GlPaintEngine(
                 throw IllegalStateException(it)
             }
         try {
+            pageHandlesInEdit = pageTextureHandles()
             for ((plane, newList) in next) {
                 val layer = layers.getValue(plane.layerId)
                 val cel = engineCel(layer, plane)
@@ -4354,7 +4355,10 @@ class GlPaintEngine(
                     newFootprints[plane to r.id] = footprint
                     affected += footprint
                 }
-                tileCheckpoints.mark { "line edit: ${fresh.size} fresh lines, ${rendered.size} drawn whole on ${rendered.values.sumOf { it.tiles.size }} tiles, ${affected.size} tiles affected" }
+                // Tile -> every changed line that reaches it (each tile used to ask all of them).
+                val freshOn = HashMap<Long, ArrayList<StrokeRecord>>()
+                for (r in fresh) for (key in freshFootprint.getValue(r.id)) freshOn.getOrPut(key) { ArrayList() } += r
+                tileCheckpoints.mark { "line edit: ${fresh.size} fresh lines drawn on ${rendered.values.sumOf { it.tiles.size }} tiles (${fresh.size - rendered.size} more with their batches), ${affected.size} tiles affected" }
                 val tiles = planeTiles(layer, cel)
                 // DRG-e: the standing lines are drawn batch by batch, each line kept only on the batch's tiles, and let go
                 // once the batch is composed. The plan is the budget's own; the fresh lines' real tiles may add a batch.
@@ -4365,17 +4369,22 @@ class GlPaintEngine(
                     val batchUnits = HashMap<String, RecordedLineUnit>()
                     try {
                         fun draw(r: StrokeRecord) {
-                            if (r.id !in rendered) rendered[r.id] = prepareRecordedLine(layer.id, r, brushOf(r), batch).also { batchUnits[r.id] = it }
+                            if (r.id in rendered) return
+                            rendered[r.id] = prepareRecordedLine(layer.id, r, brushOf(r), batch).also { batchUnits[r.id] = it }
+                            // Thousands of lines sent at once held the graphics chip for minutes, and the whole screen waits
+                            // for it: it is let finish now and then, so the buttons keep answering.
+                            if (batchUnits.size % PACE_LINES == 0) GLES30.glFinish()
                         }
                         for (key in batch) {
                             for (r in nativeLines.linesAt(plane, key)) if (newById[r.id] == r) draw(r)   // else gone or replaced: not drawn any more
                             freshAt[key]?.forEach(::draw)
                         }
                         for (key in batch) {
+                            if (batchUnits.size >= PACE_LINES) GLES30.glFinish()
                             val before = nativeLines.linesAt(plane, key)
                             val crossedBefore = nativeLines.isCrossed(plane, key)
                             // The lines that will cross it: the ones standing as they are, and the fresh ones that reach it.
-                            val after = (before.filter { newById[it.id] == it } + fresh.filter { key in freshFootprint.getValue(it.id) }).sortedBy { it.seq }
+                            val after = (before.filter { newById[it.id] == it } + freshOn[key].orEmpty()).sortedBy { it.seq }
                             val crossedAfter = after.isNotEmpty() || nativeLines.slabsAt(plane, key).isNotEmpty()
                             if (!crossedBefore && !crossedAfter) continue
                             val current = tiles[key]
@@ -4416,6 +4425,7 @@ class GlPaintEngine(
             made.forEach(::recycleLayerTex)
             throw e
         } finally {
+            pageHandlesInEdit = null
             units.forEach(::discardRecordedLine)
         }
         if (lineChanges.isEmpty()) { made.forEach(::recycleLayerTex); return }
@@ -4463,6 +4473,8 @@ class GlPaintEngine(
     private var liftMeshIbo = 0
 
     val lifting: Boolean get() = lift != null
+    /** How many lines an edit sends the graphics chip before it waits for them. */
+    private val PACE_LINES = 32
 
     /** Ends any lift before something reads or changes the planes (the preview is never pixel truth). */
     private fun settleLift() { if (lift != null) endLift() }
@@ -5071,7 +5083,9 @@ class GlPaintEngine(
 
     /** A staged line's premultiplied source unit; its operator is applied by the ordered composer. */
     internal class RecordedLineUnit(val op: String, val tiles: Map<Long, Int>,
-                                    internal val physicalEpoch: Long? = null)
+                                    internal val physicalEpoch: Long? = null,
+                                    /** Tile -> the only part of it the line paints; a tile not named may be painted anywhere. */
+                                    val areas: Map<Long, RegionTileRect> = emptyMap())
 
     /**
      * One actual live source, before any native/history publication. Domains use the engine's
@@ -5204,8 +5218,7 @@ class GlPaintEngine(
         shared: String?, physical: Long, allocatedBytes: Long, checkCurrent: () -> Unit,
     ): LiveRecordedSourceLease {
         val targets = LinkedHashMap<Long, Int>()
-        val borrowed = (protectedRecordedTextureHandles() - freeLayerTex.toSet()) +
-            recordedWorkingTiles.snapshot(physical).keys
+        val borrowed = borrowedNow(physical)
         fun current() = ready && !forgettingGraphicsContext && physicalContextEpoch == physical
         var failure: Throwable? = null
         var succeeded = false
@@ -5363,11 +5376,11 @@ class GlPaintEngine(
             hardness = replay.strokeHardness, minPx = preset.tip.minPx, sampled = replay.dabs.firstOrNull()?.sampled,
             dual = replay.dabs.firstOrNull()?.dual)
         val targets = LinkedHashMap<Long, Int>()
+        var areas: Map<Long, RegionTileRect> = emptyMap()
         val pooledTargets = HashSet<Int>()   // the outputs taken from the RGBA8 pool (the rest came from glGenTextures)
         val physical = physicalContextEpoch
         // Free RGBA8 pool entries are intentionally available as fresh replay outputs.
-        val borrowed = (protectedRecordedTextureHandles() - freeLayerTex.toSet()) +
-            recordedWorkingTiles.snapshot(physical).keys
+        val borrowed = borrowedNow(physical)
         fun current() = ready && !forgettingGraphicsContext && physicalContextEpoch == physical
         var succeeded = false
         var firstFailure: Throwable? = null
@@ -5410,8 +5423,10 @@ class GlPaintEngine(
             } else {
                 // Large lines and multi-selection retain the exact ordinary replay without unbounded coverage.
                 // DRG-e: a stamp line wanted on some tiles draws only the dabs that reach them (same pixels there).
-                addDabs(if (onlyTiles != null && LineTileClip.clips(preset))
-                    LineTileClip.dabsFor(replay.dabs, onlyTiles, size) else replay.dabs)
+                val drawn = if (onlyTiles != null && LineTileClip.clips(preset))
+                    LineTileClip.dabsFor(replay.dabs, onlyTiles, size) else replay.dabs
+                addDabs(drawn)
+                if (LineTileClip.clips(preset)) areas = LineTileClip.areas(drawn, size)
                 paintWaitingTileStroke()
                 if (wcSpec != null) wcPass?.finishInto(strokeTiles, 1f)
             }
@@ -5440,7 +5455,10 @@ class GlPaintEngine(
                 GLES30.glUniform2f(commitProg.loc("u_tileOrigin"), ox, oy)
                 GLES30.glUniformMatrix3fv(commitProg.loc("u_docToClip"), 1, false, tileToClip(ox, oy), 0)
                 bindTextures(clearTex, source, key)
+                // The tile was cleared above and the stroke is clear outside its dabs: a tick is not drawn as a whole tile.
+                areas[key]?.let { a -> GLES30.glEnable(GLES30.GL_SCISSOR_TEST); GLES30.glScissor(a.x, a.y, a.w, a.h) }
                 GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+                GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
                 check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Recorded line rendering failed" }
             }
             check(current()) { "Recorded replay lost its physical context" }
@@ -5449,7 +5467,7 @@ class GlPaintEngine(
             // DRG-e alias (Note 9 12-10): which name broke which condition, and who holds it now, said before the refusal.
             if (!aliased) cc.joycreator.joybrush.androidkit.diag.TileIncidents.e(recordedAliasReport(targets, borrowed, pooledTargets))
             require(aliased) { "Recorded replay returned borrowed or aliased source names" }
-            val unit = RecordedLineUnit(preset.blend, targets.toMap(), physical)
+            val unit = RecordedLineUnit(preset.blend, targets.toMap(), physical, areas)
             recordedWorkingTiles.register(physical, unit.tiles.values, size.toLong() * size * 4)
             succeeded = true
             return unit
@@ -6337,16 +6355,42 @@ class GlPaintEngine(
     }
 
     /** Borrowed read-only inventory for adoption checks. Never count FBO/program/buffer ids here. */
-    internal fun protectedRecordedTextureHandles(): Set<Int> = buildSet {
+    internal fun protectedRecordedTextureHandles(): Set<Int> = HashSet(pageTextureHandles()).apply { addAll(passingTextureHandles()) }
+
+    /** What the page and its history hold: the big part, and nothing in it changes while one line edit is being drawn. */
+    private fun pageTextureHandles(): Set<Int> = buildSet {
         layers.values.forEach { layer ->
             addAll(layer.ownedTextures())
             addAll(layer.visibleProjection?.values.orEmpty())
             layer.mask?.let { addAll(it.ownedTextures()); addAll(it.visibleProjection?.values.orEmpty()) }
         }
+        addAll(undo.heldTextures())
+        remove(0)
+    }
+
+    /** [pageTextureHandles] while one edit draws its lines (it was gathered again for each of thousands), else null. */
+    private var pageHandlesInEdit: Set<Int>? = null
+
+    /**
+     * The names a fresh replay or composition must not return: everything the engine holds but the RGBA8 pool (whose entries
+     * may become fresh outputs), the working tiles, and [more]. Taken now; the page's part is only looked into, not copied.
+     */
+    private fun borrowedNow(physical: Long, more: Collection<Int> = emptyList()): Set<Int> {
+        val page = pageHandlesInEdit ?: pageTextureHandles()
+        val pool = freeLayerTex.toSet()
+        val passing = HashSet(passingTextureHandles()).apply { removeAll(pool); addAll(recordedWorkingTiles.snapshot(physical).keys); addAll(more) }
+        return object : AbstractSet<Int>() {
+            private val all by lazy { passing + (page - pool) }
+            override val size get() = all.size
+            override fun iterator() = all.iterator()
+            override fun contains(element: Int) = element in passing || element in page && element !in pool
+        }
+    }
+
+    private fun passingTextureHandles(): Set<Int> = buildSet {
         addAll(strokeTiles.values)
         addAll(stampColors.heldTextureHandles()); addAll(sampledMasks.heldTextureHandles()); addAll(dualMasks.heldTextureHandles())
         mediaStroke?.forEach { change -> change.before?.let(::add); change.after?.let(::add) }
-        addAll(undo.heldTextures())
         addAll(recordedScene?.heldCacheTextures().orEmpty())
         addAll(freeLayerTex); addAll(freeStrokeTex); addAll(freeSmudgeTex); addAll(freeFloatTex)
         addAll(floatNames)
@@ -7049,7 +7093,9 @@ class GlPaintEngine(
 
     /** One source at its original sequence; null clips means full tile, empty clips means no contribution. */
     internal class OrderedRecordedUnit(val seq: Long, val texture: Int, val op: String,
-                                      val clips: List<RegionTileRect>? = null)
+                                      val clips: List<RegionTileRect>? = null,
+                                      /** The only part of the tile [texture] paints (clear everywhere else); null = anywhere. */
+                                      val area: RegionTileRect? = null)
 
     /**
      * Stage a look from already-rendered source units. RGBA32F ping/pong avoids rounding after each item.
@@ -7067,12 +7113,10 @@ class GlPaintEngine(
         require(items.zipWithNext().all { (a, b) -> a.seq < b.seq }) { "Recorded sources must retain strict sequence order" }
         // Pool names may become fresh output, but actual sources and earlier staged outputs stay
         // borrowed. Capture before this attempt registers anything, so it cannot protect itself.
-        val borrowed = (protectedRecordedTextureHandles() - freeLayerTex.toSet()) +
-            ownedNativeTextures(layers) + undo.heldTextures() + recordedPendingTileBytes.keys +
-            recordedWorkingTiles.snapshot(physical).keys + items.map { it.texture } +
+        val borrowed = borrowedNow(physical, items.map { it.texture } + recordedPendingTileBytes.keys +
             (publishedPaint?.recorded?.planes ?: recordedScene?.planes).orEmpty().values.flatMap { cel ->
                 cel.slabs.values.flatMap { stack -> stack.map { it.value.texture } }
-            }
+            })
         val program = recordedComposeProg ?: GlProgram(shaders.source("jb_tile.vert"),
             shaders.source("jb_recorded_compose.frag"), "recorded composition").also {
                 check(current()) { "Recorded composition context changed during program preparation" }
@@ -7154,7 +7198,18 @@ class GlPaintEngine(
             GLES30.glBindVertexArray(tileVao)
             var front = scratch[0]
             var back = scratch[1]
-            for (item in items) {
+            // Small lines that do not touch each other go in one pass, each drawn on its own part of the tile, and that part
+            // is copied back. The same pixels (nothing a line does reaches past its part), and a tile crossed by a hundred
+            // ticks is not drawn over in full a hundred times (12-23).
+            for (step in LineTileClip.passes(items.map { it.area }, size)) {
+                val item = items[step[0]]
+                if (LineTileClip.small(item.area, size)) {
+                    val parts = step.map { i -> items[i] to LineTileClip.within(checkNotNull(items[i].area), items[i].clips) }
+                    for ((one, part) in parts) if (part.isNotEmpty()) draw(front, one.texture, back, operators.getValue(one.op), part)
+                    val all = parts.flatMap { it.second }
+                    if (all.isNotEmpty()) draw(clearTex, back, front, 0, all)
+                    continue
+                }
                 if (item.clips != null) draw(clearTex, front, back, 0, null)
                 draw(front, item.texture, back, operators.getValue(item.op), item.clips)
                 val previous = front; front = back; back = previous

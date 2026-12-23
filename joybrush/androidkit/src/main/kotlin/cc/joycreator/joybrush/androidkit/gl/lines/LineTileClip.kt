@@ -1,10 +1,13 @@
 package cc.joycreator.joybrush.androidkit.gl.lines
 
 import cc.joycreator.joybrush.core.brush.BrushPreset
+import cc.joycreator.joybrush.core.doc.RegionTileRect
 import cc.joycreator.joybrush.core.paint.Dab
 import cc.joycreator.joybrush.core.paint.DabTravel
 import cc.joycreator.joybrush.core.paint.Tiles
+import cc.joycreator.joybrush.core.paint.TipMath
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 
 /**
@@ -29,6 +32,50 @@ internal object LineTileClip {
             if (d.travelKnown) d else d.copy(travelX = travel.x, travelY = travel.y, travelKnown = true)
         }.filter { d -> Tiles.touchedBy(d, tileSize).any { it in only } }
     }
+
+    /** Tile -> the part of it these dabs can paint (whole pixels, one to spare): the square [Tiles.touchedBy] reads. */
+    fun areas(dabs: List<Dab>, tileSize: Int): Map<Long, RegionTileRect> {
+        val boxes = HashMap<Long, IntArray>()
+        for (d in dabs) {
+            val e = TipMath.extent(d.radius, d.anchor, d.sampled, d.aspect)
+            val x0 = floor(d.x - e).toInt() - 1; val x1 = ceil(d.x + e).toInt() + 1
+            val y0 = floor(d.y - e).toInt() - 1; val y1 = ceil(d.y + e).toInt() + 1
+            for (k in Tiles.touchedBy(d, tileSize)) {
+                val ox = Tiles.tx(k) * tileSize; val oy = Tiles.ty(k) * tileSize
+                val b = boxes.getOrPut(k) { intArrayOf(tileSize, tileSize, 0, 0) }
+                b[0] = minOf(b[0], max(0, x0 - ox)); b[1] = minOf(b[1], max(0, y0 - oy))
+                b[2] = maxOf(b[2], minOf(tileSize, x1 - ox)); b[3] = maxOf(b[3], minOf(tileSize, y1 - oy))
+            }
+        }
+        return boxes.mapValues { (_, b) -> RegionTileRect(b[0], b[1], b[2] - b[0], b[3] - b[1]) }
+    }
+
+    /** Whether drawing just [area] and copying it back is less work than drawing the tile over. */
+    fun small(area: RegionTileRect?, tileSize: Int): Boolean = area != null && area.w * area.h * 2 < tileSize * tileSize
+
+    /**
+     * The items of a tile, in order, in passes: neighbours in the order whose [areas] are small and touch nothing of each
+     * other go together (each reads the tile as it was before the pass, which is what it would have read anyway).
+     */
+    fun passes(areas: List<RegionTileRect?>, tileSize: Int): List<List<Int>> {
+        val out = ArrayList<List<Int>>()
+        var pass = ArrayList<Int>()
+        for ((i, a) in areas.withIndex()) {
+            val alone = a == null || !small(a, tileSize)
+            if (pass.isNotEmpty() && (alone || pass.any { meet(areas[it]!!, a!!) })) { out += pass; pass = ArrayList() }
+            if (alone) out += listOf(i) else pass += i
+        }
+        if (pass.isNotEmpty()) out += pass
+        return out
+    }
+
+    /** [area] inside [clips] (null = no clips). */
+    fun within(area: RegionTileRect, clips: List<RegionTileRect>?): List<RegionTileRect> = clips?.filter { meet(it, area) }?.map {
+        val x = max(it.x, area.x); val y = max(it.y, area.y)
+        RegionTileRect(x, y, minOf(it.right, area.right) - x, minOf(it.bottom, area.bottom) - y)
+    } ?: listOf(area)
+
+    private fun meet(a: RegionTileRect, b: RegionTileRect) = a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom
 
     /**
      * How many tiles a line reaching [reach] holds for a moment while it is drawn for [affected]: a clipped line makes the

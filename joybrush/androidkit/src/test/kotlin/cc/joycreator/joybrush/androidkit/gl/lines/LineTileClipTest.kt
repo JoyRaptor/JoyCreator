@@ -58,6 +58,55 @@ class LineTileClipTest {
         assertEquals(13, LineTileClip.ringRadius(big, size))
     }
 
+    @Test fun aLinesPartOfATileHoldsEveryPlaceItsDabsReach() {
+        val dabs = listOf(Dab(x = 250f, y = 20f, radius = 6f), Dab(x = 262f, y = 30.5f, radius = 9f), Dab(x = -3f, y = -4f, radius = 3f))
+        val areas = LineTileClip.areas(dabs, size)
+        assertEquals(dabs.flatMap { Tiles.touchedBy(it, size) }.toSet(), areas.keys)
+        for (d in dabs) for (a in 0 until 360) {
+            val e = cc.joycreator.joybrush.core.paint.TipMath.extent(d.radius)
+            val x = kotlin.math.floor(d.x + e * kotlin.math.cos(a / 57.3)).toInt(); val y = kotlin.math.floor(d.y + e * kotlin.math.sin(a / 57.3)).toInt()
+            val k = Tiles.key(Math.floorDiv(x, size), Math.floorDiv(y, size)); val r = areas.getValue(k)
+            assertTrue("$x $y $r", Math.floorMod(x, size) in r.x until r.right && Math.floorMod(y, size) in r.y until r.bottom)
+        }
+    }
+
+    /** Small lines drawn many to a pass, each on its own part, give the pixels of drawing them one after another over the tile. */
+    @Test fun smallLinesDrawnTogetherGiveTheSamePixelsAsOneByOne() {
+        val n = 32
+        val random = java.util.Random(7)
+        repeat(60) { round ->
+            class Item(val area: cc.joycreator.joybrush.core.doc.RegionTileRect?, val erase: Boolean, val a: FloatArray)
+            val items = List(12) {
+                val x = random.nextInt(24); val y = random.nextInt(24)
+                val r = cc.joycreator.joybrush.core.doc.RegionTileRect(x, y, 1 + random.nextInt(8), 1 + random.nextInt(8))
+                val whole = random.nextInt(5) == 0
+                Item(if (whole) null else r, random.nextInt(4) == 0, FloatArray(n * n) { i ->
+                    if (whole || i % n in r.x until r.right && i / n in r.y until r.bottom) random.nextFloat() else 0f })
+            }
+            val clips = if (round % 3 == 0) listOf(cc.joycreator.joybrush.core.doc.RegionTileRect(0, 0, 20, 32), cc.joycreator.joybrush.core.doc.RegionTileRect(20, 0, 12, 9)) else null
+            fun over(s: Float, d: Float, erase: Boolean) = if (erase) d * (1 - s) else s + d * (1 - s)
+            fun clipped(i: Int) = clips != null && clips.none { i % n in it.x until it.right && i / n in it.y until it.bottom }
+            val plain = FloatArray(n * n)
+            for (it in items) for (i in plain.indices) if (!clipped(i)) plain[i] = over(it.a[i], plain[i], it.erase)
+            var front = FloatArray(n * n); val back = FloatArray(n * n) { -9f }
+            val passes = LineTileClip.passes(items.map { it.area }, n)
+            assertEquals(items.indices.toList(), passes.flatten())
+            for (pass in passes) {
+                if (!LineTileClip.small(items[pass[0]].area, n)) {
+                    front = FloatArray(n * n) { i -> if (clipped(i)) front[i] else over(items[pass.single()].a[i], front[i], items[pass[0]].erase) }
+                    continue
+                }
+                val parts = pass.map { items[it] to LineTileClip.within(items[it].area!!, clips) }
+                for ((item, part) in parts) for (r in part) for (y in r.y until r.bottom) for (x in r.x until r.right)
+                    back[y * n + x] = over(item.a[y * n + x], front[y * n + x], item.erase)
+                for ((_, part) in parts) for (r in part) for (y in r.y until r.bottom) for (x in r.x until r.right) front[y * n + x] = back[y * n + x]
+            }
+            for (i in plain.indices) assertEquals(plain[i], front[i], 0f)
+        }
+        val ticks = List(100) { cc.joycreator.joybrush.core.doc.RegionTileRect(it % 10 * 25, it / 10 * 25, 20, 20) }
+        assertEquals("a hundred ticks apart are one pass", 1, LineTileClip.passes(ticks, size).size)
+    }
+
     private fun block(x0: Int, x1: Int, y0: Int, y1: Int) = (x0 until x1).flatMap { x -> (y0 until y1).map { y -> Tiles.key(x, y) } }.toSet()
 
     @Test fun aPageOfCrossingLinesIsDrawnInBatchesThatEachFit() {

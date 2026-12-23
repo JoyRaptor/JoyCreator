@@ -1268,6 +1268,13 @@ public class PickerBottomSheetFragment extends BottomSheetDialogFragment {
 
         // Apply Snow Veil theme text color fixes for dark backgrounds
         applySnowVeilThemeTextFixes(view);
+
+        // Each choice its own round-ended row, where the squared card and hairlines were.
+        View card = view.findViewById(R.id.picker_card_container);
+        if (card != null) card.setBackground(null);
+        com.fadcam.ui.dialogkit.KitRows.pills(view.findViewById(R.id.picker_list_container));
+        View switchRow = view.findViewById(R.id.picker_switch_row);
+        if (switchRow != null && switchRow.getVisibility() == View.VISIBLE) com.fadcam.ui.dialogkit.KitRows.pill(switchRow);
     }
 
     private int dp(int value) {

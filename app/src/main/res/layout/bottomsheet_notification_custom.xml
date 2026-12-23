@@ -31,7 +31,7 @@
         android:singleLine="true"
         android:maxLines="1"
         android:padding="10dp"
-        android:background="@drawable/settings_group_card_bg"
+        android:background="@drawable/kit_field_pill"
         android:textColor="@android:color/white"
         android:textColorHint="@android:color/darker_gray"/>
     <EditText
@@ -42,7 +42,7 @@
         android:hint="@string/notification_custom_text_placeholder"
         android:maxLines="3"
         android:padding="10dp"
-        android:background="@drawable/settings_group_card_bg"
+        android:background="@drawable/kit_field_pill"
         android:textColor="@android:color/white"
         android:textColorHint="@android:color/darker_gray"/>
     <!-- Removed hide stop switch here; it lives in main screen -->

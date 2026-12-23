@@ -157,7 +157,7 @@ private const val AUTOSAVE_AFTER_MS = 15_000L
 /** Long enough to read how the export ended. */
 private const val LEAVE_AFTER_EXPORT_MS = 2_000L
 /** ext4 hands a deleted file's room back at its next journal commit, five seconds or so away. */
-private val RESERVE_WAITS_MS = longArrayOf(300L, 3_000L, 6_000L)
+private val RESERVE_WAITS_MS = longArrayOf(300L, 3_000L, 6_000L, 8_000L)
 private const val AUTOSAVE_WHILE_PAINTING_MS = 30_000L
 
 /**

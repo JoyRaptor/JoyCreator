@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 302 points**
+**Total open: 304 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 42 |
-| JoyBrush | 68 |
+| JoyBrush | 70 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **302** |
+| **Total** | **304** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 135.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 136.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -82,7 +82,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (68)
+## JoyBrush (70)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -101,6 +101,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
 | MED-b | 512 px oil (500-900 ms a stroke). 12-18 landed: the dab draws its edges in one go (big oil 5-8 % quicker, same pixels) and the trial ⋯ menu row "Paint detail: Fast" (16-bit planes, a step about a quarter quicker, look within run-to-run noise on the Note 9; off by default). Left: the owner tries Fast and says whether it becomes the default ([side by side](jobs/MEDIA-SPEED_large_brushes.md)) | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | owner |
 | MED-e | Large brushes on the Note 20 | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
+| MED-f | Big quick oil strokes while zoomed out: a 0.6 s stroke of Impasto flat 160 px, Oil round or the Scraper at 60 % zoom lands 130 to 1900 steps in one frame, so the picture stands still for 0.3 to 0.55 s on the Note 9 (queue 1367). Same pixels wanted: oil's steps many at a time, as the blades' are (MED-c), or a frame that shows part of them | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | PAP-a | S21: owner paints with the 40 papers and flags each (Keep / Maybe a pack / Don't like) | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | owner |
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | PAP-c | Phone decode of grey JPEG heights; final ids; brush and save/export checks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
@@ -1054,3 +1055,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 jb-tools JB-FINGERS: JBF-b closed by the owner's own words of 12-23 (one finger paints until a pen is used; every finger paints in Kids) (-1). JBF-m1 to m3 (9 points) opened and closed in the same landing: Draw, Present and Kids work, with taps, holds and drags as jobs. Left: JBF-m4 (+3), JBF-m5 (+1), JBF-mp owner (+1): +4
 - 2026-12-23 UX-GRP-e closed on the Note 9 (queue 1364): 37 titles kept together, dragged and undone as one, never black. Net -1. STU-8v's time and line-up buttons proven there too (1353, 1365; no row was open)
 - 2026-12-23 HOV-fan opened and closed the same day (+8, -8): the floating recorder is the owner's Fan. One touch to draw, one to stop; red swell while recording, yellow blink while paused, on every record button; the classic menu stays one switch away. The 106 promises pass on both looks (47 tests on the classic menu; the same on the fan) and nine new ones are tested. Emulator only. REM-overlay stays at 2 for a real phone, the owner's use and the small bar.
+- 2026-12-23 jb-paint: 41 minutes of non-stop painting in two runs on the Note 9 (queues 1363, 1367: 799 strokes, three media, three layers, zoom, undo): 88 checks of the paint, none changed when it should not; memory level, battery 38.5 C at most. Two slowdowns found and fixed the same day: a wash still wet slowed every other brush, and the first stroke after picking another layer waited about 0.25 s. MED-f opened for what is left: +2

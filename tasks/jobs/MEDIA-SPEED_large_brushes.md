@@ -428,3 +428,32 @@ only inside the grown bands, else grown rect strips cost as much as they save).
   (`PasteBatch.QUICK_CELLS`, break-even about 5500). That rule came after 1359 and is host-tested, not timed again.
 - Falls back to the passes: OpenGL ES 3.0, no compute, a selection clip, a window engine, no memory. Programs are built in idle time
   after a drawing opens. Bench: `jb_steps_at_once`, `jb_paste_without`, `jb_step_cost`.
+
+## 2026-12-23 Half an hour of painting: what it found (jb-paint)
+
+Bench `mediaSoak` (`--ef jb_soak_minutes`): eight brushes of all three media, three layers, five views, undo and redo as a hand does;
+every ninth stroke the whole drawing is read around the stroke, its undo and its redo, and after only looking.
+
+- **Paint:** 88 checks in 799 strokes (queues 1363, 23 min; 1367, 18 min), no difference that should not be there. A redone wash that is
+  still wet is compared on the other layers only. **Memory** 164-230 MB, level. **Battery** 38.5 C at most. No stroke refused.
+- **Fixed, a wash beside another brush:** the wet sheet ran in every frame of a pencil or oil stroke on another layer, though damp
+  water needs a few frames a second. It now gives way (`WetSheetMath.besideWaitMs`): damp always, running water only where its frames
+  come round slowly (its clock then runs slower during the stroke). A phone that keeps up runs it as before.
+- **Fixed, the first stroke after picking a layer (EVD-l3):** the atlas moved to the new layer inside that stroke's first frame. It
+  moves 80 ms after the pick now, between strokes (`JbCanvasView.layerPicked`, `MediaCanvas.warm`), and is woken for it if it sleeps.
+
+Old and new in one run (1367, Note 9, ms):
+
+| Case | Brush | Frame p50 old -> new | Longest gap old -> new |
+|---|---|---|---|
+| Wash running | 2B | 62 -> 31-45 | 98-159 -> 62-97 |
+| Wash damp | 2B | 77-88 -> 41-43 | 125-292 -> 96 |
+| Wash damp | Oil round | 196-333 -> 119-135 | 200-336 -> 132-151 |
+| Layer change | 2B | 30-39 -> 36 | 240-279 -> 69-95 |
+| Layer change | Oil round | 278-305 -> 111-134 | 280-307 -> 155-160 |
+| Layer change | Palette knife 2 | 27-32 -> 32-33 | 244-291 -> 58-106 |
+
+Oil round beside a wash still running did not gain clearly (105-156 -> 119). In the painting itself, 1363 -> 1367 (two runs, so only
+roughly): Oil round 246 -> 80 ms a frame, Scraper 276 -> 84, 2B 60 -> 36.
+
+- **Left (MED-f):** big quick oil strokes while zoomed out: 130-200 oil steps, or 1200-1900 of the Scraper's, in one frame, 0.3-0.55 s.

@@ -3,7 +3,7 @@
 adb logcat -G 4M
 adb logcat -c
 adb shell am start -W -n "$PKG/com.fadcam.joybrush.JoyBrushBenchActivity" --es jb_bench mergeLook >/dev/null
-for i in $(seq 1 500); do
+for i in $(seq 1 320); do
     sleep 3
     if adb logcat -d -s JoyBrushPerf:I | grep -q "mergeLook TOTAL"; then break; fi
 done

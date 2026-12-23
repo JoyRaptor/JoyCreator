@@ -105,13 +105,16 @@ object PlainLetters {
         val layout = StaticLayout.Builder.obtain(words, 0, words.length, paint, widest)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(true).build()
         val pad = ceil(letterPx * room).toInt()
-        val w = widest + 2 * pad
+        // Only as wide as the longest line: a wrapped block with an empty strip beside it lands off to one side.
+        val left = kotlin.math.floor((0 until layout.lineCount).minOf { layout.getLineLeft(it) }.toDouble()).toInt()
+        val right = ceil((0 until layout.lineCount).maxOf { layout.getLineRight(it) }.toDouble()).toInt()
+        val w = (right - left).coerceAtLeast(1) + 2 * pad
         val h = layout.height + 2 * pad
         if (w <= 0 || h <= 0 || w.toLong() * h > MAX_PIXELS) return null
         return try {
             Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b ->
                 val c = Canvas(b)
-                c.translate(pad.toFloat(), pad.toFloat())
+                c.translate((pad - left).toFloat(), pad.toFloat())
                 layout.draw(c)
             }
         } catch (_: OutOfMemoryError) { null }

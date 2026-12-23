@@ -60,6 +60,10 @@ final class PickBar extends LinearLayout {
         TextView mark = SheetKit.iconButton(c, glyph, colour, c.getString(what));
         mark.setMinHeight(SheetKit.dp(c, 28));
         mark.setMinimumHeight(SheetKit.dp(c, 28));
+        // The button around it carries the hover label. A view with one takes the touch even when it is not
+        // clickable, so with its own label a tap on the icon never reached the button (Note 9, queue 1366).
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(mark, null);
+        mark.setContentDescription(null);
         mark.setClickable(false);
         mark.setFocusable(false);
         mark.setBackground(null);

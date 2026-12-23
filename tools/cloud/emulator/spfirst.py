@@ -139,17 +139,17 @@ def send_out(p):
             break
     else:
         p.doubt("nothing in view says Share, Send or Export")
-        for w in ("Clips", "Export", "Out"):
+        for w in ("Out \u2014", "Clips \u2014"):
             if find(w, n, True) or find(w, n):
                 p.tap(w, n, wait=3)
                 n = seen("after " + w)
                 break
     n = seen("sending 1")
     if not sharing():
-        for w in ("GIF", "Walk", "clip1", "Send as GIF"):
+        for w in ("Send as GIF", "GIF", "Send as GIF"):
             n = ui()
-            if find(w, n, w == "GIF"):
-                p.tap(w, n, w == "GIF", wait=5)
+            if find(w, n, True):
+                p.tap(w, n, True, wait=7)
                 seen("sending, after " + w)
             if sharing():
                 break
@@ -168,18 +168,16 @@ def sharing():
 def into_studio(p):
     p.goal("use it in Studio")
     n = ui()
-    for w in ("Studio", "Send to Studio", "Use in Studio", "Open in Studio"):
+    for w in ("Use in Studio", "Send to Studio", "Open in Studio", "Studio"):
         if find(w, n):
             p.tap(w, n, wait=10)
             break
     else:
         p.doubt("nothing in Sprite Lab says Studio")
-        for w in ("Export", "Out"):
-            if p.tap(w, n, wait=3):
-                n = seen("looking for Studio in " + w)
-                if find("Studio", n):
-                    p.tap("Studio", n, wait=10)
-                break
+        if p.tap("Out \u2014", n, wait=3):
+            n = seen("looking for Studio in Out")
+            if find("Studio", n):
+                p.tap("Studio", n, wait=10)
     if not studio():
         for _ in range(4):
             if not lab() and not studio():

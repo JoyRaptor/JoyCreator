@@ -254,7 +254,9 @@ def walk_twice_new():
                 break
             back()
             time.sleep(3)
-        time.sleep(3)
+        say("INFO", "%s: out of the room again: %s" % (when, front()))
+        sh("am start -n %s/com.fadcam.MainActivity" % j.PKG)
+        time.sleep(6)
     p.done()
 
 

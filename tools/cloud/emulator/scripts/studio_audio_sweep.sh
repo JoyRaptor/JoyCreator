@@ -38,7 +38,7 @@ if ! python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "stu4_gaps_test" | grep -qv '^
 fi
 tap_text "stu4_gaps_test" >/dev/null 2>&1 || { shot sound_not_found; exit 1; }
 settle 6
-tap_text "Right away" >/dev/null 2>&1; tap 789 1218; settle 8   # the dialog has no text node in the dump: by position too
+settle 2
 shot audio_added
 dump audio_added
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40
@@ -66,7 +66,6 @@ shot library
 dump library
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -30
 tap 277 411; settle 9   # the Library card has no text node of its own
-tap 789 1218 ; settle 1   # the waveform question may come again on reopen
 shot reopened
 dump reopened
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40

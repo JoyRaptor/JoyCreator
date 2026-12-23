@@ -290,10 +290,11 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
         com.google.android.material.checkbox.MaterialCheckBox box = SheetKit.tickBox(requireContext());
         box.setChecked(on);
         SheetKit.label(box, name);
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(box, what);   // holding the tick explains, like the row
-        box.setLongClickable(true);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(box, what);   // hovering the tick explains, like the row
         box.setOnCheckedChangeListener((b, checked) -> onToggle.onToggle(checked));
-        parent.addView(SettingsRows.row(requireContext(), name, what, box, box::toggle));
+        LinearLayout row = SettingsRows.row(requireContext(), name, what, box, box::toggle);
+        SettingsRows.explainOnHold(box, row, what);
+        parent.addView(row);
     }
 
     /** A row that opens or turns something; {@code onTap} is handed the word at its end. */

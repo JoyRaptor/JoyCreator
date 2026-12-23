@@ -132,6 +132,7 @@ def make(d, long=False):
 
 class Project:
     def __init__(self, name, device):
+        self.where = "file://" + device + ("" if device.endswith("-") else "/")   # "/sdcard/x/TEST-" gives /sdcard/x/TEST-film30.mp4
         self.name, self.device, self.clips, self.sounds, self.joins, self.groups = name, device, [], [], [], None
 
     def clip(self, src, a, b, speed=1.0, muted=False, length=FILM):
@@ -145,7 +146,7 @@ class Project:
         clips, plan, at = [], [], 0
         blend = {j[0]: j[1] for j in self.joins}
         for i, (src, a, b, speed, muted, length) in enumerate(self.clips):
-            clips.append({"id": f"{pid}-{i}", "sourceUri": f"file://{self.device}/{src}", "imageClip": False, "inPointMs": a, "outPointMs": b, "sourceDurationMs": length,
+            clips.append({"id": f"{pid}-{i}", "sourceUri": self.where + src, "imageClip": False, "inPointMs": a, "outPointMs": b, "sourceDurationMs": length,
                           "speedMultiplier": speed, "audioMuted": muted, "volumeLevel": 1.0, "rotationDegrees": 0, "flipHorizontal": False, "flipVertical": False,
                           "cropPreset": "none", "cropLeft": 0.0, "cropTop": 0.0, "cropRight": 1.0, "cropBottom": 1.0, "captionsEnabled": False,
                           "captionStyleId": "pop", "captionCenterX": 0.5, "captionCenterY": 0.82, "captionSizeFraction": 0.06, "loopMode": 0, "loopBeforeMs": 0, "loopAfterMs": 0})
@@ -155,7 +156,7 @@ class Project:
             at += span - blend.get(i, 0)
         audio = []
         for i, (src, a, b, off, lane, length) in enumerate(self.sounds):
-            audio.append({"id": f"{pid}-s{i}", "sourceUri": f"file://{self.device}/{src}", "sourceDurationMs": length, "inPointMs": a, "outPointMs": b, "offsetMs": off,
+            audio.append({"id": f"{pid}-s{i}", "sourceUri": self.where + src, "sourceDurationMs": length, "inPointMs": a, "outPointMs": b, "offsetMs": off,
                           "layerId": lane, "volumeLevel": 1.0, "pan": 0.0, "muted": False, "label": src})
             plan.append({"kind": "sound", "src": src, "from": a, "to": b, "speed": 1.0, "at": off, "span": b - a, "lane": lane})
         line = {"clips": clips, "rippleMode": "ripple", "textOverlays": [], "audioClips": audio}
@@ -179,6 +180,8 @@ def cuts(ms, pieces, seed):
 
 
 def projects(folder, device, long=False):
+    if not device.startswith("/") or ":" in device:
+        sys.exit(f"{device} is not a place on a phone (Git Bash rewrites /sdcard/...: set MSYS_NO_PATHCONV=1)")
     out = []
 
     def new(name):

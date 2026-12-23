@@ -11,7 +11,6 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -44,7 +43,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Cards that use the web, in the real editor (owner, 12-23): a pasted card asks once; the person's own never does; a copy
- * is offered; a film with something missing says so first. The website is a stand-in on this phone.
+ * is offered; a film with something missing says so first. The website is a stand-in on this phone. The cards lie on top
+ * of the video: a full-screen one is turned into a film by FFmpeg, whose ARM code crashes this kind of emulator.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StudioWebCardsTest {
@@ -86,7 +86,7 @@ public final class StudioWebCardsTest {
         FaditorProject p = project("TEST web card pasted");
         FaditorEditorActivity a = open(app, p);
         try {
-            onMain(() -> invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, card(true), "external-paste", false));
+            onMain(() -> invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, card(true), "external-paste", true));
             await("the question", "This card wants to load a picture from 127.0.0.1.");
             shot("1-question");
             assertEquals("nothing loaded before the answer", "[]", asked.toString());
@@ -115,30 +115,33 @@ public final class StudioWebCardsTest {
         FaditorProject p = project("TEST web card own");
         FaditorEditorActivity a = open(app, p);
         try {
-            onMain(() -> invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, card(false), "external-paste", false));
-            Thread.sleep(10000);
-            onMain(() -> invoke(a, "applySlideCodeEdit", new Class<?>[]{Clip.class, String.class, String.class, boolean.class},
-                    slide(a), card(false), card(true), false));
+            // The person typed the address in themselves.
+            SlideWeb.personWrote(app, p.getId(), card(true), card(false));
+            onMain(() -> invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, card(true), "external-paste", true));
             await("a copy is offered", "Save a copy");
             shot("5-offer");
             assertNull("not asked", find("Load from the web?"));
             File folder = new ProjectStorage(app).projectDir(p.getId());
-            onMain(() -> invoke(a, "showSlideCodeSheet", new Class<?>[]{Clip.class}, slide(a)));
-            Thread.sleep(2500);
-            shot("6-code-sheet");
-            assertTrue("in the code sheet too", click("Save a copy"));
-            Thread.sleep(2500);
-            shot("7-saved");
+            assertTrue("one tap", click("Save a copy"));
+            for (int i = 0; i < 20 && !SlideWeb.hasCopies(folder); i++) Thread.sleep(250);
+            shot("6-saved");
             assertTrue("the copy is in the project", SlideWeb.hasCopies(folder));
+            assertTrue(SlideWeb.unsaved(app, folder).isEmpty());
             assertEquals(Color.MAGENTA, drawn(a) | 0xff000000);
-            onMain(() -> invoke(a, "showSlideCodeSheet", new Class<?>[]{Clip.class}, slide(a)));
+            onMain(() -> {
+                com.fadcam.ui.faditor.SlideCodeBottomSheet sheet = com.fadcam.ui.faditor.SlideCodeBottomSheet.newInstance();
+                sheet.setInitialHtml(card(true));
+                sheet.setSaveWebCopies(() -> { });
+                sheet.setRefreshWebCopies(() -> ((com.fadcam.ui.faditor.slides.SlideWebPrompts) field(a, "slideWeb")).refreshCopies());
+                sheet.show(a.getSupportFragmentManager(), "slideCode");
+            });
             Thread.sleep(2500);
-            shot("8-refresh");
+            shot("7-code-sheet");
             server.close();
             assertTrue("refresh is offered", click("Refresh web copies"));
-            Thread.sleep(3000);
-            shot("9-didnt-load");
-            Thread.sleep(9000);
+            Thread.sleep(2500);
+            shot("8-didnt-load");
+            Thread.sleep(12000);
             assertEquals("the old copy stays in the film", Color.MAGENTA, drawn(a) | 0xff000000);
             assertTrue(SlideWeb.missingFrom(folder, now(a)).isEmpty());
         } finally {
@@ -169,24 +172,15 @@ public final class StudioWebCardsTest {
 
     private static FaditorProject now(FaditorEditorActivity a) { return (FaditorProject) field(a, "project"); }
 
-    private static Clip slide(FaditorEditorActivity a) {
-        for (Clip c : now(a).getTimeline().getClips()) if (c.isGeneratedSlide()) return c;
-        throw new AssertionError("no slide in the project");
-    }
-
-    /** The middle of the picture in the card's drawn film. */
-    private static int drawn(FaditorEditorActivity a) throws Exception {
-        MediaMetadataRetriever r = new MediaMetadataRetriever();
-        try {
-            r.setDataSource(slide(a).getSourceUri().getPath());
-            Bitmap b = r.getFrameAtTime(300_000);
-            int c = b.getPixel(b.getWidth() / 2, b.getHeight() * 900 / 1920);
-            MotionEmu.log("drawn " + Integer.toHexString(c));
-            // Film colours are near, not exact.
-            return Color.red(c) > 200 && Color.green(c) < 60 && Color.blue(c) > 200 ? Color.MAGENTA : c;
-        } finally {
-            r.release();
+    /** The middle of the picture in the card as it is drawn for the film. */
+    private static int drawn(FaditorEditorActivity a) {
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : now(a).getTimeline().getTextOverlays()) {
+            if (!o.isGeneratedSlide()) continue;
+            Bitmap b = android.graphics.BitmapFactory.decodeFile(
+                    new File(Uri.parse(o.getGeneratedSource().renderSequenceDir).getPath(), "frame0010.png").getPath());
+            return b.getPixel(b.getWidth() / 2, b.getHeight() * 900 / 1920);
         }
+        throw new AssertionError("no card in the project");
     }
 
     private static AccessibilityNodeInfo find(String text) {

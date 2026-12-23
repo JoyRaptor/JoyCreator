@@ -251,6 +251,7 @@ public final class SlideWeb {
                 failed.add(url);
             }
         }
+        new Handler(Looper.getMainLooper()).post(GeneratedSlideView::reloadAll);
         return failed;
     }
 

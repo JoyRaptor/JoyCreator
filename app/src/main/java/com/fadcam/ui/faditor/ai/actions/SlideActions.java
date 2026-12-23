@@ -15,6 +15,7 @@ import com.fadcam.ui.faditor.slides.SlideContract;
 import com.fadcam.ui.faditor.slides.SlideFiles;
 import com.fadcam.ui.faditor.slides.SlideHtmlReader;
 import com.fadcam.ui.faditor.slides.SlideOffline;
+import com.fadcam.ui.faditor.slides.SlideWeb;
 import com.fadcam.ui.faditor.slides.SlideRenderer;
 
 import java.io.File;
@@ -67,6 +68,34 @@ public final class SlideActions {
                 .id("slide", "slide", true, SLIDE_HELP)
                 .text("html", true, "The slide's whole HTML file, as it should be saved (no code fences)")
                 .build(), SlideActions::setSlide);
+
+        r.add(ActionSpec.of("web_copies", "Save or refresh web copies")
+                .help("Save or refresh the copies a project keeps of what its slides load from the web. \"save\" puts a copy"
+                        + " of each picture, font, style, script and data file in the project, so the slides work with no internet and"
+                        + " don't change when the website does. \"refresh\" brings the kept copies up to date from the websites.")
+                .wing("STUDIO", FAMILY).effect(Effect.EDIT)
+                .where("Studio › double-tap an in-line slide on the timeline (its code sheet has both buttons)")
+                .choice("do", true, "What to do", Arrays.asList("save", "refresh"))
+                .build(), SlideActions::webCopies);
+    }
+
+    @NonNull
+    private static ActionResult webCopies(@NonNull StudioCtx ctx, @NonNull Args a) throws ActionError {
+        File folder = new ProjectStorage(ctx.app).projectDir(ctx.projectId);
+        if ("save".equals(a.str("do"))) {
+            if (SlideWeb.unsaved(ctx.app, folder).isEmpty()) {
+                return ActionResult.unchanged(SlideWeb.hasCopies(folder) ? "Everything the slides load from the web already has a copy in the project."
+                        : "The slides haven't loaded anything from the web, so there is nothing to save.");
+            }
+            if (!SlideWeb.saveCopies(ctx.app, folder)) throw new ActionError("the copies couldn't be saved (is the phone full?).");
+            return ActionResult.unchanged("Saved copies in the project. The slides now work with no internet.");
+        }
+        if (!SlideWeb.hasCopies(folder)) return ActionResult.unchanged("The project keeps no copies from the web, so there is nothing to refresh.");
+        java.util.List<String> failed = SlideWeb.refreshCopies(ctx.app, folder);
+        SlideWeb.drawWebCardsAgain(ctx.project);
+        return ActionResult.changed(failed.isEmpty() ? "The web copies are up to date."
+                : "Refreshed the web copies, but these didn't load, so their old copies stay: " + String.join(", ", failed) + ".",
+                java.util.Collections.<String>emptyList());
     }
 
     // ── handlers ─────────────────────────────────────────────────────────────
@@ -183,7 +212,7 @@ public final class SlideActions {
                                   @Nullable String before) {
         java.util.Set<String> places = newPlaces(html, before);
         if (places.isEmpty() || !webNotAskedFor(html, before).isEmpty()) return "";
-        com.fadcam.ui.faditor.slides.SlideWeb.allow(app, projectId, places);
+        SlideWeb.allow(app, projectId, places);
         return " " + app.getString(com.fadcam.R.string.slide_from_the_web, String.join(", ", places));
     }
 

@@ -159,7 +159,6 @@ public final class SlideWebPrompts implements SlideWeb.Asker {
                 FaditorProject now = host.project();
                 if (gone() || now == null || !host.folder(now).equals(folder)) return;
                 SlideWeb.drawWebCardsAgain(now);
-                GeneratedSlideView.reloadAll();
                 host.drawCards();
                 if (failed.isEmpty()) JoyToast.done(activity, R.string.slide_web_refreshed, Toast.LENGTH_SHORT).show();
                 else JoyToast.warn(activity, activity.getString(R.string.slide_web_not_refreshed, list(failed)), Toast.LENGTH_LONG).show();

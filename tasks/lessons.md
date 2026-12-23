@@ -1476,3 +1476,6 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
 - 2026-12-23 (sound cards): Android's playback capture (`HearProofActivity`) takes a player's sound BEFORE its output volume: a
   muted film stands in the recording at full level though nobody hears it. Look for `AudioTrack: setVolume(0` in the log before
   calling it a bug, and take the film out of the recording before comparing the rest.
+- 2026-12-23 (AUD-late's aftermath): a new use of FFmpeg in a path everybody runs (every export's first seconds) broke that path
+  on the cloud emulator for a day: our FFmpeg is ARM code, and there it kills the process instead of throwing. Before landing one,
+  run an export on the emulator, and give x86 an answer that needs no FFmpeg.

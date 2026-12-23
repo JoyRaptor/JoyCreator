@@ -124,6 +124,8 @@ public class PuppetHelperView extends View {
     /** Which corner the strip is parked in: 0 BR, 1 BL, 2 TR, 3 TL. */
     private int corner = 0;
     private boolean faded;
+    /** Buttons across while the strip stands under the picture; 0 = the column in a corner of the picture. */
+    private int under;
 
     // gesture
     private int downIndex = -1;
@@ -133,7 +135,6 @@ public class PuppetHelperView extends View {
     private float scrubBase;
     private long jumpFlashAt;
     private boolean jumpForward;
-    private final float[] ringHit = new float[N * 2];
     private boolean ringOpen;
 
     public PuppetHelperView(@NonNull Context ctx) {
@@ -147,6 +148,7 @@ public class PuppetHelperView extends View {
         setWillNotDraw(false);
         // The caption and the depth stack are drawn BESIDE the strip, outside its own bounds.
         setClipToOutline(false);
+        setContentDescription(ctx.getString(com.fadcam.R.string.puppet_strip));
     }
 
     public void setHost(@Nullable Host h) { host = h; invalidate(); }
@@ -159,6 +161,39 @@ public class PuppetHelperView extends View {
     }
 
     public void refresh() { invalidate(); }
+
+    /** Under the picture with {@code across} buttons in a row, or 0 for the column in its corner. */
+    public void setUnder(int across) {
+        if (across == under) return;
+        under = across;
+        ringOpen = false;
+        requestLayout();
+        invalidate();
+    }
+
+    public boolean isUnder() { return under > 0; }
+
+    /** The size the buttons take, {@code across} in a row. */
+    public float widthPx(int across) { return (across * BTN + (across - 1) * GAP + 2 * PAD) * d; }
+    public float heightPx(int across) {
+        int rows = (N + across - 1) / across;
+        return (rows * BTN + (rows - 1) * GAP + 2 * PAD) * d;
+    }
+
+    /** A mouse or a pen held over a button reads its name in the caption. */
+    @Override
+    public boolean onHoverEvent(@NonNull MotionEvent e) {
+        int i = e.getActionMasked() == MotionEvent.ACTION_HOVER_EXIT || ringOpen ? -1 : indexAt(e.getX(), e.getY());
+        if (i != hovered) {
+            hovered = i;
+            if (i >= 0) say(getContext().getString(HOVER[i]));
+        }
+        return true;
+    }
+
+    private int hovered = -1;
+    private static final int[] HOVER = {com.fadcam.R.string.puppet_strip_type, com.fadcam.R.string.puppet_strip_hand,
+            com.fadcam.R.string.puppet_strip_key, com.fadcam.R.string.puppet_strip_depth};
 
     // ── the caption: what just happened, in words ────────────────────────
     //
@@ -179,6 +214,7 @@ public class PuppetHelperView extends View {
 
     private void drawHint(@NonNull Canvas c) {
         if (hint == null) return;
+        if (under > 0) { drawHintAbove(c); return; }
         long age = System.currentTimeMillis() - hintAt;
         if (age > HINT_MS) { hint = null; return; }
         float a = age > HINT_MS - 400 ? (HINT_MS - age) / 400f : 1f;
@@ -207,6 +243,32 @@ public class PuppetHelperView extends View {
         postInvalidateOnAnimation();
     }
 
+    /** Under the picture there is no room beside the strip: the caption lies over the picture's lower edge, wrapped. */
+    private void drawHintAbove(@NonNull Canvas c) {
+        long age = System.currentTimeMillis() - hintAt;
+        if (age > HINT_MS) { hint = null; return; }
+        float a = age > HINT_MS - 400 ? (HINT_MS - age) / 400f : 1f;
+        android.text.TextPaint tp = new android.text.TextPaint(text);
+        tp.setTextSize(11f * d);
+        tp.setTextAlign(Paint.Align.LEFT);
+        tp.setColor((((int) (a * 0xFF)) << 24) | (Studio.INK_OFF & 0xFFFFFF));
+        View frame = getParent() instanceof View ? (View) getParent() : this;
+        int room = Math.round(Math.min(frame.getWidth() - 20f * d, Math.max(tp.measureText(hint) + 1, 1)));
+        android.text.StaticLayout words = android.text.StaticLayout.Builder
+                .obtain(hint, 0, hint.length(), tp, Math.max(1, room))
+                .setAlignment(android.text.Layout.Alignment.ALIGN_CENTER).build();
+        float w = room + 14f * d, h = words.getHeight() + 8f * d, x = (getWidth() - w) / 2f, y = -h - 8f * d;
+        box.set(x, y, x + w, y + h);
+        fill.setStyle(Paint.Style.FILL);
+        fill.setColor(Studio.alpha(Studio.SURFACE, (int) (a * 0xE0)));
+        c.drawRoundRect(box, 11f * d, 11f * d, fill);
+        c.save();
+        c.translate(x + 7f * d, y + 4f * d);
+        words.draw(c);
+        c.restore();
+        postInvalidateOnAnimation();
+    }
+
     /**
      * The pins in depth order while the Z control is being scrubbed.
      *
@@ -227,13 +289,14 @@ public class PuppetHelperView extends View {
         float rowH = 19f * d;
         float top = getHeight() / 2f - (order.length * rowH) / 2f;
         int shown = Math.min(order.length, 6);
+        if (under > 0) top = -38f * d - shown * rowH;       // over the picture, above the caption
         for (int k = 0; k < shown; k++) {
             int i = order[k];
             PuppetPin p = rig.pin(i);
             String label = p.name;
             float tw = text.measureText(label);
             float padX = 8f * d;
-            float x0 = toLeft ? -10f * d - tw - padX * 2 : getWidth() + 10f * d;
+            float x0 = under > 0 ? getWidth() - tw - padX * 2 : toLeft ? -10f * d - tw - padX * 2 : getWidth() + 10f * d;
             float y = top + k * rowH;
             box.set(x0, y, x0 + tw + padX * 2, y + rowH - 3f * d);
             boolean hot = i == sel;
@@ -252,7 +315,7 @@ public class PuppetHelperView extends View {
      * @param hold true while something is being dragged INTO the strip — then it stays put
      */
     public void dodge(float x, float y, float parentW, float parentH, boolean hold) {
-        if (ringOpen) return;
+        if (ringOpen || under > 0) return;
 
         // IT STOPS RUNNING ONCE YOU ARE CLEARLY GOING FOR IT. JoyRaptor: "nor does it allow me
         // to drag pins onto it. It runs away." Quite so — dodging on proximity meant the strip
@@ -290,8 +353,8 @@ public class PuppetHelperView extends View {
         return new float[]{left, top};
     }
 
-    public float widthPx() { return BTN * d + 2 * PAD * d; }
-    public float heightPx() { return N * BTN * d + (N - 1) * GAP * d + 2 * PAD * d; }
+    public float widthPx() { return widthPx(Math.max(1, under)); }
+    public float heightPx() { return heightPx(Math.max(1, under)); }
 
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
@@ -357,7 +420,8 @@ public class PuppetHelperView extends View {
     }
 
     private void rectFor(int i, @NonNull RectF out) {
-        float x = PAD * d, y = PAD * d + i * (BTN + GAP) * d;
+        int across = Math.max(1, under);
+        float x = (PAD + i % across * (BTN + GAP)) * d, y = (PAD + i / across * (BTN + GAP)) * d;
         out.set(x, y, x + BTN * d, y + BTN * d);
     }
 
@@ -425,23 +489,19 @@ public class PuppetHelperView extends View {
         }
     }
 
+    /** The four pin types, each where one of the four buttons was: a choice has to be where a finger reaches it. */
     private void drawRing(@NonNull Canvas c) {
-        rectFor(SWATCH, btn);
-        float cx = btn.centerX(), cy = btn.centerY(), rad = 62f * d;
         PuppetPin.Type[] types = PuppetPin.Type.values();
-        for (int i = 0; i < types.length; i++) {
-            // Fanned into the picture, away from whichever edge the strip is parked against.
-            double a = Math.toRadians(((corner & 1) == 1 ? 20 : 160) + i * ((corner & 1) == 1 ? 26 : -26));
-            float x = cx + (float) Math.cos(a) * rad, y = cy + (float) Math.sin(a) * rad;
-            ringHit[i * 2] = x;
-            ringHit[i * 2 + 1] = y;
-            btn.set(x - 20f * d, y - 20f * d, x + 20f * d, y + 20f * d);
-            fill.setColor(0xF01F1F26);
+        PuppetPin p = selectedPin(host == null ? null : host.rig());
+        for (int i = 0; i < Math.min(N, types.length); i++) {
+            rectFor(i, btn);
+            fill.setStyle(Paint.Style.FILL);
+            fill.setColor(Studio.RAISED);
             c.drawRoundRect(btn, R_BTN * d, R_BTN * d, fill);
-            stroke.setColor(Studio.LINE);
+            stroke.setColor(p != null && p.type == types[i] ? PuppetPalette.of(types[i]) : Studio.LINE);
             stroke.setStrokeWidth(d);
             c.drawRoundRect(btn, R_BTN * d, R_BTN * d, stroke);
-            PuppetShapes.draw(c, types[i], x, y, 9f * d, fill, stroke, d);
+            PuppetShapes.draw(c, types[i], btn.centerX(), btn.centerY(), 9f * d, fill, stroke, d);
         }
     }
 
@@ -456,7 +516,7 @@ public class PuppetHelperView extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 if (ringOpen) {
-                    int picked = ringIndexAt(x, y);
+                    int picked = indexAt(x, y);
                     ringOpen = false;
                     if (picked >= 0) {
                         host.setType(PuppetPin.Type.values()[picked]);
@@ -515,7 +575,7 @@ public class PuppetHelperView extends View {
                     pendingType = sp == null ? PuppetPin.Type.FREE : sp.type;
                 }
                 if (pendingType != null) {
-                    host.onPlaceDragMove(getLeft() + x, getTop() + y, pendingType);
+                    host.onPlaceDragMove(getX() + x, getY() + y, pendingType);
                     return true;
                 }
 
@@ -533,7 +593,7 @@ public class PuppetHelperView extends View {
                     PuppetPin.Type t = pendingType;
                     pendingType = null;
                     host.onPlaceDragMove(0f, 0f, null);        // take the ghost down
-                    host.placePinAt(getLeft() + x, getTop() + y, t);
+                    host.placePinAt(getX() + x, getY() + y, t);
                     say("Placed a " + t.name().toLowerCase() + " pin");
                     downIndex = -1; held = false; swiped = false; scrubbing = false;
                     invalidate();
@@ -623,13 +683,6 @@ public class PuppetHelperView extends View {
         for (int i = 0; i < N; i++) {
             rectFor(i, btn);
             if (btn.contains(x, y)) return i;
-        }
-        return -1;
-    }
-
-    private int ringIndexAt(float x, float y) {
-        for (int i = 0; i < N; i++) {
-            if (Math.hypot(ringHit[i * 2] - x, ringHit[i * 2 + 1] - y) < 24 * d) return i;
         }
         return -1;
     }

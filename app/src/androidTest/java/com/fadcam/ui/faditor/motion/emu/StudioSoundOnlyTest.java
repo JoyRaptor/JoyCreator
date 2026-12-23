@@ -46,7 +46,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * W1-P014a, b, d and e, in the real editor, on a project of sounds without film: a 10 s TEST voice (it speaks at 0-2,
+ * W1-P014a, b, d and e, in the real editor, on a project of sounds (one with film): a 10 s TEST voice (it speaks at 0-2,
  * 3-6 and 8-10 s), through the editor's own methods and its own Undo. Only what the editor had before the fixes is
  * called, so the same class runs on the older code, where each of the four fails.
  */
@@ -124,6 +124,76 @@ public final class StudioSoundOnlyTest {
             onMain(read);
             assertEquals("one Undo puts the voice back", "1000:0-10000", v[0]);
             assertEquals("and the microphone", "1000:0-10000", m[0]);
+        }
+    }
+
+    /**
+     * W1-P014i: the same gaps cut out of a FILM clip, with a second clip after it, a microphone that ran beside the
+     * camera, music, and a title over the last words. The microphone is cut with the film and the title goes with its
+     * words; one Undo puts all back, Redo cuts again.
+     */
+    @Test public void cuttingAFilmsGapsKeepsEveryLaneInStep() throws Exception {
+        File film = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_p014_film.mp4");
+        MotionFootageTransitionTest.film(film, 640, 360, 300);
+        FaditorProject p = new FaditorProject("p014i-film");
+        Timeline tl = p.getTimeline();
+        tl.addClip(new com.fadcam.ui.faditor.model.Clip(Uri.fromFile(film), 10_000));
+        com.fadcam.ui.faditor.model.Clip second = new com.fadcam.ui.faditor.model.Clip(Uri.fromFile(film), 10_000);
+        second.setOutPointMs(4000);
+        tl.addClip(second);
+        tl.addAudioClip(sound("mic", "g", 0, 10_000, false), false);
+        tl.addAudioClip(sound("music", "m", 0, 14_000, true), false);
+        TextOverlayItem t = new TextOverlayItem("TEST title", 0xFFFFFFFF, 0.5f, 0.3f, 0.06f, 0f);
+        t.setTimeRange(8200, 9200);
+        tl.addTextOverlay(t);
+        tl.attachOverlayToHostUnderStart(t);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(5000);
+            String[] got = new String[1];
+            Runnable read = () -> {
+                Timeline now = timeline(a);
+                StringBuilder b = new StringBuilder("film");
+                for (int i = 0; i < now.getClipCount(); i++) {
+                    b.append(' ').append(now.getClipStartMs(i)).append(':').append(now.getClip(i).getInPointMs())
+                            .append('-').append(now.getClip(i).getOutPointMs());
+                }
+                got[0] = b + " | mic " + places(a, "mic") + " | music " + places(a, "music") + " | title "
+                        + now.getTextOverlays().get(0).getStartMs();
+            };
+            onMain(read);
+            String was = got[0];
+            onMain(() -> {
+                invoke(a, "selectSegment", new Class<?>[]{int.class}, 0);
+                timeline(a).getClip(0).setSilenceCandidates(new java.util.ArrayList<>(
+                        Arrays.asList(new long[]{2000, 3000}, new long[]{6000, 8000})));
+                invoke(a, "removeDetectedGaps", new Class<?>[0]);
+            });
+            Thread.sleep(5000);
+            shot(p, "1-cut");
+            onMain(read);
+            String cut = got[0];
+            MotionEmu.log("P014i as opened: " + was);
+            MotionEmu.log("P014i cut: " + cut);
+            // the gaps are a little shorter than the film's own: the microphone keeps the ends of its words
+            String[] f = cut.substring(5, cut.indexOf(" | mic")).split(" ");
+            assertEquals("the film is in three pieces, then the next clip: " + cut, 4, f.length);
+            assertEquals("the microphone is cut at the same places", f[0] + " " + f[1] + " " + f[2],
+                    cut.substring(cut.indexOf("mic ") + 4, cut.indexOf(" | music")));
+            long next = Long.parseLong(f[3].substring(0, f[3].indexOf(':'))), saved = 10_000 - next;
+            assertTrue("about 2 s went, and the next clip closed up: " + cut, saved > 1500 && saved <= 3000);
+            assertTrue("the music is whole: " + cut, cut.contains("music 0:0-14000 "));
+            assertTrue("the title goes with its words: " + cut, cut.endsWith("title " + (8200 - saved)));
+            Thread.sleep(1500);
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(2500);
+            onMain(read);
+            assertEquals("one Undo puts all back", was, got[0]);
+            onMain(() -> invoke(a, "performRedo", new Class<?>[0]));
+            Thread.sleep(2500);
+            onMain(read);
+            shot(p, "2-redone");
+            assertEquals("Redo cuts again", cut, got[0]);
         }
     }
 

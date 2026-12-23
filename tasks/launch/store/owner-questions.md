@@ -49,7 +49,8 @@ public until these are answered and the drafts are approved.
     page and the computer link to Joybot. Both stay on your own Wi-Fi. Google's rule is all or nothing, so we can (a) answer
     No, and the store page will say data isn't encrypted; (b) answer Yes, reasoning that your own Wi-Fi doesn't count,
     which Google might not accept; or (c) leave those two out of the first Play version and answer Yes. Suggestion: (a).
-    It is true, and nothing has to be removed.
+    It is true, and nothing has to be removed. What it would take to say Yes, and that it would not slow the picture:
+    [one page](../../specs/ENCRYPT_EVERYTHING.md).
 
 15. **Remote also shows a screen recording.** If Remote is on and you record your screen, a signed-in browser sees your
     screen, not only the camera (from reading the code; not tried). The Remote screen on the phone doesn't say so. Keep it

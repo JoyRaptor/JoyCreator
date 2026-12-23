@@ -425,7 +425,7 @@ index b1e0488..2e8187b 100644
     * Returns the index of the synchronization sample before or at {@code timeUs}, or the index of
     * the first synchronization sample if located after {@code timeUs}, or {@link C#INDEX_UNSET} if
 diff --git a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
-index 0d32e28..486cb4b 100644
+index 0d32e28..137ea6a 100644
 --- a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
 +++ b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
 @@ -22,6 +22,7 @@ import android.media.metrics.LogSessionId;
@@ -436,7 +436,7 @@ index 0d32e28..486cb4b 100644
  import androidx.media3.decoder.DecoderInputBuffer;
  import java.nio.ByteBuffer;
  import org.checkerframework.checker.nullness.qual.RequiresNonNull;
-@@ -61,16 +62,36 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
+@@ -61,16 +62,37 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
        return false;
      }
  
@@ -468,7 +468,8 @@ index 0d32e28..486cb4b 100644
 +    }
 +    Format format = checkNotNull(decoder.getOutputFormat());
 +    int bytesPerFrame = Util.getPcmFrameSize(format.pcmEncoding, format.channelCount);
-+    long framesBefore = Util.durationUsToSampleCount(-timeUs, format.sampleRate);
++    // To the nearest: times are whole microseconds, and rounding up put every other AAC item a sample out.
++    long framesBefore = (-timeUs * format.sampleRate + C.MICROS_PER_SECOND / 2) / C.MICROS_PER_SECOND;
 +    int framesHeld = audio.remaining() / bytesPerFrame;
 +    int framesSkipped = (int) Math.min(framesBefore, framesHeld);
 +    audio.position(audio.position() + framesSkipped * bytesPerFrame);
@@ -478,7 +479,7 @@ index 0d32e28..486cb4b 100644
    /**
     * Attempts to get decoded audio data and pass it to the sample consumer.
     *
-@@ -98,10 +119,19 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
+@@ -98,10 +120,19 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
          return false;
        }
  

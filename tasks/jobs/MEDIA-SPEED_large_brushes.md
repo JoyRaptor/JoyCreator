@@ -397,3 +397,11 @@ only inside the grown bands, else grown rect strips cost as much as they save).
   a hold: outflow is per cell, so the same drip reads half as fast on cells twice as wide. Fixed (flow in full-detail units, back only
   under 0.5 mm/s); the rerun with pictures is `1262-jbpaint-coarse`.
 - A bench could paint with the wrong brush: brushes that load late put the screen's own brush back. Fixed (`applyLateTool`), and seen working on the Note 9.
+
+### Results on the Note 9, later on 12-22 (these replace the "owed" notes above)
+
+- **MED-c 2:** no gain from banded pairs (queue 1273); stays off. The Scraper at 110 px is still about 100 ms a frame.
+- **W1-MEDa:** proved in queues 1290 (off/on pictures at four tilts) and 1291 (speed): about 88 -> 65 ms a frame, one move each way.
+  The first pictures showed a grey ghost of the drip, half as far from the corner and half the size: the sheet's lean look shader
+  (`JB_LOOK_SHEET`) was built without the coarse switch (`JB_WET_COARSE`), so it drew the half-size water at full-detail addresses.
+  The water itself was right. Settled water goes coarse again only above 10 mm/s (`CoarseRun.AGAIN_FLOW`), which ended the flicker.

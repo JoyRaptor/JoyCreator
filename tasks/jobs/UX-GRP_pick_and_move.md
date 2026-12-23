@@ -32,7 +32,11 @@ for one; the push tab and After; hold the picture for the pile; a stitch between
 - [x] f. Drop one thing on another to join. Nothing moves. Landed 18f3f8d4d (12-23): rest it there half a second, it glows
   yellow and says what letting go does; Studio suite 423 passed, emulator walk `ux_grp_drop.sh` 13 of 13 (run 51310730015),
   [pictures](../screens/ux-grp-drop-20261223/after_drop_to_join.png). The Note 9 run is owed.
-- [ ] g. The stitch between a sound and its film clip.
+- [x] g. The stitch between a sound and its film clip. Landed 46fa08b96 (12-23): a small mark at the start of a sound under the
+  film. Closed, the sound goes with the clip above it, as every sound did before; open, it keeps its own time when the film
+  changes. One Undo, saved with the project, old projects open closed. Studio suite 423 passed, move checks 8,675, emulator
+  walk `ux_grp_stitch.sh` 12 of 12 (run 51310730015), [pictures](../screens/ux-grp-stitch-20261223/after_stitch.png). The mark
+  is left off bars lower than 60 dp and in gap mode. The Note 9 run is owed.
 - [ ] Then one Note 9 run with 40+ objects: pick, move, group, Undo, speed, never black.
 
 ## One hold rule (agreed with player-toolkit 12-23, whose sound editor pick B4 uses the same hold)

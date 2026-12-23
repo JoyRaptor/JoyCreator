@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 303 points**
+**Total open: 299 points**
 
 | Wing | Points |
 |---|---|
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 36 |
 | Library/files/safety | 13 |
-| App-wide UI | 25 |
+| App-wide UI | 21 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **303** |
+| **Total** | **299** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 135.
@@ -254,7 +254,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (25)
+## App-wide UI (21)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -262,7 +262,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | UX-GRP-d | Hold to pick, sweep to add, a box, After, the pile on a hold: landed 3b7a2fd78 (12-23, emulator); the Note 9 run with 40+ things is left | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | UX-GRP-e | Together: landed 3677e29ee (12-23, emulator); the Note 9 run with 40+ things is left | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | UX-GRP-f | Drop to join: landed 18f3f8d4d (12-23, emulator); a try on the Note 9 is left | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
-| UX-GRP-g | The stitch between a sound and its film clip, tied by default when added under one | 5 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
+| UX-GRP-g | The sound stitch: landed 46fa08b96 (12-23, emulator); a try on the Note 9 is left | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | STF-a | Owner picks two things in a first film: what a song longer than the film does, and where a second clip goes with the playhead at the start ([one picture](screens/studio-first-five-20261222/two_choices.png); none is built) | 1 | [STF-1](jobs/STF-1_first_five_minutes.md) | owner |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet. **12-22: blocked, the tablet is not attached (only the Note 9 is)** | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -1048,3 +1048,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 jb-paint: MED-c closed (-1). The Scraper at 110 px: about 100 -> 30 ms a frame, Palette knife 3 at 30 px 52 -> 21, Palette knife 2 at 110 px about a quarter quicker, 0 px different (Note 9 queues 1355, 1356, 1359). The time went on loading and storing the canvas's tiles for every step, 70 to 90 a frame; a blade's steps now run together in one compute dispatch. Blades so big the old way is quicker (440 px) keep it
 - 2026-12-23 icons lane: Rendering animation on the Note 9: seen moving in the player's quick edit and TextLab's video export (queue 1360); an export with the new movement is +1.1% (queue 1361, limit 2%). VOX-3f stays 1 (the sound drawer's phone look). 0
 - 2026-12-23 HYG5-b (front door + files): the two larger speech models proven on the Note 9 (queue 1362, 7 of 7 words each); 7 "~" rows left: 0
+- 2026-12-23 UX-GRP-g built and landed (46fa08b96; Studio suite 423 passed, move checks 8,675, emulator walk 12 of 12, pictures looked at): 5 -> 1. Net -4

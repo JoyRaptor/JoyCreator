@@ -143,7 +143,7 @@
     <string name="studio_align_no_match">لم نجد تطابقًا — لا شيء مشترك بين المقاطع (الثقة %1$s)</string>
     <string name="studio_align_done">تمت المحاذاة: نُقل بمقدار %1$s ث (الثقة %2$s)</string>
     <string name="studio_silence_none">لا فجوات بهذه الحساسية</string>
-    <string name="studio_silence_summary">%1$d فجوات — سيُقص %2$d ث</string>
+    <string name="studio_silence_summary">%1$d فجوات — سيُقص %2$.1f ث</string>
     <string name="studio_slide_prompt_copied">تم نسخ الطلب — أرسله إلى أي روبوت دردشة AI، ثم الصق HTML الذي يكتبه</string>
     <string name="studio_slide_needs_newer_app">تحتاج هذه الشريحة إلى إصدار أحدث من التطبيق (عقد الشريحة v%1$d)</string>
     <string name="studio_timer_field_hours">الساعات</string>

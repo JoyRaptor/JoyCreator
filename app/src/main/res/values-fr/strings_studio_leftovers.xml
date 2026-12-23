@@ -143,7 +143,7 @@
     <string name="studio_align_no_match">Aucune correspondance trouvée : les clips n\'ont rien en commun (confiance %1$s)</string>
     <string name="studio_align_done">Aligné : décalage de %1$ss (confiance %2$s)</string>
     <string name="studio_silence_none">Aucun blanc à cette sensibilité</string>
-    <string name="studio_silence_summary">%1$d blancs : %2$ds seraient coupées</string>
+    <string name="studio_silence_summary">%1$d blancs : %2$.1fs seraient coupées</string>
     <string name="studio_slide_prompt_copied">Consigne copiée : envoie-la à n\'importe quel chatbot IA, puis recolle le HTML qu\'il écrit</string>
     <string name="studio_slide_needs_newer_app">Cette diapo demande une version plus récente de l\'app (contrat de diapo v%1$d)</string>
     <string name="studio_timer_field_hours">Heures</string>

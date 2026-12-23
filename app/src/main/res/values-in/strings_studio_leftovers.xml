@@ -143,7 +143,7 @@
     <string name="studio_align_no_match">Tidak menemukan kecocokan — klip tidak punya kesamaan (keyakinan %1$s)</string>
     <string name="studio_align_done">Selaras: bergeser %1$s dtk (keyakinan %2$s)</string>
     <string name="studio_silence_none">Tidak ada jeda pada sensitivitas ini</string>
-    <string name="studio_silence_summary">%1$d jeda — %2$d dtk akan dipangkas</string>
+    <string name="studio_silence_summary">%1$d jeda — %2$.1f dtk akan dipangkas</string>
     <string name="studio_slide_prompt_copied">Prompt disalin — kirim ke chatbot AI mana pun, lalu tempel kembali HTML yang ditulisnya</string>
     <string name="studio_slide_needs_newer_app">Slide ini butuh aplikasi versi lebih baru (kontrak slide v%1$d)</string>
     <string name="studio_timer_field_hours">Jam</string>

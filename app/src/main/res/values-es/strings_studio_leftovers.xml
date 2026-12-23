@@ -143,7 +143,7 @@
     <string name="studio_align_no_match">No se encontró coincidencia — los clips no comparten nada (confianza %1$s)</string>
     <string name="studio_align_done">Alineado: se movió %1$ss (confianza %2$s)</string>
     <string name="studio_silence_none">No hay pausas con esta sensibilidad</string>
-    <string name="studio_silence_summary">%1$d pausas — se recortarían %2$ds</string>
+    <string name="studio_silence_summary">%1$d pausas — se recortarían %2$.1fs</string>
     <string name="studio_slide_prompt_copied">Instrucción copiada — envíala a cualquier chatbot de AI y pega de vuelta el HTML que escriba</string>
     <string name="studio_slide_needs_newer_app">Esta diapositiva necesita una versión más nueva de la app (contrato de diapositiva v%1$d)</string>
     <string name="studio_timer_field_hours">Horas</string>

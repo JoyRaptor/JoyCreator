@@ -4,11 +4,13 @@ import com.fadcam.ui.faditor.audio.QuietTogether;
 import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FilmGapCut;
 import com.fadcam.ui.faditor.model.RippleAnswer;
 import com.fadcam.ui.faditor.model.SoundCutRipple;
 import com.fadcam.ui.faditor.model.SpineTail;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.ui.faditor.model.Transition;
 import com.fadcam.ui.faditor.model.VolumeKeyframe;
 import com.fadcam.ui.faditor.transcript.Transcript;
 import com.fadcam.ui.faditor.transcript.TranscriptWord;
@@ -154,7 +156,99 @@ public class SoundCutTest {
         return out;
     }
 
+    static Clip filmed(long len, long out) {
+        Clip c = new Clip(null, len);
+        c.setOutPointMs(out);
+        return c;
+    }
+
+    /** What plays under a timeline moment: the source ms of the film clip there. */
+    static long filmAt(long t) {
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            long s = tl.getClipStartMs(i);
+            if (t >= s && t < s + tl.getClipSpanMs(i)) return tl.getClip(i).getInPointMs() + t - s;
+        }
+        return -1;
+    }
+
+    /**
+     * W1-P014i: the gaps of a FILM clip (10 s, the same words) are cut, another clip after it. A microphone that ran
+     * beside the camera, a title and a sound over the later words, music under all.
+     */
+    static void filmGaps() {
+        for (String mode : new String[]{"ripple", "gap"}) {
+            boolean ripple = mode.equals("ripple");
+            tl = new Timeline();
+            tl.setRippleMode(mode);
+            Clip first = filmed(10_000, 10_000), second = filmed(5000, 5000);
+            tl.addClip(first); tl.addClip(second);
+            tl.addTransition(new Transition(Transition.Type.values()[0], 400, 0));
+            AudioClip mic = sound(0, 14_000, "g"), music = sound(0, 15_000, "m"), hit = sound(8500, 400, "h");
+            for (AudioClip a : new AudioClip[]{mic, music, hit}) tl.addAudioClip(a, false);
+            TextOverlayItem title = text(8200, 9200), later = text(11_000, 12_000), early = text(500, 1500);
+            for (TextOverlayItem t : new TextOverlayItem[]{title, later, early}) { tl.addTextOverlay(t); tl.attachOverlayToHostUnderStart(t); }
+            RippleAnswer.Times was = RippleAnswer.capture(tl);
+
+            AudioClip stand = FilmGapCut.standIn(tl, 0);
+            Map<AudioClip, List<long[]>> heard = new LinkedHashMap<>();
+            check(QuietTogether.across(stand, KEEP, tl.getAudioClips()).equals(Arrays.asList(mic, music)), "film: the two that play across a gap are listened to");
+            heard.put(mic, Arrays.asList(new long[]{0, 2000}, new long[]{3000, 6000}, new long[]{8000, 14_000}));
+            heard.put(music, Arrays.asList(new long[]{0, 15_000}));
+            QuietTogether.Plan p = QuietTogether.plan(stand, KEEP, heard);
+            eq(p.gaps, 2, "film: both gaps go"); eq(p.savedMs, 3000, "film: 3 s");
+            check(!p.cuts.containsKey(music), "film: the music is left whole");
+            FilmGapCut film = new FilmGapCut(tl, 0, stand, p.cuts.get(stand));
+            List<AudioClip> own = p.cuts.get(mic);
+            film.swapIn(); film.swapIn();
+            tl.removeAudioClip(mic); tl.insertAudioClips(0, own);
+            RippleAnswer.Outcome o = film.close(own);
+            check(o.moved == ripple, mode + ": the project's own answer");
+            eq(tl.getClipCount(), 4, mode + ": three pieces and the next clip");
+            eq(tl.getTransitions().get(0).clipIndex, 2, mode + ": the transition is still on the way to the next clip");
+            RippleAnswer.restore(tl, ripple ? o.asDone : o.other);
+            for (long t = 50; t < 7000; t += 100) {
+                if (filmAt(t) != sourceAt(own, t)) { check(false, mode + ": the microphone is in step with the film at " + t + ": " + sourceAt(own, t) + " under " + filmAt(t)); break; }
+            }
+            eq(sourceAt(own, 8000), 11_000, mode + ": and past the cut clip");
+            eq(title.getStartMs(), 5200, mode + ": the title over the last words came 3 s earlier");
+            check(film.clips().get(2).getId().equals(title.getHostClipId()), mode + ": and rides the piece it is over");
+            eq(title.getHostOffsetMs(), 200, mode + ": at its place there");
+            eq(hit.getOffsetMs(), 5500, mode + ": so did the sound");
+            eq(later.getStartMs(), 8000, mode + ": and the title over the next clip");
+            check(second.getId().equals(later.getHostClipId()), mode + ": which still rides that clip");
+            eq(early.getStartMs(), 500, mode + ": a title before the first gap stays");
+            eq(music.getOffsetMs(), 0, mode + ": the music too");
+            RippleAnswer.restore(tl, ripple ? o.other : o.asDone);
+            eq(title.getStartMs(), 8200, mode + ": left alone, the title keeps its time");
+            check(second.getId().equals(title.getHostClipId()), mode + ": and rides the clip that is there now");
+            film.swapOut();
+            for (AudioClip a : own) tl.removeAudioClip(a);
+            tl.insertAudioClips(0, Arrays.asList(mic));
+            RippleAnswer.restore(tl, was);
+            check(RippleAnswer.capture(tl).equals(was), mode + ": Undo puts every layer back, riders too");
+            eq(tl.getTransitions().get(0).clipIndex, 0, mode + ": and the transition");
+            check(tl.getClipCount() == 2 && tl.getClip(0) == first, mode + ": and the clip");
+        }
+        // At 2x, and starting later: the stand-in is where the clip is.
+        tl = new Timeline();
+        tl.addClip(filmed(4000, 4000));
+        Clip fast = filmed(20_000, 20_000);
+        fast.setSpeedMultiplier(2f);
+        tl.addClip(fast);
+        AudioClip s = FilmGapCut.standIn(tl, 1);
+        eq(s.getOffsetMs(), 4000, "2x: it starts with the clip");
+        eq(s.getEndOnTimelineMs(), tl.getClipStartMs(1) + tl.getClipSpanMs(1), "2x: and ends with it");
+        TextOverlayItem t = text(12_000, 13_000);
+        tl.addTextOverlay(t);
+        QuietTogether.Plan p = QuietTogether.plan(s, Arrays.asList(new long[]{0, 4000}, new long[]{8000, 20_000}), new LinkedHashMap<>());
+        FilmGapCut film = new FilmGapCut(tl, 1, s, p.cuts.get(s));
+        film.swapIn();
+        film.close(new ArrayList<>());
+        eq(t.getStartMs(), 10_000, "2x: a 4 s gap of the file is 2 s on the timeline");
+    }
+
     public static void main(String[] args) {
+        filmGaps();
         // ── every lane follows ─────────────────────────────────────────────────────────
         project();
         TextOverlayItem before = text(1500, 2500), in2nd = text(5000, 6000), inGap = text(3200, 3600), across = text(2000, 8000),
@@ -174,7 +268,7 @@ public class SoundCutTest {
         eq(in2nd.getStartMs(), 4000, "a text over the second piece came 1 s earlier");
         eq(in2nd.getEndMs(), 5000, "and still ends on the same word");
         eq(inGap.getStartMs(), 3000, "a text inside a cut gap sits at the seam");
-        eq(inGap.getEndMs(), 3100, "and is still there to be found");
+        eq(inGap.getEndMs(), 3400, "and keeps its own length, being short");
         eq(across.getStartMs(), 2000, "a text across two gaps starts where it did");
         eq(across.getEndMs(), 6000, "and ends at the seam its last moment fell in");
         eq(after.getStartMs(), 9000, "a text after the voice came 3 s earlier");

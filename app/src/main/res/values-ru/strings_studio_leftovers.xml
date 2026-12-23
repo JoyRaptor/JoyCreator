@@ -143,7 +143,7 @@
     <string name="studio_align_no_match">Совпадений не нашлось — у клипов нет ничего общего (уверенность %1$s)</string>
     <string name="studio_align_done">Выровнено: сдвиг %1$s с (уверенность %2$s)</string>
     <string name="studio_silence_none">При такой чувствительности пауз нет</string>
-    <string name="studio_silence_summary">Пауз: %1$d — будет обрезано %2$d с</string>
+    <string name="studio_silence_summary">Пауз: %1$d — будет обрезано %2$.1f с</string>
     <string name="studio_slide_prompt_copied">Запрос скопирован — отправь его любому AI-чату и вставь обратно HTML, который он напишет</string>
     <string name="studio_slide_needs_newer_app">Для этого слайда нужна более новая версия приложения (контракт слайда v%1$d)</string>
     <string name="studio_timer_field_hours">Часы</string>

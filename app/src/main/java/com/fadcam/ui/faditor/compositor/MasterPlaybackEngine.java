@@ -160,6 +160,14 @@ public class MasterPlaybackEngine {
          */
         void onReverseWindowFailed(@Nullable String clipId, @Nullable Uri reversed,
                                    @Nullable String resumeClipId, long resumeVisualPosMs);
+
+        /**
+         * The video chip had no room for the clip's film; it is asked for again by itself.
+         *
+         * @param attempt 1 for the first refusal in a row
+         * @return true when the listener dealt with it (the file cannot be read at all): no more tries
+         */
+        default boolean onChipRefused(@Nullable String clipId, int attempt) { return false; }
     }
 
     @NonNull
@@ -243,7 +251,14 @@ public class MasterPlaybackEngine {
      *  (same-clip rep transitions) can detect "did the TIMELINE CLIP change" cheaply. */
     private int currentClipIndex = -1;
 
+    private final ChipRetry chipRetry = new ChipRetry(() -> this.player);
+
     private final Player.Listener internalListener = new Player.Listener() {
+        @Override
+        public void onPlaybackStateChanged(int state) {
+            if (state == Player.STATE_READY) chipRetry.ready();
+        }
+
         @Override
         public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
             if (player == null) return;
@@ -295,6 +310,12 @@ public class MasterPlaybackEngine {
             FLog.e(TAG, "onPlayerError code=" + error.errorCode + " (" + error.getErrorCodeName()
                     + ") window=" + idx + " clip=" + failClipId + " reverseLeg=" + isReverse
                     + " msg=" + error.getMessage());
+            if (VideoChip.isRefusal(error.errorCode)) {
+                int attempt = chipRetry.refused();
+                if (errorRecoveryListener != null
+                        && errorRecoveryListener.onChipRefused(failClipId, attempt)) chipRetry.stop();
+                return;
+            }
             if (errorRecoveryListener != null) {
                 Uri reversedUri = null;
                 if (isReverse && failClipId != null) {
@@ -769,6 +790,7 @@ public class MasterPlaybackEngine {
     }
 
     public void releasePlayer() {
+        chipRetry.stop();
         if (player != null) {
             player.removeListener(internalListener);
             if (eventLogger != null) {
@@ -876,6 +898,7 @@ public class MasterPlaybackEngine {
         if (window < 0) return;
         int[] resolved = visualPositionToWindow(window, visualPositionMs);
         player.seekTo(resolved[0], resolved[1]);
+        chipRetry.onSeek();
     }
 
     /** Seek within the CURRENT clip, 0-based across its VISUAL duration (all its loop reps). */
@@ -1003,7 +1026,9 @@ public class MasterPlaybackEngine {
     }
 
     public void play() {
-        if (player != null) player.play();
+        if (player == null) return;
+        player.play();
+        chipRetry.onPlay();
     }
 
     public void pause() {

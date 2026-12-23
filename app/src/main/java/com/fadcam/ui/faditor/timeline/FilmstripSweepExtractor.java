@@ -17,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.FLog;
+import com.fadcam.ui.faditor.compositor.VideoChip;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
@@ -46,6 +47,8 @@ final class FilmstripSweepExtractor {
 
     private static final String TAG = "FilmstripSweep";
     private static final long DEQUEUE_TIMEOUT_US = 10_000L;
+    /** Longer than all the quick tries of a refused film together ({@link VideoChip}). */
+    private static final long STEP_ASIDE_MS = 15_000L;
     // Safety valve: bail if the decoder stalls (produces no output) for this many consecutive
     // drain attempts after input is exhausted, so a malformed stream can't hang the sweep forever.
     private static final int MAX_STALLED_DRAINS = 2000;
@@ -337,6 +340,15 @@ final class FilmstripSweepExtractor {
             int targetIdx = 0;
             int seeks = 0;
             while (targetIdx < targetsUs.length) {
+                if (VideoChip.wanted()) {   // the film on screen has no room on the video chip: give it this place
+                    FLog.i(TAG, "stepping aside for the film on screen at picture " + targetIdx);
+                    codec.release();
+                    codec = null;
+                    VideoChip.awaitFree(STEP_ASIDE_MS);
+                    codec = MediaCodec.createDecoderByType(mime);
+                    codec.configure(format, null, null, 0);
+                    codec.start();
+                }
                 final long groupSync = syncUs[targetIdx];
                 final int groupStart = targetIdx;
                 // Consecutive targets sharing a sync sample share ONE seek + forward decode.

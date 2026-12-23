@@ -21,13 +21,14 @@ PY
 press() { local xy; xy=$(at "$1"); [ -n "$xy" ] || { res "MISS $2: no '$1'"; shot "miss_$2"; cp /tmp/ui.xml "$OUT/miss_$2.xml"; return 1; }
     adb shell input tap $xy; settle "${3:-4}"; }
 hold() { adb shell input swipe $1 $2 $1 $2 "$3"; }
-tool() { local i xy
-    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
-        xy=$(at "$1"); if [ -n "$xy" ] && [ "${xy#* }" -gt 1800 ]; then adb shell input tap $xy; settle 4; return 0; fi
-        adb shell input swipe 920 2112 320 2112 600; settle 2
+tool() { local i xy from to
+    for i in $(seq 1 26); do
+        xy=$(at "$1"); if [ -n "$xy" ] && [ "${xy#* }" -gt 1800 ]; then adb shell input tap $xy; settle 10; return 0; fi
+        if [ "$i" -le 9 ]; then from=920; to=320; else from=160; to=760; fi
+        adb shell input swipe $from 2131 $to 2131 600; settle 2
     done
-    res "MISS tool '$1'"; shot "miss_tool"; return 1; }
-look() { shot "$1"; res "SHOT $1"; }
+    res "MISS tool '$1'"; shot "miss_tool_$i"; cp /tmp/ui.xml "$OUT/miss_tool_${1#=}.xml"; return 1; }
+look() { settle 3; shot "$1"; screen; cp /tmp/ui.xml "$OUT/ui_$1.xml"; res "SHOT $1"; }
 back() { key 4; settle 2; }
 
 through_intro; settle 3
@@ -50,10 +51,12 @@ film["transcripts"] = [{"id": "tv1", "label": "TEST first listen", "engine": "wh
 t["clips"] = [film, first]
 json.dump(d, open(out, "w", encoding="utf-8"))
 PY
+echo '{"schemaVersion":1,"points":[{"id":"a","name":"Start","timeMs":0,"color":1},{"id":"b","name":"Good take","timeMs":2000,"color":0}],"regions":[],"activeRegionId":null,"loopEnabled":false}' > /tmp/marks.json
+adb push /tmp/marks.json /data/local/tmp/TEST_menus_marks.json >/dev/null
 adb push /tmp/demo_menus.json /data/local/tmp/TEST_menus.json >/dev/null
 adb push "$A/sheet.png" /data/local/tmp/TEST_menus_sheet.png >/dev/null
 adb push /tmp/TEST_film.mp4 /data/local/tmp/TEST_film.mp4 >/dev/null
-adb shell "run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/TEST_menus.json $P/project.json && run-as $PKG cp /data/local/tmp/TEST_menus_sheet.png $P/sheet.png && run-as $PKG cp /data/local/tmp/TEST_film.mp4 $P/TEST_film.mp4"
+adb shell "run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/TEST_menus.json $P/project.json && run-as $PKG cp /data/local/tmp/TEST_menus_sheet.png $P/sheet.png && run-as $PKG cp /data/local/tmp/TEST_film.mp4 $P/TEST_film.mp4 && run-as $PKG cp /data/local/tmp/TEST_menus_marks.json $P/timeline-marks.json"
 fresh() { local i; adb shell am force-stop "$PKG"; settle 2
     adb shell am start -n "$PKG/com.fadcam.ui.faditor.FaditorEditorActivity" --es faditor_project_id "$ID" >/dev/null; settle 20
     for i in 1 2 3 4; do [ -n "$(at editor_timeline_view)" ] && break; settle 5; done
@@ -61,7 +64,7 @@ fresh() { local i; adb shell am force-stop "$PKG"; settle 2
 
 fresh; look studio
 press tool_add_asset add && { look add_media; back; }
-tool "=Original" && { look canvas; back; }
+tool "=Canvas" && { look canvas; back; }
 XY=$(at btn_soft_snap); [ -n "$XY" ] && { hold $XY 900; settle 3; look snapping; back; }
 tool "=Loop" && { look loop; back; }
 tool "=Move" && { look move; back; }

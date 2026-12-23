@@ -45,7 +45,17 @@ tap_text "demo project" >/dev/null 2>&1; settle 22
 PID=$(adb shell "run-as $PKG ls -t files/faditor/projects" | head -1 | tr -d '\r')
 echo "project: $PID"; [ -n "$PID" ] || { res "FAIL no demo project"; exit 1; }
 
-tool loop tool_loop && { tap_text "=Loop" >/dev/null 2>&1; settle 3; tap_text "btn_nothing" >/dev/null 2>&1; shot loop_on; }
+tool loop tool_loop && {
+    # the drawer's own "Loop" chip (the strip has a "Loop" too, lower down)
+    dump >/dev/null
+    XY=$(python3 -c '
+import re, xml.etree.ElementTree as ET
+for n in ET.parse("/tmp/ui.xml").getroot().iter("node"):
+    if n.get("resource-id", "").endswith("/loop_mode_normal"):
+        x0, y0, x1, y1 = map(int, re.findall(r"\d+", n.get("bounds"))); print((x0 + x1) // 2, (y0 + y1) // 2)
+')
+    [ -n "$XY" ] && { adb shell input tap $XY; settle 3; shot loop_on; res "SHOT loop_on"; } || res "MISS loop_on"
+}
 tool move tool_move
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; settle 6
 editor; shot editor_sideways

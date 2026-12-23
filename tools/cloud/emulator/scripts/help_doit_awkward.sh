@@ -11,12 +11,14 @@ beside() {   # beside <name> <question> <test> <play|still>
     [ "$(at 'Got it')" != 0 ] && { press "Got it"; settle 2; vdump; }
     local b a c1 c2; b=$(state)
     adb shell input tap $(last btn_ai_assistant); settle 8; vdump
-    adb shell input tap $(last chat_input); settle 2; adb shell input text "$(echo "$2" | sed 's/ /%s/g')"; settle 5; adb shell input keyevent 111; settle 2
+    adb shell input tap $(last chat_input); settle 2; adb shell input text "$(echo "$2" | sed 's/ /%s/g')"
+    for i in $(seq 1 20); do vdump; [ "$(at "=$2")" != 0 ] && break; sleep 2; done   # beside a Studio the letters come slowly
+    [ "$(at "=$2")" != 0 ]; ok $? "beside $1: the question is typed in full" || return; adb shell input keyevent 111; settle 2
     vdump; adb shell input tap $(last chat_send); topic >/dev/null; settle 3
     vdump; [ "$(at chat_input)" != 0 ] || { res "FAIL beside $1: the chat closed"; shot "beside_$1_lost"; return; }
     [ "$4" = play ] && { adb shell input tap $(last btn_play_pause); settle 3; }
     shot "beside_$1_asked"
-    press "Do it for me"; ok $? "beside $1: the answer has Do it for me"
+    press "Do it for me"; ok $? "beside $1: the answer has Do it for me" || return
     changed 45 "$b"; a=$(state); python3 -c "import json,sys; s=json.loads(sys.argv[1]); sys.exit(0 if ($3) else 1)" "$a"; ok $? "beside $1: it did the whole job" "$a"
     shot "beside_$1_done"
     if [ "$4" = play ]; then   # either still playing (the clock moves) or cleanly paused (the button says Play)
@@ -26,6 +28,7 @@ beside() {   # beside <name> <question> <test> <play|still>
     fi
     press "Undo"; ok $? "beside $1: the card has Undo"
     back "$b"; ok $? "beside $1: one Undo took it all back" "$(state)"
+    [ "$(says '^Undone')" != 0 ]; ok $? "beside $1: it was the card's Undo (he says Undone)"
     shot "beside_$1_undone"
 }
 beside captions "how do I add subtitles" "all(c[3] for c in s[0])" still
@@ -65,18 +68,19 @@ else res "LOOK exporting: the export's end was not seen"; fi
 # ── the video player ────────────────────────────────────────────────────────────────────────────────────────────
 adb shell mkdir -p /sdcard/Movies; adb push /tmp/talk.mp4 /sdcard/Movies/DOIT.mp4 >/dev/null
 player() {   # player <name> <question> <what must happen: a log line, or words on screen>
-    adb shell am force-stop "$PKG"; settle 1; adb logcat -c
+    adb shell input keyevent 4; adb shell input keyevent 3; adb shell am force-stop "$PKG"; settle 2; adb logcat -c
     adb shell su 0 am start -W -n "$PKG/com.fadcam.ui.player.PlayerActivity" -d "file:///sdcard/Movies/DOIT.mp4" --es item_display_name DOIT.mp4 >/dev/null 2>&1; settle 5
     ask "$2" PLAYER --ez over_studio true; topic >/dev/null; settle 4; shot "player_$1_asked"
     adb logcat -d -s PlayerEdits:I | grep -q "quick edit"; [ $? != 0 ]; ok $? "player $1: asking changed nothing"
     press "Do it for me"; ok $? "player $1: the answer has Do it for me ($(topic))" || return
     settle 6; shot "player_$1_done"; vdump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/ui_player_$1.txt"
     { adb logcat -d -s PlayerEdits:I PlayerChatTools:I; cat "$OUT/ui_player_$1.txt"; adb shell dumpsys activity activities | grep -E "ResumedActivity"; } | grep -q -i -E "$3"; ok $? "player $1: the button does it"
+    [ "$(says "That didn.t work")" = 0 ]; ok $? "player $1: he doesn't say it didn't work"
 }
 player mute "how do I take out the sound" "quick edit mute"
 player turn "how do I rotate the video" "Turn right|quick edit turn"
 player look "how do I make it black and white" "How strong"
 player voice "how do I get rid of background noise" "quick edit clean_voice"
-player share "how do I send this video to someone" "Chooser|Resolver|Share"
 player rename "how do I rename this file" "Rename|new name|Joy Creator folder"
+player share "how do I send this video to someone" "Chooser|Resolver|Share"
 finish

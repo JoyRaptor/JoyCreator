@@ -8045,7 +8045,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // as "my effects were lost" — the preview only syncs on a playhead tick, and
                 // opening a project produces none.
                 syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
-                if (playerView != null) playerView.postDelayed(() -> checkFirstFrameArrived(), 600);
+                if (playerView != null) playerView.postDelayed(() -> checkFirstFrameArrived(5), 600);
             }
 
             @Override
@@ -8643,12 +8643,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return !step.isEmpty();
     }
 
-    /** Whether the frame the player says it drew is really on the preview's surface. */
-    private void checkFirstFrameArrived() {
-        View v = playerView != null ? playerView.getVideoSurfaceView() : null;
-        if (!(v instanceof android.view.TextureView)) return;
-        android.graphics.SurfaceTexture st = ((android.view.TextureView) v).getSurfaceTexture();
-        FLog.d(TAG, "first frame check: surface " + (st == null ? "none" : "stamp " + st.getTimestamp()));
+    /**
+     * The player says it drew the first frame; now and then a busy phone's preview never received it (its surface still
+     * has no frame at all), and a paused film draws no other: black until play was pressed (12-23, 9 of 15 openings on a
+     * busy emulator). Asked for again until it is there. Not while the effects or a live transition take the picture.
+     */
+    private void checkFirstFrameArrived(int more) {
+        if (playerManager == null || playerView == null || isFinishing() || isDestroyed()) return;
+        android.view.TextureView v = playerManager.playerVideoTextureView();
+        androidx.media3.exoplayer.ExoPlayer p = playerManager.activeVideoPlayer();
+        android.graphics.SurfaceTexture st = v != null ? v.getSurfaceTexture() : null;
+        if (st == null || p == null || st.getTimestamp() != 0 || p.getPlayWhenReady() || glTransitionLiveRetargeted
+                || (fxLivePreview != null && fxLivePreview.isRouted())) return;
+        if (more <= 0) {
+            FLog.w(TAG, "the first frame never reached the preview");
+            return;
+        }
+        FLog.i(TAG, "the first frame has not reached the preview; drawn again");
+        playerManager.moveVideo(p, () -> { });
+        playerView.postDelayed(() -> checkFirstFrameArrived(more - 1), 700);
     }
 
     /**

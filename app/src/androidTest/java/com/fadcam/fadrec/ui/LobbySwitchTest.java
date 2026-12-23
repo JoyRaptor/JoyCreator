@@ -40,10 +40,19 @@ public class LobbySwitchTest {
         shell("appops set " + rig.app.getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         SharedPreferencesManager.getInstance(rig.app).sharedPreferences.edit()
                 .putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(Constants.COMPLETED_ONBOARDING_KEY, true).commit();
+        picker(false);      // no folder picker: the "choose where your work lives" page does not cover the lobby
         main(() -> { OverlayLauncher.stop(rig.app); return null; });
     }
 
+    private static void picker(boolean on) {
+        for (String p : new String[]{"com.google.android.documentsui", "com.android.documentsui"}) {
+            shell("pm " + (on ? "enable" : "disable-user") + " --user 0 " + p);
+        }
+        sleep(1000);
+    }
+
     @After public void back() {
+        picker(true);
         shell("wm size reset");
         shell("wm density reset");
         if (rig != null) main(() -> { OverlayLauncher.stop(rig.app); return null; });
@@ -106,5 +115,6 @@ public class LobbySwitchTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         until("the lobby opens with the switch in its top bar", 30_000, () -> shown(byId(R.id.lobby_overlay_switch)));
         sleep(3500);
+        assertTrue("the lobby is what is on the screen", main(() -> byId(R.id.lobby_overlay_switch).hasWindowFocus()));
     }
 }

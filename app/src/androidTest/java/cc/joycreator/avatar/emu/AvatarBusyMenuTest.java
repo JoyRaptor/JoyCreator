@@ -60,14 +60,20 @@ public class AvatarBusyMenuTest extends EdgeChecks {
             none.getAvatarRigs().add(AvatarRig.create("TEST Late"));
             Assert.assertTrue(store.save(none));
             check(names(app).contains("TEST Late@" + none.getId()), "2: one added later is found");
-            for (int i = 0; i < 40; i++) project(app, "TEST busy " + i);
+            java.io.File big = new java.io.File(store.projectDir(none.getId()), ProjectStorage.PROJECT_FILE);   // a project with a lot in it
+            StringBuilder b = new StringBuilder(new String(java.nio.file.Files.readAllBytes(big.toPath()), "UTF-8").replaceFirst("\\{", "{\"TEST_much\":["));
+            StringBuilder much = new StringBuilder();
+            for (int i = 0; i < 60_000; i++) much.append("{\"x\":").append(i).append(",\"y\":[1,2,3]},");
+            b.insert(b.indexOf("[") + 1, much.append("0],"));
+            java.nio.file.Files.write(big.toPath(), b.toString().getBytes("UTF-8"));
             long t = SystemClock.elapsedRealtime();
             names(app);
             long first = SystemClock.elapsedRealtime() - t;
             t = SystemClock.elapsedRealtime();
             names(app);
             long again = SystemClock.elapsedRealtime() - t;
-            check(again * 2 < first, "3: asked again, no project is read again (" + first + " ms, then " + again + " ms)");
+            check(names(app).contains("TEST Late@" + none.getId()), "3: a very full project's characters are found");
+            check(again * 5 < first, "3: asked again, no project is read again (" + first + " ms, then " + again + " ms)");
             Assert.assertTrue(store.delete(two.getId()));
             boolean gone = true;
             for (String s : names(app)) gone &= !s.endsWith("@" + two.getId());

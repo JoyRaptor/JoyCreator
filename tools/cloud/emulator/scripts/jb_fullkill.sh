@@ -2,7 +2,7 @@
 adb shell "svc power stayon true; settings put system screen_off_timeout 1800000"
 open_room() { adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null; settle "${1:-12}"; }
 add_layer() { dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Add a layer above" | grep -qv '^0$' || { tap_text "=Layers"; settle 3; }; tap_text "Add a layer above" || echo "RESULT FAIL no add-layer button"; settle 2; }
-layers() { dump "$1"; grep -o 'content-desc="Layer [0-9]* — tap' /tmp/ui.xml | wc -l | tr -d ' '; }
+layers() { dump "$1"; grep -o 'tap to paint on it' /tmp/ui.xml | wc -l | tr -d ' '; }
 crashes() { adb logcat -d -v time | grep -E "JoyBrush|FATAL|AndroidRuntime" | tail -300 > "$OUT/logcat-jb.txt"
   grep -E "Process: $PKG" "$OUT/logcat-jb.txt" && echo "RESULT FAIL crashed" || echo "no crash"; }
 trap 'adb shell rm -f /data/local/tmp/jb_fill_TEST.bin >/dev/null 2>&1' EXIT

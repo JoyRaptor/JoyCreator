@@ -3,6 +3,7 @@
   sound_sync.py make <folder> [long]                    the films and sounds the test projects are cut from (long: a 20-minute one)
   sound_sync.py projects <folder> <device dir> [long]   one <name>.json project and <name>.plan.json (what must be heard when) each
   sound_sync.py measure <export> <plan>          prints what it finds; exit 1 = something is off
+  sound_sync.py hear <pcm> <plan>                the PREVIEW, as the phone's mixer played it (HearProofActivity): lanes against the film's sound
   sound_sync.py selftest <folder>                a perfect film must read as perfect, and each planted fault must be found
 
 How it can tell. Each film's picture carries its own time as a barcode (milliseconds, 21 black or white squares), and each
@@ -373,6 +374,115 @@ def measure(path, planfile, quiet=False):
     return bad, said
 
 
+# ── the preview, as heard ──
+
+def split(x):
+    f, k = np.fft.rfft(x), np.fft.rfftfreq(len(x), 1 / SR)
+    out = {}
+    for name, (lo, hi) in BANDS.items():
+        g = f.copy()
+        g[(k < lo) | (k > hi)] = 0
+        out[name] = np.fft.irfft(g, len(x)).astype("f4")
+    return out
+
+
+def score(plan):
+    """What each kind of sound should be over the whole project, at 48 a millisecond."""
+    src, out = Sources(plan["folder"]), {}
+    for p in plan["pieces"]:
+        if p.get("muted") or p["speed"] != 1:
+            continue
+        kind = "film" if p["kind"] == "film" else p["src"].split(".")[0]
+        y = out.setdefault(kind, np.zeros(int(plan["ms"] * 48) + SR, "f4"))
+        s = np.array(src.get(p["src"])[int(p["from"] * 48):int(p["to"] * 48)])
+        a = int(p["at"] * 48)
+        y[a:a + len(s)] = s[:len(y) - a]
+    return out
+
+
+def hear(pcmfile, planfile, quiet=False, x=None):
+    """Every 40 ms: which moment of the film is heard, and which moment of each lane, in the same instant of the recording."""
+    plan = json.load(open(planfile))
+    if not os.path.isdir(plan["folder"]):
+        plan["folder"] = os.path.dirname(os.path.abspath(planfile))
+    x = np.fromfile(pcmfile, "<i2").astype("f4") / 32768 if x is None else x
+    got, want, said, bad = split(x), score(plan), [], 0
+    W_, REACH = 120, 700
+    loud = np.flatnonzero(np.abs(got["film"]) > 0.05 * max(1e-9, np.abs(got["film"]).max()))
+    if not len(loud) or np.abs(got["film"]).max() < 1e-3:
+        said.append(f"FAIL {plan['name']} preview: the film was never heard")
+        if not quiet:
+            print("\n".join(said))
+        return 1, said
+    # where the project starts in the recording: a second of the film's sound, found anywhere
+    first = loud[0] + 24_000
+    d, sure = place(want["film"][:12 * SR], got["film"][first:first + SR], 0)
+    begin = (first - d) / 48
+    times = np.arange(0, plan["ms"] - W_, 40)
+
+    def track(kind, off):
+        """The moment of the project heard at each instant (NaN: not found), and whether there should be something and is nothing."""
+        now = np.full(len(times), np.nan)
+        whole = np.sqrt(np.mean(want[kind] ** 2))
+        gains = []
+        for i, t in enumerate(times):
+            o = off[i] if off is not None else 0
+            a = int((begin + t) * 48)
+            g = got[kind][max(0, a):a + W_ * 48]
+            c = int((t + o) * 48)
+            if len(g) < W_ * 48:
+                continue
+            lo = max(0, c - REACH * 48)
+            w = want[kind][lo:c + (W_ + REACH) * 48]
+            there = want[kind][max(0, c):c + W_ * 48]
+            if len(w) <= len(g) or len(there) < 2000:
+                continue
+            level = np.sqrt(np.mean(g ** 2))
+            if level > 1e-4:
+                d, s = place(w, g, 0)
+                size = np.sqrt(np.mean(want[kind][lo + d:lo + d + len(g)] ** 2))
+                if s > 0.6 and size > 0.3 * whole:   # between two bursts almost anything looks alike
+                    now[i] = (lo + d) / 48
+                    gains.append(level / size)
+        # silence, 10 ms at a time: only where the project is loud for 40 ms either side, so a lane that is a little late is not called silent
+        def level10(y):
+            n = len(y) // 480
+            return np.sqrt((y[:n * 480].reshape(n, 480) ** 2).mean(axis=1))
+        o = off if off is not None else now - times
+        t10 = np.arange(5, plan["ms"] - W_, 10)
+        o = np.interp(t10, times[~np.isnan(o)], o[~np.isnan(o)]) if (~np.isnan(o)).any() else np.zeros(len(t10))
+        should, is_ = level10(want[kind]), level10(got[kind])
+        mute = 0
+        for t, d in zip(t10, o):
+            c, a = int((t + d) / 10), int((begin + t) / 10)
+            near = should[max(0, c - 4):c + 5]
+            if gains and len(near) and a < len(is_) and near.min() > 0.4 * whole and is_[a] < 0.18 * np.median(gains) * near.min():
+                mute += 10
+        return now, mute
+
+    film, hush = track("film", None)
+    seen_ = ~np.isnan(film)
+    off = np.interp(times, times[seen_], film[seen_] - times[seen_])   # how far the film's own clock is from the recording's
+    said.append(f"INFO {plan['name']} preview film: heard in {seen_.mean() * 100:.0f}% of the places, silent for {hush} ms; it ran {off.min():+.0f} to {off.max():+.0f} ms against the clock")
+    for kind in want:
+        if kind == "film":
+            continue
+        now, mute = track(kind, off)
+        late = (times + off - now)[~np.isnan(now)]
+        if not len(late):
+            bad = 1
+            said.append(f"FAIL {plan['name']} preview {kind}: never heard")
+            continue
+        n = max(1, len(late) // 4)
+        ok = np.percentile(np.abs(late), 95) <= LIMIT and mute <= 80
+        bad |= not ok
+        said.append(("PASS " if ok else "FAIL ") + f"{plan['name']} preview {kind}: {len(late)} places, median {np.median(late):+.1f} ms, 95% within {np.percentile(np.abs(late), 95):.1f}, "
+                    f"{late.min():+.0f} to {late.max():+.0f}, start {np.median(late[:n]):+.1f}, end {np.median(late[-n:]):+.1f}; silent where it is loud in the project: {mute} ms")
+    if not quiet:
+        print("\n".join(said))
+    return bad, said
+
+
 # ── does it see what it should? ──
 
 def render(folder, plan, path, sin=None):
@@ -422,6 +532,26 @@ def selftest(folder):
                 print("     " + "\n     ".join(said))
     render(folder, json.load(open(f"{folder}/cuts25.plan.json")), f"{folder}/self.mp4", "dip")
     print("INFO a planted 20 dB dip after each cut reads as:", measure(f"{folder}/self.mp4", f"{folder}/cuts25.plan.json", quiet=True)[1][0].split(";")[-1])
+    # the ear: the same project as the mixer would play it, 1.7 s into a recording
+    planfile = f"{folder}/cuts25.plan.json"
+    plan = json.load(open(planfile))
+    want = score(plan)
+    for sin in (None, "late", "hole"):
+        x = np.zeros(int(plan["ms"] * 48) + 4 * SR, "f4")
+        for kind, y in want.items():
+            y = y.copy()
+            if sin == "hole" and kind == "mp3":
+                for p in plan["pieces"]:
+                    if p["src"] == "mp3.mp3":
+                        y[p["at"] * 48:(p["at"] + 90) * 48] = 0
+            a = int(1700 * 48) + (int(35 * 48) if sin == "late" and kind == "wav" else 0)
+            x[a:a + len(y)] += y[:len(x) - a] * 0.4
+        x += np.random.default_rng(1).normal(0, 1e-4, len(x)).astype("f4")
+        bad, said = hear("", planfile, quiet=True, x=x)
+        ok = bool(bad) == (sin is not None)
+        wrong |= not ok
+        print(("PASS " if ok else "FAIL ") + f"the ear, {sin or 'nothing wrong'}: " + ("a fault is found" if bad else "nothing is found"))
+        print("     " + "\n     ".join(said))
     return wrong
 
 
@@ -433,5 +563,7 @@ if __name__ == "__main__":
         projects(sys.argv[2], sys.argv[3], "long" in sys.argv[4:])
     elif what == "measure":
         sys.exit(measure(sys.argv[2], sys.argv[3])[0])
+    elif what == "hear":
+        sys.exit(hear(sys.argv[2], sys.argv[3])[0])
     elif what == "selftest":
         sys.exit(selftest(sys.argv[2]))

@@ -39,7 +39,7 @@ import java.util.concurrent.Future;
 final class FragmentedMp4IndexCache {
 
     private static final String TAG = "Fmp4IndexCache";
-    private static final int MAGIC = 0x464D3432;   // "FM42": raise the last digit when the layout, or how it is measured, changes
+    private static final int MAGIC = 0x464D3433;   // "FM43": raise the last digit when the layout, or how it is measured, changes
     private static final int KEPT_IN_MEMORY = 8;
     private static final int KEPT_ON_DISK = 64;
 
@@ -159,6 +159,7 @@ final class FragmentedMp4IndexCache {
             if (in.readInt() != MAGIC || !key.equals(in.readUTF())) return null;
             long timescale = in.readLong();
             long durationUs = in.readLong();
+            long oldDurationUs = in.readLong();
             int count = in.readInt();
             if (count <= 0 || count > f.length() / 32) return null;
             List<FragmentedMp4IndexBuilder.FragmentEntry> list = new ArrayList<>(count);
@@ -171,7 +172,9 @@ final class FragmentedMp4IndexCache {
             if (in.readInt() != MAGIC) return null;
             //noinspection ResultOfMethodCallIgnored: only keeps it from being the oldest
             f.setLastModified(System.currentTimeMillis());
-            return new FragmentedMp4IndexBuilder.FragmentIndex(list, durationUs, timescale);
+            FragmentedMp4IndexBuilder.FragmentIndex index = new FragmentedMp4IndexBuilder.FragmentIndex(list, durationUs, timescale);
+            index.oldDurationUs = oldDurationUs;
+            return index;
         } catch (IOException e) {
             FLog.w(TAG, "Kept index unreadable, scanning again: " + e.getMessage());
             return null;
@@ -188,6 +191,7 @@ final class FragmentedMp4IndexCache {
             out.writeUTF(key);
             out.writeLong(index.timescale);
             out.writeLong(index.durationUs);
+            out.writeLong(index.oldDurationUs);
             out.writeInt(index.fragments.size());
             for (FragmentedMp4IndexBuilder.FragmentEntry e : index.fragments) {
                 out.writeLong(e.position);

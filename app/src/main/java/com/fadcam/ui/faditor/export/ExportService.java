@@ -199,7 +199,6 @@ public class ExportService extends Service {
     }
 
     private final java.util.ArrayDeque<QueuedExport> queue = new java.util.ArrayDeque<>();
-    private long exportStartTimeMs;
 
     /**
      * Set the moment an export completes, fails or is cancelled. Progress and phase callbacks
@@ -635,7 +634,6 @@ public class ExportService extends Service {
         boolean frameJpeg = request.frameJpeg;
         long[] range = request.range;
         isExporting = true;
-        exportStartTimeMs = System.currentTimeMillis();
         final int gen = ++exportGeneration;
 
         terminal = false;
@@ -707,8 +705,7 @@ public class ExportService extends Service {
                 int percent = (int) (progress * 100);
                 lastNotifiedPercent = percent;
                 lastNotifiedProgress = progress;
-                updateNotificationDetailed(percent, itemIndex, itemCount,
-                        bytesWritten, etaRemainingMs);
+                updateNotificationDetailed(percent, progress, etaRemainingMs);
                 Intent broadcast = new Intent(ACTION_EXPORT_PROGRESS);
                 broadcast.putExtra(EXTRA_PROGRESS, progress);
                 if (currentPhase != null) broadcast.putExtra(EXTRA_PHASE, currentPhase);
@@ -722,11 +719,12 @@ public class ExportService extends Service {
             @Override
             public void onChunkPhase(@NonNull String phase) {
                 if (terminal) return;
+                if (phase.equals(currentPhase)) return;   // the next progress reading says it all
                 currentPhase = phase;
                 // Refresh the notification line with the phase; the next progress poll
                 // overwrites with full detail anyway.
                 oneShotText = getString(R.string.faditor_exporting_percent,
-                        lastNotifiedPercent) + " • " + phase;
+                        lastNotifiedPercent);
                 notificationManager.notify(NOTIFICATION_ID,
                         buildProgressNotification(lastNotifiedPercent, false));
                 oneShotText = null;
@@ -1437,15 +1435,6 @@ public class ExportService extends Service {
                     : getString(R.string.faditor_exporting_percent, percent);
         }
 
-        // ETA calculation — pace-measured when the manager supplies one (FIX-6),
-        // else the old elapsed/progress estimate.
-        if (!indeterminate && percent > 0 && oneShotText == null) {
-            long remainingMs = detailEtaMs >= 0 ? detailEtaMs : elapsedEtaMs(percent);
-            if (remainingMs >= 0) {
-                text += " • " + formatEta(remainingMs);
-            }
-        }
-
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_export_video)
                 .setContentTitle(title)
@@ -1472,47 +1461,17 @@ public class ExportService extends Service {
     private int lastNotifiedPercent = 0;
     private float lastNotifiedProgress = 0f;
 
-    /** FIX-6 detail snapshot feeding the notification text (see buildProgressNotification). */
-    private long detailEtaMs = -1L;
-    private long detailBytes = -1L;
-    private int detailItem = -1;
-    private int detailItems = -1;
-
-    private long elapsedEtaMs(int percent) {
-        try {
-            long elapsed = System.currentTimeMillis() - exportStartTimeMs;
-            float progress = percent / 100f;
-            if (progress <= 0) return -1L;
-            return (long) (elapsed / progress) - elapsed;
-        } catch (Exception e) {
-            return -1L;
-        }
-    }
+    private final ExportTimeLeft timeLeft = new ExportTimeLeft();
 
     /** FIX-6: one-shot full notification line, composed by updateNotificationDetailed. */
     @Nullable
     private String oneShotText = null;
 
-    private void updateNotificationDetailed(int percent, int itemIndex, int itemCount,
-                                            long bytesWritten, long etaRemainingMs) {
-        detailEtaMs = etaRemainingMs;
-        detailBytes = bytesWritten;
-        detailItem = itemIndex;
-        detailItems = itemCount;
-        // Full line: percent + phase + exact MB + pace ETA. The thing a stuck bar never says.
-        StringBuilder line = new StringBuilder(
-                getString(R.string.faditor_exporting_percent, percent));
-        line.append(" • ").append(currentPhase != null ? currentPhase
-                : getString(R.string.faditor_export_compositing));
-        if (itemIndex >= 0 && itemCount > 0) {
-            line.append(" (≈").append(itemIndex + 1).append('/').append(itemCount).append(')');
-        }
-        if (bytesWritten >= 0) {
-            line.append(" • ").append(bytesWritten / (1024 * 1024)).append(" MB");
-        }
-        if (etaRemainingMs >= 0) {
-            line.append(" • ").append(formatEta(etaRemainingMs));
-        }
+    private void updateNotificationDetailed(int percent, float progress, long etaRemainingMs) {
+        // The percentage and, once it is a real estimate, the time left: the export screen's words.
+        StringBuilder line = new StringBuilder(getString(R.string.faditor_exporting_percent, percent));
+        long left = timeLeft.update(progress, etaRemainingMs, android.os.SystemClock.elapsedRealtime());
+        if (left >= 0) line.append(" • ").append(ExportTimeLeft.words(getResources(), left));
         oneShotText = line.toString();
         notificationManager.notify(NOTIFICATION_ID, buildProgressNotification(percent, false));
         oneShotText = null;
@@ -1572,14 +1531,4 @@ public class ExportService extends Service {
     }
 
     @NonNull
-    private String formatEta(long remainingMs) {
-        long seconds = remainingMs / 1000;
-        if (seconds < 60) return seconds + "s";
-        long minutes = seconds / 60;
-        seconds = seconds % 60;
-        if (minutes < 60) return minutes + "m " + seconds + "s";
-        long hours = minutes / 60;
-        minutes = minutes % 60;
-        return hours + "h " + minutes + "m";
-    }
 }

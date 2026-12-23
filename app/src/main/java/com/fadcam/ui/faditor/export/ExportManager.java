@@ -3007,15 +3007,15 @@ public class ExportManager {
             try {
                 File dir = audioRangeDir;
                 File listFile = new File(dir, "concat_list.txt");
-                StringBuilder sb = new StringBuilder();
+                List<String> parts = new ArrayList<>();
+                List<Long> starts = chunkBases == null ? null : new ArrayList<>();
                 for (int i = 0; i < ranges.size(); i++) {
                     if (!run.needed[i]) continue;
-                    String p = manifest.getJSONArray("chunks").getJSONObject(i)
-                            .getString("file");
-                    sb.append("file '").append(p.replace("'", "'\\''")).append("'\n");
+                    parts.add(manifest.getJSONArray("chunks").getJSONObject(i).getString("file"));
+                    if (starts != null) starts.add(chunkBases[i]);
                 }
                 try (java.io.FileOutputStream fos = new java.io.FileOutputStream(listFile)) {
-                    fos.write(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    fos.write(JoinList.of(parts, starts).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 }
                 // (An older build joined the parts into this file first; clear any leftover.)
                 File videoFull = new File(dir, "video_full.mp4");

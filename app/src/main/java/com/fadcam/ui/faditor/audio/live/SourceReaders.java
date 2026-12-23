@@ -52,7 +52,16 @@ final class SourceReaders {
     }
 
     /** At rest and everything read: the readers sleep, or they would look for work a hundred times a second. */
-    private final Runnable sleep = () -> { for (Reader r : readers) r.sleep(true); };
+    private final Runnable sleep = this::sleepWhenRead;
+
+    private void sleepWhenRead() {
+        boolean more = false;
+        for (Reader r : readers) {
+            if (!r.heard && !r.run.over() || r.run.room(16_384)) more = true;   // still reading
+            else r.sleep(true);
+        }
+        if (more && resting) read.postDelayed(sleep, 1_000);
+    }
 
     /** Decoders open now. */
     int count() { return count; }

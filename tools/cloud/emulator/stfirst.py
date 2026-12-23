@@ -1,6 +1,6 @@
 """Studio's first five minutes on a fresh install: every touch to a first finished film, counted, as two people.
 
-  python3 stfirst.py <walk>      walks: beginner, pro, picks, spot. Needs adb, ffmpeg, $OUT, $PKG. Uses jbfirst.py's Person and jbout.py.
+  python3 stfirst.py <walk>      walks: beginner, pro, picks, spot, twomin. Needs adb, ffmpeg, $OUT, $PKG. Uses jbfirst.py's Person and jbout.py.
 
 The film: two clips from the phone (one red, one blue), one trimmed, a title, a song, exported, shared. What each step did is
 read from the saved project; what a stranger sees is on record as a picture and the words on it.
@@ -582,6 +582,204 @@ def walk_picks():
                   "one Undo brings the whole song and the film's length back: %s, %s ms" % (names, a.get("outPointMs")))
             shot("song_whole_again")
     p.done()
+
+
+TEN = [("%02d_%s" % (i + 1, n), c, 12) for i, (n, c) in enumerate((
+    ("wake", "0xC82828"), ("bus", "0xD07020"), ("beach", "0xE0B020"), ("dog", "0x6FA030"), ("lunch", "0x2FA84F"),
+    ("boat", "0x20A0A0"), ("sea", "0x2846C8"), ("cave", "0x5030A0"), ("fire", "0xA03090"), ("home", "0xD05080")))]
+
+
+def order_of(t):
+    """The film's clips by the seconds each one starts at and its name, and the film's length in ms."""
+    at, out = 0, []
+    for c in t.get("clips", []):
+        out.append("%.1f %s" % (at / 1000, c.get("displayName") or c["sourceUri"].split("/")[-1][-24:]))
+        at += (c["outPointMs"] - c["inPointMs"]) / (c.get("speedMultiplier") or 1)
+    return out, at
+
+
+def say_state(words):
+    t = describe()
+    o, ms = order_of(t)
+    say("INFO", "%s: %.1f s; %s" % (words, ms / 1000, " | ".join(o)))
+    return t, ms
+
+
+def slide(p, px, what):
+    """One thumb's flick along the film; to the left goes later."""
+    v = by_id("editor_timeline_view")
+    if not v:
+        return
+    y = v.b[1] + int((v.b[3] - v.b[1]) * .5)
+    p.count(what)
+    x = 860 if px > 0 else 220
+    swipe(x, y, x - px, y, 160)
+    time.sleep(2.5)
+
+
+def walk_twomin():
+    """A two-minute film from nothing, by one thumb, as the owner would: ten clips, a song, two titles and a voice."""
+    global MORE
+    MORE = tuple(TEN)
+    p = person("thumb")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=220:d=150", "-c:a", "aac", "/tmp/tune.m4a"], check=True)
+    adb("push", "/tmp/tune.m4a", "/sdcard/Download/tune.m4a")
+    sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/tune.m4a")
+    names = [x[0] for x in TEN]
+    p.goal("ten clips at once")
+    seen("the lobby")
+    if not (p.tap("Start one", wait=5) or p.tap("New", exact=True, wait=5)):
+        j.finish()
+    seen("the new project sheet")
+    p.tap("Browse device", wait=6)
+    n = seen("the file picker")
+    if not find(names[0], n) and not find(names[-1], n):
+        p.doubt("the picker opens without the clips in sight")
+        p.tap("Show roots", n)
+        p.tap("Downloads", wait=3)
+    left, held = list(names), False
+    for _ in range(10):
+        n = ui()
+        for x in list(left):
+            m = find(x, n)
+            if not m or m.cy > 2080:
+                continue
+            if not held:
+                p.count("hold " + x)
+                swipe(m.cx, m.cy, m.cx, m.cy, 900)
+                held = True
+                time.sleep(2)
+                left.remove(x)
+                break           # the list may have shifted: read it again
+            p.at(m.cx, m.cy, x, wait=.6)
+            left.remove(x)
+        if not left:
+            break
+        if held and len(left) == len(names) - 1:
+            continue
+        p.count("slide the list")
+        swipe(540, 1700, 540, 900, 500)
+        time.sleep(2)
+    say("INFO", "clips not found in the picker: %s" % left)
+    seen("ten chosen")
+    p.tap("Open", exact=True, wait=5) or p.tap("Select", exact=True, wait=5)
+    seen("after picking ten")
+    p.tap("Create", exact=True, wait=8)
+    if not check(wait_editor(120), "thumb: the editor opens"):
+        shot("no_editor")
+        j.finish()
+    seen("the editor as it opens")
+    t, ms = say_state("ten clips")
+    check(len(t.get("clips", [])) == 10, "thumb: ten clips are in the film (%d)" % len(t.get("clips", [])))
+
+    title(p, "One good day")
+
+    p.goal("a voice over the first clips")
+    if tool(p, "tool_add_asset", "Add"):
+        n = seen("the Add sheet, looking for a voice")
+        if not find("Record voiceover", n):
+            p.doubt("the Add sheet does not show a voice at once")
+            p.count("slide the sheet")
+            swipe(540, 1900, 540, 1000, 500)
+            time.sleep(2)
+        p.tap("Record voiceover", wait=4)
+        n = seen("asked to record")
+        for w in ("While using the app", "Only this time", "Allow"):
+            if p.tap(w, n, wait=3):
+                say("INFO", "Android asked for the microphone")
+                break
+        time.sleep(4)
+        n = seen("speaking")
+        stop = find("Stop", n)
+        if stop:
+            say("INFO", "Stop is at %s" % (stop.b,))
+            time.sleep(6)
+            p.at(stop.cx, stop.cy, "Stop", wait=4)
+        else:
+            p.doubt("nothing that can be read on the screen says how to stop the recording")
+            time.sleep(6)
+            tool(p, "tool_add_asset", "Add")
+            n = seen("Add, while recording")
+            p.tap("Stop", n, wait=4)
+        seen("the voice recorded")
+        t = describe()
+        check(len(t.get("audioClips", [])) == 1, "thumb: the voice is in the film: %s" % [(a.get("displayName") or a.get("label"),
+              a.get("offsetMs"), a.get("outPointMs", 0) - a.get("inPointMs", 0)) for a in t.get("audioClips", [])])
+        close_drawer(p)
+        coach(p)
+
+    p.goal("a song under all of it")
+    if tool(p, "tool_add_asset", "Add"):
+        p.tap("Music or sound", wait=6)
+        pick(p, ["tune"], wait=1)
+        at = note_button("note_tune", 20)
+        if at:
+            j.tap_xy(*at)
+            p.count("End it with the film")
+            time.sleep(3)
+        seen("the song in")
+        t = describe()
+        end = order_of(t)[1]
+        for a in t.get("audioClips", []):
+            say("INFO", "sound %s at %s, %s to %s, volume %s, %s" % (a.get("displayName") or a.get("label"), a.get("offsetMs"),
+                a.get("inPointMs"), a.get("outPointMs"), a.get("volumeLevel"), {k: v for k, v in a.items() if "duck" in k.lower()}))
+        song = [a for a in t.get("audioClips", []) if a.get("sourceDurationMs", 0) > 100000]
+        if check(len(song) == 1, "thumb: the song is in the film"):
+            if song[0].get("offsetMs", 0) > 100:
+                p.doubt("the song starts where the playhead stood (%.1f s), not at the start of the film" % (song[0]["offsetMs"] / 1000))
+            check(abs(song[0].get("offsetMs", 0) + song[0]["outPointMs"] - song[0]["inPointMs"] - end) < 60,
+                  "thumb: the song ends with the film")
+        n = seen("quieter under the voice")
+        if find("Duck under voice", n):
+            p.tap("Duck under voice", n, wait=3)
+            seen("ducked")
+            describe()
+        else:
+            p.doubt("nothing in sight makes the song quieter under the voice")
+        close_drawer(p)
+
+    p.goal("to the middle of the film")
+    for i in range(14):
+        now = by_id("time_current")
+        txt = now.text if now else ""
+        say("INFO", "slide %d, the clock says '%s'" % (i, txt))
+        try:
+            m, sec = txt.replace(",", ".").split(":")[-2:]
+            at = int(m) * 60 + float(sec)
+        except ValueError:
+            at = 0
+        if at >= 60:
+            break
+        slide(p, 640, "flick along the film")
+    seen("the middle")
+    title(p, "And then home")
+    t = describe()
+    check(len(t.get("textOverlays", [])) == 2, "thumb: two titles")
+
+    p.goal("move a clip to another place")
+    seen("looking for a way to move a clip")
+    if not tool(p, "tool_move", "Move"):
+        p.doubt("no tool of the row moves a clip")
+    seen("moving a clip")
+    p.count("Back")
+    back()
+    time.sleep(2)
+
+    p.goal("see it")
+    for i in range(6):
+        slide(p, -640, "flick back")
+    n = by_id("btn_play_pause")
+    if n:
+        p.at(n.cx, n.cy, "Play", wait=6)
+        shot("playing")
+        j.tap_xy(n.cx, n.cy)
+        p.count("Pause")
+        time.sleep(2)
+        seen("after playing")
+    say_state("the film before the export")
+    if export(p):
+        share(p)
+    total(p)
 
 
 WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}

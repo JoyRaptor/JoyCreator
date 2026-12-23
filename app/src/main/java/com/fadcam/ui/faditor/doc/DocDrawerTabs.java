@@ -106,7 +106,8 @@ public final class DocDrawerTabs {
         v.addView(fileRow);
         refresh.add(() -> {
             String file = Placement.nameOf(doc.rel);
-            name.setText(file.equals(item.getName()) ? "" : file);      // the drawer's title already says it
+            name.setText(file);
+            name.setVisibility(file.equals(item.getName()) ? View.GONE : View.VISIBLE);      // the drawer's title already says it
         });
 
         // the look: the five at once, then any theme files from the folder

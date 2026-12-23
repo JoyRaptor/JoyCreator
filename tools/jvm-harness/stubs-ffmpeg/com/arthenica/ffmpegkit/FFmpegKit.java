@@ -28,11 +28,13 @@ public final class FFmpegKit {
         return out;
     }
 
-    public static FFmpegSession execute(String cmd) {
+    public static FFmpegSession execute(String cmd) { return run(split(cmd)); }
+
+    static FFmpegSession run(List<String> command) {
         List<String> args = new ArrayList<>();
         args.add(System.getProperty("harness.ffmpeg", "ffmpeg"));
         args.add("-hide_banner");
-        args.addAll(split(cmd));
+        args.addAll(command);
         try {
             Process p = new ProcessBuilder(args).redirectErrorStream(true).start();
             ByteArrayOutputStream buf = new ByteArrayOutputStream();

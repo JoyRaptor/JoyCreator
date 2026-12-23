@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one line under the percentage while a film is exported, and in its notification. -->
+<resources>
+    <string name="export_left_few_seconds">A few seconds left</string>
+    <string name="export_left_seconds">About %1$d seconds left</string>
+    <plurals name="export_left_minutes">
+        <item quantity="one">About a minute left</item>
+        <item quantity="other">About %1$d minutes left</item>
+    </plurals>
+    <plurals name="export_left_hours">
+        <item quantity="one">About an hour left</item>
+        <item quantity="other">About %1$d hours left</item>
+    </plurals>
+    <string name="export_left_hours_minutes">About %1$d h %2$d min left</string>
+</resources>

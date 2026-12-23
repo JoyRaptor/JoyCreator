@@ -389,7 +389,7 @@ try {
     if ($Report) { [IO.File]::WriteAllLines($Report, [string[]]$out) }
     $out
     if (Test-Path -LiteralPath $Queue) {
-        if ($Apply) { [IO.File]::AppendAllText((Join-Path $Queue 'disk-care.log'), ((@($out | Where-Object { $_ -notlike 'KEEP*' }) -join "`r`n") + "`r`n")) }
+        if ($Apply) { [IO.File]::AppendAllText((Join-Path $Queue 'disk-care.log'), ((@($out | Where-Object { $_ -notlike 'KEEP*' -and $_ -notlike 'NOT LIVE*' }) -join "`r`n") + "`r`n")) }
         $warn = Join-Path $Queue 'DISK-UNDER-100GB.txt'
         if ($after -lt $WarnGB) {
             [IO.File]::WriteAllText($warn, "WARNING: C: has only $after GB free (the line is $WarnGB GB; normal is about 240 GB).`r`nChecked $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss')) by tools\disk-care.ps1. This file goes away by itself once there is room.`r`nIt only removes what it can rebuild; the rest needs a person or the session it belongs to.`r`n")

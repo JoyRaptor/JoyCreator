@@ -2069,6 +2069,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override public void fixWord(int index) { showWordScrubDrawer(index); }
             @Override public boolean nothingToSee() { return onlySounds(); }
             @Override public boolean recording() { return recordingVoice(); }
+            @Override public boolean canClean(@NonNull List<AudioClip> pieces) {
+                for (AudioClip c : pieces) {
+                    if (c.hasCleanUpCard() || c.isLocked() || !c.getSourceUri().equals(pieces.get(0).getSourceUri())) return false;
+                }
+                return !pieces.isEmpty();
+            }
+            @Override public void clean(@NonNull List<AudioClip> pieces, @NonNull androidx.core.util.Consumer<Boolean> done) {
+                cleanVoice(pieces, done);
+            }
+            @Override public void joinNextStep() { undoManager.mergeNextIntoTop(); }
         };
     }
 
@@ -54173,12 +54183,22 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.selectFirst(this, R.string.studio_toast_select_an_audio_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
-        final AudioClip target = clip;
+        cleanVoice(java.util.Collections.singletonList(clip), did -> { });
+    }
+
+    /** "Do it all" on the pieces of one recording: one copy of the stretch they play, one Undo. */
+    private void cleanVoice(@NonNull List<AudioClip> pieces, @NonNull androidx.core.util.Consumer<Boolean> done) {
+        final AudioClip target = pieces.get(0);
         long startMs = target.getInPointMs();
         long endMs = target.getOutPointMs();
+        for (AudioClip c : pieces) {
+            startMs = Math.min(startMs, c.getInPointMs());
+            endMs = Math.max(endMs, c.getOutPointMs());
+        }
         if (endMs <= startMs) endMs = target.getSourceDurationMs();
         if (endMs <= startMs) {
             JoyToast.warn(this, R.string.studio_toast_audio_has_no_duration, Toast.LENGTH_SHORT).show();
+            done.accept(false);
             return;
         }
         // On a clip that is already a bake, Fix processes what the clip plays now (the bake),
@@ -54211,10 +54231,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Plain words for the person; the ffmpeg detail goes to the log only.
                 FLog.w(TAG, "Fix audio failed: " + error);
                 JoyToast.error(this, R.string.studio_d3_fix_audio_failed, Toast.LENGTH_LONG).show();
+                done.accept(false);
                 return;
             }
-            applyBakedAudio(target, result.bakedFile, getString(R.string.vox1_all));
+            for (int i = 0; i < pieces.size(); i++) {
+                if (i > 0) undoManager.mergeNextIntoTop();
+                applyBakedAudio(pieces.get(i), result.bakedFile, getString(R.string.vox1_all));
+            }
             if (!result.levelled) JoyToast.warn(this, R.string.vox_not_levelled, Toast.LENGTH_LONG).show();
+            done.accept(true);
         }));
     }
 

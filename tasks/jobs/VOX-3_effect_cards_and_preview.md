@@ -94,15 +94,19 @@ lanes nothing runs out, but they sit 17 to 41 ms ahead: `AudioLayerSync` measure
    Undo: within 20 ms of the film, no silence that is not in the project. Memory before and after, also on a 2 GB emulator.
 10. **Not in it.** The film's own player, picture-in-picture sound and scrub sound stay as they are.
 
-## After AUD-live: the sound cards of the sound editor (W1-P014, the owner's picks A4 B4 C1 D2 E1 F3 G1 H1 I1, 2026-12-23; not begun)
+## After AUD-live: the sound cards of the sound editor (W1-P014, the owner's picks A4 B4 C1 D2 E1 F3 G1 H2 I1, 2026-12-23; not begun)
 
 player-toolkit owns W1-P014 (picking, seams, words, close-up); files are agreed with it before anything is built. Ours:
 - **E1** Clean, Quiet and Bleep on just a stretch: a card shown as a bar under the wave, with a short melt at both ends.
 - **G1** Music that steps back by itself and keeps listening, on as soon as music is added.
-- **H1** Send by purpose: for a friend (small M4A), for a podcast (MP3 at podcast loudness, measured on the whole mix), to keep (WAV).
+- **H2** (was H1; the owner changed it the same day) Send just the sound: type first (M4A, MP3, WAV), then loudness (as it is, or
+  podcast, measured on the whole mix), then Send. Under each choice one short plain line, what it is good for and about how big
+  THIS file will be ("MP3: plays anywhere, about 9 MB"), and the real numbers behind it (192 kbps, -16 LUFS). The last choice is
+  remembered. Owner: "you choose the file type and loudness yourself... I like to know what I'm getting. For beginners, we
+  could always have a little bit of text to tell them what it is if they need their hand held through."
 - **F3** Two voices: even out by itself, and a volume for each named person.
 
 What the mix (AUD-live) must leave room for: a loudness that changes along the film for a whole lane (G1, F3), worked out ahead
 from the sounds themselves and read by both the preview and the export. The mix cannot listen to the film's own sound, which has
 a player of its own, so a voice in the film can only be followed that way. A card with a beginning and an end (E1) is a step in the
-piece's own chain. H1 is the export's business; the preview only needs the same loudness.
+piece's own chain. H2 is the export's business; the preview only needs the same loudness.

@@ -9,7 +9,7 @@
     "hardness": { "base": 0.95 }
   },
   "size": {
-    "base": 6,
+    "base": 14,
     "inputs": [ { "input": "pressure", "curve": [ [0, 0.15], [1, 1] ] } ]
   },
   "opacity": { "base": 1 },

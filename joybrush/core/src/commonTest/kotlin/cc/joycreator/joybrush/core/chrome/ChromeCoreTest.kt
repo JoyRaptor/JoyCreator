@@ -89,17 +89,18 @@ class ChromeCoreTest {
     fun eachToolTakesItsFirstBrushAndThePaintingToolIsInTheHand() {
         val m = ToolMemory.defaults(library)
         assertEquals(ToolSlot.BRUSH, m.active)
-        assertEquals(SlotState("joybrush.ink", ToolMemory.DAY_ONE_INK_PX, 1f), m.slots[ToolSlot.BRUSH])
+        assertEquals(SlotState("joybrush.ink", 6f, 1f), m.slots[ToolSlot.BRUSH])
         assertEquals("joybrush.smudge", m.slots[ToolSlot.SMUDGE]?.brushId)
         assertEquals("joybrush.eraser", m.slots[ToolSlot.ERASER]?.brushId)
     }
 
-    /** JBF-4 (12-22): a stranger's first finger line was a 6 px hairline. A size someone already has, and Ink picked again, stay. */
+    /** JBF-4 (12-22): a brush's own starting size may change in its file; the size someone already has in the hand does not. */
     @Test
-    fun aNewPersonsInkIsBoldEnoughForAFingerAndNobodyElsesChanges() {
-        assertEquals(14f, ToolMemory.decode(null, library).current?.sizePx)
-        assertEquals(6f, ToolMemory.decode("active BRUSH\nBRUSH 6.0 1.0 joybrush.ink", library).current?.sizePx)
-        assertEquals(6f, ToolMemory.defaults(library).pick(ink).current?.sizePx)
+    fun aSavedSizeStaysWhenTheBrushFilesOwnSizeChanges() {
+        val bolder = listOf(ink.copy(size = Param(14f)), eraser)
+        assertEquals(14f, ToolMemory.decode(null, bolder).current?.sizePx)
+        assertEquals(6f, ToolMemory.decode("active BRUSH\nBRUSH 6.0 1.0 joybrush.ink", bolder).current?.sizePx)
+        assertEquals(14f, ToolMemory.defaults(bolder).withSize(6f).pick(bolder[0]).current?.sizePx)
     }
 
     @Test
@@ -125,7 +126,7 @@ class ChromeCoreTest {
         val m = ToolMemory.defaults(library)
         assertEquals(0.5f, m.withSize(0f).current?.sizePx)
         assertEquals(4096f, m.withSize(1e9f).current?.sizePx)
-        assertEquals(ToolMemory.DAY_ONE_INK_PX, m.withSize(Float.NaN).current?.sizePx)
+        assertEquals(6f, m.withSize(Float.NaN).current?.sizePx)
         assertEquals(0.01f, m.withOpacity(0f).current?.opacity)
         assertEquals(1f, m.withOpacity(3f).current?.opacity)
     }

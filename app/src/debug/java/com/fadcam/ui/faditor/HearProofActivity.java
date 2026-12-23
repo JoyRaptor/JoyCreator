@@ -45,7 +45,8 @@ import java.nio.ByteOrder;
  * <p>Android's "start capturing?" is not tapped: the test first runs {@code adb shell appops set com.fadcam.beta PROJECT_MEDIA allow}
  * and {@code pm grant ... RECORD_AUDIO}, and takes the first back afterwards.
  *
- * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.HearProofActivity -e project_id ID --el ms 13000</pre>
+ * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.HearProofActivity -e project_id ID --el ms 13000 [--ez one_mix true|false]</pre>
+ * {@code one_mix} plays the sound lanes that way for this run only; the setting is put back when it ends.
  * logcat HEARPROOF; the sound lands in the app's external files, hearproof/ID.pcm (48 kHz, 16 bit, mono).
  */
 @RequiresApi(Build.VERSION_CODES.Q)
@@ -61,7 +62,7 @@ public final class HearProofActivity extends Activity {
     @Override protected void onActivityResult(int request, int result, @Nullable Intent data) {
         if (result != RESULT_OK || data == null) { Log.e(TAG, "FAIL Android did not allow the capture"); finish(); return; }
         startForegroundService(new Intent(this, Ear.class).putExtra("yes", data).putExtra("project_id", getIntent().getStringExtra("project_id"))
-                .putExtra("ms", getIntent().getLongExtra("ms", 13_000)));
+                .putExtra("ms", getIntent().getLongExtra("ms", 13_000)).putExtra("one_mix", getIntent().hasExtra("one_mix") ? getIntent().getBooleanExtra("one_mix", false) ? 1 : 0 : -1));
         finish();
     }
 
@@ -74,6 +75,7 @@ public final class HearProofActivity extends Activity {
         private boolean begun;
         private String id;
         private long ms;
+        @Nullable private Boolean was;
 
         @Nullable @Override public IBinder onBind(Intent i) { return null; }
 
@@ -83,6 +85,11 @@ public final class HearProofActivity extends Activity {
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
             id = i.getStringExtra("project_id");
             ms = i.getLongExtra("ms", 13_000);
+            int mix = i.getIntExtra("one_mix", -1);
+            if (mix >= 0) {
+                was = com.fadcam.ui.faditor.audio.live.LiveLanesSetting.oneMix(this);
+                com.fadcam.ui.faditor.audio.live.LiveLanesSetting.setOneMix(this, mix == 1);
+            }
             try {
                 projection = getSystemService(MediaProjectionManager.class).getMediaProjection(RESULT_OK, i.getParcelableExtra("yes"));
                 projection.registerCallback(new MediaProjection.Callback() { }, main);
@@ -128,12 +135,26 @@ public final class HearProofActivity extends Activity {
             begun = true;
             View play = a.findViewById(R.id.btn_play_pause);
             main.postDelayed(() -> { Log.i(TAG, "PLAY"); play.performClick(); }, 8_000);
-            main.postDelayed(() -> { play.performClick(); on = false; }, 8_000 + ms);
+            main.postDelayed(() -> {
+                play.performClick();
+                on = false;
+                Object live = field(a, "liveLanes");
+                Log.i(TAG, "LANES " + (live instanceof com.fadcam.ui.faditor.audio.live.LiveLanes ? "one mix: " + ((com.fadcam.ui.faditor.audio.live.LiveLanes) live).report() : "a player for each piece"));
+            }, 8_000 + ms);
             main.postDelayed(() -> { a.finish(); stopSelf(); }, 10_000 + ms);
+        }
+
+        @Nullable private static Object field(Object of, String name) {
+            try {
+                java.lang.reflect.Field f = FaditorEditorActivity.class.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(of);
+            } catch (ReflectiveOperationException e) { return null; }
         }
 
         @Override public void onDestroy() {
             on = false;
+            if (was != null) com.fadcam.ui.faditor.audio.live.LiveLanesSetting.setOneMix(this, was);
             getApplication().unregisterActivityLifecycleCallbacks(this);
             main.removeCallbacksAndMessages(null);
             if (record != null) record.release();

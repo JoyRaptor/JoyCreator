@@ -42,7 +42,7 @@ import java.util.List;
  *       identical to what every existing seek site computes.</li>
  * </ul>
  */
-public final class AudioClipPreviewPlayer {
+public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio.live.LanePlayer {
 
     private static final String TAG = "AudioClipPreview";
     public static final long PARK_TOLERANCE_MS = 15L;

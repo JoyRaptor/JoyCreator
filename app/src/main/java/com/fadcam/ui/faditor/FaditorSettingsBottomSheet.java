@@ -156,6 +156,15 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
                     });
         }
         addSwitchRow(content, dp,
+                getString(R.string.studio_lanes_setting_title),
+                getString(R.string.studio_lanes_setting_desc),
+                com.fadcam.ui.faditor.audio.live.LiveLanesSetting.oneMix(requireContext()),
+                (isChecked) -> {
+                    com.fadcam.ui.faditor.audio.live.LiveLanesSetting.setOneMix(requireContext(), isChecked);
+                    if (getActivity() instanceof FaditorEditorActivity) ((FaditorEditorActivity) getActivity()).laneSettingChanged();
+                });
+
+        addSwitchRow(content, dp,
                 getString(R.string.faditor_settings_ask_transcribe_title),
                 getString(R.string.faditor_settings_ask_transcribe_desc),
                 prefs.isFaditorAskToTranscribeEnabled(),

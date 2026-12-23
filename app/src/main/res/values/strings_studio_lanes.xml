@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AUD-live: how the preview plays the sound lanes -->
+    <string name="studio_lanes_setting_title">Sound lanes in step</string>
+    <string name="studio_lanes_setting_desc">The preview mixes all sound lanes together and keeps them with the film, however many cuts there are. Off: each piece has a player of its own, as before.</string>
+    <string name="studio_lanes_one_silent">One sound can\'t be played here. The rest plays on.</string>
+    <string name="studio_lanes_no_output">The phone has no room for the sound lanes right now, so they stay silent. The film\'s own sound plays on.</string>
+</resources>

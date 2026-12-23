@@ -62,7 +62,8 @@ public final class LaneFollower {
             place += frames;
             return;
         }
-        double pace = Math.abs(off) < CLOSE ? 1 : 1 + Math.max(-EASE, Math.min(EASE, off / LaneMixer.RATE * 2));
+        // close enough: on whole samples, for between two of them the highest tones are dulled
+        double pace = Math.abs(off) < CLOSE ? (Math.rint(place) + frames - place) / frames : 1 + Math.max(-EASE, Math.min(EASE, off / LaneMixer.RATE * 2));
         read(out, 0, frames, place, pace, 1, 1);
         place += frames * pace;
     }

@@ -9,8 +9,8 @@ import java.util.Arrays;
  * In samples at {@link LaneMixer#RATE}; times in nanoseconds.
  */
 public final class FilmClock {
-    private static final int KEPT = 20, FEW = 5;
-    private static final long AGREE = LaneMixer.RATE * 8L / 1000;
+    private static final int KEPT = 20, FEW = 3;
+    private static final long AGREE = LaneMixer.RATE * 4L / 1000;
     private static final long JUMP = LaneMixer.RATE * 60L / 1000, STILL = LaneMixer.RATE * 4L / 1000;
 
     private final long[] offsets = new long[KEPT];
@@ -65,7 +65,7 @@ public final class FilmClock {
     private long middle() {
         long[] o = Arrays.copyOfRange(offsets, Math.max(0, kept - FEW), kept);
         Arrays.sort(o);
-        if (o[o.length - 1] - o[0] <= AGREE) return o[Math.max(0, o.length - 2)];
+        if (o[o.length - 1] - o[0] <= AGREE) return o[o.length / 2];
         long most = Long.MIN_VALUE;
         for (int i = 0; i < kept; i++) most = Math.max(most, offsets[i]);
         return most;

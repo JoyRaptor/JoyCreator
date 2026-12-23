@@ -129,7 +129,10 @@ final class SourceReaders {
                 if (gone) return;
                 try {
                     MediaItem item = new MediaItem.Builder().setUri(uri).setClippingConfiguration(
-                            new MediaItem.ClippingConfiguration.Builder().setStartPositionUs(fromUs).build()).build();
+                            new MediaItem.ClippingConfiguration.Builder().setStartPositionUs(fromUs)
+                                    // an end, far beyond the file's: without one the decoder is told of the padding at the end of an MP3 and
+                                    // holds back that much, and every sound of it was 12 or 20 ms late
+                                    .setEndPositionUs(fromUs + 48L * 3_600_000_000L).build()).build();
                     reader = new PieceReader(context, item, sources, open.getLooper(), read.getLooper(), this);
                     if (asleep) reader.sleep(true);
                 } catch (RuntimeException e) { read.post(() -> end(e)); }

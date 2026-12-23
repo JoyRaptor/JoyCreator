@@ -3,7 +3,7 @@
 # (works on any phone with Android 10 and up; no taps: a debug probe plays the projects; sha256 install guard; never the owner's Note 20)
 # AUD-live: does the PREVIEW play what the export writes? Each project is exported and played in the editor; what the phone's own
 # mixer puts out is recorded (HearProofActivity) and compared with the file, piece by piece (sound_sync.py compare). A run is
-# project:way:scene, way = mix (all lanes in one mix) or old (a player for each piece), scene = play, cuts (sounds are cut at the
+# project:way:scene, way = mix (all lanes in one mix), warm (the same, and the film's next clip is warmed up) or old (a player for each piece), scene = play, cuts (sounds are cut at the
 # playhead while it plays) or scrub (played, paused, moved, played on). Memory is read while it plays. With MINUTES over 0 the
 # long run follows: that many minutes of playing round and round with cuts in between, with memory, heat and place every minute.
 # SILENT: the phone's media volume is set to 0 before anything plays and is left at 0 (owner, 12-22: it was loud at bedtime).
@@ -47,7 +47,7 @@ function Drop-Project([string]$n) { & $ph shell-write "am start -n $pkg/com.fadc
 
 
 function Heat { ((& $adb -s $ser shell "dumpsys battery") | Where-Object { $_ -match 'temperature' }) -replace '\D', '' }
-function Memory { $m = (& $adb -s $ser shell "dumpsys meminfo $pkg") -join "`n"; $j = if ($m -match 'Java Heap:\s+(\d+)') { [int]($Matches[1] / 1024) }; $nat = if ($m -match 'Native Heap:\s+(\d+)') { [int]($Matches[1] / 1024) }; $t = if ($m -match 'TOTAL( PSS)?:?\s+(\d+)') { [int]($Matches[2] / 1024) }; "java $j MB, native $nat MB, all $t MB" }
+function Memory { $m = (& $adb -s $ser shell "dumpsys meminfo $pkg") -join "`n"; $m | Out-File (Join-Path $Out "meminfo.txt") -Append -Encoding utf8; $j = if ($m -match 'Java Heap:\s+(\d+)') { [int]($Matches[1] / 1024) }; $nat = if ($m -match 'Native Heap:\s+(\d+)') { [int]($Matches[1] / 1024) }; $t = if ($m -match 'TOTAL( PSS)?:?\s+(\d+)') { [int]($Matches[2] / 1024) }; "java $j MB, native $nat MB, all $t MB" }
 
 $exported = @{}
 function Export-Project([string]$n) {
@@ -77,7 +77,7 @@ function Hear-Project([string]$n, [string]$way, [string]$scene, [int]$ms) {
     if ("$((& $adb -s $ser shell "media volume --stream 3 --get") -join ' ')" -notmatch 'volume is 0 ') { Add-Result "FAIL setup: the media volume is not 0; nothing played"; return $null }
     $label = "$n-$way-$scene"
     & $adb -s $ser logcat -c
-    & $ph shell-write "am start -n $pkg/com.fadcam.ui.faditor.HearProofActivity -e project_id TEST-sync-$n --el ms $ms --ez one_mix $(if ($way -eq 'mix') { 'true' } else { 'false' }) -e do $scene" *>> (Join-Path $Out "hear.txt")
+    & $ph shell-write "am start -n $pkg/com.fadcam.ui.faditor.HearProofActivity -e project_id TEST-sync-$n --el ms $ms --ez one_mix $(if ($way -eq 'old') { 'false' } else { 'true' }) --ez warm $(if ($way -eq 'warm') { 'true' } else { 'false' }) -e do $scene" *>> (Join-Path $Out "hear.txt")
     $sw = [Diagnostics.Stopwatch]::StartNew(); $end = $null; $mem = $null
     while ($sw.Elapsed.TotalSeconds -lt ($ms / 1000 + 45)) {
         Start-Sleep 3
@@ -104,7 +104,7 @@ try {
         Put-Project "short" $n
         Export-Project $n
         $plan = "$src\short\$n.plan.json"; $ms = [int](Get-Content $plan -Raw | ConvertFrom-Json).ms + $(if ($scene -eq "scrub") { -3000 } else { 3000 })
-        Add-Result "INFO --- $n, $(if ($way -eq 'mix') { 'one mix' } else { 'a player for each piece' }), $scene"
+        Add-Result "INFO --- $n, $(switch ($way) { 'mix' { 'one mix' } 'warm' { 'one mix, the film''s next clip warmed up' } default { 'a player for each piece' } }), $scene"
         $got = Hear-Project $n $way $scene $ms
         if ($got) {
             if (Test-Path (Join-Path $Out "$n.mp4")) { foreach ($l in (& python $py compare $got (Join-Path $Out "$n.mp4") $plan 2>&1)) { Add-Result "$l" } }

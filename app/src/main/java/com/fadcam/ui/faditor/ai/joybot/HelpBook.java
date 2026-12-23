@@ -214,6 +214,12 @@ public final class HelpBook {
                             + "silence it, or Bleep to put a tone over it. A bar under the wave shows it; tap the bar and the same "
                             + "button to take it off. Nothing outside that part changes, and your recording is never touched.",
                     "studio", null),
+            new Topic("sound_voices", "one person is quieter|someone is too quiet|two people talking|two voices|even out the voices|make the guest louder"
+                    + "|volume for each person|balance the speakers|interview is uneven|who is talking|name the speakers|quiet guest|louder than the other",
+                    "Select the sound, tap Close-up, then Voices. Even out by itself brings the quiet parts up to the loud ones. For a "
+                            + "volume for each person, tap Say who talks and name whoever talks most; then hold and sweep over the "
+                            + "others' words and tap Who. Each person then has a slider in Voices.",
+                    "studio", null),
             new Topic("sound_send", "send just the sound|send the sound|only the sound|just the audio|as an mp3|as mp3|make an mp3|save as mp3|export the audio"
                     + "|export audio only|podcast file|share my recording|as a wav|podcast loudness",
                     "Select the sound, tap Close-up, then Send. Choose M4A (small, for phones and most apps), MP3 (plays anywhere) or "

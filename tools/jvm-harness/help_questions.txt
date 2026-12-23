@@ -447,3 +447,7 @@ how do I mute a part of my recording	STUDIO	sound_stretch
 how do I save my recording as an mp3	STUDIO	sound_send
 send just the sound	STUDIO	sound_send
 how do I make a podcast file	STUDIO	sound_send
+# two voices (W1-P014)
+my guest is too quiet	STUDIO	sound_voices
+one person is louder than the other	STUDIO	sound_voices
+how do I even out two voices	STUDIO	sound_voices

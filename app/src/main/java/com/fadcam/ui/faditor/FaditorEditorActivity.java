@@ -13271,7 +13271,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** The setting was changed: carry on the other way at once. */
     void laneSettingChanged() {
         if (project == null) return;
-        if (playerManager != null && playerManager.isPlaying()) playerManager.pause();
+        if (playerManager != null) {
+            if (playerManager.isPlaying()) playerManager.pause();
+            if (playerManager.isGapless()) playerManager.rebuildGaplessTimeline();   // the film's player has a new way too
+        }
         prepareAudioPlayer();
     }
 

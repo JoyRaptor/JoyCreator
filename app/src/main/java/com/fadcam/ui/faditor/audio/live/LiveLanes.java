@@ -85,7 +85,13 @@ public final class LiveLanes implements LaneSync {
                 return s;
             }
 
-            @Override public int takes() { return Math.round(readers.opensInMs() * LaneMixer.RATE / 1000); }
+            @Override public int takes(LanePiece before, LanePiece piece) {
+                if (before != null) {   // the reader that has the one before runs on into this one
+                    LaneSpec a = (LaneSpec) before.what, b = (LaneSpec) piece.what;
+                    if (a.uri.equals(b.uri) && b.inMs >= a.outMs - 1 && b.inMs <= a.outMs + SourceRun.PASS_US / 1000) return 0;
+                }
+                return Math.round(readers.opensInMs() * LaneMixer.RATE / 1000);
+            }
         });
         output = new LaneOutput(app, mixer, clock, () -> main.post(() -> say(true)));
     }

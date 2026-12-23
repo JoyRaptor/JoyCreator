@@ -600,13 +600,6 @@ public class MasterPlaybackEngine {
         syncSpineCards();
     }
 
-    /**
-     * AUD-live, tried 12-23 (debug checks only until it is proven): a second video decoder is warmed up with the next clip, so
-     * the film does not stop at a cut between two key frames. Without it Media3 plays a clip out, shuts its decoders and
-     * opens them again (150 to 330 ms at every cut on the Note 9).
-     */
-    public static volatile boolean warmNextClip;
-
     private void applyWindowSpeed(int window) {
         if (player == null || window < 0 || window >= windows.size()) return;
         float speed = windows.get(window).speed;
@@ -629,7 +622,13 @@ public class MasterPlaybackEngine {
     private androidx.media3.exoplayer.DefaultRenderersFactory fxChainRenderersFactory(
             boolean mountVoiceChain) {
         return new androidx.media3.exoplayer.DefaultRenderersFactory(context) {
-            { if (warmNextClip) experimentalSetEnableMediaCodecVideoRendererPrewarming(true); }
+            /**
+             * AUD-live, with the sound lanes in one mix (the same setting): a second video decoder is warmed up with the next
+             * clip, so the film does not stop at a cut between two key frames. Without it Media3 plays a clip out, shuts its
+             * decoders and opens them again, 150 to 330 ms at every cut (Note 9).
+             */
+            private final boolean runsOn = com.fadcam.ui.faditor.audio.live.LiveLanesSetting.oneMix(MasterPlaybackEngine.this.context);
+            { if (runsOn) experimentalSetEnableMediaCodecVideoRendererPrewarming(true); }
 
             @Override
             @Nullable
@@ -654,7 +653,7 @@ public class MasterPlaybackEngine {
                 return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                        .setAudioProcessors(processors)
+                        .setAudioProcessors(runsOn ? com.fadcam.ui.faditor.audio.live.OneFormat.after(processors) : processors)
                         .build();
             }
         };

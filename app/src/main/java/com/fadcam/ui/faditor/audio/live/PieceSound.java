@@ -23,7 +23,7 @@ public interface PieceSound {
     interface Opener {
         PieceSound open(LanePiece piece, long skip);
 
-        /** Frames that go by from opening a sound to hearing it, as it has been lately. */
-        default int takes() { return 0; }
+        /** Frames that go by from opening a sound to hearing it, as it has been lately; {@code before}: the lane's piece before it, or null. */
+        default int takes(LanePiece before, LanePiece piece) { return 0; }
     }
 }

@@ -128,13 +128,22 @@ public final class LaneMixer {
             take(now);
             voices = voices(pieces);
         }
-        int takes = playing ? opener.takes() : 0, busy = reading();
+        int busy = reading();
         boolean all = true;
         for (List<LanePiece> voice : voices) {
             int here = 0;
+            LanePiece before = null, reads = null;
             for (LanePiece p : voice) {
-                if (p.end() <= at || !open.containsKey(p) && p.end() < at + takes) continue;   // over before it could be heard
+                if (p.end() <= at) { before = p; continue; }
                 if (p.start > at + AHEAD) break;
+                int takes = playing ? opener.takes(before, p) : 0;
+                if (!open.containsKey(p) && p.end() < at + takes) { before = p; continue; }   // over before it could be heard
+                // the lane's reader is still busy: a second one only if this has to be opened anew and would be late otherwise
+                if (reads != null && !open.containsKey(p) && (here > 1 || busy >= AT_ONCE || takes == 0 || reads.end() > at + takes * 2L + RATE / 4)) {
+                    all &= open.get(reads).sound.has(RATE / 3) || reads.end() >= at + AHEAD;
+                    break;
+                }
+                before = p;
                 Open o = open.get(p);
                 if (o == null) {
                     long skip = Math.max(0, at - p.start);
@@ -143,11 +152,8 @@ public final class LaneMixer {
                     busy++;
                 }
                 if (!o.sound.reading()) continue;
-                // one decoder for each voice, two when what comes next is due before this one is done
-                if (++here > 1 || busy >= AT_ONCE || p.end() > at + takes * 2L + RATE / 4) {
-                    all &= o.sound.has(RATE / 3) || p.end() >= at + AHEAD;
-                    break;
-                }
+                here++;
+                if (reads == null) reads = p;
             }
         }
         return all;

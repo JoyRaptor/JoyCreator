@@ -2197,6 +2197,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (!com.fadcam.launch.LaunchGate.hidden(requireContext(), "new_drawing") && jbRoom != null) {
             addNewChip(com.fadcam.studiokit.R.drawable.ic_room_joybrush, jbRoom.gradA, jbRoom.gradB, getString(R.string.lobby_new_drawing), R.string.lobby_a11y_new_drawing,
                     first, () -> openDrawing(null));
+            // JBF-3: a hold asks the page size first, as the Recents "+ New" card does (that card is not there on day one).
+            View chip = newRow.getChildAt(newRow.getChildCount() - 1);
+            if (android.os.Build.VERSION.SDK_INT >= 26) chip.setTooltipText(getString(R.string.lobbyv2_new_drawing_hold));
+            chip.setOnLongClickListener(v -> {
+                startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.atSize(requireContext()));
+                return true;
+            });
             first = false;
         }
         if (!com.fadcam.launch.LaunchGate.hidden(requireContext(), "new_visual") && indexOfRoom(ROOM_VIZ) >= 0) {

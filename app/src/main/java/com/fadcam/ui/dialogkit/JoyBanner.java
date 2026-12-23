@@ -52,6 +52,8 @@ public final class JoyBanner {
     public static final long SHORT_MS = 2000L, LONG_MS = 3500L, ACTION_MS = 5000L;
     /** LIB-x1: a banner with two choices stays long enough to read both and pick one. */
     public static final long ACTION2_MS = 8000L;
+    /** A button with more letters than this stands under the message (Undo, Watch and Try again stay beside it). */
+    private static final int LONG_ACTION = 12;
 
     private static WeakReference<FrameLayout> showing = new WeakReference<>(null);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -121,7 +123,9 @@ public final class JoyBanner {
         t.setTextColor(ContextCompat.getColor(a, R.color.s_ink));
         t.setTypeface(KitButtons.body(a, 500));
         t.setMaxLines(4);
-        if (action2 == null) {
+        // a button of several words goes under the message, or it squeezes it into a column of single words
+        final boolean under = action2 != null || (action != null && action.length() > LONG_ACTION);
+        if (!under) {
             row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (action != null) row.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
         } else {
@@ -133,7 +137,7 @@ public final class JoyBanner {
             pills.setGravity(Gravity.END);
             pills.setPadding(0, Math.round(6 * d), 0, 0);
             if (action != null) pills.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
-            pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }));
+            if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }));
             col.addView(pills);
             if (com.fadcam.BuildConfig.DEBUG) {
                 // Debug: where each pill is on screen, for checks that cannot read a screen with Joybot moving.
@@ -183,7 +187,7 @@ public final class JoyBanner {
         card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(420L)
                 .setInterpolator(new PathInterpolator(.3f, 1.5f, .5f, 1f)).start();
         card.announceForAccessibility(words);
-        MAIN.postDelayed(() -> dismiss(layer), action2 != null ? Math.max(ms, ACTION2_MS)
+        MAIN.postDelayed(() -> dismiss(layer), under ? Math.max(ms, ACTION2_MS)
                 : action != null ? Math.max(ms, ACTION_MS) : ms);
     }
 

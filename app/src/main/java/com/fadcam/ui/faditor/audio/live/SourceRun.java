@@ -7,7 +7,7 @@ import java.util.ArrayList;
  * One reader running on through a recording, and the pieces cut from it: a lane's pieces mostly carry on where the one before
  * ended, or a little further (a silence was cut out), so the file is opened once and not for every piece. Each piece gets
  * exactly what the export gives it: from the sample nearest its in-point, by the times in the file, and on from there.
- * All on the reading thread.
+ * One thread reads, another hands the pieces out: each call has it for itself.
  */
 final class SourceRun {
     /** How much of a recording is read past rather than opened again. */
@@ -59,28 +59,28 @@ final class SourceRun {
     /** @param fromUs where in the recording the reader starts */
     SourceRun(long fromUs) { atUs = fromUs; }
 
-    void format(int rate, int channels) {
+    synchronized void format(int rate, int channels) {
         this.rate = rate;
         this.channels = channels;
     }
 
     /** Nobody is waiting for more. */
-    boolean idle() { tidy(); return feeds.isEmpty(); }
+    synchronized boolean idle() { tidy(); return feeds.isEmpty(); }
 
-    boolean over() { return over; }
+    synchronized boolean over() { return over; }
 
-    long atUs() { return atUs; }
+    synchronized long atUs() { return atUs; }
 
     /** Whether a piece that begins at {@code us} can be cut from what is kept or still to come. */
-    boolean reaches(long us) { return !over && us >= (kept.isEmpty() ? atUs : kept.get(0).us) - 500 && us <= atUs + PASS_US; }
+    synchronized boolean reaches(long us) { return !over && us >= (kept.isEmpty() ? atUs : kept.get(0).us) - 500 && us <= atUs + PASS_US; }
 
-    void add(Feed f) {
+    synchronized void add(Feed f) {
         feeds.add(f);
         if (over) { f.over(trouble); return; }
         give();
     }
 
-    void remove(Feed f) {
+    synchronized void remove(Feed f) {
         feeds.remove(f);
         if (begun == f) begun = null;
     }
@@ -92,14 +92,14 @@ final class SourceRun {
         }
     }
 
-    boolean room(int bytes) {
+    synchronized boolean room(int bytes) {
         tidy();
         Feed f = feeds.peek();
         return f != null && !over && (begun != f || f.room(bytes));
     }
 
     /** The next {@code frames} of the recording; the first is heard at {@code us}. */
-    void sound(byte[] pcm, int frames, long us) {
+    synchronized void sound(byte[] pcm, int frames, long us) {
         if (frames <= 0 || rate <= 0) return;
         Packet p = null;
         while (!kept.isEmpty() && (keptFrames - kept.get(0).frames) * 1000L >= (long) BACK_MS * rate && (begun == null || packet > 0)) {
@@ -150,7 +150,7 @@ final class SourceRun {
         return false;
     }
 
-    void end(Exception why) {
+    synchronized void end(Exception why) {
         if (over) return;
         over = true;
         trouble = why;

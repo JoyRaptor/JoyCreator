@@ -3,6 +3,8 @@ package com.fadcam.ui.faditor.audio.live;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Process;
 import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
@@ -28,19 +30,34 @@ final class SourceReaders {
     private final Context context;
     private final MediaSource.Factory sources;
     private final Handler open, read;
-    private final List<Reader> readers = new ArrayList<>();   // reading thread
+    /**
+     * The threads that decode, a lane each. Every step of a decoder is a question to Android and a wait for the answer: from one
+     * thread the lanes waited for each other, and on a busy little phone none of them kept up (2 GB emulator, 12-23).
+     */
+    private final HandlerThread[] decode = new HandlerThread[4];
+    private final List<Reader> readers = new ArrayList<>();   // the thread that hands out
     private volatile int count;
     private volatile boolean resting = true;
     /** How long opening takes here, from asking to the first sound, in ms. */
     private volatile float opensInMs = 80;
     private int opened;
 
-    /** @param open makes and releases readers; {@code read} reads */
+    /** @param open makes and releases readers; {@code read} hands the pieces out */
     SourceReaders(@NonNull Context context, @NonNull MediaSource.Factory sources, @NonNull Handler open, @NonNull Handler read) {
         this.context = context;
         this.sources = sources;
         this.open = open;
         this.read = read;
+        for (int i = 0; i < decode.length; i++) (decode[i] = new HandlerThread("lane-read-" + i, Process.THREAD_PRIORITY_AUDIO)).start();
+    }
+
+    /** The thread with the fewest readers. */
+    private int leastBusy() {
+        int[] n = new int[decode.length];
+        for (Reader r : readers) n[r.thread]++;
+        int best = 0;
+        for (int i = 1; i < n.length; i++) if (n[i] < n[best]) best = i;
+        return best;
     }
 
     /** Nothing plays: what has been opened for the place the playhead rests at is kept for Play. */
@@ -125,14 +142,20 @@ final class SourceReaders {
         });
     }
 
-    void close() { read.post(() -> { for (Reader r : new ArrayList<>(readers)) r.letGo(); }); }
+    void close() {
+        read.post(() -> {
+            for (Reader r : new ArrayList<>(readers)) r.letGo();
+            open.post(() -> { for (HandlerThread t : decode) t.quitSafely(); });   // after the last one is released
+        });
+    }
 
     private final class Reader implements PieceReader.Sink {
         final Uri uri;
         final long fromUs, askedAt = SystemClock.elapsedRealtime();
         final SourceRun run;
+        final int thread;
         long idleSince;
-        boolean gone, heard;
+        volatile boolean gone, heard;
         @Nullable private volatile PieceReader reader;   // opening thread
         private byte[] pcm = new byte[0];
         private int channels;
@@ -141,6 +164,7 @@ final class SourceReaders {
             this.uri = uri;
             this.fromUs = fromUs;
             run = new SourceRun(fromUs);
+            thread = leastBusy();
             readers.add(this);
             count = readers.size();
             opened++;
@@ -152,9 +176,9 @@ final class SourceReaders {
                                     // an end, far beyond the file's: without one the decoder is told of the padding at the end of an MP3 and
                                     // holds back that much, and every sound of it was 12 or 20 ms late
                                     .setEndPositionUs(fromUs + 48L * 3_600_000_000L).build()).build();
-                    reader = new PieceReader(context, item, sources, open.getLooper(), read.getLooper(), this);
+                    reader = new PieceReader(context, item, sources, open.getLooper(), decode[thread].getLooper(), this);
                     if (asleep) reader.sleep(true);
-                } catch (RuntimeException e) { read.post(() -> end(e)); }
+                } catch (RuntimeException e) { end(e); }
             });
         }
 
@@ -177,8 +201,7 @@ final class SourceReaders {
         }
 
         @Override public void end(@Nullable Exception trouble) {
-            if (read.getLooper().isCurrentThread()) run.end(trouble);
-            else read.post(() -> run.end(trouble));
+            run.end(trouble);
         }
 
         private volatile boolean asleep;

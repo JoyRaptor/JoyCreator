@@ -977,8 +977,8 @@ public final class HelpBook {
                     + "|pairing code|remote code|unlock remote|remote password|remote is locked|sign in to remote|is remote private|is remote safe",
                     "Remote (on the lobby floor, or Settings › Labs › Remote Studio) lets a browser on the same Wi-Fi "
                             + "watch and control this phone. Tap the ring (Turn Remote on), open the address it shows in the "
-                            + "browser, and type the six-digit Pairing code. Picture and sound come through while the phone "
-                            + "records, its camera or its screen. New code signs every browser out. Nothing goes over the "
+                            + "browser, and type the six-digit Pairing code. Picture and sound come through while the "
+                            + "camera records, never your screen. New code signs every browser out. Nothing goes over the "
                             + "internet, but the page isn't encrypted, so use a Wi-Fi you trust and turn Remote off after.",
                     "remote", null),
             new Topic("remote_trust", "trust this wi-fi|trust this wifi|trust the wi-fi|trust my wifi|trusted wifi"
@@ -1003,9 +1003,9 @@ public final class HelpBook {
                     + "earlier version|earlier versions|older version|old version|previous version"
                     + "|version history|how it looked before|recent drawings|go back to how my drawing",
                     "In JoyBrush, tap Joybot, then Earlier versions… to see how the drawing looked before, up to eight "
-                            + "of them; pick one to go back. The app keeps these itself, so they go when you delete the drawing "
-                            + "or remove the app. In the Library, a project, drawing or look in your Joy Creator folder has "
-                            + "Earlier versions too: up to twenty, kept in that folder, and one comes back as a copy.",
+                            + "of them; pick one to go back. In the Library, a project, drawing or look in your Joy Creator folder "
+                            + "has Earlier versions too: up to twenty, kept in that folder, and one comes back as a copy. "
+                            + "Delete the item and its earlier versions go to Trash with it; put it back and they come back.",
                     "library", null),
             new Topic("joybrush_share", "mail this picture|mail+picture+friend|mail+drawing|give+drawing|show+drawing+friend|"
                     + "share+drawing|share+painting|share+picture+this|share a picture of this|share+art|post my art|post+art|post+drawing|send+drawing|send+painting|send my art|text+drawing|text the picture|text+painting|email+drawing|email+painting|drawing+whatsapp|painting+whatsapp|"

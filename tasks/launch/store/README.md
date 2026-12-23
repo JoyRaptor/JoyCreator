@@ -10,13 +10,13 @@ submitted, posted or sent.** Read against `joy-creator` at `df73aef74`; each cla
 | [store-listing.md](store-listing.md) | Title, short and full description, what's new, category, tags, pictures needed |
 | [permissions.md](permissions.md) | Why each sensitive permission and foreground service; what the Play build removes |
 | [release-checklist.md](release-checklist.md) | Signing, size, target SDK, Play Console forms, content rating, closed test, going public |
-| [owner-questions.md](owner-questions.md) | Seventeen short questions only the owner can answer (14 to 17 new 12-23) |
+| [owner-questions.md](owner-questions.md) | Fourteen short questions only the owner can answer (14 new 12-23; 15 to 17 decided and built) |
 
 These supersede the 11-14 drafts in `tasks/store/` and `tasks/SHOW2_play_declarations.md` (kept as history). Counted
 in `tasks/POINTS.md` section "Store and legal" (rows SH2-a to SH2-n).
 
 **Read again 12-23 at `83db4419b`** (Remote rebuilt, several phones, sharing a drawing, earlier versions, voice
-clean-up): privacy policy, data safety, permissions, questions 14 to 17. Each file says at its top what changed.
+clean-up): privacy policy, data safety, permissions, questions 14 to 17 (only 14 is open). Each file says at its top what changed.
 
 **Corrections to the 11-14 drafts found while re-reading the code:**
 - The old privacy policy says "no crash reporting": there is now an opt-in crash report (CRASH-1, share sheet only).

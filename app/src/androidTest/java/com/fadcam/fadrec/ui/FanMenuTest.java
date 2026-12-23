@@ -92,7 +92,7 @@ public class FanMenuTest extends HoverMenuTest {
         sleep(500);
     }
 
-    @Test public void oneTouchDrawsAndOneStops() {
+    @Test @Covers({"F1", "F2"}) public void oneTouchDrawsAndOneStops() {
         slideTo(C.ANNOTATE);
         until("one touch starts drawing", 4000, () -> firstOf(AnnotationView.class).isEnabled());
         until("and the fan is gone", 3000, () -> !rig.menuOpen());
@@ -107,7 +107,7 @@ public class FanMenuTest extends HoverMenuTest {
         assertEquals("the app below gets its touches", was + 1, rig.fellThrough);
     }
 
-    @Test public void aTouchOnTheAppClosesItAndReachesTheApp() {
+    @Test @Covers("F3") public void aTouchOnTheAppClosesItAndReachesTheApp() {
         rig.openMenu();
         int was = rig.fellThrough;
         tapAt(rig.w * 0.2f, rig.h * 0.9f);
@@ -116,7 +116,7 @@ public class FanMenuTest extends HoverMenuTest {
         assertFalse("nothing is said about drawing being off", textShown(rig.app.getString(R.string.annotation_disabled_toast)));
     }
 
-    @Test public void slidingCanBeOff() {
+    @Test @Covers("F4") public void slidingCanBeOff() {
         FanLook.prefs(rig.app).edit().putBoolean(FanLook.SLIDE, false).commit();
         Rect t = rig.place(C.TAB);
         drag(t.exactCenterX(), t.exactCenterY(), rig.w * 0.5f, rig.h * 0.4f);
@@ -142,13 +142,16 @@ public class FanMenuTest extends HoverMenuTest {
         say("NONE");
     }
 
-    @Test public void statesInPictures() {
+    @Test @Covers({"F5", "F8"}) public void statesInPictures() {
         String[] state = {"NONE", "IN_PROGRESS", "PAUSED"};
         for (int bot = 0; bot < 2; bot++) {
             FanLook.prefs(rig.app).edit().putBoolean(FanLook.JOYBOT_TAB, bot == 1).commit();
             sleep(600);
             for (String s : state) {
                 say(s);
+                Rect t = rig.place(C.TAB);
+                assertEquals("LOST: red only while recording (" + s + ")", s.equals("IN_PROGRESS"), warm(t, false) > 10);
+                assertEquals("LOST: yellow only while paused (" + s + ")", s.equals("PAUSED"), warm(t, true) > 10);
                 rig.shot("fan_1" + bot + "_" + s + "_a");
                 sleep(450);
                 rig.shot("fan_1" + bot + "_" + s + "_b");
@@ -171,7 +174,7 @@ public class FanMenuTest extends HoverMenuTest {
     }
 
     /** Every button can be reached wherever the tab is. */
-    @Test @Covers("T5") public void fitsInTheCorners() {
+    @Test @Covers({"T5", "F6"}) public void fitsInTheCorners() {
         rig.drawingOn();
         float[][] to = {{0.98f, 0.06f}, {0.98f, 0.95f}, {0.02f, 0.06f}, {0.02f, 0.95f}, {0.12f, 0.97f}, {0.88f, 0.05f}};
         for (int i = 0; i < to.length; i++) {
@@ -186,7 +189,7 @@ public class FanMenuTest extends HoverMenuTest {
         }
     }
 
-    @Test public void theOldOneIsOneSwitchAway() {
+    @Test @Covers("F7") public void theOldOneIsOneSwitchAway() {
         FanLook.prefs(rig.app).edit().putBoolean(FanLook.FAN, false).commit();
         rig.fan = false;
         sleep(800);

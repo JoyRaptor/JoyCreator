@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 306 points**
+**Total open: 303 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 63 |
+| JoyBrush | 60 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 7 |
 | Store and legal | 23 |
 | Wave 1 | 33 |
-| **Total** | **306** |
+| **Total** | **303** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 140.
@@ -76,11 +76,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-3f | Final icons for the sound cards and the Before / After switch. **Owner picked 12-22; the 16 drawables are in studiokit** (`ic_fx_noise`, `ic_fx_wind`, `ic_fx_room_echo`, `ic_fx_hum`, `ic_fx_mic_polish`, `ic_fx_do_it_all`, `ic_fx_loudness`, `ic_fx_eq`, `ic_fx_tone`, `ic_fx_echo`, `ic_fx_reverb`, `ic_fx_bleep`, `ic_fx_speed`, `ic_fx_fade`, `ic_fx_before_after`, `ic_fx_rendering`); Bleep and Before / After are redraws from his notes (picture `tasks/design/icons-sound-setup/redraws-20261222.png`), not yet seen by him. `ic_fx_rendering` is now cut from his own sketch of 12-22 (the earlier moving `ic_fx_rendering_anim` is gone). **The Rendering animation traced from that sketch: he picked Lively 12-22** ("put it in once those rough spots are fixed"). Fixed: every piece stays where he drew it and flies into the mouth, a new one grows in its place, each sprocket hole rides its row whole (`film/check.py` measures every step: nothing cut by the edge, nothing on anything else). One shared view, `RenderingFilmView` in studiokit (landed 12d20d35d): about 20 frames a second, the still when the phone's animations are off, stops when hidden. Seen moving on the emulator's look screen (51194692924) and on Studio's real export screen (51198643758, pictures `film/preview/export_screen_emulator.png`, `export_done_emulator.png`); Studio suite 406/0 with it in. **The commit that puts it on the screens** (Studio export, which MusicScape and Avatar exports use; the player's quick edits; TextLab's video export) **waits on branch `claude/vox3f-rendering-places-2` for the Studio landing line** (studio-edges is still changing the export screen). Not seen on a device: the player and TextLab placements. **Note 9 export cost** (queue 1346, a 60 s 1080p film, four exports of each): with it 20.78 s, without 20.66 s, +0.6%, under the 2% limit and well inside the 5% that like runs differ by; it stays at 20 frames a second asked (about 15 drawn). Left on the Note 9 by these checks, because the delete guard refuses them: six empty `TEST-vox3f-N` Studio projects and `/data/local/tmp/vox3f_clip.mp4` (91 MB). **Left:** the studio-voice lane swaps them in for the placeholder glyphs in the sound drawer (told 12-22), then a Note 9 look **Wired 12-22 (0ed8e9919)** at 20 dp: picker, cards, preview, Before / After, Bleep; the still Rendering icon until he has seen the moving one. Speed and Fade have no card to wear theirs. Left: a phone look | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-late | Exported sound sits 43 ms behind the picture: exactly the 2048 samples the phone's sound encoder puts in front, with nothing in the file telling a player to skip them (measured 12-22 on the Note 9: every second of the export of queue 1260, against the original recording). Not yet compared on other phones or an export from before the sound work | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 
-## JoyBrush (63)
+## JoyBrush (60)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| BIG-2 | A very large drawing can be saved that then refuses to open: the reader caps a file at 1 GiB and 20,000 parts, the writer does not check (found by reading, jb-lines 12-22) | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 landed as a trial, off by default:** a still pool steps one frame in three, always whole and held exactly between ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)); ⋯ "Standing water"; its Note 9 before/after is owed (phone offline). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-f | The wet sheet counts 218 MB Detailed / 118 MB Fast on the Note 9 (engine count, no refusal); a smaller phone (the Fold) is not measured | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
@@ -967,3 +966,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 capture-edges: BOT2-i (orchestrator's ask, opened and closed the same day): Joybot's help read against the code, 30 wrong answers and 87 wrong words fixed, 75 beginner questions added, and a test that fails when a button is renamed. Net 0
 - 2026-12-22 icons lane: Rendering animation: the owner picked Lively; rough spots fixed (pieces keep their places, holes whole), the shared view RenderingFilmView landed (12d20d35d) and was seen on the emulator's look screen and on Studio's real export screen; the commit that shows it on the export screens waits on `claude/vox3f-rendering-places-2` for the Studio landing line; on the Note 9 an export is no slower with it (+0.6%, queue 1346). VOX-3f stays 1. 0
 - 2026-12-22 REC-head closed (-1): a take whose first two seconds never reached the disk (phone full, app died) leaves no file and is not called saved; one with any film in it, or one that cannot be read, always stays; a full phone now says which it was, after the file is closed. NoFilmTest fails on the recorder before it (emulator 51213691239), 11/11 recorder tests with it (51213745203). Not on a phone yet.
+- 2026-12-22 BIG-2 closed: reader and writer share one set of file bounds, raised; a save near them says so (jb-checks): -3

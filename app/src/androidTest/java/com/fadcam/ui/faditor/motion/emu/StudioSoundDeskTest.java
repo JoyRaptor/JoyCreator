@@ -489,6 +489,58 @@ public final class StudioSoundDeskTest {
         }
     }
 
+    /** H2: Send just the sound: what each choice is, the last one remembered, and the file handed to the phone's share screen. */
+    @Test public void sendingJustTheSound() throws Exception {
+        FaditorProject p = new FaditorProject("p014-send");
+        p.getTimeline().addAudioClip(voice(), false);
+        MotionEmu.ins().getTargetContext().getSharedPreferences("studio_sound", 0).edit().remove("send_sound_as").commit();
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            choose(a, "voice");
+            Thread.sleep(2500);
+            tap("Send");
+            Thread.sleep(1200);
+            shot(p, "1-choices");
+            pressSend(a, "MP3");
+            pressSend(a, "Like a podcast");
+            Thread.sleep(400);
+            shot(p, "2-mp3-podcast");
+            boolean phone = !android.os.Build.SUPPORTED_ABIS[0].startsWith("x86");
+            if (!phone) {   // FFmpeg is an ARM library the cloud emulator cannot run; a plain M4A needs none
+                pressSend(a, "M4A");
+                pressSend(a, "As it is");
+            }
+            pressSend(a, "Send");
+            for (int i = 0; i < 120 && field(a, "soundToSend") != null; i++) Thread.sleep(500);
+            Thread.sleep(4000);
+            shot(p, "3-where-to");
+            assertEquals("the file was made", null, field(a, "soundToSend"));
+            assertEquals(phone ? "mp3 podcast" : "m4a", MotionEmu.ins().getTargetContext().getSharedPreferences("studio_sound", 0).getString("send_sound_as", null));
+            MotionEmu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+            Thread.sleep(1000);
+        }
+    }
+
+    private static void pressSend(FaditorEditorActivity a, String starts) {
+        onMain(() -> {
+            View panel = named(a.getWindow().getDecorView(), "SendPanel");
+            View b = panel == null ? null : find(panel, starts);
+            assertTrue("there is " + starts, b != null);
+            for (View v = b; v != panel; v = (View) v.getParent()) if (v.isClickable()) { assertTrue(v.performClick()); return; }
+            throw new AssertionError(starts + " cannot be pressed");
+        });
+    }
+
+    private static View named(View in, String name) {
+        if (name.equals(in.getClass().getSimpleName())) return in;
+        if (in instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) in).getChildCount(); i++) {
+            View v = named(((ViewGroup) in).getChildAt(i), name);
+            if (v != null) return v;
+        }
+        return null;
+    }
+
     /** AUD-filmsound: Clean voice and Beats work on the selected film clip's own sound, not on the music under the playhead. */
     @Test public void theFilmsOwnSoundIsCleaned() throws Exception {
         android.content.Context app = MotionEmu.ins().getTargetContext();

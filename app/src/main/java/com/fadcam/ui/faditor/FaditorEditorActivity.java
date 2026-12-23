@@ -2092,6 +2092,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     @Nullable private com.fadcam.ui.faditor.sound.StretchCardDesk stretchCards;
 
+    /** W1-P014 (H2): the file a sound-only export makes to be sent ({@code SoundFile#id}); null = an export as always. Kept for Retry. */
+    @Nullable private String soundToSend;
+
     /** W1-P014 (E1): Clean, Quiet and Bleep on a stretch. */
     @NonNull
     private com.fadcam.ui.faditor.sound.StretchCardDesk.Host stretchCardHost() {
@@ -2173,6 +2176,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 cleanVoice(pieces, done);
             }
             @Override public void joinNextStep() { undoManager.mergeNextIntoTop(); }
+            @Override public void send(@NonNull com.fadcam.ui.faditor.export.SoundFile file) {
+                soundToSend = file.id();
+                startExportViaService(true);
+            }
         };
     }
 
@@ -14170,6 +14177,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         if (cancelBtn != null) cancelBtn.setVisibility(View.GONE);
                         if (exportBtnDone != null) exportBtnDone.setVisibility(View.VISIBLE);
                         offerFinishedFilm(outputPath);
+                        if (audioOnly && soundToSend != null) {   // made to be sent: straight on to where
+                            soundToSend = null;
+                            com.fadcam.ui.library.ExportNotice.whenFound(FaditorEditorActivity.this, outputPath, card -> {
+                                if (getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+                                    com.fadcam.ui.library.ExportNotice.share(FaditorEditorActivity.this, card);
+                            });
+                        }
 
                         // The back arrow stays: it closes the finished screen back to the editor (Note 9, 12-05: made
                         // invisible here, it took no taps, and a tap where it had been did nothing).
@@ -18199,6 +18213,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (frameAtMs >= 0) {
                     startFrameExportViaService(frameAtMs, frameJpeg);
                 } else {
+                    soundToSend = null;
                     startExportViaService(audioOnlyBox.isChecked());
                 }
             });
@@ -18722,6 +18737,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         // C4: pass loudness target to the :export process (ExportManager reads it there)
         String loudName = getSharedPreferences("faditor_export", MODE_PRIVATE).getString("pending_loudness_target", "OFF");
+        if (audioOnly && soundToSend != null && frameTimeMs == null) {
+            serviceIntent.putExtra(ExportService.EXTRA_SOUND_FILE, soundToSend);
+            loudName = "OFF";   // the file carries its own choice
+        }
         serviceIntent.putExtra("extra_loudness_target", loudName);
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {

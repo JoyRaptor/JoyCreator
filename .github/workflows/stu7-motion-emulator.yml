@@ -22,7 +22,7 @@ on:
         required: true
         default: joy-creator
       tests:
-        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g), undo (StudioUndoPreviewTest, STU-2), soundspeed (SoundSpeedExportTest, STU-8p), framezoom (StudioFrameZoomTest, STU-8c), editbracket (StudioEditBracketTest, STU-8h), soundonly (StudioSoundOnlyTest, W1-P014), sounddesk (StudioSoundDeskTest, W1-P014), relink (StudioRelinkTest, lost media), stillshade (StillHoldShadeTest, STU-8ab), pictureshade (PictureShadeTest + StillHoldShadeTest, STU-8ab), speedframe (SpeedFrameTimingTest, STU-8af) or vislook (the order class's visualizer cases, STU-8o)"
+        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g), undo (StudioUndoPreviewTest, STU-2), soundspeed (SoundSpeedExportTest, STU-8p), outside (OutsideWorldTest: what cards load from the web, a refused Wi-Fi line is told), framezoom (StudioFrameZoomTest, STU-8c), editbracket (StudioEditBracketTest, STU-8h), soundonly (StudioSoundOnlyTest, W1-P014), sounddesk (StudioSoundDeskTest, W1-P014), relink (StudioRelinkTest, lost media), stillshade (StillHoldShadeTest, STU-8ab), pictureshade (PictureShadeTest + StillHoldShadeTest, STU-8ab), speedframe (SpeedFrameTimingTest, STU-8af) or vislook (the order class's visualizer cases, STU-8o)"
         required: false
         default: all
       fault:
@@ -238,6 +238,7 @@ jobs:
             entrance) CLASSES=com.fadcam.ui.faditor.motion.emu.TextEntranceParityTest ;;
             undo) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioUndoPreviewTest ;;
             drawertoggle) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioDrawerToggleUndoTest ;;
+            outside) CLASSES=com.fadcam.ui.faditor.motion.emu.OutsideWorldTest ;;
             soundspeed) CLASSES=com.fadcam.ui.faditor.motion.emu.SoundSpeedExportTest ;;
             screenturn) CLASSES=com.fadcam.ui.faditor.motion.emu.ScreenTurnRecordingTest ;;
             framezoom) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFrameZoomTest ;;

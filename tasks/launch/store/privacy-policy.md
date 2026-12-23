@@ -11,6 +11,8 @@
 > **12-23, read again at `83db4419b`:** Remote is our own server now (its page loads nothing from the internet, so the
 > jsdelivr line is gone); several phones filming together is new and is encrypted, unlike the browser page; earlier versions, sharing a drawing and voice clean-up added; Trash named as on screen;
 > what Android may keep after removal corrected.
+> **12-23, cards:** every line about cards loading from the web describes work that is **built but not landed** (told by the
+> Joybot closeout session, not yet read in the code). Check it against the landed code before publishing.
 
 **Last updated:** [PUBLISH DATE]
 
@@ -24,8 +26,8 @@ plainly what stays on your phone and what can leave it.
 - **Your work stays on your phone**, in the Joy Creator folder you choose. Removing the app never deletes that folder.
 - **No account. No ads. No analytics or tracking.** Nothing about you is sold.
 - **Joy Creator has no servers.** We never receive your work, your messages or your location.
-- Something leaves your phone **only when you use a feature that sends it**, and it goes straight to the service or
-  device named below, never through us. Or when **you** choose to send something, with your own share or email app.
+- Something leaves your phone **only when you use a feature that sends it**, and it goes straight to the service,
+  website or device described below, never through us. Or when **you** choose to send something, with your own share or email app.
 
 ## What stays on your phone
 
@@ -70,6 +72,7 @@ address on the phone while the trust is on, and sends them nowhere.
 | **Send a crash report** (after a crash, the app asks; nothing is sent unless you press Send) | A short plain-text report: what went wrong in the app's own code, the app version, the phone model and the Android version. Folder paths, web addresses, email addresses, file names, quoted words and serial numbers are taken out first, and "See what's in it" shows you the exact text | Wherever you send it from Android's share menu (for example your email app). Joy Creator itself sends nothing. "Not now" deletes it |
 | **Report a Joybot reply** (the flag beside Copy; it asks first) | The reply and the question before it, saved as a file in your Joy Creator folder; your email app opens with them filled in | To [CONTACT EMAIL], only if you press send in your email app |
 | **Share, back up or export** (a drawing as a picture, a video, a project, a backup) | The files you chose | Only where you send them: a folder, SD card, USB drive or cloud drive you pick, or another app from Android's share menu |
+| **Show or export a card (slide) that uses something from the web** | A request for each picture, font, style, script or video the card names: the full web address asked for (which can contain whatever the card's author put in it) and the app's name, "JoyCreator". No cookies and no phone model. It can be asked for again whenever the card is shown or drawn | The website named in the card. Cards that come with the app load nothing from the web. Your own cards load what you put in them, without asking; Joybot adds a web address only when you ask for one, and says so. A card from someone else loads nothing until you press Allow. More below |
 | **Open a link** (an AI app, Joy Creator's source code, a key page) | Nothing from the app; your browser or the other app opens | That website or app |
 
 **More about Remote.** A phone notice shows for as long as Remote is on, with how many are watching and a Turn off
@@ -79,6 +82,11 @@ code" on the phone signs every browser out. To do this the phone keeps a list of
 Wi-Fi and the browser's type). **"Trust this Wi-Fi"** is off until you turn it on, on the phone itself: while it is on,
 **anyone on that Wi-Fi can watch and control the phone without a code**. It turns itself off on any other network, and
 cannot be used on a Wi-Fi without a password.
+
+**More about cards.** When a card you pasted in, or one inside a project someone gave you, wants something from the web,
+the app names the website and asks: Allow or Not now. Your answer is kept in the app for that project and does not travel
+with it. Cards cannot send forms or messages, open a live connection, or go to another page. What a card loaded is kept in
+the app's cache. "Save a copy" puts it in the project, and if you share that project, the copy goes with it.
 
 Any web request shows your internet (IP) address to the service that answers it, as with every app. Joy Creator adds
 nothing else about you.
@@ -111,7 +119,7 @@ Joy Creator asks for a permission when you first use the feature that needs it:
 - **We hold none of your data**, so there is nothing for us to delete or send back. For anything a service you chose
   kept (such as your AI service), ask that service.
 - To keep everything on your phone: don't add an AI key, leave location, weather, Remote, "Join as a camera" and the computer link off,
-  and press "Not now" on crash reports.
+  use no web addresses in your cards, and press "Not now" on crash reports and when a card asks to load something.
 
 ## Children
 

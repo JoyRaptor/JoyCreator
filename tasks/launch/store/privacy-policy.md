@@ -9,8 +9,7 @@
 > Every sentence has its code evidence in [data-safety.md](data-safety.md). This describes the Google Play build.
 > Nothing was tested by watching the phone's network traffic.
 > **12-23, read again at `83db4419b`:** Remote is our own server now (its page loads nothing from the internet, so the
-> jsdelivr line is gone); several phones filming together is new and is encrypted, unlike the browser page; Remote also
-> shows a screen recording; earlier versions, sharing a drawing and voice clean-up added; Trash named as on screen;
+> jsdelivr line is gone); several phones filming together is new and is encrypted, unlike the browser page; earlier versions, sharing a drawing and voice clean-up added; Trash named as on screen;
 > what Android may keep after removal corrected.
 
 **Last updated:** [PUBLISH DATE]
@@ -37,9 +36,8 @@ go only where you send them.
 
 **Earlier versions.** So that a mistake is never final, the app keeps older copies of your work, on your phone only: up
 to 20 of each project, drawing, character, look or document, in a hidden part of your Joy Creator folder
-(`.joycreator/Versions`), and up to 8 of each JoyBrush drawing in the app's own storage. Deleting a drawing deletes the
-copies in the app's storage. The ones in your folder stay after you delete the item, until you delete them there
-yourself.
+(`.joycreator/Versions`), and up to 8 of each JoyBrush drawing in the app's own storage. When you delete an item, its
+earlier versions go to Trash with it. They come back if you put it back, and are removed for good when Trash removes it.
 
 **Cleaning up a voice** (noise, hum, wind, room echo) runs entirely on your phone. The cleaned sound is a new copy; your
 original is kept, and nothing is sent anywhere.
@@ -62,8 +60,8 @@ address on the phone while the trust is on, and sends them nowhere.
 | **Talk to Joybot with your own AI key** | Your message, and what the request needs from the open project: its outline (clip names, lengths, layers), transcripts, and any picture or video frame you attach or ask Joybot to look at | The AI service you set up: OpenRouter by default, or OpenAI, Anthropic, Google, Groq, xAI, or an address you enter. **You use your own key.** That service's own privacy policy covers what it does with your request, and its answers are its own, so check anything important. Your key is stored encrypted on your phone. Joybot also asks the service for its list of models and checks your key; these carry no project content |
 | **Ask Joybot to make a picture** | Your description, and a picture if you hand it one | OpenRouter's picture service, on your key. Joybot shows the price first |
 | **Connect your computer's AI to Joybot** (off until you turn it on) | What your computer's AI asks Joybot to do, and Joybot's answers (project facts, pictures it asks to see) | Straight between your phone and your own computer, over your Wi-Fi or a USB cable, after you confirm a pairing code. Plain http on your own network. Never through us |
-| **Use Remote** (watch and control this phone from a browser on the same Wi-Fi; off until you turn it on) | While the phone records, the live picture and sound of what it records: the camera, **or the screen if you are recording the screen**. Also its battery, storage and memory levels, its cameras, and whether it is recording | Straight to browsers on your Wi-Fi that entered the pairing code (or a password you set), never over the internet or through us. **It is not encrypted**, so someone else on that Wi-Fi with the right tools could see it: use a Wi-Fi you trust. More below |
-| **Film with several phones** (off unless you open "Join as a camera" or add a phone) | The camera phone sends its live picture, its battery, storage and memory levels, its list of cameras, and the recordings made for the other phone | Straight to the phone its owner said yes to, on the same Wi-Fi. Pictures, details and recordings are **encrypted** so only those two phones can read them. While "Join as a camera" is open, the phone also announces its name (the one in Android's settings, which may be your name) and a random number to everyone on that Wi-Fi, so the other phone can find it |
+| **Use Remote** (watch and control this phone from a browser on the same Wi-Fi; off until you turn it on) | While the camera records, the live picture and sound of the camera. A recording of your screen is never shown. Also its battery, storage and memory levels, its cameras, and whether it is recording | Straight to browsers on your Wi-Fi that entered the pairing code (or a password you set), never over the internet or through us. **It is not encrypted**, so someone else on that Wi-Fi with the right tools could see it: use a Wi-Fi you trust. More below |
+| **Film with several phones** (off unless you open "Join as a camera" or add a phone) | The camera phone sends its live picture, its battery, storage and memory levels, its list of cameras, and the recordings made for the other phone | Straight to the phone its owner said yes to, on the same Wi-Fi. Pictures, details and recordings are **encrypted** so only those two phones can read them. While "Join as a camera" is open, the phone also announces its make and model (such as "Samsung SM-N960U", not the name you gave the phone) and a random number to everyone on that Wi-Fi, so the other phone can find it |
 | **Transcribe speech for the first time** | Nothing about you: the app downloads a speech model | alphacephei.com or huggingface.co. The transcribing itself runs on your phone |
 | **Turn on a place name for recordings** | Your location, to look up the place name | OpenStreetMap's Nominatim service |
 | **Turn on weather on the label** | Your location, to fetch the weather | Open-Meteo |
@@ -106,7 +104,7 @@ Joy Creator asks for a permission when you first use the feature that needs it:
 
 - Everything Joy Creator makes is a file in your folder: open it, move it, back it up or delete it with any file
   manager. Deleted items go to the app's Trash first, and are removed for good after 30 days unless you change that.
-  Earlier versions in your folder are separate (see above).
+  Their earlier versions go with them.
 - Removing the app deletes its own storage (Android may offer to keep it), never your Joy Creator folder.
 - **We hold none of your data**, so there is nothing for us to delete or send back. For anything a service you chose
   kept (such as your AI service), ask that service.

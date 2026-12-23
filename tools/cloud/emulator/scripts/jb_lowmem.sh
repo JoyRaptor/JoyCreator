@@ -1,6 +1,10 @@
 # A small phone (2 GB, 256 MB an app; profile phonelow) and big pictures (12-23): it may shrink them or say no, never close.
 adb shell "svc power stayon true; settings put system screen_off_timeout 1800000"
 FILES="/sdcard/Android/data/$PKG/files"
+# The emulator hands a large-heap app 512 MB whatever the profile asks; a 3 GB phone often gives 256. Set it and restart Android's apps.
+adb shell "setprop dalvik.vm.heapsize 256m; stop; start" ; settle 10
+for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell pm path $PKG >/dev/null 2>&1 && break; settle 2; done
+settle 30; adb shell input keyevent 82; adb shell wm dismiss-keyguard
 for p in dalvik.vm.heapsize dalvik.vm.heapgrowthlimit; do echo "-- $p = $(adb shell getprop $p | tr -d '\r')"; done
 adb shell grep MemTotal /proc/meminfo | tr -d '\r'
 python3 - <<'PY'
@@ -24,7 +28,7 @@ adb shell mkdir -p "$FILES"; for f in p12.png p48.png big.psd t0.png t1.png t2.p
 ten=t0.png,t1.png,t2.png,t3.png,t4.png,t5.png,t6.png,t7.png,t8.png,t9.png
 pid() { adb shell pidof $PKG | tr -d '\r'; }
 layers() { dump "$1"; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Add a layer above" | grep -qv '^0$' || { tap_text "=Layers" >/dev/null; settle 3; dump "$1"; }; grep -o 'tap to paint on it' /tmp/ui.xml | wc -l | tr -d ' '; }
-exports() { adb shell 'find /storage/emulated/0/ -name "*.psd" ! -path "*/files/big.psd" 2>/dev/null | wc -l' | tr -d '\r'; }
+exports() { adb shell 'find /storage/emulated/0/ -name "*.psd" ! -path "*/files/big.psd" -exec stat -c "%n %y %s" {} \; 2>/dev/null' | tr -d '\r'; }
 psd() { tap_text "Joybot"; settle 3; tap_text "Files:" || tap_text "Files"; settle 2; tap_text "Export…"; settle 3; tap_text "This board"; settle 2; tap_text "Export as Photoshop (PSD)"; settle 6; tap_text "=SAVE" || tap_text "=Save" || tap_text "SAVE"; settle 25; }
 adb shell pm enable com.android.documentsui >/dev/null 2>&1
 # What a person does next with it: a mark, a layer, undo, export; the app must be the same one, still running.
@@ -34,16 +38,16 @@ then_use() { name=$1; p=$(pid); shot "${name}_in"
   n=$(layers "${name}_a"); tap_text "Add a layer above" >/dev/null; settle 4; m=$(layers "${name}_b")
   tap_text "=Undo" >/dev/null; settle 4; u=$(layers "${name}_c")
   before=$(exports); psd; after=$(exports); shot "${name}_out"
-  echo "STEP $name layers $n -> $m -> $u, psd files $before -> $after"
+  echo "STEP $name layers $n -> $m -> $u, psd written: $([ "$after" != "$before" ] && echo yes || echo no)"
   if [ "$(pid)" != "$p" ]; then echo "RESULT FAIL $name closed by itself"
-  elif [ "$after" -le "$before" ]; then echo "RESULT FAIL $name no export"
+  elif [ "$after" = "$before" ]; then echo "RESULT FAIL $name no export"
   else echo "RESULT PASS $name"; fi; }
-note() { adb logcat -d | grep -E "JoyBrushImport|OutOfMemory|lowmemorykiller|FATAL|am_proc_died|ran out|placed " | grep -v "folder brushes" | tail -8; }
+note() { adb logcat -d -v time > "$OUT/logcat-$1.txt"; adb logcat -d | grep -E "JoyBrushImport|OutOfMemory|lowmemorykiller|FATAL|am_proc_died|ran out|placed " | grep -v "folder brushes" | tail -8; }
 room() { echo "=== room $1"; adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/cc.joycreator.joybrush.android.picture.NewDrawingActivity" >/dev/null; settle 15
   adb shell am force-stop "$PKG"; adb logcat -c
-  adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" --es jb_test_import "$2" >/dev/null; settle "$3"; then_use "room_$1"; note; }
+  adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" --es jb_test_import "$2" >/dev/null; settle "$3"; then_use "room_$1"; note "room_$1"; }
 fresh() { echo "=== new-from $1"; adb shell am force-stop "$PKG"; adb logcat -c
-  adb shell am start -n "$PKG/cc.joycreator.joybrush.android.picture.NewDrawingActivity" --es jb_test_picture "$2" >/dev/null; settle "$3"; then_use "new_$1"; note; }
+  adb shell am start -n "$PKG/cc.joycreator.joybrush.android.picture.NewDrawingActivity" --es jb_test_picture "$2" >/dev/null; settle "$3"; then_use "new_$1"; note "new_$1"; }
 room 12mp p12.png 30
 room 48mp p48.png 35
 room ten $ten 60

@@ -87,14 +87,22 @@ def to_lobby(p, look=False):
         if "com.fadcam.MainActivity" in front():
             break
         nodes = seen("intro %d" % (i + 1)) if look else ui()
-        for w in ("Start creating", "Continue", "Next", "Not now", "Skip", "Got it", "Allow"):
-            if find(w, nodes) and p.tap(w, nodes, wait=3):
+        # the folder step's picker: ALLOW (the question), the test folder's own button, then one step deeper each time
+        for w in ("=ALLOW", "Let me in", "Start creating", 'ALLOW ACCESS TO "JOYCREATORTEST"', "JoyCreatorTest", "=Documents",
+                  "Make my Joy Creator folder", "Continue", "Not now", "Skip", "Got it"):
+            n = find(w.strip("="), nodes, w[0] == "=")
+            if n:
+                p.count(w.strip("="))
+                tap_xy(n.cx, n.cy)
+                time.sleep(4)
                 break
         else:
             swipe(900, 1200, 150, 1200, 300)
             p.count("swipe")
             time.sleep(3)
     time.sleep(3)
+    if not check("com.fadcam.MainActivity" in front(), "%s: the lobby is reached (front: %s)" % (p.who, front())):
+        j.finish()
 
 
 def to_page(p, look=False):

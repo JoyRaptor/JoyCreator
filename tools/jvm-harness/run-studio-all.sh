@@ -65,6 +65,7 @@ STUDIO_SUITES="$STUDIO_SUITES deepfilternet" # VOX-1 voice clean-up: DeepFilterN
 STUDIO_SUITES="$STUDIO_SUITES ontimeaudio" # AUD-late: an export's sound starts at 0 and each piece ends where its place ends (own line)
 STUDIO_SUITES="$STUDIO_SUITES soundcuts" # AUD-late: a sound in 25 and in 200 pieces comes out sample for sample; needs our media3 patch (own line)
 STUDIO_SUITES="$STUDIO_SUITES joinlist" # AUD-late: the parts of a long film are joined in their places (own line)
+STUDIO_SUITES="$STUDIO_SUITES livelanes" # AUD-live: the preview lanes, one mixed sound, stay with the film on a made-up phone (own line)
 STUDIO_SUITES="$STUDIO_SUITES soundlayer" # GEN-1: adjustment layers for sound; key marks (own line)
 STUDIO_SUITES="$STUDIO_SUITES tonecard" # GEN-1: the Tone card: pitch, keys to the sample, cover, card order (own line)
 STUDIO_SUITES="$STUDIO_SUITES eqcard eqscale" # EQ-1: curve drawn = curve heard, no clicks, Linear phase in step; the graph's places and colours (own line)

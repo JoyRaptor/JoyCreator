@@ -1,0 +1,185 @@
+package com.fadcam.ui.faditor.audio.live;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * AUD-live: every sound lane of the preview, mixed into one sound, sample by sample on the film's own time.
+ *
+ * <p>Pieces are read ahead, one decoder for each sound that is heard at once: a lane's next piece is opened when the one
+ * before it has been read to its end. An edit ({@link #setPieces}) leaves every piece it did not change as it is, playing on.
+ * Everything runs on the thread that calls {@link #mix}, except {@link #setPieces}, which may come from any.
+ */
+public final class LaneMixer {
+    public static final int RATE = 48_000;
+    /** How far ahead a piece is opened. */
+    static final int AHEAD = RATE * 3 / 2;
+
+    private static final class Open {
+        LanePiece piece;
+        final PieceSound sound;
+        /** The next frame of the piece the sound will give. */
+        long next;
+
+        Open(LanePiece p, PieceSound s, long next) { piece = p; sound = s; this.next = next; }
+    }
+
+    private final PieceSound.Opener opener;
+    private final Map<LanePiece, Open> open = new HashMap<>();
+    /** Pieces that never overlap, in order: each list needs one decoder at a time. */
+    private List<List<LanePiece>> voices = Collections.emptyList();
+    private volatile List<LanePiece> wanted;
+    private List<LanePiece> pieces = Collections.emptyList();
+    private long at;
+    private long missed;
+
+    public LaneMixer(PieceSound.Opener opener) { this.opener = opener; }
+
+    /** The pieces as they are from now on. */
+    public void setPieces(List<LanePiece> now) { wanted = new ArrayList<>(now); }
+
+    /** The film's frame {@link #mix} gives next. */
+    public long position() { return at; }
+
+    /** Frames that should have sounded and were not read in time, since the start. */
+    public long missed() { return missed; }
+
+    /** Decoders open now. */
+    public int reading() {
+        int n = 0;
+        for (Open o : open.values()) if (o.sound.reading()) n++;
+        return n;
+    }
+
+    /** Go on from {@code frame}: what is read already and still ahead is kept. */
+    public void seek(long frame) {
+        for (Open o : new ArrayList<>(open.values())) {
+            long want = Math.max(0, frame - o.piece.start);
+            if (want < o.next || frame >= o.piece.end() || o.piece.start > frame + AHEAD) close(o);
+        }
+        at = frame;
+        look();
+    }
+
+    /** Everything that sounds within {@code frames} from here is read far enough to begin. */
+    public boolean ready(int frames) {
+        look();
+        for (LanePiece p : pieces) {
+            if (p.end() <= at || p.start >= at + frames) continue;
+            Open o = open.get(p);
+            if (o == null || !o.sound.has((int) Math.min(p.end() - Math.max(p.start, at), RATE / 10))) return false;
+        }
+        return true;
+    }
+
+    /** The next {@code frames} of all lanes together, stereo. */
+    public void mix(float[] into, int frames) {
+        Arrays.fill(into, 0, frames * 2, 0f);
+        look();
+        for (Open o : new ArrayList<>(open.values())) {
+            long from = Math.max(at, o.piece.start), to = Math.min(at + frames, o.piece.end());
+            if (to <= from) continue;
+            long late = from - o.piece.start - o.next;   // it was not read in time before: leave out what has gone by
+            while (late > 0) {
+                int n = o.sound.skip((int) Math.min(late, frames));
+                if (n <= 0) break;
+                o.next += n;
+                late -= n;
+            }
+            int due = (int) (to - from);
+            if (late > 0) { missed += due; continue; }
+            int got = 0;
+            while (got < due) {
+                int n = o.sound.add(into, (int) (from - at) + got, due - got);
+                if (n < 0) { got = due; o.next = o.piece.length; break; }   // shorter than its place: silence, as in the export
+                if (n == 0) break;
+                got += n;
+                o.next += n;
+            }
+            missed += due - got;
+        }
+        at += frames;
+        for (Open o : new ArrayList<>(open.values())) if (o.piece.end() <= at) close(o);
+    }
+
+    public void close() { for (Open o : new ArrayList<>(open.values())) close(o); }
+
+    private void close(Open o) {
+        open.remove(o.piece);
+        o.sound.close();
+    }
+
+    /** Takes a new list of pieces, and opens what comes next. */
+    private void look() {
+        List<LanePiece> now = wanted;
+        if (now != null) {
+            wanted = null;
+            take(now);
+            voices = voices(pieces);
+        }
+        for (List<LanePiece> voice : voices) {
+            for (LanePiece p : voice) {
+                if (p.end() <= at) continue;
+                if (p.start > at + AHEAD) break;
+                Open o = open.get(p);
+                if (o == null) {
+                    long skip = Math.max(0, at - p.start);
+                    o = new Open(p, opener.open(p, p.from + skip), skip);
+                    open.put(p, o);
+                }
+                if (o.sound.reading()) break;   // one decoder for each voice
+            }
+        }
+    }
+
+    /**
+     * The new list, with what is being read kept: a piece cut shorter goes on to its new end, and of one made longer only the
+     * rest is read, so a lane does not fall silent because of an edit further on.
+     */
+    private void take(List<LanePiece> now) {
+        Map<LanePiece, Open> had = new HashMap<>(open);
+        open.clear();
+        pieces = new ArrayList<>();
+        for (LanePiece p : now) {
+            List<Open> mine = new ArrayList<>();
+            for (Open o : had.values()) if (o.piece.key.equals(p.key) && o.piece.start - o.piece.from == p.start && o.piece.start < p.end() && o.piece.end() > at) mine.add(o);
+            if (mine.isEmpty()) { pieces.add(p); continue; }
+            Collections.sort(mine, (a, b) -> Long.compare(a.piece.start, b.piece.start));
+            long done = p.start;
+            for (Open o : mine) {
+                had.remove(o.piece);
+                if (o.piece.start > done && o.piece.start > at) pieces.add(part(p, done, o.piece.start));
+                LanePiece q = part(p, o.piece.start, Math.min(p.end(), o.piece.end()));
+                o.piece = q;
+                o.sound.belongsTo(q);
+                open.put(q, o);
+                pieces.add(q);
+                done = q.end();
+            }
+            if (done < p.end()) pieces.add(part(p, done, p.end()));
+        }
+        for (Open o : had.values()) o.sound.close();
+    }
+
+    private static LanePiece part(LanePiece p, long from, long to) {
+        return new LanePiece(p.key, from, to - from, p.what, from - p.start);
+    }
+
+    /** Pieces shared out so that those in one list never overlap; as many lists as sounds at once. */
+    static List<List<LanePiece>> voices(List<LanePiece> all) {
+        List<LanePiece> sorted = new ArrayList<>(all);
+        Collections.sort(sorted, (a, b) -> Long.compare(a.start, b.start));
+        List<List<LanePiece>> out = new ArrayList<>();
+        for (LanePiece p : sorted) {
+            List<LanePiece> to = null;
+            for (List<LanePiece> v : out) if (v.get(v.size() - 1).end() <= p.start) { to = v; break; }
+            if (to == null) out.add(to = new ArrayList<>());
+            to.add(p);
+        }
+        return out;
+    }
+}

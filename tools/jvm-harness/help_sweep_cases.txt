@@ -64,6 +64,8 @@ studio_ripple_line	what does the ripple button do
 studio_blank_auto	why is there a black clip in my project
 studio_blank_auto	what is Blank (auto)
 studio_blank_auto	can i make a project with only a picture, why black under my picture
+studio_clip_place	where does a new clip go when I add it
+studio_song_longer	the music is longer than my video, can it stop with the film
 chroma	how do i remove black background
 chroma	is there a luma key
 chroma	make white see through on my overlay

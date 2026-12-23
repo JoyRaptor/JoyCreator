@@ -17,7 +17,7 @@ class SelectWordsTest {
     private val red = 0xFFFF0000.toInt()
     private val words = TextRecipe("Joy", font = "sans-serif", argb = red, letterPx = 20.0, w = 10, h = 10).at(Homography.translate(10.0, 10.0))
 
-    private fun rig(): Rig = Rig().also { it.canvas.paint.rect(10, 10, 10, 10, red); it.canvas.paint.text = words }
+    private fun rig(): Rig = Rig().also { it.canvas.paint.rect(10, 10, 10, 10, red); it.canvas.paint.rect(10, 10, 3, 3, 0xFF0000FF.toInt()); it.canvas.paint.text = words }
     private fun Rig.lift(w: Int = 40) = host.liftPixels(SelectionMask.rect(RectPx(0, 0, w, 40)), keepSource = false)!!
 
     @Test fun movingTurningAndSizingThePaintTakesTheWordsAlong() {
@@ -51,7 +51,7 @@ class SelectWordsTest {
             val moved = clip.moved(Homography.translate(30.4, 7.6))
             assertNotNull(moved)
             assertEquals("words and paint land on the same whole pixels", Homography.translate(40.0, 18.0).m.toList(), moved!!.words!!.place)
-            assertEquals(RectPx(40, 18, 10, 10), moved.cover.bounds())
+            assertEquals("the lasso's outline too", RectPx(30, 8, 40, 40), moved.cover.bounds())
         }
     }
 

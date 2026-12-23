@@ -34,6 +34,7 @@ final class CardKeys {
 
     static boolean canKey(@NonNull AudioFxCard c) {
         AudioFxTypes.Type t = c.type();
+        if (c.hasStretch()) return false;   // its ends say when
         if (t != null) for (AudioFxTypes.Param p : t.params) if (p.keyed) return true;
         return false;
     }

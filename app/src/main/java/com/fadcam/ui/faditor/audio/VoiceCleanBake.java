@@ -126,7 +126,7 @@ final class VoiceCleanBake {
                     "-ac", "1", "-ar", "48000", "-c:a", "pcm_f32le", "-f", "f32le", raw.getPath()},
                     progress, request.endMs, 0f, 0.08f);
             if (raw.length() < 4 * 480) throw new IOException("No audio in this span");
-            if (request.previewFromMs >= 0) {
+            if (request.previewFromMs >= 0 && !request.stretch) {
                 // VOX-3b: the "before" of a preview, the same seconds untouched, cut from the same extracted sound
                 // so Before and After line up to the sample.
                 run(job, rawInput(raw, "-af", String.format(Locale.US, "atrim=start=%.3f,asetpts=PTS-STARTPTS",
@@ -198,7 +198,8 @@ final class VoiceCleanBake {
                             + BakedAudioCache.sourceClock(0)
                     : BakedAudioCache.sourceClock(request.startMs);
             long t1 = System.nanoTime();
-            run(job, rawInput(sound, "-af", filters + align, "-c:a", "aac", "-b:a", "192k", "-f", "mp4", tmp.getPath()),
+            run(job, request.stretch ? rawInput(sound, "-af", filters + align, "-c:a", "pcm_s16le", "-f", "wav", tmp.getPath())
+                            : rawInput(sound, "-af", filters + align, "-c:a", "aac", "-b:a", "192k", "-f", "mp4", tmp.getPath()),
                     progress, BakedAudioCache.writtenEndMs(request), 0.9f, 0.1f);
             // This step logged nothing: on the owner's Note 20 (12-21) it was a silent 4.8 minutes for 53 minutes of
             // sound, while folder mirrors held the disk.

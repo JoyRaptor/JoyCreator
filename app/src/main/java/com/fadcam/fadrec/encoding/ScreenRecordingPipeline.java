@@ -1154,7 +1154,6 @@ public class ScreenRecordingPipeline {
                     bufferInfo.size = 0;
                 }
 
-                cc.joycreator.remote.WholePicture.serve(videoEncoder);
 
                 if (bufferInfo.size > 0 && !recordingClock.isPaused()) {
                     // Normalize timestamp

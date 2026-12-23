@@ -2303,8 +2303,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * [exact]: a worked-out shape, so no smoothing: it is for a shaky hand and rounded a star's points and shrank a small circle.
      */
     fun drawStrokeAsPen(docPoints: List<Pair<Float, Float>>, pressure: Float = 0.7f, exact: Boolean = false): Boolean {
-        if (docPoints.size < 2 || drawing || contentLost) return false
+        if (docPoints.size < 2 || drawing || toolOwnsGesture || contentLost) return false
         exactStroke = exact
+        // A tool in the hand (Select, the paint bucket) would take the stroke for itself; it is back in the hand after.
+        val held = tool
+        tool = null
         val savedSeen = penSeen; val savedUp = penUpAt
         val t0 = SystemClock.uptimeMillis()
         val props = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_STYLUS })
@@ -2325,6 +2328,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         } finally {
             if (drawing) cancelStroke()
             exactStroke = false
+            tool = held
             penUpAt = savedUp
             if (!savedSeen) {   // the setter only ever writes true: put the remembered pen back as it was
                 penSeenNow = false

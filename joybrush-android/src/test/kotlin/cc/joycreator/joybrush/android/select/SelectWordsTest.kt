@@ -61,5 +61,7 @@ class SelectWordsTest {
         assertEquals("beside the original", beside.m.toList(), PastePlace.move(RectPx(20, 20, 10, 10), beside, view, 200, 100).m.toList())
         val far = PastePlace.move(RectPx(5000, 4000, 20, 10), beside, view, 200, 100).m
         assertEquals("out of sight: the middle of the screen", listOf(90.0, 45.0), listOf(5000 + far[2], 4000 + far[5]))
+        val small = PastePlace.move(RectPx(150, 60, 20, 10), beside, view, 200, 100, page = RectPx(0, 0, 80, 40)).m
+        assertEquals("a smaller page: on it, not beside it", listOf(30.0, 15.0), listOf(150 + small[2], 60 + small[5]))
     }
 }

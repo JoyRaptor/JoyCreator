@@ -71,6 +71,95 @@ public class TranscriptPanelView extends View {
     }
 
     /**
+     * The words of a sound (W1-P014): who talks in colour, ums, long gaps and cuts shown, and a sweep picks a stretch
+     * instead of striking words. Words are asked for by their place in the transcript.
+     */
+    public interface SoundMode {
+        int PLAIN = 0, UM = 1, GOING = 2, PICKED = 3;
+
+        /** The colour of who says it, or 0. */
+        int colour(int index);
+        /** Cut out or struck. */
+        boolean gone(int index);
+        /** PLAIN, UM, GOING (about to be cut) or PICKED. */
+        int look(int index);
+        /** A long quiet after this word in ms, or 0. */
+        long gapAfter(int index);
+        void pickGap(int index);
+        void sweep(int from, int to);
+        /** True when something was picked. */
+        boolean dropPick();
+        /** The word at the playhead, or -1. */
+        int playing();
+        void go(int index);
+        /** Keep or give up a find this word is in; false when it is in none. */
+        boolean toggleMark(int index);
+        /** A word that was cut out comes back. */
+        void putBack(int index);
+    }
+
+    @Nullable private SoundMode sound;
+    private float[] gapX = new float[0], gapW = new float[0];
+
+    public void setSoundMode(@Nullable SoundMode mode) {
+        boolean relay = sound != mode || mode != null;
+        sound = mode;
+        if (relay) soundChanged(true);
+    }
+
+    public boolean inSoundMode() { return sound != null; }
+
+    /** Other words are on show, or these were changed. */
+    public void setOnWords(@Nullable Runnable r) { onWords = r; }
+
+    /** Something about the words changed that this view does not know of, such as who says them. */
+    public void wordsChanged() {
+        invalidate();
+        tellWords();
+    }
+
+    @Nullable private Runnable onWords;
+
+    private void tellWords() { if (onWords != null) onWords.run(); }
+
+    /** What is picked or marked changed; {@code laidOut}: the gaps too. */
+    public void soundChanged(boolean laidOut) {
+        if (laidOut) laidOutForWidth = -1;
+        invalidate();
+    }
+
+    private boolean soundOn() { return sound != null && (wordSyncMode == null || !wordSyncMode.isActive()); }
+
+    /** A tap in the words of a sound that is more than going there. */
+    private boolean soundTap(float x, float contentY) {
+        for (int i = 0; i < gapW.length; i++) {
+            if (gapW[i] > 0 && contentY >= wordY[i] && contentY <= gapY(i) + lineHeight && contentY >= gapY(i)
+                    && x >= gapX[i] && x <= gapX[i] + gapW[i]) {
+                sound.pickGap(i);
+                return true;
+            }
+        }
+        int i = wordAt(x, contentY);
+        if (i >= 0 && sound.gone(i)) {
+            TranscriptWord w = transcript.words.get(i);
+            if (w.struck) {   // the struck words around it come back with it: they were one strike
+                for (int k = i; k >= 0 && transcript.words.get(k).struck; k--) transcript.words.get(k).struck = false;
+                for (int k = i + 1; k < transcript.words.size() && transcript.words.get(k).struck; k++) transcript.words.get(k).struck = false;
+                if (listener != null) listener.onStrikesChanged();
+            } else {
+                sound.putBack(i);
+            }
+            invalidate();
+            return true;
+        }
+        if (i >= 0 && sound.toggleMark(i)) return true;
+        return sound.dropPick();
+    }
+
+    /** The line a gap's pill is on: its word's, or the next when it did not fit. */
+    private float gapY(int i) { return gapX[i] > wordX[i] ? wordY[i] : wordY[i] + lineHeight; }
+
+    /**
      * Source-time window of the clip the panel is currently titled with. Every clip cut
      * from one source keeps the WHOLE source transcript (see Timeline.partitionAfterSplit),
      * so the panel is a map of the whole recording: words inside this window belong to the
@@ -90,6 +179,8 @@ public class TranscriptPanelView extends View {
     private final Paint searchPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint searchCurrentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint breakPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** Fills under and beside words in the sound mode. */
+    private final Paint breakFill = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     // ── record 06 §02, the transcript panel (.tsc / .tscb) ──────────────────────────────
     // The panel sits on the same dark scrim as the object drawer (transcript_panel_bg), so
@@ -223,6 +314,8 @@ public class TranscriptPanelView extends View {
     @Nullable public Transcript getTranscript() { return transcript; }
 
     public void setTranscript(@Nullable Transcript t) {
+        // Another piece of the same recording has its own copy of the words: the page stays where it was.
+        boolean same = sound != null && transcript != null && t != null && t.words.size() == transcript.words.size();
         this.transcript = t;
         this.paragraphData = TranscriptParagraphs.of(t);
         this.selectedParagraph = -1;
@@ -230,9 +323,10 @@ public class TranscriptPanelView extends View {
         lastGutterTapIndex = -1;
         lastGutterTapTime = 0;
         laidOutForWidth = -1;
-        scrollY = 0;
+        if (!same) scrollY = 0;
         requestLayout();
         invalidate();
+        tellWords();
     }
 
     /**
@@ -265,7 +359,7 @@ public class TranscriptPanelView extends View {
     /** Highlight the currently-playing word, scrolling only if it's off-screen. */
     public void setActiveSourceMs(long sourceMs) {
         if (transcript == null) return;
-        int idx = transcript.indexAtOrBeforeTime(sourceMs);
+        int idx = soundOn() ? sound.playing() : transcript.indexAtOrBeforeTime(sourceMs);
         if (idx == activeIndex) return;
         activeIndex = idx;
         ensureWordVisible(idx);
@@ -379,6 +473,8 @@ public class TranscriptPanelView extends View {
         wordX = new float[n];
         wordY = new float[n];
         wordW = new float[n];
+        gapX = new float[sound == null ? 0 : n];
+        gapW = new float[gapX.length];
 
         Paint.FontMetrics fm = textPaint.getFontMetrics();
         lineHeight = (fm.descent - fm.ascent) + 6 * density;
@@ -416,6 +512,13 @@ public class TranscriptPanelView extends View {
                         wordY[w] = y;
                         wordW[w] = wW;
                         x += wW + spaceW;
+                        float gap = gapPill(w);
+                        if (gap > 0) {
+                            if (x + gap > maxRight) { x = gutterRight; y += lineHeight; }
+                            gapX[w] = x;
+                            gapW[w] = gap;
+                            x += gap + spaceW;
+                        }
                         if (transcript.words.get(w).forceLineBreakAfter && w != e) {
                             x = gutterRight;
                             y += lineHeight;
@@ -435,11 +538,37 @@ public class TranscriptPanelView extends View {
                 wordY[i] = y;
                 wordW[i] = wW;
                 x += wW + spaceW;
+                float gap = gapPill(i);
+                if (gap > 0) {
+                    if (x + gap > maxRight) { x = gutterRight; y += lineHeight; }
+                    gapX[i] = x;
+                    gapW[i] = gap;
+                    x += gap + spaceW;
+                }
             }
         }
         totalHeight = y + lineHeight + padY;
         maxScrollY = (int) Math.max(0, totalHeight - getHeight());
         laidOutForWidth = width;
+    }
+
+    /** How wide the pill for the quiet after a word is; 0 = none. */
+    private float gapPill(int i) {
+        long ms = sound == null ? 0 : sound.gapAfter(i);
+        return ms <= 0 ? 0 : gapPaint().measureText(gapText(ms)) + 14 * density;
+    }
+
+    private String gapText(long ms) {
+        return getContext().getString(com.fadcam.R.string.sound_seconds, String.format(java.util.Locale.getDefault(), "%.1f", ms / 1000f));
+    }
+
+    private final TextPaint gapPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+
+    private TextPaint gapPaint() {
+        gapPaint.setTypeface(textPaint.getTypeface());
+        gapPaint.setTextSize(textPaint.getTextSize() * 0.76f);
+        gapPaint.setFontFeatureSettings("tnum");
+        return gapPaint;
     }
 
     private String buildParagraphSummary(int paraIdx) {
@@ -609,9 +738,11 @@ public class TranscriptPanelView extends View {
                 canvas.drawText(draw, wordX[i], baseY, textPaint);
                 continue;
             }
-            boolean outside = !inClipWindow(w);
+            boolean outside = sound == null && !inClipWindow(w);
+            boolean struck = w.struck || sound != null && sound.gone(i);
+            int look = sound == null ? SoundMode.PLAIN : sound.look(i);
 
-            boolean playing = i == activeIndex && !w.struck;
+            boolean playing = i == activeIndex && !struck;
             if (playing) {
                 // .tscb mark: radius 3, padding 0 3px.
                 RectF bg = new RectF(wordX[i] - 3 * density, wy,
@@ -627,19 +758,44 @@ public class TranscriptPanelView extends View {
                         isCurrent ? searchCurrentPaint : searchPaint);
             }
 
+            boolean filled = look == SoundMode.PICKED || look == SoundMode.GOING;
+            if (filled) {
+                playing = false;
+                breakFill.setColor(look == SoundMode.PICKED ? Studio.ARMED : Studio.CAREFUL);
+                // Picked words next to each other read as one stretch.
+                boolean on = look == SoundMode.PICKED && i + 1 < n && wordY[i + 1] == wordY[i] && sound.look(i + 1) == look;
+                canvas.drawRoundRect(new RectF(wordX[i] - 3 * density, wy, wordX[i] + wordW[i] + (on ? spaceW : 3 * density), wy + lineHeight),
+                        3 * density, 3 * density, breakFill);
+            }
+            if (i < gapW.length && gapW[i] > 0) {
+                float gy = gapY(i) - scrollY;
+                breakFill.setColor(Studio.alpha(Studio.CAREFUL, 0x33));
+                canvas.drawRoundRect(new RectF(gapX[i], gy + 2 * density, gapX[i] + gapW[i], gy + lineHeight - 2 * density),
+                        lineHeight / 2f, lineHeight / 2f, breakFill);
+                TextPaint gp = gapPaint();
+                gp.setColor(Studio.CAREFUL);
+                canvas.drawText(gapText(sound.gapAfter(i)), gapX[i] + 7 * density,
+                        gy + lineHeight / 2f - (gp.ascent() + gp.descent()) / 2f, gp);
+            }
             // Outside the current clip's trim = another clip's words: dimmed, still legible
             // and still tappable (a tap there navigates to that clip).
             // The playing word takes dark ink on its pink fill — unless a search highlight has
             // just been painted over it, where the normal ink still reads.
-            textPaint.setColor(playing && !searchMatchSet.contains(i) ? PLAYING_INK
+            int who = sound == null || struck ? 0 : sound.colour(i);
+            textPaint.setColor(filled ? Studio.ON_GO
+                    : playing && !searchMatchSet.contains(i) ? PLAYING_INK
                     : outside ? WORD_OUTSIDE
-                    : (w.struck ? WORD_STRUCK : WORD));
+                    : (struck ? WORD_STRUCK : who != 0 ? who : WORD));
             float baseY = wy + baselineOffset;
             // W1-P016: a word set bold in captions reads bold here too (drawn heavier in place, so the layout stays).
             textPaint.setFakeBoldText(w.bold);
             canvas.drawText(w.text, wordX[i], baseY, textPaint);
             textPaint.setFakeBoldText(false);
-            if (w.struck) {
+            if (look == SoundMode.UM) {
+                breakFill.setColor(Studio.CAREFUL);
+                canvas.drawRect(wordX[i], baseY + 3 * density, wordX[i] + wordW[i], baseY + 5 * density, breakFill);
+            }
+            if (struck) {
                 strikePaint.setColor(outside ? WORD_OUTSIDE : WORD_STRUCK);
                 float midY = wy + lineHeight / 2f;
                 canvas.drawLine(wordX[i], midY, wordX[i] + wordW[i], midY, strikePaint);
@@ -805,6 +961,15 @@ public class TranscriptPanelView extends View {
                     // Ignore tiny jitter so a still long-press → edit dialog (not a strike).
                     if (!strikeStarted && Math.hypot(dx, dy) < touchSlop) return true;
                     int idx = wordAt(e.getX(), e.getY() + scrollY);
+                    if (soundOn()) {
+                        float edge = 48 * density;
+                        if (e.getY() < edge) scrollY = Math.max(0, scrollY - Math.round(8 * density));
+                        else if (e.getY() > getHeight() - edge) scrollY = Math.min(maxScrollY, scrollY + Math.round(8 * density));
+                        if (idx >= 0) sound.sweep(downIndex, idx);
+                        strikeStarted = true;
+                        invalidate();
+                        return true;
+                    }
                     if (idx >= 0 && transcript != null) {
                         if (!strikeStarted) {
                             // First real drag begins strike-painting: toggle the pressed
@@ -903,6 +1068,7 @@ public class TranscriptPanelView extends View {
                     downGutterParagraph = -1;
                     return true;
                 }
+                if (painting && soundOn()) return true;   // the stretch stays picked: the bar has what can be done with it
                 if (painting) {
                     if (strikeStarted) {
                         if (listener != null) listener.onStrikesChanged();
@@ -924,10 +1090,15 @@ public class TranscriptPanelView extends View {
                     // Tap → highlight THIS word immediately (it stays put under the
                     // finger; no scroll) and seek the player to it.
                     // Double-tap → toggle a forced caption line break after the word.
+                    if (soundOn() && transcript != null && soundTap(e.getX(), e.getY() + scrollY)) {
+                        lastTapIndex = -1;
+                        lastTapTime = 0;
+                        return true;
+                    }
                     int idx = wordAt(e.getX(), e.getY() + scrollY);
                     if (idx >= 0 && transcript != null && listener != null) {
                         long now = System.currentTimeMillis();
-                        boolean outside = isOutsideClipWindow(idx);
+                        boolean outside = sound == null && isOutsideClipWindow(idx);
                         if (outside) {
                             // Another clip's word: this tap is NAVIGATION. The host re-homes
                             // the source time onto whichever clip owns it and selects it, so
@@ -957,7 +1128,8 @@ public class TranscriptPanelView extends View {
                             // mean a different word. The host ignores this entirely while
                             // the drawer is closed, so a plain tap is unchanged.
                             listener.onWordTapped(idx);
-                            listener.onSeekToMs(seekTargetMsFor(idx));
+                            if (soundOn()) sound.go(idx);
+                            else listener.onSeekToMs(seekTargetMsFor(idx));
                         }
                     }
                 }
@@ -998,6 +1170,7 @@ public class TranscriptPanelView extends View {
         longPressFired = true;
         painting = true;
         strikeStarted = false;
+        if (soundOn()) sound.sweep(downIndex, downIndex);
         // Do NOT toggle yet: a release without a drag opens the edit dialog; a drag
         // begins strike-painting (see ACTION_MOVE).
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
@@ -1075,6 +1248,7 @@ public class TranscriptPanelView extends View {
         laidOutForWidth = -1;
         requestLayout();
         invalidate();
+        tellWords();
     }
 
     /**
@@ -1130,6 +1304,7 @@ public class TranscriptPanelView extends View {
         laidOutForWidth = -1;
         requestLayout();
         invalidate();
+        tellWords();
     }
 
     public void editWord(int index, @NonNull String newText) {
@@ -1161,6 +1336,7 @@ public class TranscriptPanelView extends View {
         laidOutForWidth = -1;
         requestLayout();
         invalidate();
+        tellWords();
     }
 
     /** Returns the word index at content coordinates (y already includes scroll), or -1. */

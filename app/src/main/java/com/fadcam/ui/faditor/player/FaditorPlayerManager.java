@@ -157,11 +157,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     /** Whether the media source needs re-preparation (URI changed). */
     private boolean needsPrepare = true;
 
-    /** Internal listener for handling pending seeks and playback state. */
     /** For the player that holds one film at a time; the engine has its own. */
     private final com.fadcam.ui.faditor.compositor.ChipRetry chipRetry =
             new com.fadcam.ui.faditor.compositor.ChipRetry(() -> this.player);
 
+    /** Internal listener for handling pending seeks and playback state. */
     private final Player.Listener internalListener = new Player.Listener() {
         @Override
         public void onPlaybackStateChanged(int playbackState) {

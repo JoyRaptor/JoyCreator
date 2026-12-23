@@ -57399,6 +57399,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             syncTimelineOverlays();
             editorTimeline.invalidate();
             refreshTotalTimeDisplay();
+            resyncGaplessAfterStructuralEdit(imageClip.getId(), 0L, false);   // the picture follows, as for a video
             saveProjectNow();
 
             toastInsertedWhere(insertIndex, 1);
@@ -57453,6 +57454,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }
                 try {
                     Clip videoClip = new Clip(videoUri, finalDuration);
+                    videoClip.setDisplayName(shownFileName(srcUri));
 
                     // Insert after the currently selected segment
                     Timeline timeline = project.getTimeline();
@@ -57475,6 +57477,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     syncTimelineOverlays();
                     editorTimeline.invalidate();
                     refreshTotalTimeDisplay();
+                    // Without this the picture stayed on the old film while the timeline showed the new clip (12-22).
+                    resyncGaplessAfterStructuralEdit(videoClip.getId(), 0L, false);
                     saveProjectNow();
 
                     toastInsertedWhere(insertIndex, 1);

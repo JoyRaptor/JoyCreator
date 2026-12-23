@@ -161,16 +161,24 @@ public final class DetailsFacts {
     /** "40.712800, -74.006000", as maps take it. */
     public String coordinates() { return hasPlace ? String.format(Locale.US, "%.6f, %.6f", lat, lon) : ""; }
 
-    /** "/storage/emulated/0/Joy Creator/Clips/x.mp4" as folders a person knows: "Phone › Joy Creator › Clips". */
-    public static String folders(String path, String phone, String card) {
+    /** "/storage/emulated/0/Joy Creator/Clips/x.mp4" as folders a person knows: "Phone › Joy Creator › Clips"; a file in the app's own
+     * folder (Android/data/…/files/FadCam or Joy Creator) is in {@code own} storage, whatever that folder is called. */
+    public static String folders(String path, String phone, String card, String own) {
         if (path == null || !path.startsWith("/storage/")) return "";
         boolean inPhone = path.startsWith("/storage/emulated/");
         int at = path.indexOf('/', (inPhone ? "/storage/emulated/" : "/storage/").length());
         if (at < 0) return "";
         String rest = path.substring(at + 1), home = inPhone ? phone : card;
+        Matcher mine = OWN.matcher(rest);
+        if (mine.find()) {
+            rest = rest.substring(mine.end());
+            home = own;
+        }
         int name = rest.lastIndexOf('/');
         return name <= 0 ? home : home + " › " + rest.substring(0, name).replace("/", " › ");
     }
+
+    private static final Pattern OWN = Pattern.compile("^Android/data/[^/]+/files/(?:(?:FadCam|Joy Creator)/)?");
 
     /** The name people know for FFmpeg's or Android's own word ("h264", "mp4a-latm"). */
     static String codec(String c) {

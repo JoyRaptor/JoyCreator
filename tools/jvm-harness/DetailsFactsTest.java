@@ -63,10 +63,12 @@ public class DetailsFactsTest {
         eq("small photo", "0.31 MP", p.sizeName(true));
         eq("off the globe", false, p.place(91, 10));
 
-        eq("folders", "Phone › Joy Creator › Clips", DetailsFacts.folders("/storage/emulated/0/Joy Creator/Clips/x.mp4", "Phone", "Card"));
-        eq("top", "Phone", DetailsFacts.folders("/storage/emulated/0/x.mp4", "Phone", "Card"));
-        eq("card", "Card › DCIM", DetailsFacts.folders("/storage/1A2B-3C4D/DCIM/x.mp4", "Phone", "Card"));
-        eq("another app's link", "", DetailsFacts.folders("content://media/external/video/media/7", "Phone", "Card"));
+        eq("folders", "Phone › Joy Creator › Clips", DetailsFacts.folders("/storage/emulated/0/Joy Creator/Clips/x.mp4", "Phone", "Card", "Own"));
+        eq("top", "Phone", DetailsFacts.folders("/storage/emulated/0/x.mp4", "Phone", "Card", "Own"));
+        eq("card", "Card › DCIM", DetailsFacts.folders("/storage/1A2B-3C4D/DCIM/x.mp4", "Phone", "Card", "Own"));
+        eq("the app's own", "Own › Faditor", DetailsFacts.folders("/storage/emulated/0/Android/data/a.b/files/FadCam/Faditor/x.mp4", "Phone", "Card", "Own"));
+        eq("loose in it", "Own", DetailsFacts.folders("/storage/emulated/0/Android/data/a.b/files/Joy Creator/x.mp4", "Phone", "Card", "Own"));
+        eq("another app's link", "", DetailsFacts.folders("content://media/external/video/media/7", "Phone", "Card", "Own"));
 
         System.out.println("DetailsFacts " + ok + " ok, " + bad + " failed");
         if (bad > 0) System.exit(1);

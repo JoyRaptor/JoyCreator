@@ -231,3 +231,31 @@ Every choice on FadCam's pages opens a sheet: two touches, three and typing for 
 Three looks beside today's page: `tasks/screens/recorder-settings-20261223/options.png`.
 A: everything on the page, one touch each. B: the live camera on top, three big tiles, the rest under More. C: a short list that opens in place.
 Recommended: A. No code until the owner picks. The sound and screen recording pages follow the same pick.
+
+## 12-23 The Library's Details sheet (FR1-f)
+Ours: `ui/library/DetailsSheet` (what it looks like), `DetailsReader` (reads the file), `DetailsFacts` (how it is written; pure, `run-detailsfacts.sh`
+31/31). FadCam's `VideoInfoBottomSheet` is deleted; its layout stays, a scan sheet of ours still uses it. Picture, left to right: FadCam's and
+ours on the same film on the Note 9, ours with a place, Studio's export sheet as the room to match: `tasks/screens/details-20261223/old_new_place_room.jpg`.
+
+**FadCam's does well:** everything on one page, and one touch copies it all. Kept.
+**Wrong or clumsy:** a film held upright was given its sideways size; from the player it said "-1 B" and 1970; films only; ten lines of equal weight with
+an icon each; it crashed the app where FFmpeg cannot run; no word that the copy was made could be seen (the message came up under the sheet).
+
+### Scoreboard: Details
+Touches, the item's own sheet open.
+
+| Job | FadCam | Ours |
+|---|---|---|
+| Read a film's facts | 1 | 1, the three most asked for large beside its picture |
+| Read a photo's or a sound's | not there | 1 |
+| Its sound: kind, channels, rate | not there | 1 |
+| The day it was filmed, not only saved | not there | 1 |
+| Copy it all, the whole path with it | 2 | 2, and the button says Copied |
+| See the place on a map | not there | 2 |
+| A damaged, empty or vanished file | blanks, or a crash | says so; a vanished one's card leaves the list |
+
+**Cut:** seconds in the date, "(SD)" and "(HD)" after the size, the path on the page (Copy all still gives it whole).
+**Proof:** emulator `library_details` (run 51368330908, all PASS; on the old build run 51361006429 it crashes, that build having no FFmpeg);
+Note 9 queue 1297 r2: the facts agree with ffprobe on the PC.
+**To know:** the town's name comes from the phone's own place service, which is sent the coordinates when the sheet opens. FadCam's did the same; the
+privacy text should say it.

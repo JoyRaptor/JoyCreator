@@ -212,7 +212,8 @@ final class DetailsSheet {
     /** The folder in words a person knows; the whole path is what Copy all gives. */
     @NonNull
     private String keptIn() {
-        String s = DetailsFacts.folders(StudioMirror.usageKey(it.uri), c.getString(R.string.details_phone), c.getString(R.string.details_card));
+        String s = DetailsFacts.folders(StudioMirror.usageKey(it.uri), c.getString(R.string.details_phone),
+                c.getString(R.string.details_card), c.getString(R.string.details_own));
         return s.isEmpty() ? c.getString(R.string.details_elsewhere) : s;
     }
 

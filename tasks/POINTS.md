@@ -1069,3 +1069,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 FR1-f: Capture's camera picture fills the screen itself (start, pause and stop there; FadCam's view stays with Classic Capture). Points unchanged at 4: the settings pages and the engine split are what they stand for
 - 2026-12-23 W1-P115 the picture pickers and version menu landed: -1
 - 2026-12-23 W1-P115 Add media as tiles, Canvas as shapes, Snapping one line each (owner's picks) landed: -1
+- 2026-12-23 FR1-f: the Library's Details sheet is ours, for films, photos and sounds (FadCam's was films only). Points unchanged at 4: the settings pages and the engine split are what they stand for

@@ -24,6 +24,7 @@
     <string name="details_channels">%1$d channels</string>
     <string name="details_phone">Phone</string>
     <string name="details_card">Memory card</string>
+    <string name="details_own">Joy Creator\'s own storage</string>
     <string name="details_elsewhere">Another app</string>
     <string name="details_saved_here">Saved here %1$s</string>
     <string name="details_unknown">Not known</string>

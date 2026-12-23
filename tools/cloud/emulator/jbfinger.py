@@ -158,6 +158,7 @@ def walk():
     hits = 0
     for _ in range(5):              # each time from the painted page, so a miss does not spoil the next
         finger_tap(2)
+        time.sleep(1.5)                 # "Draw, or start from a photo" comes back slowly
         gone = same(blank, pixels())
         finger_tap(3)
         hits += gone and same(one, pixels())

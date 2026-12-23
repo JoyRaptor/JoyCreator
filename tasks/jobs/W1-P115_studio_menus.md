@@ -19,24 +19,25 @@ Sound tools and picking/grouping menus are left out (other sessions).
 | 2 | Move drawer | 2 | loose glyphs that don't look like buttons | **done** (tiles under them) |
 | 3 | Picture-list dialogs: transition type, direction and effects, sprite sheets, characters, moments | 2-3 | stock Android list | **done**: the glass pop-up has a picture list; the pictures move where the app has a moving one |
 | 4 | Transcript version menu (hold a version) | 2 | stock dialog (custom title) | **done** (renaming checked: the keyboard comes up) |
-| 5 | Follow the music / Follow pop-ups, sprite track menu | 2-3 | stock Android pop-up menu | kit list; needs a look first (not pictured) |
+| 5 | Follow the music / Follow pop-ups, sprite track menu | 2-3 | stock Android pop-up menu | **done**: the Studio's own list, the choice in use lit, no second menu behind the first |
 | 6 | Add media | 2 | 14+ full-width rows, scrolled | **done**: tiles, all in view, icons kept, full words on hover |
 | 7 | Snapping | 2+ | cards with paragraphs, scrolled | **done**: one line each; hold a name for what it does; Joybot answers too |
 | 8 | Canvas | 2 | 9 full-width rows | **done**: shape tiles, the current one filled; Custom and True layer order kept |
-| 9 | Editor settings | 2 + scroll | long cards with paragraphs | the Snapping treatment would fit; not yet asked of the owner |
-| 10 | Word timing drawer | 2 | pictured: compact chips and pills, close to the newer family | leave it |
-| 11 | Caption keyframe drawer, transition bar | 2 | judged from the code and one picture: borderless glyphs like Move had | a later pass, with tiles |
+| 9 | Editor settings | 2 | long cards with paragraphs | **done** (owner's pick A): one line each in three groups, round ends, Joybot in the corner, all 13 changeable in words |
+| 10 | Word timing drawer | 2 | close to the newer family | **done**: its glyphs sit on drawer tiles |
+| 11 | Caption keyframe drawer, transition bar | 2 | borderless glyphs, faint values | **done**: tiles and pills; the empty caption drawer has a Transcribe button |
 
 Fine as they are: opacity, speed, flip, crop, filters, colour picker, history, jump to time, all tools, transitions
 strip, Add image (the kit's sheet or glass parts already), and everything already on ObjectDrawer.
 
 ## What is left
-- [ ] Row 5 (stock pop-ups: theme them where they are, so nothing moves) and row 11.
+- [x] Rows 5 and 9-11 landed 12-23 (ad1621a4c6, 744bde7f43). Emulator upright, suites green; phone look queued.
 - [x] Rows 6-8 built and landed 12-23 (emulator upright: run 51366074239, walk `studio_three`; suites green; not on a phone, not pictured sideways).
-- [ ] Row 9, if the owner wants it.
 - [ ] Found on the way: with any sound under the playhead the transcript panel shows **no version chips** for a video clip
       (`versionBarAudioOwner`), so its versions cannot be renamed, copied or deleted. Sound-editing code; reported, not changed.
 
 ## Specs, handoffs and evidence
+- Walks `studio_menus2` (pop-ups and drawers), `studio_settings` (settings, flight, chat), `outside_menus`.
+- The settings walk cannot picture the hold bubble: the emulator draws seconds late.
 - Walks `studio_menu_tour` (runs 51323258927, 51327017062) and `studio_drawer_look`.
 - Options picture and before/after pictures: the orchestrator has them (not in the repo).

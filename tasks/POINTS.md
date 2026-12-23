@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 303 points**
+**Total open: 302 points**
 
 | Wing | Points |
 |---|---|
@@ -32,13 +32,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | FadCam freedom | 52 |
 | Library/files/safety | 13 |
 | App-wide UI | 21 |
-| Play build | 7 |
+| Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 33 |
-| **Total** | **303** |
+| **Total** | **302** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 140.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 139.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -268,11 +268,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 | DLG-f | Joybot sits slightly over the first word of the toast (banner) message, seen in emulator shot 03_gone_note (AvatarBackToDrawingTest): the words started 4 dp inside his body. Fixed 12-11 on branch worktree-agent-a02900ba7c49f9d95: the banner's margins now come from DialogGeometry (words start a 4 dp breath past his body); DialogKitJoybotClearTest fails first (121 banner checks) and passes (603/603; cloud tests run 48749715055 studio 354/0, build run 48750201267 ok); the other dialog types (corner, under, menu seats) had no overlap. Left: the owner's look at a toast with Joybot on the Note 9 (visual) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 
-## Play build (7)
+## Play build (6)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. Left, on an arm64 test phone with the Play test build: a clip transcribed (Fast timing), a real face and a live person tracked | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
+| SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). Left: a real face and a live person tracked, with someone in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | SH1-c | Ship-time step: trim papers (S21) + move the extras into a downloadable pack; base under 200 MB (12-09: bundle measured 293.6 MB, papers 210.9 MB; owner ruling: all papers stay in until ship) | 3 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
@@ -976,3 +976,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 W1-P014g opened (+1) and closed (-1): taking out ums struck every "like"; now only one standing alone between commas, and the words are listed with ticks before any goes (run-soundcut.sh, failed first; same emulator run)
 - 2026-12-22 W1-P014h opened (+1) and closed (-1): in a sound-only project the play button and tools jumped to the top at the first play; now they stay by the thumb (same emulator run). All of P014a-h also pass on the Note 9 (9c2a91da8, 6 of 6, pictures looked at). Net 0
 - 2026-12-22 words lane: two of the finds fixed, neither had a row: 0. Avatar's first card and Joybot's walk-through there are frosted like the room's sheets, so the panel's words no longer show through theirs; Joybot's flag and Copy icons keep their size at large text and stay clear of his last word ([before and after](screens/words-20261222/))
+- 2026-12-22 SH1-b 2 -> 1: speech to text works in the Play build on the Note 9 (queue sh1b-play-speech-note9-r2: 7 of 7 words, the silent control 0); faces and a live person still need someone at the camera: -1

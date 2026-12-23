@@ -31,8 +31,13 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 #hud b{display:block;font-size:28px;font-family:Archivo,"IBM Plex Sans",sans-serif}
 #hud svg{margin:auto}
 #hud.on{opacity:1}
-#say{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);background:#0d0d10f2;border-radius:16px;padding:7px 14px;display:none;gap:14px;align-items:center;font-size:14px;width:max-content;max-width:calc(100% - 24px);z-index:2}
+#say{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);background:#0d0d10f2;border-radius:16px;padding:7px 14px;display:none;gap:4px 14px;align-items:center;font-size:14px;width:max-content;max-width:calc(100% - 24px);z-index:2}
+#say{flex-wrap:wrap}
 #say button{color:var(--cy);font-weight:600;min-height:40px;white-space:nowrap}
+#say.ask2 button{background:var(--cy);color:var(--cut);border-radius:12px;padding:0 14px;margin-bottom:5px}
+.more{width:100%;min-height:48px;text-align:left;border-top:1px solid #24242b;color:var(--dim);display:flex;gap:10px;align-items:center}
+.more::before{content:"";width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 6px 0 14px;transition:transform .15s}
+.more[aria-expanded=true]::before{transform:rotate(45deg)}
 .modes{display:flex;gap:4px;overflow-x:auto;margin:12px -16px 4px;padding:3px 12px 6px;scrollbar-width:none}
 .m,.j{flex:none;width:74px;text-align:center;font-size:13px;line-height:1.2;color:var(--dim);align-self:flex-start}
 .m span,.j span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--up);margin:0 auto 5px;color:#d4d4d8}
@@ -65,7 +70,7 @@ input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--cy);height:36px
 <div id="hud" role="status"></div><div id="say" role="status"></div></section>
 <section id="sheet"><h1>Fingers and pen</h1>
 <p>The page is live: try each gesture on it. “Show me” plays one for you.</p>
-<form class="ask" id="ask"><input id="q" placeholder="Tell Joybot: present, lock turning…" aria-label="Tell Joybot"><button title="Joybot does it, and offers Undo">Do it</button></form>
+<form class="ask" id="ask"><input id="q" placeholder="Four fingers for hardness…" aria-label="Tell Joybot"><button title="Joybot does it, and offers Undo">Do it</button></form>
 <div class="modes" id="modes"></div><p id="about"></p>
 <form class="ask" id="name"><input id="nm" aria-label="Name for this mode" maxlength="18"><button title="Keep this name">Save</button></form>
 <div class="acts" id="acts"></div><div id="rows"></div></section>
@@ -94,6 +99,7 @@ const I = {
   hard: '<circle cx="12" cy="12" r="8" stroke-dasharray="1 4"/><circle cx="12" cy="12" r="3.500"/>',
   opacity: '<path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/>',
   knife: '<path d="M4 20l8-8M12 12l3-8 5 5z"/>',
+  tool: '<path d="M4 20l2-5 6-6 3 3-6 6zM14 4h6v6M20 4l-5 5"/>',
   erase: '<path d="M9 19l-5-5L14 4l6 6-9 9zM9 19h11"/>'
 };
 const J = {
@@ -108,6 +114,7 @@ const J = {
   hide: ['Hide buttons', 'Clears the screen; the same again brings it back'],
   mode: ['Next mode', 'Goes to your next mode and says which'],
   last: ['Last colour', 'Swaps to the colour you had before'],
+  tool: ['Last tool', 'Back to the brush you used before; again to return'],
   size: ['Brush size', 'Bigger one way, smaller the other'],
   history: ['Travel in time', 'Back through what you did, and forward again'],
   hard: ['Hardness', 'Soft edge one way, crisp the other'],
@@ -115,11 +122,11 @@ const J = {
   knife: ['Flip knife', 'Between laying paint and scraping it'],
   erase: ['Erase', 'Rubs out with the brush in your hand']
 };
-const TAP = ['nothing', 'undo', 'redo', 'hide', 'mode', 'last'], DR = ['pan', 'nothing', 'size', 'history', 'hard', 'opacity'];
+const TAP = ['nothing', 'undo', 'redo', 'hide', 'tool', 'last', 'mode'], DR = ['pan', 'nothing', 'size', 'history', 'hard', 'opacity'];
 const G = {   // slot: [words, fingers, kind, jobs it may have]
   d1: ['One finger, drag', 1, 'any', ['paint', 'select', 'nudge', 'pan', 'nothing']],
   t1: ['One finger, tap', 1, 'tap', ['nothing', 'select', 'colour']],
-  h1: ['One finger, hold still', 1, 'hold', ['nothing', 'colour', 'select']],
+  h1: ['One finger, hold still', 1, 'hold', ['nothing', 'colour', 'tool', 'select']],
   t2: ['Two fingers, tap', 2, 'tap', TAP], h2: ['Two fingers, hold still', 2, 'hold', TAP],
   t3: ['Three fingers, tap', 3, 'tap', TAP], h3: ['Three fingers, hold still', 3, 'hold', TAP],
   v3: ['Three fingers, up and down', 3, 'v', DR], s3: ['Three fingers, sideways', 3, 's', DR],
@@ -127,22 +134,22 @@ const G = {   // slot: [words, fingers, kind, jobs it may have]
   v4: ['Four fingers, up and down', 4, 'v', DR], s4: ['Four fingers, sideways', 4, 's', DR]
 };
 const base = {d1: 'select', t1: 'nothing', h1: 'colour', t2: 'undo', h2: 'nothing', t3: 'redo', h3: 'nothing', v3: 'pan', s3: 'pan',
-  t4: 'hide', h4: 'nothing', v4: 'size', s4: 'history', zoom: true, turn: true, first: true, all: false, hold: .4, p0: 0, p1: 100, b1: 'knife', b2: 'nothing', ee: 'erase'};
+  t4: 'hide', h4: 'nothing', v4: 'size', s4: 'history', zoom: true, turn: true, first: true, all: false, hold: .4, p0: 0, p1: 100, b0: 'select', b1: 'knife', b2: 'nothing', ee: 'erase'};
 const F = {
   draw: {n: 'Draw', i: 'draw', a: 'Your pen draws. One finger selects; two fingers move, zoom and turn the page.', s: base},
   present: {n: 'Present', i: 'present', a: 'For recording or showing: the page can’t turn or zoom, and one finger slides it.',
     s: {...base, d1: 'pan', h1: 'nothing', zoom: false, turn: false, first: false}},
-  kids: {n: 'Kids', i: 'kids', a: 'Every finger paints, all at once. To leave, hold the mode button for two seconds.',
+  kids: {n: 'Kids', i: 'kids', a: 'Every finger paints, all at once. To leave, hold the Kids button at the top for two seconds.',
     s: {...base, all: true, zoom: false, turn: false, d1: 'paint', t1: 'nothing', h1: 'nothing'}}
 };
 const cp = o => JSON.parse(JSON.stringify(o));
-let M = cp(F), cur = 'draw', penUsed = true, busy = 0;
-try { const v = JSON.parse(localStorage.getItem('jbfm1')); if (v && v.M && v.M[v.cur]) { M = v.M; cur = v.cur; } } catch (e) {}
+let M = cp(F), cur = 'draw', penUsed = true, busy = 0, hinting = 0;
+try { const v = JSON.parse(localStorage.getItem('jbfm1')); if (v && v.M && v.M[v.cur]) { M = v.M; cur = v.cur; for (const k in M) M[k].s = {...base, ...M[k].s}; } } catch (e) {}
 const save = () => { try { localStorage.setItem('jbfm1', JSON.stringify({M, cur})); } catch (e) {} };
 const s = () => M[cur].s, esc = t => t.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
 
 // what the page holds
-let st = [], red = [], V = {x: 0, y: 0, z: 1, r: 0}, B = {size: 14, hard: 85, op: 100, col: '#ff008c', old: '#4397fd'}, W = 0, H = 0;
+let st = [], red = [], V = {x: 0, y: 0, z: 1, r: 0}, B = {size: 14, hard: 85, op: 100, col: '#ff008c', old: '#4397fd', name: 'Pen', was: {name: 'Soft brush', size: 40, hard: 10}}, W = 0, H = 0;
 let live = {}, sel = null, loop = null, ghost = [];
 const c = $('c'), cx = c.getContext('2d', {willReadFrequently: true});
 { const mk = (col, w, f) => { const p = []; for (let i = 0; i <= 40; i++) p.push(f(i / 40)); return {g: 0, col, w, h: 100, p}; };
@@ -164,26 +171,28 @@ function draw() {
   cx.restore(); cx.setTransform(d, 0, 0, d, 0, 0);
   if (loop) { cx.beginPath(); loop.forEach((q, i) => i ? cx.lineTo(...q) : cx.moveTo(...q)); cx.setLineDash([6, 5]); cx.strokeStyle = '#0891b2'; cx.lineWidth = 2; cx.stroke(); cx.setLineDash([]); }
   for (const g of ghost) { cx.beginPath(); cx.arc(g[0], g[1], 17, 0, 7); cx.fillStyle = '#22d3ee66'; cx.fill(); cx.strokeStyle = '#0891b2'; cx.lineWidth = 2; cx.stroke(); }
-  $('brush').textContent = `Size ${Math.round(B.size)} · layer ${Math.round(B.op)}%`;
+  $('brush').textContent = `${B.name} ${Math.round(B.size)} · layer ${Math.round(B.op)}%`;
 }
 let ht, sy;
 const hud = (h, keep) => { $('hud').innerHTML = h; $('hud').classList.add('on'); clearTimeout(ht); if (!keep) ht = setTimeout(() => $('hud').classList.remove('on'), 900); };
 const say = (t, b, f) => {
-  const e = $('say'); e.textContent = t;
-  if (b) { const x = document.createElement('button'); x.textContent = b; x.title = b; x.onclick = () => { e.style.display = 'none'; f(); }; e.append(x); }
-  e.style.display = 'flex'; clearTimeout(sy); sy = setTimeout(() => e.style.display = 'none', 4500);
+  const e = $('say'), list = Array.isArray(b) ? b : b ? [[b, f]] : []; e.textContent = t; e.className = Array.isArray(b) && b.length ? 'ask2' : '';
+  for (const [w, g] of list) { const x = document.createElement('button'); x.textContent = w; x.title = w; x.onclick = () => { e.style.display = 'none'; g(); }; e.append(x); }
+  e.style.display = 'flex'; clearTimeout(sy); sy = setTimeout(() => e.style.display = 'none', Math.max(4500, t.length * 90) + (Array.isArray(b) ? 8000 : 0));
 };
 const shift = (from, to) => { const g = from.at(-1).g; do to.push(from.pop()); while (g && from.length && from.at(-1).g === g); sel = null; draw(); };
 const undo = () => st.length ? shift(st, red) : hud('Nothing to undo'), redo = () => red.length ? shift(red, st) : hud('Nothing to redo');
 
 // modes
-const go = (k, quiet) => { cur = k; sel = null; save(); paint(); draw(); if (!quiet) hud('<b>' + esc(M[k].n) + '</b>' + (k === 'kids' ? 'every finger paints' : 'is on')); };
-const leave = k => { if (cur === 'kids' && k !== 'kids') { say('To leave Kids, hold the mode button, top left, for two seconds.'); return false; } go(k); return true; };
+const go = (k, quiet) => { cur = k; shown(); sel = null; save(); paint(); draw(); if (!quiet) hud('<b>' + esc(M[k].n) + '</b>' + (k === 'kids' ? 'every finger paints' : 'is on')); };
+const leave = k => { if (cur === 'kids' && k !== 'kids') { hint(); return false; } go(k); return true; };
+let hintT; const hint = () => { say('To leave Kids, hold the Kids button, top left, for two seconds.'); hinting = 1; paint(); clearTimeout(hintT); hintT = setTimeout(() => { hinting = 0; paint(); }, 5000); };
 const next = () => { const k = Object.keys(M).filter(x => x !== 'kids'); leave(k[(k.indexOf(cur) + 1) % k.length]); };
+const swapTool = () => { const w = {name: B.name, size: B.size, hard: B.hard}; Object.assign(B, B.was); B.was = w; hud('<b>' + B.name + '</b>'); draw(); };
 const swap = col => { B.old = B.col; B.col = col; hud(`<b style="color:${col}">●</b>your colour`); };
 const hit = (x, y) => { const q = doc(x, y), k = st.findLast(k => k.p.some(p => Math.hypot(p[0] - q[0], p[1] - q[1]) < k.w / 2 + 9)); sel = k ? [k] : null; draw(); };
 const DO = {
-  undo: () => { hud('Undo'); undo(); }, redo: () => { hud('Redo'); redo(); }, hide: () => $('stage').classList.toggle('hidden'), mode: next, last: () => swap(B.old), select: hit,
+  undo: () => { hud('Undo'); undo(); }, redo: () => { hud('Redo'); redo(); }, hide: () => $('stage').classList.toggle('hidden'), mode: next, tool: swapTool, last: () => swap(B.old), select: hit,
   colour: (x, y) => { const d = cx.getImageData(x * D(), y * D(), 1, 1).data; swap(`rgb(${d[0]},${d[1]},${d[2]})`); }
 };
 
@@ -192,24 +201,28 @@ let P = new Map, T = null, gid = 0;
 const mid = () => { const a = [...P.values()]; return [a.reduce((t, p) => t + p.x, 0) / a.length, a.reduce((t, p) => t + p.y, 0) / a.length]; };
 const pair = () => { const [a, b] = [...P.values()]; return b ? [Math.hypot(b.x - a.x, b.y - a.y), Math.atan2(b.y - a.y, b.x - a.x)] : [0, 0]; };
 const ink = (g, x, y) => ({g, col: B.col, w: B.size, h: B.hard, p: [doc(x, y)]});
-function down(id, x, y, pen) {
+const FEW = 14;
+function down(id, x, y, pen, button) {
   if (pen && !penUsed) { penUsed = true; paint(); }
   P.set(id, {x, y, ox: x, oy: y}); const o = s();
-  if (pen || o.all) {
+  const held = pen && button && P.size === 1;
+  if ((pen && !held) || o.all) {
     if (P.size === 1 || !o.all) gid++;
     if (T) clearTimeout(T.h);
     live[id] = ink(gid, x, y); T = {free: 1}; draw(); return;
   }
   if (P.size === 1) {
-    T = {n: 1, t: performance.now(), far: 0, x, y, m: [x, y], p: [0, 0], o: {...B}, u: 0, steps: 0, turn: 0, d: o.first && !penUsed ? 'paint' : o.d1};
+    T = {n: 1, t: performance.now(), far: 0, x, y, m: [x, y], p: [0, 0], o: {...B}, u: 0, steps: 0, turn: 0, l: performance.now(), stray: 0, V: {...V}, d: held ? o.b0 : o.first && !penUsed ? 'paint' : o.d1, pen: held};
     if (T.d === 'paint') live[id] = ink(++gid, x, y);
   } else {
     if (!T || T.free || T.done) return;
-    T.n = Math.max(T.n, P.size); live = {}; loop = null; T.m = mid(); T.p = pair();
+    T.n = Math.max(T.n, P.size); live = {}; loop = null;
+    if (T.n >= 3 && T.stray <= FEW && performance.now() - T.t < 450) { T.far = 0; V = {...T.V}; }   // they are still landing
+    T.l = performance.now(); T.u0 = 0; T.m = mid(); T.p = pair();
   }
   clearTimeout(T.h);
   T.h = setTimeout(() => {
-    const j = T && !T.far && !T.done && s()['h' + T.n];
+    const j = T && !T.far && !T.done && !T.pen && !T.u0 && s()['h' + T.n];
     if (j && j !== 'nothing') { live = {}; loop = null; T.done = 1; DO[j](T.x, T.y); draw(); }
   }, o.hold * 1000);
   draw();
@@ -231,7 +244,8 @@ function move(id, x, y) {
   if (live[id]) live[id].p.push(doc(x, y));
   if (T.free) { draw(); return; }
   if (T.done) return;
-  if (Math.hypot(x - q.ox, y - q.oy) > 10) T.far = 1;
+  if (T.n >= 3 && T.u0 && !T.ax) return;   // a hand peeling off the glass
+  T.stray = Math.max(T.stray, Math.hypot(x - q.ox, y - q.oy)); if (T.stray > (T.n >= 3 ? FEW : 10)) T.far = 1;
   if (!T.far) return;
   const o = s();
   if (T.n === 1) {
@@ -245,7 +259,8 @@ function move(id, x, y) {
   if (T.n >= 3 && !(o['v' + T.n] === 'pan' && o['s' + T.n] === 'pan')) {
     if (P.size < T.n) return;
     T.a0 = T.a0 || [...T.m]; const ax = m[0] - T.a0[0], ay = m[1] - T.a0[1];
-    if (!T.ax) { T.m = m; if (Math.hypot(ax, ay) < 14) return; T.ax = Math.abs(ax) > Math.abs(ay) ? 's' : 'v'; return; }
+    if (!T.ax) { T.m = m; const go = Math.hypot(ax, ay), same = [...P.values()].filter(p => ((p.x - p.ox) * ax + (p.y - p.oy) * ay) / go >= FEW / 2).length;
+      if (go < FEW || same < T.n - 1 || (performance.now() - T.l < 120 && go < 2 * FEW)) return; T.ax = Math.abs(ax) > Math.abs(ay) ? 's' : 'v'; return; }
     const j = o[T.ax + T.n]; T.m = m;
     if (j === 'pan') { V.x += dx; V.y += dy; } else turnValue(j, T.ax === 'v' ? -dy : dx);
     draw(); return;
@@ -265,17 +280,23 @@ const inside = (L, p) => { let k = false; for (let i = 0, j = L.length - 1; i < 
 function up(id, off) {
   if (!P.has(id)) return; const k = live[id]; P.delete(id);
   if (k) { if (!off) { st.push(k); red = []; } delete live[id]; }
+  if (T && !T.free && !T.u0) {
+    T.u0 = performance.now();
+    if (T.ax && T.u0 - T.l <= 200 && T.stray <= 24) { while (T.steps) T.steps < 0 ? (redo(), T.steps++) : (undo(), T.steps--); Object.assign(B, {size: T.o.size, hard: T.o.hard, op: T.o.op}); T.ax = 0; T.far = 0; T.slid = 1; }   // it was a tap
+    else if (T.ax) T.done = 1;
+  }
   if (P.size) { if (T) { T.m = mid(); T.p = pair(); } draw(); return; }
   if (!T) return; clearTimeout(T.h); const t = T; T = null;
   if ($('hud').classList.contains('on')) hud($('hud').innerHTML);
   if (!off && !t.done && !t.free) {
     if (loop) { const L = loop.map(q => doc(...q)); sel = st.filter(k => k.p.filter(p => inside(L, p)).length > k.p.length / 2); if (sel.length) hud(sel.length + ' picked'); }
-    else if (!t.far && performance.now() - t.t < 300 && (t.n > 1 || t.d !== 'paint')) { const j = s()['t' + t.n]; if (DO[j]) DO[j](t.x, t.y); }
+    else if (t.pen) { if (!t.far) DO.colour(t.x, t.y); }
+    else if (!t.far && (t.n >= 3 ? t.u0 - t.l <= 400 && performance.now() - t.u0 <= 350 : performance.now() - t.t < 300) && (t.n > 1 || t.d !== 'paint')) { const j = t.n === 1 && t.d === 'select' ? 'select' : s()['t' + t.n]; if (DO[j]) DO[j](t.x, t.y); }
   }
   loop = null; draw();
 }
 const xy = e => { const r = $('stage').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-c.onpointerdown = e => { e.preventDefault(); if (busy) return; try { c.setPointerCapture(e.pointerId); } catch (x) {} down(e.pointerId, ...xy(e), e.pointerType === 'pen'); };
+c.onpointerdown = e => { e.preventDefault(); if (busy) return; try { c.setPointerCapture(e.pointerId); } catch (x) {} down(e.pointerId, ...xy(e), e.pointerType === 'pen', e.buttons & 2); };
 c.onpointermove = e => move(e.pointerId, ...xy(e)); c.onpointerup = e => up(e.pointerId); c.onpointercancel = e => up(e.pointerId, 1); c.oncontextmenu = e => e.preventDefault();
 
 // "Show me": ghost fingers played through the same router
@@ -306,11 +327,18 @@ const pic = (n, k) => {
 const jobs = (k, list) => `<div class="row" role="group">${list.map(j => `<button class="j" title="${J[j][1]}" aria-pressed="${s()[k] === j}" data-k="${k}" data-j="${j}"><span>${S(I[j])}</span>${J[j][0]}</button>`).join('')}</div>`;
 const head = (p, t, a, k) => `<div><span class="pic">${p}</span><div><strong>${t}</strong><small>${a}</small></div>${k ? `<button class="try" data-show="${k}" title="Plays this gesture on the page">Show me</button>` : ''}</div>`;
 const row = k => { const g = G[k]; return `<div class="g">${head(pic(g[1], g[2]), g[0], J[s()[k]][1], k)}${jobs(k, g[3])}</div>`; };
+let first = {}, open = {};
+const shown = () => { first = {}; open = {}; for (const k in G) first[k] = s()[k] !== 'nothing'; };   // stays put while you change things
+const free1 = () => ['pan', 'nothing'].includes(s().d1);
+const group = n => {
+  const all = Object.keys(G).filter(k => G[k][1] === n && (k !== 't1' || free1())), top = all.filter(k => first[k]), rest = all.filter(k => !first[k]);
+  return top.map(row).join('') + (rest.length ? `<button class="more" data-more="${n}" aria-expanded="${!!open[n]}" title="Gestures that do nothing yet">More gestures (${rest.length})</button>` + (open[n] ? rest.map(row).join('') : '') : '');
+};
 const tick = (k, t) => `<button class="tick" role="checkbox" aria-checked="${s()[k]}" data-t="${k}" title="${t}">${t}</button>`;
 const sl = (k, t, a, b, step, u) => `<label class="sl"><span>${t}</span><span id="v${k}">${s()[k]}${u}</span><input type="range" id="r${k}" data-r="${k}" data-u="${u}" min="${a}" max="${b}" step="${step}" value="${s()[k]}"></label>`;
 function paint() {
   const o = s(), m = M[cur], keep = [...document.querySelectorAll('.row')].map(r => [r.firstElementChild.dataset.k, r.scrollLeft]);
-  $('chip').innerHTML = S(I[m.i], 22) + esc(m.n) + '<i></i>'; $('chip').title = cur === 'kids' ? 'Hold for two seconds to leave Kids' : 'Mode: tap for the next one';
+  $('chip').innerHTML = S(I[m.i], 22) + esc(m.n) + (cur === 'kids' && hinting ? '<small style="font-weight:400">hold to leave</small>' : '') + '<i></i>'; $('chip').title = cur === 'kids' ? 'Hold for two seconds to leave Kids' : 'Mode: tap for the next one';
   $('pen').innerHTML = S(I.draw, 16) + (penUsed ? 'Pen used' : 'No pen yet');
   $('modes').innerHTML = Object.entries(M).map(([k, v]) => `<button class="m" title="Switch to ${esc(v.n)}" aria-pressed="${k === cur}" data-m="${k}"><span>${S(I[v.i])}</span>${esc(v.n)}</button>`).join('') +
     `<button class="m" title="Keep these settings as a mode of your own" id="add"><span>${S('<path d="M12 5v14M5 12h14"/>')}</span>Save as mine</button>`;
@@ -318,12 +346,12 @@ function paint() {
   $('acts').innerHTML = F[cur] ? (JSON.stringify(o) === JSON.stringify(F[cur].s) ? '' : '<button data-a="reset" title="Puts this mode back the way it came">Back to default</button>')
     : '<button data-a="ren" title="Rename this mode">Rename</button><button data-a="copy" title="Make a copy of this mode">Copy</button><button data-a="del" title="Delete this mode">Delete</button>';
   $('rows').innerHTML = (o.all ? `<h2>Fingers</h2>${tick('all', 'Every finger paints, several at once')}<p>One Undo takes back everything painted together. The other finger gestures rest while this is on.</p>` :
-    `<h2>One finger</h2>${tick('first', 'One finger paints until you use a pen')}<p>${o.first && !penUsed ? '<b style="color:var(--cy)">No pen has been used yet, so one finger paints now.</b> What you choose below starts once a pen touches the page.' : 'So anyone can draw without a pen.'}</p>${tick('all', 'Every finger paints, several at once')}${row('d1')}${row('t1')}${row('h1')}
-    <h2>Two fingers</h2><div class="g">${head(S('<circle cx="8" cy="15" r="2.400" fill="currentColor" stroke="none"/><circle cx="16" cy="9" r="2.400" fill="currentColor" stroke="none"/><path d="M5 10a8 8 0 0 1 6-6M19 14a8 8 0 0 1-6 6"/>', 30), 'Two fingers, drag', 'Always moves the page', 'turn')}${tick('zoom', 'Pinching zooms')}${tick('turn', 'Twisting turns the page')}</div>${row('t2')}${row('h2')}
-    <h2>Three fingers</h2>${row('t3')}${row('h3')}${row('v3')}${row('s3')}<h2>Four fingers</h2>${row('t4')}${row('h4')}${row('v4')}${row('s4')}`) +
-    `<h2>Pen</h2>` + [['b1', 'Side button, one press', ['knife', 'last', 'undo', 'nothing']], ['b2', 'Side button, two quick presses', ['last', 'knife', 'undo', 'nothing']], ['ee', 'Eraser end', ['erase', 'paint', 'nothing']]].map(([k, t, l]) =>
+    `<h2>One finger</h2>${tick('first', 'One finger paints until you use a pen')}<p>${o.first && !penUsed ? '<b style="color:var(--cy)">No pen has been used yet, so one finger paints now.</b> What you choose below starts once a pen touches the page.' : 'So anyone can draw without a pen.'}</p>${tick('all', 'Every finger paints, several at once')}${group(1)}
+    <h2>Two fingers</h2><div class="g">${head(S('<circle cx="8" cy="15" r="2.400" fill="currentColor" stroke="none"/><circle cx="16" cy="9" r="2.400" fill="currentColor" stroke="none"/><path d="M5 10a8 8 0 0 1 6-6M19 14a8 8 0 0 1-6 6"/>', 30), 'Two fingers, drag', 'Always moves the page', 'turn')}${tick('zoom', 'Pinching zooms')}${tick('turn', 'Twisting turns the page')}</div>${group(2)}
+    <h2>Three fingers</h2>${group(3)}<h2>Four fingers</h2>${group(4)}`) +
+    `<h2>Pen</h2>` + [['b0', 'Side button, held while you draw', ['select', 'nudge', 'nothing']], ['b1', 'Side button, one press', ['knife', 'tool', 'last', 'undo', 'nothing']], ['b2', 'Side button, two quick presses', ['tool', 'last', 'knife', 'undo', 'nothing']], ['ee', 'Eraser end', ['erase', 'paint', 'nothing']]].map(([k, t, l]) =>
       `<div class="g">${head(S('<path d="M5 19l2-6L17 3l4 4-10 10z"/>' + (k === 'ee' ? '<path d="M16 4l4 4" stroke-width="4"/>' : '<path d="M11 11l3-3" stroke-width="4"/>'), 30), t, J[o[k]][1])}${jobs(k, l)}</div>`).join('') +
-    `<div class="g">${sl('p0', 'Presses lighter than this don’t mark', 0, 40, 1, '%')}${sl('p1', 'Full strength is reached at', 60, 100, 1, '%')}${sl('hold', 'How long a hold takes', .2, 1.2, .05, ' s')}</div>`;
+    `<div class="g">${sl('p0', 'Lightest touch that marks', 0, 40, 1, '%')}${sl('p1', 'Press for full strength', 60, 100, 1, '%')}${sl('hold', 'How long a hold takes', .2, 1.2, .05, ' s')}</div>`;
   for (const [k, l] of keep) { const r = document.querySelector(`.row [data-k="${k}"]`); if (r) r.parentElement.scrollLeft = l; }
 }
 const change = f => { const k = cur, was = cp(s()); f(s()); save(); paint(); draw(); return () => { if (M[k]) M[k].s = was; save(); paint(); draw(); }; };
@@ -331,6 +359,7 @@ let naming = null; const sheet = $('sheet');
 sheet.onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.show) return show(d.show);
+  if (d.more) { open[d.more] = !open[d.more]; return paint(); }
   if (d.m) return leave(d.m);
   if (cur === 'kids' && (d.t || d.a === 'copy' || b.id === 'add')) return leave('draw');
   if (d.j) return change(o => o[d.k] = d.j);
@@ -338,33 +367,106 @@ sheet.onclick = e => {
   if (b.id === 'add' || d.a === 'copy') { const k = 'm' + Date.now(); M[k] = {n: b.id === 'add' ? 'My mode' : M[cur].n + ' 2', i: 'own', s: cp(s())}; go(k, 1); naming = k; }
   if (d.a === 'ren') naming = cur;
   if (naming) { $('name').style.display = 'flex'; $('nm').value = M[naming].n; $('nm').focus(); $('nm').select(); }
-  if (d.a === 'reset') { const u = change(() => M[cur].s = cp(F[cur].s)); say(M[cur].n + ' is back to default.', 'Undo', u); }
+  if (d.a === 'reset') { const u = change(() => M[cur].s = cp(F[cur].s)); shown(); paint(); say(M[cur].n + ' is back to default.', 'Undo', u); }
   if (d.a === 'del') { const k = cur, o = M[k]; delete M[k]; naming = null; $('name').style.display = 'none'; go('draw', 1); say('“' + o.n + '” is deleted.', 'Undo', () => { M[k] = o; go(k); }); }
 };
 $('name').onsubmit = e => { e.preventDefault(); const v = $('nm').value.trim(); if (v && M[naming]) { M[naming].n = v; save(); } naming = null; $('name').style.display = 'none'; paint(); };
 sheet.oninput = e => { const k = e.target.dataset.r; if (!k) return; s()[k] = +e.target.value; $('v' + k).textContent = e.target.value + e.target.dataset.u; save(); };
-let kt, left = 0; const chip = $('chip'), stop = () => { clearTimeout(kt); const i = chip.querySelector('i'); i.style.transition = ''; i.style.width = 0; };
+shown(); let kt, left = 0; const chip = $('chip'), stop = () => { clearTimeout(kt); const i = chip.querySelector('i'); i.style.transition = ''; i.style.width = 0; };
 chip.onpointerdown = () => { left = 0; if (cur !== 'kids') return; const i = chip.querySelector('i'); i.style.transition = 'width 2s linear'; i.style.width = '100%'; kt = setTimeout(() => { left = 1; go('draw'); }, 2000); };
 chip.onpointerup = chip.onpointerleave = chip.onpointercancel = stop; chip.oncontextmenu = e => e.preventDefault();
 chip.onclick = () => { if (left) { left = 0; return; } cur === 'kids' ? leave('draw') : next(); };
 $('bu').innerHTML = S(I.undo, 22); $('br').innerHTML = S(I.redo, 22); $('bu').onclick = undo; $('br').onclick = redo; $('pen').onclick = () => { penUsed = !penUsed; paint(); };
 
-// Joybot's plain phrases: no key, no network
-$('ask').onsubmit = e => {
-  e.preventDefault(); const t = $('q').value.toLowerCase().trim(); if (!t) return; $('q').value = '';
-  const off = /\b(lock|off|no|don.?t|stop)\b/.test(t), set = (w, f) => cur === 'kids' ? leave('draw') : say(w, 'Undo', change(f));
-  if (/\bturn(ing)?\b|rotat|twist/.test(t)) return set(off ? 'Turning is locked.' : 'Turning works again.', o => o.turn = !off);
-  if (/zoom|pinch/.test(t)) return set(off ? 'Zooming is locked.' : 'Zooming works again.', o => o.zoom = !off);
-  const n = ['one', 'two', 'three', 'four'].findIndex((w, i) => t.includes(w) || t.includes('' + (i + 1))) + 1;
-  const words = {size: /size|brush/, history: /history|time/, undo: /undo/, redo: /redo/, colour: /pick|colou?r/, hide: /hide/, hard: /hard|soft/, opacity: /opac|fade/, select: /select/, nudge: /nudge/, paint: /paint|draw/, mode: /mode/, pan: /pan|move/, nothing: /nothing/};
-  if (n) {
-    const k = (/hold/.test(t) ? 'h' : /up|down|scroll/.test(t) ? 'v' : /side|across/.test(t) ? 's' : n === 1 && !/tap/.test(t) ? 'd' : 't') + n, j = G[k] && G[k][3].find(j => words[j] && words[j].test(t));
-    if (j) return set(`${G[k][0]}: ${J[j][0].toLowerCase()}.`, o => o[k] = j);
-  }
-  const m = Object.keys(M).find(k => t.includes(M[k].n.toLowerCase())) || (/record|lecture|show/.test(t) ? 'present' : /kid|child|toddler/.test(t) ? 'kids' : 0);
-  if (m) { const w = cur; if (leave(m)) say(M[m].n + ' is on.', m === 'kids' ? '' : 'Undo', () => go(w)); return; }
-  say('Try “present”, “lock turning”, or “four fingers up and down brush size”.');
+// Joybot's plain words: no key, no network (JoyBrush reads the same ones, FingerWords.kt)
+const SAID = {
+  hard: /\b(hard|harder|hardness|soft|softer|softness|crisp|crispness|edges?|sharpness|blur\w*)\b/, opacity: /\b(opacity|opaque|fad(e|es|ing)|see through|transparen\w+)\b/,
+  colour: /\b(pick|picks|take|takes|grab|sample|get)\b.*\bcolou?rs?\b|eye ?dropper/, last: /\b(last|previous|other|swap|swaps|switch|back)\b.*\bcolou?rs?\b/,
+  tool: /\b(last|previous|other|swap|swaps|switch|back)\b.*\b(tool|tools|brush|brushes)\b(?! size)|\b(tool|brush) (i (had|used) )?before\b/, mode: /\b(next|switch|change|swap)( to)?( the| my)?( next)? modes?\b/,
+  hide: /\b(hid(e|es|ing)|clears?|disappear|vanish)\b|\b(show|toggle) (the |my )?(buttons|tools|menus?)\b/, undo: /\bundo(es|ing)?\b/, redo: /\bredo(es|ing)?\b/,
+  history: /\b(history|time|undo|redo|undoing|back and forth|steps)\b/, select: /\bselect\w*|\blasso\b/, nudge: /\bnudg\w+|\bpush\w*( the| my)? lines?\b/,
+  pan: /\b(mov(e|es|ing)|scroll\w*|slid(e|es|ing)|drag\w*)( around)?( the| my| a)? (page|canvas|paper|screen)\b|\bpan(s|ning)?\b/,
+  size: /\b(sizes?|bigger|smaller|thicker|thinner|thickness|width|wider|narrower|brush)\b/, erase: /\b(eras(e|es|er|ing)|rubs?)\b/, paint: /\b(paint|draw)(s|ing)?\b/,
+  nothing: /\b(nothing|ignored?|disabled?)\b|\b(turn|switch|be) off\b|\boff$/
 };
+const NO = /\b(lock|locked|off|no|not|don't|dont|doesn't|shouldn't|can't|stop|stops|never|disable|without)\b/, NUM = ['', 'one finger', 'two fingers', 'three fingers', 'four fingers'];
+const cap = t => t[0].toUpperCase() + t.slice(1), jobsIn = t => Object.keys(SAID).filter(j => SAID[j].test(t.replace('at a time', '')));
+const ALIKE = {present: 'present|presenting|presentation|lecture|teaching|recording', kids: "kids?|child|children|toddlers?", draw: 'draw|drawing|painting'};
+const WAY = {v: 'up and down', s: 'sideways', t: 'tap', h: 'hold'};
+const can = n => n === 1 ? 'One finger can paint, select, nudge lines or move the page. Held still, it can pick a colour or bring back your last tool.'
+  : n === 2 ? 'Two fingers always move the page. A tap or a hold with two can undo, redo, hide the buttons, or bring back your last tool or colour.'
+  : `A tap with ${NUM[n]} can undo, redo, hide the buttons, or bring back your last tool or colour. A drag can change brush size, hardness or layer opacity, or travel in time.`;
+function hear(raw) {
+  let t = raw.toLowerCase().replace(/’/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim(), was;
+  if (!t) return;
+  const as = w => () => hear(w), both = (n, j) => ['up and down', 'sideways'].map(w => [cap(w), as(`${NUM[n]} ${w} ${J[j][0]}`)]);
+  const set = (w, f) => { if (cur === 'kids') return hint(); const u = change(f); for (const k in G) if (s()[k] !== 'nothing') first[k] = true; paint(); say(w, 'Undo', u); };
+  const to = m => { const w = cur; if (m === cur) return say(M[m].n + ' is already on.'); if (leave(m)) m === 'kids' ? hint() : say(M[m].n + ' is on.', 'Undo', () => go(w)); };
+  const own = Object.keys(M).find(k => M[k].n.toLowerCase() === t); if (own) return to(own);
+  do { was = t; t = t.replace(/^(hey|hi|ok|okay|so|now|just|please|joybot|well|can you|could you|would you|i want you to|i want to|i want|i'd like to|i'd like|i need|let's) (?=.)/, '').replace(/(.) (please|thanks|thank you|for me|instead|joybot|now)$/, '$1'); } while (t !== was);
+  const named = Object.keys(M).sort((a, b) => M[b].n.length - M[a].n.length).find(k => new RegExp(`^((switch|go|change|back|get|put|set|use|load|turn on|start)\\b.*\\b)?(the |my )?(${ALIKE[k] || M[k].n.toLowerCase().replace(/[^a-z0-9 ]/g, '.')})( mode| profile| settings)*$`).test(t));
+  if (named) return to(named);
+  if (/^(i'm|i am|im|i'll|we're)\b.*\b(present\w*|teach\w*|lectur\w*|demo\w*|record\w*|screen ?shar\w*|talk|lesson)( (a |my |the )?(screen|lecture|lesson|class|talk|video))?$/.test(t)) return to('present');
+  if (/^(for |let )?(the |my |our )?(kids?|child|children|toddlers?|little ones?)\b( \w+){0,4}$/.test(t)) return to('kids');
+  if (/^(i'm|i am|im|i'll|we're)\b.*\b(draw|paint|sketch)(ing)?$/.test(t)) return to('draw');
+  if (cur === 'kids') return hint();
+  const num = t.match(/\b(one|two|three|four|five|six|ten|[1-6]|both|single) (of )?(my )?fingers?\b/), n = num ? ({one: 1, single: 1, two: 2, both: 2, three: 3, four: 4, five: 5, six: 5, ten: 5}[num[1]] || +num[1]) : /\b(my|a) finger\b|\bfinger (tap|hold|drag)/.test(t) ? 1 : 0;
+  const no = NO.test(t) && !/unlock/.test(t), j = jobsIn(t), o = s();
+  // the page
+  const tt = t.replace(/\bturns? (it )?(off|on)\b/g, '$2'), turning = /\b(rotat|twist|spin|turning)\w*|\bturns?\b/.test(tt), zooming = /\b(zoom|pinch)\w*/.test(t);
+  if ((turning || zooming) && n < 3 && !/\b(tap|hold)/.test(t) && !(n === 1)) {
+    const w = turning && zooming ? 'Turning and zooming' : turning ? 'Turning' : 'Zooming', p = turning && zooming, on = !no;
+    if ((!turning || o.turn === on) && (!zooming || o.zoom === on)) return say(on ? `${w} already work${p ? '' : 's'}: use two fingers.` : `${w} ${p ? 'are' : 'is'} already locked.`);
+    return set(on ? `${w} work${p ? '' : 's'} again.` : `${w} ${p ? 'are' : 'is'} locked.`, o => { if (turning) o.turn = on; if (zooming) o.zoom = on; });
+  }
+  if (/\b(every|all|any|each)\b.*\bfingers?\b.*\b(paint|draw)|\b(paint|draw)\w*\b.*\b(every|all)\b.*\bfingers?\b/.test(t)) return set(no ? 'One finger at a time.' : 'Every finger paints now.', o => o.all = !no);
+  if (/\b(reset|default|normal)\b/.test(t)) return F[cur] ? set(M[cur].n + ' is back to how it came.', () => M[cur].s = cp(F[cur].s)) : say(M[cur].n + ' is your own mode, so it has no first version to go back to.');
+  if (/\bhold(s|ing)?\b/.test(t) && !n && /quick|fast|short|slow|long/.test(t)) { const v = Math.min(1.2, Math.max(.2, +(o.hold + (/quick|fast|short/.test(t) ? -.15 : .15)).toFixed(2))); return set(`Holding takes ${v} seconds now.`, o => o.hold = v); }
+  // the pen
+  if (/eraser end|\b(end|back|top) of (the |my )?pen/.test(t)) { const e = no ? 'nothing' : ['erase', 'paint', 'nothing'].find(j => SAID[j].test(t.replace('eraser end', ''))); return e ? set(`The pen's eraser end: ${J[e][0].toLowerCase()}.`, o => o.ee = e) : say('The eraser end can erase, paint, or do nothing.', [['Erase', as('eraser end erases')], ['Paint', as('eraser end paints')], ['Nothing', as('eraser end does nothing')]]); }
+  if (/\b(side|pen|pen's|stylus) button\b|button on (the |my )?(side of )?(the |my )?(pen|stylus)/.test(t)) {
+    const b = /select|lasso/.test(t) ? 'select' : /nudg/.test(t) ? 'nudge' : SAID.tool.test(t) ? 'tool' : /colou?r/.test(t) ? 'last' : /knife|flip/.test(t) ? 'knife' : /undo/.test(t) ? 'undo' : /nothing|\boff\b/.test(t) ? 'nothing' : 0;
+    if (!b) return say('Held down while you draw, the side button can select or nudge. One press can bring back your last tool or colour, undo, or flip a knife.', [['Select', as('side button select')], ['Nudge', as('side button nudge')], ['Last tool', as('side button last tool')]]);
+    const k = b === 'select' || b === 'nudge' ? 'b0' : /double|twice|two/.test(t) ? 'b2' : /hold|held/.test(t) && b === 'nothing' ? 'b0' : 'b1', w = {b0: 'Side button, held while you draw', b1: 'Side button, one press', b2: 'Side button, two quick presses'}[k];
+    return o[k] === b ? say(`${w}, is already: ${J[b][0].toLowerCase()}.`) : set(`${w}: ${J[b][0].toLowerCase()}.`, o => o[k] = b);
+  }
+  if (!n) return say(j.length && j[0] !== 'nothing' ? `Which fingers? ${cap(J[j[0]][0].toLowerCase())} can go on ${TAP.includes(j[0]) ? 'a tap or a hold' : DR.includes(j[0]) ? 'a drag with three or four' : 'one finger'}.`
+    : 'That isn’t about fingers or the pen, so in JoyBrush the rest of Joybot would take it. Here you can say what you’re about to do, or what a gesture should do.', j.length && TAP.includes(j[0]) && j[0] !== 'nothing' ? [2, 3, 4].map(n => [cap(NUM[n]), as(`${NUM[n]} tap ${J[j[0]][0]}`)]) : j.length && DR.includes(j[0]) ? [3, 4].map(n => [cap(NUM[n]), as(`${NUM[n]} ${J[j[0]][0]}`)]) : []);
+  if (n > 4) return say('I can tell up to four fingers apart. Three or four can have that job.');
+  // a gesture and its job
+  const U = t.search(/\b(up|down|vertical\w*)\b/), A = t.search(/\b(side|sides|sideways|across|left|right|horizontal\w*)\b/), hold = /\b(hold|holds|holding|held|still|resting|long)\b/.test(t), tap = /\b(tap|touch)\w*/.test(t);
+  if (!hold && !tap && n > 2 && U >= 0 && A >= 0) {
+    const c = Math.max(U, A), a = jobsIn(t.slice(0, c)), b = jobsIn(t.slice(c)), x = (a[0] ? a : j).find(j => DR.includes(j)), y = (b[0] ? b : j).find(j => DR.includes(j)), [k, l] = U < A ? ['v', 's'] : ['s', 'v'];
+    if (x && y) return set(`${G[k + n][0]}: ${J[x][0].toLowerCase()}. ${G[l + n][0]}: ${J[y][0].toLowerCase()}.`, o => { o[k + n] = x; o[l + n] = y; });
+  }
+  const kind = hold ? 'h' : tap ? 't' : n === 1 ? 'd' : U >= 0 ? 'v' : A >= 0 ? 's' : '', mine = Object.keys(G).filter(k => G[k][1] === n && (!kind || k[0] === kind));
+  if (no || j[0] === 'nothing') {
+    const off = j[0] && j[0] !== 'nothing' ? mine.filter(k => j.includes(o[k])) : mine;
+    if (n === 1 && j[0] === 'paint') return set('One finger doesn’t paint any more, only the pen.', o => { o.first = false; if (o.d1 === 'paint') o.d1 = 'select'; });
+    if (!off.length) return say(n === 2 ? 'Two fingers dragging always move the page. Turning and zooming can be locked.' : `${cap(NUM[n])} don’t do that now.`);
+    return set(off.length > 1 ? `${cap(NUM[n])} ${n === 2 ? 'only move the page' : 'do nothing'} now.` : G[off[0]][0] + ': nothing.', o => off.forEach(k => o[k] = 'nothing'));
+  }
+  if (!j.length) return say(turning || zooming ? 'Turning and zooming take two fingers: twist or pinch the page.' : (/\b(what|do|something|change|set)\b/.test(t) ? `What should ${NUM[n]} do? ` : 'Fingers can’t do that yet, sorry. ') + can(n));
+  const taps = j.some(x => TAP.includes(x)) && !(j.includes('history') && /\b(history|time|through)\b|undo.*redo|redo.*undo/.test(t));
+  const drag = j.find(x => DR.includes(x));
+  if (n === 2 && (kind === 'v' || kind === 's' || (!kind && !taps))) return j[0] === 'pan' ? say('Two fingers always move the page.') : say('Two fingers dragging always move the page. Three or four can do that:', [3, 4].map(m => [cap(NUM[m]), as(`${NUM[m]} ${kind ? WAY[kind] : ''} ${J[drag || j[0]][0]}`)]));
+  if (!kind && !taps && drag) {   // which way?
+    const v = o['v' + n], h = o['s' + n], low = J[drag][0].toLowerCase();
+    if (drag === 'pan') return set(`${cap(NUM[n])} move the page, any way you drag.`, o => o['v' + n] = o['s' + n] = 'pan');
+    for (const k of ['v' + n, 's' + n]) if (o[k] === drag) return say(`${G[k][0]}, is already: ${low}.`);
+    const f = (v === 'nothing') !== (h === 'nothing') && (v === 'nothing' ? 'v' : 's') + n;
+    if (f) return set(`${G[f][0]}: ${low}. That way was free.`, o => o[f] = drag);
+    return say(`Up and down, or sideways? ${v === h ? `Both are ${J[v][0].toLowerCase()} now.` : `Up and down is ${J[v][0].toLowerCase()} now, sideways is ${J[h][0].toLowerCase()}.`}`, both(n, drag));
+  }
+  const k = (kind || 't') + n, x = j.find(x => G[k] && G[k][3].includes(x));
+  if (!x) return drag && drag !== 'pan' ? say(`${J[drag][0]} needs a drag, so you can say how much. ${cap(NUM[Math.max(3, n)])} can do it:`, both(Math.max(3, n), drag))
+    : TAP.includes(j[0]) ? say(`${J[j[0]][0]} is a tap or a hold.`, ['tap', 'hold'].map(w => [cap(w), as(`${NUM[Math.max(2, n)]} ${w} ${J[j[0]][0]}`)]))
+    : say(j[0] === 'erase' ? 'Fingers can’t erase by themselves yet. The pen’s eraser end can.' : j[0] === 'colour' ? 'Picking a colour takes one finger, held still on it.' : `${J[j[0]][0]} takes one finger, so you can point at what you mean.`,
+        j[0] === 'erase' ? [] : [['One finger', as(`one finger ${j[0] === 'colour' ? 'hold ' : ''}${J[j[0]][0]}`)]]);
+  if (k === 't1' && !free1()) return x === o.d1 ? say('A tap with one finger does that already.') : say(`One finger already uses its tap to ${J[o.d1][0].toLowerCase()}, but holding still can do that.`, [['Hold still', as('one finger hold ' + J[x][0])]]);
+  return o[k] === x ? say(`${G[k][0]}, is already: ${J[x][0].toLowerCase()}.`) : set(`${G[k][0]}: ${J[x][0].toLowerCase()}.`, o => o[k] = x);
+}
+$('ask').onsubmit = e => { e.preventDefault(); const t = $('q').value; $('q').value = ''; $('q').blur(); hear(t); };
 const ro = new ResizeObserver(() => { const r = $('stage').getBoundingClientRect(); W = r.width; H = r.height; c.width = W * D(); c.height = H * D(); draw(); });
 ro.observe($('stage')); paint();
 }</script></body></html>

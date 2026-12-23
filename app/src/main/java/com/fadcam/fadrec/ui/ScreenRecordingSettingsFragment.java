@@ -17,6 +17,7 @@ import androidx.fragment.app.Fragment;
 
 import com.fadcam.Constants;
 import com.fadcam.R;
+import com.fadcam.fadrec.ui.fan.FanLook;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.picker.NumberInputBottomSheetFragment;
@@ -139,6 +140,19 @@ public class ScreenRecordingSettingsFragment extends Fragment implements com.fad
             com.fadcam.fadrec.MediaProjectionHelper.setStayReady(requireContext(), !com.fadcam.fadrec.MediaProjectionHelper.stayReady(requireContext()));
             refreshValues();
         });
+        // The floating recorder's look: the fan, or the classic menu, which stays to choose.
+        root.findViewById(R.id.row_fan_look).setOnClickListener(v -> {
+            FanLook.set(requireContext(), FanLook.FAN, !FanLook.fan(requireContext()));
+            refreshValues();
+        });
+        root.findViewById(R.id.row_fan_joybot_tab).setOnClickListener(v -> {
+            FanLook.set(requireContext(), FanLook.JOYBOT_TAB, !FanLook.joybotTab(requireContext()));
+            refreshValues();
+        });
+        root.findViewById(R.id.row_fan_slide).setOnClickListener(v -> {
+            FanLook.set(requireContext(), FanLook.SLIDE, !FanLook.slide(requireContext()));
+            refreshValues();
+        });
         root.findViewById(R.id.row_menu_auto_pause).setOnClickListener(v -> {
             prefs.setMenuAutoPauseEnabled(!prefs.isMenuAutoPauseEnabled());
             refreshValues();
@@ -158,6 +172,12 @@ public class ScreenRecordingSettingsFragment extends Fragment implements com.fad
             if (ready != null) {
                 ready.setText(com.fadcam.fadrec.MediaProjectionHelper.stayReady(requireContext()) ? R.string.setting_on : R.string.setting_off);
             }
+            boolean fan = FanLook.fan(requireContext());
+            ((TextView) root.findViewById(R.id.value_fan_look)).setText(fan ? R.string.fan_look_fan : R.string.fan_look_classic);
+            ((TextView) root.findViewById(R.id.value_fan_joybot_tab)).setText(FanLook.joybotTab(requireContext()) ? R.string.setting_on : R.string.setting_off);
+            ((TextView) root.findViewById(R.id.value_fan_slide)).setText(FanLook.slide(requireContext()) ? R.string.setting_on : R.string.setting_off);
+            // the last two belong to the fan
+            for (int id : new int[]{R.id.row_fan_joybot_tab, R.id.row_fan_slide}) root.findViewById(id).setVisibility(fan ? View.VISIBLE : View.GONE);
             TextView autoPause = root.findViewById(R.id.value_menu_auto_pause);
             if (autoPause != null) {
                 autoPause.setText(prefs.isMenuAutoPauseEnabled()

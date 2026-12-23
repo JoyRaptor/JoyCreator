@@ -21,9 +21,10 @@ put() {
 # takes <what> <words the door logs when it is done> …: runs the door and prints its lines
 takes() {
     local what=$1; shift
-    adb logcat -c
+    # Android clears its log a moment late: without this wait the last call's "done" is read as this one's (run 51423014641)
+    local i; for i in $(seq 1 30); do adb logcat -c; sleep 1; adb logcat -d -s RoomDoor | grep -q "takes: " || break; done
     adb shell am start -n "$DOOR" -e room takes --es do "$what" "$@" >/dev/null
-    local i; for i in $(seq 1 90); do adb logcat -d -s RoomDoor | grep -q "takes: done" && break; sleep 1; done
+    for i in $(seq 1 90); do adb logcat -d -s RoomDoor | grep -q "takes: done" && break; sleep 1; done
     adb logcat -d -s RoomDoor | grep -o "takes: .*" | tr -d '\r'
 }
 sums() { adb shell "find $FILES/FadCam $FILES/Joy\ Creator $FILES/Trash $D/ -type f -not -name '*.json' -exec sha256sum {} +" 2>/dev/null | tr -d '\r'; }

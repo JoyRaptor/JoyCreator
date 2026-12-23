@@ -28,6 +28,21 @@ public final class CutShortClips {
         return out;
     }
 
+    /** How much film {@link #putBack} would bring back. */
+    public static long missingMs(@NonNull Timeline tl, @NonNull Map<String, OldFilmLength> films) {
+        long ms = 0;
+        for (Clip c : find(tl, films)) ms += films.get(c.getSourceUri().toString()).trueMs - c.getOutPointMs();
+        return ms;
+    }
+
+    /** Keeps every clip's end as it is and only corrects the film's length, so the clips are not found again. */
+    public static void leave(@NonNull Timeline tl, @NonNull Map<String, OldFilmLength> films) {
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            OldFilmLength film = film(tl.getClip(i), films);
+            if (film != null) tl.getClip(i).setSourceDurationMs(film.trueMs);
+        }
+    }
+
     /** Ends each of them at the film's real end, and lets every clip of those films reach it. Returns the time put back. */
     public static long putBack(@NonNull Timeline tl, @NonNull Map<String, OldFilmLength> films) {
         long ms = 0;

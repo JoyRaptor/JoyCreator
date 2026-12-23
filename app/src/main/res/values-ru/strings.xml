@@ -3556,7 +3556,6 @@ Joy Creator использует фрагментированный формат
     <string name="faditor_relink_replace_msg">Выбери другой файл для этого клипа. Все твои правки (обрезка, разрезы, подписи) сохранятся.</string>
     <string name="faditor_relink_replace">Заменить видео</string>
     <string name="faditor_relink_catalog_title">Каталог файлов</string>
-    <string name="faditor_relink_repaired">Исправлено %1$d из %2$d — нажми на любой ✗, чтобы привязать</string>
     <string name="faditor_relink_all_ok">Все файлы доступны ✓</string>
     <string name="faditor_relink_all">↻ Привязать все потерянные</string>
     <string name="faditor_relink_done">Готово</string>

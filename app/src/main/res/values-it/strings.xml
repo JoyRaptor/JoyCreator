@@ -2856,7 +2856,6 @@
     <string name="faditor_relink_replace_msg">Scegli un altro file per questa clip. Tutte le tue modifiche (tagli, stacchi, didascalie) restano.</string>
     <string name="faditor_relink_replace">Sostituisci video</string>
     <string name="faditor_relink_catalog_title">Catalogo dei file</string>
-    <string name="faditor_relink_repaired">%1$d su %2$d sistemati — tocca una ✗ per ricollegare</string>
     <string name="faditor_relink_all_ok">Tutti i file sono raggiungibili ✓</string>
     <string name="faditor_relink_all">↻ Ricollega tutti i mancanti</string>
     <string name="faditor_relink_done">Fatto</string>

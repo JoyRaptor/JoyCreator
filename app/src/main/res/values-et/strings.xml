@@ -2876,7 +2876,6 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="faditor_relink_replace_msg">Vali sellele klipile teine fail. Kõik sinu muudatused (kärpimine, lõiked, subtiitrid) säilivad.</string>
     <string name="faditor_relink_replace">Asenda video</string>
     <string name="faditor_relink_catalog_title">Meediakataloog</string>
-    <string name="faditor_relink_repaired">%1$d / %2$d parandatud — uuesti sidumiseks puuduta mõnda ✗</string>
     <string name="faditor_relink_all_ok">Kõik meediafailid on kättesaadavad ✓</string>
     <string name="faditor_relink_all">↻ Seo kõik puuduvad uuesti</string>
     <string name="faditor_relink_done">Valmis</string>

@@ -3079,7 +3079,6 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="faditor_relink_replace_msg">Pilih file lain untuk klip ini. Semua editanmu (pangkas, potongan, teks) tetap aman.</string>
     <string name="faditor_relink_replace">Ganti video</string>
     <string name="faditor_relink_catalog_title">Katalog media</string>
-    <string name="faditor_relink_repaired">%1$d dari %2$d diperbaiki — ketuk ✗ mana pun untuk menautkan ulang</string>
     <string name="faditor_relink_all_ok">Semua file media bisa diakses ✓</string>
     <string name="faditor_relink_all">↻ Tautkan ulang semua yang hilang</string>
     <string name="faditor_relink_done">Selesai</string>

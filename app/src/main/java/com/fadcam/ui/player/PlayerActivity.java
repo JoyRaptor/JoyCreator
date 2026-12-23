@@ -95,6 +95,10 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
             else scheduleHide();
         }
 
+        @Override public void onTracksChanged(@NonNull androidx.media3.common.Tracks tracks) {
+            if (strip != null) strip.refresh();       // a clip without sound isn't offered the sound tools
+        }
+
         @Override public void onPlaybackStateChanged(int state) {
             if (state == Player.STATE_ENDED) {
                 FLog.i(TAG, "reached the end: remembers the top");
@@ -401,7 +405,19 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     void working(@NonNull String what, int percent) {
         working = true;
         main.removeCallbacks(hideReadout);
-        setIfChanged(readout, getString(R.string.ptk_making, what, percent));
+        boolean stop = com.fadcam.ui.player.edit.QuickEditRunner.canStop();
+        setIfChanged(readout, com.fadcam.ui.player.edit.QuickEditRunner.stopping() ? getString(R.string.ptk_stopping)
+                : getString(stop ? R.string.ptk_making_stop : R.string.ptk_making, what, percent));
+        if (stop != readout.isClickable()) {             // a long one can be called off: tap it
+            if (stop) {
+                readout.setOnClickListener(v -> {
+                    com.fadcam.ui.player.edit.QuickEditRunner.stop();
+                    readout.setText(R.string.ptk_stopping);
+                    noStop();
+                });
+                androidx.appcompat.widget.TooltipCompat.setTooltipText(readout, getString(R.string.ptk_stop_hint));
+            } else noStop();
+        }
         if (readout.getVisibility() != View.VISIBLE || readout.getAlpha() < 1f) fade(readout, true);
         showFilm(true);
     }
@@ -415,11 +431,27 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         film.setVisibility(making ? View.VISIBLE : View.GONE);
     }
 
+    /** The readout is only words again (a tap goes through to the picture). */
+    private void noStop() {
+        readout.setOnClickListener(null);
+        readout.setClickable(false);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(readout, null);
+        readout.setLongClickable(false);
+    }
+
     void workingDone() {
         if (!working) return;
         working = false;
         showFilm(false);
+        noStop();
         fade(readout, false);
+    }
+
+    /** False only when what plays is known to have no sound at all. */
+    boolean hasSound() {
+        if (player == null) return true;
+        androidx.media3.common.Tracks t = player.getCurrentTracks();
+        return t.isEmpty() || t.containsType(androidx.media3.common.C.TRACK_TYPE_AUDIO);
     }
 
     /** PTK-r: what plays now: the render of the baked part of this file's recipe, or null for the original. */

@@ -483,8 +483,13 @@ def hear(pcmfile, planfile, quiet=False, x=None, data=None):
             print("\n".join(said))
         return 1, said
     # where the project starts in the recording: a second of the film's sound, found anywhere
-    first = loud[0] + 24_000
-    d, sure = place(want["film"][:12 * SR], got["film"][first:first + SR], 0)
+    d = sure = first = 0
+    for f in range(loud[0] + 4_800, min(loud[0] + 6 * SR, len(x) - SR), 9_600):   # where it is clearest: a film may change speed or be blended
+        d_, s_ = place(want["film"][:12 * SR], got["film"][f:f + SR // 2], 0)
+        if s_ > sure + 0.02:
+            d, sure, first = d_, s_, f
+        if sure > 0.97:
+            break
     begin = (first - d) / 48
     times = np.arange(0, len(x) / 48 - begin - W_, 40)   # a film that stops takes longer than the project
     times = times[begin + times >= loud[0] / 48 + 20]   # it may have been started further on
@@ -559,6 +564,44 @@ def hear(pcmfile, planfile, quiet=False, x=None, data=None):
     if not quiet:
         print("\n".join(said))
     return bad, said
+
+
+def two(pcmfile, logfile):
+    """How far the recording itself puts two outputs from where Android says they are heard (HearProofActivity, do two)."""
+    import re
+    x = np.fromfile(pcmfile, "<i2").astype("f4") / 32768
+    t = np.arange(4_800) / SR
+    env = np.sin(np.pi * np.arange(4_800) / 4_800)
+    hits = []
+    for a, b in ((600, 3_000), (6_000, 9_000)):
+        w = env * np.sin(2 * np.pi * (a * t + (b - a) * t * t / 0.2))
+        n = 1 << int(np.ceil(np.log2(len(x) + len(w))))
+        c = np.abs(np.fft.irfft(np.fft.rfft(x, n) * np.conj(np.fft.rfft(w, n)), n)[:len(x)])
+        top, at, one = c.max(), [], 0
+        while one < len(c):
+            if c[one] > 0.4 * top:
+                p = one + int(np.argmax(c[one:one + 4_800]))
+                at.append(p / 48)
+                one = p + 12_000
+            else:
+                one += 1
+        groups = []
+        for h in at:   # seven sweeps, half a second apart, for each try
+            if groups and h - groups[-1][-1] < 900:
+                groups[-1].append(h)
+            else:
+                groups.append([h])
+        hits.append(groups)
+    said, off = re.findall(r"TWO (\d+) low (-?\d+) high (-?\d+) known (\w+)", open(logfile, encoding="utf8", errors="ignore").read()), []
+    print(f"INFO {len(said)} tries, {len(hits[0])} and {len(hits[1])} found in the recording")
+    for (k, a, b, known), g, h in zip(said, *hits):
+        real, rec = (int(b) - int(a)) / 1000, h[0] - g[0]
+        print(f"INFO try {k}: the second begins {real:.1f} ms after the first, Android says ({known}); in the recording {rec:.1f} ms: the recording is off by {rec - real:+.1f} ms")
+        if known == "true":
+            off.append(rec - real)
+    if off:
+        print(f"INFO the recording puts two outputs {min(off):+.1f} to {max(off):+.1f} ms from where they are, spread {max(off) - min(off):.1f} ms")
+    return 0
 
 
 def compare(pcmfile, export, planfile):
@@ -690,6 +733,8 @@ if __name__ == "__main__":
         sys.exit(measure(sys.argv[2], sys.argv[3])[0])
     elif what == "compare":
         sys.exit(compare(sys.argv[2], sys.argv[3], sys.argv[4]))
+    elif what == "two":
+        sys.exit(two(sys.argv[2], sys.argv[3]))
     elif what == "hear":
         sys.exit(hear(sys.argv[2], sys.argv[3])[0])
     elif what == "selftest":

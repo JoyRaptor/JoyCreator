@@ -401,7 +401,8 @@ public class MasterPlaybackEngine {
         }
 
         // AUD-1c: a clip's clean-up copy plays in place of its file's sound (CleanSoundSource; the export uses the same)
-        ExoPlayer p = new ExoPlayer.Builder(context, fxChainRenderersFactory(anyVoiceFx))
+        ExoPlayer p = new ExoPlayer.Builder(context, fxChainRenderersFactory(anyVoiceFx,
+                com.fadcam.ui.faditor.audio.live.LiveLanesSetting.oneMix(context) && GaplessEligibility.runsOn(timeline)))
                 .setMediaSourceFactory(com.fadcam.ui.faditor.audio.CleanSoundSource.create(context))
                 .build();        p.setRepeatMode(Player.REPEAT_MODE_OFF);
         // NOTE (2026-07-28): playlist preloading was TRIED HERE AND DID NOT HELP — do not
@@ -620,14 +621,14 @@ public class MasterPlaybackEngine {
      */
     @NonNull
     private androidx.media3.exoplayer.DefaultRenderersFactory fxChainRenderersFactory(
-            boolean mountVoiceChain) {
+            boolean mountVoiceChain, boolean runsOn) {
         return new androidx.media3.exoplayer.DefaultRenderersFactory(context) {
             /**
              * AUD-live, with the sound lanes in one mix (the same setting): a second video decoder is warmed up with the next
              * clip, so the film does not stop at a cut between two key frames. Without it Media3 plays a clip out, shuts its
              * decoders and opens them again, 150 to 330 ms at every cut (Note 9).
+             * Only for a film whose clips sound alike (GaplessEligibility.runsOn).
              */
-            private final boolean runsOn = com.fadcam.ui.faditor.audio.live.LiveLanesSetting.oneMix(MasterPlaybackEngine.this.context);
             { if (runsOn) experimentalSetEnableMediaCodecVideoRendererPrewarming(true); }
 
             @Override

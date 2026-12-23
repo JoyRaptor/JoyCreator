@@ -1,8 +1,9 @@
 package com.fadcam.ui.faditor.export;
 
 import androidx.media3.common.C;
-import androidx.media3.common.audio.BaseAudioProcessor;
 import androidx.media3.common.audio.AudioProcessor;
+
+import com.fadcam.ui.faditor.audio.fx.TailAudioProcessor;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -26,7 +27,7 @@ import java.nio.ShortBuffer;
  * fix, which measured a 997-frame-chunked feed at 13044 output frames vs 12000
  * monolithic for a 0.25 s input.</p>
  */
-public class ResamplingAudioProcessor extends BaseAudioProcessor {
+public class ResamplingAudioProcessor extends TailAudioProcessor {
 
     private final int sourceSampleRate;
     private final int targetSampleRate;
@@ -158,7 +159,7 @@ public class ResamplingAudioProcessor extends BaseAudioProcessor {
         long toEmit = Math.max(0L, Math.min(owed, 2L));
 
         int maxOutFrames = (int) toEmit + 1;
-        ByteBuffer output = replaceOutputBuffer(maxOutFrames * channelCount * 2);
+        ByteBuffer output = endBuffer(maxOutFrames * channelCount * 2);
         output.order(ByteOrder.nativeOrder());
         ShortBuffer outShort = output.asShortBuffer();
 
@@ -186,6 +187,9 @@ public class ResamplingAudioProcessor extends BaseAudioProcessor {
 
     @Override
     protected void onFlush() {
+        super.onFlush();
+        totalInputFrames = 0L;
+        emittedFrames = 0L;
         carry = 0.0;
         tail = null;
         endHandled = false;
@@ -193,6 +197,7 @@ public class ResamplingAudioProcessor extends BaseAudioProcessor {
 
     @Override
     protected void onReset() {
+        super.onReset();
         carry = 0.0;
         tail = null;
         endHandled = false;

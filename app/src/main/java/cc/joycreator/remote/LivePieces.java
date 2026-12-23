@@ -7,12 +7,12 @@ import java.util.Locale;
 
 /**
  * The newest stretch of the take being filmed, in memory, for browsers to watch: the take's header and its last
- * pieces of about two seconds each. A new header starts a new take. Plain Java; any thread.
+ * pieces, half a second each ({@link LiveCutter}). A new header starts a new take. Plain Java; any thread.
  */
 public final class LivePieces {
 
-    /** Held in memory, listed for a browser, and needed before there is anything to list. */
-    public static final int KEEP = 15, LISTED = 8, READY = 2;
+    /** Held in memory, listed for a browser, and how near now there must be a whole picture to begin with. */
+    static final long KEEP_MS = 30_000, LISTED_MS = 10_000, NEAR_MS = 4_000;
     private static final long USUAL_MS = 2000L;
     /** Our own mark in the list, for our page; other players skip lines they do not know. */
     static final String WHOLE = "#EXT-X-JOY-WHOLE";
@@ -47,7 +47,9 @@ public final class LivePieces {
         // A list may only count up by one. After a hole, or a count that began again, only the new stretch is true.
         if (!pieces.isEmpty() && number != pieces.peekLast().number + 1) pieces.clear();
         pieces.addLast(new Piece(number, data, ms));
-        while (pieces.size() > KEEP) pieces.removeFirst();
+        long held = 0;
+        for (Piece p : pieces) held += p.ms;
+        while (held > KEEP_MS && pieces.size() > 1) held -= pieces.removeFirst().ms;
     }
 
     public synchronized void clear() {
@@ -64,11 +66,13 @@ public final class LivePieces {
         return null;
     }
 
-    /** What a player asks for every second, or null while there is not enough to play. */
+    /** What a player asks for again and again, or null while there is nothing to play. */
     public synchronized String list() {
-        if (header == null || pieces.size() < READY) return null;
+        if (header == null || pieces.isEmpty()) return null;
         List<Piece> newest = new ArrayList<>(pieces);
-        int start = Math.max(0, newest.size() - LISTED), back = start;
+        int start = newest.size();
+        for (long told = 0; start > 0 && told < LISTED_MS; ) told += newest.get(--start).ms;
+        int back = start;
         while (back > 0 && !hasWhole(newest, start)) if (newest.get(--back).whole) { start = back; break; }
         newest = newest.subList(start, newest.size());
         long longest = 0;
@@ -92,11 +96,13 @@ public final class LivePieces {
     /** True when someone who starts watching now would find nothing to begin with: the encoder should send a whole picture. */
     public synchronized boolean lacksWholePicture() {
         if (header == null) return false;
-        int i = 0;
-        for (java.util.Iterator<Piece> it = pieces.descendingIterator(); it.hasNext() && i < READY; i++) {
-            if (it.next().whole) return false;
+        long seen = 0;
+        for (java.util.Iterator<Piece> it = pieces.descendingIterator(); it.hasNext() && seen < NEAR_MS; ) {
+            Piece p = it.next();
+            if (p.whole) return false;
+            seen += p.ms;
         }
-        return i > 0;
+        return seen > 0;
     }
 
     /** Every track in the piece has a sample that stands on its own. What cannot be read is taken to be fine. */

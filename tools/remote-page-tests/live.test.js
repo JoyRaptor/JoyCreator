@@ -14,6 +14,9 @@ is(L.startAt([true, false, false, false]), 0, 'goes back to the last whole pictu
 is(L.startAt([false, false, false, true]), 3, 'or takes a brand new one');
 is(L.startAt([false, false]), -1, 'waits when there is none');
 
+is([L.wait('live', false), L.wait('waiting', true), L.wait('waiting', false)], [250, 200, 1000], 'looks often while a picture is due, seldom while nothing is filmed');
+is(L.startAt([true]), 0, 'the first piece of a take is enough');
+
 is(L.jumpTo(0, [[100, 104]]), 100, 'starts at the first piece, whatever its time');
 is(L.jumpTo(101, [[100, 104]]), null, 'playing: left alone');
 is(L.jumpTo(104, [[100, 104]]), null, 'waiting at the end: left alone');
@@ -45,10 +48,10 @@ is(L.boxes(L.without(both, [1]), 'traf').length, 1, 'sound in a piece is blanked
 is(L.without(both, [1]).length, both.length, 'nothing moves');
 const film = (deaf, tracks = [1]) => Object.assign(Object.create(L.prototype), { tracks, deaf, odd: 0 });
 let f = film([1]);
-is([dumb, both, dumb, both, both].map((p) => f.changed(p)), [false, false, false, false, true], 'sound that comes and stays opens it again');
+is([dumb, both, dumb, ...Array(6).fill(both)].map((p) => f.changed(p)), [...Array(8).fill(false), true], 'sound that comes and stays opens it again');
 f = film([]);
-is([both, dumb, both, dumb, dumb].map((p) => f.changed(p)), [false, false, false, false, true], 'so does sound that stops');
+is([both, dumb, both, ...Array(6).fill(dumb)].map((p) => f.changed(p)), [...Array(8).fill(false), true], 'so does sound that stops');
 f = film([], []);
-is([dumb, dumb, dumb].map((p) => f.changed(p)), [false, false, false], 'a take without a microphone is left alone');
+is(Array(9).fill(dumb).map((p) => f.changed(p)), Array(9).fill(false), 'a take without a microphone is left alone');
 console.log((bad ? 'FAIL' : 'PASS') + ' live ' + (n - bad) + '/' + n);
 process.exit(bad ? 1 : 0);

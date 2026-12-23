@@ -1055,7 +1055,7 @@ public class GLRecordingPipeline {
                             // PTS is already contiguous — getSynchronizedVideoTimestamp() subtracts
                             // totalPauseDurationNanos before feeding frames to the encoder, so no
                             // additional correction is needed here.
-                            mediaMuxer.writeSampleData(videoTrackIndex, encodedData, bufferInfo);
+                            writeSample(videoTrackIndex, encodedData, bufferInfo);
                             segmentBytesWritten += bufferInfo.size;
                         } catch (Exception e) {
                             FLog.e(TAG, "Error writing final video frame", e);
@@ -1121,7 +1121,7 @@ public class GLRecordingPipeline {
                             // PTS is already contiguous — the audio thread subtracts
                             // totalPauseDurationNanos when computing ptsUs, so no
                             // additional correction is needed here.
-                            mediaMuxer.writeSampleData(audioTrackIndex, encodedData, bufferInfo);
+                            writeSample(audioTrackIndex, encodedData, bufferInfo);
                             
                             audioSamplesWritten++;
                             lastAudioPts = bufferInfo.presentationTimeUs;
@@ -1751,7 +1751,7 @@ public class GLRecordingPipeline {
                                 // PTS is already contiguous — getSynchronizedVideoTimestamp() subtracts
                                 // totalPauseDurationNanos before feeding frames to the encoder, so no
                                 // additional correction is needed here.
-                                mediaMuxer.writeSampleData(videoTrackIndex, encodedData, bufferInfo);
+                                writeSample(videoTrackIndex, encodedData, bufferInfo);
                                 
                                 videoSamplesWritten++;
                                 lastVideoPts = bufferInfo.presentationTimeUs;
@@ -1826,6 +1826,12 @@ public class GLRecordingPipeline {
         }
     }
 
+    /** One encoded sample to the take's file, and then to whoever watches the camera on Remote's page. */
+    private void writeSample(int track, java.nio.ByteBuffer data, MediaCodec.BufferInfo info) {
+        mediaMuxer.writeSampleData(track, data, info);
+        com.fadcam.streaming.RemoteStreamManager.getInstance().onSample(track, data, info);
+    }
+
     /**
      * Writes all video frames buffered before the muxer was started (pre-muxer buffer)
      * to the muxer. Must be called immediately after {@code mediaMuxer.start()} while
@@ -1837,7 +1843,7 @@ public class GLRecordingPipeline {
         FLog.d(TAG, "Flushing " + preMuxerVideoFrameBuffer.size() + " pre-muxer buffered video frames");
         for (PendingVideoFrame frame : preMuxerVideoFrameBuffer) {
             try {
-                mediaMuxer.writeSampleData(videoTrackIndex, frame.data, frame.info);
+                writeSample(videoTrackIndex, frame.data, frame.info);
                 videoSamplesWritten++;
                 lastVideoPts = frame.info.presentationTimeUs;
             } catch (Exception e) {
@@ -3220,7 +3226,7 @@ public class GLRecordingPipeline {
                                 // PTS is already contiguous — the audio thread subtracts
                                 // totalPauseDurationNanos when computing ptsUs, so no
                                 // additional correction is needed here.
-                                mediaMuxer.writeSampleData(audioTrackIndex, encodedData, bufferInfo);
+                                writeSample(audioTrackIndex, encodedData, bufferInfo);
                                 
                                 audioSamplesWritten++;
                                 lastAudioPts = bufferInfo.presentationTimeUs;

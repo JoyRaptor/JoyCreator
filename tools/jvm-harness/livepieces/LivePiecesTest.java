@@ -28,19 +28,24 @@ public class LivePiecesTest {
         check(p.piece(7) == null, "pieces without their header are not kept");
 
         p.newTake(b(1));
+        check(p.list() == null, "nothing to play yet");
         p.add(1, b(1), 2000);
-        check(p.list() == null, "one piece is not enough to begin");
+        check(p.list() != null, "the first piece is enough to begin");
         p.add(2, b(2), 2130);
         String l = p.list();
-        check(l != null && l.startsWith("#EXTM3U\n"), "two are");
+        check(l != null && l.startsWith("#EXTM3U\n"), "a list");
         check(l.contains("#EXT-X-TARGETDURATION:3\n"), "the longest piece, rounded up");
         check(l.contains("#EXT-X-MEDIA-SEQUENCE:1\n") && l.contains("#EXTINF:2.130,\n/seg-2.m4s\n"), "numbers and lengths");
         String first = header(l);
 
         for (int i = 3; i <= 40; i++) p.add(i, b(i), 0);
         l = p.list();
-        check(l.contains("SEQUENCE:33\n") && l.contains("/seg-40.m4s") && !l.contains("/seg-32.m4s"), "the newest eight are listed");
-        check(p.piece(26) != null && p.piece(26).data[0] == 26 && p.piece(25) == null, "fifteen are kept, for a slow browser");
+        check(l.contains("SEQUENCE:36\n") && l.contains("/seg-40.m4s") && !l.contains("/seg-35.m4s"), "the newest ten seconds are listed");
+        check(p.piece(26) != null && p.piece(26).data[0] == 26 && p.piece(25) == null, "half a minute is kept, for a slow browser");
+        LivePieces q = new LivePieces();
+        q.newTake(b(9));
+        for (int i = 1; i <= 100; i++) q.add(i, b(i), 500);
+        check(q.list().contains("SEQUENCE:81\n") && q.piece(41) != null && q.piece(40) == null, "short pieces: as many seconds, more of them");
         check(l.contains("#EXTINF:2.000,\n/seg-40.m4s"), "a piece of unknown length counts as two seconds");
         check(header(l).equals(first), "one take, one header");
 
@@ -73,7 +78,7 @@ public class LivePiecesTest {
         for (int i = 5; i <= 14; i++) p.add(i, changes, 2000);
         check(p.list().contains("SEQUENCE:4\n"), "the list reaches back to the last whole picture");
         for (int i = 15; i <= 40; i++) p.add(i, changes, 2000);
-        check(p.list().contains("SEQUENCE:33\n"), "or is the usual length when there is none");
+        check(p.list().contains("SEQUENCE:36\n"), "or is the usual length when there is none");
         p.clear();
         check(!p.lacksWholePicture(), "nothing to ask for when nothing is filmed");
         p.newTake(b(4));

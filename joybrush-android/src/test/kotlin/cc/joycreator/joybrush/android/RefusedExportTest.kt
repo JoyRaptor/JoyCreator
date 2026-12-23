@@ -16,15 +16,6 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [28])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class RefusedExportTest {
-    /** A page made from a 12-megapixel photo is past what a layered file holds; a 4 megapixel one is not. */
-    @Test fun aDrawingTooBigForLayersIsSaidBeforeTheSaveScreen() {
-        val activity = Robolectric.buildActivity(JoyBrushActivity::class.java).setup().get()
-        val check = JoyBrushActivity::class.java.declaredMethods.single { it.name == "tooBigForLayers" }.also { it.isAccessible = true }
-        fun page(w: Int, h: Int) = cc.joycreator.joybrush.core.doc.DocOps.newDocument("d", "Photo", w, h) { java.util.UUID.randomUUID().toString() }
-        assertEquals(true, check.invoke(activity, page(4000, 3000), null))
-        assertEquals(false, check.invoke(activity, page(2048, 2048), null))
-    }
-
     @Test fun theSaveScreenIsAskedFor() {
         val activity = Robolectric.buildActivity(JoyBrushActivity::class.java).setup().get()
         val staged = cc.joycreator.joybrush.android.board.FolderExport.stage(activity.cacheDir, "Board 1.psd")

@@ -323,7 +323,8 @@ public class OverlapClockTest {
         String facts = read("app/src/main/java/com/fadcam/ui/faditor/ai/joybot/ProjectFactsReader.java");
         check(fx.contains("TimeMap m = TimeMap.of(tl);"), "step 8: the live preview's caption clip reads TimeMap");
         check(mpe.contains("timeline.getClipStartMs(clipIdx)"), "step 8: the gapless clock reads the timeline's start");
-        check(!src.contains("segStart += eff;") && !src.contains("cumul += eff;") && src.contains("tl.getVideoTrackDurationMs()"),
+        check(!src.contains("segStart += eff;") && !src.contains("cumul += eff;") && src.contains("JustAdded.nearestCut(tl, at)")
+                        && read("app/src/main/java/com/fadcam/ui/faditor/model/JustAdded.java").contains("tl.getClipStartMs(i) + tl.getClipSpanMs(i) / 2"),
                 "step 8: Joybot's add-a-source reads the timeline's starts");
         check(!aiExec.contains("at += c.getVisualDurationMs();"), "step 8: Joybot's tools read the timeline's starts");
         check(!agent.contains("clipAt += c.getVisualDurationMs();"), "step 8: Joybot's project summary reads the timeline's starts");

@@ -26,6 +26,7 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -73,6 +74,13 @@ public final class TextLabPreviews {
     /** GL thread: the sheet, or null when this phone cannot draw it. */
     @Nullable
     private Bitmap draw(@NonNull JSONObject look, @NonNull String words) {
+        return draw(look, words, () -> true);
+    }
+
+    /** As above; also null when {@code wanted} turned false before it was finished. */
+    @Nullable
+    private Bitmap draw(@NonNull JSONObject look, @NonNull String words, @NonNull BooleanSupplier wanted) {
+        if (!wanted.getAsBoolean()) return null;
         try {
             if (!gl.ready()) {
                 Log.w(TAG, "preview not made: the GL thread could not start");
@@ -88,8 +96,8 @@ public final class TextLabPreviews {
             } else {
                 renderer.clearPhoto();
             }
-            Bitmap b = LookPreview.make(renderer, look, words);
-            Log.i(TAG, "preview " + look.optString("id") + " made in " + (System.nanoTime() - t0) / 1_000_000 + " ms");
+            Bitmap b = LookPreview.make(renderer, look, words, wanted);
+            Log.i(TAG, "preview " + look.optString("id") + (b != null ? " made in " : " stopped, nobody is looking, after ") + (System.nanoTime() - t0) / 1_000_000 + " ms");
             return b;
         } catch (Exception | Error e) {
             Log.w(TAG, "preview failed for " + look.optString("id"), e);
@@ -101,6 +109,17 @@ public final class TextLabPreviews {
 
     /** A built-in look's sheet in the cache (made now if it is not there yet); null if it could not be drawn. */
     public void chip(@NonNull JSONObject look, @NonNull String words, @NonNull Consumer<File> done) {
+        chip(look, words, () -> true, done);
+    }
+
+    /**
+     * As above, for a picture worth making only while {@code wanted} says so (asked on the GL thread between frames).
+     * Making them all went on after Studio's text drawer closed and held up the whole screen (12-22). Not wanted any
+     * more = {@code done} gets null; ask again when it is.
+     */
+    public void chip(@NonNull JSONObject look, @NonNull String words, @NonNull BooleanSupplier wanted,
+                     @NonNull Consumer<File> done) {
+        Waiter me = new Waiter(wanted, done);
         File dir = new File(app.getCacheDir(), "textlab/previews");
         String key = look.optString("id", "look") + "." + hash(look.toString() + "|" + words + "|" + engineStamp());
         File f = new File(dir, LookPreview.sheetName(key));
@@ -111,17 +130,28 @@ public final class TextLabPreviews {
         // R3-TXT-03: one picture per key. A second ask for the same picture (the shelf asks again once the folder is
         // read) joins the job already queued and gets its answer, instead of drawing the whole moving sheet again.
         synchronized (chipWaiting) {
-            List<Consumer<File>> waiting = chipWaiting.get(key);
+            List<Waiter> waiting = chipWaiting.get(key);
             if (waiting != null) {
-                waiting.add(done);
+                waiting.add(me);
                 return;
             }
             waiting = new java.util.ArrayList<>();
-            waiting.add(done);
+            waiting.add(me);
             chipWaiting.put(key, waiting);
         }
+        queueChip(look, words, key, dir, f);
+    }
+
+    /** One picture on the GL thread, then its answer to everyone waiting for {@code key}. */
+    private void queueChip(@NonNull JSONObject look, @NonNull String words, @NonNull String key, @NonNull File dir,
+                           @NonNull File f) {
         boolean queued = glThread().post(() -> {
-            Bitmap b = f.exists() ? null : draw(look, words);   // a job ahead of this one may have made it
+            // a job ahead of this one may have made it
+            boolean[] stopped = {false};
+            Bitmap b = f.exists() ? null : draw(look, words, () -> {
+                if (!anyoneWants(key)) stopped[0] = true;
+                return !stopped[0];
+            });
             File out = f.exists() ? f : null;
             if (b != null) {
                 //noinspection ResultOfMethodCallIgnored
@@ -138,14 +168,19 @@ public final class TextLabPreviews {
             }
             File result = out;
             main.post(() -> {
-                List<Consumer<File>> waiting;
+                // stopped because nobody was looking, and someone has come back since: make it after all
+                if (stopped[0] && anyoneWants(key)) {
+                    queueChip(look, words, key, dir, f);
+                    return;
+                }
+                List<Waiter> waiting;
                 synchronized (chipWaiting) {
                     waiting = chipWaiting.remove(key);
                 }
                 if (waiting == null) return;
-                for (Consumer<File> w : waiting) {
+                for (Waiter w : waiting) {
                     try {
-                        w.accept(result);
+                        w.done.accept(result);
                     } catch (RuntimeException e) {
                         Log.w(TAG, "a preview listener failed", e);
                     }
@@ -153,16 +188,35 @@ public final class TextLabPreviews {
             });
         });
         if (!queued) {   // the GL thread is gone: nobody is coming, so nobody may be left waiting
-            List<Consumer<File>> waiting;
+            List<Waiter> waiting;
             synchronized (chipWaiting) {
                 waiting = chipWaiting.remove(key);
             }
-            if (waiting != null) for (Consumer<File> w : waiting) w.accept(null);
+            if (waiting != null) for (Waiter w : waiting) w.done.accept(null);
+        }
+    }
+
+    private boolean anyoneWants(@NonNull String key) {
+        synchronized (chipWaiting) {
+            List<Waiter> waiting = chipWaiting.get(key);
+            if (waiting != null) for (Waiter w : waiting) if (w.wanted.getAsBoolean()) return true;
+            return false;
+        }
+    }
+
+    /** Someone waiting for a picture, and whether they still are. */
+    private static final class Waiter {
+        final BooleanSupplier wanted;
+        final Consumer<File> done;
+
+        Waiter(@NonNull BooleanSupplier wanted, @NonNull Consumer<File> done) {
+            this.wanted = wanted;
+            this.done = done;
         }
     }
 
     /** Preview key to everyone waiting for that picture (callbacks run on the main thread). */
-    private final java.util.Map<String, List<Consumer<File>>> chipWaiting = new java.util.HashMap<>();
+    private final java.util.Map<String, List<Waiter>> chipWaiting = new java.util.HashMap<>();
 
     private String engineStamp;
 

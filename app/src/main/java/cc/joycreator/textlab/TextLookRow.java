@@ -227,25 +227,9 @@ public final class TextLookRow extends LinearLayout {
     private void showChips() {
         List<LookChipRow.Chip> list = new ArrayList<>();
         list.add(new LookChipRow.Chip(getContext().getString(com.fadcam.R.string.textlab_chip_plain)).withIcon(com.fadcam.R.drawable.ic_tl_plain));
-        for (TextLookShelf.Item it : shelf) list.add(new LookChipRow.Chip(it.name));
+        for (TextLookShelf.Item it : shelf) list.add(new LookChipRow.Chip(it.name).showing(it.look));
         chips.setChips(list);
-        for (int i = 0; i < shelf.size(); i++) {
-            final int at = i + 1;
-            JSONLook l = new JSONLook(shelf.get(i));
-            TextLabPreviews.get(getContext()).chip(l.look, l.words, f -> chips.setSheet(at, f));
-        }
         chips.choose(chosenIndex());
-    }
-
-    /** A shelf item's look and the words its chip shows. */
-    private static final class JSONLook {
-        final org.json.JSONObject look;
-        final String words;
-
-        JSONLook(TextLookShelf.Item it) {
-            look = it.look;
-            words = it.look.optString("sample", "TEXT");
-        }
     }
 
     private int chosenIndex() {

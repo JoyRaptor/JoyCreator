@@ -309,13 +309,11 @@ public final class TextLabDebugActivity extends Activity {
     /** The chips for {@link #looks}, and their pictures (made once and kept; not during an adb bench run). */
     private void showChips(boolean bench) {
         List<LookChipRow.Chip> list = new ArrayList<>();
-        for (JSONObject l : looks) list.add(new LookChipRow.Chip(l.optString("name", l.optString("id"))));
-        chips.setChips(list);
-        for (int i = 0; i < looks.size() && !bench; i++) {
-            final int at = i;
-            JSONObject l = looks.get(i);
-            TextLabPreviews.get(this).chip(l, l.optString("sample", "TEXT"), f -> chips.setSheet(at, f));
+        for (JSONObject l : looks) {
+            LookChipRow.Chip chip = new LookChipRow.Chip(l.optString("name", l.optString("id")));
+            list.add(bench ? chip : chip.showing(l));
         }
+        chips.setChips(list);
     }
 
     @Nullable

@@ -222,4 +222,26 @@ public class LivePagesTest extends CameraRoomCase {
         }
         return n;
     }
+
+    /** FadCam's four pages, still behind "the page before": pictures to hold ours against. */
+    @Test public void e_thePagesBefore() {
+        calm(true);
+        room();
+        Fragment[] old = {new com.fadcam.ui.VideoSettingsFragment(), new com.fadcam.ui.AudioSettingsFragment(),
+                new com.fadcam.ui.WatermarkSettingsFragment(), new com.fadcam.fadrec.ui.ScreenRecordingSettingsFragment()};
+        for (Fragment f : old) {
+            main(() -> {
+                OverlayNavUtil.show(activity(), f, f.getClass().getSimpleName());
+                return null;
+            });
+            until("the old page", 8000, () -> f.getView() != null && f.getView().isShown());
+            sleep(2500);
+            rig.shot("before_" + f.getClass().getSimpleName());
+            main(() -> {
+                OverlayNavUtil.dismiss(activity());
+                return null;
+            });
+            sleep(1500);
+        }
+    }
 }

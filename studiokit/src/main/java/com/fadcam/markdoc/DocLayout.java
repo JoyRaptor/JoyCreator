@@ -109,7 +109,8 @@ public final class DocLayout {
     public static DocLayout of(List<Block> blocks, float width, DocStyle st, TextMeasurer m, Pictures pictures) {
         List<Line> out = new ArrayList<>();
         List<Heading> heads = new ArrayList<>();
-        float y = 0;
+        float edge = blocks.isEmpty() ? 0 : st.margin * 0.75f;                          // room above the first line and below the last
+        float y = edge;
         float pageLeft = st.margin, pageRight = Math.max(st.margin + 1, width - st.margin);
         for (int bi = 0; bi < blocks.size(); bi++) {
             Block b = blocks.get(bi);
@@ -207,7 +208,7 @@ public final class DocLayout {
             if (boxed && (bi + 1 == blocks.size() || blocks.get(bi + 1).box != b.box)) y += st.codePad;
             y += st.base * st.blockGap;
         }
-        if (!blocks.isEmpty()) y -= st.base * st.blockGap;                             // no gap after the last block
+        if (!blocks.isEmpty()) y += edge - st.base * st.blockGap;                             // no gap after the last block
         return new DocLayout(width, out, heads, Math.max(0, y));
     }
 

@@ -67,7 +67,7 @@ public final class DocScroll {
         if (at < 0) return 0;
         if (n > 0 && d.lines.get(at).y < y - 0.5f) n--;                                 // part way into a line: its top counts as one
         int to = Math.max(0, Math.min(d.lines.size() - 1, at + n));
-        return clamp(d, viewH, d.lines.get(to).y);
+        return clamp(d, viewH, to == 0 ? 0 : d.lines.get(to).y);                       // the first line: the page's very top
     }
 
     /** Lines that touch the window [y, y + viewH): the only ones a drawer needs to paint. {from, to} with to exclusive. */

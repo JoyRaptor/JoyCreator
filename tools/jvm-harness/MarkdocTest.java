@@ -175,7 +175,7 @@ public class MarkdocTest {
         check(lp.lines.size() == 2, "29 characters wrap to 2 lines in a 19-character column: " + lp.lines.size());
         check(lp.lines.get(0).runs.get(lp.lines.get(0).runs.size() - 1).text.equals("dddd"), "wrap at a word, no trailing space (19 characters fit exactly)");
         check(lp.lines.get(1).runs.get(0).text.equals("eeee") && lp.lines.get(1).runs.get(0).x == 10, "the next line starts at the margin with a word");
-        check(lp.height == 2 * 25, "height is two body lines: " + lp.height);
+        check(lp.height == 2 * 25 + 2 * 7.5f && lp.lines.get(0).y == 7.5f, "height is two body lines, with room above and below: " + lp.height);
         DocLayout lw = DocLayout.of(MdParser.parse("abcdefghijklmnopqrstuvwxyzabcdefghijklmnop"), 210, st, FAKE);
         check(lw.lines.size() == 3 && lw.lines.get(0).runs.get(0).text.length() == 19, "a 42-letter word breaks by character into 3 lines");
         DocLayout lb = DocLayout.of(MdParser.parse("one  \ntwo"), 210, st, FAKE);

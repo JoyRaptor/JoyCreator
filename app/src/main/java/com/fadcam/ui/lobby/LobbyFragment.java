@@ -505,11 +505,14 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         }));
     }
 
-    /** A screen over the lobby opened or closed. Closed: the Library may hold other things now, so count again. */
+    /** A screen over the lobby opened or closed. Closed: something may have been renamed or binned in it, so read again. */
     private void onOverlays() {
         syncHeroMotion();
         if (isResumed() && getActivity() != null
-                && getActivity().getSupportFragmentManager().getBackStackEntryCount() == 0) loadGlanceSoon();
+                && getActivity().getSupportFragmentManager().getBackStackEntryCount() == 0) {
+            reloadAsync();
+            loadGlanceSoon();
+        }
     }
 
     private final Runnable glanceAgain = () -> { if (isAdded() && isResumed()) loadGlance(); };

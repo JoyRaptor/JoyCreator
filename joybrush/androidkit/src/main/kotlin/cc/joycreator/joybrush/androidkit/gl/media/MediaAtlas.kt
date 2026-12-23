@@ -870,11 +870,12 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
      * What ran in the park reaches the stores: they, not the park, are what saving, undo and the next stroke read, and letting
      * the park go dropped every step those tiles had run. Back in a slot, a tile goes out with the rest of the frame's writes.
      */
-    private fun publishParked(id: String) {
+    private fun publishParked(id: String, dried: Boolean = false) {
         val p = park
         if (p == null || parkedMoved.isEmpty()) return
         // Dried water reaches no store: what a parked tile still holds of it is only the last damp the drying left there.
-        val stores = if (media.wetActive) MediaStores.ALL else MediaStores.ALL - MediaStores.WATER.toSet()
+        // Water that merely stopped (an undo, the atlas let go) is kept.
+        val stores = if (dried) MediaStores.ALL - MediaStores.WATER.toSet() else MediaStores.ALL
         val away = parkedMoved.filter { key -> key in parked && slots.resident(page(key)) == null }
         for (key in parkedMoved) slots.resident(page(key))?.let { r ->
             slots.markDirty(r.page)
@@ -1399,7 +1400,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
      * time that tile was loaded (L2, Note 9, 2026-12-22: 22 tiles). Before anything is loaded again (the look, below).
      */
     private fun waterDried(id: String) {
-        try { publishParked(id) } catch (x: MediaRoomException) { android.util.Log.w(TAG, "parked paint not kept: ${x.message}") }
+        try { publishParked(id, dried = true) } catch (x: MediaRoomException) { android.util.Log.w(TAG, "parked paint not kept: ${x.message}") }
         unpark()
         if (paint.mediaStrokeInProgress) dryPending = true else dropWater(id)
     }

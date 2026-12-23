@@ -109,3 +109,7 @@ Still open: the whole-product pass, inherited "~" rows, and the many "Help: pend
 - [x] Drawer toggles: emulator test `motion/emu/StudioDrawerToggleUndoTest` (real editor, TEST project; the sound drawer's Mute and Lock tapped: one undo step each, Undo/Redo flip them). Pass on 81ae0360b; fail-first on the fault branch `claude/happy-pike-hyg5a-fault` (undo record removed: "Mute: one undo step per tap expected 1 but was 0"). STATE row closed; the drawer EDITS (Mask/Chroma/Blend, slider drag) split into their own row, still owed.
 - [ ] Puppet pins on a rotated picture: debug probe `PuppetFingerProbe` gains `seed -e rot` and `mark` (unit points through the pin surface's own px/py vs the picture view's real transform); Note 9 queue 358 at 35 and 200 degrees, plus a fault APK (`claude/happy-pike-hyg5a-fault-puppet`, rotation ignored) that must fail first.
 - [x] Job-99 batches split per feature in STATE (sixth pass: 9 rows; seventh pass: 2 rows, the strings ratchet closed by its lint). Scripted: queues 356 (luma), 357 (Mic chip, dead rows), 359 (trash Undo, Settings, About, Recently Deleted). The rest stay owed with their reason.
+
+**2026-12-22 (front door + files):**
+- [x] Library: Undo after a project goes to Trash (was missing for projects; fixed, `edges_undo` 4/4 on 51188086594).
+- [x] "~" rows seen on the cloud emulator (`hyg5b_rows`): QR scanner from a picture, clock widget (stood still; fixed), slide prompt and paste-back, dope sheet opens. 0 "~" rows are left.

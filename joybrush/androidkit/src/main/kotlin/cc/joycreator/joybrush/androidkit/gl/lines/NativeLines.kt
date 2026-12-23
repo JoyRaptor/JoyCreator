@@ -59,6 +59,9 @@ internal class NativeLines(
         val slabs = TreeMap<Long, SlabEntry>()           // seq → slab
         val index = HashMap<Long, TreeSet<Long>>()       // tile → seqs of the items crossing it
 
+        /** Where the line at [seq] is in [records], or -(where it would go) - 1. A search of the whole list for every line of a big edit took seconds. */
+        fun place(seq: Long): Int = records.binarySearchBy(seq) { it.seq }
+
         val isEmpty: Boolean get() = records.isEmpty() && base.isEmpty() && slabs.isEmpty()
 
         fun addToIndex(seq: Long, tiles: Iterable<Long>) {
@@ -171,7 +174,7 @@ internal class NativeLines(
         }
         val p = planes.getOrPut(plane) { Plane() }
         p.byId.remove(id)?.let { old ->
-            p.records.remove(old)
+            p.records.removeAt(p.place(old.seq))
             p.bySeq.remove(old.seq)
             p.removeFromIndex(old.seq, p.footprints.remove(id).orEmpty())
         }
@@ -182,8 +185,7 @@ internal class NativeLines(
                 if (extra.isNotEmpty()) extras[plane to id] = extras[plane to id].orEmpty() + extra
                 footprint
             } else cpu.value + extras[plane to id].orEmpty()
-            p.records.add(record)
-            p.records.sortBy { it.seq }
+            p.records.add(-p.place(record.seq) - 1, record)
             p.byId[id] = record
             p.bySeq[record.seq] = record
             p.footprints[id] = tiles
@@ -242,6 +244,12 @@ internal class NativeLines(
 
     /** Do any items of the plane cross [key]? */
     fun isCrossed(plane: LinePlane, key: Long): Boolean = planes[plane]?.index?.containsKey(key) == true
+
+    /** Is there nothing on [key] but lines of [ids]: no other line, no slab, no paint under them? */
+    fun holdsOnly(plane: LinePlane, key: Long, ids: Set<String>): Boolean {
+        val p = planes[plane] ?: return false
+        return p.base[key] == null && p.index[key].orEmpty().all { seq -> p.bySeq[seq]?.let { it.id in ids } == true }
+    }
 
     /** Every tile some item of the plane crosses. */
     fun crossedKeys(plane: LinePlane): Set<Long> = planes[plane]?.index?.keys?.toSet().orEmpty()

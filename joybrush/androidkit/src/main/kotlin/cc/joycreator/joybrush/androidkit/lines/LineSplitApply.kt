@@ -16,15 +16,7 @@ object LineSplitApply {
     const val GONE = "That line is gone (undone or deleted)"
 
     fun apply(edit: LineEdit.Split, listOf: (LineAddress) -> MutableList<StrokeRecord>) {
-        for (a in edit.after) {
-            val l = listOf(a.address)
-            val i = l.indexOfFirst { it.id == a.address.recordId }
-            require(i >= 0) { GONE }
-            l[i] = a.record.copy(seq = l[i].seq)
-        }
-        for (a in edit.removed) {
-            val l = listOf(a)
-            require(l.removeAll { it.id == a.recordId }) { GONE }
-        }
+        LineListEdit.replace(edit.after, listOf)
+        LineListEdit.remove(edit.removed, listOf)
     }
 }

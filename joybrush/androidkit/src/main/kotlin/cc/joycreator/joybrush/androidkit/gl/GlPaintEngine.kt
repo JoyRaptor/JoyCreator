@@ -4228,12 +4228,18 @@ class GlPaintEngine(
         return out
     }
 
+    /** The changed lines of [newList] that can be drawn a batch of tiles at a time. */
+    private fun freshStanding(plane: LinePlane, newList: List<StrokeRecord>, brushOf: (StrokeRecord) -> BrushPreset): List<LineTileClip.Standing> =
+        newList.filter { nativeLines.record(plane, it.id) != it && LineTileClip.clips(brushOf(it)) }
+            .map { LineTileClip.Standing(nativeLines.estimate(it, brushOf(it)), brushOf(it)) }
+
     private fun editLinesAfterMoves(edit: LineEdit, brushes: Map<String, BrushPreset>,
                                     assets: Map<String, cc.joycreator.joybrush.core.brush.FrozenBrushPngs>, moves: CutMoves?,
                                     brushOf: (StrokeRecord) -> BrushPreset) {
         // The next list of every plane the edit touches.
         val next = LinkedHashMap<LinePlane, MutableList<StrokeRecord>>()
         val nextSeq = HashMap<LinePlane, Long>()
+        val taken = HashMap<LinePlane, HashSet<String>>()
         fun list(p: LinePlane) = next.getOrPut(p) { nativeLines.lines(p).toMutableList() }
         fun planeOf(a: cc.joycreator.joybrush.core.stroke.LineAddress): LinePlane {
             val layer = layers[a.layerId] ?: throw IllegalArgumentException("That layer is gone")
@@ -4241,24 +4247,16 @@ class GlPaintEngine(
             return LinePlane(a.layerId, a.celId ?: layer.sharedCel)
         }
         when (edit) {
-            is LineEdit.Replace -> for (a in edit.after) {
-                val p = planeOf(a.address); val l = list(p)
-                val i = l.indexOfFirst { it.id == a.address.recordId }
-                require(i >= 0) { "That line is gone (undone or deleted)" }
-                l[i] = a.record.copy(seq = l[i].seq)
-            }
+            is LineEdit.Replace -> cc.joycreator.joybrush.androidkit.lines.LineListEdit.replace(edit.after) { list(planeOf(it)) }
             is LineEdit.Add -> for (a in edit.records) {
                 val p = planeOf(a.address); val l = list(p)
-                require(l.none { it.id == a.address.recordId }) { "A line with that name is already there" }
+                require(taken.getOrPut(p) { l.mapTo(HashSet()) { it.id } }.add(a.address.recordId)) { "A line with that name is already there" }
                 // One past every item of the plane (a slab holds a seq too), and past the lines this edit already added.
                 val seq = maxOf(nextSeq[p] ?: 0L, nativeLines.nextSeq(p))
                 nextSeq[p] = seq + 1L
                 l += a.record.copy(seq = seq)
             }
-            is LineEdit.Delete -> for (a in edit.ids) {
-                val p = planeOf(a); val l = list(p)
-                require(l.removeAll { it.id == a.recordId }) { "That line is gone (undone or deleted)" }
-            }
+            is LineEdit.Delete -> cc.joycreator.joybrush.androidkit.lines.LineListEdit.remove(edit.ids) { list(planeOf(it)) }
             is LineEdit.Bake -> error("Rasterize Down is handled above")
             // 11-27 (orchestrator-approved, the one change here): shortened lines in place, erased lines out, one step.
             is LineEdit.Split -> {
@@ -4285,6 +4283,7 @@ class GlPaintEngine(
         // H7: every unit and composed tile this edit holds at once, estimated BEFORE anything is rendered, so a phone is
         // never taken to the edge half way through an edit (footprints are supersets: the estimate errs on the safe side).
         var unitTiles = 0L
+        var clippedTiles = 0L   // of these, the ones of lines that can be drawn a batch of tiles at a time
         var composedTiles = 0L
         val plannedAffected = LinkedHashMap<LinePlane, Set<Long>>()
         for ((plane, newList) in next) {
@@ -4296,17 +4295,25 @@ class GlPaintEngine(
             if (gone.isEmpty() && fresh.isEmpty()) continue
             val affected = HashSet<Long>()
             gone.forEach { affected += nativeLines.footprint(plane, it.id) }
-            for (r in fresh) nativeLines.estimate(r, brushOf(r)).let { affected += it; unitTiles += it.size }
+            for (r in fresh) nativeLines.estimate(r, brushOf(r)).let { affected += it; unitTiles += it.size; if (LineTileClip.clips(brushOf(r))) clippedTiles += it.size }
             plannedAffected[plane] = affected
             composedTiles += 2L * affected.size   // the composed tile and, at most, a new base
         }
         // DRG-e: the lines standing on the affected tiles are drawn in batches of tiles (LineTileClip.batches), each let go
         // before the next, so they hold one batch's worth in whatever room the fresh lines and composed tiles leave.
-        val batchRoom = (LineEditBudget.LIMIT_BYTES - wcLineCacheReservation()) / LineEditBudget.TILE_BYTES - unitTiles - composedTiles
-        val planFits = plannedAffected.all { (plane, affected) ->
-            val newById = next.getValue(plane).associateBy { it.id }
-            LineTileClip.batches(affected, standingOn(plane, affected, newById) { brushOf(it) }, batchRoom, size) != null
+        val room = (LineEditBudget.LIMIT_BYTES - wcLineCacheReservation()) / LineEditBudget.TILE_BYTES - unitTiles - composedTiles
+        fun fits(room: Long, withFresh: Boolean) = plannedAffected.all { (plane, affected) ->
+            val newList = next.getValue(plane)
+            val newById = newList.associateBy { it.id }
+            val drawn = standingOn(plane, affected, newById) { brushOf(it) }
+            LineTileClip.batches(affected, if (withFresh) drawn + freshStanding(plane, newList, brushOf) else drawn, room, size) != null
         }
+        // Lines by the hundred (12-23): a page of small lines recoloured was "too big a change", because every changed line
+        // was drawn whole and held to the end. When they do not fit so, they are drawn in the same batches as the lines
+        // standing beside them, each kept on the batch's tiles alone.
+        val freshInBatches = !fits(room, false) && clippedTiles > 0
+        val batchRoom = if (freshInBatches) room + clippedTiles else room
+        val planFits = !freshInBatches && fits(room, false) || freshInBatches && fits(batchRoom, true)
         (if (!planFits) LineEditBudget.MESSAGE else null)
             ?.let {
                 // Said in the log with its numbers: one wide line refused as "too many lines" is a budget to look at, not a person's mistake.
@@ -4329,7 +4336,17 @@ class GlPaintEngine(
                 gone.forEach { affected += nativeLines.footprint(plane, it.id) }
                 val rendered = HashMap<String, RecordedLineUnit>()
                 val freshFootprint = HashMap<String, Set<Long>>()
+                // Tile -> the changed lines drawn with that tile's batch (their guessed footprints are never too small).
+                val freshAt = HashMap<Long, ArrayList<StrokeRecord>>()
                 for (r in fresh) {
+                    if (freshInBatches && LineTileClip.clips(brushOf(r))) {
+                        val footprint = nativeLines.estimate(r)
+                        freshFootprint[r.id] = footprint
+                        newFootprints[plane to r.id] = footprint
+                        affected += footprint
+                        for (key in footprint) freshAt.getOrPut(key) { ArrayList() } += r
+                        continue
+                    }
                     val unit = prepareRecordedLine(layer.id, r, brushOf(r)).also { units += it }
                     rendered[r.id] = unit
                     val footprint = nativeLines.estimate(r) + unit.tiles.keys
@@ -4337,18 +4354,22 @@ class GlPaintEngine(
                     newFootprints[plane to r.id] = footprint
                     affected += footprint
                 }
-                tileCheckpoints.mark { "line edit: ${fresh.size} fresh lines drawn on ${fresh.sumOf { rendered.getValue(it.id).tiles.size }} tiles, ${affected.size} tiles affected" }
+                tileCheckpoints.mark { "line edit: ${fresh.size} fresh lines, ${rendered.size} drawn whole on ${rendered.values.sumOf { it.tiles.size }} tiles, ${affected.size} tiles affected" }
                 val tiles = planeTiles(layer, cel)
                 // DRG-e: the standing lines are drawn batch by batch, each line kept only on the batch's tiles, and let go
                 // once the batch is composed. The plan is the budget's own; the fresh lines' real tiles may add a batch.
-                val batches = LineTileClip.batches(affected, standingOn(plane, affected, newById) { brushOf(it) }, batchRoom, size)
+                val inBatches = standingOn(plane, affected, newById) { brushOf(it) }.let { if (freshInBatches) it + freshStanding(plane, newList, brushOf) else it }
+                val batches = LineTileClip.batches(affected, inBatches, batchRoom, size)
                     ?: throw IllegalStateException(LineEditBudget.MESSAGE)
                 for ((batchIndex, batch) in batches.withIndex()) {
-                    val batchUnits = ArrayList<RecordedLineUnit>()
+                    val batchUnits = HashMap<String, RecordedLineUnit>()
                     try {
-                        for (key in batch) for (r in nativeLines.linesAt(plane, key)) {
-                            if (newById[r.id] != r || r.id in rendered) continue   // gone or replaced: not drawn any more
-                            rendered[r.id] = prepareRecordedLine(layer.id, r, brushOf(r), batch).also { batchUnits += it }
+                        fun draw(r: StrokeRecord) {
+                            if (r.id !in rendered) rendered[r.id] = prepareRecordedLine(layer.id, r, brushOf(r), batch).also { batchUnits[r.id] = it }
+                        }
+                        for (key in batch) {
+                            for (r in nativeLines.linesAt(plane, key)) if (newById[r.id] == r) draw(r)   // else gone or replaced: not drawn any more
+                            freshAt[key]?.forEach(::draw)
                         }
                         for (key in batch) {
                             val before = nativeLines.linesAt(plane, key)
@@ -4381,10 +4402,9 @@ class GlPaintEngine(
                             if (out != current) tileChanges += UndoLog.TileChange(layer.id, key, current, out, cel)
                         }
                     } finally {
-                        batchUnits.forEach { u -> discardRecordedLine(u) }
-                        rendered.entries.removeAll { (id, u) -> u in batchUnits && id !in freshFootprint }
+                        for ((id, u) in batchUnits) { discardRecordedLine(u); rendered.remove(id) }
                     }
-                    tileCheckpoints.mark { "line edit batch ${batchIndex + 1}/${batches.size}: ${batch.size} tiles, ${batchUnits.size} standing lines redrawn" }
+                    tileCheckpoints.mark { "line edit batch ${batchIndex + 1}/${batches.size}: ${batch.size} tiles, ${batchUnits.size} lines drawn" }
                 }
                 for (o in gone) if (newById[o.id] == null) lineChanges += UndoLog.LineChange(layer.id, cel, o.id, CelComposer.Line(o.seq, o), null)
                 for (n in fresh) {
@@ -4463,8 +4483,16 @@ class GlPaintEngine(
         // Lift also retains units, a rest-of-plane and the selected preview. Refuse before allocating.
         var liftUnitTiles = 0L
         var liftComposedTiles = 0L
+        // A tile with nothing on it but lifted lines IS the lifted lines: it is taken as it stands, and nothing on it is
+        // drawn again (12-23: a whole page of lines could not be lifted at all, it was "too many" to draw).
+        val alone = HashMap<LinePlane, Set<Long>>()
         for ((plane, addresses) in ids.groupBy { LinePlane(it.layerId, it.celId ?: layers[it.layerId]?.sharedCel) }) {
-            val keys = addresses.flatMapTo(LinkedHashSet()) { nativeLines.footprint(plane, it.recordId) }
+            val every = addresses.flatMapTo(LinkedHashSet()) { nativeLines.footprint(plane, it.recordId) }
+            val wanted = addresses.mapTo(HashSet()) { it.recordId }
+            val whole = if (selected != null) emptySet() else every.filterTo(HashSet()) { nativeLines.holdsOnly(plane, it, wanted) }
+            alone[plane] = whole
+            liftComposedTiles += whole.size
+            val keys = every.filterTo(LinkedHashSet()) { it !in whole }
             val records = keys.flatMap { nativeLines.linesAt(plane, it) }.distinctBy { it.id }
             // DRG-e: every line is kept only on the lifted lines' tiles, plus the widest one's drawing scratch.
             var widest = 0L
@@ -4499,8 +4527,9 @@ class GlPaintEngine(
                 val sel = all.filter { it.id in wanted }
                 if (sel.isEmpty()) continue
                 val keys = sel.flatMapTo(LinkedHashSet()) { nativeLines.footprint(plane, it.id) }
+                val whole = alone[plane].orEmpty()
                 val rendered = HashMap<String, RecordedLineUnit>()
-                for (key in keys) for (r in nativeLines.linesAt(plane, key)) if (r.id !in rendered) {
+                for (key in keys) if (key !in whole) for (r in nativeLines.linesAt(plane, key)) if (r.id !in rendered) {
                     val brush = nativeLines.brush(r.brushId) ?: continue
                     // DRG-e: only the lifted lines' tiles are shown from it (the lifted lines lie wholly inside them).
                     rendered[r.id] = prepareRecordedLine(layer.id, r, brush, keys).also { units += it }
@@ -4508,6 +4537,13 @@ class GlPaintEngine(
                 val cel = engineCel(layer, plane)
                 val tiles = planeTiles(layer, cel)
                 for (key in keys) {
+                    if (key in whole) {
+                        val tex = tiles[key]
+                        if (tex != null) lifted += key to copyOfTile(tex).also(made::add)
+                        originals[plane to key] = tex
+                        tiles.remove(key)
+                        continue
+                    }
                     val here = nativeLines.linesAt(plane, key)
                     // What stays: the base, the other lines and every slab. What lifts: the chosen lines alone.
                     val shown = composeRecordedTile(tileItems(layer, plane, key, nativeLines.base(plane, key),
@@ -4552,6 +4588,9 @@ class GlPaintEngine(
     internal fun previewLift(records: List<cc.joycreator.joybrush.core.stroke.AddressedStroke>) {
         val l = lift ?: return
         require(records.all { it.address in l.ids }) { "Only the lifted lines can be previewed" }
+        // Every line is held at once here: more than there is room for keep their old look until the change is made.
+        val held = records.sumOf { nativeLines.footprint(LinePlane(it.address.layerId, it.address.celId ?: layers[it.address.layerId]?.sharedCel), it.address.recordId).size.toLong() }
+        LineEditBudget.refusal(LineEditBudget.bytes(held, l.lifted.size.toLong()))?.let { return }
         val units = ArrayList<RecordedLineUnit>()
         val made = ArrayList<Int>()
         try {

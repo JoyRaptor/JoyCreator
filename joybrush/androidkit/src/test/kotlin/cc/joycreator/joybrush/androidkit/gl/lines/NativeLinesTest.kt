@@ -62,6 +62,35 @@ class NativeLinesTest {
         assertEquals("b", lines.record(paint, "b")?.id)
     }
 
+    /** A page of 5,000 lines, all changed at once: each used to be looked for through the whole page, and the page sorted again. */
+    @Test fun aPageOfLinesIsPutAgainWithoutSearchingItForEveryLine() {
+        val n = 20_000
+        val lines = store()
+        for (i in 1..n) lines.put(paint, "line-$i", line("line-$i", i.toLong()))
+        val t0 = System.nanoTime()
+        for (i in 1..n) lines.put(paint, "line-$i", line("line-$i", i.toLong(), x = 2f))
+        val took = (System.nanoTime() - t0) / 1e9
+        assertEquals((1L..n).toList(), lines.lines(paint).map { it.seq })
+        assertTrue(lines.lines(paint).all { it.samples[0].x == 2f })
+        assertTrue(took < 1.0, "$n lines put again took $took s on this computer")
+        lines.put(paint, "line-7", line("line-7", n + 5L)); lines.put(paint, "line-9", null)
+        assertEquals("line-7", lines.lines(paint).last().id); assertEquals(n - 1, lines.lines(paint).size)
+        assertEquals(listOf("line-8", "line-10"), lines.lines(paint).subList(6, 8).map { it.id })
+    }
+
+    @Test fun aTileHoldsOnlyTheLinesNamedWhenNothingElseIsOnIt() {
+        val fake = Fake(); val lines = store(fake)
+        fake.tilesOf["a"] = setOf(tile(0), tile(1)); fake.tilesOf["b"] = setOf(tile(1), tile(2))
+        lines.put(paint, "a", line("a", 1)); lines.put(paint, "b", line("b", 2))
+        lines.setSlab(paint, 3, tile(2), 9)
+        assertTrue(lines.holdsOnly(paint, tile(0), setOf("a")))
+        assertFalse(lines.holdsOnly(paint, tile(1), setOf("a")), "another line")
+        assertTrue(lines.holdsOnly(paint, tile(1), setOf("a", "b")))
+        assertFalse(lines.holdsOnly(paint, tile(2), setOf("a", "b")), "paint among the lines")
+        lines.setBase(paint, tile(0), 5)
+        assertFalse(lines.holdsOnly(paint, tile(0), setOf("a")), "paint under the line")
+    }
+
     @Test fun nextSeqFollowsTheHighestSeqOfEachPlaneSeparately() {
         val lines = store()
         lines.put(paint, "a", line("a", 5))

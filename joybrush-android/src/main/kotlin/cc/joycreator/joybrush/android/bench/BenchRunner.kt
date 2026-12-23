@@ -254,6 +254,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var paintReorderBench: PaintReorderBench? = null
     private var wordsBench: WordsBench? = null
     private var movePlacesBench: MovePlacesBench? = null
+    private var handBench: HandBench? = null
     /** Null for ordinary/non-Select work; a request captures the exact Select session's read-only guard. */
     internal val selectCopyGuard: (() -> Boolean)? get() =
         selectBench?.acceptsCopyResult ?: selectBrushModeBench?.acceptsCopyResult
@@ -264,7 +265,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val a10Stopped = selectBrushModeBench?.abort() == true
         val paintStopped = selectPaintBench?.abort() == true
         val fillStopped = fillBench?.abort() == true
-        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort(); movePlacesBench?.abort()
+        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort(); movePlacesBench?.abort(); handBench?.abort()
         if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
@@ -399,6 +400,12 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             val screen = wordsScreen
             if (screen == null) { Log.i(TAG, "moves TOTAL failed=no screen"); onDone(); return }
             movePlacesBench = MovePlacesBench(canvas, screen, onDone).also { it.start() }
+            return
+        }
+        if ("hand" in spec.cases || "manyLines" in spec.cases) {
+            val screen = wordsScreen
+            if (screen == null) { Log.i(TAG, "hand TOTAL failed=no screen"); onDone(); return }
+            handBench = HandBench(canvas, screen, "manyLines" in spec.cases, onDone).also { it.start() }
             return
         }
         if ("linesMove" in spec.cases) { lineMoveBench = LineMoveBench(canvas, onDone).also { it.start() }; return }

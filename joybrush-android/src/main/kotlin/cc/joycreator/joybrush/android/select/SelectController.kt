@@ -643,6 +643,8 @@ class SelectController(
     }
 
     /** The row's Copy and Duplicate (WordsBench). */
+    /** Benches: the selected lines drawn with [preset], as a pick in the brush list does. */
+    internal fun rebrushForBench(preset: cc.joycreator.joybrush.core.brush.BrushPreset): Boolean = host.importBrush(preset)?.let(tool::rebrush) == true
     internal fun copyForBench(cut: Boolean = false) = when (val s = tool.selection) {
         is SelectionState.Lines -> if (cut) app.cutSelection(s) else app.copySelection(s)
         else -> copyPaint(cut)

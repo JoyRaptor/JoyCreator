@@ -95,7 +95,7 @@ public final class AngleStrip extends LinearLayout {
     @Nullable private Stage stage;
     private ExecutorService stills;
     private long headMs, headAt;
-    private boolean playing, filmComing;
+    private boolean playing, filmComing, cutting;
     private String shape = "";
 
     public AngleStrip(Context c, @Nullable AttributeSet a) {
@@ -181,7 +181,15 @@ public final class AngleStrip extends LinearLayout {
         List<Cut> all = new ArrayList<>(noted);
         noted.clear();
         filmComing = stage != null && stage.shown != null;
-        host.onCuts(all, false);
+        // While the cuts go in, the pieces change before the player does: its last picture is still the OLD film's, often
+        // just redrawn by the pause itself. Nobody asks "has the new film drawn?" until the player has been given it, or
+        // the stand-in left at once and the picture was black for as long as the new film took (12-23).
+        cutting = true;
+        try {
+            host.onCuts(all, false);
+        } finally {
+            cutting = false;
+        }
         follow();
     }
 
@@ -216,7 +224,7 @@ public final class AngleStrip extends LinearLayout {
 
     /** Bring every tile, the marks and the stand-in to the playhead. */
     private void follow() {
-        if (tl == null) return;
+        if (tl == null || cutting) return;
         Angles.Showing now = showing(headMs);
         String on = now == null ? null : current(headMs, now);
         int i = piece(headMs);
@@ -321,12 +329,20 @@ public final class AngleStrip extends LinearLayout {
             if (t == shown) return;
             Tile was = shown;
             shown = t;
+            // All but clear until its own first picture is in it, so it never covers the film with black: a view that
+            // is GONE or fully clear might get nothing to draw on.
+            setAlpha(0.01f);
             if (was != null) was.drawOn(was.view);
             if (t != null) {
                 fit.setAspectRatio(t.aspect);
                 t.drawOn(view);
             }
             setVisibility(t == null ? GONE : VISIBLE);
+        }
+
+        /** This angle's player has put a picture on the surface it was last given. */
+        void drew(Tile t) {
+            if (t == shown) setAlpha(1f);
         }
     }
 
@@ -473,6 +489,7 @@ public final class AngleStrip extends LinearLayout {
                 public void onRenderedFirstFrame() {
                     drawn = true;
                     still.setImageDrawable(null);
+                    if (stage != null) stage.drew(Tile.this);
                 }
 
                 @Override

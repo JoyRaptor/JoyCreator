@@ -121,7 +121,11 @@ public final class MarksDrawer {
         int scrolled = pointList == null ? 0 : pointList.getScrollY();
         root.removeAllViews();
         List<MarkerWorkspace.Point> all = host.snapshot().sortedPoints();
-        root.addView(Kit.sectionLabel(context, all.isEmpty()
+        // A sideways phone leaves the drawer only a strip: the colours go first there, so dropping is never
+        // below the fold.
+        boolean shortWindow = context.getResources().getConfiguration().screenHeightDp < 600;
+        if (shortWindow) root.addView(dropRow(!all.isEmpty()));
+        if (!shortWindow || all.isEmpty()) root.addView(Kit.sectionLabel(context, all.isEmpty()
                 ? context.getString(R.string.marks_drawer_first)
                 : context.getString(R.string.timeline_marks_bookmarks_count, all.size())));
         pointList = null;
@@ -144,7 +148,7 @@ public final class MarksDrawer {
                         new android.graphics.Rect(0, 0, target.getWidth(), target.getHeight()), true);
             });
         }
-        root.addView(dropRow(!all.isEmpty()));
+        if (!shortWindow) root.addView(dropRow(!all.isEmpty()));
         LinearLayout more = chipRow(root);
         chip(more, R.string.timeline_marks_add_moments, R.string.timeline_marks_add_moments, v -> host.addDetectedMoments());
         chip(more, R.string.timeline_marks_add_loud, R.string.timeline_marks_add_loud, v -> host.addLoudMoments());

@@ -95,7 +95,7 @@ public class RecordStateTest {
                 int cr = Color.red(c), cg = Color.green(c);
                 light += cr;
                 if (cr < 40) continue;
-                if (cg > cr / 2) y++; else r++;
+                if (cg > cr * 0.4f) y++; else r++;      // red has a quarter as much green, yellow three quarters; a dim edge rounds
             }
             red = Math.max(red, r);
             yellow = Math.max(yellow, y);

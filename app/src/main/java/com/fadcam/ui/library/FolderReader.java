@@ -76,7 +76,7 @@ public final class FolderReader {
         List<String> paths = new ArrayList<>(all.size());
         for (FolderIndex.Item fi : all) paths.add(fi.path);
         Set<String> pieces = com.fadcam.ui.capture.voice.VoiceParts.hiddenInLibrary(paths);
-        Set<String> builtIn = com.fadcam.vislab.room.BuiltInFiles.read(c);
+        Set<String> builtIn = com.fadcam.vislab.room.UntouchedLooks.among(c, paths);
         for (FolderIndex.Item fi : all) {
             try {
                 if (pieces.contains(fi.path)) continue;

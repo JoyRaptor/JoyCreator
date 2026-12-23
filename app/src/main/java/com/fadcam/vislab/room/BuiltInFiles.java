@@ -1,6 +1,5 @@
 package com.fadcam.vislab.room;
 
-import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.nio.charset.StandardCharsets;
@@ -19,15 +18,29 @@ public final class BuiltInFiles {
 
     private BuiltInFiles() {}
 
-    private static final String PREFS = "vislab", KEY = "built_in_files";
+    private static final String KEY = "built_in_files";
 
-    /** The files as last written, "path|length". */
-    public static Set<String> read(Context c) {
-        return read(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE));
+    /** "path|length" for every path whose file name is a look of {@code texts} (name -> its text). */
+    static Set<String> byName(Iterable<String> paths, java.util.Map<String, String> texts) {
+        java.util.Map<String, Integer> lengths = new java.util.HashMap<>();
+        for (java.util.Map.Entry<String, String> e : texts.entrySet()) {
+            lengths.put(com.fadcam.joyfolder.ReadableNames.sanitize(e.getKey()) + LookFiles.ENDING, bytes(e.getValue()));
+        }
+        Set<String> out = new HashSet<>();
+        for (String path : paths) {
+            Integer n = lengths.get(path.substring(path.lastIndexOf('/') + 1));
+            if (n != null) out.add(path + "|" + n);
+        }
+        return out;
     }
 
+    private static int bytes(String text) {
+        return text.getBytes(StandardCharsets.UTF_8).length;
+    }
+
+    /** The files as last written, "path|length"; null when MusicScape has not looked since this install. */
     static Set<String> read(SharedPreferences p) {
-        return new HashSet<>(p.getStringSet(KEY, new HashSet<>()));
+        return p.contains(KEY) ? new HashSet<>(p.getStringSet(KEY, new HashSet<>())) : null;
     }
 
     /** True when the file at {@code path} is still the untouched copy that was remembered. */
@@ -39,7 +52,7 @@ public final class BuiltInFiles {
     static void note(Set<String> known, String rel, String text, String factoryText) {
         known.removeIf(k -> k.startsWith(rel + "|"));
         if (text.equals(factoryText) || BlankLook.is(text)) {
-            known.add(rel + "|" + text.getBytes(StandardCharsets.UTF_8).length);
+            known.add(rel + "|" + bytes(text));
         }
     }
 

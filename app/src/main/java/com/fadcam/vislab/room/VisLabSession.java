@@ -864,6 +864,7 @@ public final class VisLabSession {
         // pack's own version, and any update to it, is the one used again.
         Map<String, String> failedUnkept = new HashMap<>();
         java.util.Set<String> builtIn = BuiltInFiles.read(prefs());
+        if (builtIn == null) builtIn = new java.util.HashSet<>();
         for (String id : unkept) {
             String rel = files.remove(id);
             if (rel != null && !LookFiles.trash(h, rel)) failedUnkept.put(id, rel);

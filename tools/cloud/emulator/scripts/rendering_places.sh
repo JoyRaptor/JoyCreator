@@ -51,8 +51,8 @@ back_in() { key KEYCODE_APP_SWITCH; sleep 2; key KEYCODE_APP_SWITCH; sleep 3; }
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest; adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 10
 through_intro; settle 2
 choose_folder || echo "choose_folder stopped early"
-mkdir -p $M; vid long 1280x720 20
-proj TEST-render '{"clips":[c("long",20000)]}'
+mkdir -p $M; vid long 1280x720 6
+proj TEST-render '{"clips":[c("long",6000)]}'
 open_studio TEST-render; for i in 1 2 3; do tap_text "Got it" >/dev/null 2>&1 || break; settle 1; done
 settle 4; adb logcat -c
 

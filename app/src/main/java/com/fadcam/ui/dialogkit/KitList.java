@@ -125,7 +125,11 @@ final class KitList extends ListView {
             CharSequence hover = tick == null ? words
                     : c.getString(tick ? R.string.dialogkit_row_ticked : R.string.dialogkit_row_unticked, words);
             t.setCompoundDrawablesRelative(null, null, tick == null ? null : tickBox(c, tick), null);
-            if (pictures != null) com.fadcam.ui.faditor.PartThumbs.onText(t, pictures, i);
+            if (pictures != null) {
+                // a picture row stays the height of any other row
+                t.setPaddingRelative(t.getPaddingStart(), Math.round(3 * d), t.getPaddingEnd(), Math.round(3 * d));
+                com.fadcam.ui.faditor.PartThumbs.onText(t, pictures, i);
+            }
             t.setContentDescription(tick == null ? null : hover);
             // The hover label makes the row take its own touches (Android 8+), so the list never heard a tap and no row
             // could be picked (Send to which project?, 12-05). The row hands its tap to the list, as the list's own tap would.

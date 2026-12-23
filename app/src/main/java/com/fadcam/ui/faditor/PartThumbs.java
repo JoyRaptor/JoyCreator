@@ -39,12 +39,18 @@ public final class PartThumbs {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>(48) { };
 
+    /** Rows waiting for a picture already being made (main thread only): a list asks for the same row many times. */
+    private static final java.util.Map<String, java.util.List<TextView>> WAITING = new java.util.HashMap<>();
+    private static final LruCache<String, Bitmap[]> FRAMES = new LruCache<>(4);
+    private static final java.util.Map<String, java.util.List<TextView>> WAITING_FRAMES = new java.util.HashMap<>();
+
     private PartThumbs() {}
 
     /** Let go of the small pictures held in memory; a row draws its own again when it is next shown. */
     public static int trimMemory() {
         int n = CACHE.size();
         CACHE.evictAll();
+        FRAMES.evictAll();
         return n;
     }
 
@@ -59,6 +65,14 @@ public final class PartThumbs {
             return;
         }
         set(row, null, px);                 // a blank square keeps the rows from jumping when the pictures arrive
+        java.util.List<TextView> asking = WAITING.get(key);
+        if (asking != null) {
+            if (!asking.contains(row)) asking.add(row);
+            return;
+        }
+        final java.util.List<TextView> rows = new java.util.ArrayList<>();
+        rows.add(row);
+        WAITING.put(key, rows);
         POOL.execute(() -> {
             Bitmap b = null;
             try {
@@ -67,10 +81,11 @@ public final class PartThumbs {
                 // a part that cannot be drawn keeps its blank square; never break the list
             }
             Bitmap got = b;
-            if (got == null) return;
-            CACHE.put(key, got);
+            if (got != null) CACHE.put(key, got);
             MAIN.post(() -> {
-                if (key.equals(row.getTag(com.fadcam.R.id.part_thumb_key))) set(row, got, px);
+                WAITING.remove(key);
+                if (got == null) return;
+                for (TextView r : rows) if (key.equals(r.getTag(com.fadcam.R.id.part_thumb_key))) set(r, got, px);
             });
         });
     }
@@ -137,6 +152,20 @@ public final class PartThumbs {
 
     /** When the row's part has several frames, swap the still picture for a loop of them. */
     private static void movingFrames(@NonNull TextView row, @NonNull String key, @NonNull Source source, int i, int px) {
+        Bitmap[] hit = FRAMES.get(key);
+        if (hit != null) {
+            loop(row, hit, source.fps(i), px);
+            return;
+        }
+        java.util.List<TextView> asking = WAITING_FRAMES.get(key);
+        if (asking != null) {
+            if (!asking.contains(row)) asking.add(row);
+            return;
+        }
+        final java.util.List<TextView> rows = new java.util.ArrayList<>();
+        rows.add(row);
+        WAITING_FRAMES.put(key, rows);
+        final float fps = source.fps(i);
         POOL.execute(() -> {
             Bitmap[] got = null;
             try {
@@ -144,37 +173,28 @@ public final class PartThumbs {
             } catch (Throwable ignored) {
                 // the still picture stays
             }
-            if (got == null || got.length < 2) return;
             final Bitmap[] f = got;
-            final float fps = Math.max(1f, Math.min(20f, source.fps(i)));
             MAIN.post(() -> {
-                if (!key.equals(row.getTag(com.fadcam.R.id.part_thumb_key))) return;
-                android.graphics.Rect dst = new android.graphics.Rect();
-                Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
-                Drawable loop = new MovingThumb((long) (f.length * 1000f / fps), (c, w, h, at) -> {
-                    Bitmap b = f[Math.min(f.length - 1, (int) (at * f.length))];
-                    if (b == null) return;
-                    dst.set(0, 0, w, h);
-                    c.drawBitmap(b, null, dst, p);
-                });
-                loop.setBounds(0, 0, px, px);
-                row.setCompoundDrawablesRelative(loop, null, null, null);
+                WAITING_FRAMES.remove(key);
+                if (f == null || f.length < 2) return;
+                FRAMES.put(key, f);
+                for (TextView r : rows) if (key.equals(r.getTag(com.fadcam.R.id.part_thumb_key))) loop(r, f, fps, px);
             });
         });
     }
 
-    /** A plain list of names where each row gets its picture; a null key leaves a row as a name. For {@code setAdapter}. */
-    @NonNull
-    public static android.widget.ArrayAdapter<String> listAdapter(@NonNull Context c, @NonNull String[] names,
-                                                                  @NonNull Source source) {
-        return listAdapter(c, names, source, android.R.layout.simple_list_item_1);
-    }
-
-    /** The same with a chosen row layout (for example {@code simple_list_item_multiple_choice} for ticks). */
-    @NonNull
-    public static android.widget.ArrayAdapter<String> listAdapter(@NonNull Context c, @NonNull String[] names,
-                                                                  @NonNull Source source, int rowLayout) {
-        return new Names(c, rowLayout, names, source);
+    private static void loop(@NonNull TextView row, @NonNull Bitmap[] f, float fps, int px) {
+        android.graphics.Rect dst = new android.graphics.Rect();
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        float rate = Math.max(1f, Math.min(20f, fps));
+        Drawable moving = new MovingThumb((long) (f.length * 1000f / rate), (c, w, h, at) -> {
+            Bitmap b = f[Math.min(f.length - 1, (int) (at * f.length))];
+            if (b == null) return;
+            dst.set(0, 0, w, h);
+            c.drawBitmap(b, null, dst, p);
+        });
+        moving.setBounds(0, 0, px, px);
+        row.setCompoundDrawablesRelative(moving, null, null, null);
     }
 
     /** The same for a sheet row: the glyph gives way to the picture. */

@@ -109,7 +109,7 @@ public final class SafJoyFs implements JoyFs {
         List<Row> out = new ArrayList<>();
         Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId);
         try (Cursor c = resolver.query(kids, COLUMNS, null, null, null)) {
-            if (c == null) return out;
+            if (c == null) throw new IOException("Joy Creator folder gave no answer");   // not an empty folder (JF-gone)
             while (c.moveToNext()) {
                 Row r = new Row();
                 r.id = c.getString(0);

@@ -383,7 +383,7 @@ public class ShareInActivity extends AppCompatActivity {
                 }
                 if (size > 0) {
                     try (InputStream in = getContentResolver().openInputStream(u)) {
-                        if (in != null) rel = jf.index.find(jf.fs, null, Fingerprint.of(in, size));
+                        if (in != null) rel = jf.index.findThere(jf.fs, null, Fingerprint.of(in, size), new com.fadcam.joyfolder.FolderIndex.Look());
                     }
                 }
                 // "Already in the folder" is judged by size plus three samples. Before a MOVE deletes the

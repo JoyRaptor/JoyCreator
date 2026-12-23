@@ -56,6 +56,7 @@ public final class JoyFolderTests {
 
     public static void main(String[] args) throws Exception {
         run("index: a whole-folder scan is fresh right after it, and not before the first (LIB-trash one walk)", JoyFolderTests::indexScanFresh);
+        run("index: a clip another app took out is copied again, a moved one is found, one look a folder (JF-gone)", JoyFolderTests::indexGone);
         run("names: illegal characters, dots, length", JoyFolderTests::namesSanitize);
         run("names: code-like detection", JoyFolderTests::namesCodeLike);
         run("names: share-in and recordings", JoyFolderTests::namesShareIn);
@@ -496,6 +497,65 @@ public final class JoyFolderTests {
         writeBytes(fs, "big2.bin", big);
         check(!Fingerprint.of(fs, "big.bin").equals(Fingerprint.of(fs, "big2.bin")), "middle sample sees a change");
         eq(-1L, Fingerprint.sizeOf("nonsense"));
+    }
+
+    /** JF-gone (12-23): a file taken out of the folder by another app is not "already there", a moved one is found. */
+    static void indexGone() throws IOException {
+        final FileJoyFs disk = tempFs();
+        final int[] lists = {0};
+        final boolean[] away = {false};
+        JoyFs fs = (JoyFs) java.lang.reflect.Proxy.newProxyInstance(JoyFs.class.getClassLoader(), new Class<?>[]{JoyFs.class}, (p, m, a) -> {
+            if (away[0]) throw new IOException("the folder is out of reach");
+            if (m.getName().equals("list")) lists[0]++;
+            try {
+                return m.invoke(disk, a);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                throw e.getCause();
+            }
+        });
+        JoyFolder jf = JoyFolder.open(fs);
+        for (int i = 0; i < 40; i++) write(disk, "Clip " + (10 + i) + ".mp4", "clip-bytes-" + (10 + i));
+        jf.index.scan(fs);
+        String gone = jf.index.fingerprintOf(fs, "Clip 10.mp4"), moved = jf.index.fingerprintOf(fs, "Clip 11.mp4");
+        // another app deletes one, moves one, and cuts one short
+        disk.delete("Clip 10.mp4");
+        disk.mkdirs("Holiday");
+        check(disk.move("Clip 11.mp4", "Holiday"), "move");
+        String cut = jf.index.fingerprintOf(fs, "Clip 12.mp4");
+        disk.delete("Clip 12.mp4");
+        write(disk, "Clip 12.mp4", "clip");
+        eq("Clip 10.mp4", jf.index.find(fs, "Clip 10.mp4", gone));   // the old answer: believed to be there
+        FolderIndex.Look look = new FolderIndex.Look();
+        eq(null, jf.index.findThere(fs, "Clip 10.mp4", gone, look));
+        eq("Holiday/Clip 11.mp4", jf.index.findThere(fs, "Clip 11.mp4", moved, look));
+        eq(null, jf.index.findThere(fs, "Clip 12.mp4", cut, look));
+        // a file this job writes is seen by the same job
+        write(disk, "Clip 10.mp4", "clip-bytes-10");
+        jf.index.put("Clip 10.mp4", 13, disk.stat("Clip 10.mp4").modified, gone, "mirror");
+        look.changed();
+        eq("Clip 10.mp4", jf.index.findThere(fs, "Clip 10.mp4", gone, look));
+        // forty clips in one folder: one look at it, not forty
+        FolderIndex.Look one = new FolderIndex.Look();
+        for (int i = 13; i < 40; i++) jf.index.fingerprintOf(fs, "Clip " + (10 + i) + ".mp4");
+        lists[0] = 0;
+        for (int i = 13; i < 40; i++) {
+            String n = "Clip " + (10 + i) + ".mp4";
+            eq(n, jf.index.findThere(fs, n, jf.index.fingerprintOf(fs, n), one));
+        }
+        eq(1, lists[0]);
+        // the folder out of reach: said, and nothing forgotten
+        away[0] = true;
+        int knew = jf.index.items().size();
+        boolean threw = false;
+        try {
+            jf.index.findThere(fs, "Clip 20.mp4", jf.index.fingerprintOf(fs, "Clip 20.mp4"), new FolderIndex.Look());
+        } catch (IOException e) {
+            threw = true;
+        }
+        check(threw, "an unreachable folder is an error, not 'gone'");
+        eq(knew, jf.index.items().size());
+        away[0] = false;
+        eq("Clip 20.mp4", jf.index.findThere(fs, "Clip 20.mp4", jf.index.fingerprintOf(fs, "Clip 20.mp4"), new FolderIndex.Look()));
     }
 
     static void index() throws IOException {

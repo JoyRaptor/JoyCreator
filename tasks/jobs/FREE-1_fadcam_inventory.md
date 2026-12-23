@@ -234,7 +234,10 @@ the way it shows". Four pages in one family: Camera and video, Sound, Watermark,
 **The picture is the film:** the same frames, shape, zoom and way up that are saved. A choice the phone cannot film is not offered.
 **Found on the way, all FadCam's, mended:** a sideways film was squashed; the starting zoom was forgotten; noise suppression was never
 switched on; the place's accuracy, and speed, height and weather, needed the place itself ticked to work; the old watermark preview
-showed the place on screen recordings, which never have it.
+showed the place on screen recordings, which never have it; a watermark whose words never change ("Joy Creator", or your own words with no
+clock) was never in a camera film at all; the stamp of a turned screen recording lay on its side.
+**One choice gone from the new page:** FadCam's "Orientation" for screen recordings. It had no effect since a turned screen is filmed whole
+(12-16): a film plays the way the screen was for most of it. The old page still shows it.
 **Limits:** two cameras at once never start a new file and film 30 pictures a second; both pages say so.
 
 ### Scoreboard: recorder settings
@@ -248,7 +251,8 @@ Touches from the open page.
 | The same row again, to compare | 2 | 1 |
 | Detail (bitrate) | 3 and typing | 2 |
 | Shape: wide, 4:3, square, full screen | mixed into the sizes | 2 |
-| Way up | 2 | 2 |
+| Way up, camera | 2 | 2 |
+| Way up, screen recording | 2, and it did nothing | 0, it follows the screen |
 | Start a new file at a size | 3 | 2, and it says how many minutes that is |
 | Hear whether the microphone works | not there | 0, a moving level |
 | Hear the last 5 seconds | not there | 1 |

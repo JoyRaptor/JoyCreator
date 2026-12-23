@@ -36,6 +36,16 @@ class BrushDrawerMineTest {
         assertEquals("a star on each row", 2, seen.count { it == "\u2606" })
     }
 
+    @Test fun aStarOnThePhonePutsTheBrushInMine() {
+        val app = RuntimeEnvironment.getApplication()
+        val drawer = BrushDrawerView(ChromeKit(app), listOf(testBrush("a", name = "First"), testBrush("b", name = "Second")),
+            BrushShelf.Kind.ALL, "a", onPick = {}, marks = BrushMarks(app))
+        fun all(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
+        all(drawer).first { it.contentDescription?.startsWith("Star Second") == true }.performClick()
+        all(drawer).first { it.contentDescription?.startsWith("Your starred brushes") == true }.performClick()
+        assertEquals(listOf("Second"), words(drawer).filter { it == "First" || it == "Second" })
+    }
+
     @Test fun theTabletsPanelStillOpensOnMine() {
         assertEquals(listOf("Second"), drawer(tall = true).filter { it == "First" || it == "Second" })
     }

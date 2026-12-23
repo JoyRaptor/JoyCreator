@@ -81,6 +81,9 @@ public class AvatarFirstRunDoorTest {
                 final View toppsCard = byDesc(layer(a, FirstRunDoor.LAYER_TAG), a.getString(R.string.avatar_door_topps_hover, a.getString(R.string.avatar_topps)));
                 boolean littleTopps = until(() -> toppsCard != null && picIn(toppsCard), 20_000);   // (drawn off the main thread)
                 shot("01-first-visit");
+                View cardOfDoor = doorCard instanceof android.view.ViewGroup ? ((android.view.ViewGroup) doorCard).getChildAt(0) : null;
+                check(cardOfDoor != null && cardOfDoor.getAlpha() == 1f && !(cardOfDoor.getBackground() instanceof android.graphics.drawable.GradientDrawable),
+                        "...the room is blurred behind the card: the panel's words do not show through (a plain fill lets them)");
                 check(littleTopps, "...Play with Topps shows a little Topps");
                 check(shown, "first visit: the door's card is over the room");
                 CharacterDoc d = (CharacterDoc) field(a, "character");

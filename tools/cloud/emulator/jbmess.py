@@ -492,14 +492,27 @@ def walk_clips():
     n = ui()
     shot("let_go_in_the_clip")
     say("INFO", "words: " + j.note_words(n))
-    pill = find("Undo", n, True)                    # at once: the note does not stay long
-    if check(pill is not None and tap("Undo", n, True, 2.5), "the note has an Undo"):
+    check(cells() == [before[1], before[0], before[2]], "Layer 3 went under Layer 2: %s" % cells())
+    pill = find("Undo", n, True)
+    if check(pill is not None, "the note has an Undo"):
+        # The note stays five seconds and reading the screen takes as long: put it back, drop it again and tap by place.
+        Hist().undo()
+        check(cells() == before, "one Undo puts the layer back: %s" % cells())
+        sh(hold_it.replace("sleep 6", "sleep 1") + "; sleep 1.5; input tap %d %d" % (pill.cx, pill.cy), 90)
+        time.sleep(3)
         shot("the_note_s_Undo")
         check(cells() == before, "it put the layer back: %s" % cells())
 
     check(menu_row("Blend: Normal  \u203a", menu("Layer 3")), "Layer 3 has a blend mode")
     step("the blend modes")
-    check(menu_row("Erase below") or menu_row("Erase below"), "Erase below can be picked")
+    for _ in range(6):
+        n = ui()
+        rows = [x for x in n if x.desc.startswith("Blend mode ")]
+        if find("Blend mode Erase below", n) or not rows:
+            break
+        swipe(rows[0].cx, rows[-1].cy, rows[0].cx, rows[0].cy, 600)
+        time.sleep(1)
+    check(tap("Blend mode Erase below", n), "Erase below can be picked")
     step("after picking")
     back() if find("Erase below") or find("Delete layer") else None
     page = pixels()

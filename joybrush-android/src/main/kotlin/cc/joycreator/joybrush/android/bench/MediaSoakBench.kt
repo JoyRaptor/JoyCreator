@@ -38,7 +38,7 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
     private val views = listOf(View(1f, 0f, 0f), View(2.2f, -0.6f, -0.7f), View(0.6f, 0.2f, 0.2f), View(3.4f, -1.4f, -1.1f), View(1.4f, -0.2f, -0.3f))
 
     private val ui = Handler(Looper.getMainLooper())
-    private val began = SystemClock.elapsedRealtime()
+    private var began = SystemClock.elapsedRealtime()
     private val problems = JSONArray()
     private val refusals = HashMap<String, Int>()
     private var priorRefused: ((String) -> Unit)? = null
@@ -63,7 +63,30 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
                 repeat(2) { if (canvas.addLayer()) ids += canvas.activeLayerId }
                 layers = ids
                 if (ids.size < 3) problem("only ${ids.size} layers could be made: $refusals")
-                turn()
+                beside(0)
+            }
+        }
+    }
+
+    /**
+     * First: a pencil, an oil brush and a knife with nothing wet, then the same three beside a wash drying on another layer,
+     * in two views. (The soak's strokes always have some wash about; this says what the wash itself costs them.)
+     */
+    private fun beside(i: Int) {
+        val ids = listOf("media:dry:2B" to "scribble", "media:paste:Oil round" to "slowC", "media:paste:Palette knife 2" to "turns")
+        if (i >= ids.size * 8) { canvas.dryWashNow(); later(1500) { began = SystemClock.elapsedRealtime(); turn() }; return }
+        val (id, case) = ids[i % ids.size]
+        val v = i / ids.size % 2; val wet = i / ids.size / 2 % 2 == 1   // view 0 dry, 1 dry, 0 wet, 1 wet, and again
+        fun use(b: String) { canvas.preset = BenchBrushOverride.resolve(BrushLibrary.builtIn().first { it.id == b }, null) }
+        fun go() {
+            canvas.selectLayer(layers[1]); look(v); use(id)
+            later(400) { stroke(Use(id, case, null), v, if (wet) "beside a wash" else "nothing wet") { later(300) { beside(i + 1) } } }
+        }
+        canvas.dryWashNow()
+        later(1200) {
+            if (!wet) go() else {
+                canvas.selectLayer(layers[0]); look(v); use("media:wet:Wash")
+                later(300) { StrokeReplay.play(canvas, StrokeReplay.case("band3", canvas.width, canvas.height)!!, null, onDown = {}, onUp = { later(600) { go() } }) }
             }
         }
     }
@@ -95,16 +118,16 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
         canvas.requestRender()
     }
 
-    private fun stroke(u: Use, v: Int, then: () -> Unit) {
+    private fun stroke(u: Use, v: Int, aside: String? = null, then: () -> Unit) {
         val samples = StrokeReplay.case(u.case, canvas.width, canvas.height)!!
         canvas.startFrameStats {
             StrokeReplay.play(canvas, samples, canvas.frameStats, onDown = {}, onUp = {
-                later(120) { canvas.finishFrameStats { s -> if (!finished) { note(u, v, s); then() } } }
+                later(120) { canvas.finishFrameStats { s -> if (!finished) { note(u, v, s, aside); then() } } }
             })
         }
     }
 
-    private fun note(u: Use, v: Int, s: FrameStats.Summary) {
+    private fun note(u: Use, v: Int, s: FrameStats.Summary, aside: String?) {
         val heat = (canvas.context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             ?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10.0
         hottest = maxOf(hottest, heat)
@@ -112,6 +135,13 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
             .put("busyP50", round(s.busy.p50)).put("busyP95", round(s.busy.p95)).put("delayP50", round(s.latency.p50)).put("delayP95", round(s.latency.p95))
             .put("gapP95", round(s.gap.p95)).put("gapMax", round(s.gap.max)).put("firstMs", round(s.firstFrameMs)).put("over34", s.over34)
             .put("heapMb", Runtime.getRuntime().let { (it.totalMemory() - it.freeMemory()) shr 20 }).put("batteryC", heat).put("refused", refusals.values.sum())
+            .put("wet", canvas.washIsWet)
+        // What the longest frame was doing: its parts, longest first (ms).
+        canvas.frameStats?.hitches()?.maxByOrNull { it.busyMs }?.let { h ->
+            o.put("worst", "busy ${round(h.busyMs)} = work ${round(h.workMs)}, display ${round(h.displayMs)}, finish ${round(h.finishMs)}: " +
+                h.phases.entries.sortedByDescending { it.value }.take(8).joinToString { "${it.key.removePrefix("JB.media.")} ${round(it.value)}" })
+        }
+        if (aside != null) { Log.i(TAG, "soak beside: ${o.put("aside", aside)}"); return }
         if (k % 10 == 0) {   // (reading it takes the phone a tenth of a second: between strokes, not every one)
             val m = Debug.MemoryInfo(); Debug.getMemoryInfo(m)
             memory += m.totalPss / 1024

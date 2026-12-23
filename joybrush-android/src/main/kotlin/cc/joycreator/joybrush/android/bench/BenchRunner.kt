@@ -240,6 +240,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var selectPaintBench: SelectPaintBench? = null
     private var fillBench: FillBench? = null
     private var lineMoveBench: LineMoveBench? = null
+    private var paintReorderBench: PaintReorderBench? = null
     /** Null for ordinary/non-Select work; a request captures the exact Select session's read-only guard. */
     internal val selectCopyGuard: (() -> Boolean)? get() =
         selectBench?.acceptsCopyResult ?: selectBrushModeBench?.acceptsCopyResult
@@ -250,7 +251,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val a10Stopped = selectBrushModeBench?.abort() == true
         val paintStopped = selectPaintBench?.abort() == true
         val fillStopped = fillBench?.abort() == true
-        lineMoveBench?.abort()
+        lineMoveBench?.abort(); paintReorderBench?.abort()
         if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
@@ -370,6 +371,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             selectBench = SelectBench(canvas, spec.selectRunId, onDone).also { it.start() }
             return
         }
+        if ("paintReorder" in spec.cases) { paintReorderBench = PaintReorderBench(canvas, onDone).also { it.start() }; return }
         if ("linesMove" in spec.cases) { lineMoveBench = LineMoveBench(canvas, onDone).also { it.start() }; return }
         if ("fillBench" in spec.cases) {
             // FILL: the paint bucket and the Fill pen on a fresh drawing (synthetic pen events, pixels read back).

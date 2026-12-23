@@ -9,6 +9,7 @@ import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static com.fadcam.fadrec.ui.HoverRig.tapAt;
 import static com.fadcam.fadrec.ui.HoverRig.until;
+import static com.fadcam.fadrec.ui.HoverRig.whole;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -93,8 +94,9 @@ public class HoverBubbleTest extends HoverCase {
         h = bubble();
         buttons();
         rig.shot("61_webcam_buttons");
+        assertTrue("LOST: Close is cut off at the smallest size", whole(byId(R.id.btnWebcamClose)));
+        assertTrue("LOST: Minimise is cut off at the smallest size", whole(byId(R.id.btnWebcamMinimize)));
         until("the buttons leave by themselves", 12_000, () -> !shown(byId(R.id.webcamControls)));
-        // at its smallest today's Close is cut off (fault 14): make it bigger again first
         h = bubble();
         drag(h.exactCenterX(), h.exactCenterY(), h.exactCenterX(), h.exactCenterY() + 30 * rig.dp);
         h = place(byId(R.id.webcamResizeHandle));
@@ -247,6 +249,13 @@ public class HoverBubbleTest extends HoverCase {
         HoverRig.quickTap(r.exactCenterX(), r.exactCenterY());
     }
 
+    private void allWhole(String where) {
+        for (int label : new int[]{R.string.vl_ov_prev, R.string.vl_ov_pick_look, R.string.vl_ov_next, R.string.vl_ov_phone_on_tip,
+                R.string.vl_ov_full_tip, R.string.vl_ov_off}) {
+            assertTrue("LOST: cut off in " + where + ": " + rig.app.getString(label), whole(says(label)));
+        }
+    }
+
     private String look() { return rig.app.getSharedPreferences("vislab_overlay", 0).getString("look", ""); }
 
     @Test @Covers({"V1", "V2", "V3", "V4", "V5", "V6", "V8"}) public void visualiser() {
@@ -270,9 +279,17 @@ public class HoverBubbleTest extends HoverCase {
         until("the corner sizes it", 5000, () -> m.width() - box().width() > rig.w * 0.1f);
         int small = box().width();
         freshButtons();
-        Rect up = place(says(R.string.vl_ov_resize));       // wide again: a narrow box cuts off its own Close (contract, fault 15)
-        HoverRig.quickDrag(up.exactCenterX(), up.exactCenterY(), up.exactCenterX() + rig.w * 0.18f, up.exactCenterY());
-        until("and sizes it up again", 5000, () -> box().width() - small > rig.w * 0.1f);
+        allWhole("a narrower box");
+        Rect least = place(says(R.string.vl_ov_resize));
+        HoverRig.quickDrag(least.exactCenterX(), least.exactCenterY(), least.exactCenterX() - rig.w * 0.8f, least.exactCenterY() + rig.h * 0.5f);
+        until("as small as it goes", 5000, () -> box().width() < 150 * rig.dp && box().height() < 150 * rig.dp);
+        freshButtons();
+        rig.shot("74_visualiser_smallest");
+        allWhole("the smallest box");
+        freshButtons();
+        Rect up = place(says(R.string.vl_ov_resize));
+        HoverRig.quickDrag(up.exactCenterX(), up.exactCenterY(), up.exactCenterX() + rig.w * 0.5f, up.exactCenterY() - rig.h * 0.15f);
+        until("and sizes it up again", 5000, () -> box().width() > small);
         freshButtons();
         visPress(R.string.vl_ov_next);
         String second = look();

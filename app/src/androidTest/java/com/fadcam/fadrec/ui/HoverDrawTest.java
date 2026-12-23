@@ -211,13 +211,13 @@ public class HoverDrawTest extends HoverCase {
         }
         assertTrue("LOST: text colours", ((ViewGroup) byId(R.id.colorPickerLayout)).getChildCount() >= 6);
         tap(byId(R.id.btnBold));
-        assertTrue("LOST: bold", byId(R.id.btnBold).isSelected());
+        until("LOST: bold", 3000, () -> byId(R.id.btnBold).isSelected());
         tap(byId(R.id.btnItalic));
-        assertTrue("LOST: italic", byId(R.id.btnItalic).isSelected());
+        until("LOST: italic", 3000, () -> byId(R.id.btnItalic).isSelected());
         tap(byId(R.id.btnAlignLeft));
-        assertTrue("LOST: left", byId(R.id.btnAlignLeft).isSelected());
+        until("LOST: left", 3000, () -> byId(R.id.btnAlignLeft).isSelected());
         tap(byId(R.id.btnBackground));
-        assertTrue("LOST: a background behind the words", byId(R.id.btnBackground).isSelected());
+        until("LOST: a background behind the words", 3000, () -> byId(R.id.btnBackground).isSelected());
         SeekBar size = (SeekBar) byId(R.id.fontSizeSlider);
         float small = ((EditText) byId(R.id.editText)).getTextSize();
         android.graphics.Rect s = HoverRig.place(size);

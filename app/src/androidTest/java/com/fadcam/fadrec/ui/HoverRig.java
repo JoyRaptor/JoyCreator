@@ -268,6 +268,15 @@ final class HoverRig {
         return true;
     }
 
+    /** All of it can be seen: no edge of it is cut off by what it sits in. */
+    static boolean whole(View v) {
+        if (!shown(v)) return false;
+        return main(() -> {
+            Rect r = new Rect();
+            return v.getGlobalVisibleRect(r) && r.width() >= v.getWidth() - 1 && r.height() >= v.getHeight() - 1;
+        });
+    }
+
     static Rect place(View v) {
         if (v == null) throw new AssertionError("LOST: a control the contract names is not there");
         // Not getLocationOnScreen: for a turned view (the visualiser's resize handle) that is a turned corner, beside the view.
@@ -497,7 +506,11 @@ final class HoverRig {
     void readable(String where) {
         sleep(900);             // the box has finished arriving
         List<TextView> all = new ArrayList<>();
-        main(() -> { List<View> w = windows(); words(w.get(w.size() - 1), all); return null; });
+        main(() -> {         // newest first; a box's own see-through page counts as a window but says nothing
+            List<View> w = windows();
+            for (int i = w.size() - 1; i >= 0 && all.isEmpty(); i--) words(w.get(i), all);
+            return null;
+        });
         if (all.isEmpty()) throw new AssertionError(where + ": no words in the front window");
         Bitmap b = screen();
         for (TextView t : all) {

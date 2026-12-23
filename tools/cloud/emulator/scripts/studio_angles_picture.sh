@@ -52,7 +52,7 @@ if [ -n "$ROUNDS" ]; then   # studio_open_picture.sh: only open it, many times
     for i in $(seq 1 $(nproc)); do ( while :; do :; done ) & BUSY="$BUSY $!"; done
     for n in $(seq 1 $ROUNDS); do
         adb logcat -c; open_studio TEST-angles; tap_text "Got it" >/dev/null 2>&1; settle 8; shot "open_$n"; L=$(light "open_$n")
-        echo "  opening $n: brightness $L; first frames $(adb logcat -d | grep -c renderedFirstFrame), $(adb logcat -d | grep -o 'first frame check: .*' | tr '\n' ' ')"
+        echo "  opening $n: brightness $L; first frames $(adb logcat -d | grep -c renderedFirstFrame), drawn again $(adb logcat -d | grep -c 'has not reached the preview')"
         [ "$L" -ge 40 ] || BAD=$((BAD + 1))
     done
     kill $BUSY 2>/dev/null; calm openings

@@ -22,7 +22,7 @@
     <string name="pick_name_delete">Delete</string>
     <string name="pick_name_done">Done</string>
     <string name="stitch_undo">Sound and film</string>
-    <string name="stitch_tied">Stitched: the sound goes where %1$s goes</string>
+    <string name="stitch_tied">Stitched: the sound goes with the clip above it</string>
     <string name="stitch_free">Free: the sound keeps its own time when the film changes</string>
     <string name="stitch_locked">This sound is locked</string>
     <string name="pick_picture_desc">Tap things on the picture to pick them; drag to move them</string>

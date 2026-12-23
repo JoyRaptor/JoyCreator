@@ -20026,11 +20026,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             () -> { a.setFreeOfFilm(!free); editorTimeline.invalidate(); }));
                     editorTimeline.invalidate();
                     scheduleAutoSave();
-                    int film = project.getTimeline().hostIndexForTime(a.getOffsetMs());
-                    String clip = film < 0 ? "" : moveName(com.fadcam.ui.faditor.layers.TimedItem.ofClip(
-                            project.getTimeline().getClip(film), a.getOffsetMs()));
-                    JoyToast.done(FaditorEditorActivity.this, free ? getString(R.string.stitch_free)
-                            : getString(R.string.stitch_tied, clip), Toast.LENGTH_SHORT).show();
+                    JoyToast.done(FaditorEditorActivity.this, free ? R.string.stitch_free : R.string.stitch_tied,
+                            Toast.LENGTH_SHORT).show();
                     return;
                 }
             }

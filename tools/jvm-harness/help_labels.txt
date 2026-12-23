@@ -213,7 +213,6 @@ joybrush_open	Drawings	app/src/main/res/values/strings_lobby_v2.xml	<string name
 record_screen	Screen	app/src/main/res/values/strings.xml	<string name="capture_mode_screen">Screen<
 record_screen	Capture	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_title">Capture<
 record_webcam	Webcam overlay	app/src/main/res/values/strings.xml	<string name="webcam_overlay">Webcam overlay<
-record_webcam	Overlay	app/src/main/res/values/strings.xml	<string name="lobby_hero_overlay">Overlay<
 record_background	Capture	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_title">Capture<
 record_background	Camera	app/src/main/res/values/strings.xml	<string name="capture_mode_camera">Camera<
 library_open_studio	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<
@@ -546,7 +545,6 @@ avatar_puff	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_
 avatar_in_studio	Character (Avatar Studio)	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_studio_character_row">Character (Avatar Studio)<
 avatar_in_studio	Bramble	app/src/main/res/values/strings_avatar_door.xml	<string name="avatar_starter_bramble">Bramble<
 avatar_studio_perform	Perform this character	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_perform_chip_hover">Perform this character 
-avatar_studio_perform	Record a pass	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_perform_record">Record a pass<
 avatar_studio_perform	Done	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_perform_close">Done<
 avatar_act_from_video	Act from a video	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_act_chip">Act from a video<
 avatar_act_from_video	Keep as driver	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_act_keep">Keep as driver<
@@ -688,7 +686,7 @@ studio_vertical	Canvas	app/src/main/res/values/strings.xml	<string name="faditor
 studio_vertical	Crop	app/src/main/res/values/strings.xml	<string name="faditor_tool_crop">Crop<
 studio_vertical	9:16 Portrait	app/src/main/res/values/strings_studio_sheets.xml	"9:16  Portrait"
 studio_music	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<
-studio_music	Audio	app/src/main/res/values/strings.xml	<string name="faditor_add_asset_audio">Audio<
+studio_music	Music or sound	app/src/main/res/values/strings.xml	<string name="studio_add_music">Music or sound<
 studio_music	Sound	app/src/main/res/values/strings.xml	name="faditor_tool_sound">Sound
 studio_duck	Duck under…	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_lane_menu_duck_under">Duck under…<
 studio_duck	Extract audio	app/src/main/res/values/strings.xml	<string name="faditor_tool_audio">Extract audio<
@@ -714,7 +712,7 @@ studio_fade	Fade to black	app/src/main/res/values/strings.xml	<string name="fadi
 studio_blur_face	Blur faces	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Blur faces"
 studio_blur_face	FX adjustment layer	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_addasset_fx_layer">FX adjustment layer<
 studio_blur_face	Gaussian Blur	studiokit/src/main/java/com/fadcam/ui/faditor/fx/FxRegistry.java	"Gaussian Blur"
-studio_blur_face	Mask	app/src/main/res/values/strings.xml	<string name="faditor_mask_action">Mask<
+studio_blur_face	Mask	app/src/main/res/values/strings_face_mask.xml	<string name="face_mask_tab_mask">Mask<
 studio_blur_face	Show only inside the box	app/src/main/res/values/strings.xml	<string name="faditor_mask_only_inside">Show only inside the box<
 studio_zoom	Transform	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_transform">Transform<
 studio_zoom	Zoom In	app/src/main/java/com/fadcam/ui/faditor/ImagePresetPicker.java	case ZOOM_IN: return "Zoom In"
@@ -726,8 +724,8 @@ studio_place	Move	app/src/main/res/values/strings.xml	<string name="faditor_tool
 studio_move_tab	Move	app/src/main/res/values/strings.xml	<string name="faditor_tool_move">Move<
 studio_move_tab	Lane	app/src/main/res/values/strings_move_tab.xml	<string name="move_head_lane">Lane<
 studio_move_tab	Time	app/src/main/res/values/strings_move_tab.xml	<string name="move_head_time">Time<
-studio_move_tab	Start here	app/src/main/res/values/strings.xml	<string name="faditor_kf_set_start">Start here<
-studio_move_tab	End here	app/src/main/res/values/strings.xml	<string name="faditor_kf_set_end">End here<
+studio_move_tab	Start here	app/src/main/res/values/strings_lane_a.xml	<string name="lane_a_toggle_start_here">Start here<
+studio_move_tab	End here	app/src/main/res/values/strings_lane_a.xml	<string name="lane_a_toggle_end_here">End here<
 studio_move_tab	Full length	app/src/main/res/values/strings_move_tab.xml	<string name="move_undo_full">Full length<
 studio_move_tab	Line up	app/src/main/res/values/strings_move_tab.xml	<string name="move_head_line_up">Line up<
 studio_remove_background	Video overlay (PiP)	app/src/main/res/values/strings.xml	<string name="faditor_add_asset_pip">Video overlay (PiP)<
@@ -735,7 +733,7 @@ studio_remove_background	Green screen	app/src/main/res/values/strings.xml	<strin
 studio_remove_background	Key out a colour	app/src/main/res/values/strings.xml	<string name="faditor_key_enable">Key out a colour<
 studio_remove_background	Pick from video	app/src/main/res/values/strings.xml	<string name="faditor_key_eyedropper">Pick from video<
 studio_remove_background	Tolerance	app/src/main/res/values/strings.xml	<string name="faditor_key_tolerance">Tolerance<
-studio_remove_background	Mask	app/src/main/res/values/strings.xml	<string name="faditor_mask_action">Mask<
+studio_remove_background	Mask	app/src/main/res/values/strings_face_mask.xml	<string name="face_mask_tab_mask">Mask<
 studio_reverse	Loop	app/src/main/res/values/strings.xml	<string name="faditor_tool_loop">Loop<
 studio_reverse	Ping-pong	app/src/main/res/values/strings.xml	<string name="faditor_loop_pingpong">Ping-pong<
 studio_freeze	Split	app/src/main/res/values/strings.xml	<string name="faditor_tool_split">Split<
@@ -850,3 +848,19 @@ earlier_versions	Earlier versions	app/src/main/res/values/strings_versions.xml	<
 joybrush_share	Share a picture…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Share a picture…"
 joybrush_menu_open	Share a picture…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Share a picture…"
 joybrush_menu_open	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Earlier versions…"
+# the floating recorder, asking once, the finished screen, the transcript question (12-23)
+record_floating	Overlay	app/src/main/res/values/strings.xml	<string name="lobby_hero_overlay">Overlay<
+record_floating	Floating recorder	app/src/main/res/values/strings.xml	<string name="overlay_tile">Floating recorder<
+record_floating	pointing finger at the top of the lobby	app/src/main/res/layout/fragment_lobby.xml	android:text="touch_app"
+record_webcam	pointing finger at the top of the lobby	app/src/main/res/layout/fragment_lobby.xml	android:id="@+id/lobby_overlay_switch"
+record_stay_ready	Stay ready to record	app/src/main/res/values/strings.xml	<string name="screen_stay_ready_title">Stay ready to record<
+record_stay_ready	Turn off	app/src/main/res/values/strings.xml	<string name="screen_ready_off">Turn off<
+record_stay_ready	Ready to record your screen	app/src/main/res/values/strings.xml	<string name="screen_ready_title">Ready to record your screen<
+record_stay_ready	Screen recording	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_screen_recording">Screen recording<
+export_finished	Watch	app/src/main/res/values/strings_library.xml	<string name="library_export_watch">Watch<
+export_finished	Show in Library	app/src/main/res/values/strings_library.xml	<string name="library_export_show">Show in Library<
+transcribe_ask	Transcribe	app/src/main/res/values/strings.xml	<string name="studio_transcribe_yes">Transcribe<
+transcribe_ask	Not now	app/src/main/res/values/strings.xml	<string name="studio_transcribe_no">Not now<
+transcribe_ask	Don't ask me again	app/src/main/res/values/strings.xml	<string name="faditor_transcribe_prompt_dont_ask">Don\'t ask me again<
+transcribe_ask	Ask to transcribe when adding videos	app/src/main/res/values/strings.xml	<string name="faditor_settings_ask_transcribe_title">Ask to transcribe when adding videos<
+ums	Take out	app/src/main/res/values/strings_studio_leftovers.xml	<string name="filler_list_go">Take out<

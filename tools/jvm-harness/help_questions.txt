@@ -130,3 +130,288 @@ use my old phone as a camera	LOBBY	remote_phones
 how do I go back to an earlier version of my drawing	JOYBRUSH	earlier_versions
 earlier versions	LOBBY	earlier_versions
 how do I send my drawing to a friend	JOYBRUSH	joybrush_share
+# In a hurry: typos, half sentences, no question mark (12-23). A last column "-" means he must say he doesn't know.
+# the floating recorder and asking once
+floating recorder	LOBBY	record_floating
+where is teh floating recorder	LOBBY	record_floating
+flotaing recorder off	LOBBY	record_floating
+how do i get that record bubble over other apps	LOBBY	record_floating
+turn off the floting button	LOBBY	record_floating
+overlay switch gone	LOBBY	record_floating
+record butn on top of my game	LOBBY	record_floating
+quick settings tile	LOBBY	record_floating
+webcam buble	LOBBY	record_webcam
+show my face while i record the screen	LOBBY	record_webcam
+stop asking me every time i record	LOBBY	record_stay_ready
+why does it keep asking permision to record	LOBBY	record_stay_ready
+stay redy	LOBBY	record_stay_ready
+android asks every time i recrod the screen	LOBBY	record_stay_ready
+notification says ready to record your screen	LOBBY	record_stay_ready
+is it still sharing my screen when im not recording	LOBBY	record_stay_ready
+recrod my screen	LOBBY	record_screen
+screen recrding how	LOBBY	record_screen
+screen recording is sideways	LOBBY	record_orientation
+# the finished screen
+export finished now what	STUDIO	export_finished
+its done exporting wheres my video	STUDIO	export_finished
+where did my export go	STUDIO	export_finished
+how do i watch the finished film	STUDIO	export_finished
+share it after exporting	STUDIO	export_finished
+show in libary	STUDIO	export_finished
+how do i exprot	STUDIO	export
+exprt my vidoe	STUDIO	export
+save teh finished vid	STUDIO	export
+# earlier versions
+i ruined my drawing go back	JOYBRUSH	earlier_versions
+go back to yesterdays drawing	JOYBRUSH	earlier_versions
+erlier versions	JOYBRUSH	earlier_versions
+older verison of my drawing	JOYBRUSH	earlier_versions
+earlier version of my project	LOBBY	earlier_versions
+drawing how it was before	JOYBRUSH	earlier_versions
+# Remote and several phones
+2 phones at once	LOBBY	remote_phones
+film with my wifes phone too	LOBBY	remote_phones
+use my old fone as camera	LOBBY	remote_phones
+add another phone	LOBBY	remote_phones
+other phone doesnt show up in remote	LOBBY	remote_phones
+join as camra	LOBBY	remote_phones
+switch between the camera angels	STUDIO	remote_phones
+how many phones can film	LOBBY	remote_phones
+see my phone camera on my laptop	LOBBY	remote_lan
+control the camera from my pc	LOBBY	remote_lan
+paring code	LOBBY	remote_lan
+remote wont let me in	LOBBY	remote_lan
+is remote safe	LOBBY	remote_lan
+trust this wifi	LOBBY	remote_trust
+# sounds and the transcript
+add musik	STUDIO	studio_music
+put a song on it	STUDIO	studio_music
+background musci quieter when i talk	STUDIO	studio_duck
+add a sound effect from my phone	STUDIO	studio_music
+beep over a swear wrod	STUDIO	sound_bleep
+transcirpt	STUDIO	transcribe
+where are the words i said	STUDIO	transcribe
+transcrbe my video	STUDIO	transcribe
+stop asking to transcribe	STUDIO	transcribe_ask
+captoins	STUDIO	captions
+subtitels on my video	STUDIO	captions
+take out the ums	STUDIO	ums
+get rid of umms	STUDIO	ums
+cut a word out of the transcipt	STUDIO	studio_strike_words
+no sond	STUDIO	studio_no_sound
+i cant hear anything	STUDIO	studio_no_sound
+# sharing a drawing
+send my drwaing to my mom	JOYBRUSH	joybrush_share
+share drawing	JOYBRUSH	joybrush_share
+how do i share my drawing	JOYBRUSH	joybrush_share
+share a picutre of this	JOYBRUSH	joybrush_share
+text this drawing to grandma	JOYBRUSH	joybrush_share
+email the painting	JOYBRUSH	joybrush_share
+save drawing as png	JOYBRUSH	joybrush_save_picture
+send this video to my mom	LOBBY	send_video
+share vidoe on whatsap	LOBBY	send_video
+send drawing to studio	JOYBRUSH	joybrush_export
+send a project to my tablet	LOBBY	backup
+# he does not know, and says so
+how do i print my drawing on a t-shirt	JOYBRUSH	-
+what is the weather tomorrow	LOBBY	-
+order a pizza	LOBBY	-
+how do i bake a cake	LOBBY	-
+who won the football	LOBBY	-
+how do i call my mom	LOBBY	-
+asdf jkl	LOBBY	-
+how do i go live on youtube	LOBBY	-
+can you book me a flight	LOBBY	-
+how do i connect my printer	LOBBY	-
+how much does a horse weigh	STUDIO	-
+how do i get to the post office	LOBBY	-
+what is the capital of france	STUDIO	-
+how do i change a tire	JOYBRUSH	-
+tell me about the picture of dorian gray	LOBBY	-
+how do i add a printer	STUDIO	-
+play chess with me	LOBBY	-
+how do i cook the pasta faster	STUDIO	-
+does my cat have fleas	LOBBY	-
+translate this to french	STUDIO	-
+# in a hurry, written by somebody who had not seen the book's words (12-23)
+how do i get that little recorder bubble to hover over other apps	LOBBY	record_floating
+floatng record butn on top of my games	LOBBY	record_floating
+turn off the thing that floats over everything	LOBBY	record_floating
+whats the switch up top for the bubble	LOBBY	record_floating
+i want a record button i can tap while in youtube	LOBBY	record_floating
+android keeps asking permission evry time i record	LOBBY	record_stay_ready
+stop asking me allow every take	LOBBY	record_stay_ready
+whats that notificaton that says ready to record	LOBBY	record_stay_ready
+stay redy setting what is it	LOBBY	record_stay_ready
+only ask once for screen capture permision	STUDIO	record_stay_ready
+capture whats on my phone as a video	LOBBY	record_screen
+screen recording how	JOYBRUSH	record_screen
+start filming the display pls	LOBBY	record_screen
+i wanna make a tutorial of my phone screen where do i start	LOBBY	record_screen
+put my face in a circle while i record the screen	LOBBY	record_webcam
+selfie bubble on screen recording	LOBBY	record_webcam
+how to show me talking in the corner when recording	LOBBY	record_webcam
+facecam while recording gameplay	LOBBY	record_webcam
+can my camra show in a little window as i capture	STUDIO	record_webcam
+how do i export the video	STUDIO	export
+save my finished movie to the phone	STUDIO	export
+how to render it out	STUDIO	export
+im done editing now what do i press to make the file	STUDIO	export
+exprot quality and resolution	STUDIO	export
+get the video out of here	STUDIO	export
+export finished what are those buttons	STUDIO	export_finished
+whats watch share show in library	STUDIO	export_finished
+it says done now what	STUDIO	export_finished
+where did my exported video go after it finished	STUDIO	export_finished
+the done screen has three buttons what do they do	STUDIO	export_finished
+how do i go back to how my drawing was before	JOYBRUSH	earlier_versions
+undo everything i did yesterday to this picture	JOYBRUSH	earlier_versions
+old version of my project	LOBBY	earlier_versions
+restore previus version	JOYBRUSH	earlier_versions
+i messed up and want the earlier one back	LOBBY	earlier_versions
+watch my phone camera from my laptop	LOBBY	remote_lan
+whats the pairing code for remote	LOBBY	remote_lan
+control the camra from a computer browser	LOBBY	remote_lan
+remote on same wifi how	LOBBY	remote_lan
+type a code on my pc to see the phone	LOBBY	remote_lan
+film with two phones at once	LOBBY	remote_phones
+add another phone as a second angle	LOBBY	remote_phones
+cut between camera angles	STUDIO	remote_phones
+multicam with a few phones how	LOBBY	remote_phones
+connect my friends phone to film together	LOBBY	remote_phones
+send my drawing to my mom	JOYBRUSH	joybrush_share
+how do i share this painting	JOYBRUSH	joybrush_share
+text the picture i drew to a friend	JOYBRUSH	joybrush_share
+post my art somewhere	JOYBRUSH	joybrush_share
+get the drawing out to whatsapp	JOYBRUSH	joybrush_share
+send finished video to my sister	LOBBY	send_video
+how to share a video i made	LOBBY	send_video
+email the movie to someone	LOBBY	send_video
+my clip is done how do i send it	LOBBY	send_video
+give my video to a friend	LOBBY	send_video
+add a song to my video	STUDIO	studio_music
+put music behind the clip	STUDIO	studio_music
+how do i add a sound efect	STUDIO	studio_music
+background tune pls	STUDIO	studio_music
+can i use my own mp3	STUDIO	studio_music
+turn what they say into text	STUDIO	transcribe
+transcrib the speech	STUDIO	transcribe
+get the words out of my video as writing	STUDIO	transcribe
+speech to text	STUDIO	transcribe
+write down everything said in the clip	STUDIO	transcribe
+how to put subtitles on	STUDIO	captions
+captions on the video	STUDIO	captions
+show words at the bottom while they talk	STUDIO	captions
+add subtitels	STUDIO	captions
+make the text appear on screen as spoken	STUDIO	captions
+my video has no sound	STUDIO	studio_no_sound
+why is it silent	STUDIO	studio_no_sound
+cant hear anything in the clip	STUDIO	studio_no_sound
+audio missing after import	STUDIO	studio_no_sound
+sound gone from my movie	STUDIO	studio_no_sound
+whats the best pizza topping	LOBBY	-
+how do i share my wifi password	LOBBY	-
+what is the weather today	LOBBY	-
+how do i post to tiktok automatically	STUDIO	-
+how do i draw a realistic horse	JOYBRUSH	joybrush
+how do i take a picture of the moon	LOBBY	capture_photo
+print my drawing on a tshirt	JOYBRUSH	-
+who invented the camera	LOBBY	-
+stream live to twitch	LOBBY	-
+whats the swich on top that puts the rec button ontop of other apps	LOBBY	record_floating
+floatng recorder button on off	LOBBY	record_floating
+how do i make the little record bubble hover over my other apps	LOBBY	record_floating
+botton floating over games to record where is it	LOBBY	record_floating
+turn of the floating thing in the top bar	LOBBY	record_floating
+why does android ask permision evry single time i record	LOBBY	record_stay_ready
+stay redy to record what is that	LOBBY	record_stay_ready
+stop the popup asking to allow recording each take	LOBBY	record_stay_ready
+whats that notifcation sitting there saying ready to record	LOBBY	record_stay_ready
+ask once only for screen capture permsion	LOBBY	record_stay_ready
+how to record my scren	LOBBY	record_screen
+wanna capture whats on the phone display	LOBBY	record_screen
+film my phone screen while i play	LOBBY	record_screen
+recrod the screen how	LOBBY	record_screen
+where do i tap to start screen recording	LOBBY	record_screen
+selfie bubble in the corner when recording	LOBBY	record_webcam
+how to show my camra in a small window while screen recording	LOBBY	record_webcam
+face cam overlay for gameplay	LOBBY	record_webcam
+i want me talking in the bubble n the screen behind	LOBBY	record_webcam
+how do i save the finnished video	STUDIO	export
+export wher	STUDIO	export
+get my edit out as an mp4 file	STUDIO	export
+done editing now what to save it	STUDIO	export
+rendr the movie to my gallery	STUDIO	export
+export finished what do the 3 buttons mean	STUDIO	export_finished
+it says done watch share show in library	STUDIO	export_finished
+wat is show in library button after export	STUDIO	export_finished
+after saving theres Watch and Share whats the differnce	STUDIO	export_finished
+exported ok where did it go	STUDIO	export_finished
+i ruined my drawing can i get the old one back	JOYBRUSH	earlier_versions
+go bak to yesterdays version of my painting	JOYBRUSH	earlier_versions
+restore previus version of project	LOBBY	earlier_versions
+see earlier saves of this drawing	JOYBRUSH	earlier_versions
+my project was better before how to rollbak	LOBBY	earlier_versions
+watch my phone camera on the laptop	LOBBY	remote_lan
+pairing code for computer browser	LOBBY	remote_lan
+same wifi computr control the camera how	LOBBY	remote_lan
+where do i find the code to type on the pc	LOBBY	remote_lan
+remote view in browser not connecting	LOBBY	remote_lan
+film with 2 phones at once	LOBBY	remote_phones
+add anothr phone as a camera	LOBBY	remote_phones
+switch between angles from different phones	LOBBY	remote_phones
+multi cam how many phones can join	LOBBY	remote_phones
+cut between my phones while filming	LOBBY	remote_phones
+send my drawing to my sister	JOYBRUSH	joybrush_share
+how to share painitng	JOYBRUSH	joybrush_share
+mail this picture to a friend	JOYBRUSH	joybrush_share
+want to give drawing to grandma	JOYBRUSH	joybrush_share
+share art whatsap	JOYBRUSH	joybrush_share
+send my finished video to mum	LOBBY	send_video
+how do i share the movie i made	LOBBY	send_video
+email video to a friend	LOBBY	send_video
+snd the clip to whatsapp	LOBBY	send_video
+get my video to someone else	LOBBY	send_video
+put music undr the clip	STUDIO	studio_music
+how do i ad sound effects	STUDIO	studio_music
+backgorund tune for the film	STUDIO	studio_music
+use my own mp3	STUDIO	studio_music
+get the words ppl say as text	STUDIO	transcribe
+turn speech into writing	STUDIO	transcribe
+transcibe my video	STUDIO	transcribe
+text of what im saying	STUDIO	transcribe
+i want a written copy of the talking	STUDIO	transcribe
+put words at the bottom as they talk	STUDIO	captions
+captions on my vid	STUDIO	captions
+how to make subtites show	STUDIO	captions
+burn the spoken words onto the screen	STUDIO	captions
+my video has no sond	STUDIO	studio_no_sound
+cant hear anything when i play it	STUDIO	studio_no_sound
+silent video why	STUDIO	studio_no_sound
+audio missing from the clip	STUDIO	studio_no_sound
+nothing comes out of the speakr when previewing	STUDIO	studio_no_sound
+how do i cut my hair	LOBBY	-
+best way to split a bill with roomates	LOBBY	-
+can i share a bed with my toddler	STUDIO	-
+how to brush my teeth proprly	JOYBRUSH	-
+what layer of clothes in winter	JOYBRUSH	-
+how fast is a cheetah speed	LOBBY	-
+how to undo a knot in shoelaces	STUDIO	-
+how do i clip my dogs nails	LOBBY	-
+what phone number do i call for the dentist	LOBBY	-
+where to buy a picture frame for the wall	JOYBRUSH	-
+how to export bananas to europe	STUDIO	-
+who sang that song about a yellow submarine	LOBBY	-
+how many layers in a lasagne	STUDIO	-
+whos the best brush for cleaning a toilet	JOYBRUSH	-
+how to speed up my metabolsim	LOBBY	-
+split pea soup recipe	STUDIO	-
+how to cut an onion without crying	JOYBRUSH	-
+who won the world cup in 2010	LOBBY	-
+how to make pancakse	STUDIO	-
+what time does the pharmacy close	LOBBY	-
+how do i unclog the sink	JOYBRUSH	-
+why is my cat sneezng	LOBBY	-
+capital of australia	STUDIO	-
+how to wash a wool jumper	JOYBRUSH	-
+how long to boil eggs	LOBBY	-

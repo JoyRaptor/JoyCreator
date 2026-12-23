@@ -450,7 +450,11 @@ public final class StudioMirror {
         if (!current.equalsIgnoreCase(desired)) {
             String dir = Placement.parentOf(rel);
             String fresh = jf.freeName(dir, desired);
-            if (jf.fs.rename(rel, fresh)) return Placement.join(dir, fresh);
+            if (jf.fs.rename(rel, fresh)) {
+                String now = Placement.join(dir, fresh);
+                com.fadcam.joyfolder.Versions.follow(jf, rel, now);
+                return now;
+            }
         }
         return rel;
     }
@@ -762,6 +766,7 @@ public final class StudioMirror {
             if (!Placement.parentOf(source).equals(toDir) && !jf.fs.move(source, toDir)) {
                 throw new IOException("Couldn't move " + fromName + " into " + toDir);
             }
+            com.fadcam.joyfolder.Versions.follow(jf, m.from, m.to);
             moved++;
             // Keep the bookkeeping pointing at where things are now.
             for (Map.Entry<String, State.Media> e : st.media.entrySet()) {

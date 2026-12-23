@@ -1,0 +1,150 @@
+package com.fadcam.ui.faditor;
+
+import android.app.Activity;
+import android.app.Application;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioPlaybackCaptureConfiguration;
+import android.media.AudioRecord;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.util.Log;
+import android.view.View;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
+
+import com.fadcam.R;
+
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+
+/**
+ * DEBUG BUILDS ONLY (AUD-late). What does the PREVIEW really play? Opens a project in the editor, presses Play and writes down
+ * what comes out of the phone's own mixer (Android's playback capture, Android 10 and up), every lane and the film together.
+ * tools/cloud/emulator/sound_sync.py hear says how far each lane was from the film, and where it was silent.
+ *
+ * <p>Android's "start capturing?" is not tapped: the test first runs {@code adb shell appops set com.fadcam.beta PROJECT_MEDIA allow}
+ * and {@code pm grant ... RECORD_AUDIO}, and takes the first back afterwards.
+ *
+ * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.HearProofActivity -e project_id ID --el ms 13000</pre>
+ * logcat HEARPROOF; the sound lands in the app's external files, hearproof/ID.pcm (48 kHz, 16 bit, mono).
+ */
+@RequiresApi(Build.VERSION_CODES.Q)
+public final class HearProofActivity extends Activity {
+    static final String TAG = "HEARPROOF";
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        if (Build.VERSION.SDK_INT < 29) { Log.e(TAG, "FAIL needs Android 10"); finish(); return; }
+        startActivityForResult(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(), 1);
+    }
+
+    @Override protected void onActivityResult(int request, int result, @Nullable Intent data) {
+        if (result != RESULT_OK || data == null) { Log.e(TAG, "FAIL Android did not allow the capture"); finish(); return; }
+        startForegroundService(new Intent(this, Ear.class).putExtra("yes", data).putExtra("project_id", getIntent().getStringExtra("project_id"))
+                .putExtra("ms", getIntent().getLongExtra("ms", 13_000)));
+        finish();
+    }
+
+    /** Listens for as long as the project plays. */
+    public static final class Ear extends Service implements Application.ActivityLifecycleCallbacks {
+        private final Handler main = new Handler(Looper.getMainLooper());
+        private MediaProjection projection;
+        private AudioRecord record;
+        private volatile boolean on;
+        private boolean begun;
+        private String id;
+        private long ms;
+
+        @Nullable @Override public IBinder onBind(Intent i) { return null; }
+
+        @Override public int onStartCommand(Intent i, int flags, int startId) {
+            getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(TAG, "Sound test", NotificationManager.IMPORTANCE_LOW));
+            startForeground(77_001, new Notification.Builder(this, TAG).setSmallIcon(R.mipmap.ic_launcher).setContentTitle("Sound test").build(),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+            id = i.getStringExtra("project_id");
+            ms = i.getLongExtra("ms", 13_000);
+            try {
+                projection = getSystemService(MediaProjectionManager.class).getMediaProjection(RESULT_OK, i.getParcelableExtra("yes"));
+                projection.registerCallback(new MediaProjection.Callback() { }, main);
+                record = new AudioRecord.Builder()
+                        .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(48_000).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build())
+                        .setBufferSizeInBytes(48_000 * 2 * 2)
+                        .setAudioPlaybackCaptureConfig(new AudioPlaybackCaptureConfiguration.Builder(projection)
+                                .addMatchingUsage(AudioAttributes.USAGE_MEDIA).addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+                                .addMatchingUid(getApplicationInfo().uid).build())
+                        .build();
+                record.startRecording();
+            } catch (RuntimeException e) {
+                Log.e(TAG, "FAIL could not listen: " + e, e);
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+            on = true;
+            new Thread(this::listen, "hearproof").start();
+            getApplication().registerActivityLifecycleCallbacks(this);
+            startActivity(new Intent(this, FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return START_NOT_STICKY;
+        }
+
+        private void listen() {
+            File dir = new File(getExternalFilesDir(null), "hearproof");
+            dir.mkdirs();
+            short[] x = new short[480];
+            ByteBuffer b = ByteBuffer.allocate(960).order(ByteOrder.LITTLE_ENDIAN);
+            try (OutputStream out = new BufferedOutputStream(new FileOutputStream(new File(dir, id + ".pcm")), 1 << 20)) {
+                while (on) {
+                    int n = record.read(x, 0, x.length);
+                    if (n < 0) { Log.e(TAG, "FAIL the capture stopped: " + n); break; }
+                    b.clear();
+                    b.asShortBuffer().put(x, 0, n);
+                    out.write(b.array(), 0, n * 2);
+                }
+            } catch (IOException e) { Log.e(TAG, "FAIL " + e); }
+            Log.i(TAG, "HEARPROOF DONE " + id);
+        }
+
+        @Override public void onActivityResumed(@NonNull Activity a) {
+            if (begun || !(a instanceof FaditorEditorActivity)) return;
+            begun = true;
+            View play = a.findViewById(R.id.btn_play_pause);
+            main.postDelayed(() -> { Log.i(TAG, "PLAY"); play.performClick(); }, 8_000);
+            main.postDelayed(() -> { play.performClick(); on = false; }, 8_000 + ms);
+            main.postDelayed(() -> { a.finish(); stopSelf(); }, 10_000 + ms);
+        }
+
+        @Override public void onDestroy() {
+            on = false;
+            getApplication().unregisterActivityLifecycleCallbacks(this);
+            main.removeCallbacksAndMessages(null);
+            if (record != null) record.release();
+            if (projection != null) projection.stop();
+        }
+
+        @Override public void onActivityCreated(@NonNull Activity a, Bundle b) { }
+        @Override public void onActivityStarted(@NonNull Activity a) { }
+        @Override public void onActivityPaused(@NonNull Activity a) { }
+        @Override public void onActivityStopped(@NonNull Activity a) { }
+        @Override public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) { }
+        @Override public void onActivityDestroyed(@NonNull Activity a) { }
+    }
+}

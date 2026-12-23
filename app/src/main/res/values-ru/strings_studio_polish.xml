@@ -136,7 +136,9 @@
     <string name="export_keep_awake_desc">Когда экран выключен, телефон замедляет экспорт, чтобы беречь заряд, — до 4 раз. Экран не гаснет, пока экспорт не закончится, даже если ты продолжаешь править.</string>
     <string name="export_range_error">Введи начало раньше конца, например 0:12.5 → 0:30, в пределах проекта (%1$s).</string>
     <string name="drawer_frost">Матовое стекло: размыть картинку за панелями</string>
-    <string name="group_move_undo">Переместить элементы (%1$d)</string>
+    <plurals name="group_move_undo">
+        <item quantity="other">Переместить элементы (%1$d)</item>
+    </plurals>
     <string name="pip_sound_off">Звук этого наложения выключен. Включи его в панели наложения, чтобы увидеть полоску звука.</string>
     <string name="text_done">Готово</string>
     <string name="text_done_desc">Закончить правку текста: убрать клавиатуру и закрыть панель</string>

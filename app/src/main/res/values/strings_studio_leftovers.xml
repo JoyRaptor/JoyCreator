@@ -86,7 +86,10 @@
     <string name="studio_export_nothing_to_export">Nothing to export yet — add audio or video first</string>
     <string name="studio_export_missing_media">Couldn\'t export. Missing media files: %1$d. Relink them first.</string>
     <string name="studio_export_preparing_slides">Preparing animated slides (%1$d)…</string>
-    <string name="studio_marquee_objects_selected">%1$d objects selected</string>
+    <plurals name="studio_marquee_objects_selected">
+        <item quantity="one">%1$d object selected</item>
+        <item quantity="other">%1$d objects selected</item>
+    </plurals>
     <string name="studio_marquee_deleted">%1$d deleted</string>
     <string name="studio_marquee_locked_kept">" · %1$d locked, kept"</string>
     <string name="studio_marquee_skipped">" · %1$d skipped"</string>
@@ -122,7 +125,10 @@
     <string name="studio_puppet_islands_warning">This picture is in %1$d separate pieces — only the largest is rigged. Join them, or rig one piece at a time.</string>
     <string name="studio_time_jump_unreadable">Couldn\'t read that time. Try 5, 0:12.5 or 90f (frames).</string>
     <string name="studio_dual_stream_prompt">“%1$s” has a synced webcam file (“%2$s”). Add both as a linked screen + webcam pair?</string>
-    <string name="studio_duplicate_undo_label">Duplicate %1$d objects</string>
+    <plurals name="studio_duplicate_undo_label">
+        <item quantity="one">Duplicate %1$d object</item>
+        <item quantity="other">Duplicate %1$d objects</item>
+    </plurals>
     <string name="studio_duplicate_done">%1$d duplicated</string>
     <string name="studio_duplicate_locked_skipped">" · %1$d locked, skipped"</string>
     <string name="studio_duplicate_skipped">" · %1$d skipped"</string>

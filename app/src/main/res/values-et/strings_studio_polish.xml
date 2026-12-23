@@ -134,7 +134,9 @@
     <string name="export_keep_awake_desc">Väljalülitatud ekraaniga aeglustab telefon eksporti, et akut säästa – kuni 4 korda aeglasemaks. Ekraan jääb sisse, kuni eksport lõpeb, ka siis, kui jätkad muutmist.</string>
     <string name="export_range_error">Sisesta algus enne lõppu, näiteks 0:12.5 → 0:30, projekti piires (%1$s).</string>
     <string name="drawer_frost">Härmatis: hägusta paneelide taga olevat pilti</string>
-    <string name="group_move_undo">Liiguta %1$d üksust</string>
+    <plurals name="group_move_undo">
+        <item quantity="other">Liiguta %1$d üksust</item>
+    </plurals>
     <string name="pip_sound_off">Selle pealiskihi heli on väljas. Lülita see sisse selle paneelis, et näha selle heliriba.</string>
     <string name="text_done">Valmis</string>
     <string name="text_done_desc">Lõpeta selle teksti muutmine: pane klaviatuur ära ja sulge paneel</string>

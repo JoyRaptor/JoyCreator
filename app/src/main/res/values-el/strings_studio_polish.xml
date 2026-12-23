@@ -134,7 +134,9 @@
     <string name="export_keep_awake_desc">Με σβηστή οθόνη, το τηλέφωνο επιβραδύνει την εξαγωγή για να εξοικονομήσει ρεύμα, ως και 4 φορές πιο αργά. Η οθόνη μένει αναμμένη μέχρι να τελειώσει η εξαγωγή, ακόμα κι αν συνεχίσεις να επεξεργάζεσαι.</string>
     <string name="export_range_error">Βάλε αρχή πριν από το τέλος, π.χ. 0:12.5 → 0:30, μέσα στο έργο (%1$s).</string>
     <string name="drawer_frost">Θόλωμα: θολώνει την εικόνα πίσω από τα συρτάρια</string>
-    <string name="group_move_undo">Μετακίνηση %1$d στοιχείων</string>
+    <plurals name="group_move_undo">
+        <item quantity="other">Μετακίνηση %1$d στοιχείων</item>
+    </plurals>
     <string name="pip_sound_off">Ο ήχος αυτής της επικάλυψης είναι κλειστός. Άνοιξέ τον στο συρτάρι της για να δεις τη γραμμή ήχου της.</string>
     <string name="text_done">Τέλος</string>
     <string name="text_done_desc">Τελείωσε την επεξεργασία του κειμένου: κρύβει το πληκτρολόγιο και κλείνει το συρτάρι</string>

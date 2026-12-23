@@ -132,17 +132,29 @@
     <string name="studio_opt_delete_selected">Delete selected</string>
     <string name="studio_opt_unlink_clips">Unlink clips</string>
     <string name="studio_opt_fade_selected">Fade selected…</string>
-    <string name="studio_fade_selected_title">Fade %1$d selected objects</string>
+    <plurals name="studio_fade_selected_title">
+        <item quantity="one">Fade %1$d selected object</item>
+        <item quantity="other">Fade %1$d selected objects</item>
+    </plurals>
     <string name="studio_fade_side_in">Fade in</string>
     <string name="studio_fade_side_out">Fade out</string>
     <string name="studio_fade_side_both">Fade in and out</string>
     <string name="studio_fade_len_none">None (remove the fade)</string>
     <string name="studio_fade_nothing_fits">None of these can fade.</string>
     <string name="studio_fade_already">They already fade that way.</string>
-    <string name="studio_fade_undo_label">Fade %1$d objects</string>
-    <string name="studio_fade_done">Faded %1$d objects</string>
+    <plurals name="studio_fade_undo_label">
+        <item quantity="one">Fade %1$d object</item>
+        <item quantity="other">Fade %1$d objects</item>
+    </plurals>
+    <plurals name="studio_fade_done">
+        <item quantity="one">Faded %1$d object</item>
+        <item quantity="other">Faded %1$d objects</item>
+    </plurals>
     <string name="studio_opt_trim_selected">Trim selected…</string>
-    <string name="studio_trim_selected_title">Trim %1$d selected objects</string>
+    <plurals name="studio_trim_selected_title">
+        <item quantity="one">Trim %1$d selected object</item>
+        <item quantity="other">Trim %1$d selected objects</item>
+    </plurals>
     <string name="studio_trim_edge_start">Trim the start</string>
     <string name="studio_trim_edge_end">Trim the end</string>
     <string name="studio_trim_nothing_fits">Trim works on pictures, text, sprites and visualizers. None of these can be trimmed here.</string>
@@ -150,6 +162,12 @@
     <string name="studio_word_bold_in_captions">Bold in captions</string>
     <string name="studio_trim_at_playhead">To the playhead</string>
     <string name="studio_trim_all_too_short">They are already too short to trim that much.</string>
-    <string name="studio_trim_undo_label">Trim %1$d objects</string>
-    <string name="studio_trim_done">Trimmed %1$d objects</string>
+    <plurals name="studio_trim_undo_label">
+        <item quantity="one">Trim %1$d object</item>
+        <item quantity="other">Trim %1$d objects</item>
+    </plurals>
+    <plurals name="studio_trim_done">
+        <item quantity="one">Trimmed %1$d object</item>
+        <item quantity="other">Trimmed %1$d objects</item>
+    </plurals>
 </resources>

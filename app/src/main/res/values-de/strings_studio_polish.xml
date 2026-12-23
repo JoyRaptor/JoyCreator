@@ -134,7 +134,9 @@
     <string name="export_keep_awake_desc">Bei ausgeschaltetem Bildschirm bremst das Handy den Export, um Strom zu sparen, bis zu 4-mal langsamer. Der Bildschirm bleibt an, bis der Export fertig ist, auch wenn du weiterbearbeitest.</string>
     <string name="export_range_error">Gib einen Start vor dem Ende ein, etwa 0:12.5 → 0:30, innerhalb des Projekts (%1$s).</string>
     <string name="drawer_frost">Milchglas: das Bild hinter den Leisten weichzeichnen</string>
-    <string name="group_move_undo">%1$d Elemente verschieben</string>
+    <plurals name="group_move_undo">
+        <item quantity="other">%1$d Elemente verschieben</item>
+    </plurals>
     <string name="pip_sound_off">Der Ton dieses Overlays ist aus. Schalte ihn in seiner Leiste an, um seinen Tonstreifen zu sehen.</string>
     <string name="text_done">Fertig</string>
     <string name="text_done_desc">Das Bearbeiten dieses Textes beenden: Tastatur wegschieben und die Leiste schließen</string>

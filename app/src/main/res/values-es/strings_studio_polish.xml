@@ -134,7 +134,9 @@
     <string name="export_keep_awake_desc">Con la pantalla apagada, el teléfono frena la exportación para ahorrar batería, hasta 4 veces más lento. La pantalla se queda encendida hasta que termine la exportación, aunque sigas editando.</string>
     <string name="export_range_error">Escribe un inicio anterior al final, como 0:12.5 → 0:30, dentro del proyecto (%1$s).</string>
     <string name="drawer_frost">Escarcha: desenfoca la imagen detrás de los paneles</string>
-    <string name="group_move_undo">Mover %1$d elementos</string>
+    <plurals name="group_move_undo">
+        <item quantity="other">Mover %1$d elementos</item>
+    </plurals>
     <string name="pip_sound_off">El sonido de esta superposición está apagado. Enciéndelo en su panel para ver su franja de sonido.</string>
     <string name="text_done">Listo</string>
     <string name="text_done_desc">Termina de editar este texto: guarda el teclado y cierra el panel</string>

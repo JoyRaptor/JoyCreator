@@ -925,7 +925,7 @@ public class SpritePalettePanel extends FrameLayout {
                 .add("Ping-pong all cells", false, true, () -> stamp(item, SpritePresetStamper.Kind.PINGPONG))
                 .add("Hold this cell", false, true, () -> stamp(item, SpritePresetStamper.Kind.HOLD_CURRENT))
                 .add(keyCount >= 2 ? "Save these " + keyCount + " keys as an animation"
-                        : "Save as animation (needs 2+ keys)", false, keyCount >= 2, () -> {
+                        : "Save as animation (2+ keys)", false, keyCount >= 2, () -> {
                     if (callback == null) return;
                     java.util.List<Integer> all = new java.util.ArrayList<>();
                     for (int i = 0; i < item.getFrameTrack().keys().size(); i++) all.add(i);

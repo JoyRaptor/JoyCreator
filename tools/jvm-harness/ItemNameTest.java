@@ -86,6 +86,11 @@ public class ItemNameTest {
     }
 
     public static void main(String[] args) throws Exception {
+        // a project never named is called after its video's file, but never after the code a shared-in video is filed under
+        check(com.fadcam.ui.studio.SourceName.readable("60de583f-0922-4f47-8aa5-31b392e250f1.mp4") == null, "a file code is no name");
+        check(com.fadcam.ui.studio.SourceName.readable("60DE583F09224F478AA531B392E250F1") == null, "...without dashes or an ending either");
+        check("IMG_0042".equals(com.fadcam.ui.studio.SourceName.readable("IMG_0042.mp4")), "a camera's file name is kept");
+        check("20261222_201105".equals(com.fadcam.ui.studio.SourceName.readable("20261222_201105.mp4")), "...and a dated one");
         final File root = new File(System.getProperty("java.io.tmpdir"), "itemname-test");
         root.mkdirs();
         ProjectStorage ps = new ProjectStorage(new android.content.Context() {

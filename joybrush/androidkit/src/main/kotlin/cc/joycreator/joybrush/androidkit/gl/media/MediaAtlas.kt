@@ -1222,6 +1222,10 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
                 "rect ${r.joinToString(",") { it.toInt().toString() }}, missing ${missingKeys.joinToString { "(${Tiles.tx(it)},${Tiles.ty(it)})" }}, " +
                 "water state there ${missingKeys.joinToString { water.state(it)?.name ?: "none" }}, held ${missingKeys.count { it in waterHeld }}")
         } else try { need(r, MediaAtlasPlacement.LOOK_REACH) } catch (e: MediaRoomException) {
+            // Water wider than the atlas has just dried (it ran in blocks): drawn tile by tile, each with what it reads. Drawing
+            // only the tiles still here left the others for good at the step before the last. Water still running may only leave
+            // for the park (its flow is in no store), so without one its look stays cut short as below.
+            if (!media.wetActive || parkUnits > 0) { writeLookInParts(id, r); return }
             // The look of what was painted still shows; only its shading reach is cut short (logged, never silent).
             android.util.Log.w("JoyBrushMediaAtlas", "look reach not resident: ${e.message}")
         }
@@ -1251,6 +1255,8 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             val part = floatArrayOf(maxOf(r[0], tx0), maxOf(r[1], ty0), minOf(r[2], tx0 + tile), minOf(r[3], ty0 + tile))
             if (part[2] <= part[0] || part[3] <= part[1]) continue
             if (outsideClip(key)) continue
+            // Bare paper has no look to draw (a dried wash's rectangle is mostly that): not loaded for it.
+            if (slots.resident(page(key)) == null && key !in parked && paint.mediaTile(id, MEDIA_LOOK, key, plane) == null && !paint.hasPayload(id, key, plane)) continue
             val held = holdBriefly(tilesOf(part, MediaAtlasPlacement.LOOK_REACH), emptyList())
             if (held.isEmpty()) { android.util.Log.w(TAG, "a part of the look could not be held: left as it was"); continue }
             val slot = slots.resident(page(key))?.slot

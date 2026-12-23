@@ -7,6 +7,7 @@ import com.fadcam.ui.faditor.audio.AudioSilenceCut;
 import com.fadcam.ui.faditor.audio.QuietTogether;
 import com.fadcam.ui.faditor.audio.fx.AudioFxStack;
 import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.SpeedSpan;
 import com.fadcam.ui.faditor.model.RippleAnswer;
 import com.fadcam.ui.faditor.model.SoundCutRipple;
 import com.fadcam.ui.faditor.model.Timeline;
@@ -156,7 +157,7 @@ public final class StretchCut {
         a.setOutPointMs(same(s.left, s.right) ? s.right.getOutPointMs() : s.right.getInPointMs());
         a.setOffsetMs(s.left.getOffsetMs());
         if (same(s.left, s.right)) {
-            long front = Math.round((s.right.getInPointMs() - s.left.getInPointMs()) / (double) s.left.getSpeed());
+            long front = SpeedSpan.editorRound(s.left.getSpeed(), s.right.getInPointMs() - s.left.getInPointMs());
             if (s.right.hasVolumeKeyframes()) {
                 if (!s.left.hasVolumeKeyframes()) a.addOrUpdateVolumeKeyframe(s.left.getTrimmedDurationMs(), 1f);
                 for (AudioClip.VolumeKeyframe k : s.right.getVolumeKeyframes()) a.addOrUpdateVolumeKeyframe(front + k.timeMs, k.volume);

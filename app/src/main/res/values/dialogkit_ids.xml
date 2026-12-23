@@ -5,5 +5,7 @@
     <item name="dialogkit_mask" type="id" />
     <item name="dialogkit_card" type="id" />
     <item name="dialogkit_banner" type="id" />
+    <!-- a row of buttons at the bottom that a banner shows above, never over -->
+    <item name="dialogkit_keep_clear" type="id" />
     <item name="dialogkit_sheet" type="id" />
 </resources>

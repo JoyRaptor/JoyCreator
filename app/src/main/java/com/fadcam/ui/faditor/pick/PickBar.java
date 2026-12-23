@@ -34,6 +34,7 @@ final class PickBar extends LinearLayout {
 
     PickBar(@NonNull Context c, @NonNull Actions a) {
         super(c);
+        setId(R.id.dialogkit_keep_clear);     // a note shows above these buttons, never over them
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
         setPadding(SheetKit.dp(c, 14), 0, SheetKit.dp(c, 4), 0);

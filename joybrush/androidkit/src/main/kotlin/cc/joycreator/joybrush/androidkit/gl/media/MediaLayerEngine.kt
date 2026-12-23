@@ -1464,7 +1464,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         var most = 0; var cells = 0L
         for ((i, s) in steps.withIndex())
             PasteBatch.pack(s, b, boxes[i], tooth, pxPerMm, originX, originY, scale, stepList, i * PasteBatch.STEP_FLOATS).let { most = max(most, it); cells += it }
-        if (!PasteBatch.quicker(cells, steps.size)) return false   // a very big blade
+        val wide = bladeStepsWide
+        if (!wide && !PasteBatch.quicker(cells, steps.size)) return false   // a very big blade
         finishWaterJob()   // the steps read or write what a water job does
         pasteSettle()
         if (!gl.roomFor(runs.maxOf { it.area }, most)) return false
@@ -1478,12 +1479,15 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             val cur = brush[bc]; val nxt = brush[1 - bc]
             stepPart("JB.media.paste.load") { gl.load(r, state[0].p0, state[0].p1, bakeTex, 0, stepSlot) }
             stepPart("JB.media.paste.steps") {
-                gl.paint(r, stepList, r.from * PasteBatch.STEP_FLOATS, cur.b0, cur.b1, fastPaint) { u ->
+                val constants = { u: UniformBank ->
                     // Everything the brush, the paper and the stroke set; what a step sets comes from its place in the list.
                     MediaUniforms.common(u, originX, originY, scale)
                     MediaUniforms.paste(u, steps[r.from], b, cap, tooth, pxPerMm, seed, bakeTex, state[0].p0, state[0].p1)
                     u.tex("u_pasteNoise", pasteNoise)
                 }
+                val at = r.from * PasteBatch.STEP_FLOATS
+                if (wide) gl.paintWide(r, stepList, at, cur.b0, cur.b1, fastPaint, constants)
+                else gl.paint(r, stepList, at, cur.b0, cur.b1, fastPaint, constants)
             }
             stepPart("JB.media.paste.store") {
                 GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, pFbo0); GLES30.glViewport(0, 0, w, h)
@@ -1491,7 +1495,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
                 u.f2("u_targetSize", w.toFloat(), h.toFloat()); u.f4("u_rect", r.box)
                 quad(r.box)
                 GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, nxt.fbo); GLES30.glViewport(0, 0, PASTE_LANES, PASTE_DEPTH)
-                val c = gl.storeCells(); c.tex("u_brush0", cur.b0); c.tex("u_brush1", cur.b1)
+                val c = gl.storeLanes(); c.tex("u_brush0", cur.b0); c.tex("u_brush1", cur.b1)
                 GLES30.glBindVertexArray(emptyVao); GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
             }
             bc = 1 - bc
@@ -1518,6 +1522,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         if (stepList.size < steps.size * HairBatch.STEP_FLOATS) stepList = FloatArray(steps.size * HairBatch.STEP_FLOATS)
         val carry = heapCarry.copyOf()   // the passes work these pushes out again if this frame turns out to be theirs
         var reach = 0; var most = 0
+        if (!HairBatch.quicker(boxes)) return false   // a very big brush
         for ((i, s) in steps.withIndex()) {
             val ofs = if (PasteFootprint.heaps(s, b)) heapOffsets(s, pxPerMm) else HairBatch.NO_HEAP
             HairBatch.pack(s, b, boxes[i], ofs, stepList, i * HairBatch.STEP_FLOATS)
@@ -2868,6 +2873,9 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
          * false = a pass a side a step, as before.
          */
         @Volatile @JvmStatic var stepsAtOnce = STEPS_AT_ONCE_SHIPPED
+        /** MED-f (12-23, bench `jb_blade_wide` A/B): a blade's steps as jobs of their own ([PasteBladeGl.paintWide]), of any size; false = one work group a run. */
+        @Volatile @JvmStatic var bladeStepsWide = BLADE_WIDE_SHIPPED
+        const val BLADE_WIDE_SHIPPED = false
         /**
          * MED-f (12-23, bench `jb_hair_at_once` A/B): a hair brush's (and the trowel's) steps in compute ([hairStepsAtOnce]).
          * false = passes, as before.

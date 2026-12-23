@@ -4,9 +4,16 @@
 // and a Scraper makes a step about every pixel of travel. Here one work group walks the steps in order over a copy of the
 // canvas around them (jb_paste_load.comp puts it there, jb_paste_store.frag takes it back), waiting for itself between steps,
 // so each step still reads what the one before it left. The rules are the passes' own text (jb_paste_blade.glsl).
+//
+// JB_PART_CANVAS, JB_PART_LANES, JB_PART_BACK, JB_PART_TAKE (MED-f): the same step as jobs of its own, as wide as the graphics
+// chip (as jb_paste_hair.comp does a hair brush's), where one work group has the chip's one corner to itself.
 precision highp float;
 precision highp int;
-#ifdef JB_GROUP_1024
+#if defined(JB_PART_LANES) || defined(JB_PART_TAKE)
+layout(local_size_x = 32) in;
+#elif defined(JB_PART_CANVAS) || defined(JB_PART_BACK)
+layout(local_size_x = 64) in;
+#elif defined(JB_GROUP_1024)
 const int GROUP = 1024;
 layout(local_size_x = 1024) in;
 #else
@@ -17,9 +24,14 @@ layout(local_size_x = 128) in;
 layout(std430, binding = 0) coherent buffer Canvas { vec4 b_canvas[]; };         // p0, p1 of each work cell
 layout(std430, binding = 1) coherent buffer Next { vec4 b_next[]; };             // what a step leaves of each cell it looks at, until all have read
 layout(std430, binding = 2) readonly buffer Paper { float b_paper[]; };          // the paper's height under each work cell
-layout(std430, binding = 3) buffer Steps { vec4 b_cells[64]; vec4 b_steps[]; };  // the edge's lanes after the last step (0..31 K and amount, 32..63 S); then 6 a step
+layout(std430, binding = 3) buffer Steps { vec4 b_cells[128]; vec4 b_steps[]; }; // the edge's lanes after the last step (0..31 K and amount, 32..63 S; the parts: two banks); then 6 a step
+#if defined(JB_PART_CANVAS) || defined(JB_PART_LANES) || defined(JB_PART_BACK)
+uniform int u_step;              // which step of the list
+uniform int u_bank;              // the bank the lanes are read from; the other is written
+#elif !defined(JB_PART_TAKE)
 shared vec4 s_lane0[32];
 shared vec4 s_lane1[32];
+#endif
 
 uniform ivec4 u_work;            // the work area: its first layer cell (x, y) and its size
 uniform int u_steps;
@@ -30,8 +42,16 @@ uniform vec2 u_layerOrigin;
 uniform float u_layerScale;
 
 #include "media/jb_media_common.glsl"
+#if defined(JB_PART_CANVAS) || defined(JB_PART_LANES) || defined(JB_PART_BACK)
+vec4 jb_lane0(int i) { return b_cells[u_bank * 64 + i]; }
+vec4 jb_lane1(int i) { return b_cells[u_bank * 64 + 32 + i]; }
+#elif defined(JB_PART_TAKE)
+vec4 jb_lane0(int i) { return vec4(0.0); }
+vec4 jb_lane1(int i) { return vec4(0.0); }
+#else
 vec4 jb_lane0(int i) { return s_lane0[i]; }
 vec4 jb_lane1(int i) { return s_lane1[i]; }
+#endif
 #include "media/jb_paste.glsl"
 
 // The work area holds everything the steps read (PasteBatch pads it); a cell past it reads as bare paper, as a tile that is
@@ -73,18 +93,54 @@ vec4 kept(vec4 v) {
     return u_half > 0.5 ? vec4(unpackHalf2x16(packHalf2x16(v.xy)), unpackHalf2x16(packHalf2x16(v.zw))) : v;
 }
 
+// Step [s] of the list into the rules' variables; how many cells it looks at.
+int loadStep(int s) {
+    vec4 a = b_steps[6 * s], b = b_steps[6 * s + 1], c = b_steps[6 * s + 2];
+    vec4 d = b_steps[6 * s + 3], e = b_steps[6 * s + 4], f = b_steps[6 * s + 5];
+    u_center = a.xy; u_bladeDir = a.zw; u_travel = b.xy; u_bladeLen = b.z; u_bladeHalfW = b.w;
+    u_bladeH0 = c.x; u_bladeTan = c.y; u_bladePressMm = c.z; u_bladeLay = c.w;
+    u_bladeDrag = d.x; u_slideMm = d.y; u_pressure = d.z; st_wide = d.w > 0.5;
+    st_box = ivec4(e); st_run = int(f.x); st_first = f.y; st_slope = f.z;
+    return int(f.w);
+}
+
+#if defined(JB_PART_TAKE)
+void main() {
+    int me = int(gl_GlobalInvocationID.x);
+    b_cells[me] = texelFetch(u_brush0, ivec2(me, 0), 0); b_cells[32 + me] = texelFetch(u_brush1, ivec2(me, 0), 0);
+}
+#elif defined(JB_PART_LANES)
+void main() {
+    int me = int(gl_GlobalInvocationID.x);
+    loadStep(u_step);
+    vec4 l0 = jb_lane0(me), l1 = jb_lane1(me);
+    jb_bladeLane(me, l0, l1);
+    b_cells[(1 - u_bank) * 64 + me] = l0; b_cells[(1 - u_bank) * 64 + 32 + me] = l1;
+}
+#elif defined(JB_PART_CANVAS) || defined(JB_PART_BACK)
+void main() {
+    int i = int(gl_GlobalInvocationID.x);
+    ivec2 q;
+    if (i >= loadStep(u_step) || !stepCell(i, q)) return;
+    int w = workCell(q);
+    if (w < 0) return;
+#ifdef JB_PART_BACK
+    b_canvas[2 * w] = b_next[2 * i]; b_canvas[2 * w + 1] = b_next[2 * i + 1];
+#else
+    vec4 p0 = b_canvas[2 * w], p1 = b_canvas[2 * w + 1];
+    vec2 layerPx = vec2(q) + 0.5;
+    vec4 n0 = p0, n1 = p1;
+    if (!jb_bladeCanvas(u_layerOrigin + layerPx / u_layerScale, layerPx, n0, n1)) { n0 = p0; n1 = p1; }
+    b_next[2 * i] = kept(n0); b_next[2 * i + 1] = kept(n1);
+#endif
+}
+#else
 void main() {
     int me = int(gl_LocalInvocationID.x);
     if (me < 32) { s_lane0[me] = texelFetch(u_brush0, ivec2(me, 0), 0); s_lane1[me] = texelFetch(u_brush1, ivec2(me, 0), 0); }
     memoryBarrierShared(); barrier();
     for (int s = 0; s < u_steps; s++) {
-        vec4 a = b_steps[6 * s], b = b_steps[6 * s + 1], c = b_steps[6 * s + 2];
-        vec4 d = b_steps[6 * s + 3], e = b_steps[6 * s + 4], f = b_steps[6 * s + 5];
-        u_center = a.xy; u_bladeDir = a.zw; u_travel = b.xy; u_bladeLen = b.z; u_bladeHalfW = b.w;
-        u_bladeH0 = c.x; u_bladeTan = c.y; u_bladePressMm = c.z; u_bladeLay = c.w;
-        u_bladeDrag = d.x; u_slideMm = d.y; u_pressure = d.z; st_wide = d.w > 0.5;
-        st_box = ivec4(e); st_run = int(f.x); st_first = f.y; st_slope = f.z;
-        int cells = int(f.w);
+        int cells = loadStep(s);
         // Both sides of the trade read the state before this step.
         for (int i = me; i < cells; i += GROUP) {
             ivec2 q;
@@ -112,3 +168,4 @@ void main() {
     }
     if (me < 32) { b_cells[me] = s_lane0[me]; b_cells[32 + me] = s_lane1[me]; }
 }
+#endif

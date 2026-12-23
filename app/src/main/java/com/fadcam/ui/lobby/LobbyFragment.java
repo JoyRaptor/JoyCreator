@@ -1368,7 +1368,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         View heroNewView = getView() == null ? null : getView().findViewById(R.id.lobby_hero_new);
         // On an empty room these two were the same door under two names ("New" beside "Start one"): one is enough.
         if (heroNewView != null) heroNewView.setVisibility(!hasContent
-                && (r.id == ROOM_STUDIO || r.id == ROOM_SPRITE || r.id == ROOM_JOYBRUSH) ? View.GONE : View.VISIBLE);
+                && (r.id == ROOM_STUDIO || r.id == ROOM_SPRITE || r.id == ROOM_JOYBRUSH || r.id == ROOM_TEXTLAB) ? View.GONE : View.VISIBLE);
         if (heroNewView != null) androidx.appcompat.widget.TooltipCompat.setTooltipText(heroNewView, getString(R.string.hover_lobby_hero_new, r.title));
         paintOverlayPill();
         hero.setContentDescription(hasContent

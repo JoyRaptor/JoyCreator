@@ -82,6 +82,36 @@ class RestingHandScreenTest {
         assertEquals("a finger's own tap", 1, pressed)
     }
 
+    /** The empty page's words open the photos on a tap: a palm on them does not, and the pen's line beside it is drawn. */
+    @Test fun aPalmOnTheEmptyPagesWordsOpensNoPhotos() {
+        open()
+        val line = field("startLine") as cc.joycreator.joybrush.android.picture.StartLine
+        fun shown() { line.allow(true); line.pageIs(true, line.question()); idle(1500); assertTrue("the words are there", line.showing) }
+        fun photos(): Boolean {
+            var asked = false
+            while (true) asked = (shadowOf(activity).nextStartedActivity ?: return asked).action == android.content.Intent.ACTION_OPEN_DOCUMENT || asked
+        }
+        shown(); photos()
+        val at = IntArray(2); line.getLocationInWindow(at)
+        val x = at[0] + line.width / 2f; val y = at[1] + line.height / 2f
+        // The hand first, the pen soon after and late; then the pen first, on the page and on the words themselves.
+        for (wait in listOf(40L, 700L)) {
+            down(5, false, x, y); idle(wait); down(0, true, 200f, 300f)
+            assertTrue("the pen draws ($wait ms)", canvas.strokeInProgress)
+            move(0, 240f, 330f); up(5); up(0); idle(800)
+            assertFalse("no photos ($wait ms)", photos()); shown()
+        }
+        for ((px, py) in listOf(200f to 300f, x to y)) {
+            down(0, true, px, py); down(5, false, x + 20f, y); move(0, px + 40f, py + 30f)
+            assertTrue("the pen draws from $px, $py", canvas.strokeInProgress)
+            up(5); up(0); idle(800)
+            assertFalse("no photos", photos()); shown()
+        }
+        idle(3000)
+        down(5, false, x, y); idle(60); up(5); idle(500)
+        assertTrue("a finger's own tap opens them", photos())
+    }
+
     @Test fun aPalmTakesHoldOfNothingThatFloatsOverThePage() {
         open()
         val guides = field("guideOverlay") as GuideOverlayView

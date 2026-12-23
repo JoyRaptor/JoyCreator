@@ -112,17 +112,17 @@
     <string name="settingshub_handoff_names">hand-off, handoff, animation, carry, send, move between rooms, transition, joybot, motion</string>
 
     <!-- Recording -->
-    <string name="settingshub_camera_video">Camera video</string>
-    <string name="settingshub_camera_video_desc">Resolution, frame rate, video quality and camera</string>
-    <string name="settingshub_camera_video_names">camera, video, resolution, fps, frame rate, bitrate, codec, quality, zoom, orientation, lens, 4k, 1080p, hd, front, back, dual</string>
-    <string name="settingshub_audio">Audio</string>
-    <string name="settingshub_audio_desc">Record sound, microphone source and noise suppression</string>
+    <string name="settingshub_camera_video">Camera and video</string>
+    <string name="settingshub_camera_video_desc">Quality, shape, way up and both cameras, seen live</string>
+    <string name="settingshub_camera_video_names">camera, video, resolution, fps, frame rate, bitrate, codec, quality, zoom, shape, aspect ratio, square, split, orientation, lens, 4k, 1080p, hd, front, back, dual</string>
+    <string name="settingshub_audio">Sound</string>
+    <string name="settingshub_audio_desc">Your microphone, how it hears you, and noise</string>
     <string name="settingshub_audio_names">audio, sound, microphone, mic, input, noise, suppression, mute</string>
     <string name="settingshub_screen_recording">Screen recording</string>
-    <string name="settingshub_screen_recording_desc">Quality, audio and output for recording your screen</string>
+    <string name="settingshub_screen_recording_desc">Size, shape and sound, and the floating button</string>
     <string name="settingshub_screen_recording_names">screen, screen recorder, record screen, capture, display, fadrec</string>
     <string name="settingshub_watermark">Watermark</string>
-    <string name="settingshub_watermark_desc">Time, place and branding stamped on recordings</string>
+    <string name="settingshub_watermark_desc">Date, place and your own words on your films</string>
     <string name="settingshub_location_embed">Location in video files</string>
     <string name="settingshub_location_embed_desc">Save where a recording was made inside the video file</string>
     <string name="settingshub_location_embed_names">location, gps, embed, geotag, metadata, place, privacy</string>

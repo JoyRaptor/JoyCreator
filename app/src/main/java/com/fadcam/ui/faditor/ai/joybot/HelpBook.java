@@ -510,8 +510,8 @@ public final class HelpBook {
                             + "|recording is sideways|recording sideways|recording upside|video is sideways|camera bubble sideways"
                             + "|record the screen in landscape|record the screen sideways|screen recording turn with|recording turn with my phone|camera bubble turned|bubble turned|follow the screen|rotation of the recording",
                     "Screen recording follows how you hold the phone. In Settings › Recording › Screen recording, "
-                            + "Orientation is “Auto (follow the screen)”; Portrait or Landscape are there if you want to force "
-                            + "one. Your camera bubble turns with it. Turning the phone in the middle of a take does not "
+                            + "Way up is “As you hold it”; Upright or Sideways are there if you want to force "
+                            + "one, and the picture on top shows what you will get. Your camera bubble turns with it. Turning the phone in the middle of a take does not "
                             + "resize it.",
                     "record", null),
             new Topic("capture_tablet", "capture looks stretched|capture is stretched|capture stretched|stretched on my tablet"
@@ -1103,9 +1103,23 @@ public final class HelpBook {
                     "setup", null),
             new Topic("watermark", "watermark|stamp on my video|stamp the time|time stamp on|timestamp on"
                     + "|burn the time|captured by|recorded by joy",
-                    "Settings › Recording › Watermark. Watermark style picks what's stamped on camera recordings, "
-                            + "photos and screen recordings: Time with Joy Creator, Brand label only, Timestamp, or No "
-                            + "watermark (the default). The same screen can add your location and your own text.",
+                    "Settings › Recording › Watermark. Words picks what's stamped on camera recordings, "
+                            + "photos and screen recordings: Date and time, Joy Creator, Both, or None (the default). The live "
+                            + "picture shows it as your film will have it. Your own words, the place, speed, compass and "
+                            + "weather are on the same page.",
+                    "setup", null),
+            new Topic("film_settings", "film in 4k|record in 4k|4k video|camera settings|video settings|camera resolution|video quality of the camera"
+                    + "|frame rate of the camera|60 frames|film square|square video from the camera|shape of my film|film sideways|film upright"
+                    + "|starting zoom|new file every|h.265|hevc|film settings",
+                    "Settings › Recording › Camera and video. The live picture on top is what your next film gets. Quality, "
+                            + "Pictures a second, Detail, Shape and Way up change it as you tap; Start a new file and File "
+                            + "type are below. Only what your phone can really film is offered.",
+                    "setup", null),
+            new Topic("mic_settings", "test my microphone|check my microphone|microphone level|mic level|quieten noise|noise while filming|which microphone"
+                    + "|bluetooth microphone|headset microphone|sound of my films|no sound in my films|films have no sound",
+                    "Settings › Recording › Sound shows what your microphone hears, moving. Hear the last 5 seconds plays it "
+                            + "back. Pick the Microphone there, tick Quieten noise for fans and traffic, and check that "
+                            + "Record sound is ticked.",
                     "setup", null),
             new Topic("about", "about joy creator|about the app|about this app|app version|what version|which version"
                     + "|version number|licences|licenses|open source|who made",
@@ -1833,7 +1847,7 @@ public final class HelpBook {
             new Topic("record_webcam_file", "webcam as separate file|webcam as a separate file|webcam separate file|separate webcam"
                     + "|webcam in its own file|webcam as its own file|screen and webcam as two"
                     + "|screen and webcam separately|linked recording|linked screen",
-                    "Turn on Settings › Recording › Screen recording › Record webcam as separate file (only shown if "
+                    "Turn on Settings › Recording › Screen recording › Webcam as its own film (only shown if "
                             + "your phone can). Have the camera bubble open when you start. Then add either file in Studio and "
                             + "tap Add as linked pair; trimming and splitting follow both.",
                     "setup", null),

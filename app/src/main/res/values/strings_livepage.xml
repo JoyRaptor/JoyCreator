@@ -166,7 +166,7 @@
     <string name="sound_page_calm_hint">Fans, traffic, hum</string>
     <string name="sound_page_calm_none">This phone can\'t quieten noise while it films.</string>
 
-    <string name="stamp_page_title">Stamp</string>
+    <string name="stamp_page_title">Watermark</string>
     <string name="stamp_page_whole">Whole picture</string>
     <string name="stamp_page_close">Closer</string>
     <string name="stamp_page_style">Words</string>
@@ -203,7 +203,7 @@
     <string name="stamp_page_no_compass">This phone has no compass.</string>
     <string name="stamp_page_place_off">Location is off on this phone</string>
     <string name="stamp_page_refused">Without that permission it can\'t be written.</string>
-    <string name="screen_page_title">Screen recorder</string>
+    <string name="screen_page_title">Screen recording</string>
     <string name="screen_page_left_hint">How long you can record before this phone is full</string>
     <string name="screen_page_numbers">%1$d × %2$d</string>
     <string name="screen_page_take">Recording now. What you pick is for the next one.</string>

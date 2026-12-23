@@ -132,8 +132,8 @@ export_range	Playhead to end	app/src/main/res/values/strings_studio_polish.xml	<
 export_range	Custom	app/src/main/res/values/strings_studio_polish.xml	<string name="export_range_custom">Custom<
 studio_region_chip	End region here	app/src/main/res/values/strings_timeline_marks.xml	<string name="region_chip_end_here">End region here<
 record_orientation	Screen recording	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_screen_recording">Screen recording<
-record_orientation	Orientation	app/src/main/res/values/strings.xml	<string name="screen_rec_orientation">Orientation<
-record_orientation	Auto (follow the screen)	app/src/main/res/values/strings.xml	<string name="screen_rec_orientation_auto">Auto (follow the screen)<
+record_orientation	Way up	app/src/main/res/values/strings_livepage.xml	<string name="camera_page_way">Way up<
+record_orientation	As you hold it	app/src/main/res/values/strings_livepage.xml	<string name="screen_page_follow">As you hold it<
 capture_tablet	Capture	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_title">Capture<
 avatar_eyelids	Add eyelids	app/src/main/java/cc/joycreator/avatar/ui/EyeSections.java	"Add eyelids"
 avatar_eyelids	Blink by closing the lids	app/src/main/java/cc/joycreator/avatar/ui/EyeSections.java	"Blink by closing the lids"
@@ -316,9 +316,16 @@ capture_screenshot	Screenshot	app/src/main/res/values/strings.xml	<string name="
 capture_screenshot	Add to Home screen	app/src/main/res/values/strings.xml	<string name="shortcuts_add_to_home">Add to Home screen<
 dual_camera	Both	app/src/main/res/values/strings_capture.xml	<string name="capture_both">Both<
 dual_camera	Two files	app/src/main/res/values/strings_dual_files.xml	<string name="dual_files_two">Two files<
-watermark	Watermark style	app/src/main/res/values/strings.xml	<string name="watermark_style_row_title">Watermark style<
-watermark	Brand label only	app/src/main/res/values/strings.xml	<string name="watermark_style_badge_label">Brand label only<
-watermark	No watermark	app/src/main/res/values/strings.xml	<string name="watermark_style_none_label">No watermark<
+watermark	Words	app/src/main/res/values/strings_livepage.xml	<string name="stamp_page_style">Words<
+watermark	Date and time	app/src/main/res/values/strings_livepage.xml	<string name="stamp_page_date">Date and time<
+watermark	Both	app/src/main/res/values/strings_livepage.xml	<string name="stamp_page_both">Both<
+film_settings	Camera and video	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_camera_video">Camera and video<
+film_settings	Quality	app/src/main/res/values/strings_livepage.xml	<string name="camera_page_quality">Quality<
+film_settings	Shape	app/src/main/res/values/strings_livepage.xml	<string name="camera_page_shape">Shape<
+film_settings	Start a new file	app/src/main/res/values/strings_livepage.xml	<string name="camera_page_split">Start a new file<
+mic_settings	Sound	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_audio">Sound<
+mic_settings	Quieten noise	app/src/main/res/values/strings_livepage.xml	<string name="sound_page_calm">Quieten noise<
+mic_settings	Record sound	app/src/main/res/values/strings_livepage.xml	<string name="sound_page_record">Record sound<
 about	About Joy Creator	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_about">About Joy Creator<
 about	Built on FadCam by FadSec Lab	app/src/main/res/values/strings_about.xml	<string name="aboutjoy_based_on">Built on FadCam by FadSec Lab<
 lobby_floor	Detect	app/src/main/res/values/strings.xml	<string name="lobby_floor_finder">Detect<
@@ -568,7 +575,7 @@ avatar_shapes	Done posing	app/src/main/res/values/strings_avatar_room.xml	<strin
 avatar_classic	Classic Avatar Studio	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_classic_room">Classic Avatar Studio<
 avatar_classic	Face test	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_face_test">Face test<
 avatar_classic	classic	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_card_classic"
-record_webcam_file	Record webcam as separate file	app/src/main/res/values/strings_layout_words.xml	ent_settings_screen_recording_record_webcam_as_separate_fi">Record webcam as separate file<
+record_webcam_file	Webcam as its own film	app/src/main/res/values/strings_livepage.xml	<string name="screen_page_webcam">Webcam as its own film<
 record_webcam_file	Add as linked pair	app/src/main/res/values/strings_studio_dialogs.xml	<string name="studio_ui_add_as_linked_pair">Add as linked pair<
 capture_when	When to record	app/src/main/res/values/strings_capture_trigger.xml	<string name="capture_trigger_title">When to record<
 capture_when	On sound	app/src/main/res/values/strings_capture_trigger.xml	<string name="capture_trigger_sound">On sound<

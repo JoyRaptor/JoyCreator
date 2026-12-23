@@ -12,6 +12,7 @@
   run found a real SpriteLab crash (opened with no project; fixed 8775ebfc0).
 - **SH1-d proven:** `sh1d_play_storage` run 50223458662 passed. A folder was picked in Android's picker; a Studio project was saved into
   it and was still there after a close and reopen; a JoyBrush JPEG was exported into it.
+- Speech to text proven in the Play build on the Note 9, 12-22 (7 of 7 words, silent control none).
 - Open: SH1-b (live tracking, needs a person), SH1-c (ship-time trim), S6 (owner).
 - **12-22:** Play manifest tidied and version 1.0.0 (SH2-d). The bundle's base is now about 321 MB against Play's 200 MB (SH1-c).
 - **12-22, SH1-b:** a missing MediaPipe library closed the app from the face bench; fixed (runs 51047063383 before, 51052747665 after).

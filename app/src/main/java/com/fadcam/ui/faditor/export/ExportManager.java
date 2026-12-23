@@ -3495,9 +3495,7 @@ public class ExportManager {
                 .setRemoveVideo(true)
                 .setDurationUs(timelineDurMs * 1000);
         List<AudioProcessor> aps = new ArrayList<>();
-        SonicAudioProcessor sap = speedAndFit(speed,
-                audioClockFit(resolveSeekableSourceUri(clip), clipInMs, endMs));
-        if (sap != null) aps.add(sap);
+        fitToSpan(aps, speed, resolveSeekableSourceUri(clip), clipInMs, endMs);
         // Cards, volume curve and fades, voice chain: the same helper as every other piece (E5;
         // this pass had no voice chain, so a long or sound-only export lost it everywhere).
         ClipPieceSound.addTo(aps, clip, com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, clipInMs),
@@ -5109,30 +5107,23 @@ public class ExportManager {
      * <p>The fix is what the timestamps say: a clip's sound lasts exactly its span. This is
      * the Sonic speed that fits the frames {@code [inMs, outMs)} actually holds onto that
      * span; 1 when they already fit (any file whose timestamps come from its sample count -
-     * mp3, other apps' AAC). Sonic at ~1.001 keeps the samples bit-exact and splices out one
+     * mp3, other apps' AAC; the sums are in {@link ClockFit}). Sonic at ~1.001 keeps the samples bit-exact and splices out one
      * pitch period every few seconds, so there is no pitch shift and no resampling blur.</p>
      */
     private float audioClockFit(@NonNull Uri uri, long inMs, long outMs) {
         AacIndex ix = aacIndexOf(uri);
-        if (ix == null || outMs <= inMs) return 1f;
-        long frameUs = 1024L * 1_000_000L / ix.sampleRate;
-        long from = Math.max(inMs * 1000L, ix.pts[0]);
-        long to = Math.min(outMs * 1000L, ix.pts[ix.pts.length - 1] + frameUs);
-        if (to - from < 1_000_000L) return 1f;   // under a second: nothing to drift
-        int a = lowerBound(ix.pts, inMs * 1000L), b = lowerBound(ix.pts, outMs * 1000L);
-        double heldUs = (b - a) * 1024.0 * 1_000_000.0 / ix.sampleRate;
-        double spanUs = to - from;
-        // SHORT is Media3's job, not ours: it pads an item's missing sound with silence at its
-        // end, BEFORE the processors - so stretching a short clip also stretched that silence
-        // and made it LONG (the first version of this fit: +0.37 s over the lecture). The
-        // recorder stamps frames in batches (8 frames, then a ~150 ms jump), so a cut lands up
-        // to ~170 ms either way: a "short" clip is that jitter, and a few ms of silence at its
-        // end is the honest fill. Only sound that runs LONG is squeezed, to the millisecond.
-        if (heldUs - spanUs < 2_000) return 1f;
-        float fit = (float) (heldUs / spanUs);
-        // A clock runs a fraction of a percent off. Anything wilder is not drift (a broken
-        // index, a variable frame size) - leave it as it was rather than guess.
-        return fit < 0.97f || fit > 1.03f ? 1f : fit;
+        return ix == null ? 1f : ClockFit.of(ix.pts, ix.sampleRate, inMs, outMs);
+    }
+
+    /**
+     * The first processors of every piece of sound: the user's speed with the source's clock drift taken out, then the end of
+     * the piece where its place on the timeline ends ({@link SpanEnd}), so the next one starts on time.
+     */
+    private void fitToSpan(@NonNull List<AudioProcessor> aps, float speed, @NonNull Uri uri, long inMs, long outMs) {
+        SonicAudioProcessor sonic = speedAndFit(speed, audioClockFit(uri, inMs, outMs));
+        int at = 0;
+        if (sonic != null) aps.add(at++, sonic);
+        if (outMs > inMs) aps.add(at, new SpanEnd(Math.max(1L, (long) ((outMs - inMs) / Math.max(0.1f, speed))) * 1000L));
     }
 
     /** The user's speed times {@link #audioClockFit}, as one Sonic; null when it would be 1. */
@@ -5216,16 +5207,6 @@ public class ExportManager {
         }
         aacIndexes.put(key, result);
         return result == NO_AAC_INDEX ? null : result;
-    }
-
-    /** First index whose value is >= v. */
-    private static int lowerBound(long[] a, long v) {
-        int lo = 0, hi = a.length;
-        while (lo < hi) {
-            int mid = (lo + hi) >>> 1;
-            if (a[mid] < v) lo = mid + 1; else hi = mid;
-        }
-        return lo;
     }
 
     /**
@@ -5577,13 +5558,11 @@ public class ExportManager {
         if (!dropAudio) {
             // A6: resample to project sample rate if needed (before speed/volume).
             int clipSampleRate = sampleRateOf(resolveSeekableSourceUri(clip));
+            fitToSpan(audioProcessors, speed, resolveSeekableSourceUri(clip), clipInMs, clipInMs + sourceDurationMs);
             if (clipSampleRate != projectSampleRate) {
-                audioProcessors.add(new ResamplingAudioProcessor(clipSampleRate, projectSampleRate));
+                audioProcessors.add(0, new ResamplingAudioProcessor(clipSampleRate, projectSampleRate));
                 FLog.d(TAG, "A6: clip " + clip.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
             }
-            SonicAudioProcessor sonicProcessor = speedAndFit(speed, audioClockFit(
-                    resolveSeekableSourceUri(clip), clipInMs, clipInMs + sourceDurationMs));
-            if (sonicProcessor != null) audioProcessors.add(sonicProcessor);
             // Cards, then volume curve and fades, then the voice chain: one helper for every piece of
             // a clip, so the body, the piece under a transition and the sound-only pass agree (E5).
             ClipPieceSound.addTo(audioProcessors, clip, clipLocalStartMs, fxBypassedSnapshot, projectSampleRate, filmBusGain());
@@ -5703,10 +5682,7 @@ public class ExportManager {
                         - AUDIO_COVERAGE_EPS_MS) {
             eb.setRemoveAudio(true);
         } else {
-            SonicAudioProcessor sap = speedAndFit(speed,
-                    audioClockFit(resolveSeekableSourceUri(clip), transInMs,
-                            Math.min(transOutMs, clip.getSourceDurationMs())));
-            if (sap != null) aps.add(sap);
+            fitToSpan(aps, speed, resolveSeekableSourceUri(clip), transInMs, Math.min(transOutMs, clip.getSourceDurationMs()));
             // STU-E3 + E5: the clip's effect cards, volume curve and fades, and voice chain, read
             // from where this piece starts on the clip's own clock. The piece had only the volume,
             // so an echo or the voice chain dropped out for the length of the blend.
@@ -5805,8 +5781,7 @@ public class ExportManager {
 
         List<AudioProcessor> audioProcessors = new ArrayList<>();
         if (!clip.isAudioMuted() && !filmOut) {
-            SonicAudioProcessor sap = speedAndFit(speed, audioClockFit(itemUri, startMs, endMs));
-            if (sap != null) audioProcessors.add(sap);
+            fitToSpan(audioProcessors, speed, itemUri, startMs, endMs);
             // The clip's voice clean-up and effect cards ride every repeat, as its volume does
             // (the repeat had no voice chain before the 12-10 order ruling).
             AudioFxChainFactory.addPreVolumeTo(audioProcessors, clip, fxBypassedSnapshot,
@@ -6895,9 +6870,7 @@ public class ExportManager {
                 AudioFxChainFactory.startCardsAt(processors, localStartMs);
             }
             // First, so the lane's envelope and FX run on sound already fitted to its span.
-            SonicAudioProcessor fit = speedAndFit(ac.getSpeed(), audioClockFit(
-                    seekableUriFor(ac.getSourceUri()), inMs, outMs));
-            if (fit != null) processors.add(0, fit);
+            fitToSpan(processors, ac.getSpeed(), seekableUriFor(ac.getSourceUri()), inMs, outMs);
             if (clipSampleRate > 0 && clipSampleRate != projectSampleRate) {
                 FLog.d(TAG, "A6: audio clip " + ac.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
             }
@@ -7209,9 +7182,7 @@ public class ExportManager {
             List<AudioProcessor> processors = new ArrayList<>();
             float speed = c.getSpeedMultiplier();
             if (Math.abs(speed - 1.0f) < 0.001f || speed <= 0) speed = 1f;
-            SonicAudioProcessor sonic = speedAndFit(speed,
-                    audioClockFit(src, pieceIn, pieceOut));
-            if (sonic != null) processors.add(sonic);
+            fitToSpan(processors, speed, src, pieceIn, pieceOut);
             // PiP volume: ENVELOPE when the clip has keyframes, flat level otherwise.
             //
             // This sequence used to only ever call setVolume(), i.e. a constant — which is why

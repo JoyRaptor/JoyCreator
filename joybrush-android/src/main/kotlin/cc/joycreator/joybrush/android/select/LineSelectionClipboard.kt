@@ -14,6 +14,9 @@ object LineSelectionClipboard {
 
     val hasLines: Boolean get() = copied?.entries?.isNotEmpty() == true
 
+    /** As [PaintClipboard.fromPage]: the copied lines were on their drawing's page, so they are pasted onto one too. */
+    @Volatile var fromPage = true
+
     /** Failed admission never erases the previous clipboard. UI-supplied records cannot mint source proof. */
     fun accept(payload: LineCopyPayload): Boolean {
         if (payload.entries.isEmpty() || payload.entries.size > LineCopyBudget.MAX_LINES ||
@@ -69,5 +72,5 @@ object LineSelectionClipboard {
         }
     }
 
-    internal fun clearForTests() { copied = null }
+    internal fun clearForTests() { copied = null; fromPage = true }
 }

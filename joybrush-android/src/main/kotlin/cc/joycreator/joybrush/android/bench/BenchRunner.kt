@@ -364,9 +364,12 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 canvas.runMergeLookProbe { result ->
                     // The probe itself logs a line for each check as it goes.
                     val report = org.json.JSONObject(result)
-                    Log.i(TAG, "mergeLook TOTAL ran=${report.optInt("ran")} failed=${report.optInt("failed")} passed=${report.optBoolean("passed")} ${report.optString("error")}")
-                    Log.i(TAG, "done")
-                    onDone()
+                    // A breath later: hundreds of lines at once and the phone's log drops the ones that follow (Note 9, 12-23).
+                    ui.postDelayed({
+                        Log.i(TAG, "mergeLook TOTAL ran=${report.optInt("ran")} failed=${report.optInt("failed")} passed=${report.optBoolean("passed")} ${report.optString("error")}")
+                        Log.i(TAG, "done")
+                        onDone()
+                    }, 1500)
                 }
             }
             look(); return

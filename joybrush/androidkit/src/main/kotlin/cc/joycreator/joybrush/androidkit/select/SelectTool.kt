@@ -570,7 +570,7 @@ class SelectTool(
     fun duplicate(newId: () -> String): Boolean {
         if (state.current is SelectionState.Pixels) return duplicatePaint()
         val s = state.current as? SelectionState.Lines ?: return false
-        val o = 16f * density / view.zoom
+        val o = maxOf(1f, Math.round(16f * density / view.zoom).toFloat())   // whole pixels, so the copy's edges are the original's
         val picked = selectedRecords()
         // As Paste does: a copied group is a group of its own, or picking the copy later picks the original with it.
         val groups = picked.mapNotNull { it.record.groupId }.distinct().associateWith { "group-" + newId() }
@@ -597,7 +597,7 @@ class SelectTool(
     private fun duplicatePaint(): Boolean {
         val s = state.current as? SelectionState.Pixels ?: return false
         if (liftedPixels == null) return false
-        val o = (16f * density / view.zoom).toDouble()
+        val o = maxOf(1.0, (16f * density / view.zoom).toDouble())   // zoomed far in, it rounded to nothing
         val h = Homography.translate(o, o).wholePixels()
         releaseLift()
         val m = SelectionMask.polygon(s.loop)

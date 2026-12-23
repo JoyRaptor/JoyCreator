@@ -1,0 +1,146 @@
+#version 310 es
+// jb_paste_hair.comp — a hair brush's steps (oil, acrylic, the trowel) as compute jobs over a copy of the canvas around them
+// (MED-f, 2026-12-23). As passes a step at 160 px cost the Note 9 4 to 5 ms, 4 of them with the brush's rules left out: each
+// switched the frame buffer three times and loaded and stored some 600 000 px for the 20 000 it painted. Here a run of steps
+// loads the canvas once (jb_paste_load.comp), and stores it once (jb_paste_store.frag). Between, each step is three small jobs,
+// a build of this file each, every cell of the step at once:
+//   JB_PART_CANVAS   what each canvas cell under the brush becomes, put aside      (with JB_PASTE_HEAP on a heap step)
+//   JB_PART_CELLS    what each cell of the brush becomes, into the other bank      (both read the state before the step)
+//   JB_PART_BACK     the cells put aside go onto the canvas
+//   JB_PART_TAKE     once a frame: the brush's cells out of their textures
+// The rules are the passes' own text (jb_paste_hair.glsl, jb_paste_hair_cells.glsl).
+precision highp float;
+precision highp int;
+#if defined(JB_PART_CELLS) || defined(JB_PART_TAKE)
+layout(local_size_x = 16, local_size_y = 8) in;
+#else
+layout(local_size_x = 8, local_size_y = 8) in;
+#endif
+
+layout(std430, binding = 3) buffer Steps { vec4 b_cells[1024]; vec4 b_steps[]; };   // the brush's cells, two banks of 32 x 8 (K and amount, S); then 7 a step
+#ifndef JB_PART_TAKE
+layout(std430, binding = 0) buffer Canvas { vec4 b_canvas[]; };      // p0, p1 of each work cell
+#ifndef JB_PART_CELLS
+layout(std430, binding = 1) buffer Next { vec4 b_next[]; };          // what the step leaves of each cell of its box; thickness -1: as it was
+#endif
+uniform ivec4 u_work;            // the work area: its first layer cell (x, y) and its size
+uniform int u_step;              // which step of the list
+#endif
+
+#if defined(JB_PART_TAKE)
+uniform highp sampler2D u_brush0;
+uniform highp sampler2D u_brush1;
+void main() {
+    ivec2 c = ivec2(gl_GlobalInvocationID.xy);
+    int i = 2 * (c.y * 32 + c.x);
+    b_cells[i] = texelFetch(u_brush0, c, 0); b_cells[i + 1] = texelFetch(u_brush1, c, 0);
+}
+#elif defined(JB_PART_BACK)
+void main() {
+    ivec4 box = ivec4(b_steps[7 * u_step + 6]);
+    ivec2 g = ivec2(gl_GlobalInvocationID.xy);
+    if (g.x >= box.z || g.y >= box.w) return;
+    int i = 2 * (g.y * box.z + g.x);
+    vec4 n0 = b_next[i];
+    if (n0.a < 0.0) return;
+    ivec2 c = box.xy + g - u_work.xy;
+    int w = 2 * (c.y * u_work.z + c.x);
+    b_canvas[w] = n0; b_canvas[w + 1] = b_next[i + 1];
+}
+#else
+layout(std430, binding = 2) readonly buffer Paper { uvec2 b_paper[]; };   // under each work cell: the paper's height, the layer's own pixels
+uniform int u_bank;              // the bank the brush's cells are read from; the other is written
+uniform float u_half;            // 1: the canvas is kept in half floats (Fast paint), so each step's paint is rounded as a pass's would be
+uniform float u_pxPerMm;
+uniform float u_toothMm;
+uniform vec2 u_layerOrigin;
+uniform float u_layerScale;
+
+#include "media/jb_media_common.glsl"
+#include "media/jb_paste.glsl"
+vec4 jb_cells0(ivec2 c) { return b_cells[u_bank * 512 + 2 * (c.y * 32 + c.x)]; }
+vec4 jb_cells1(ivec2 c) { return b_cells[u_bank * 512 + 2 * (c.y * 32 + c.x) + 1]; }
+
+// The work area holds everything the steps read (MediaLayerEngine pads it); a cell past it reads as bare paper, as a tile
+// that is not here does in the passes.
+int workCell(ivec2 q) {
+    ivec2 c = q - u_work.xy;
+    return c.x < 0 || c.y < 0 || c.x >= u_work.z || c.y >= u_work.w ? -1 : c.y * u_work.z + c.x;
+}
+vec4 canvasAt(ivec2 q, int plane) { int c = workCell(q); return c < 0 ? vec4(0.0) : b_canvas[2 * c + plane]; }
+// jb_bilinearLS (jb_media_atlas.glsl), of the work area.
+vec4 canvasBilinear(vec2 px, int plane) {
+    vec2 p = px - 0.5;
+    ivec2 i = ivec2(floor(p));
+    vec2 f = p - vec2(i);
+    if (f == vec2(0.0)) return canvasAt(i, plane);
+    vec4 v00 = canvasAt(i, plane), v10 = canvasAt(i + ivec2(1, 0), plane);
+    vec4 v01 = canvasAt(i + ivec2(0, 1), plane), v11 = canvasAt(i + ivec2(1, 1), plane);
+    return mix(mix(v00, v10, f.x), mix(v01, v11, f.x), f.y);
+}
+vec4 jb_bladeP0(vec2 lp) { return canvasBilinear(lp, 0); }
+vec4 jb_bladeP1(vec2 lp) { return canvasBilinear(lp, 1); }
+vec4 jb_canvas0(ivec2 q) { return canvasAt(q, 0); }
+vec4 jb_canvas1(ivec2 q) { return canvasAt(q, 1); }
+float jb_canvasPaper(ivec2 q) { int c = workCell(q); return c < 0 ? 0.0 : uintBitsToFloat(b_paper[c].x); }
+float jb_bladePaper(vec2 lp) { return jb_canvasPaper(ivec2(floor(lp))); }
+
+ivec4 st_box;                    // the step's box: its first layer cell and its size
+void loadStep() {
+    int s = 7 * u_step;
+    vec4 a = b_steps[s], b = b_steps[s + 1], c = b_steps[s + 2], d = b_steps[s + 3], e = b_steps[s + 4];
+    u_center = a.xy; u_wDir = a.zw;
+    u_lDir = b.xy; u_halfW = b.z; u_len = b.w;
+    u_lenMax = c.x; u_pressure = c.y; u_slideMm = c.z; u_thick = c.w;
+    u_fingers = d.x; u_lift = d.y; u_land = d.z; u_lean = d.w;
+    u_curve = e.x;
+    st_box = ivec4(b_steps[s + 6]);
+}
+
+#ifdef JB_PART_CELLS
+vec4 groundAt(ivec2 q) { int c = workCell(q); return c < 0 ? vec4(0.0) : unpackUnorm4x8(b_paper[c].y); }
+vec4 jb_ground(vec2 px) {
+    vec2 p = px - 0.5;
+    ivec2 i = ivec2(floor(p));
+    vec2 f = p - vec2(i);
+    if (f == vec2(0.0)) return groundAt(i);
+    return mix(mix(groundAt(i), groundAt(i + ivec2(1, 0)), f.x), mix(groundAt(i + ivec2(0, 1)), groundAt(i + ivec2(1, 1)), f.x), f.y);
+}
+#include "media/jb_paste_hair_cells.glsl"
+void main() {
+    loadStep();
+    ivec2 cell = ivec2(gl_GlobalInvocationID.xy);
+    vec4 b0 = jb_cells0(cell), b1 = jb_cells1(cell);
+    jb_hairCell(cell, b0, b1);
+    int i = (1 - u_bank) * 512 + 2 * (cell.y * 32 + cell.x);
+    b_cells[i] = b0; b_cells[i + 1] = b1;
+}
+#else
+#include "media/jb_paste_hair.glsl"
+vec4 kept(vec4 v) {
+    return u_half > 0.5 ? vec4(unpackHalf2x16(packHalf2x16(v.xy)), unpackHalf2x16(packHalf2x16(v.zw))) : v;
+}
+void main() {
+    loadStep();
+    ivec2 g = ivec2(gl_GlobalInvocationID.xy);
+    if (g.x >= st_box.z || g.y >= st_box.w) return;
+    int i = 2 * (g.y * st_box.z + g.x);
+    ivec2 cell = st_box.xy + g;
+    vec2 layerPx = vec2(cell) + 0.5;
+    vec2 docPx = u_layerOrigin + layerPx / u_layerScale;
+#ifdef JB_PASTE_HEAP
+    vec4 h = b_steps[7 * u_step + 4], k = b_steps[7 * u_step + 5];
+    u_heapN = h.y; u_heapAhead = h.zw; u_heapSide = k.xy; u_heapSideBack = k.zw;
+#else
+    // Past the brush whatever its rag (jb_hairCanvas's own first test): leave before reading the canvas at all.
+    vec2 rel = (docPx - u_center) / u_pxPerMm;
+    float px = 1.0 / (u_pxPerMm * u_layerScale), b = dot(rel, u_lDir), w1 = max(jb_pasteHalfW(), 1e-3);
+    if (b < -px || b > u_len + px || jb_pasteBeyond(dot(rel, u_wDir) / w1, px / w1)) { b_next[i] = vec4(0.0, 0.0, 0.0, -1.0); return; }
+#endif
+    int w = 2 * workCell(cell);
+    vec4 p0 = b_canvas[w], p1 = b_canvas[w + 1];
+    if (jb_hairCanvas(cell, docPx, layerPx, p0, p1)) { b_next[i] = kept(p0); b_next[i + 1] = kept(p1); }
+    else b_next[i] = vec4(0.0, 0.0, 0.0, -1.0);
+}
+#endif
+#endif

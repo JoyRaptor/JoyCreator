@@ -302,7 +302,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     fun fillSelect(slot: Int, coverage: ByteArray?) { atlas?.fillSelect(slot, coverage) }
 
     /** Deletes the programs compiled so far (an engine compiled ahead and let go before any media stroke, or [release]). */
-    fun releasePrograms() { blade?.releasePrograms(); blade?.releaseBuffers(); blade = null; programs.forEach { it.release() }; programs.clear(); progRenderSheet = null; progFeather = null; progRegrid = null; progApplyInk = null }
+    fun releasePrograms() { blade?.releasePrograms(); blade?.releaseBuffers(); blade = null; hair?.releasePrograms(); hair?.releaseBuffers(); hair = null; programs.forEach { it.release() }; programs.clear(); progRenderSheet = null; progFeather = null; progRegrid = null; progApplyInk = null }
 
     /** The dry apply pass for a coloured stick (jb_media_apply.frag JB_INK), built when a pencil first draws in a colour:
      *  graphite keeps [progApply], the program it always had. */
@@ -496,7 +496,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     fun sleep() {
         if (asleep) return
         finishWaterJob()
-        blade?.releaseBuffers()
+        blade?.releaseBuffers(); hair?.releaseBuffers()
         val tex = ArrayList<Int>()
         for (s in state) tex += listOf(s.p0, s.p1, s.paper)
         wet?.forEach { tex += listOf(it.w0, it.w1, it.flux) }
@@ -1422,17 +1422,25 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     private var blade: PasteBladeGl? = null
     /** Whether this phone paints a blade's steps many at a time (asked, and its programs built, by now). */
     internal val bladeAtOnce get() = blade?.usable == true
-    /** Compiles the next program of [pasteStepsAtOnce], an idle moment (MediaCanvas.prewarmStep); true while there are more. */
-    fun compileBlade(): Boolean = atlasMode && stepsAtOnce && (blade ?: PasteBladeGl(shaders).also { blade = it }).compileNext()
+    /** MED-f (12-23): a hair brush's steps in compute; made likewise. */
+    private var hair: PasteHairGl? = null
+    /** Whether this phone paints a hair brush's steps that way (asked, and its programs built, by now). */
+    internal val hairAtOnce get() = hair?.usable == true
+    /** Compiles the next program of [pasteStepsAtOnce] or [hairStepsAtOnce], an idle moment (MediaCanvas.prewarmStep); true while there are more. */
+    fun compilePasteSteps(): Boolean = atlasMode && ((stepsAtOnce && (blade ?: PasteBladeGl(shaders).also { blade = it }).compileNext()) ||
+        (hairStepsAtOnce && (hair ?: PasteHairGl(shaders).also { hair = it }).compileNext()))
     /** Steps painted many at a time ([pasteStepsAtOnce]); the parity probe checks it is not zero. */
     @JvmField var pasteAtOnceSteps = 0L
+    /** The same for a hair brush's ([hairStepsAtOnce]). */
+    @JvmField var pasteHairSteps = 0L
     private var stepList = FloatArray(0)
     private val stepSlot = { tx: Int, ty: Int -> atlas!!.resident[cc.joycreator.joybrush.core.paint.Tiles.key(tx, ty)]?.let { atlas!!.slotTexel(it) } }
 
     /** A frame's paste steps, in order, by whichever way is right for them; the canvas is whole (settled) after. */
-    fun pasteSteps(steps: List<PasteStep>, b: PasteBrush, paper: MediaPaperGl, pxPerMm: Double, seed: Int, atOnce: Boolean = stepsAtOnce) {
+    fun pasteSteps(steps: List<PasteStep>, b: PasteBrush, paper: MediaPaperGl, pxPerMm: Double, seed: Int, atOnce: Boolean = if (b.blade) stepsAtOnce else hairStepsAtOnce) {
         try {
-            if (!(atOnce && b.blade && steps.size >= AT_ONCE_MIN && pasteStepsAtOnce(steps, b, paper, pxPerMm, seed)))
+            if (!(atOnce && steps.size >= (if (b.blade) AT_ONCE_MIN else HAIR_AT_ONCE_MIN) &&
+                    (if (b.blade) pasteStepsAtOnce(steps, b, paper, pxPerMm, seed) else hairStepsAtOnce(steps, b, paper, pxPerMm, seed))))
                 for (s in steps) pasteStep(s, b, paper, pxPerMm, seed)
         } finally { pasteSettle() }   // an unpaired last step's box back into the canvas everything else reads
     }
@@ -1468,7 +1476,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         val cap = cellCap(b)
         for (r in runs) {
             val cur = brush[bc]; val nxt = brush[1 - bc]
-            stepPart("JB.media.paste.load") { gl.load(r, state[0].p0, state[0].p1, bakeTex, stepSlot) }
+            stepPart("JB.media.paste.load") { gl.load(r, state[0].p0, state[0].p1, bakeTex, 0, stepSlot) }
             stepPart("JB.media.paste.steps") {
                 gl.paint(r, stepList, r.from * PasteBatch.STEP_FLOATS, cur.b0, cur.b1, fastPaint) { u ->
                     // Everything the brush, the paper and the stroke set; what a step sets comes from its place in the list.
@@ -1490,6 +1498,69 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         }
         gl.unbind()
         pasteAtOnceSteps += steps.size
+        MediaPhases.timer?.let { it("paste.at once runs (count)", runs.size.toDouble()); it("paste.at once area (count)", runs.sumOf { r -> r.area }.toDouble() / runs.size) }
+        return true
+    }
+
+    /**
+     * MED-f (12-23): a hair brush's (or the trowel's) steps in runs, each step compute jobs of its own over a copy of the canvas
+     * round the run ([PasteHairGl]), loaded once and stored once. As passes a step at 160 px was 4 to 5 ms on the Note 9 and 4 of
+     * them were not paint (queue 1368: the same with the rules left out): three frame-buffer switches and some 600 000 px loaded
+     * and stored for the 20 000 it paints. The rules are the same text. False, with nothing painted, where [pasteStepsAtOnce]
+     * says so too.
+     */
+    private fun hairStepsAtOnce(steps: List<PasteStep>, b: PasteBrush, paper: MediaPaperGl, pxPerMm: Double, seed: Int): Boolean {
+        val a = atlas
+        if (a == null || !free || clipping || legacyRect || pasteWithout != 0) return false
+        val boxes = ArrayList<FloatArray>(steps.size)
+        for (s in steps) boxes += layerRect(PasteFootprint.docBounds(s, b, scale.toDouble(), pxPerMm), 2.0) ?: return false
+        val gl = (hair ?: PasteHairGl(shaders).also { hair = it }).takeIf { it.usable } ?: return false
+        if (stepList.size < steps.size * HairBatch.STEP_FLOATS) stepList = FloatArray(steps.size * HairBatch.STEP_FLOATS)
+        val carry = heapCarry.copyOf()   // the passes work these pushes out again if this frame turns out to be theirs
+        var reach = 0; var most = 0
+        for ((i, s) in steps.withIndex()) {
+            val ofs = if (PasteFootprint.heaps(s, b)) heapOffsets(s, pxPerMm) else HairBatch.NO_HEAP
+            HairBatch.pack(s, b, boxes[i], ofs, stepList, i * HairBatch.STEP_FLOATS)
+            reach = max(reach, HairBatch.reach(s, ofs, scale, pxPerMm, MediaAtlasPlacement.PASTE_REACH))
+            most = max(most, ((boxes[i][2] - boxes[i][0]) * (boxes[i][3] - boxes[i][1])).toInt())
+        }
+        finishWaterJob()   // the steps read or write what a water job does
+        pasteSettle()
+        val runs = PasteBatch.runs(boxes, reach)?.takeIf { r -> gl.roomFor(r.maxOf { it.area }, most, steps.size) }
+        if (runs == null) { carry.copyInto(heapCarry); return false }
+        for (r in boxes) { need(r, MediaAtlasPlacement.PASTE_REACH); touch(r) }
+        traced("JB.media.paper.bake") { bakePaper(paper) }
+        if (pasteNoise == 0) pasteNoise = MediaPasteNoise.make()
+        stores += "p0"; stores += "p1"
+        GLES30.glDisable(GLES30.GL_BLEND)
+        val cap = cellCap(b); val tooth = paper.stats.toothMm
+        val cur = brush[bc]; val nxt = brush[1 - bc]
+        gl.begin(stepList, steps.size, cur.b0, cur.b1)
+        for (r in runs) {
+            stepPart("JB.media.paste.load") { gl.load(r, state[0].p0, state[0].p1, bakeTex, groundTex, stepSlot) }
+            stepPart("JB.media.paste.steps") {
+                gl.paint(r, stepList, fastPaint, { PasteFootprint.heaps(steps[it], b) }) { u ->
+                    // Everything the brush, the paper and the stroke set; what a step sets comes from its place in the list.
+                    MediaUniforms.common(u, originX, originY, scale)
+                    MediaUniforms.paste(u, steps[r.from], b, cap, tooth, pxPerMm, seed, bakeTex, state[0].p0, state[0].p1)
+                    u.f1("u_heap", b.heapNow); u.f1("u_wick", b.wick); u.f1("u_active", 1)
+                    u.f1("u_groundPick", if (lookPaintOnly) 0f else groundPick)
+                    u.tex("u_pasteNoise", pasteNoise)
+                }
+            }
+            stepPart("JB.media.paste.store") {
+                GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, pFbo0); GLES30.glViewport(0, 0, w, h)
+                val u = gl.storeCanvas(r); common(u)
+                u.f2("u_targetSize", w.toFloat(), h.toFloat()); u.f4("u_rect", r.box)
+                quad(r.box)
+            }
+        }
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, nxt.fbo); GLES30.glViewport(0, 0, PASTE_LANES, PASTE_DEPTH)
+        gl.storeBrush()
+        GLES30.glBindVertexArray(emptyVao); GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
+        bc = 1 - bc
+        gl.unbind()
+        pasteHairSteps += steps.size
         MediaPhases.timer?.let { it("paste.at once runs (count)", runs.size.toDouble()); it("paste.at once area (count)", runs.sumOf { r -> r.area }.toDouble() / runs.size) }
         return true
     }
@@ -2797,6 +2868,12 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
          * false = a pass a side a step, as before.
          */
         @Volatile @JvmStatic var stepsAtOnce = STEPS_AT_ONCE_SHIPPED
+        /**
+         * MED-f (12-23, bench `jb_hair_at_once` A/B): a hair brush's (and the trowel's) steps in compute ([hairStepsAtOnce]).
+         * false = passes, as before.
+         */
+        @Volatile @JvmStatic var hairStepsAtOnce = HAIR_AT_ONCE_SHIPPED
+        const val HAIR_AT_ONCE_SHIPPED = false
         /** On since 12-23: Note 9 queue 1356, 0 px different on every media brush, the Scraper at 110 px about 100 -> 30 ms a frame. */
         const val STEPS_AT_ONCE_SHIPPED = true
         /** Off until the Note 9 has proved it (atlas probe 0 px, knife speed; the 12-22 runs were lost with the phone). */
@@ -2825,6 +2902,8 @@ private val ATLAS_OWN = listOf("JB_ATLAS_NBR", "JB_ATLAS_OWN")
 private const val LOOK_NEAR_REACH = 4   // 3, and one for coarse water's half-resolution taps
 /** Fewest steps in a frame worth a run's own set-up (MediaLayerEngine.pasteSteps). */
 private const val AT_ONCE_MIN = 4
+/** Fewest steps in a frame a hair brush paints in compute: a run loads and stores its canvas once, as one pass does. */
+private const val HAIR_AT_ONCE_MIN = 2
 /** How far jb_paste_dab.frag reads (full-resolution cells): its surface taps 8 px away, read bilinearly (cells c-8 .. c+9). */
 private const val PASTE_DAB_REACH = 9
 /** The farthest one of a heap step's pushes reaches (layer px, MediaLayerEngine.heapOffsets; lab engine.js HEAP_READ_PX). */

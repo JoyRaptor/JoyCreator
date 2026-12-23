@@ -1002,14 +1002,14 @@ class MediaCanvas(
             warm?.let { if (it.atlasMode != atlas || it.coarseWater != wantCoarse) { it.releasePrograms(); warm = null } }
             val more = try {
                 val e = warm ?: MediaLayerEngine(shaders, atlasMode = atlas, coarseWater = wantCoarse).also { warm = it }
-                e.compileNext() || e.compileBlade()
+                e.compileNext() || e.compilePasteSteps()
             } catch (x: RuntimeException) {
                 warm?.releasePrograms(); warm = null
                 android.util.Log.w("JoyBrushMedia", "prewarm stopped: ${x.message}")
                 return false
             }
             if (more) return true
-        } else if (engine?.compileBlade() == true) return true   // made before its turn came ([prepare]): the blades' programs are left
+        } else if (engine?.compilePasteSteps() == true) return true   // made before its turn came ([prepare]): the paste steps' programs are left
         // Then the wet sheet's own programs (MED-d: the first wash of a session waited 1.26 s for them on the Note 9).
         return try {
             (sheet ?: WetSheet(paint, shaders).also { sheet = it; it.ownLongCells = sheetLongCells }).prewarmStep()

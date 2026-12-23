@@ -27,28 +27,49 @@ float u_bladePressMm;
 float u_bladeLay;
 float u_bladeDrag;
 #endif
+// JB_PASTE_HAIR_STEPS (jb_paste_hair.comp, MED-f 12-23): the same for a hair brush: a step's own numbers come from the list.
+#ifdef JB_PASTE_HAIR_STEPS
+vec2 u_center;
+float u_pressure;
+float u_slideMm;
+vec2 u_wDir;
+vec2 u_lDir;
+float u_halfW;
+float u_len;
+float u_lenMax;
+float u_thick;
+float u_fingers;
+float u_lift;
+float u_land;
+float u_lean;
+float u_curve;
+#endif
 uniform sampler2D u_brush0;     // brush cells: K rgb (total), amount (mm of paint the cell can lay)
 uniform sampler2D u_brush1;     // brush cells: S (total), -, -, -
-#ifndef JB_PASTE_STEPS
+#if !defined(JB_PASTE_STEPS) && !defined(JB_PASTE_HAIR_STEPS)
 uniform vec2 u_center;          // pen point, doc px
 #endif
+#ifndef JB_PASTE_HAIR_STEPS
 uniform vec2 u_wDir;            // across the brush (unit, doc space)
 uniform vec2 u_lDir;            // toward the trailing tips (unit)
 uniform float u_halfW;          // mm
 uniform float u_len;            // contact length now, mm
 uniform float u_lenMax;         // full hair length that can touch, mm
+#endif
 uniform float u_shape;          // 0 round, 1 flat, 2 knife (rigid), 3 cutting edge (scraper, sgraffito)
-#ifndef JB_PASTE_STEPS
+#if !defined(JB_PASTE_STEPS) && !defined(JB_PASTE_HAIR_STEPS)
 uniform float u_pressure;       // 0..1
 #endif
+#ifndef JB_PASTE_HAIR_STEPS
 uniform float u_thick;          // thickest layer a full brush leaves (mm)
+#endif
 uniform float u_scrape;         // how much pressure scrapes the layer thinner
 uniform float u_hairDepth;      // groove depth of the hair runs (fraction of the layer)
 uniform float u_ridge;          // paint squeezed up at the brush's sides (fraction of the layer)
 uniform float u_rate;           // how fast a pass reaches its target (per contact length slid)
 uniform float u_mix;            // how strongly wet paint is stirred together
 uniform float u_swap;           // hair by hair, brush paint goes down while canvas paint comes up (broken colour)
-#ifndef JB_PASTE_STEPS
+#if !defined(JB_PASTE_STEPS) && !defined(JB_PASTE_HAIR_STEPS)
 uniform float u_slideMm;        // brush travel this step
 #endif
 uniform float u_cellCap;        // a full cell's amount (mm)
@@ -58,15 +79,19 @@ uniform float u_rigid;          // 1 = a blade rides the canvas peaks; 0 = hair 
 uniform float u_blade;          // 1 = a rigid blade (Palette knife 2, scraper); 0 = hair or the trowel knife
 uniform float u_fillDips;       // how far a loaded brush's paint reaches into dips: 1 fills them (v8), 0 skates over
                                 // them catching the high points (the trowel knife's texture)
+#ifndef JB_PASTE_HAIR_STEPS
 uniform float u_fingers;        // 0..1: how much a lifting brush breaks into separate fingers of hair
+#endif
 uniform float u_rag;            // 0..1: how ragged the hair's edges are (a detail brush keeps clean edges)
 uniform float u_arc;            // flat brushes: how far the middle hairs lead the corners (× half-width); a fan is a deep arc
 uniform float u_sparse;         // 0..1: gaps between the hairs (a fan's hairs are spread apart)
 // Stroke ends (owner, 2026-10-23: "they start and stop like a razor-cut perfect line"). 0 = the clean-cut ends kept to
 // compare; 1 = a loaded brush: it lands with a blob, its hairs are not one length, and lifting off it runs dry and breaks.
 uniform float u_ends;
+#ifndef JB_PASTE_HAIR_STEPS
 uniform float u_lift;           // 0..1: how far the pen has eased off its press (pressure under its recent peak)
 uniform float u_land;           // 1 at touchdown, 0 once the brush has travelled about its own width
+#endif
 // 0..1 (owner, 2026-10-23: "painting a different colour on top takes many dabs"): a loaded brush pressed lightly rides on
 // wet paint and lays its own on top, which then shows (an opaque coat hides what is under it). 0 = it sinks to a target
 // measured from the canvas and its paint stirs in by volume, as before.
@@ -107,12 +132,22 @@ uniform float u_bladeLump;
 float u_hairLen = 1.0;          // set per fragment before jb_pasteCover (how long this run of hair is)
 // Uneven pressure across a hair brush (owner, 2026-10-27; PasteBrush.force): 0 = every hair at u_pressure, as before.
 uniform float u_force;
+#ifndef JB_PASTE_HAIR_STEPS
 uniform float u_lean;           // -1..1 along u_wDir: the side the pen leans toward, by how far it is tilted (PasteStep.lean)
 uniform float u_curve;          // -1..1 along u_wDir: the outside of the curve the stroke bends round (PasteStep.curve)
+#endif
 // This fragment's run of hair's press (jb_pasteForce), set once by each pass right after u_hairLen.
 float jb_press = 0.0;
 uniform float u_seed;
 
+// The brush's cell c: a texture, or the compute build's own memory (jb_paste_hair.comp defines them).
+#ifdef JB_PASTE_HAIR_STEPS
+vec4 jb_cells0(ivec2 c);
+vec4 jb_cells1(ivec2 c);
+#else
+vec4 jb_cells0(ivec2 c) { return texelFetch(u_brush0, c, 0); }
+vec4 jb_cells1(ivec2 c) { return texelFetch(u_brush1, c, 0); }
+#endif
 const float JB_LANES = 32.0;
 const float JB_DEPTH = 8.0;
 const float JB_LAND_RAG = 2.0;   // the landing's extra raggedness (PasteFootprint.LAND_RAG)
@@ -376,10 +411,10 @@ void jb_pasteRead(float a, float b, out vec4 c0, out vec4 c1) {
     ivec2 i = ivec2(floor(vec2(lane, depth)));
     vec2 f = vec2(lane, depth) - vec2(i);
     ivec2 j = min(i + 1, ivec2(int(JB_LANES) - 1, int(JB_DEPTH) - 1));
-    c0 = mix(mix(texelFetch(u_brush0, i, 0), texelFetch(u_brush0, ivec2(j.x, i.y), 0), f.x),
-             mix(texelFetch(u_brush0, ivec2(i.x, j.y), 0), texelFetch(u_brush0, j, 0), f.x), f.y);
-    c1 = mix(mix(texelFetch(u_brush1, i, 0), texelFetch(u_brush1, ivec2(j.x, i.y), 0), f.x),
-             mix(texelFetch(u_brush1, ivec2(i.x, j.y), 0), texelFetch(u_brush1, j, 0), f.x), f.y);
+    c0 = mix(mix(jb_cells0(i), jb_cells0(ivec2(j.x, i.y)), f.x),
+             mix(jb_cells0(ivec2(i.x, j.y)), jb_cells0(j), f.x), f.y);
+    c1 = mix(mix(jb_cells1(i), jb_cells1(ivec2(j.x, i.y)), f.x),
+             mix(jb_cells1(ivec2(i.x, j.y)), jb_cells1(j), f.x), f.y);
 }
 
 // How much a run of hair trades paint (rather than stirring it): uneven across the brush, so wet-in-wet

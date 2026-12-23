@@ -90,7 +90,8 @@ for NAME in "${NAMES[@]}"; do
     echo "=== script $NAME ==="
     START=$(date +%s)
     code=0
-    timeout "${SCRIPT_TIMEOUT:-1200}" bash -c ". '$HERE/lib.sh'; . '$SCRIPT'" || code=$?
+    own="$(sed -n 's/^# limit: \([0-9][0-9]*\).*/\1/p' "$SCRIPT" | head -1)"   # a long walk says so itself
+    timeout "${own:-${SCRIPT_TIMEOUT:-1200}}" bash -c ". '$HERE/lib.sh'; . '$SCRIPT'" || code=$?
     echo "script $NAME exit=$code after $(( $(date +%s) - START )) s"
     [ "$code" -ne 0 ] && FINAL=$code
     OUT="$OUT_BASE"; export OUT

@@ -265,10 +265,12 @@ def rooms_shown():
     for k in ("projects", "drawings", "characters", "documents", "supplies"):
         sh("logcat -c")
         door("-e room library-new -e kind " + k)
+        was = None
         for _ in range(20):
-            time.sleep(1.5)
+            time.sleep(3)
             l = [x for x in sh("logcat -d -s LibraryDoor").splitlines() if "shown " in x]
-            if l:
+            was, before = l, was
+            if l and l == before:          # its last word: the list before this one may still speak first
                 out[k] = int(re.search(r"shown (\d+):", l[-1]).group(1))
                 break
     return out
@@ -757,9 +759,11 @@ def paint(who):
         lobfirst.look("no open for " + who)
     ok = bool(j.wait_page())
     check(ok, "two: Rex opens on %s" % who)
-    y = .3 if who == "X" else .7
-    j.stroke(.2, y, .8, y)
-    time.sleep(3)
+    y = .3 if who == "X" else .6
+    time.sleep(10)
+    for n in range(3):
+        j.stroke(.3, y + n * .05, .8, y + n * .05)
+        time.sleep(3)
     shot("painted on " + who)
     back()
     time.sleep(12)

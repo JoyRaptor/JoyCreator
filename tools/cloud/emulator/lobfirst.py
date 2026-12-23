@@ -202,6 +202,59 @@ def walk_blank():
     check(j.in_jb(), "blank: and it opens (front: %s)" % front())
 
 
+def walk_count():
+    """The number beside the Library's door is what the Library holds: after a drawing, a blank one, and a change made inside it."""
+    import re
+    p = Person("count")
+    fresh()
+    to_lobby(p)
+
+    def door():
+        for m in ui():
+            g = re.match(r"(\d+) items?$", m.text.strip(), re.I)
+            if g:
+                return int(g.group(1))
+        return None
+
+    def held():
+        n = library()
+        shot("library")
+        return next((int(g.group(1)) for m in n for g in [re.match(r"(\d+) items?$", m.text.strip(), re.I)] if g), None)
+
+    def drawing(mark):
+        j.tap("Start a new drawing", wait=8)
+        if mark:
+            j.stroke(.2, .4, .8, .6)
+            time.sleep(3)
+        back()
+        time.sleep(2)
+        lobby()
+        time.sleep(10)
+
+    def same(name):
+        lobby()
+        time.sleep(4)
+        a = door()
+        shot("lobby " + name)
+        b = held()
+        check(a is not None and a == b, "count: %s: the lobby says %s, the Library holds %s" % (name, a, b))
+
+    # from another room the row counts the Library; in JoyBrush's it counts drawings
+    look("lobby at first")
+    drawing(False)
+    same("after a drawing nobody touched")
+    lobby()
+    drawing(True)
+    same("after a drawing with a mark")
+    things()                      # the Library is open: what is in it changes while the lobby waits behind it
+    back()
+    time.sleep(12)
+    a = door()
+    shot("lobby after things came while the Library was open")
+    b = held()
+    check(a == b and (b or 0) >= 4, "count: things that came while the Library was open: the lobby says %s, the Library holds %s" % (a, b))
+
+
 def walk_pro():
     """Has things already and wants them in order: found, sorted, renamed, thrown away and brought back."""
     p = Person("pro")

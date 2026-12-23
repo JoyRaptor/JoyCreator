@@ -74,6 +74,7 @@ final class LibraryActions {
     }
 
     static boolean canRename(@NonNull LibraryItem it) {
+        if (it.trouble != null) return false;
         if (it.inPack) return false;   // a pack's presets change only with the pack (the pack folder contract)
         if (it.kind == LibraryKind.PROJECTS) return it.projectId != null;
         if (LibraryGlance.isTextLabLook(it)) return true;   // a TextLab look: its moving preview follows the name
@@ -134,8 +135,9 @@ final class LibraryActions {
             }
             final LibraryItem moved = now;
             String where = LibraryMoves.readable(toDir, app.getString(R.string.library_move_top));
-            MAIN.post(() -> done.onMoved(app.getString(moved != null ? R.string.library_moved : whyNot(app, R.string.library_move_failed),
-                    where), moved));
+            final String said = app.getString(moved != null ? R.string.library_moved : whyNot(app, it, R.string.library_move_failed), where);
+            if (moved == null) dropIfGone(app, it);
+            MAIN.post(() -> done.onMoved(said, moved));
         });
     }
 
@@ -153,8 +155,8 @@ final class LibraryActions {
                 FLog.w("LibraryActions", "rename failed: " + it.folderPath, e);
             }
             final LibraryItem renamed = now;
-            MAIN.post(() -> done.onMoved(app.getString(renamed != null ? R.string.library_renamed : whyNot(app, R.string.library_rename_failed)),
-                    renamed));
+            final String said = app.getString(renamed != null ? R.string.library_renamed : whyNot(app, it, R.string.library_rename_failed));
+            MAIN.post(() -> done.onMoved(said, renamed));
         });
     }
 
@@ -165,6 +167,28 @@ final class LibraryActions {
     private static boolean exportHolds(@NonNull Context app, @Nullable String link) {
         return link != null && com.fadcam.ui.faditor.export.ExportService.isRunning(app)
                 && StudioMirror.usedByAnyProject(app).contains(StudioMirror.usageKey(link));
+    }
+
+    /**
+     * LIB-MESS (12-23): true when the folder can be read and this file is no longer in it (another app deleted, moved or
+     * renamed it). The person is told that, not only that it "couldn't", and its card leaves the list. Folder thread.
+     */
+    private static boolean goneFromFolder(@NonNull Context app, @NonNull LibraryItem it) {
+        if (it.folderPath == null) return false;
+        try {
+            com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(app);
+            return jf != null && jf.fs.stat(it.folderPath) == null && JoyFolderHome.isReachable(app);
+        } catch (Exception e) {
+            return false;   // out of reach is not gone
+        }
+    }
+
+    private static void dropIfGone(@NonNull Context app, @NonNull LibraryItem it) {
+        if (goneFromFolder(app, it)) MAIN.post(() -> LibraryShelf.get().gone(it.key));
+    }
+
+    private static int whyNot(@NonNull Context app, @NonNull LibraryItem it, int otherwise) {
+        return goneFromFolder(app, it) ? R.string.library_file_gone : whyNot(app, otherwise);
     }
 
     /** Why a rename or move did not happen: the export that is running, or {@code otherwise}. */
@@ -230,14 +254,14 @@ final class LibraryActions {
 
     static boolean canShare(@NonNull LibraryItem it) {
         // BAK-1: a Studio project goes as one .joy file that Joy Creator on another device opens as a new project
-        if (it.kind == LibraryKind.PROJECTS) return it.projectId != null;
+        if (it.kind == LibraryKind.PROJECTS && it.trouble == null) return it.projectId != null;
         return it.uri != null && it.fileKind != FileKind.PLUGIN;
     }
 
     static boolean canTrash(@NonNull LibraryItem it) {
         if (it.inPack) return false;   // removed with its pack, never one file at a time
         if (it.kind == LibraryKind.PROJECTS) return it.projectId != null || it.folderPath != null;
-        if (it.kind == LibraryKind.DRAWINGS) return it.drawingFile != null;
+        if (it.kind == LibraryKind.DRAWINGS && it.trouble == null) return it.drawingFile != null;
         return it.folderPath != null || it.captureCategory != null;
     }
 
@@ -353,7 +377,7 @@ final class LibraryActions {
                 try {
                     String msg = trashNow(app, it);
                     if (msg == null) moved++;
-                    else { failed++; if (why == null) why = msg; }
+                    else { failed++; if (why == null) why = msg; dropIfGone(app, it); }
                 } catch (Exception e) {
                     FLog.w("LibraryActions", "trash failed for " + it.key, e);
                     failed++;
@@ -403,16 +427,28 @@ final class LibraryActions {
     }
 
     static void share(@NonNull Context c, @NonNull LibraryItem it) {
-        if (it.kind == LibraryKind.PROJECTS) {
+        if (it.kind == LibraryKind.PROJECTS && it.trouble == null) {
             if (it.projectId != null && c instanceof android.app.Activity)
                 com.fadcam.joyfolder.studio.ProjectSend.send((android.app.Activity) c, it.projectId, it.name);
             return;
         }
-        Uri uri = LibraryOpener.shareable(c, it.uri);
-        if (uri == null) return;
-        Intent send = new Intent(Intent.ACTION_SEND).setType(LibraryOpener.mimeOf(it))
-                .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        c.startActivity(Intent.createChooser(send, it.name));
+        final Uri uri = LibraryOpener.shareable(c, it.uri);
+        final Context app = c.getApplicationContext();
+        JoyFolderHome.io().execute(() -> {
+            // LIB-MESS: a file that has gone was handed to the other app all the same, which then failed in its own way.
+            final boolean there = uri != null && fileIsThere(app, Uri.parse(it.uri));
+            MAIN.post(() -> {
+                if (c instanceof android.app.Activity && ((android.app.Activity) c).isFinishing()) return;
+                if (!there) {
+                    JoyToast.error(c, R.string.library_file_gone, android.widget.Toast.LENGTH_LONG).show();
+                    LibraryShelf.get().gone(it.key);
+                    return;
+                }
+                Intent send = new Intent(Intent.ACTION_SEND).setType(LibraryOpener.mimeOf(it))
+                        .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                c.startActivity(Intent.createChooser(send, it.name));
+            });
+        });
     }
 
     static void rename(@NonNull Context c, @NonNull LibraryItem it, @NonNull String newName, @NonNull Done done) {
@@ -443,9 +479,10 @@ final class LibraryActions {
             }
             final boolean renamed = ok;
             final Undo back = undo;
+            final boolean gone = !renamed && goneFromFolder(app, it);
+            final String said = app.getString(renamed ? R.string.library_renamed : whyNot(app, it, R.string.library_rename_failed));
             MAIN.post(() -> {
-                String said = app.getString(renamed ? R.string.library_renamed : whyNot(app, R.string.library_rename_failed));
-                if (back != null) done.onUndoable(said, back); else done.onDone(said, renamed);
+                if (back != null) done.onUndoable(said, back); else done.onDone(said, renamed || gone);
             });
         });
     }
@@ -462,6 +499,7 @@ final class LibraryActions {
             try {
                 msg = trashNow(app, it);
                 changed = msg == null;
+                if (!changed) dropIfGone(app, it);
                 // where the time goes on a big folder (LIB-trash: 150 s on the Note 9)
                 FLog.i("LibraryActions", "trash timing: list before " + (t1 - t0) + " ms, move "
                         + (android.os.SystemClock.elapsedRealtime() - t1) + " ms");
@@ -548,11 +586,11 @@ final class LibraryActions {
     /** On the folder thread. Null when it went to Trash, else the reason in words. */
     @Nullable
     private static String trashNow(@NonNull Context app, @NonNull LibraryItem it) throws Exception {
-        if (it.kind == LibraryKind.DRAWINGS) {
+        if (it.kind == LibraryKind.DRAWINGS && it.trouble == null) {
             String why = cc.joycreator.joybrush.android.library.DrawingLibrary.delete(app, it.drawingFile);
             return why == null ? null : app.getString(R.string.library_trash_failed, why);
         }
-        if (it.kind == LibraryKind.PROJECTS && !it.needsRestore) {
+        if (it.kind == LibraryKind.PROJECTS && it.trouble == null && !it.needsRestore) {
             // The Studio list's delete: the folder copy goes to Trash. Refused when the project and its
             // media cannot all be copied there first (ProjectStorage.delete, bug hunt 11-15 A5),
             // because then the delete could not be undone.
@@ -564,6 +602,7 @@ final class LibraryActions {
             if (!JoyFolderHome.isReachable(app)) return app.getString(R.string.library_trash_no_folder);
             SafJoyFs saf = JoyFolderHome.fsOf(JoyFolderHome.open(app));
             Uri doc = saf == null ? null : saf.documentUri(it.folderPath);
+            if (goneFromFolder(app, it)) return app.getString(R.string.library_file_gone);
             if (doc != null && it.kind != LibraryKind.PROJECTS) {
                 final long u0 = android.os.SystemClock.elapsedRealtime();
                 Set<String> used = StudioMirror.usedByAnyProject(app);

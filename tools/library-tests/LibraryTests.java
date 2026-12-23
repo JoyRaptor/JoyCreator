@@ -320,6 +320,7 @@ public final class LibraryTests {
             else if (t == float.class) f.setFloat(a, 7.5f);
             else if (t == boolean.class) f.setBoolean(a, true);
             else if (t == FileKind.class) f.set(a, FileKind.VIDEO);
+            else if (t == LibraryItem.Trouble.class) f.set(a, LibraryItem.Trouble.COPY);
             else if (t == List.class) f.set(a, java.util.Arrays.asList("p-" + f.getName()));
             else throw new IllegalStateException("lengths test does not know field type " + t + " of " + f.getName());
             set++;

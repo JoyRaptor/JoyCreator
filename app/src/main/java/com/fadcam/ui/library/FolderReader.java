@@ -77,6 +77,7 @@ public final class FolderReader {
         for (FolderIndex.Item fi : all) paths.add(fi.path);
         Set<String> pieces = com.fadcam.ui.capture.voice.VoiceParts.hiddenInLibrary(paths);
         Set<String> builtIn = com.fadcam.vislab.room.UntouchedLooks.among(c, paths);
+        FolderTrouble troubles = new FolderTrouble(c, jf);
         for (FolderIndex.Item fi : all) {
             try {
                 if (pieces.contains(fi.path)) continue;
@@ -84,6 +85,13 @@ public final class FolderReader {
                 if (ProjectTagsFile.isTagsFile(fi.path)) continue;
                 // A character's folder copy and a font the app already lists are the same thing, not a second one.
                 FileKind kind = FileKind.of(Placement.nameOf(fi.path));
+                if (FolderTrouble.mayHave(kind)) {
+                    LibraryItem.Trouble trouble = troubles.of(fi, kind);
+                    if (trouble != null) {
+                        out.add(FolderTrouble.card(saf, fi, kind, trouble));
+                        continue;
+                    }
+                }
                 if (kind == FileKind.AVATAR) continue;
                 if (kind == FileKind.FONT && SuppliesFolderCopy.hasLocalFont(c, Placement.nameOf(fi.path))) continue;
                 if (fi.plugin) {
@@ -225,10 +233,11 @@ public final class FolderReader {
 
     /** A project's id, from the first few KB of its file (where the Studio writes it). */
     @Nullable
-    private static String readProjectId(@NonNull JoyFolder jf, @NonNull String rel) {
+    static String readProjectId(@NonNull JoyFolder jf, @NonNull String rel) {
         try (InputStream in = jf.fs.open(rel)) {
             byte[] head = new byte[8192];
-            int n = in.read(head);
+            int n = 0;
+            for (int r; n < head.length && (r = in.read(head, n, head.length - n)) > 0; ) n += r;
             if (n <= 0) return null;
             Matcher m = PROJECT_ID.matcher(new String(head, 0, n, StandardCharsets.UTF_8));
             return m.find() ? m.group(1) : null;

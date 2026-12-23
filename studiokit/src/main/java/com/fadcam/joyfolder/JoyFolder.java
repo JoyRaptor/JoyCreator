@@ -547,7 +547,7 @@ public final class JoyFolder {
         entry.addProperty("from", rel);
         entry.addProperty("at", now);
         log.getAsJsonArray("items").add(entry);
-        writeJson(TRASH_FILE, log);
+        writeTrashLog(log);
         index.remove(rel);
         return trashName;
     }
@@ -568,7 +568,7 @@ public final class JoyFolder {
         entry.addProperty("from", from);
         entry.addProperty("at", at);
         log.getAsJsonArray("items").add(entry);
-        writeJson(TRASH_FILE, log);
+        writeTrashLog(log);
         return trashName;
     }
 
@@ -586,7 +586,7 @@ public final class JoyFolder {
             if (!fs.move(Placement.join(TRASH, trashName), dir)) throw new IOException("Could not restore " + trashName);
             if (!fs.rename(Placement.join(dir, trashName), name)) throw new IOException("Could not rename " + trashName);
             items.remove(i);
-            writeJson(TRASH_FILE, log);
+            writeTrashLog(log);
             return Placement.join(dir, name);
         }
         throw new IOException("Not in Trash: " + trashName);
@@ -635,7 +635,7 @@ public final class JoyFolder {
             if (!trashName.equals(items.get(i).getAsJsonObject().get("name").getAsString())) continue;
             fs.delete(Placement.join(TRASH, trashName));
             items.remove(i);
-            writeJson(TRASH_FILE, log);
+            writeTrashLog(log);
             return true;
         }
         return false;
@@ -666,7 +666,7 @@ public final class JoyFolder {
             n++;
         }
         log.add("items", new JsonArray());
-        writeJson(TRASH_FILE, log);
+        writeTrashLog(log);
         return n;
     }
 
@@ -693,13 +693,30 @@ public final class JoyFolder {
         }
         if (removed > 0) {
             log.add("items", keep);
-            writeJson(TRASH_FILE, log);
+            writeTrashLog(log);
         }
         return removed;
     }
 
+    /** The Trash list as it is, while the phone had no room to write it down; the next write that works clears it. */
+    private JsonObject unwritten;
+
+    /**
+     * LIB-MESS (12-23): called when the file itself has already gone where it was going. A full phone can move a file and
+     * then have no room for this list: that was told as "couldn't move it to Trash", and the file came back later without
+     * its folder. The list is kept in memory instead and written with the next change.
+     */
+    private void writeTrashLog(JsonObject log) {
+        try {
+            writeJson(TRASH_FILE, log);
+            unwritten = null;
+        } catch (IOException | RuntimeException noRoom) {
+            unwritten = log;
+        }
+    }
+
     private JsonObject trashLog() {
-        JsonObject o = readJsonQuietly(fs, TRASH_FILE);
+        JsonObject o = unwritten != null ? unwritten : readJsonQuietly(fs, TRASH_FILE);
         if (o == null || !o.has("items") || !o.get("items").isJsonArray()) {
             o = new JsonObject();
             o.add("items", new JsonArray());

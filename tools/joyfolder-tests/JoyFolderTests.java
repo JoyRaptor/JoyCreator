@@ -57,6 +57,8 @@ public final class JoyFolderTests {
     public static void main(String[] args) throws Exception {
         run("index: a whole-folder scan is fresh right after it, and not before the first (LIB-trash one walk)", JoyFolderTests::indexScanFresh);
         run("index: a clip another app took out is copied again, a moved one is found, one look a folder (JF-gone)", JoyFolderTests::indexGone);
+        run("index: a subfolder deleted during the read is gone, the rest is read; one listing a folder (LIB-MESS)", JoyFolderTests::indexFolderGoes);
+        run("trash: a full phone still trashes and remembers the folder (LIB-MESS)", JoyFolderTests::trashFullDisk);
         run("names: illegal characters, dots, length", JoyFolderTests::namesSanitize);
         run("names: code-like detection", JoyFolderTests::namesCodeLike);
         run("names: share-in and recordings", JoyFolderTests::namesShareIn);
@@ -556,6 +558,93 @@ public final class JoyFolderTests {
         eq(knew, jf.index.items().size());
         away[0] = false;
         eq("Clip 20.mp4", jf.index.findThere(fs, "Clip 20.mp4", jf.index.fingerprintOf(fs, "Clip 20.mp4"), new FolderIndex.Look()));
+    }
+
+    /** The disk with things going wrong: {@code trouble} is asked before each call and may throw. */
+    interface Trouble { void before(String call, Object[] args) throws IOException; }
+
+    private static JoyFs troubled(JoyFs disk, Trouble t) {
+        return (JoyFs) java.lang.reflect.Proxy.newProxyInstance(JoyFs.class.getClassLoader(), new Class<?>[]{JoyFs.class}, (p, m, a) -> {
+            t.before(m.getName(), a);
+            try {
+                return m.invoke(disk, a);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                throw e.getCause();
+            }
+        });
+    }
+
+    /** LIB-MESS (12-23): a subfolder another app deletes while the folder is read is gone; the rest is still read. */
+    static void indexFolderGoes() throws IOException {
+        final FileJoyFs disk = tempFs();
+        final int[] looks = {0};
+        final String[] locked = {null};
+        JoyFs fs = troubled(disk, (call, a) -> {
+            if (call.equals("stat") || call.equals("list")) looks[0]++;
+            if (call.equals("list") && a[0].equals("Going")) {
+                disk.delete("Going/x.mp4");
+                disk.delete("Going");
+                throw new IOException("Joy Creator folder gave no answer");   // what Android says of a folder that has just gone
+            }
+            if (call.equals("list") && a[0].equals(locked[0])) throw new IOException("no answer");
+        });
+        write(disk, "A/a.mp4", "a");
+        write(disk, "Going/x.mp4", "x");
+        write(disk, "Z/z.mp4", "z");
+        FolderIndex idx = new FolderIndex();
+        idx.scan(fs);
+        List<String> paths = new ArrayList<>();
+        for (FolderIndex.Item it : idx.items()) paths.add(it.path);
+        eq(Arrays.asList("A/a.mp4", "Z/z.mp4"), paths);
+        // one listing for each folder: a folder of thousands is not listed again for each of the three pack files
+        looks[0] = 0;
+        idx.scan(fs);
+        check(looks[0] <= 3, "three folders, three looks (" + looks[0] + ")");
+        // a folder that IS there and gives no answer is still an error, and nothing is forgotten
+        locked[0] = "Z";
+        boolean threw = false;
+        try {
+            idx.scan(fs);
+        } catch (IOException e) {
+            threw = true;
+        }
+        check(threw, "a folder that can't be read is not an empty one");
+        eq(2, idx.items().size());
+    }
+
+    /** LIB-MESS: on a full phone the Trash list can't be written; the file still goes to Trash and still knows its folder. */
+    static void trashFullDisk() throws IOException {
+        final FileJoyFs disk = tempFs();
+        final boolean[] full = {false};
+        JoyFs fs = troubled(disk, (call, a) -> {
+            if (full[0] && (call.equals("create") || call.equals("writeNew"))) throw new IOException("write failed: ENOSPC (No space left on device)");
+        });
+        JoyFolder jf = JoyFolder.open(fs);
+        write(disk, "Clips/Summer/a.mp4", "a");
+        write(disk, "Clips/Summer/b.mp4", "b");
+        write(disk, "Clips/Summer/c.mp4", "c");
+        jf.trash("Clips/Summer/c.mp4", T);
+        full[0] = true;
+        String a = null;
+        try {
+            a = jf.trash("Clips/Summer/a.mp4", T);
+        } catch (IOException e) {
+            check(false, "moved to Trash and then called a failure: " + e.getMessage());
+            return;
+        }
+        check(disk.stat("Clips/Summer/a.mp4") == null && disk.stat(JoyFolder.TRASH + "/" + a) != null, "it is in Trash");
+        eq("Clips/Summer/a.mp4", jf.trashItems().get(0).from);
+        eq(2, jf.trashItems().size());
+        // still full: it can be put back, where it was
+        eq("Clips/Summer/a.mp4", jf.restore(a));
+        eq(1, jf.trashItems().size());
+        a = jf.trash("Clips/Summer/a.mp4", T);
+        // room again: the next change writes down both
+        full[0] = false;
+        jf.trash("Clips/Summer/b.mp4", T);
+        JoyFolder again = JoyFolder.open(disk);
+        eq(3, again.trashItems().size());
+        for (JoyFolder.TrashItem t : again.trashItems()) check(t.from.startsWith("Clips/Summer/"), "knows its folder: " + t.from);
     }
 
     static void index() throws IOException {

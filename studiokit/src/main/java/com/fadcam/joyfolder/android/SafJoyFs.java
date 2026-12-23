@@ -304,10 +304,21 @@ public final class SafJoyFs implements JoyFs {
         Entry e = stat(rel);
         if (e == null || e.dir) return false;
         String target = Placement.join(newParentRel, name);
+        long copied = 0;
         try (InputStream in = open(rel); OutputStream out = create(target)) {
             byte[] buf = new byte[256 * 1024];
             int n;
-            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                copied += n;
+            }
+        } catch (IOException | RuntimeException x) {   // no room: the half copy goes, the file stays where it was
+            try { delete(target); } catch (IOException | RuntimeException ignored) { }
+            throw x;
+        }
+        if (e.size > 0 && copied < e.size) {           // the whole file, or nothing: never delete the original for a part of it
+            delete(target);
+            return false;
         }
         return delete(rel);
     }

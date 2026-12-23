@@ -34,7 +34,7 @@ public final class LibraryShelf {
         return INSTANCE;
     }
 
-    /** Told (on the thread that reported the file) that a new file is on the shelf. */
+    /** Told (on the thread that reported the file) that a new file is on the shelf; null when one has left it. */
     public interface Listener {
         void onArrived(LibraryItem item);
     }
@@ -78,6 +78,14 @@ public final class LibraryShelf {
             }
         }
         if (now != null) arrived(now, at);
+    }
+
+    /** LIB-MESS: a file turned out to be gone (another app deleted or renamed it): its card leaves, and open Libraries read again. */
+    public void gone(String key) {
+        replaced(key, null, 0L);
+        List<Listener> tell;
+        synchronized (lock) { tell = new ArrayList<>(listeners); }
+        for (Listener l : tell) l.onArrived(null);
     }
 
     public void addListener(Listener l) {

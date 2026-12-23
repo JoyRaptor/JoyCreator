@@ -104,24 +104,39 @@ public final class FolderIndex {
     private final Map<String, String> orphans = new HashMap<>();
 
     private static void walk(JoyFs fs, String dir, Map<String, Item> out) throws IOException {
-        List<JoyFs.Entry> kids = fs.list(dir);
+        walk(fs, dir, fs.list(dir), out);
+    }
+
+    private static void walk(JoyFs fs, String dir, List<JoyFs.Entry> kids, Map<String, Item> out) throws IOException {
         Collections.sort(kids, (a, b) -> a.name.compareToIgnoreCase(b.name));
         for (JoyFs.Entry e : kids) {
             if (e.name.startsWith(".")) continue;
             String rel = Placement.join(dir, e.name);
             if (e.dir) {
-                if (isPluginDir(fs, rel)) out.put(rel, new Item(rel, 0, e.modified, true));
-                else walk(fs, rel, out);
+                Map<String, Item> in = new LinkedHashMap<>();
+                try {
+                    List<JoyFs.Entry> inside = fs.list(rel);
+                    if (holdsPlugin(inside)) in.put(rel, new Item(rel, 0, e.modified, true));
+                    else walk(fs, rel, inside, in);
+                } catch (IOException x) {
+                    // LIB-MESS (12-23): another app deleted or renamed this folder while it was being read. It is gone, and
+                    // the rest is still there; before, one such folder made the whole Library "can't be reached".
+                    if (fs.stat(rel) != null) throw x;
+                    continue;
+                }
+                out.putAll(in);
             } else if (!e.name.endsWith(JoyFolder.TMP_SUFFIX) && !e.name.endsWith(JoyFolder.OLD_SUFFIX)) {
                 out.put(rel, new Item(rel, e.size, e.modified, false));
             }
         }
     }
 
-    static boolean isPluginDir(JoyFs fs, String rel) throws IOException {
-        // an installed Joy pack (job PACK-1) is one thing too: its looks and brushes are read from inside it
-        return fs.stat(rel + "/plugin.json") != null || fs.stat(rel + "/mod.json") != null
-                || fs.stat(rel + "/" + JoyPack.MANIFEST) != null;
+    /** A plugin or an installed Joy pack (PACK-1) is one thing. Told from the listing already made: asking for each file listed the folder three times more. */
+    private static boolean holdsPlugin(List<JoyFs.Entry> inside) {
+        for (JoyFs.Entry e : inside) {
+            if (e.name.equals("plugin.json") || e.name.equals("mod.json") || e.name.equals(JoyPack.MANIFEST)) return true;
+        }
+        return false;
     }
 
     /**

@@ -125,7 +125,7 @@ public class LibraryFragment extends BaseFragment {
         if (getView() == null) return;
         getView().post(() -> {
             if (!isAdded() || getView() == null || !isResumed()) return;
-            com.fadcam.FLog.d(TAG, "export arrived: " + item.key);
+            com.fadcam.FLog.d(TAG, item == null ? "a file is gone" : "export arrived: " + item.key);
             reload();
         });
     };

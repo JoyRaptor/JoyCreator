@@ -471,11 +471,27 @@ object DrawingLibrary {
             val id = docIdIn(jf, it.path) ?: continue
             // The once-shared id says nothing about which drawing a file is: those are told apart by path only.
             if (FolderAdoption.knownById(id, known)) continue
+            if (notWhole.contains(stampOf(it))) continue
             val now = System.currentTimeMillis()
             val name = "drawing-$now-${added + 1}.joybrush"
             val target = File(dir, name)
             val tmp = File(dir, "$name.tmp")
-            jf.fs.open(it.path).use { input -> FileOutputStream(tmp).use { input.copyTo(it) } }
+            // LIB-MESS (12-23): one that can't be copied (a full phone) doesn't stop the rest, and leaves nothing behind.
+            try {
+                jf.fs.open(it.path).use { input -> FileOutputStream(tmp).use { out -> input.copyTo(out) } }
+            } catch (e: Exception) {
+                Log.w(TAG, "not brought in now: ${it.path}", e)
+                tmp.delete()
+                continue
+            }
+            // A drawing still being copied from a computer has its id and not its end. Taken in now, it would stay a broken
+            // drawing for good: the whole one, there a minute later, has an id the list already knows.
+            if (!isWhole(tmp)) {
+                Log.w(TAG, "not a whole drawing (yet): ${it.path}")
+                notWhole.add(stampOf(it))
+                tmp.delete()
+                continue
+            }
             if (!tmp.renameTo(target)) { tmp.delete(); continue }
             synchronized(lock) {
                 val index = readIndex(dir)
@@ -504,6 +520,52 @@ object DrawingLibrary {
             }
         }
         return added
+    }
+
+    /** Folder drawings found cut short, by path, size and date: looked at again only when the file changes. */
+    private val notWhole = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    private fun stampOf(it: com.fadcam.joyfolder.FolderIndex.Item) = "${it.path}|${it.size}|${it.modified}"
+
+    /** A zip's list of contents is its last part, so one cut short can't be opened as a file. */
+    private fun isWhole(f: File): Boolean = try {
+        java.util.zip.ZipFile(f).use { it.size() > 0 }
+    } catch (e: java.io.IOException) {
+        false
+    }
+
+    /**
+     * LIB-MESS: what the Library needs to say about drawings in the folder that are not in the list, looked up once for a
+     * whole read. [troubleOf]: 1 = can't be read, or is not all there; 2 = another copy of a drawing in the list; 0 = in the
+     * list, or about to be ([syncFromFolder]).
+     */
+    class FolderLook internal constructor(private val jf: JoyFolder, private val placeById: Map<String, String>, private val places: Set<String>) {
+        fun troubleOf(it: com.fadcam.joyfolder.FolderIndex.Item): Int {
+            if (it.path in places) return 0
+            if (notWhole.contains(stampOf(it))) return 1
+            val id = docIdIn(jf, it.path) ?: return 1
+            if (!FolderAdoption.knownById(id, placeById.keys)) return 0
+            val place = placeById[id]
+            return if (!place.isNullOrEmpty() && jf.index.get(place) != null) 2 else 0
+        }
+    }
+
+    @JvmStatic
+    fun folderLook(context: Context, jf: JoyFolder): FolderLook {
+        val byId = HashMap<String, String>()
+        val places = HashSet<String>()
+        dir(context)?.let { dir ->
+            synchronized(lock) {
+                val entries = readIndex(dir).optJSONObject("drawings") ?: JSONObject()
+                for (k in entries.keys()) {
+                    val e = entries.getJSONObject(k)
+                    val place = e.optString("folderPath", "")
+                    if (place.isNotEmpty()) places.add(place)
+                    e.optString("docId", "").takeIf { it.isNotEmpty() }?.let { byId[it] = place }
+                }
+            }
+        }
+        return FolderLook(jf, byId, places)
     }
 
     /**

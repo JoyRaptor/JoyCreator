@@ -32,6 +32,20 @@ class ManyLinesTest {
         assertTrue("$n lines moved again took $took s on this computer", took < 1.0)
     }
 
+    /** A colour, a lock or a group moves no line: working all of them out again stood the screen still for seconds on a phone. */
+    @Test fun recolouringAPageOfLinesDoesNotWorkOutTheirShapesAgain() {
+        val rig = page()
+        val tool = cc.joycreator.joybrush.androidkit.select.SelectTool(rig.host, 1f) { true }
+        assertTrue(tool.selectAllLines())
+        val before = rig.host.activeLines().map { it.geometry }
+        assertTrue(tool.recolour(0xFF00AA55.toInt())); assertTrue(tool.lockSelection(true)); assertTrue(tool.lockSelection(false)); assertTrue(tool.groupSelection("g"))
+        val after = rig.host.activeLines()
+        assertTrue(after.all { it.record.colorArgb == 0xFF00AA55.toInt() && it.groupId == "g" })
+        assertEquals("shapes worked out again", 0, after.indices.count { after[it].geometry !== before[it] })
+        assertTrue(rig.host.replaceLines(after.take(1).map { AddressedStroke(it.address, shifted(it.record, 5f)) }))
+        assertFalse("a moved line has a new shape", rig.host.activeLines()[0].geometry === before[0])
+    }
+
     @Test fun aPageOfLinesIsCopiedTwiceWithoutFreezingTheScreen() {
         val rig = page()
         fun copies(k: Int) = rig.canvas.snapshot.lines(planeP).map { r -> r.copy(id = "copy-$k-" + r.id).let { AddressedStroke(planeP.address(it.id), it) } }

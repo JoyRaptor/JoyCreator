@@ -211,10 +211,15 @@ class CanvasSelectionHost(
     private val active = Memo()
     private val visible = Memo()
 
-    /** A record and the brush it replays with: what a line's geometry is a function of. */
+    /**
+     * A record and the brush it replays with: what a line's geometry is a function of. Its colour, its place in time, its
+     * lock and its group are not: changing those on a page of lines must not work out every shape again. The hash reads no
+     * samples (a line has hundreds); two versions of one line are told apart by [equals].
+     */
     private class GeometryKey(val record: StrokeRecord, val brush: BrushPreset?) {
-        override fun equals(other: Any?): Boolean = other is GeometryKey && other.record == record && other.brush == brush
-        override fun hashCode(): Int = 31 * record.hashCode() + (brush?.hashCode() ?: 0)
+        private val shape = record.copy(colorArgb = 0, secondaryColorArgb = null, seq = 0L, locked = false, groupId = null)
+        override fun equals(other: Any?): Boolean = other is GeometryKey && other.shape == shape && other.brush == brush
+        override fun hashCode(): Int = 31 * record.id.hashCode() + record.samples.size
     }
 
     /** The replayed line, or null when the replay refuses (cached, so a refusal is logged once). */

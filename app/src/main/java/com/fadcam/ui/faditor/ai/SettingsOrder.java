@@ -107,7 +107,7 @@ final class SettingsOrder {
                         () -> AudioLatency.setUserOffsetMs(c, was), null);
             default:
                 if (!project) return needsProject();
-                return new Done("Copying this project's files into it, so it stops depending on files elsewhere.",
+                return new Done("The Studio will ask you before it copies this project's files into it.",
                         null, "selfcontained");
         }
     }

@@ -38,7 +38,8 @@ public final class DocStudioProbe extends BroadcastReceiver {
         final PendingResult done = goAsync();
         new Thread(() -> {
             try {
-                run(app, rel == null ? "zzDOCSTUDIO.md" : rel);
+                if (intent.getBooleanExtra("heads", false)) heads(app, rel);
+                else run(app, rel == null ? "zzDOCSTUDIO.md" : rel);
             } catch (Throwable t) {
                 FLog.e(TAG, "PROBE docstudio failed", t);
             } finally {
@@ -49,6 +50,28 @@ public final class DocStudioProbe extends BroadcastReceiver {
 
     private static void check(boolean ok, String what) {
         FLog.i(TAG, "PROBE docstudio CHECK " + what + ": " + (ok ? "PASS" : "FAIL"));
+    }
+
+    /** Every heading look on a dark and on a light page, on one sheet: which titles are lost on which page. */
+    private static void heads(Context app, String rel) throws Exception {
+        java.util.List<cc.joycreator.textlab.TextLookShelf.Item> shelf = cc.joycreator.textlab.TextLookShelf.builtIn(app);
+        String[] pagesWorn = {"builtin:clean-dark", "builtin:paper"};
+        int w = 300, h = 200, across = 6, rows = (shelf.size() + across - 1) / across;
+        Bitmap sheet = Bitmap.createBitmap(w * across, h * rows * 2, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(sheet);
+        for (int p = 0; p < 2; p++) for (int i = 0; i < shelf.size(); i++) {
+            cc.joycreator.textlab.TextLookShelf.Item it = shelf.get(i);
+            DocObject d = new DocObject(rel);
+            d.lookKey = pagesWorn[p];
+            d.set(DocObject.ASPECT, 1.5f);
+            d.headingLook = cc.joycreator.textlab.TitleLook.of(it.key, it.name, it.look.toString());
+            DocPages ex = new DocPages(app, true);
+            DocPage page = ex.load(d);
+            if (page != null) c.drawBitmap(export(page, d, ex.headings(d), 0, h), w * (i % across), h * (i / across + p * rows), null);
+            ex.release();
+        }
+        save(app, "studio-heads-sheet", sheet);
+        FLog.i(TAG, "PROBE docstudio done (" + shelf.size() + " heading looks on two pages)");
     }
 
     private static void run(Context app, String rel) throws Exception {

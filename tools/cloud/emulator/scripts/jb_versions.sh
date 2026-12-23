@@ -4,7 +4,7 @@ adb shell "svc power stayon true; settings put system screen_off_timeout 1800000
 size=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*: //'); W=${size%x*}; H=${size#*x}
 room() { adb shell am force-stop "$PKG" >/dev/null 2>&1; adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null; settle 15; }
 # The software GPU draws the ink brush blank, so the walk paints with Soft air.
-soft_air() { tap_text "tap again for the brushes"; settle 4; tap_text "Soft air"; settle 3; dump brushes_$1; key KEYCODE_BACK; settle 3; }
+soft_air() { tap_text "tap again for the brushes"; settle 4; tap_text "Soft air"; settle 3; dump brushes_$1; }
 files() { echo "-- $1"; adb shell "cd /sdcard/Android/data/$PKG/files/joybrush && ls -l . recent/*" | tr -d '\r' | tee "$OUT/files_$1.txt"; }
 
 room

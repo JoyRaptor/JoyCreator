@@ -7,7 +7,7 @@ room() {  # parts nearly
     sleep 25
 }
 # The software GPU draws the ink brush blank, so the walk paints with Soft air.
-soft_air() { tap_text "tap again for the brushes"; settle 4; tap_text "Soft air"; settle 3; dump brushes_$1; key KEYCODE_BACK; settle 3; }
+soft_air() { tap_text "tap again for the brushes"; settle 4; tap_text "Soft air"; settle 3; dump brushes_$1; }
 banner_shots() { local i; settle 10; for i in 1 2 3 4 5 6 7 8; do settle 1; shot "$1_$i"; dump "$1_$i"; done; }
 size=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*: //'); W=${size%x*}; H=${size#*x}
 

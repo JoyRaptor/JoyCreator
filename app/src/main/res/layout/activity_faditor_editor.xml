@@ -510,7 +510,7 @@
                         android:textColor="@color/s_ink"
                         android:textSize="14sp"
                         android:singleLine="true"
-                        android:imeOptions="actionSearch"
+                        android:imeOptions="actionSearch|flagNoFullscreen|flagNoExtractUi"
                         android:inputType="text" />
 
                     <TextView
@@ -3067,7 +3067,7 @@
             android:textSize="14sp"
                 android:fontFamily="sans-serif"
                 android:inputType="text"
-                android:imeOptions="actionGo"
+                android:imeOptions="actionGo|flagNoFullscreen|flagNoExtractUi"
                 android:maxLines="1"
                 android:ellipsize="end" />
 
@@ -3127,7 +3127,7 @@
                 android:ellipsize="end"
                 android:background="@null"
                 android:inputType="text"
-                android:imeOptions="actionDone" />
+                android:imeOptions="actionDone|flagNoFullscreen|flagNoExtractUi" />
 
             <TextView
                 android:id="@+id/word_scrub_timestamp"

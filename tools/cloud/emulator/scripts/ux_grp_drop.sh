@@ -43,9 +43,9 @@ check "kept together with the film clip" "$(groups $P)" "C+t2"; check "nothing m
 # 4. and the film clip takes it along
 place; tap $EX $TY; settle 1; hold "$X_C" "$FILM_Y" 700; settle 1; shot both; check "a hold on the clip picks both" "$(picked)" "2 picked"
 tap $EX $TY; settle 1
-# 5. one press on a film clip, held and dragged on, moves it
+# 5. the film is different (owner, STU-8c): held still and then slid sideways it goes on scrubbing, nothing is picked or moved
 place; undo; place; [ -z "$(picked)" ] || { tap $EX $TY; settle 1; }
-drop "$X_C" "$FILM_Y" $((X_C - 330)) "$FILM_Y" 0.2 film_in_one_go; echo "after: $(state $P)"
-state $P | grep -q "^ACBD" && pass "hold and drag in one go moves a film clip" || fail "hold and drag in one go moves a film clip"
+drop "$X_C" "$FILM_Y" $((X_C - 330)) "$FILM_Y" 0.2 film_scrubs
+check "holding the film and sliding sideways moves nothing" "$(state $P)" "$START"; check "and picks nothing" "$(picked)" ""
 no_crash
 echo "script done"

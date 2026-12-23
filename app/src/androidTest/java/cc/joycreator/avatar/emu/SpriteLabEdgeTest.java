@@ -369,7 +369,7 @@ public class SpriteLabEdgeTest {
         }
         section(a, "play");
         android.graphics.RectF b = sheetBox(g);
-        taps(g, b.left + b.width() * .1f, b.top + b.height() * .2f, 3);
+        taps(g, b.left + b.width() * .1f, b.top + b.height() * .42f, 3);   // under the number badge, which takes a frame out
         Emu.sleep(900);
         check("0x1 0x1 0x1".equals(roll(a)), "(16) fitted, three quick taps still add it three times (roll \"" + roll(a) + "\")");
     }
@@ -552,6 +552,7 @@ public class SpriteLabEdgeTest {
         check(steps(a) == 0, "(1) the import itself is no Undo step (" + steps(a) + ")");
         EditText name = (EditText) field(a, "nameField");
         String arrived = roll(a);                            // a sheet with a clear grid lands with its strip filled
+        call(a, "pauseForEdit", NONE);                       // ...and playing, when a tap only shows
         tapCell(a, 1);
         check(!arrived.equals(roll(a)), "(1) a tap adds a frame (roll \"" + roll(a) + "\")");
         Emu.ins().runOnMainSync(() -> name.setText("TEST renamed"));

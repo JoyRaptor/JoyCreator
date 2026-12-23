@@ -1553,6 +1553,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return R.string.studio_lane_why_other;
     }
 
+    /** Asked from the thread that draws the text looks: they wait while an export runs. */
+    private final java.util.function.BooleanSupplier exportRunning = () -> {
+        ExportManager m = exportManager;
+        return m != null && m.isExporting();
+    };
+
     private void pokeRestFrame() {
         if (restFrame != null) restFrame.poke();
     }
@@ -2104,6 +2110,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (chatPane != null) chatPane.onTouch(ev);   // any tap ends Joybot's hands-free listening
         if (action == MotionEvent.ACTION_DOWN) {
             editorTouchDown = true;
+            cc.joycreator.textlab.LookQuiet.hold(cc.joycreator.textlab.LookQuiet.FINGER, true);
             pokeRestFrame();   // STU-7 §K.3: a finger down takes the frame at rest away
         }
         try {
@@ -2111,6 +2118,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         } finally {
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 editorTouchDown = false;
+                cc.joycreator.textlab.LookQuiet.hold(cc.joycreator.textlab.LookQuiet.FINGER, false);
                 pokeRestFrame();   // ...and its lift starts the wait for the next one
                 // Posted only now, so it queues behind anything the lift itself posted (a
                 // click is one): the gesture's edit records before the capture runs.
@@ -3376,6 +3384,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Override
     protected void onPause() {
         super.onPause();
+        cc.joycreator.textlab.LookQuiet.left();
         if (chatPane != null) chatPane.onPause();
         markerPlaybackRequested = false;
         if (markerPopup != null) markerPopup.dismiss();
@@ -3426,6 +3435,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     @Override
     protected void onDestroy() {
+        cc.joycreator.textlab.LookQuiet.exportingGone(exportRunning);
         dropChatHere();
         if (motionFrameDialog != null) motionFrameDialog.dismiss();
         if (restFrame != null) restFrame.release();
@@ -13088,6 +13098,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void initExport() {
         exportManager = new ExportManager(this, prefsManager);
+        cc.joycreator.textlab.LookQuiet.exporting(exportRunning);
 
         // Listen for export status from the :export process (package-scoped broadcasts).
         if (!exportEventsReceiverRegistered) {
@@ -13725,6 +13736,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void updatePlayPauseButton(boolean isPlaying) {
         btnPlayPause.setText(isPlaying ? "pause" : "play_arrow");
+        cc.joycreator.textlab.LookQuiet.hold(cc.joycreator.textlab.LookQuiet.PLAYING, isPlaying);
         pokeRestFrame();   // STU-7 §K.3: play takes the frame at rest away; pause looks again
         // F3c (PERF_SPEC_LONGFILE_20260718): every play/pause transition funnels through
         // here — gate background waveform analysis while playback owns the codec/disk.
@@ -18400,6 +18412,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * queue 1028, 12-11): the pause icon stayed, the playhead froze and the preview sat on the film's first frame.
      */
     private void stopTransportForHistoryStep() {
+        cc.joycreator.textlab.LookQuiet.forMs(1500);   // the step's result is drawn first
         if (btnPlayPause != null && (puppetTransportRolling() || markerPlaybackRequested)) btnPlayPause.performClick();
     }
 

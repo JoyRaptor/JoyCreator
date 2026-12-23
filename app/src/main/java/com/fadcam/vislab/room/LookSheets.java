@@ -114,10 +114,15 @@ final class LookSheets {
      */
     /** PREVIEW-1: a TextLab look's first frame, from the same cached sheet the TextLab chips use. Worker thread only. */
     @Nullable
-    private static android.graphics.Bitmap textLookFirstFrame(@NonNull Context c, @NonNull cc.joycreator.textlab.TextLookShelf.Item it) {
+    private static android.graphics.Bitmap textLookFirstFrame(@NonNull Context c, @NonNull cc.joycreator.textlab.TextLookShelf.Item it,
+                                                               @NonNull java.util.concurrent.atomic.AtomicBoolean open) {
+        if (!open.get()) return null;
+        // not worth finishing once the sheet is closed or this row has given up waiting
+        final long until = System.nanoTime() + 8_000_000_000L;
         java.io.File[] got = new java.io.File[1];
         java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
-        cc.joycreator.textlab.TextLabPreviews.get(c).chip(it.look, it.look.optString("sample", "TEXT"), f -> {
+        cc.joycreator.textlab.TextLabPreviews.get(c).chip(it.look, it.look.optString("sample", "TEXT"),
+                () -> open.get() && until - System.nanoTime() > 0, f -> {
             got[0] = f;
             done.countDown();
         });
@@ -140,6 +145,8 @@ final class LookSheets {
     static void chooseTextLook(@NonNull Context c, @NonNull java.util.List<cc.joycreator.textlab.TextLookShelf.Item> looks,
                                @Nullable String currentKey, @NonNull Consumer<cc.joycreator.textlab.TextLookShelf.Item> onPick) {
         BottomSheetDialog d = sheet(c);
+        java.util.concurrent.atomic.AtomicBoolean open = new java.util.concurrent.atomic.AtomicBoolean(true);
+        d.setOnDismissListener(x -> open.set(false));
         LinearLayout root = column(c, d, c.getString(R.string.vl_sheet_textlab_title), null);
         LinearLayout list = new LinearLayout(c);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -149,7 +156,7 @@ final class LookSheets {
                 d.dismiss();
                 onPick.accept(it);
             });
-            com.fadcam.ui.faditor.PartThumbs.onRow(r, "tl:" + it.key, () -> textLookFirstFrame(c, it));
+            com.fadcam.ui.faditor.PartThumbs.onRow(r, "tl:" + it.key, () -> textLookFirstFrame(c, it, open));
             SheetKit.label(r.view, c.getString(R.string.vl_sheet_textlab_row_tip, it.name, it.pack));
             list.addView(r.view);
         }

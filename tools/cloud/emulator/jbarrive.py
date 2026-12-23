@@ -1,4 +1,4 @@
-"""JBR-1: someone arrives in JoyBrush with their brushes from Photoshop, Procreate and Krita.
+"""BRA-1: someone arrives in JoyBrush with their brushes from Photoshop, Procreate and Krita.
 
   python3 jbarrive.py <walk> [<walk> ...]    walks: sets, twice, broken, find, big
 

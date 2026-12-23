@@ -52,7 +52,7 @@ internal object KritaRealPreset {
     )
 
     /**
-     * What a real preset says in numbers the old layout has no words for (JBR-1). [KritaImport] lays these over what it
+     * What a real preset says in numbers the old layout has no words for (BRA-1). [KritaImport] lays these over what it
      * read from the translated XML.
      */
     class Facts(val name: String?) {

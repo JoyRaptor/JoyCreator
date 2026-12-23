@@ -3,7 +3,7 @@ package cc.joycreator.joybrush.core.brush.imports
 import cc.joycreator.joybrush.core.brush.BrushException
 
 /**
- * JBR-1: Photoshop's oldest brush files (versions 1 and 2, up to Photoshop 6), which plenty of free sets still are.
+ * BRA-1: Photoshop's oldest brush files (versions 1 and 2, up to Photoshop 6), which plenty of free sets still are.
  * There is no descriptor in them: a count, then one record per brush, either five numbers or a picture. Each becomes the
  * descriptor today's files would hold, so [AbrImport] has one path. The layout is R4 §B.1's (GIMP and ag-psd agree).
  */

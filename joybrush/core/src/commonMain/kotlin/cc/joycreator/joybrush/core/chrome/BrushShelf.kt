@@ -96,7 +96,7 @@ object BrushShelf {
         val library = all.filter { paintsToday(it) }
         if (library.isEmpty()) return emptyList()
         val grouped = library.groupBy { kindOf(it) }.toMutableMap()
-        // JBR-1: a set brought in is whole on Imported. Its erasers and smudges also stand with their own kind; they were only
+        // BRA-1: a set brought in is whole on Imported. Its erasers and smudges also stand with their own kind; they were only
         // there, so someone who brought in 20 brushes counted 17 on Imported.
         library.filter { it.sourceFormat != "native" }.let { if (it.isNotEmpty()) grouped[Kind.IMPORTED] = it }
         val out = ArrayList<Pair<Kind, List<BrushPreset>>>()

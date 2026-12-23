@@ -1,4 +1,4 @@
-"""JBR-1: the brush files someone brings along from Photoshop, Procreate and Krita, made by us (nobody's brushes are copied).
+"""BRA-1: the brush files someone brings along from Photoshop, Procreate and Krita, made by us (nobody's brushes are copied).
 
 Each brush asks for one thing its own program would draw, so a test, or an eye, can see whether it came across. The
 layouts are the real ones (`make_test_abr.py`, `make_test_procreate.py`, and Krita's as read from its source); the

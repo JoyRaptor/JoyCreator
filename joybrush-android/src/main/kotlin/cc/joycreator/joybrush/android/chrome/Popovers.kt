@@ -34,7 +34,7 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
     fun sheetTopPx(): Int? = sheet?.takeIf { it.isLaidOut && !sheetBesideStrip && !sheetAtTop }?.top
 
     /**
-     * JBR-1: the open bottom sheet stands along the TOP of the screen while its Find field is typed in, so the phone's keyboard
+     * BRA-1: the open bottom sheet stands along the TOP of the screen while its Find field is typed in, so the phone's keyboard
      * covers none of what was found (a size of keyboard need not be known, which older Androids do not tell).
      */
     fun sheetToTop(on: Boolean) {

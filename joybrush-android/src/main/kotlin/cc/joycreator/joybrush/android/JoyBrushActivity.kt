@@ -441,7 +441,7 @@ class JoyBrushActivity : Activity() {
         changed = { rebuildBrushList(); restoreImportedTool(); applyLateTool() }, say = { toast(it) },
         offer = { text, button, run -> cc.joycreator.joybrush.android.chrome.JbPopups.note(this, text, action = button, onAction = Runnable(run)) },
         arrived = { showArrivedBrushes() })
-    /** JBR-1: a stroke was started since the last import was asked for, so what came in does not open over the work. */
+    /** BRA-1: a stroke was started since the last import was asked for, so what came in does not open over the work. */
     private var paintedSinceImport = false
     /**
      * The tools as saved when the screen opened, kept until the folder's brushes are in: a tool holding one of them
@@ -1836,7 +1836,7 @@ class JoyBrushActivity : Activity() {
     private fun askForBrushes() { paintedSinceImport = false; brushImports.ask() }
 
     /**
-     * JBR-1: brushes came in, so they are shown: the drawer opens on Imported with their set on top. Not over a stroke, a
+     * BRA-1: brushes came in, so they are shown: the drawer opens on Imported with their set on top. Not over a stroke, a
      * panel or a sheet the person has gone on to meanwhile (a big set takes most of a minute).
      */
     private fun showArrivedBrushes() {

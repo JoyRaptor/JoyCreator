@@ -179,7 +179,11 @@ def walk_artist():
     p.goal("share it")
     if not p.tap("Export:", wait=4):
         p.doubt("nothing in the room says Export or Share")
-    n = seen("export")
+    shot("export at 4 s")
+    time.sleep(20)
+    n = plain_ui(1) or ui()             # the sheet is a window of its own, which the app's dump does not hold
+    shot("export at 24 s")
+    say("INFO", "export says: " + " / ".join(x.text for x in n if x.text)[:600])
     if p.tap("Share the picture", n, wait=8) or p.tap("Share", n, wait=8):
         seen("share sheet")
         check(not room(), "artist: Android's share sheet opens (front: %s)" % front())

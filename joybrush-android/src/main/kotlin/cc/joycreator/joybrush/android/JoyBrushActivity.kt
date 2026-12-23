@@ -4516,7 +4516,7 @@ class JoyBrushActivity : Activity() {
             }, REQUEST_EXPORT_PNG)
         })
         // JBX-19: the editable lines as a vector file, for the board or the whole drawing chosen above. One tap, one picker.
-        box.addView(menuRow("Export as SVG  ›", "Save the editable lines as a vector picture (paint isn't included)") {
+        box.addView(menuRow("Export as SVG  ›", "Sharp at any size: editable lines stay lines; words and paint go in as pictures") {
             val boardId = if (whole) null else boardController?.selectedBoardId
                 ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
             if (!whole && boardId == null) { toast("Choose a board to export"); return@menuRow }
@@ -4688,7 +4688,7 @@ class JoyBrushActivity : Activity() {
     private fun exportBytes(contents: JbContents, t: PngTarget, onWarning: (String) -> Unit = {}): ByteArray {
         val board = t.boardId
         if (t.svg) {
-            val svg = cc.joycreator.joybrush.androidkit.io.SvgDrawingExport.encodeDrawing(contents, board, t.frameId)
+            val svg = cc.joycreator.joybrush.androidkit.io.SvgDrawingExport.encodeDrawing(contents, board, t.frameId, t.includePaper)
             if (svg.warnings.isNotEmpty()) onWarning(svg.warnings.joinToString(". "))
             return svg.svg.toByteArray(Charsets.UTF_8)
         }
@@ -5195,28 +5195,31 @@ class JoyBrushActivity : Activity() {
             val sel = selection ?: return@place false
             takeSelectInHand()
             sel.placePaint(clip)
-        }, editable@{ clip, name, recipe ->
-            val sel = selection ?: return@editable false
-            endSelection()
-            takeSelectInHand()
-            canvas.beginUndoGroup()
-            var placed = false
-            try {
-                if (canvas.addLayer()) {
-                    val id = canvas.activeLayerId
-                    canvas.renameLayer(id, name)
-                    // the words are recorded BEFORE the paste: a layer change while the pasted paint floats drops it
-                    canvas.setLayerText(id, recipe)
-                    placed = sel.placePaint(clip)
-                    if (!placed) canvas.setLayerText(id, null)
-                } else toast("No room for another layer, so the words weren't placed.")
-            } finally { canvas.endUndoGroup("text-place-${System.nanoTime()}") }
-            placed
-        }, { endSelection() }, { words ->
+        }, ::placeWordsLayer, { endSelection() }, { words ->
             // The app's banner: Select's own note only shows with a selection on screen, and a look that could not be
             // drawn left no word at all (P037, owed-checks run 48602538765).
             cc.joycreator.joybrush.android.chrome.JbPopups.note(this, words)
         })
+
+    /** GOTO-d: [clip] on a NEW text layer called [name] that keeps [recipe], selected, ONE undo press; false = refused (said). */
+    private fun placeWordsLayer(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, name: String, recipe: cc.joycreator.joybrush.core.text.TextRecipe): Boolean {
+        val sel = selection ?: return false
+        endSelection()
+        takeSelectInHand()
+        canvas.beginUndoGroup()
+        var placed = false
+        try {
+            if (canvas.addLayer()) {
+                val id = canvas.activeLayerId
+                canvas.renameLayer(id, name)
+                // the words are recorded BEFORE the paste: a layer change while the pasted paint floats drops it
+                canvas.setLayerText(id, recipe)
+                placed = sel.placePaint(clip)
+                if (!placed) canvas.setLayerText(id, null)
+            } else toast("No room for another layer, so the words weren't placed.")
+        } finally { canvas.endUndoGroup("text-place-${System.nanoTime()}") }
+        return placed
+    }
 
     /** The "Whole lines" eraser is the tool in the hand: a stroke takes away whole editable lines, as one step. */
     private fun lineEraserInHand(): Boolean =
@@ -5256,6 +5259,11 @@ class JoyBrushActivity : Activity() {
         override fun brushIcon(brushId: String): JbIcon = if (host.brushOf(brushId)?.blend == "erase") JbIcon.ERASER else JbIcon.BRUSH
         override fun brushArt(brushId: String): String? = host.brushOf(brushId)?.let {
             cc.joycreator.joybrush.android.chrome.JbArt.category(cc.joycreator.joybrush.core.chrome.BrushShelf.kindOf(it))
+        }
+
+        override fun placeWords(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): Boolean {
+            val words = clip.words ?: return false
+            return placeWordsLayer(clip, cc.joycreator.joybrush.android.text.TextTool.layerName(words.words), words)
         }
 
         override fun newLineId(): String = host.newLineId()

@@ -6,6 +6,7 @@ import cc.joycreator.joybrush.core.select.PaintFloat
 import cc.joycreator.joybrush.core.select.Resample
 import cc.joycreator.joybrush.core.shape.Pt
 import cc.joycreator.joybrush.core.select.SelectionMask
+import cc.joycreator.joybrush.core.text.TextRecipe
 
 /**
  * What a [PaintLift] needs of the canvas. Every call except [onGl] and [post] runs ON the GL thread (inside [onGl]).
@@ -32,6 +33,12 @@ interface PaintLiftGl {
     /** GOTO-a: [writeFill] with a gradient ([shade], a colour per pixel). Fakes without gradients fill flat. */
     fun writeShadedFill(layerId: String, mask: SelectionMask, argb: Int, mode: MaskPaintMode,
                         shade: cc.joycreator.joybrush.core.fill.PixelColour): Boolean = writeFill(layerId, mask, argb, mode)
+    /** A text layer's words, null on any other layer (or where words can't follow their paint). */
+    fun words(layerId: String): TextRecipe? = null
+    /** Every tile [layerId] has paint on. */
+    fun tileKeys(layerId: String): Collection<Long> = emptyList()
+    /** The words as they stand after the paint write just made, in that same undo step. */
+    fun keepWords(layerId: String, words: TextRecipe) {}
     /** The newest undo step, by identity: anything else that changes the drawing changes it. */
     fun historyTop(): Any?
     fun historyChanged()
@@ -50,8 +57,18 @@ interface PaintLiftGl {
  */
 class PaintMoveItems(val from: Any?, val to: Any?, val sourceCover: Map<Long, ByteArray>, val placed: Map<Long, ByteArray>)
 
-/** A copy of paint, held by Joy Brush's own clipboard: premultiplied tiles and their coverage, in document space. */
-class PaintClip(val tiles: Map<Long, ByteArray>, val cover: SelectionMask)
+/**
+ * A copy of paint, held by Joy Brush's own clipboard: premultiplied tiles and their coverage, in document space. [words]:
+ * the whole of a text layer was copied, so pasted it can be a text layer again (edge hunt 12-23).
+ */
+class PaintClip(val tiles: Map<Long, ByteArray>, val cover: SelectionMask, val words: TextRecipe? = null) {
+    /** This paint moved by [h] (a plain move lands on whole pixels), its words with it; null = that can't be done. */
+    fun moved(h: Homography): PaintClip? {
+        val at = h.wholePixels()
+        val l = PaintFloat.pasted(tiles, cover, at) as? PaintFloat.Lifted.Ok ?: return null
+        return PaintClip(l.float.floatingTiles, l.float.coverNow(), words?.moved(at))
+    }
+}
 
 /**
  * G9 (owner report 12-04): a paint selection, lifted off one layer, that the Select box moves, flips, scales, rotates,
@@ -88,6 +105,24 @@ class PaintLift private constructor(
         gl.beginLift(layerId, f.shownInstead(), f.floatingTiles, PaintMoveItems(f, f, f.sourceCover, emptyMap()))
         gl.setLiftTransform(f.placed.m)
         showing = true
+    }
+
+    /** The words this float is the paint of: a text layer that holds nothing else. Null = no words, or only a part of them. */
+    private fun wordsOf(f: PaintFloat): TextRecipe? {
+        val words = gl.words(layerId) ?: return null
+        if (!f.aloneOnItsTiles()) return null
+        val elsewhere = gl.tileKeys(layerId).any { k -> k !in f.written && gl.readTile(layerId, k)?.any { it.toInt() != 0 } == true }
+        return words.takeUnless { elsewhere }
+    }
+
+    /**
+     * After a write: a text layer's words are kept as they stand now, in the same undo step, so new words or another font
+     * later come back where, as big, turned and coloured as these are.
+     */
+    private fun followWords(f: PaintFloat, change: (TextRecipe) -> TextRecipe) {
+        val words = wordsOf(f) ?: return
+        val next = change(words)
+        if (next != words) gl.keepWords(layerId, next)
     }
 
     private fun stale(): Boolean {
@@ -146,8 +181,13 @@ class PaintLift private constructor(
                 when (val p = f.plan(total) { gl.readTile(layerId, it) }) {
                     is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
                     is PaintFloat.Plan.Changes -> {
-                        if (gl.writeMove(layerId, p.changes, PaintMoveItems(f, f, f.sourceCover, p.placedPaint)) > 0) gl.historyChanged()
+                        val from = f.placed
+                        val wrote = gl.writeMove(layerId, p.changes, PaintMoveItems(f, f, f.sourceCover, p.placedPaint)) > 0
                         f.accept(p)
+                        if (wrote) {
+                            from.inverse()?.then(f.placed)?.let { moved -> followWords(f) { it.moved(moved) } }
+                            gl.historyChanged()
+                        }
                     }
                 }
                 mark = gl.historyTop()
@@ -201,8 +241,9 @@ class PaintLift private constructor(
                 when (val p = f.planAdjust(adj) { gl.readTile(layerId, it) }) {
                     is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
                     is PaintFloat.Plan.Changes -> {
-                        if (gl.writeMove(layerId, p.changes, PaintMoveItems(f, f, f.sourceCover, p.placedPaint)) > 0) gl.historyChanged()
+                        val wrote = gl.writeMove(layerId, p.changes, PaintMoveItems(f, f, f.sourceCover, p.placedPaint)) > 0
                         f.accept(p)
+                        if (wrote) { followWords(f) { it.recoloured(adj) }; gl.historyChanged() }
                     }
                 }
                 mark = gl.historyTop()
@@ -358,7 +399,7 @@ class PaintLift private constructor(
         if (dead) { done(null); return }
         gl.onGl {
             val f = float
-            val clip = try { f?.let { PaintClip(it.paintNow(), it.coverNow()) } } catch (_: Exception) { null }
+            val clip = try { f?.let { PaintClip(it.paintNow(), it.coverNow(), wordsOf(it)) } } catch (_: Exception) { null }
             gl.post { done(clip?.takeIf { it.tiles.isNotEmpty() }) }
         }
     }

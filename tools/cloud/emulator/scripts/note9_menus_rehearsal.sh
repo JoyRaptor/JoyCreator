@@ -88,7 +88,10 @@ fresh
 tool tool_settings && { settle 3; look settings
     XY=$(at "=Tall column"); if [ -n "$XY" ]; then hold $XY 1500; look settings_held; settle 6; look settings_after_hold; else res "MISS Tall column"; fi; back; }
 fresh
-tool "=Captions" && { look captions_drawer
-    press caption_kf_arm_shortcut caption_keys && { look caption_drawer; }; }
+tool "=Captions" && { look captions_drawer; }
+fresh
+# two quick taps on the caption in the picture: its style bar and the caption keyframes drawer
+adb shell "input tap 520 1090 & sleep 0.12; input tap 520 1090"; settle 12; look caption_drawer
+[ -n "$(at caption_kf_prev)" ] || res "MISS caption keyframes drawer"
 adb logcat -d -s AndroidRuntime:E > "$OUT/crashes.txt"
 grep -q "FATAL" "$OUT/crashes.txt" && res "FAIL a crash, see crashes.txt" || res "PASS no crash"

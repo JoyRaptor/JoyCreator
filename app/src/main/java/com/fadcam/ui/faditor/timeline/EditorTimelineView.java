@@ -3597,6 +3597,9 @@ public class EditorTimelineView extends View {
         // content-x / screen-y space as the handles below, and AFTER layout() because that is
         // what establishes the row geometry itemBodyRect reads.
         drawAudioTranscripts(canvas, drawnSpanMs());
+        if (soundDesk != null) {
+            soundDesk.drawOnTimeline(canvas, soundBody, this::timeToX, scrollOffsetPx, scrollOffsetPx + getWidth());
+        }
         if (oneOpen) drawTextAnimHandles(canvas);
         // Motion-range window carrots — after the amber carets so the purple window reads as
         // wrapping them (it does: the window is where the whole entrance+exit tape runs).
@@ -8518,10 +8521,56 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
     }
 
+    // ── cuts in a sound (W1-P014) ──
+    @Nullable private com.fadcam.ui.faditor.sound.SoundDesk soundDesk;
+    @Nullable private com.fadcam.ui.faditor.sound.Seams.Seam seamDown;
+    private float seamDownX, seamDownY;
+    /** Where a sound's body is drawn. */
+    private final java.util.function.Function<String, RectF> soundBody = id ->
+            layerRowRenderer.itemBodyRect(id, audioBandTopPx(), drawnSpanMs(), this::timeToX);
+
+    /** Draws where pieces were cut out of a sound, and what is picked in it; a tap on a + puts its piece back. */
+    public void setSoundDesk(@Nullable com.fadcam.ui.faditor.sound.SoundDesk desk) { soundDesk = desk; }
+
+    /** The wave of a sound as the timeline draws it; null until it is read. */
+    @Nullable
+    public com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped getTape(@NonNull AudioClip a) {
+        return tapeWaveformCache == null ? null : tapeWaveformCache.get(a);
+    }
+
+    /** A tap on a seam's +: the touch is taken back from whatever it would have done. */
+    private boolean seamTap(@NonNull MotionEvent e) {
+        if (soundDesk == null) return false;
+        int act = e.getActionMasked();
+        if (act == MotionEvent.ACTION_DOWN) {
+            seamDownX = e.getX();
+            seamDownY = e.getY();
+            seamDown = soundDesk.seamOnTimeline(soundBody, this::timeToX, e.getX() + scrollOffsetPx, e.getY());
+            return false;
+        }
+        if (seamDown == null) return false;
+        if (act == MotionEvent.ACTION_CANCEL || act == MotionEvent.ACTION_POINTER_DOWN || e.getEventTime() - e.getDownTime() >= ITEM_PICKUP_MS
+                || Math.hypot(e.getX() - seamDownX, e.getY() - seamDownY) > android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
+            seamDown = null;
+            return false;
+        }
+        if (act != MotionEvent.ACTION_UP) return false;
+        com.fadcam.ui.faditor.sound.Seams.Seam s = seamDown;
+        seamDown = null;
+        MotionEvent stop = MotionEvent.obtain(e);
+        stop.setAction(MotionEvent.ACTION_CANCEL);
+        onTouchEvent(stop);
+        stop.recycle();
+        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        soundDesk.tapSeam(s);
+        return true;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) touchCutShort = false;
         else if (touchCutShort) return true;
+        if (seamTap(e)) return true;
         // GESTURE LIVENESS — tracked FIRST, before every branch below, because almost all of
         // them can return early (reorder, minimap, active pinch, marquee, post-pinch pan, the
         // audio-band taps, the slide double-tap). Any of those returns skips the shared

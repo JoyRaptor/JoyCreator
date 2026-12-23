@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- W1-P014, editing sound: the Sound door, picking a stretch, ums and gaps, the close-up, the Tidy list. -->
+<resources>
+    <string name="sound_door">Sound</string>
+    <string name="sound_door_sub">Record, or bring in a sound: podcast, voiceover, music</string>
+    <string name="sound_start_record">Record</string>
+    <string name="sound_start_stop">Stop recording</string>
+    <string name="sound_start_open">Bring in a sound</string>
+    <string name="sound_start_label">Recording</string>
+
+    <string name="sound_seconds">%1$s s</string>
+    <string name="sound_cut">Cut</string>
+    <string name="sound_clean">Clean</string>
+    <string name="sound_quiet">Quiet</string>
+    <string name="sound_bleep">Bleep</string>
+    <string name="sound_fix_word">Fix word</string>
+    <string name="sound_done">Done</string>
+    <string name="sound_cut_done">Cut %1$s s. Tap the + to put it back.</string>
+    <string name="sound_back_done">%1$s s put back.</string>
+    <string name="sound_back_step">Put a cut back</string>
+    <string name="sound_cut_nothing">There is no sound there to cut.</string>
+    <string name="sound_locked">That sound is locked.</string>
+
+    <string name="sound_closeup">Close-up</string>
+    <string name="sound_closeup_desc">Close-up of the sound. Slide to move, hold and sweep to pick a stretch.</string>
+    <string name="sound_closeup_close">Close the close-up</string>
+    <string name="sound_mark">Mark</string>
+    <string name="sound_mark_end">Mark end</string>
+    <string name="sound_mark_same">That was the same spot. Move first, then mark the end.</string>
+    <string name="sound_find">Ums, gaps</string>
+    <string name="sound_words">Words</string>
+    <string name="sound_write_words">Write out the words</string>
+
+    <string name="sound_find_title">Tap a mark to keep it</string>
+    <string name="sound_find_listening">Listening…</string>
+    <string name="sound_find_nothing">Nothing to cut</string>
+    <string name="sound_find_go">Cut %1$d, %2$s s shorter</string>
+    <string name="sound_find_twice">%1$d said twice</string>
+    <string name="sound_find_no_words">Find ums</string>
+    <string name="sound_find_step">Ums and gaps</string>
+    <plurals name="sound_find_gaps">
+        <item quantity="one">%d gap</item>
+        <item quantity="other">%d gaps</item>
+    </plurals>
+    <plurals name="sound_find_ums">
+        <item quantity="one">%d um</item>
+        <item quantity="other">%d ums</item>
+    </plurals>
+    <plurals name="sound_find_done">
+        <item quantity="one">%1$d cut, %2$s s shorter. Tap the + to put it back.</item>
+        <item quantity="other">%1$d cut, %2$s s shorter. Tap a + to put one back.</item>
+    </plurals>
+</resources>

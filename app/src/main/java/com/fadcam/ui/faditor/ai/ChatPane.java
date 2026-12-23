@@ -1527,6 +1527,8 @@ public final class ChatPane extends android.content.ContextWrapper {
             handleOfflineQuery(text);
             return;
         }
+        // JBF-m5: "switch to present", "lock turning": JoyBrush does it itself, at once, with or without an AI.
+        if (room == IdeaEngine.Room.JOYBRUSH && fingerOrder(text)) return;
         boolean online = AiService.ready(this, apiKey);
         // A sentence that IS one of the buttons runs it directly (free, instant, offline). Online,
         // only an exact match does — anything with more to it deserves the model's reading.
@@ -1567,6 +1569,77 @@ public final class ChatPane extends android.content.ContextWrapper {
             handleOfflineQuery(text);
         } else {
             handleAiQuery(text);
+        }
+    }
+
+    // ── Fingers and pen, in JoyBrush (JBF-m5) ──────────────────────
+
+    /** An order about fingers or the pen, done by JoyBrush: a card with its Undo and the other modes. False: not about that. */
+    private boolean fingerOrder(@NonNull String text) {
+        if (!com.fadcam.ui.faditor.ai.joybot.FingerTalk.mayBe(text)) return false;
+        cc.joycreator.joybrush.android.fingers.FingerAnswer a = cc.joycreator.joybrush.android.JoybotHands.fingers(text);
+        if (a == null) a = cc.joycreator.joybrush.android.JoybotHands.fingers(com.fadcam.ui.faditor.ai.joybot.HelpWords.mend(text));   // "swithc to kids"
+        if (a == null) return false;
+        showFingerCard(a);
+        if (a.opens) openFingerSettings();
+        return true;
+    }
+
+    private void openFingerSettings() {
+        handToRoom();
+        cc.joycreator.joybrush.android.JoybotHands.openFingerSettings();   // it waits until JoyBrush is in front again
+    }
+
+    private void showFingerCard(@NonNull cc.joycreator.joybrush.android.fingers.FingerAnswer a) {
+        JoybotChatViews.Card card = JoybotChatViews.resultCard(this, a.said, null);
+        if (a.changed) {
+            final long id = a.undoId;
+            lastLive = () -> undoFingers(card, id);
+            card.buttons.addView(JoybotChatViews.cardButton(this, "Undo", "Put your fingers and pen back the way they were",
+                    v -> undoFingers(card, id)));
+        }
+        for (cc.joycreator.joybrush.android.fingers.FingerAnswer.Choice c : a.choices) {
+            card.buttons.addView(JoybotChatViews.cardButton(this, c.label, "Answers with this", v -> sayToFingers(c.words)));
+        }
+        if (a.choices.isEmpty() && !a.opens) addFingerButtons(card);
+        if (card.buttons.getChildCount() == 0) card.root.removeView(card.buttons);
+        messagesContainer.addView(card.root);
+        messageViews.add(card.root);
+        addTickerTick(false);
+        scrollToBottom();
+        synchronized (messageLog) { messageLog.add(new String[]{"bot", a.said}); trimMessageLog(); }
+        if (com.fadcam.BuildConfig.DEBUG) android.util.Log.i("JoybotSay", a.said);
+        if (handsFree) handsFreeSay(a.said); else voice.speak(a.said);
+    }
+
+    /** One of the card's own buttons. */
+    private void sayToFingers(@NonNull String words) {
+        cc.joycreator.joybrush.android.fingers.FingerAnswer a = cc.joycreator.joybrush.android.JoybotHands.fingers(words);
+        if (a != null) showFingerCard(a);
+        else addBotMessage("JoyBrush isn't open any more, so nothing was changed.");
+    }
+
+    /** The other modes, one tap each, and the page with every setting. */
+    private void addFingerButtons(@NonNull JoybotChatViews.Card card) {
+        String now = cc.joycreator.joybrush.android.JoybotHands.fingerMode();
+        if (now == null) return;
+        int shown = 0;
+        for (String name : cc.joycreator.joybrush.android.JoybotHands.fingerModes()) {
+            if (name.equals(now) || shown++ >= 4) continue;
+            card.buttons.addView(JoybotChatViews.cardButton(this, name, "Switch your fingers and pen to " + name, v -> sayToFingers(name)));
+        }
+        card.buttons.addView(JoybotChatViews.cardButton(this, "Finger settings", "Choose what each finger and the pen do",
+                v -> openFingerSettings()));
+    }
+
+    private void undoFingers(@NonNull JoybotChatViews.Card card, long id) {
+        lastLive = null;
+        if (cc.joycreator.joybrush.android.JoybotHands.fingersUndo(id)) {
+            card.retire("Undone.");
+            addBotMessage("Undone. Your fingers and pen are back how they were.");
+        } else {
+            card.retire("Changed since.");
+            addBotMessage("Your fingers or pen have been changed again since, so I left them alone.");
         }
     }
 
@@ -1614,7 +1687,9 @@ public final class ChatPane extends android.content.ContextWrapper {
             card.buttons.addView(JoybotChatViews.cardButton(this, "Make a picture",
                     "Describe it and I'll get it made", v -> { addUserMessage("Help me make a picture"); startPictureFlow(null); }));
         }
-        if (t.route != null && !(room == IdeaEngine.Room.STUDIO && "studio".equals(t.route))) {
+        boolean fingers = room == IdeaEngine.Room.JOYBRUSH && "joybrush_fingers".equals(t.id);
+        if (fingers) addFingerButtons(card);
+        if (t.route != null && !fingers && !(room == IdeaEngine.Room.STUDIO && "studio".equals(t.route))) {
             TextView there = JoybotChatViews.cardButton(this, "Take me there",
                     "Open the part of the app this is in", v -> route(t.route));
             com.fadcam.ui.faditor.ai.joybot.IconViews.lead(there, com.fadcam.ui.faditor.ai.joybot.RoomIcons.forRoute(t.route), 16);
@@ -2590,6 +2665,18 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (f.budgetHit) addKeepGoingCard(f);
         if (f.plan != null) addPlanCard(f.plan);
         if (f.ok && !f.calls.isEmpty()) addSaveRecipeCard(f);
+        long fingers = com.fadcam.ui.faditor.ai.joybot.FingerTalk.takeChanged();   // the AI changed what fingers do: its Undo, unless changed again since
+        if (fingers != 0 && room == IdeaEngine.Room.JOYBRUSH && fingers == cc.joycreator.joybrush.android.JoybotHands.fingersUndoId()) addFingerUndoRow(fingers);
+    }
+
+    private void addFingerUndoRow(long id) {
+        JoybotChatViews.Card card = JoybotChatViews.resultCard(this, "Changed: what your fingers and pen do", null);
+        lastLive = () -> undoFingers(card, id);
+        card.buttons.addView(JoybotChatViews.cardButton(this, "Undo", "Put your fingers and pen back the way they were",
+                v -> undoFingers(card, id)));
+        addFingerButtons(card);
+        messagesContainer.addView(card.root);
+        scrollToBottom();
     }
 
     /** What a request spent, in a small grey line like the tool lines. */

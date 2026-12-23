@@ -616,6 +616,7 @@ public final class JoyFolderTests {
         eq("Client A/New.png", items.get(0).from);
         eq(T + 60_000, items.get(0).at);
         eq(1L, jf.trashSize(items.get(0).name));
+        for (JoyFolder.TrashItem t : items) eq(jf.trashSize(t.name), jf.trashSizes().get(t.name));
         // The user's own Trash setting: anything older than a minute goes, the newest stays.
         eq(1, jf.emptyOlderThan(T + 90_000, 60_000));
         eq(1, jf.trashItems().size());

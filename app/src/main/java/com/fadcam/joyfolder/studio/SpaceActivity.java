@@ -135,7 +135,7 @@ public class SpaceActivity extends AppCompatActivity {
                     r.byKind.put(k, r.byKind.get(k) + it.size);
                     r.folderTotal += it.size;
                 }
-                for (JoyFolder.TrashItem t : jf.trashItems()) r.trash += Math.max(0, jf.trashSize(t.name));
+                for (long size : jf.trashSizes().values()) r.trash += Math.max(0, size);
                 items.sort((a, b) -> Long.compare(b.size, a.size));
                 Set<String> used = StudioMirror.usedByAnyProject(c);
                 for (FolderIndex.Item it : items) {

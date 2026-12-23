@@ -239,6 +239,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var selectBrushModeBench: SelectBrushModeBench? = null
     private var selectPaintBench: SelectPaintBench? = null
     private var fillBench: FillBench? = null
+    private var lineMoveBench: LineMoveBench? = null
     /** Null for ordinary/non-Select work; a request captures the exact Select session's read-only guard. */
     internal val selectCopyGuard: (() -> Boolean)? get() =
         selectBench?.acceptsCopyResult ?: selectBrushModeBench?.acceptsCopyResult
@@ -249,6 +250,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val a10Stopped = selectBrushModeBench?.abort() == true
         val paintStopped = selectPaintBench?.abort() == true
         val fillStopped = fillBench?.abort() == true
+        lineMoveBench?.abort()
         if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
@@ -340,6 +342,21 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             }
             runProof(); return
         }
+        if ("mergeLook" in spec.cases) {
+            fun look() {
+                if (!canvas.surfaceReady || canvas.width == 0) { ui.postDelayed({ look() }, 200); return }
+                canvas.runMergeLookProbe { result ->
+                    // A line of its own for each check: the whole report is longer than one log line may be.
+                    val report = org.json.JSONObject(result)
+                    val rows = report.optJSONArray("rows")
+                    for (i in 0 until (rows?.length() ?: 0)) Log.i(TAG, "mergeLook ${rows!!.getJSONObject(i)}")
+                    Log.i(TAG, "mergeLook TOTAL ran=${report.optInt("ran")} failed=${report.optInt("failed")} passed=${report.optBoolean("passed")} ${report.optString("error")}")
+                    Log.i(TAG, "done")
+                    onDone()
+                }
+            }
+            look(); return
+        }
         if ("playAll" in spec.cases || "playAllStatic" in spec.cases || "playAllTrace" in spec.cases) {
             PlayAllBench(canvas,clips,static="playAllStatic" in spec.cases,trace="playAllTrace" in spec.cases) {
                 if(spec.holdMs>0) { Log.i(TAG,"hold ${spec.holdMs}"); ui.postDelayed({ onDone() },spec.holdMs) }
@@ -353,6 +370,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             selectBench = SelectBench(canvas, spec.selectRunId, onDone).also { it.start() }
             return
         }
+        if ("linesMove" in spec.cases) { lineMoveBench = LineMoveBench(canvas, onDone).also { it.start() }; return }
         if ("fillBench" in spec.cases) {
             // FILL: the paint bucket and the Fill pen on a fresh drawing (synthetic pen events, pixels read back).
             fillBench = FillBench(canvas, spec.selectRunId, onDone).also { it.start() }

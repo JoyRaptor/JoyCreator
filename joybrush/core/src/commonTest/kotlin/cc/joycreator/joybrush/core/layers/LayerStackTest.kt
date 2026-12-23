@@ -165,6 +165,19 @@ class LayerStackTest {
         assertEquals("Unclipped: there's nothing below to clip to.", LayerStack.UNCLIPPED)
     }
 
+    // JBL-15: dropped between a clipped layer and what it is clipped to, a layer joins the clip (as a new layer already never
+    // comes between them): the clipped one keeps showing where it did, not where the newcomer has paint.
+    @Test fun aLayerDroppedInsideAClipJoinsItAndTheOthersKeepTheirShape() {
+        val s = LayerStack(listOf(LayerState("shape", "Shape"), LayerState("shade", "Shade", clip = true), LayerState("sky", "Sky")), "sky")
+        val moved = s.move("sky", 1)
+        assertEquals(listOf("shape", "sky", "shade"), moved.layers.map { it.id })
+        assertEquals(listOf(false, true, true), moved.layers.map { it.clip })
+        assertEquals(false, s.move("sky", 0)["sky"]!!.clip, "under the shape it is not in the clip")
+        assertEquals(s, s.move("sky", 2))
+        // The shape itself, let go where it was, stays the shape.
+        assertEquals(s, s.move("shape", 0))
+    }
+
     @Test fun nothingIsSaidWhenNoClipWasLost() {
         val stack = LayerStack(listOf(LayerState("a", "A"), LayerState("b", "B", clip = true), LayerState("c", "C")), "b")
         assertFalse(stack.lostClipIn(stack.move("c", 0)))                 // b is still above something

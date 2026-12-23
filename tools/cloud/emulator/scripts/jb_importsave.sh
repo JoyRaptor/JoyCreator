@@ -19,16 +19,17 @@ import_three() { adb shell am force-stop "$PKG"; settle 2; adb logcat -c
 wait_placed() { for i in $(seq 1 60); do adb logcat -d | grep -q "placed [0-9]* of" && break; settle 1; done; }
 # What the save did after the pictures landed, with times.
 saves_after() { adb logcat -d -v time | sed -n '/placed [0-9]* of/,$p' | grep -E "placed [0-9]* of|JoyBrushSave|save asked" | cut -c7-200 | sed 's/^/   /'; }
-# Ended with no pause at all, four seconds after the pictures land (a crash, or Android in a hurry).
+# Ended with no pause at all, ten seconds after the pictures land (a crash, or Android in a hurry): the save itself takes up
+# to 6 s on this emulator, and the quiet autosave does not begin until 15.
 end_and_count() { adb shell am force-stop "$PKG"; settle 2; open_room 15; layers "$1"; }
 
 adb shell am force-stop "$PKG"; open_room 15; b=$(layers base0)
-import_three; wait_placed; settle 4; saves_after; a=$(end_and_count done0); shot 0_after_end
+import_three; wait_placed; settle 10; saves_after; a=$(end_and_count done0); shot 0_after_end
 echo "STEP import-then-end layers $b -> $a"
 [ "$a" = "$((b + 3))" ] && echo "RESULT PASS pictures kept" || echo "RESULT FAIL pictures lost ($b -> $a)"
 
 # The screen goes off while they are being brought in, comes back, and the app is ended soon after.
-b=$a; import_three; settle 1; adb shell input keyevent 223; settle 20; adb shell input keyevent 224; adb shell wm dismiss-keyguard; wait_placed; settle 4; saves_after
+b=$a; import_three; settle 1; adb shell input keyevent 223; settle 20; adb shell input keyevent 224; adb shell wm dismiss-keyguard; wait_placed; settle 10; saves_after
 a=$(end_and_count done1); shot 1_after_screenoff
 echo "STEP screenoff-then-end layers $b -> $a"
 [ "$a" = "$((b + 3))" ] && echo "RESULT PASS pictures kept after screen off" || echo "RESULT FAIL pictures lost after screen off ($b -> $a)"

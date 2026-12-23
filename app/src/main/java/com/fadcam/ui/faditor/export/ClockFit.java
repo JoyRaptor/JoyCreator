@@ -20,7 +20,9 @@ final class ClockFit {
         // The last packet nearly always sticks out past the cut. That is not a fast clock: SpanEnd cuts it off. Counted here,
         // it sped every AAC clip up, and its sound ran up to 21 ms ahead of the picture (AUD-late, 12-22).
         double over = b > a ? Math.max(0, Math.min(packetUs, pts[b - 1] + packetUs - to)) : 0;
-        double heldUs = (b - a) * 1024.0 * 1_000_000.0 / rate - over;
+        // The packet the cut falls in plays from the cut on (our media3 patch trims it; it used to be left out).
+        double head = a > 0 ? Math.max(0, pts[a - 1] + packetUs - from) : 0;
+        double heldUs = (b - a) * 1024.0 * 1_000_000.0 / rate + head - over;
         double spanUs = to - from;
         // SHORT is Media3's job, not ours: it pads an item's missing sound with silence at its
         // end, BEFORE the processors - so stretching a short clip also stretched that silence

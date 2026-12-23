@@ -115,6 +115,8 @@ public class ExportService extends Service {
     public static final String EXTRA_OUTPUT_FILE_NAME = "output_file_name";
     /** Boolean: export only the composed audio mix to an {@code .m4a} (no video track). */
     public static final String EXTRA_AUDIO_ONLY = "audio_only";
+    /** With {@link #EXTRA_AUDIO_ONLY}: which file the sound is sent as ({@link SoundFile#id}). */
+    public static final String EXTRA_SOUND_FILE = "sound_file";
     /** SPEC_C: boolean — export a single frame as an image instead of a video. */
     public static final String EXTRA_SINGLE_FRAME = "single_frame";
     /** SPEC_C: long — the frame's editor-timeline time in ms (with EXTRA_SINGLE_FRAME). */
@@ -457,7 +459,7 @@ public class ExportService extends Service {
                     intent.getBooleanExtra(EXTRA_DEBUG_PROJECT_LANE_ORDER, false),
                     intent.getLongArrayExtra(EXTRA_DEBUG_LANE_SAMPLE_US),
                     intent.getStringExtra(EXTRA_STEM_KEY),
-                    intent.getLongExtra(EXTRA_STEM_LENGTH_MS, 0L));
+                    intent.getLongExtra(EXTRA_STEM_LENGTH_MS, 0L), intent.getStringExtra(EXTRA_SOUND_FILE));
         }
 
         return START_NOT_STICKY;
@@ -517,11 +519,11 @@ public class ExportService extends Service {
     // ── Export execution ─────────────────────────────────────────────
 
     private void startExportInternal(@Nullable String snapshotPath, boolean audioOnly) {
-        startExportInternal(snapshotPath, audioOnly, null, null, false, null, null, false, false, null, null, 0L);
+        startExportInternal(snapshotPath, audioOnly, null, null, false, null, null, false, false, null, null, 0L, null);
     }
 
     private void startExportInternal(@Nullable String snapshotPath, boolean audioOnly, @Nullable String loudnessTargetName) {
-        startExportInternal(snapshotPath, audioOnly, loudnessTargetName, null, false, null, null, false, false, null, null, 0L);
+        startExportInternal(snapshotPath, audioOnly, loudnessTargetName, null, false, null, null, false, false, null, null, 0L, null);
     }
 
     private void startExportInternal(@Nullable String snapshotPath, boolean audioOnly,
@@ -530,7 +532,7 @@ public class ExportService extends Service {
                                      @Nullable long[] range,
                                      @Nullable String outputFileName, boolean debugLaneCompositor, boolean debugProjectLaneOrder,
                                      @Nullable long[] debugLaneSampleUs,
-                                     @Nullable String stemKey, long stemLengthMs) {
+                                     @Nullable String stemKey, long stemLengthMs, @Nullable String soundFile) {
         // EDIT-SAFETY + OOP handoff in one move: the Activity serialized the project to a
         // file at export-tap time (an edit-immune deep snapshot — the same round-trip every
         // app-restart export already survives) and passed the path here. Reading it is the
@@ -605,6 +607,11 @@ public class ExportService extends Service {
         // must add back up to the mix.
         if (stemKey != null && audioOnly) {
             project.getExportSettings().setStem(stemKey, stemLengthMs);
+            project.getExportSettings().setCleanAudio(false);
+        }
+        if (soundFile != null && audioOnly) {   // as it is heard in the editor, in two channels, plus the loudness asked for
+            project.getExportSettings().setSoundFile(soundFile);
+            project.getExportSettings().setSurround51(false);
             project.getExportSettings().setCleanAudio(false);
         }
         FLog.d(TAG, "Export snapshot loaded from " + snapshotPath

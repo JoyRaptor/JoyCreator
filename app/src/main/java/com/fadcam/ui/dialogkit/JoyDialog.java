@@ -177,7 +177,7 @@ public final class JoyDialog extends AlertDialog {
             // AlertDialog never sees our text box (the card replaces its layout), so it marks the window "no keyboard":
             // the cursor sat in the box and nothing came up (Note 9, 12-07). A pop-up with no view of its own keeps
             // the mark, as a stock one does.
-            if (custom != null) w.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+            if (custom != null || spec.titleView != null) w.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
             w.setWindowAnimations(0);
         }
         if (blur) GlassStill.capture(activity(c), card, this::isShowing);

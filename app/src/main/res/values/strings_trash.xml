@@ -89,6 +89,26 @@
         <item quantity="other">Restored %d items.</item>
     </plurals>
     <string name="trash_done_restored_part">Restored %1$d of %2$d. The rest couldn\'t be restored.</string>
+    <!-- Restore found no file for an entry (removed outside the app) -->
+    <plurals name="trash_gone_title">
+        <item quantity="one">The file is gone</item>
+        <item quantity="other">%d files are gone</item>
+    </plurals>
+    <string name="trash_gone_detail_one">\u201c%1$s\u201d can\'t be restored: its file is no longer on this phone. You can clear it from the Trash.</string>
+    <string name="trash_gone_detail_many">They can\'t be restored: their files are no longer on this phone. You can clear them from the Trash.</string>
+    <plurals name="trash_gone_clear">
+        <item quantity="one">Clear it</item>
+        <item quantity="other">Clear them</item>
+    </plurals>
+    <plurals name="trash_gone_undo">
+        <item quantity="one">The file is gone, so it can\'t be put back.</item>
+        <item quantity="other">%d files are gone, so they can\'t be put back.</item>
+    </plurals>
+    <plurals name="trash_done_cleared">
+        <item quantity="one">Cleared %d item from the Trash.</item>
+        <item quantity="other">Cleared %d items from the Trash.</item>
+    </plurals>
+    <string name="trash_done_clear_failed">Nothing was cleared.</string>
     <plurals name="trash_done_deleted">
         <item quantity="one">Deleted %d item forever.</item>
         <item quantity="other">Deleted %d items forever.</item>

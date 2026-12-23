@@ -27,7 +27,7 @@ import java.util.List;
  *
  * <table>
  *   <tr><td>Restore</td><td>folder items: {@code JoyTrashBridge.restore} (back where they were; a
- *       project comes back into the app); recordings: {@code TrashManager.restoreItemsFromTrash}
+ *       project comes back into the app); recordings: {@code TrashManager.restoreCounted}
  *       to the chosen place, then the {@code ACTION_FILES_RESTORED} broadcast the classic screen
  *       falls back to, so Records re-reads.</td></tr>
  *   <tr><td>Delete forever</td><td>{@code TrashManager.permanentlyDeleteItems} +
@@ -46,6 +46,11 @@ final class TrashActions {
         void onDone(@NonNull String message);
     }
 
+    /** Hears which of the restored items had no file any more, after {@link Done}. */
+    interface Gone {
+        void onGone(@NonNull List<TrashItem> gone);
+    }
+
     private static final String TAG = "TrashActions";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -59,17 +64,20 @@ final class TrashActions {
 
     /** @param destination where recordings go; unused (may be null) when there are none */
     static void restore(@NonNull Context c, @NonNull List<TrashItem> items,
-                        @Nullable TrashManager.RestoreDestination destination, @NonNull Done done) {
+                        @Nullable TrashManager.RestoreDestination destination, @NonNull Done done, @NonNull Gone lost) {
         final Context app = c.getApplicationContext();
         final List<TrashItem> folder = new ArrayList<>(), recordings = new ArrayList<>();
         split(items, folder, recordings);
         JoyFolderHome.io().execute(() -> {
             int back = 0;
+            final List<TrashItem> gone = new ArrayList<>();
             try {
-                if (!folder.isEmpty()) back += JoyTrashBridge.restore(app, folder);
+                if (!folder.isEmpty()) back += JoyTrashBridge.restore(app, folder, gone);
                 if (!recordings.isEmpty() && destination != null) {
-                    if (TrashManager.restoreItemsFromTrash(app, recordings, destination)) {
-                        back += recordings.size();
+                    com.fadcam.utils.TrashStore.Restored r = TrashManager.restoreCounted(app, recordings, destination);
+                    back += r.back;
+                    gone.addAll(r.gone);
+                    if (r.back > 0) {
                         // What the classic screen sends when it cannot reach Records directly.
                         app.sendBroadcast(new Intent(Constants.ACTION_FILES_RESTORED).setPackage(app.getPackageName()));
                     }
@@ -77,10 +85,31 @@ final class TrashActions {
             } catch (Exception e) {
                 FLog.w(TAG, "restore failed", e);
             }
-            int total = items.size();
-            String msg = back == total
+            int total = items.size() - gone.size();   // the gone ones get their own words
+            String msg = total == 0 ? "" : back == total
                     ? app.getResources().getQuantityString(R.plurals.trash_done_restored, back, back)
                     : app.getString(R.string.trash_done_restored_part, back, total);
+            MAIN.post(() -> {
+                done.onDone(msg);
+                if (!gone.isEmpty()) lost.onGone(gone);
+            });
+        });
+    }
+
+    /** Takes the entries of items whose file is gone off the list. An item whose file is there after all stays. */
+    static void clearGone(@NonNull Context c, @NonNull List<TrashItem> items, @NonNull Done done) {
+        final Context app = c.getApplicationContext();
+        final List<TrashItem> folder = new ArrayList<>(), recordings = new ArrayList<>();
+        split(items, folder, recordings);
+        JoyFolderHome.io().execute(() -> {
+            int n = 0;
+            try {
+                n = TrashManager.clearGone(app, recordings) + (folder.isEmpty() ? 0 : JoyTrashBridge.clearGone(app, folder));
+            } catch (Exception e) {
+                FLog.w(TAG, "clear failed", e);
+            }
+            String msg = n > 0 ? app.getResources().getQuantityString(R.plurals.trash_done_cleared, n, n)
+                    : app.getString(R.string.trash_done_clear_failed);
             MAIN.post(() -> done.onDone(msg));
         });
     }

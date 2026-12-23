@@ -244,32 +244,64 @@ public final class TrashStore {
         return f.delete() || !f.exists();
     }
 
-    /**
-     * Each item through {@code sink}; a row goes when the sink took it, or when its file is no longer in the Trash. True when every
-     * item with a file was taken and the list saved.
-     */
+    /** What a restore did: how many files really came back, and the items whose file is no longer in the Trash. */
+    public static final class Restored {
+        public int back;
+        public final List<TrashItem> gone = new ArrayList<>();
+        /** False when a file that is there would not come back, or the list would not save. */
+        public boolean ok = true;
+
+        public boolean all() { return ok && gone.isEmpty(); }
+    }
+
+    /** Each item through {@code sink}; true when every one came back and the list saved. */
     public boolean restore(List<TrashItem> items, Sink sink) {
+        return restoreCounted(items, sink).all();
+    }
+
+    /**
+     * Each item through {@code sink}; its row goes when the sink took it. A row whose file is no longer in the Trash stays and is
+     * told in {@link Restored#gone}, for the person to clear: it used to vanish and be counted as restored (12-22).
+     */
+    public Restored restoreCounted(List<TrashItem> items, Sink sink) {
         synchronized (LOCK) {
-            if (items == null || items.isEmpty()) return true;
+            Restored r = new Restored();
+            if (items == null || items.isEmpty()) return r;
             List<TrashItem> all = load();
-            boolean ok = true;
             for (TrashItem it : items) {
                 if (it == null || it.getTrashFileName() == null) continue;
-                File f = fileOf(it);
-                if (!f.exists()) {
-                    all.remove(it);
+                if (isGone(it)) {
+                    r.gone.add(it);
                     continue;
                 }
                 boolean took;
                 try {
-                    took = sink.take(it, f);
+                    took = sink.take(it, fileOf(it));
                 } catch (IOException | SecurityException e) {
                     took = false;
                 }
-                if (took) all.remove(it);
-                else ok = false;
+                if (took) {
+                    all.remove(it);
+                    r.back++;
+                } else r.ok = false;
             }
-            return save(all) && ok;
+            if (!save(all)) r.ok = false;
+            return r;
+        }
+    }
+
+    /** Its file is not in the Trash folder. Never said when the folder itself cannot be seen (storage away). */
+    public boolean isGone(TrashItem it) {
+        return dir.isDirectory() && !fileOf(it).exists();
+    }
+
+    /** Drops the rows of these items whose file is gone; one whose file is there after all is left alone. How many went. */
+    public int clearGone(List<TrashItem> items) {
+        synchronized (LOCK) {
+            List<TrashItem> all = load();
+            int n = 0;
+            for (TrashItem it : items) if (it != null && it.getTrashFileName() != null && isGone(it) && all.remove(it)) n++;
+            return n == 0 || save(all) ? n : 0;
         }
     }
 

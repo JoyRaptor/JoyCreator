@@ -1639,7 +1639,8 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
         }
         
         executorService.submit(() -> {
-            boolean success = TrashManager.restoreItemsFromTrash(getContext(), selectedItems, destination);
+            com.fadcam.utils.TrashStore.Restored r = TrashManager.restoreCounted(getContext(), selectedItems, destination);
+            boolean success = r.back > 0;
             
             String destinationName;
             switch (destination) {
@@ -1657,9 +1658,12 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                     break;
             }
             
-            String resultMessage = success
-                    ? getString(R.string.restore_success_message, selectedItems.size(), destinationName)
-                    : getString(R.string.restore_error_message);
+            // what really came back, what would not, and what is no longer there, each said
+            java.util.List<String> said = new java.util.ArrayList<>();
+            if (r.back > 0) said.add(getString(R.string.restore_success_message, r.back, destinationName) + ".");
+            if (r.back + r.gone.size() < selectedItems.size()) said.add(getString(R.string.restore_error_message) + ".");
+            if (!r.gone.isEmpty()) said.add(getResources().getQuantityString(R.plurals.trash_gone_undo, r.gone.size(), r.gone.size()));
+            String resultMessage = android.text.TextUtils.join(" ", said);
             
             if (getActivity() != null) {
                 getActivity().runOnUiThread(() -> {

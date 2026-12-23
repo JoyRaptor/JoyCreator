@@ -256,6 +256,9 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         unpinAll()
     }
 
+    /** Whether the atlas is on another layer, or another plane of it, now. */
+    fun elsewhere(layer: String, plane: String?): Boolean = layerId != null && (layer != layerId || plane != this.plane)
+
     /**
      * EVD-l2: GL thread, between strokes. Loads up to [most] of [keys] (the view's tiles, middle first) that are not resident
      * yet, as a cache only: nothing is held, nothing is evicted for a guess, and a layer already placed is never swapped. The
@@ -264,7 +267,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     fun warm(layer: String, plane: String?, keys: List<Long>, most: Int): Int {
         staleDrawing()
         if (paint.mediaStrokeInProgress || media.wetActive || media.waterInBlocks || preview) return -1
-        if (layerId != null && (layer != layerId || plane != this.plane)) return -1
+        if (elsewhere(layer, plane)) return -1
         if (layerId == null) {
             media.wake()
             drawing.stamp()

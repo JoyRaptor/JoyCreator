@@ -177,4 +177,25 @@ class WetSheetMathTest {
         assertFalse(WetSheetMath.tileTouches(0, 0, 256, pieces))
         assertFalse(WetSheetMath.tileTouches(2, 1, 256, pieces), "512 is past the piece's right edge at 400")
     }
+
+    /** Water beside another brush, three seconds: a frame costs [brushMs], and [waterMs] more when the water runs. Frames, and frames of water. */
+    private fun beside(waterMs: Long, brushMs: Long, resting: Boolean): Pair<Int, Int> {
+        var now = 1000L; var ranAt = 0L; var ran = false; var called = 0L; var gap = 0L; var frames = 0; var runs = 0
+        while (now < 4000L) {
+            if (ran) gap = now - called
+            called = now; ran = !(ranAt > 0L && now - ranAt < WetSheetMath.besideWaitMs(resting, gap))
+            if (ran) { ranAt = now; runs++ }
+            frames++; now += brushMs + if (ran) waterMs else 0L
+        }
+        return frames to runs
+    }
+
+    @Test fun waterGivesWayToAnotherBrushOnlyWhereItIsSlow() {
+        // The Note 9's pencil (33 ms) beside a wash (70 ms more): before, 29 frames and 29 of water in three seconds.
+        val (frames, runs) = beside(70, 33, resting = false)
+        assertTrue(frames >= 45, "the pencil gets $frames frames"); assertTrue(runs >= 15, "the water gets $runs")
+        val (f2, r2) = beside(4, 12, resting = false)
+        assertEquals(f2, r2, "a phone that keeps up runs the water in every frame, as before")
+        assertTrue(beside(4, 12, resting = true).second in 15..22, "dampness needs a few frames a second on any phone")
+    }
 }

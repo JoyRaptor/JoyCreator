@@ -177,6 +177,23 @@ object WetSheetMath {
         return base.copy(dt = dt, substeps = n, keep = keep, flow = flow)
     }
 
+    /** Frames this far apart while only dampness is left (ms): enough to dry it at the clock's pace. */
+    const val RESTING_FRAME_MS = 150L
+
+    /**
+     * How long the sheet's water waits between its frames while ANOTHER brush paints (ms; 0 = every frame). Dampness needs no
+     * more than it gets with the pen up. Running water gives way only where its frames come round slowly ([gapAfterRunMs]: how
+     * long after a frame of water the next one came): on the Note 9 a wash still wet made every pencil frame 100 ms. The brush
+     * then has the [BRUSH_SHARE_MS] after each frame of water to itself. A step's time is capped ([maxDt]), so such water runs
+     * slower meanwhile, not differently. A phone that keeps up runs the water in every frame, as before.
+     */
+    fun besideWaitMs(resting: Boolean, gapAfterRunMs: Long): Long = when {
+        resting -> max(RESTING_FRAME_MS, gapAfterRunMs + BRUSH_SHARE_MS)
+        gapAfterRunMs > 45L -> gapAfterRunMs + BRUSH_SHARE_MS
+        else -> 0L
+    }
+    private const val BRUSH_SHARE_MS = 60L
+
     /**
      * How many water steps a frame may run, steered by how long frames take to come round: as many as the clock's pace
      * wants while frames are quick, one fewer after a slow one, and then no more than that for a while (a screen that ticks

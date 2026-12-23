@@ -419,7 +419,7 @@ def note_button(name, secs=8):
         vs = [v for v in viewtree.views("/tmp/top.txt") if v["vis"]]
         at = next((i for i, v in enumerate(vs) if v["id"] == "dialogkit_banner"), None)
         if at is not None:
-            words = [v["box"] for v in vs[at:] if v["cls"].endswith("TextView") and v["box"][2] > v["box"][0]]
+            words = [v["box"] for v in vs[at:] if v["cls"].endswith(("TextView", "Button")) and v["box"][2] > v["box"][0]]
             shot(name)
             if len(words) > 1:
                 b = max(words, key=lambda b: b[2])
@@ -493,11 +493,6 @@ def walk_picks():
     if tool(p, "tool_add_asset", "Add"):
         p.tap("Music or sound", wait=6)
         pick(p, ["song"])
-        for _ in range(3):
-            n = find("Right away", ui(1), True)
-            if n:
-                j.tap_xy(n.cx, n.cy)
-                break
         at = note_button("note_song")
         whole = None
         if check(bool(at), "the song's note has a button"):

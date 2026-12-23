@@ -84,6 +84,11 @@ class WordsBench(private val canvas: JbCanvasView, private val screen: Screen, p
 
     private fun later(ms: Long = 900, then: () -> Unit) { ui.postDelayed({ if (active) try { then() } catch (e: Exception) { problems.add(e.toString()); Log.w(BenchRunner.TAG, e); report("stopped"); done() } }, ms) }
 
+    /** [then] as soon as [ready], or after 10 s: the emulator's graphics are slow, and the checks after say what is missing. */
+    private fun once(ready: () -> Boolean, left: Int = 50, then: () -> Unit) {
+        later(200) { if (ready() || left == 0) later(500, then) else once(ready, left - 1, then) }
+    }
+
     private class Page(val tiles: Map<Long, ByteArray>, val undo: Int) {
         /** x0, y0, x1, y1 (inclusive) of what is painted; null = nothing. */
         val box: IntArray? = run {
@@ -150,12 +155,13 @@ class WordsBench(private val canvas: JbCanvasView, private val screen: Screen, p
     private fun sized(c: Case, layer: String, turned: Page, next: () -> Unit) {
         val size = shown(layer)
         check(abs(size - c.px * c.scale) < c.px * 0.02) { "the words were not told of the new size: $size, not ${c.px * c.scale}" }
+        PaintClipboard.clearForTest()
         screen.select?.copyForBench()
-        later(600) {
+        once({ PaintClipboard.clip != null }) {
             check(PaintClipboard.clip?.words?.words == c.words) { "the copy lost its words" }
             val layers = canvas.layers.layers.size
             screen.select?.duplicateForBench()
-            later(1200) {
+            once({ canvas.layers.layers.size > layers }) {
                 val copy = canvas.activeLayerId
                 check(canvas.layers.layers.size == layers + 1 && copy != layer && canvas.layerText(copy)?.words == c.words) { "Duplicate did not make a text layer of its own" }
                 page { twin ->

@@ -6,7 +6,7 @@
 #   No secret is used or needed here, and none may be added.
 # - The repo is public, so these logs are public: print nothing from the PC, no tokens, no paths.
 # - The two outside sources the app needs are pinned here (bump the SHA when the PC's copy moves):
-#   whisper.cpp, and Media3 at the fork's base plus tools/cloud/media3-fadcam.patch (our three fixes).
+#   whisper.cpp, and Media3 at the fork's base plus tools/cloud/media3-fadcam.patch (our fixes: mixing, the first item, H.264 profile, sound cut to the sample).
 # - Variant "tests" builds nothing to install: it runs test suites (tools/cloud/run-tests.sh) and uploads only a
 #   short summary (times, pass counts, the failing tests' own output), never the full logs.
 name: Build app

@@ -178,7 +178,9 @@ public final class DetailsFacts {
         return name <= 0 ? home : home + " › " + rest.substring(0, name).replace("/", " › ");
     }
 
-    private static final Pattern OWN = Pattern.compile("^Android/data/[^/]+/files/(?:(?:FadCam|Joy Creator)/)?");
+    /** The recordings folder of before, as it is still called on phones that have one; never shown. */
+    private static final String OLD_FOLDER = "FadCam";
+    private static final Pattern OWN = Pattern.compile("^Android/data/[^/]+/files/(?:(?:" + OLD_FOLDER + "|Joy Creator)/)?");
 
     /** The name people know for FFmpeg's or Android's own word ("h264", "mp4a-latm"). */
     static String codec(String c) {

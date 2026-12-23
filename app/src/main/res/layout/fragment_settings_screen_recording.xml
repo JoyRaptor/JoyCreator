@@ -320,6 +320,51 @@
                     android:visibility="gone"
                     style="@style/SettingsDivider" />
 
+                <!-- Keep Android's yes between takes -->
+                <LinearLayout
+                    android:id="@+id/row_stay_ready"
+                    style="@style/SettingsGroupRow">
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginEnd="16dp"
+                        android:src="@drawable/screen_recorder"
+                        android:tint="@color/s_ink_faint"/>
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/screen_stay_ready_title"
+                            android:textColor="?attr/colorHeading"
+                            android:fontFamily="@font/joy_body"
+                            android:textSize="14sp"/>
+                        <TextView
+                            android:id="@+id/value_stay_ready"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/setting_on"
+                            android:textColor="@color/s_ink_dim"
+                            android:textSize="13sp"/>
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/screen_stay_ready_about"
+                            android:textColor="@color/s_ink_faint"
+                            android:textSize="12sp"/>
+                    </LinearLayout>
+                    <ImageView
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:src="@drawable/ic_arrow_right"
+                        android:tint="@color/s_ink_faint"/>
+                </LinearLayout>
+
+                <View style="@style/SettingsDivider" />
+
                 <!-- Auto-pause recording while floating menu is open -->
                 <LinearLayout
                     android:id="@+id/row_menu_auto_pause"

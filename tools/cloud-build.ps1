@@ -619,6 +619,7 @@ switch ($Cmd) {
         }
         if ($Rest.Count -ge 5) { $x.gpu = $Rest[4] }
         if ($Rest.Count -ge 6) { $x.msaa = $Rest[5] }
+        if ($env:CLOUD_EMU_API) { $x.api = $env:CLOUD_EMU_API }   # another Android than 11, e.g. 34 (with gpu swiftshader)
         # a run number instead of a branch: takes up the wait for a run that was started before
         $id = if ("$($Rest[0])" -match '^\d{9,}$') { $Rest[0] } else { Start-Build $Rest[0] "" "" $x }
         $ok = Wait-Build $id

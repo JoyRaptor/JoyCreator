@@ -3248,6 +3248,11 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="mic_is_back">The microphone is working again.</string>
     <string name="mic_gave_nothing">The microphone stopped giving sound, so the end of this recording is silent.</string>
     <string name="mic_not_allowed">Joy Creator isn\'t allowed to use the microphone, so this recording has no sound.</string>
+    <string name="screen_stay_ready_title">Stay ready to record</string>
+    <string name="screen_stay_ready_about">Android asks once, then you can stop and record again without the question. Until you turn it off, Android shows that your screen is being shared, though nothing is saved between recordings.</string>
+    <string name="screen_ready_title">Ready to record your screen</string>
+    <string name="screen_ready_text">Not recording. Nothing is being saved.</string>
+    <string name="screen_ready_off">Turn off</string>
     <string name="record_did_not_start">The recording didn\'t start, so nothing was recorded. Tap Record to try again.</string>
     <string name="camera_would_not_open">The camera won\'t open. Another app may be using it, or it is switched off on this phone.</string>
     <string name="toast_camera_not_found">Couldn\'t find the camera you chose</string>

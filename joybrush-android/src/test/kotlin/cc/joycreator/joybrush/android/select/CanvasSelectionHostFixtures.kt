@@ -110,8 +110,11 @@ internal class FakeCanvas : HostCanvas {
     override fun activeLayerId(): String = activePaintLayer
     override fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<cc.joycreator.joybrush.core.select.Homography>, from: Int,
                            onLayer: String, done: (cc.joycreator.joybrush.androidkit.select.PasteLook.Answer) -> Unit) =
-        done(cc.joycreator.joybrush.androidkit.select.PasteLook.Answer(
-            cc.joycreator.joybrush.androidkit.select.PasteLook.step(clip, moves, from) { paint.readTile(onLayer, it) }, null))
+        cc.joycreator.joybrush.androidkit.select.PasteLook.Answer(
+            cc.joycreator.joybrush.androidkit.select.PasteLook.step(clip, moves, from) { paint.readTile(onLayer, it) }, null)
+            .let { answer -> val held = looks; if (held != null) held += { done(answer) } else done(answer) }
+    /** Not null: a paste's question is answered only when the test says so. */
+    var looks: MutableList<() -> Unit>? = null
 }
 
 /** A paint layer of premultiplied tiles for the paint-lift tests; each write is one undo step. */

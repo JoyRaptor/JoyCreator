@@ -7,8 +7,12 @@ import kotlin.math.floor
 
 /** A bounded, allocation-free check before rasterising a polygon into a [SelectionMask]. */
 object SelectionMaskAdmission {
-    /** Coverage uses one byte per pixel, so 64 tiles cap a full mask at 4 MiB. */
-    const val MAX_COVERAGE_TILES: Int = 64
+    /**
+     * As much as [PaintFloat] picks up in one go: a mask of at most 21 MiB (one byte per pixel). It was 64 tiles (2,048 px
+     * square), so "Select all paint" never worked on a larger drawing (12-23). Whether the paint itself fits is asked of the
+     * memory really free, before the lift, the move, the copy and the paste.
+     */
+    const val MAX_COVERAGE_TILES: Int = PaintFloat.MAX_SOURCE_TILES
 
     data class Plan(
         /** Same floor/ceil pixel rectangle used by [Lasso.rasterise]. */
@@ -88,7 +92,7 @@ object SelectionMaskAdmission {
         val rows = maxTileY - minTileY + 1L
         val tileCount = columns * rows // spans are capped above, so this is at most 65 × 65.
         if (tileCount > MAX_COVERAGE_TILES) {
-            return Result.Refused("The selection covers too many tiles; make a smaller selection")
+            return Result.Refused("That's too large to select in one go. Select a smaller part")
         }
 
         return Result.Accepted(

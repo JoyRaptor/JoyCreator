@@ -1036,6 +1036,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         onMergeWouldChange?.invoke(why, flatten, anyway) ?: onRefused?.invoke(why)
     }
 
+    /** Whether the page has nothing on it as the engine has it now, answered on the UI thread. */
+    fun askBlankPage(answer: (Boolean) -> Unit) = onGl { val blank = engine.pageIsBlank(); post { answer(blank) } }
+
     val layers: LayerStack get() = stackUi
     val activeLayerId: String get() = activeLayer
     val pageWidth: Int get() = pageW

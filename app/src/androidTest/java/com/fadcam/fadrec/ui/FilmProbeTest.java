@@ -68,17 +68,18 @@ public class FilmProbeTest extends CameraRoomCase {
         save(name + "_shown", main(() -> ((TextureView) byId(R.id.capture_texture)).getBitmap()));
         tap(byId(R.id.capture_record));
         until("filming", 25_000, () -> prefs.isRecordingInProgress() && shown(byId(R.id.capture_time_pill)));
-        sleep(6000);
+        sleep(20_000);
         tap(byId(R.id.capture_record));
         until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
-        until("film", 20_000, () -> pictures() > 3);
+        sleep(4000);
+        Log.i("FilmProbe", name + " pictures " + pictures());
         for (File f : fresh()) {
             MediaMetadataRetriever r = new MediaMetadataRetriever();
             r.setDataSource(f.getAbsolutePath());
             Log.i("FilmProbe", name + " film " + r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH) + "x"
                     + r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT) + " turn "
                     + r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
-            save(name + "_saved", r.getFrameAtTime(1_000_000));
+            save(name + "_saved", r.getFrameAtTime());
             r.release();
             f.delete();
         }

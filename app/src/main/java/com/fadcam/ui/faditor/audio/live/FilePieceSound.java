@@ -1,20 +1,14 @@
 package com.fadcam.ui.faditor.audio.live;
 
-import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.media3.common.C;
-import androidx.media3.common.MediaItem;
 import androidx.media3.common.audio.AudioProcessingPipeline;
 import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.common.audio.ChannelMixingMatrix;
 import androidx.media3.common.util.UnstableApi;
-import androidx.media3.exoplayer.source.MediaSource;
-import androidx.media3.transformer.PieceReader;
 
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.audio.bus.SoundLayers;
@@ -23,6 +17,7 @@ import com.fadcam.ui.faditor.audio.fx.SoundLayerChain;
 import com.fadcam.ui.faditor.export.PieceSpan;
 import com.fadcam.ui.faditor.export.VolumeAudioProcessor;
 import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.PreviewClock;
 import com.google.common.collect.ImmutableList;
 
 import java.nio.ByteBuffer;
@@ -32,30 +27,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A piece of a sound clip for the preview's mixer: read ahead as the export reads it ({@link PieceReader}) and kept dry; its
+ * A piece of a sound clip for the preview's mixer: read ahead as the export reads it ({@link SourceReaders}) and kept dry; its
  * steps (speed, voice, cards, volume, pan, the layers above, in the export's order) run when the mixer takes it, so a knob is
  * heard at once. {@link #add}, {@link #skip}, {@link #has} and {@link #close} come from the mixer's thread.
  */
 @OptIn(markerClass = UnstableApi.class)
-class FilePieceSound implements PieceSound, PieceReader.Sink {
+class FilePieceSound implements PieceSound, SourceRun.Feed {
     private static final String TAG = "FilePieceSound";
     /** Half a second of 48 kHz stereo. */
     private static final int KEEPS = 48_000 * 2 * 2 / 2;
 
     /** What all pieces share. */
     static final class Tools {
-        final Context context;
-        final MediaSource.Factory sources;
-        final Handler open;
-        final Looper read;
+        final SourceReaders readers;
         final Gate gate;
         final Trouble trouble;
 
-        Tools(Context context, MediaSource.Factory sources, Handler open, Looper read, Gate gate, Trouble trouble) {
-            this.context = context;
-            this.sources = sources;
-            this.open = open;
-            this.read = read;
+        Tools(SourceReaders readers, Gate gate, Trouble trouble) {
+            this.readers = readers;
             this.gate = gate;
             this.trouble = trouble;
         }
@@ -69,9 +58,9 @@ class FilePieceSound implements PieceSound, PieceReader.Sink {
     private final Tools tools;
     private volatile LaneSpec spec;
     private final long skipped;
-    @Nullable private PieceReader reader;   // opening thread
+    private final long fromUs;
     private volatile boolean closed, ended;
-    private volatile long needBytes = Long.MAX_VALUE;
+    private volatile long endFrame, needBytes = Long.MAX_VALUE;
     private long cameBytes;   // reading thread
 
     // the dry sound: written by the reading thread, taken by the mixer's
@@ -92,57 +81,45 @@ class FilePieceSound implements PieceSound, PieceReader.Sink {
         this.tools = tools;
         spec = (LaneSpec) piece.what;
         skipped = skip;
-        belongsTo(piece);
-        final LaneSpec s = spec;
-        tools.open.post(() -> {
-            if (closed) return;
-            try {
-                long fromUs = s.inMs * 1000 + Math.round(skip * (1e6 / LaneMixer.RATE) * s.speed);
-                MediaItem item = new MediaItem.Builder().setUri(s.uri).setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
-                        .setStartPositionUs(fromUs).setEndPositionUs(Math.max(fromUs + 1000, s.outMs * 1000)).build()).build();
-                reader = new PieceReader(tools.context, item, tools.sources, tools.open.getLooper(), tools.read, this);
-            } catch (RuntimeException e) { end(e); }
-        });
+        fromUs = spec.inMs * 1000 + PreviewClock.mediaSpanRound(spec.speed, skip * (1e6 / LaneMixer.RATE));
+        endFrame = piece.from + piece.length;
+        tools.readers.give(spec.uri, this);
     }
 
     // ── from the reader ──
 
-    @Override public void format(int rate, int channels) {
+    @Override public long fromUs() { return fromUs; }
+
+    @Override public boolean full() { return closed || ended || cameBytes >= needBytes; }
+
+    @Override public boolean room(int bytes) { synchronized (ring) { return ring.length - held >= bytes; } }
+
+    @Override public void begins(int rate, int channels) {
         synchronized (ring) {
             this.rate = rate;
             this.channels = channels;
         }
+        needed();
     }
 
-    @Override public boolean room(int bytes) {
-        if (cameBytes >= needBytes) { end(null); return false; }
-        synchronized (ring) { return !closed && ring.length - held >= bytes; }
-    }
-
-    @Override public void sound(@NonNull ByteBuffer pcm) {
+    @Override public int take(byte[] pcm, int fromFrame, int frames) {
+        int frame = channels * 2, n = (int) Math.min(frames, (needBytes - cameBytes + frame - 1) / frame) * frame;
         synchronized (ring) {
-            int n = Math.min(pcm.remaining(), ring.length - held);
-            if (n < pcm.remaining()) FLog.w(TAG, "a packet did not fit: " + pcm.remaining());
+            if (n > ring.length - held) { FLog.w(TAG, "a packet did not fit: " + n); n = (ring.length - held) / frame * frame; }
             int at = (head + held) % ring.length, first = Math.min(n, ring.length - at);
-            pcm.get(ring, at, first);
-            pcm.get(ring, 0, n - first);
+            System.arraycopy(pcm, fromFrame * frame, ring, at, first);
+            System.arraycopy(pcm, fromFrame * frame + first, ring, 0, n - first);
             held += n;
             cameBytes += n;
         }
+        if (cameBytes >= needBytes) ended = true;
+        return n / frame;
     }
 
-    @Override public void end(@Nullable Exception why) {
+    @Override public void over(@Nullable Exception why) {
         if (ended) return;
         ended = true;
         if (why != null && !closed) tools.trouble.cannotPlay(spec.clip, why);
-        letGo();
-    }
-
-    private void letGo() {
-        tools.open.post(() -> {
-            if (reader != null) reader.release();
-            reader = null;
-        });
     }
 
     // ── for the mixer ──
@@ -158,14 +135,15 @@ class FilePieceSound implements PieceSound, PieceReader.Sink {
         if (other) refresh();
     }
 
-    private volatile long endFrame;
-
     /** No more is read than what plays, and a little for steps that look ahead. */
     private void needed() {
         int r, c;
         synchronized (ring) { r = rate; c = channels; }
-        if (r > 0) needBytes = Math.max(0, (long) ((endFrame - skipped) / (double) LaneMixer.RATE * r * spec.speed) + r / 4) * c * 2;
+        if (r > 0) needBytes = Math.max(0, source(endFrame - skipped, r) + r / 4) * c * 2;
     }
+
+    /** How many samples of the source {@code frames} of the mix take. */
+    private long source(long frames, int rate) { return PreviewClock.mediaSpanRound(spec.speed * (double) spec.fit, frames * (double) rate / LaneMixer.RATE); }
 
     /** The clip's knobs as they are now. Any thread, as the lane players do it. */
     void refresh() {
@@ -177,14 +155,14 @@ class FilePieceSound implements PieceSound, PieceReader.Sink {
 
     @Override public boolean has(int frames) {
         if (ended) return true;
-        synchronized (ring) { return rate > 0 && held >= Math.min(ring.length * 3L / 4, (long) ((double) frames / LaneMixer.RATE * rate * spec.speed) * channels * 2); }
+        synchronized (ring) { return rate > 0 && held >= Math.min(ring.length * 3L / 4, source(frames, rate) * channels * 2); }
     }
 
-    @Override public int skip(int frames) { return take(null, 0, frames); }
+    @Override public int skip(int frames) { return run(null, 0, frames); }
 
-    @Override public int add(float[] into, int at, int frames) { return take(into, at, frames); }
+    @Override public int add(float[] into, int at, int frames) { return run(into, at, frames); }
 
-    private int take(@Nullable float[] into, int at, int frames) {
+    private int run(@Nullable float[] into, int at, int frames) {
         if (steps == null && !begin()) return ended && !waiting() ? -1 : 0;
         for (int turn = 0; turn < 400; turn++) {
             if (wet.hasRemaining()) return give(into, at, frames);
@@ -214,7 +192,6 @@ class FilePieceSound implements PieceSound, PieceReader.Sink {
         int r, c;
         synchronized (ring) { r = rate; c = channels; }
         if (r <= 0) return false;
-        needed();
         LaneSpec s = spec;
         long inMs = skipped * 1000 / LaneMixer.RATE, local = s.localMs + inMs;
         List<AudioProcessor> l = new ArrayList<>(AudioFxChainFactory.buildPreviewLaneChain(s.clip, r, LaneMixer.RATE,
@@ -236,7 +213,7 @@ class FilePieceSound implements PieceSound, PieceReader.Sink {
         } catch (AudioProcessor.UnhandledAudioFormatException | RuntimeException e) {
             closed = true;
             tools.trouble.cannotPlay(s.clip, e);
-            end(null);
+            ended = true;
             return false;
         }
     }
@@ -279,7 +256,8 @@ class FilePieceSound implements PieceSound, PieceReader.Sink {
     @Override public void close() {
         if (closed) return;
         closed = true;
-        if (!ended) { ended = true; letGo(); }
+        if (!ended) tools.readers.take(this);
+        ended = true;
         if (steps != null) steps.reset();
     }
 }

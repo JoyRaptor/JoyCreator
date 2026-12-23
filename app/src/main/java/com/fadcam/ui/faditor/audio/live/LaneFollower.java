@@ -62,9 +62,9 @@ public final class LaneFollower {
             place += frames;
             return;
         }
-        double speed = Math.abs(off) < CLOSE ? 1 : 1 + Math.max(-EASE, Math.min(EASE, off / LaneMixer.RATE * 2));
-        read(out, 0, frames, place, speed, 1, 1);
-        place += frames * speed;
+        double pace = Math.abs(off) < CLOSE ? 1 : 1 + Math.max(-EASE, Math.min(EASE, off / LaneMixer.RATE * 2));
+        read(out, 0, frames, place, pace, 1, 1);
+        place += frames * pace;
     }
 
     /** Makes sure the tape can be read from {@code frame}. */
@@ -94,11 +94,11 @@ public final class LaneFollower {
         return i < 0 || i >= held ? 0f : tape[(int) i * 2 + ch];
     }
 
-    /** Adds {@code n} frames from {@code from}, {@code speed} apart, going from loudness {@code a} to {@code b}. */
-    private void read(float[] out, int at, int n, double from, double speed, float a, float b) {
-        fill((long) (from + (n - 1) * speed) + 2);
+    /** Adds {@code n} frames from {@code from}, {@code pace} apart (1 = as they were mixed), going from loudness {@code a} to {@code b}. */
+    private void read(float[] out, int at, int n, double from, double pace, float a, float b) {
+        fill((long) (from + (n - 1) * pace) + 2);
         for (int i = 0; i < n; i++) {
-            double p = from + i * speed;
+            double p = from + i * pace;
             long k = (long) Math.floor(p);
             float f = (float) (p - k), g = a + (b - a) * (i + 1) / n;
             for (int ch = 0; ch < 2; ch++) {

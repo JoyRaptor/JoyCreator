@@ -5,6 +5,7 @@ import android.net.Uri;
 import androidx.annotation.NonNull;
 
 import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.PreviewClock;
 
 /** What a {@link LanePiece} is made of: a stretch of a sound clip, as the export's laneAudioItem lays it. */
 final class LaneSpec {
@@ -32,5 +33,5 @@ final class LaneSpec {
 
     /** {@link LanePiece#line} when the stretch begins at {@code fileMs} of the film. */
     @NonNull
-    String line(long fileMs) { return clip.getLayerId() + '|' + uri + '|' + speed + '|' + fit + '|' + clip.isVoiceFxEnabled() + '|' + Math.round(inMs - fileMs * (double) speed); }
+    String line(long fileMs) { return clip.getLayerId() + '|' + uri + '|' + speed + '|' + fit + '|' + clip.isVoiceFxEnabled() + '|' + (inMs - PreviewClock.mediaSpanRound(speed, fileMs)); }
 }

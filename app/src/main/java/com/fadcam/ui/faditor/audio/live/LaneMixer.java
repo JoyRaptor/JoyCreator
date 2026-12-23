@@ -18,6 +18,8 @@ public final class LaneMixer {
     public static final int RATE = 48_000;
     /** How far ahead a piece is opened. */
     static final int AHEAD = RATE * 3 / 2;
+    /** A lane may read two pieces at once when the next would be late, as long as there are not more than this altogether. */
+    static final int AT_ONCE = 8;
     /** How long a reader goes on for a clip that is another one now. */
     static final int HAND_OVER = RATE * 2 / 5;
 
@@ -64,12 +66,12 @@ public final class LaneMixer {
             if (want < o.next || frame >= o.piece.end() || o.piece.start > frame + AHEAD) close(o);
         }
         at = frame;
-        look();
+        look(false);
     }
 
     /** Everything that sounds within {@code frames} from here is read far enough to begin. */
     public boolean ready(int frames) {
-        look();
+        look(false);
         for (LanePiece p : pieces) {
             if (p.end() <= at || p.start >= at + frames) continue;
             Open o = open.get(p);
@@ -81,7 +83,7 @@ public final class LaneMixer {
     /** The next {@code frames} of all lanes together, stereo. */
     public void mix(float[] into, int frames) {
         Arrays.fill(into, 0, frames * 2, 0f);
-        look();
+        look(true);
         for (Open o : new ArrayList<>(open.values())) {
             long from = Math.max(at, o.piece.start), to = Math.min(at + frames, o.piece.end());
             if (to <= from) continue;
@@ -115,25 +117,30 @@ public final class LaneMixer {
         o.sound.close();
     }
 
-    /** Takes a new list of pieces, and opens what comes next. */
-    private void look() {
+    /** Takes a new list of pieces, and opens what comes next; while it plays, nothing that would be over before it is read. */
+    private void look(boolean playing) {
         List<LanePiece> now = wanted;
         if (now != null) {
             wanted = null;
             take(now);
             voices = voices(pieces);
         }
+        int takes = playing ? opener.takes() : 0, busy = reading();
         for (List<LanePiece> voice : voices) {
+            int here = 0;
             for (LanePiece p : voice) {
-                if (p.end() <= at) continue;
+                if (p.end() <= at || !open.containsKey(p) && p.end() < at + takes) continue;   // over before it could be heard
                 if (p.start > at + AHEAD) break;
                 Open o = open.get(p);
                 if (o == null) {
                     long skip = Math.max(0, at - p.start);
                     o = new Open(p, opener.open(p, p.from + skip), skip);
                     open.put(p, o);
+                    busy++;
                 }
-                if (o.sound.reading()) break;   // one decoder for each voice
+                if (!o.sound.reading()) continue;
+                // one decoder for each voice, two when what comes next is due before this one is done
+                if (++here > 1 || busy >= AT_ONCE || p.end() > at + takes * 2L + RATE / 4) break;
             }
         }
     }

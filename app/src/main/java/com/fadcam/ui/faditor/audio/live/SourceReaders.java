@@ -1,0 +1,143 @@
+package com.fadcam.ui.faditor.audio.live;
+
+import android.content.Context;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.SystemClock;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.OptIn;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.transformer.PieceReader;
+
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
+
+/** The readers of the preview's lanes: a piece is given to one that comes by its place anyway, or a new one is opened. */
+@OptIn(markerClass = UnstableApi.class)
+final class SourceReaders {
+    /** A reader nobody needs is kept this long: the next piece may carry on. */
+    private static final long KEPT_MS = 4_000;
+
+    private final Context context;
+    private final MediaSource.Factory sources;
+    private final Handler open, read;
+    private final List<Reader> readers = new ArrayList<>();   // reading thread
+    private volatile int count;
+    /** How long opening takes here, from asking to the first sound, in ms. */
+    private volatile float opensInMs = 80;
+    private int opened;
+
+    /** @param open makes and releases readers; {@code read} reads */
+    SourceReaders(@NonNull Context context, @NonNull MediaSource.Factory sources, @NonNull Handler open, @NonNull Handler read) {
+        this.context = context;
+        this.sources = sources;
+        this.open = open;
+        this.read = read;
+    }
+
+    /** Decoders open now. */
+    int count() { return count; }
+
+    int opened() { return opened; }
+
+    float opensInMs() { return opensInMs; }
+
+    void give(@NonNull Uri uri, @NonNull SourceRun.Feed feed) { read.post(() -> giveNow(uri, feed)); }
+
+    void take(@NonNull SourceRun.Feed feed) { read.post(() -> { for (Reader r : readers) r.run.remove(feed); }); }
+
+    private void giveNow(Uri uri, SourceRun.Feed feed) {
+        if (feed.full()) return;
+        Reader best = null;
+        for (Reader r : readers) if (r.uri.equals(uri) && r.run.idle() && r.run.reaches(feed.fromUs()) && (best == null || r.run.reaches(feed.fromUs()))) best = r;
+        if (best == null) best = new Reader(uri, feed.fromUs());
+        best.idleSince = 0;
+        best.run.add(feed);
+        tidy();
+    }
+
+    private final Runnable tidy = this::tidy;
+
+    /** Lets go of readers nobody has needed for a while, and of the ones at their end. */
+    private void tidy() {
+        read.removeCallbacks(tidy);
+        long now = SystemClock.elapsedRealtime();
+        boolean again = false;
+        for (Reader r : new ArrayList<>(readers)) {
+            if (!r.run.idle()) { r.idleSince = 0; again = true; continue; }
+            if (r.idleSince == 0) r.idleSince = now;
+            if (r.run.over() || now - r.idleSince > KEPT_MS) r.letGo();
+            else again = true;
+        }
+        count = readers.size();
+        if (again) read.postDelayed(tidy, 500);
+    }
+
+    void close() { read.post(() -> { for (Reader r : new ArrayList<>(readers)) r.letGo(); }); }
+
+    private final class Reader implements PieceReader.Sink {
+        final Uri uri;
+        final long fromUs, askedAt = SystemClock.elapsedRealtime();
+        final SourceRun run;
+        long idleSince;
+        boolean gone, heard;
+        @Nullable private PieceReader reader;   // opening thread
+        private byte[] pcm = new byte[0];
+        private int channels;
+
+        Reader(Uri uri, long fromUs) {
+            this.uri = uri;
+            this.fromUs = fromUs;
+            run = new SourceRun(fromUs);
+            readers.add(this);
+            count = readers.size();
+            opened++;
+            open.post(() -> {
+                if (gone) return;
+                try {
+                    MediaItem item = new MediaItem.Builder().setUri(uri).setClippingConfiguration(
+                            new MediaItem.ClippingConfiguration.Builder().setStartPositionUs(fromUs).build()).build();
+                    reader = new PieceReader(context, item, sources, open.getLooper(), read.getLooper(), this);
+                } catch (RuntimeException e) { read.post(() -> end(e)); }
+            });
+        }
+
+        @Override public void format(int rate, int channels) {
+            this.channels = channels;
+            run.format(rate, channels);
+        }
+
+        @Override public boolean room(int bytes) { return !gone && run.room(bytes); }
+
+        @Override public void sound(@NonNull ByteBuffer b, long us) {
+            if (!heard) {
+                heard = true;
+                opensInMs += (SystemClock.elapsedRealtime() - askedAt - opensInMs) * 0.3f;
+            }
+            int n = b.remaining();
+            if (pcm.length < n) pcm = new byte[n];
+            b.get(pcm, 0, n);
+            run.sound(pcm, n / (channels * 2), fromUs + us);
+        }
+
+        @Override public void end(@Nullable Exception trouble) {
+            if (read.getLooper().isCurrentThread()) run.end(trouble);
+            else read.post(() -> run.end(trouble));
+        }
+
+        void letGo() {
+            gone = true;
+            readers.remove(this);
+            run.end(null);
+            open.post(() -> {
+                if (reader != null) reader.release();
+                reader = null;
+            });
+        }
+    }
+}

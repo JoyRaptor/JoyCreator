@@ -37,7 +37,8 @@ public final class PieceReader implements AssetLoader.Listener {
         /** Whether {@code bytes} more fit now; if not it is asked again a moment later. */
         boolean room(int bytes);
 
-        void sound(@NonNull ByteBuffer pcm);
+        /** The next sound; its first sample is {@code us} after the start asked for, by the file's own times. */
+        void sound(@NonNull ByteBuffer pcm, long us);
 
         /** It is all there, or ({@code trouble} not null) it cannot be read further. */
         void end(@Nullable Exception trouble);
@@ -103,7 +104,7 @@ public final class PieceReader implements AssetLoader.Listener {
 
             @Override public boolean queueInputBuffer() {
                 if (buffer.isEndOfStream()) finish(null);
-                else if (buffer.data != null && buffer.data.hasRemaining() && !ended) sink.sound(buffer.data);
+                else if (buffer.data != null && buffer.data.hasRemaining() && !ended) sink.sound(buffer.data, buffer.timeUs);
                 buffer.clear();
                 return true;
             }

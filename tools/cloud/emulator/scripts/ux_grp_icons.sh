@@ -7,29 +7,35 @@ pick_assets
 P=TEST-icons
 seed_project $P "TEST icons" "$(pick_timeline 0)"
 park $P
-# icon <name>: the middle of the icon, from the button's own name in the pick bar (the lowest and last such word)
+# icon <label>: the middle of the icon: the button's box is the biggest thing with that hover label, the icon sits above
+# the name in it, so 6 dp over its middle
 icon() {
     dump >/dev/null
     python3 - "$1" "$(adb shell wm density | grep -oE '[0-9]+' | tail -1)" "$HERE_LIB" > /tmp/icon.xy <<'PY'
 import sys
 sys.path.insert(0, sys.argv[3])
 import uia
-n = [n for n in uia.nodes("/tmp/ui.xml") if n["text"] == sys.argv[1]]
-if n: print(n[-1]["cx"], int(n[-1]["b"][1] - 14 * int(sys.argv[2]) / 160))
+n = [n for n in uia.nodes("/tmp/ui.xml") if n["desc"].startswith(sys.argv[1])]
+for k in n: print("  has", k["b"], k["text"], k["click"], file=sys.stderr)
+n = [k for k in n if k["b"][2] > k["b"][0] and k["b"][3] > k["b"][1]]
+if n:
+    k = max(n, key=lambda k: (k["b"][2] - k["b"][0]) * (k["b"][3] - k["b"][1]))
+    print(k["cx"], int(k["cy"] - 6 * int(sys.argv[2]) / 160))
 PY
-    read -r IX IY < /tmp/icon.xy || true
-    echo "icon $1 at ${IX:-none},${IY:-none}"; tap "$IX" "$IY"; settle 2
+    IX=""; IY=""; read -r IX IY < /tmp/icon.xy || true
+    [ -n "$IX" ] || { fail "no button called $1 on the screen"; return; }
+    echo "icon $1 at $IX,$IY"; tap "$IX" "$IY"; settle 2
 }
 yes_no() { if has "$1"; then echo yes; else echo no; fi; }
 timeline_box; find_film
 hold "$X_B" $((FILM_Y - 118)) 700; settle 1; shot picked; check "a hold picks one" "$(picked)" "1 picked"
-icon Delete; shot delete; check "the bin asks" "$(yes_no "Delete 1 picked")" yes
+icon "Delete what is picked"; shot delete; check "the bin asks" "$(yes_no "Delete 1 picked")" yes
 [ "$(yes_no "Delete 1 picked")" = no ] || { tap_text "=Cancel" >/dev/null; settle 1; }
-icon More; shot more; check "More opens its list" "$(yes_no "Trim selected")" yes
+icon "Fade, trim"; shot more; check "More opens its list" "$(yes_no "Trim selected")" yes
 [ "$(yes_no "Trim selected")" = no ] || { key KEYCODE_BACK; settle 1; }
 park_x=$((TL + 220)); [ "$(picked)" = "1 picked" ] || { tap $park_x $((FILM_Y - 118)); settle 1; hold "$X_B" $((FILM_Y - 118)) 700; settle 1; }
-icon After; shot after; N="$(picked)"; if [ "${N%% *}" -gt 1 ] 2>/dev/null; then pass "After picks what follows: $N"; else fail "After: $N"; fi
-icon Together; shot together; check "Together ties them" "$(yes_no "Kept together")" yes
-icon Done; shot done; check "Done leaves picking" "$(picked)" ""
+icon "Pick everything after"; shot after; N="$(picked)"; if [ "${N%% *}" -gt 1 ] 2>/dev/null; then pass "After picks what follows: $N"; else fail "After: $N"; fi
+icon "Keep these together"; shot together; check "Together ties them" "$(yes_no "Kept together")" yes
+icon "Done picking"; shot done; check "Done leaves picking" "$(picked)" ""
 no_crash
 echo "script done"

@@ -510,7 +510,7 @@ public class ScreenRecordingService extends Service {
             try {
                 // Our own ending is no withdrawal: heard as one, it threw the person's yes away after every take,
                 // and Android 13 and older asked again each time.
-                if (projectionCallback != null) mediaProjection.unregisterCallback(projectionCallback);
+                // as it was: it hears its own ending
                 projectionCallback = null;
                 mediaProjection.stop();
             } catch (Exception e) {

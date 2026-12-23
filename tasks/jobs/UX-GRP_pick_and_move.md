@@ -40,7 +40,13 @@ for one; the push tab and After; hold the picture for the pile; a stitch between
 - [x] A note ("Together now. Nothing moved") shows above the buttons for what is picked, never over them (4470a4c4d, 12-23; phone
   and tablet emulators, [picture](../screens/ux-grp-together-20261223/after_note_above_buttons.png)). Any other row can ask
   for the same with the id `dialogkit_keep_clear`. With nothing picked, notes still cover the tool row, as across Studio.
-- [ ] Then one Note 9 run with 40+ objects: pick, move, group, Undo, speed, never black.
+- [x] One Note 9 run with 45 things on the timeline (queue 1364, 12-23, build bcba4a163): a box took 37 titles, Together kept
+  them as one, they were still one after opening the project again, a tap on one picked all 37, one drag moved every one by
+  1,995 ms and one Undo put every one back; the same on the picture, which was never black (0 of 7,033 ms filmed); freed, and
+  nothing moved. The drag's middle frame is 24 ms against 19 ms for a plain scrub: a little slower, and it still follows.
+- [ ] The Note 9 check of a hold, a sweep, After, drop to join and the stitch (queue 1366, `ux_grp_drop_note9.ps1`).
+- Older emulator walks that open a drawer by holding something on the timeline (`owed_studio_batch.sh`,
+  `stu8v_line_up_many.sh`) now pick instead: they need a double tap, or the old hold in the Select button's settings.
 
 ## One hold rule (agreed with player-toolkit 12-23, whose sound editor pick B4 uses the same hold)
 A hold takes what is under the finger. On anything on the timeline, a sound's bar included: let go to pick it, drag to move

@@ -62,7 +62,11 @@ public class RoomDoorTest {
         String opener = src("app/src/main/java/com/fadcam/ui/library/LibraryOpener.java");
         ok(opener.contains("FileKind.SCENE") && opener.contains("EXTRA_SCENE_PATH"), "the Library and the lobby open a scene file in the room, not with another app", null);
         String lobby = src("app/src/main/java/com/fadcam/ui/lobby/LobbyFragment.java");
-        ok(lobby.contains("RoomDoor.EXTRA_NEW"), "the lobby's New asks for a new character", null);
+        // AVF-1 (12-22): the lobby's Character chip opened Sprite Lab's empty project list
+        ok(lobby.split("NewCharacterDoor\\.open\\(", -1).length == 3, "the lobby's New and its Character chip both make a character", null);
+        String newDoor = src("app/src/main/java/cc/joycreator/avatar/NewCharacterDoor.java");
+        ok(newDoor.contains("if (!firstVisit) i.putExtra(RoomDoor.EXTRA_NEW, \"true\")") && newDoor.contains("FirstRunRule.showDoor("),
+                "that asks for a new character, or for the room's first visit when the first-run rule says so", null);
         ok(lobby.contains("AvatarLobbyHero.read(") && lobby.contains("avatarShown.intent("), "the Avatar door shows and opens the character the room was left on", null);
         String roomSrc = src("app/src/main/java/cc/joycreator/avatar/AvatarRoomActivity.java");
         ok(roomSrc.contains("AvatarLobbyHero.save(") && roomSrc.contains("Kind.NEW") && roomSrc.contains("Kind.SCENE"),

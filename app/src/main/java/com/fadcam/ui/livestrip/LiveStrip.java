@@ -275,9 +275,20 @@ public final class LiveStrip {
         }
     }
 
+    private boolean takeShownBelow;
+
+    /** The screen underneath shows the running take's time itself: this strip leaves that one job to it. */
+    public void takeShownBelow(boolean shown) {
+        if (takeShownBelow == shown) return;
+        takeShownBelow = shown;
+        render();
+    }
+
     private void render() {
         long now = SystemClock.elapsedRealtime();
         LiveJobs.Job j = JOBS.lead(now);
+        if (j != null && takeShownBelow && j.kind == LiveJobs.Kind.RECORDING
+                && (j.state == LiveJobs.State.RUNNING || j.state == LiveJobs.State.PAUSED)) j = null;
         if (j == null) {
             pill.setVisibility(View.GONE);
             pill.setClickable(false);

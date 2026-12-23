@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 295 points**
+**Total open: 292 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 17 |
 | Play build | 6 |
 | Store and legal | 23 |
-| Wave 1 | 24 |
-| **Total** | **295** |
+| Wave 1 | 21 |
+| **Total** | **292** |
 
 **Owner (needs the owner): 154 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 141.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 138.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -309,7 +309,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (24)
+## Wave 1 (21)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -322,7 +322,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 |---|---|---|---|---|
 | W1-MEDa | Watercolour "coarse while running" as a trial setting (owner 12-16: parked, not refused): 4 x 4 water cells only while tilted water runs, back to full detail when it settles (resample water and paint between the grids both ways, a setting with today's look as the default); then the owner sees it live on his phone and picks. Lab look: [MED-a comparison](screens/med-a-options-20261216/README.md). **12-22 landed as a trial, off by default** (⋯ "Drip detail"): 2 x 2 cells, not 4 x 4 (the engine has no 4 x 4 water), **Proved on the Note 9 12-22** (queues 1290, 1291): about 88 -> 65 ms a frame on a tilted Wash, one move to coarse and one back, no failed frame; drips match in shape at all four tilts, slightly smoother and a little further along. Left: the owner tries it | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | owner |
 | W1-P013a | Studio: playhead rework, owed after the rush: Note 9 feel check (a bookmark catches the scrubbing playhead with one tick and lets go; the time chip grows while scrubbing; pinch, clip drag and pickup unaffected) **Owner:** scrub past a bookmark: one tick, caught then released, time chip grows; say if it feels right. | 2 | [W1-P013](jobs/W1-P013_playhead.md) | owner |
-| W1-P014 | Studio: edit sound, starting from sound. The owner picked `A4 B4 C1 D2 E1 F3 G1 H2 I1` (12-23) and the editor is built: Sound in New records at once, the close-up of the wave with its words, a stretch picked by hold and sweep, cuts whose seam brings the piece back, ums and gaps, Tidy, and the transcript's sound mode. **Left:** clean, quiet and bleep on a stretch, music that steps back as a card, sending just the sound, two voices (studio-voice); a try by the owner on his phone; a picture-in-picture with its own sound across a cut is not cut with it | 6 | [job card](jobs/W1-P014.md) | worker |
+| W1-P014 | Studio: edit sound, starting from sound. The owner picked `A4 B4 C1 D2 E1 F3 G1 H2 I1` (12-23) and the editor is built: Sound in New records at once, the close-up of the wave with its words, a stretch picked by hold and sweep, cuts whose seam brings the piece back, ums and gaps, Tidy, and the transcript's sound mode. **Left:** sending just the sound, two voices (studio-voice; the cards on a stretch and the music that steps back landed 12-23); a try by the owner on his phone; a picture-in-picture with its own sound across a cut is not cut with it | 3 | [job card](jobs/W1-P014.md) | worker |
 | W1-P015 | Studio: Picture-in-picture sound fixes. **Done in code 12-11:** every PiP on screen with its sound on is heard in the preview, not just two (sound-only players, PipSoundTierTest 22/22, Studio 354/354); PiPs have no loop setting so loops need nothing. Left: a real listen on a phone with three overlapping PiPs **Owner:** play three overlapping picture-in-pictures with sound on and listen that all three are heard. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | owner |
 | W1-P004 | Studio: Live-performance polish. Built 12-09 (118e62c9c: takes follow the picture, no old frames left by a slow frame, a pass ends when Studio stops, voice lands where the Mic began, a puppet take closes on leaving), cloud-tested; Note 9 check owed (feel). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P004 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
@@ -1084,3 +1084,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 Cards and the web, the owner's rule (ours load nothing, theirs what they like, a stranger's asks once, copies kept in the project, a missing picture is said before the film; pictures, styles, fonts, scripts and data all work, and nothing from the web reaches the app's insides); Joybot says Wi-Fi to the computer isn't ready and shows the USB cable: found and fixed the same day: 0
 - 2026-12-23 OWN-24: every old question has a one-line recommended answer; 8 of the 29 parts were already settled by what is built. Points unchanged until he answers: 0
 - 2026-12-23 AUD-live closed: Preview in step landed (Automatic, On, Off). 25 cuts on three lanes: the film ends 21 ms off where it was 3.8 s, no sound refused where Android refused 181; 120 pieces: 92% of the film heard where it was 13%. Suites `livelanes`, `gaplesselig`, `helppick`; Note 9 walk of both ways in one project and the export check on the landed version. Opened: AUD-live2 +3, AUD-first +1. Net -1
+- 2026-12-23 W1-P014 E1 and G1: Clean, Quiet and Bleep on only the picked stretch of a sound, and music that steps back by itself while somebody talks, on as soon as it is added (suites `stretchcard` 54/0, `stretch` 105/0; emulator `sounddesk` 8 of 8, pictures looked at; the cleaning itself on the Note 9): 6 to 3. Net -3

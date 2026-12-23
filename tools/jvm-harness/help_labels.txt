@@ -691,7 +691,8 @@ studio_music	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_
 studio_music	Music or sound	app/src/main/res/values/strings.xml	<string name="studio_add_music">Music or sound<
 studio_music	Sound	app/src/main/res/values/strings.xml	name="faditor_tool_sound">Sound
 studio_duck	Duck under…	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_lane_menu_duck_under">Duck under…<
-studio_duck	Extract audio	app/src/main/res/values/strings.xml	<string name="faditor_tool_audio">Extract audio<
+studio_duck	Step back for a voice	app/src/main/res/values/strings_sound.xml	<string name="sound_steps_back">Step back for a voice<
+studio_duck	Effects	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_effects">Effects<
 studio_duck	Sound	app/src/main/res/values/strings.xml	name="faditor_tool_sound">Sound
 studio_cut_mistake	Split	app/src/main/res/values/strings.xml	<string name="faditor_tool_split">Split<
 studio_cut_mistake	Delete	app/src/main/res/values/strings.xml	<string name="faditor_tool_delete">Delete<
@@ -886,3 +887,7 @@ sound_tidy	Trim the quiet ends	app/src/main/res/values/strings_sound.xml	<string
 sound_tidy	Do it	app/src/main/res/values/strings_sound.xml	<string name="sound_tidy_go">Do it<
 ums	Close-up	app/src/main/res/values/strings_sound.xml	<string name="sound_closeup">Close-up<
 ums	Ums, gaps	app/src/main/res/values/strings_sound.xml	<string name="sound_find">Ums, gaps<
+sound_stretch	Close-up	app/src/main/res/values/strings_sound.xml	<string name="sound_closeup">Close-up<
+sound_stretch	Clean	app/src/main/res/values/strings_sound.xml	<string name="sound_clean">Clean<
+sound_stretch	Quiet	app/src/main/res/values/strings_sound.xml	<string name="sound_quiet">Quiet<
+sound_stretch	Bleep	app/src/main/res/values/strings_sound.xml	<string name="sound_bleep">Bleep<

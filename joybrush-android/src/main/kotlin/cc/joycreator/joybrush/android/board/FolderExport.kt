@@ -41,18 +41,18 @@ object FolderExport {
 
     /**
      * Folder thread: the finished [staged] export into the folder under its own name (numbered when taken). Returns
-     * its place ("Exports/Cat.png"); throws with a plain reason when the folder can't take it. The staged copy goes only
-     * once it is in the folder: one that was refused stays, to be saved somewhere else.
+     * its place ("Exports/Cat.png"); throws with a plain reason when the folder can't take it. The staged copy goes.
      */
     fun file(context: Context, staged: File): String {
-        if (!staged.isFile || staged.length() == 0L) throw IllegalStateException("the export came out empty")
-        val jf = JoyFolderHome.open(context) ?: throw IllegalStateException("your Joy Creator folder can't be reached")
-        val dir = jf.prepareDir(Placement.What.EXPORT, null, null, null)
-        val rel = FileInputStream(staged).use { jf.addFile(dir, staged.name, it, "export") }
-        jf.saveIndex()
-        Log.i(TAG, "exported into the folder: $rel")
-        discard(staged)
-        return rel
+        try {
+            if (!staged.isFile || staged.length() == 0L) throw IllegalStateException("the export came out empty")
+            val jf = JoyFolderHome.open(context) ?: throw IllegalStateException("your Joy Creator folder can't be reached")
+            val dir = jf.prepareDir(Placement.What.EXPORT, null, null, null)
+            val rel = FileInputStream(staged).use { jf.addFile(dir, staged.name, it, "export") }
+            jf.saveIndex()
+            Log.i(TAG, "exported into the folder: $rel")
+            return rel
+        } finally { discard(staged) }
     }
 
     /** The staged file and its folder, gone (a failed or refused export). */

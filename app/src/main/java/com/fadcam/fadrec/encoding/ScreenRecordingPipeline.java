@@ -763,64 +763,14 @@ public class ScreenRecordingPipeline {
                 
                 FLog.d(TAG, "AudioRecord initialized with AudioPlaybackCapture (internal audio)");
             } else {
-                com.fadcam.SharedPreferencesManager prefs = com.fadcam.SharedPreferencesManager.getInstance(context);
-                android.media.AudioDeviceInfo preferredDevice = null;
-                isBtSco = false;
-
-                if (com.fadcam.SharedPreferencesManager.AUDIO_INPUT_SOURCE_WIRED.equals(prefs.getAudioInputSource())) {
-                    int savedDeviceType = prefs.getAudioInputDeviceType();
-                    android.media.AudioManager am = (android.media.AudioManager)
-                            context.getSystemService(Context.AUDIO_SERVICE);
-                    if (am != null) {
-                        android.media.AudioDeviceInfo[] devices = am.getDevices(android.media.AudioManager.GET_DEVICES_INPUTS);
-                        if (devices != null) {
-                            for (android.media.AudioDeviceInfo device : devices) {
-                                if (device == null) continue;
-                                int type = device.getType();
-                                if (type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET
-                                        || type == android.media.AudioDeviceInfo.TYPE_USB_DEVICE
-                                        || type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
-                                        || type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                                        || type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                                        || type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET) {
-                                    if (savedDeviceType == -1 || type == savedDeviceType) {
-                                        preferredDevice = device;
-                                        isBtSco = (type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                                                || type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                                                || type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET);
-                                        break;
-                                    }
-                                }
-                            }
-                            if (preferredDevice == null) {
-                                for (android.media.AudioDeviceInfo device : devices) {
-                                    if (device != null) {
-                                        int type = device.getType();
-                                        if (type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET
-                                                || type == android.media.AudioDeviceInfo.TYPE_USB_DEVICE
-                                                || type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
-                                                || type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                                                || type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                                                || type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET) {
-                                            preferredDevice = device;
-                                            isBtSco = (type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                                                    || type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                                                    || type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET);
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if (isBtSco) {
-                            am.startBluetoothSco();
-                            am.setBluetoothScoOn(true);
-                            FLog.i(TAG, "FadRec: BT SCO started for external mic");
-                        }
-                    }
+                preferredMic = com.fadcam.media.Microphone.chosen(context);
+                isBtSco = com.fadcam.media.Microphone.bluetooth(preferredMic);
+                android.media.AudioManager am = (android.media.AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+                if (isBtSco && am != null) {
+                    am.startBluetoothSco();
+                    am.setBluetoothScoOn(true);
+                    FLog.i(TAG, "FadRec: BT SCO started for external mic");
                 }
-
-                preferredMic = preferredDevice;
                 audioRecord = openMic(false);
             }
             

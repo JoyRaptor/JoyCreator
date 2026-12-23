@@ -108,6 +108,7 @@ public class FilmTruthTest extends CameraRoomCase {
         String name = "truth_" + ++n + "_" + camera + "_" + asked[0] + "x" + asked[1] + (upright ? "_up" : "_side") + "_held" + hold;
         int[] film = FilmShape.watched(expect[0], expect[1], upright);
         Bitmap shown = main(() -> ((TextureView) byId(R.id.capture_texture)).getBitmap());
+        if (hold != 0 && !upright) shown = CameraPageTest.turned(shown, -hold);      // level, as the person holding the phone sees it
         // The film stands whole in the middle of the room's picture.
         float k = Math.min(shown.getWidth() / (float) film[0], shown.getHeight() / (float) film[1]);
         int w = Math.min(shown.getWidth(), Math.round(film[0] * k)), h = Math.min(shown.getHeight(), Math.round(film[1] * k));

@@ -284,7 +284,7 @@ public class RecordingService extends Service {
         sharedPreferencesManager = SharedPreferencesManager.getInstance(getApplicationContext());
 
         // Only initialize LocationHelper if location is explicitly enabled
-        if (sharedPreferencesManager != null && sharedPreferencesManager.isLocalisationEnabled()) {
+        if (sharedPreferencesManager != null && stampNeedsPlace()) {
             locationHelper = new LocationHelper(this); // For watermark text
             // Also initialize geocoder for reverse geocoding (non-blocking, cached)
             // Uses Nominatim (free, open-source) - no API keys needed
@@ -1099,6 +1099,8 @@ public class RecordingService extends Service {
             previewOnlyActive = true;
             pendingStartRecording = false;
             recordingState = RecordingState.NONE;
+            sensesForPicture = intent.getBooleanExtra(EXTRA_STAMP_SENSES, false);
+            if (sensesForPicture) startStampSenses();
             ensurePreviewOnlyGlPipeline();
             openCamera();
             broadcastOnPreviewOnlyStarted();
@@ -1122,6 +1124,7 @@ public class RecordingService extends Service {
             if (previewOnlyActive) {
                 FLog.d(TAG, "Transitioning from preview-only to recording mode");
                 previewOnlyActive = false;
+                sensesForPicture = false;       // the take has them now
                 previewSessionConfigInFlight = false;
                 releasePreviewOnlyGlPipeline();
                 broadcastOnPreviewOnlyStopped();
@@ -1137,38 +1140,8 @@ public class RecordingService extends Service {
             }
             watermarkManager.initialize(locationHelper);
 
-            if (sharedPreferencesManager != null && (sharedPreferencesManager.isSpeedEnabled()
-                    || sharedPreferencesManager.isAltitudeEnabled()
-                    || sharedPreferencesManager.isCompassEnabled())) {
-                if (sensorDataProvider == null) {
-                    sensorDataProvider = com.fadcam.sensors.SensorDataProvider.getInstance(getApplicationContext());
-                }
-                org.osmdroid.util.GeoPoint currentLoc = locationHelper != null ? locationHelper.getCurrentLocation() : null;
-                android.location.Location androidLoc = null;
-                if (currentLoc != null) {
-                    androidLoc = new android.location.Location("manual");
-                    androidLoc.setLatitude(currentLoc.getLatitude());
-                    androidLoc.setLongitude(currentLoc.getLongitude());
-                }
-                sensorDataProvider.start(androidLoc);
-                FLog.d(TAG, "SensorDataProvider initialized for recording");
-            }
+            startStampSenses();
 
-            if (sharedPreferencesManager != null && sharedPreferencesManager.isNoiseEnabled()) {
-                if (noiseMonitor == null) {
-                    noiseMonitor = com.fadcam.audio.NoiseMonitor.getInstance();
-                }
-                noiseMonitor.start(this);
-                FLog.d(TAG, "NoiseMonitor initialized for recording");
-            }
-
-            if (sharedPreferencesManager != null && sharedPreferencesManager.isWeatherEnabled()) {
-                if (weatherService == null) {
-                    weatherService = com.fadcam.network.WeatherService.getInstance(getApplicationContext());
-                }
-                FLog.d(TAG, "WeatherService initialized for recording");
-            }
-            
             // STREAM ENFORCEMENT GATE: Validate and gate streaming mode
             boolean streamingEnabled = com.fadcam.streaming.RemoteStreamManager.getInstance().isStreamingEnabled();
             android.content.SharedPreferences fadcamPrefs = getSharedPreferences("FadCamPrefs", Context.MODE_PRIVATE);
@@ -2026,16 +1999,7 @@ public class RecordingService extends Service {
                     }
                 }
 
-                // Stop and reset NoiseMonitor singleton
-                if (noiseMonitor != null) {
-                    com.fadcam.audio.NoiseMonitor.resetInstance();
-                    noiseMonitor = null;
-                }
-
-                // Reset sensor data provider singleton so next recording starts fresh
-                com.fadcam.sensors.SensorDataProvider.resetInstance();
-                sensorDataProvider = null;
-                weatherService = null;
+                stopStampSenses();
                 FLog.d(TAG, "All extended sensor providers cleaned up");
 
                 // Also destroy shared WatermarkManager
@@ -3185,6 +3149,64 @@ public class RecordingService extends Service {
             finalText += getExtendedSensorData();
         }
         return finalText;
+    }
+
+    /** An idle picture asked for with this shows the whole stamp, its speed, compass, noise and weather too. */
+    public static final String EXTRA_STAMP_SENSES = "STAMP_SENSES";
+    private boolean sensesForPicture;
+
+    private boolean stampNeedsPlace() {
+        SharedPreferencesManager p = sharedPreferencesManager;
+        return p.isLocalisationEnabled() || p.isSpeedEnabled() || p.isAltitudeEnabled() || p.isAccuracyEnabled() || p.isWeatherEnabled();
+    }
+
+    /** Everything the stamp reads besides the clock. */
+    private void startStampSenses() {
+        if (sharedPreferencesManager != null && (sharedPreferencesManager.isSpeedEnabled()
+                || sharedPreferencesManager.isAltitudeEnabled()
+                || sharedPreferencesManager.isAccuracyEnabled()
+                || sharedPreferencesManager.isCompassEnabled())) {
+            if (sensorDataProvider == null) {
+                sensorDataProvider = com.fadcam.sensors.SensorDataProvider.getInstance(getApplicationContext());
+            }
+            org.osmdroid.util.GeoPoint currentLoc = locationHelper != null ? locationHelper.getCurrentLocation() : null;
+            android.location.Location androidLoc = null;
+            if (currentLoc != null) {
+                androidLoc = new android.location.Location("manual");
+                androidLoc.setLatitude(currentLoc.getLatitude());
+                androidLoc.setLongitude(currentLoc.getLongitude());
+            }
+            sensorDataProvider.start(androidLoc);
+            FLog.d(TAG, "SensorDataProvider initialized for recording");
+        }
+
+        if (sharedPreferencesManager != null && sharedPreferencesManager.isNoiseEnabled()) {
+            if (noiseMonitor == null) {
+                noiseMonitor = com.fadcam.audio.NoiseMonitor.getInstance();
+            }
+            noiseMonitor.start(this);
+            FLog.d(TAG, "NoiseMonitor initialized for recording");
+        }
+
+        if (sharedPreferencesManager != null && sharedPreferencesManager.isWeatherEnabled()) {
+            if (weatherService == null) {
+                weatherService = com.fadcam.network.WeatherService.getInstance(getApplicationContext());
+            }
+            FLog.d(TAG, "WeatherService initialized for recording");
+        }
+    }
+
+    private void stopStampSenses() {
+        // Stop and reset NoiseMonitor singleton
+        if (noiseMonitor != null) {
+            com.fadcam.audio.NoiseMonitor.resetInstance();
+            noiseMonitor = null;
+        }
+
+        // Reset sensor data provider singleton so next recording starts fresh
+        com.fadcam.sensors.SensorDataProvider.resetInstance();
+        sensorDataProvider = null;
+        weatherService = null;
     }
 
     private void ensureWatermarkInfoProvider() {
@@ -5708,7 +5730,7 @@ public class RecordingService extends Service {
                 ", embedding=" + sharedPreferencesManager.isLocationEmbeddingEnabled());
 
         // Handle LocationHelper for watermark
-        boolean locationEnabled = sharedPreferencesManager.isLocalisationEnabled();
+        boolean locationEnabled = stampNeedsPlace();
         if (locationEnabled) {
             if (locationHelper == null || forceInit) {
                 try {
@@ -6470,6 +6492,8 @@ public class RecordingService extends Service {
             return;
         }
         previewOnlyActive = false;
+        if (sensesForPicture) stopStampSenses();
+        sensesForPicture = false;
         releasePreviewOnlyGlPipeline();
         try {
             if (captureSession != null) {

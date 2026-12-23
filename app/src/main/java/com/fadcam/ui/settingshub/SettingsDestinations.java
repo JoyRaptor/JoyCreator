@@ -15,7 +15,6 @@ import com.fadcam.FLog;
 import com.fadcam.MainActivity;
 import com.fadcam.R;
 import com.fadcam.ui.AppearanceSettingsFragment;
-import com.fadcam.ui.AudioSettingsFragment;
 import com.fadcam.ui.DebugLogBottomSheetFragment;
 import com.fadcam.ui.DigitalForensicsSettingsFragment;
 import com.fadcam.ui.MotionLabSettingsFragment;
@@ -26,7 +25,6 @@ import com.fadcam.ui.SecuritySettingsFragment;
 import com.fadcam.ui.ShortcutsSettingsFragment;
 import com.fadcam.ui.StorageSettingsFragment;
 import com.fadcam.ui.VideoPlayerSettingsFragment;
-import com.fadcam.ui.WatermarkSettingsFragment;
 
 /**
  * WHERE EACH ROW GOES. Every classic row opens exactly what the classic Settings tab opened (the
@@ -81,9 +79,9 @@ final class SettingsDestinations {
             case LOBBY_RECENTS:      SettingsSwitchSheets.lobbyRecents(host); break;
             // ── recording ──
             case CAMERA_VIDEO:       over(a, new com.fadcam.ui.capture.CameraPageFragment()); break;
-            case AUDIO:              over(a, new AudioSettingsFragment()); break;
-            case SCREEN_RECORDING:   over(a, new com.fadcam.fadrec.ui.ScreenRecordingSettingsFragment()); break;
-            case WATERMARK:          over(a, new WatermarkSettingsFragment()); break;
+            case AUDIO:              over(a, new com.fadcam.ui.livepage.SoundPageFragment()); break;
+            case SCREEN_RECORDING:   over(a, new com.fadcam.ui.livepage.ScreenPageFragment()); break;
+            case WATERMARK:          over(a, new com.fadcam.ui.capture.StampPageFragment()); break;
             case LOCATION_EMBED:     over(a, new com.fadcam.ui.LocationPrivacySettingsFragment()); break;
             // ── appearance, notifications, security ──
             case APPEARANCE:         over(a, new AppearanceSettingsFragment()); break;

@@ -57,6 +57,8 @@ final class FilmLook implements CaptureCamera.Listener {
 
     private final Context c;
     private final Host host;
+    /** The stamp is what is looked at: its speed, compass, noise and weather run too. */
+    private final boolean senses;
     private final SharedPreferencesManager prefs;
     private final CaptureCamera camera = new CaptureCamera(this);
     private final BothPreview both;
@@ -69,8 +71,9 @@ final class FilmLook implements CaptureCamera.Listener {
     private long lastFrame;
     @NonNull private State state = State.OPENING;
 
-    FilmLook(@NonNull Context c, @NonNull TextureView picture, @NonNull TextureView secondPicture, @NonNull Host host) {
+    FilmLook(@NonNull Context c, @NonNull TextureView picture, @NonNull TextureView secondPicture, boolean senses, @NonNull Host host) {
         this.c = c;
+        this.senses = senses;
         this.host = host;
         prefs = SharedPreferencesManager.getInstance(c);
         both = new BothPreview(c, this::refused);
@@ -135,7 +138,7 @@ final class FilmLook implements CaptureCamera.Listener {
             if (two) second.size(BothPreview.secondSize(c, prefs));
             both.start(big.surface, two ? second.surface : null);
         } else {
-            camera.startPreview(c, big.surface, big.w, big.h);
+            camera.startPreview(c, big.surface, big.w, big.h, senses);
         }
         set(State.OPENING);
         main.removeCallbacks(tooLong);
@@ -160,7 +163,9 @@ final class FilmLook implements CaptureCamera.Listener {
         return t + " " + CaptureCamera.big(c) + " " + prefs.getSelectedBackCameraId() + "/" + prefs.getSelectedPhysicalCameraId()
                 + " " + s + " " + prefs.getVideoOrientation() + " " + prefs.getSpecificVideoFrameRate(CaptureCamera.big(c))
                 + (t.isDual() ? " " + prefs.isDualTwoFiles() + prefs.getDualCameraConfig()
-                        + prefs.getSpecificZoomRatio(CaptureCamera.big(c)) : "");
+                        + prefs.getSpecificZoomRatio(CaptureCamera.big(c)) : "")
+                + (senses ? " " + prefs.isLocalisationEnabled() + prefs.isSpeedEnabled() + prefs.isAltitudeEnabled() + prefs.isAccuracyEnabled()
+                        + prefs.isCompassEnabled() + prefs.isNoiseEnabled() + prefs.isWeatherEnabled() : "");
     }
 
     private void letGo() {

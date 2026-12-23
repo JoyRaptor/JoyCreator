@@ -284,10 +284,16 @@ final class CaptureCamera {
     // ── takes and preview ──────────────────────────────────────────────────
 
     void startPreview(@NonNull Context c, @NonNull Surface s, int w, int h) {
+        startPreview(c, s, w, h, false);
+    }
+
+    /** @param senses the stamp's speed, compass, noise and weather are wanted before a take too */
+    void startPreview(@NonNull Context c, @NonNull Surface s, int w, int h, boolean senses) {
         Intent i = new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_START_PREVIEW_ONLY);
         i.putExtra("SURFACE", s);
         i.putExtra("SURFACE_WIDTH", w);
         i.putExtra("SURFACE_HEIGHT", h);
+        i.putExtra(RecordingService.EXTRA_STAMP_SENSES, senses);
         send(c, i);
     }
 

@@ -44,7 +44,7 @@ public class WatchSettingsFragment extends Fragment {
         // Audio settings row → AudioSettingsFragment overlay
         View audioRow = view.findViewById(R.id.row_watch_settings_audio);
         if (audioRow != null) {
-            audioRow.setOnClickListener(v -> openOverlay(new AudioSettingsFragment(), "watch_audio_settings"));
+            audioRow.setOnClickListener(v -> openOverlay(new com.fadcam.ui.livepage.SoundPageFragment(), "watch_audio_settings"));
         }
 
         // Security / Privacy row → SecuritySettingsFragment overlay

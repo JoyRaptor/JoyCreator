@@ -203,7 +203,6 @@ public class GLRecordingPipeline {
     private MediaFormat cachedVideoFormat;
     private MediaFormat cachedAudioFormat;
     // Audio settings (always set from preferences or app defaults)
-    private int audioSource;
     private android.media.AudioDeviceInfo preferredAudioDevice;
     private boolean isBtSco;
     private android.media.AudioManager savedAudioManager;
@@ -2817,67 +2816,11 @@ public class GLRecordingPipeline {
         this.audioSampleRate = prefs.getAudioSamplingRate();
         this.audioChannelCount = 2;
 
-        String audioInputSource = prefs.getAudioInputSource();
-        this.preferredAudioDevice = null;
-        this.isBtSco = false;
         this.savedAudioManager = null;
-
-        if (com.fadcam.SharedPreferencesManager.AUDIO_INPUT_SOURCE_WIRED.equals(audioInputSource)) {
-            int savedDeviceType = prefs.getAudioInputDeviceType();
-            android.media.AudioManager am = (android.media.AudioManager)
-                    context.getSystemService(Context.AUDIO_SERVICE);
-            if (am != null) {
-                android.media.AudioDeviceInfo[] devices = am.getDevices(android.media.AudioManager.GET_DEVICES_INPUTS);
-                if (devices != null) {
-                    for (android.media.AudioDeviceInfo device : devices) {
-                        if (device == null) continue;
-                        int type = device.getType();
-                        if (isExternalInputDevice(type)) {
-                            if (savedDeviceType == -1 || type == savedDeviceType) {
-                                this.preferredAudioDevice = device;
-                                this.isBtSco = (type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                                        || type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                                        || type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET);
-                                FLog.i(TAG, "External audio device matched: " + device.getProductName()
-                                        + " (type=" + type + ", btSco=" + this.isBtSco + ")");
-                                break;
-                            }
-                        }
-                    }
-                }
-                // Fallback: if saved type not found, pick first available external device
-                if (this.preferredAudioDevice == null && devices != null) {
-                    for (android.media.AudioDeviceInfo device : devices) {
-                        if (device != null && isExternalInputDevice(device.getType())) {
-                            this.preferredAudioDevice = device;
-                            this.isBtSco = (device.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                                    || device.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                                    || device.getType() == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET);
-                            FLog.i(TAG, "External audio device (fallback): " + device.getProductName()
-                                    + " (type=" + device.getType() + ")");
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-
-        if (this.preferredAudioDevice != null) {
-            this.audioSource = android.media.MediaRecorder.AudioSource.MIC;
-            FLog.i(TAG, "Audio source: MIC (external device route)");
-        } else {
-            this.audioSource = android.media.MediaRecorder.AudioSource.CAMCORDER;
-            FLog.i(TAG, "Audio source: CAMCORDER (default device mic)");
-        }
-    }
-
-    private boolean isExternalInputDevice(int type) {
-        return type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET
-                || type == android.media.AudioDeviceInfo.TYPE_USB_DEVICE
-                || type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
-                || type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                || type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                || type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET;
+        this.preferredAudioDevice = com.fadcam.media.Microphone.chosen(context);
+        this.isBtSco = com.fadcam.media.Microphone.bluetooth(preferredAudioDevice);
+        FLog.i(TAG, "Microphone: " + (preferredAudioDevice == null ? "the phone's own"
+                : preferredAudioDevice.getProductName() + ", Bluetooth " + isBtSco));
     }
 
     /**
@@ -2997,59 +2940,8 @@ public class GLRecordingPipeline {
 
     /** @param any not only the microphone the person chose: that one gives nothing */
     private android.media.AudioRecord openMic(boolean any) {
-        int channelConfig = audioChannelCount == 2 ? android.media.AudioFormat.CHANNEL_IN_STEREO
-                : android.media.AudioFormat.CHANNEL_IN_MONO;
-        int minBufferSize = android.media.AudioRecord.getMinBufferSize(
-                audioSampleRate,
-                channelConfig,
-                android.media.AudioFormat.ENCODING_PCM_16BIT);
-        // Use 2x the minimum buffer size for best reliability
-        int bufferSize = Math.max(minBufferSize * 2, audioSampleRate * audioChannelCount);
-
-        // Check for RECORD_AUDIO permission before creating AudioRecord
-        if (androidx.core.content.ContextCompat.checkSelfPermission(context,
-                android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            throw new SecurityException("RECORD_AUDIO permission not granted");
-        }
-
-        // Use AudioRecord.Builder with AudioFormat to prevent Android from silencing
-        // audio when app goes to background (Android 9+ privacy feature)
-        android.media.AudioFormat recordFormat = new android.media.AudioFormat.Builder()
-                .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
-                .setSampleRate(audioSampleRate)
-                .setChannelMask(channelConfig)
-                .build();
-
-        // Builder approach works on API 23+ and helps prevent background audio silencing
-        android.media.AudioRecord mic = new android.media.AudioRecord.Builder()
-                .setAudioSource(audioSource)
-                .setAudioFormat(recordFormat)
-                .setBufferSizeInBytes(bufferSize)
-                .build();
-
-        if (preferredAudioDevice != null && !any) {
-            boolean routed = mic.setPreferredDevice(preferredAudioDevice);
-            FLog.i(TAG, "setPreferredDevice -> " + preferredAudioDevice.getProductName() + ": " + (routed ? "SUCCESS" : "FAILED"));
-        }
-
-        if (mic.getState() != android.media.AudioRecord.STATE_INITIALIZED) {
-            mic.release();
-            throw new RuntimeException("AudioRecord initialization failed");
-        }
-        boolean noiseSuppression = com.fadcam.SharedPreferencesManager.getInstance(context)
-                .isNoiseSuppressionEnabled();
-        if (noiseSuppression && android.media.audiofx.NoiseSuppressor.isAvailable()) {
-            android.media.audiofx.NoiseSuppressor ns = android.media.audiofx.NoiseSuppressor
-                    .create(mic.getAudioSessionId());
-            if (ns != null) {
-                FLog.i(TAG, "NoiseSuppressor enabled for AudioRecord");
-            } else {
-                FLog.w(TAG, "Failed to enable NoiseSuppressor (create returned null)");
-            }
-        } else if (noiseSuppression) {
-            FLog.w(TAG, "NoiseSuppressor requested but not available on this device");
-        }
-        return mic;
+        return com.fadcam.media.Microphone.open(context, audioSampleRate, audioChannelCount,
+                any ? null : preferredAudioDevice, preferredAudioDevice != null);
     }
 
     /** The sound thread's second try: lets go of the microphone that gives nothing and opens one afresh. */

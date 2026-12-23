@@ -244,8 +244,8 @@ public class FadRecHomeFragment extends HomeFragment {
                 if (getActivity() != null) {
                     com.fadcam.ui.OverlayNavUtil.show(
                             getActivity(),
-                            new com.fadcam.fadrec.ui.ScreenRecordingSettingsFragment(),
-                            "ScreenRecordingSettingsFragment"
+                            new com.fadcam.ui.livepage.ScreenPageFragment(),
+                            "ScreenPageFragment"
                     );
                 }
             });

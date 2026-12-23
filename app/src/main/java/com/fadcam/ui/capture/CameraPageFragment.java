@@ -6,18 +6,11 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.provider.Settings;
 import android.util.Size;
-import android.view.Gravity;
 import android.view.LayoutInflater;
-import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -25,28 +18,22 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
-import com.fadcam.CameraType;
 import com.fadcam.Constants;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.VideoCodec;
-import com.fadcam.dualcam.BothPreview;
-import com.fadcam.dualcam.DualCameraCapability;
 import com.fadcam.dualcam.DualCameraConfig;
 import com.fadcam.media.FilmShape;
-import com.fadcam.opengl.PhoneHold;
 import com.fadcam.ui.BaseFragment;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.VideoSettingsFragment;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.SheetKit;
-import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.livepage.LivePage;
 import com.fadcam.ui.livepage.LivePage.Body;
 import com.fadcam.ui.livepage.LivePage.Choice;
+import com.fadcam.ui.livepage.NewFileChoice;
 import com.fadcam.ui.picker.NumberInputBottomSheetFragment;
-import com.fadcam.ui.type.Type;
-import com.fadcam.utils.StorageInfoCache;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -56,31 +43,24 @@ import java.util.function.IntConsumer;
 
 /**
  * "Camera and video": the live picture on top is what the next take films, in its shape, way up, lens, zoom and stamp,
- * and with both cameras when both are chosen; the choices under it change it as they are tapped ({@link FilmLook} keeps
+ * and with both cameras when both are chosen; the choices under it change it as they are tapped ({@link FilmStage} keeps
  * the picture, {@link FilmChoices} knows what this phone can film, {@link LivePage} is the page).
  */
-public class CameraPageFragment extends BaseFragment implements FilmLook.Host {
+public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
 
-    private static final int[] SPLITS = {0, 500, 1024, 2048, 4096};
     private static final int[] DETAILS = {0, 8, 16, 30, 50};
-    private static final String ASK_DETAIL = "camera_page_detail", ASK_SPLIT = "camera_page_split";
-    private static final long LOOK_MS = 500L;
+    private static final String ASK_DETAIL = "camera_page_detail";
 
-    private final Handler main = new Handler(Looper.getMainLooper());
     private SharedPreferencesManager prefs;
     private FilmChoices film;
-    private FilmLook look;
+    private FilmStage stage;
     private LivePage page;
-    private TextureView big, second;
-    private View words, twoNames;
-    private TextView wordsIcon, wordsText, wordsDo, size, left, hint, bigName, secondName;
-    private LensRow lenses;
-    private long free = -1L;
+    private NewFileChoice newFile;
 
     private final ActivityResultLauncher<String> cameraAsk = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
                 if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) openAppSettings();
-                if (look != null) look.sync();
+                if (stage != null) stage.changed();
             });
     private final ActivityResultLauncher<String> placeAsk = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
@@ -97,9 +77,9 @@ public class CameraPageFragment extends BaseFragment implements FilmLook.Host {
         film = new FilmChoices(c);
         page = new LivePage(c, getString(R.string.camera_page_title), () -> OverlayNavUtil.dismiss(requireActivity()));
         page.setId(R.id.camera_page);
-        picture(c);
+        stage = new FilmStage(c, page.stage, film, this, false);
+        newFile = new NewFileChoice(this, () -> page.refresh());
         choices(c);
-        look = new FilmLook(c, big, second, this);
         return page;
     }
 
@@ -107,234 +87,34 @@ public class CameraPageFragment extends BaseFragment implements FilmLook.Host {
         super.onViewCreated(v, state);
         getParentFragmentManager().setFragmentResultListener(ASK_DETAIL, getViewLifecycleOwner(),
                 (k, b) -> detail(b.getInt(NumberInputBottomSheetFragment.RESULT_NUMBER)));
-        getParentFragmentManager().setFragmentResultListener(ASK_SPLIT, getViewLifecycleOwner(),
-                (k, b) -> split(b.getInt(NumberInputBottomSheetFragment.RESULT_NUMBER)));
-        measure();
+        newFile.listen();
         changed();
     }
 
     @Override public void onResume() {
         super.onResume();
-        look.show(true);
-        main.post(ticking);
+        stage.show(true);
     }
 
     @Override public void onPause() {
-        main.removeCallbacks(ticking);
-        look.show(false);
+        stage.show(false);
         super.onPause();
-    }
-
-    // ── the picture ─────────────────────────────────────────────────────────
-
-    private void picture(Context c) {
-        FrameLayout s = page.stage;
-        big = new TextureView(c);
-        big.setId(R.id.camera_page_picture);
-        LivePage.round(big);
-        s.addView(big);
-        second = new TextureView(c);
-        second.setId(R.id.camera_page_second);
-        LivePage.round(second);
-        second.setVisibility(View.GONE);
-        s.addView(second);
-        s.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (r - l != or - ol || b - t != ob - ot) v.post(this::place);
-        });
-
-        LinearLayout names = new LinearLayout(c);
-        bigName = LivePage.glass(c, "", false);
-        secondName = LivePage.glass(c, "", false);
-        for (TextView n : new TextView[]{bigName, secondName}) {
-            FrameLayout half = new FrameLayout(c);
-            half.addView(n, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-            names.addView(half, new LinearLayout.LayoutParams(0, -2, 1f));
-        }
-        twoNames = names;
-        s.addView(names, at(-1, -2, Gravity.TOP, 0, 48, 0, 0));
-
-        size = LivePage.glass(c, "", true);
-        size.setId(R.id.camera_page_size);
-        SheetKit.label(size, getString(R.string.camera_page_size_hint));
-        s.addView(size, at(-2, -2, Gravity.TOP | Gravity.START, 10, 10, 10, 0));
-        left = LivePage.glass(c, "", true);
-        left.setId(R.id.camera_page_left);
-        SheetKit.label(left, getString(R.string.camera_page_left_hint));
-        s.addView(left, at(-2, -2, Gravity.TOP | Gravity.END, 10, 10, 10, 0));
-        hint = LivePage.glass(c, "", false);
-        hint.setId(R.id.camera_page_hint);
-        s.addView(hint, at(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 16, 0, 16, 74));
-
-        LinearLayout w = new LinearLayout(c);
-        w.setId(R.id.camera_page_words);
-        w.setOrientation(LinearLayout.VERTICAL);
-        w.setGravity(Gravity.CENTER);
-        w.setPadding(dp(24), dp(40), dp(24), dp(64));
-        w.setBackgroundColor(0xD9111114);
-        wordsIcon = new TextView(c);
-        wordsIcon.setTypeface(SheetKit.icons(c));
-        wordsIcon.setTextSize(44);
-        wordsIcon.setTextColor(Studio.INK_DIM);
-        wordsIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        w.addView(wordsIcon, new LinearLayout.LayoutParams(-2, -2));
-        wordsText = new TextView(c);
-        wordsText.setTextSize(14);
-        wordsText.setTextColor(Studio.INK);
-        wordsText.setGravity(Gravity.CENTER);
-        Type.body(wordsText, Type.MEDIUM);
-        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-2, -2);
-        wp.topMargin = dp(8);
-        w.addView(wordsText, wp);
-        wordsDo = SheetKit.pillButton(c, getString(R.string.capture_ui_camera_allow), true,
-                v -> cameraAsk.launch(Manifest.permission.CAMERA));
-        wordsDo.setId(R.id.camera_page_allow);
-        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-2, -2);
-        dp.topMargin = dp(14);
-        w.addView(wordsDo, dp);
-        words = w;
-        s.addView(w);
-
-        LinearLayout foot = new LinearLayout(c);
-        foot.setPadding(dp(10), dp(6), dp(10), dp(4));
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(0x99000000);
-        g.setCornerRadius(dp(18));
-        foot.setBackground(g);
-        lenses = new LensRow(c);
-        lenses.setId(R.id.camera_page_lenses);
-        lenses.setOnPicture(true);
-        lenses.setLenses(LensList.read(c));
-        lenses.setOnPick(this::pick);
-        if (new DualCameraCapability(c).isSupported()) lenses.addBoth(this::pickBoth);
-        foot.addView(lenses);
-        s.addView(foot, at(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 8));
-    }
-
-    /** One picture over the whole stage; two files side by side, the second in its own shape. */
-    private void place() {
-        if (!isAdded()) return;
-        int w = page.stage.getWidth(), h = page.stage.getHeight();
-        if (w == 0 || h == 0) return;
-        boolean two = FilmLook.twoFiles(prefs);
-        int half = two ? (w - dp(4)) / 2 : w;
-        lay(big, half, h, 0, 0);
-        twoNames.setVisibility(two ? View.VISIBLE : View.GONE);
-        second.setVisibility(two ? View.VISIBLE : View.GONE);
-        if (!two) return;
-        Size s = BothPreview.secondSize(requireContext(), prefs);
-        // The camera draws as the phone is held in its usual way, so a turned screen turns the picture back.
-        int screen = requireActivity().getWindowManager().getDefaultDisplay().getRotation() * 90;
-        boolean turned = screen % 180 != 0;
-        float tall = Math.max(s.getWidth(), s.getHeight()) / (float) Math.min(s.getWidth(), s.getHeight());
-        float seenW = turned ? tall : 1f, seenH = turned ? 1f : tall, k = Math.min(half / seenW, h / seenH);
-        int sw = Math.round(seenW * k), sh = Math.round(seenH * k), vw = turned ? sh : sw, vh = turned ? sw : sh;
-        lay(second, vw, vh, w - half + (half - vw) / 2, (h - vh) / 2);
-        second.setRotation(-screen);
-        second.setScaleX(prefs.isDualFrontMain() ? 1f : -1f);       // a front camera shows itself as a mirror; its file does not
-    }
-
-    private static void lay(View v, int w, int h, int x, int y) {
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
-        if (lp.width == w && lp.height == h && lp.leftMargin == x && lp.topMargin == y) return;
-        lp.width = w;
-        lp.height = h;
-        lp.gravity = Gravity.TOP | Gravity.LEFT;
-        lp.leftMargin = x;
-        lp.topMargin = y;
-        v.setLayoutParams(lp);
-    }
-
-    private FrameLayout.LayoutParams at(int w, int h, int gravity, float l, float t, float r, float b) {
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, gravity);
-        lp.setMargins(dp(l), dp(t), dp(r), dp(b));
-        return lp;
-    }
-
-    @Override public void onLook(@NonNull FilmLook.State s) {
-        if (page == null || !isAdded()) return;
-        boolean take = s == FilmLook.State.TAKE, ask = s == FilmLook.State.NOT_ALLOWED, busy = s == FilmLook.State.BUSY;
-        words.setVisibility(take || ask || busy ? View.VISIBLE : View.GONE);
-        wordsIcon.setText(take ? "fiber_manual_record" : ask ? "no_photography" : "videocam_off");
-        wordsIcon.setTextColor(take ? Studio.DANGER : Studio.INK_DIM);
-        wordsText.setText(take ? R.string.camera_page_take : ask ? R.string.camera_page_ask : R.string.camera_page_busy);
-        wordsDo.setVisibility(ask ? View.VISIBLE : View.GONE);
-        big.animate().alpha(s == FilmLook.State.OPENING ? 0.35f : 1f).setDuration(120).start();
-        lenses.setEnabled(!take);
-        paint();
-    }
-
-    @Override public void onNotAtOnce() {
-        if (getContext() == null) return;
-        JoyToast.warn(requireContext(), R.string.dual_not_at_once, JoyToast.LENGTH_LONG).show();
-        paintAll();
-    }
-
-    private final Runnable ticking = new Runnable() {
-        @Override public void run() {
-            paint();
-            main.postDelayed(this, LOOK_MS);
-        }
-    };
-
-    /** The words on the picture. */
-    private void paint() {
-        if (page == null || !isAdded()) return;
-        long bits = bitsASecond();
-        size.setText(getString(R.string.camera_page_size, megabytes(bits)));
-        left.setText(getString(R.string.camera_page_left, CaptureRule.leftLabel(CaptureRule.secondsLeft(free, bits))));
-        boolean live = look.state() == FilmLook.State.LIVE;
-        boolean turn = live && !film.upright() && PhoneHold.inUse() % 180 == 0 && uprightPhone();
-        hint.setVisibility(turn ? View.VISIBLE : View.GONE);
-        hint.setText(R.string.camera_page_turn);
-    }
-
-    /** A tablet is wide as it is usually held; its sideways film needs no turning. */
-    private boolean uprightPhone() {
-        android.view.Display d = requireActivity().getWindowManager().getDefaultDisplay();
-        android.graphics.Point p = new android.graphics.Point();
-        d.getRealSize(p);
-        return d.getRotation() % 2 == 0 ? p.y > p.x : p.x > p.y;
-    }
-
-    private void paintAll() {
-        if (page == null || !isAdded()) return;
-        place();
-        boolean dual = prefs.getCameraSelection().isDual();
-        lenses.setActive(dual ? LensRow.BOTH : Lenses.activeId(requireContext(), lenses.lenses()));
-        String back = getString(R.string.capture_ui_back_short), front = getString(R.string.capture_ui_front_short);
-        boolean frontMain = prefs.isDualFrontMain();
-        bigName.setText(getString(R.string.camera_page_file, 1, frontMain ? front : back));
-        secondName.setText(getString(R.string.camera_page_file, 2, frontMain ? back : front));
-        paint();
-        page.refresh();
     }
 
     /** A choice was made. */
     private void changed() {
         film.settle();
-        if (look != null) look.sync();
-        paintAll();
+        stage.changed();
+        page.refresh();
     }
 
-    // ── which camera ────────────────────────────────────────────────────────
-
-    private void pick(@NonNull String id) {
-        Context c = requireContext();
-        List<LensRule.Lens> row = lenses.lenses();
-        int i = LensRule.indexOf(row, id);
-        if (i < 0 || look.take()) return;
-        if (prefs.getCameraSelection().isDual()) CaptureCamera.choose(c, CameraType.BACK);
-        Lenses.switchTo(c, row.get(i), false, false);
-        changed();
+    @Override public void onPicked() {
+        film.settle();
+        page.refresh();
     }
 
-    private void pickBoth() {
-        Context c = requireContext();
-        if (look.take()) return;
-        CaptureCamera.choose(c, CameraType.DUAL_PIP);
-        prefs.setSelectedBackCameraId(new DualCameraCapability(c).getConcurrentBackCameraId());
-        prefs.setSelectedPhysicalCameraId(null);
-        changed();
+    @Override public void onAllow() {
+        cameraAsk.launch(Manifest.permission.CAMERA);
     }
 
     // ── the choices ─────────────────────────────────────────────────────────
@@ -361,9 +141,7 @@ public class CameraPageFragment extends BaseFragment implements FilmLook.Host {
                 .id(R.id.camera_page_zoom)
                 .cannot(() -> prefs.getCameraSelection().isDual() && !CaptureCamera.canZoomBoth()
                         ? getString(R.string.camera_page_zoom_not_both) : null));
-        page.row(new Choice("content_cut", getString(R.string.camera_page_split), () -> prefs.isVideoSplittingEnabled()
-                ? getString(R.string.camera_page_every, amount(prefs.getVideoSplitSizeMb()))
-                : getString(R.string.camera_page_never), this::splits).id(R.id.camera_page_split)
+        page.row(newFile.row()
                 .cannot(() -> prefs.getCameraSelection().isDual() ? getString(R.string.camera_page_split_not_both) : null));
         page.row(new Choice("movie", getString(R.string.camera_page_type), () -> getString(film.codec() == VideoCodec.HEVC
                 ? R.string.camera_page_smaller : R.string.camera_page_anywhere), this::type).id(R.id.camera_page_type));
@@ -415,7 +193,7 @@ public class CameraPageFragment extends BaseFragment implements FilmLook.Host {
 
     private void details(Body b) {
         int now = custom() ? prefs.getCurrentBitrate() / 1_000_000 : 0;
-        pickNumber(b, DETAILS, now, mb -> mb == 0 ? getString(R.string.camera_page_auto) : getString(R.string.camera_page_mbps, mb),
+        b.numbers(DETAILS, now, mb -> mb == 0 ? getString(R.string.camera_page_auto) : getString(R.string.camera_page_mbps, mb),
                 this::detail, () -> number(R.string.camera_page_detail_title, 1, 200, Math.max(1, prefs.getCurrentBitrate() / 1_000_000),
                         "1 - 200 Mbps", 3, 100, ASK_DETAIL));
         b.say(now == 0 ? getString(R.string.camera_page_detail_auto, prefs.getCurrentBitrate() / 1_000_000f)
@@ -425,7 +203,7 @@ public class CameraPageFragment extends BaseFragment implements FilmLook.Host {
     private void detail(int mbps) {
         prefs.sharedPreferences.edit().putBoolean("bitrate_mode_custom", mbps > 0).apply();
         if (mbps > 0) prefs.sharedPreferences.edit().putInt("bitrate_custom_value", mbps * 1000).apply();
-        paintAll();
+        changed();
     }
 
     private void shape(Body b) {
@@ -480,21 +258,8 @@ public class CameraPageFragment extends BaseFragment implements FilmLook.Host {
     }
 
     private void zoomed(float z, boolean settled) {
-        look.zoom(z);
-        if (settled || prefs.getCameraSelection().isDual()) look.sync();
-    }
-
-    private void splits(Body b) {
-        pickNumber(b, SPLITS, prefs.isVideoSplittingEnabled() ? prefs.getVideoSplitSizeMb() : 0,
-                mb -> mb == 0 ? getString(R.string.camera_page_never) : amount(mb), this::split,
-                () -> number(R.string.camera_page_split_title, 10, 102400, prefs.getVideoSplitSizeMb(), "10 - 102400 MB", 0, 0, ASK_SPLIT));
-        b.say(getString(R.string.camera_page_split_hint));
-    }
-
-    private void split(int mb) {
-        if (mb > 0) prefs.setVideoSplitSizeMb(mb);
-        prefs.setVideoSplittingEnabled(mb > 0);
-        page.refresh();
+        stage.look.zoom(z);
+        if (settled || prefs.getCameraSelection().isDual()) stage.changed();
     }
 
     private void type(Body b) {
@@ -555,24 +320,6 @@ public class CameraPageFragment extends BaseFragment implements FilmLook.Host {
 
     // ── words and numbers ───────────────────────────────────────────────────
 
-    private interface Say {
-        String of(int n);
-    }
-
-    /** The usual numbers, the one in use when it is another, and "Other" to type one. */
-    private void pickNumber(Body b, int[] usual, int now, Say say, IntConsumer pick, Runnable other) {
-        List<Integer> values = new ArrayList<>();
-        for (int v : usual) values.add(v);
-        if (!values.contains(now)) values.add(now);
-        List<String> words = new ArrayList<>();
-        for (int v : values) words.add(say.of(v));
-        words.add(getString(R.string.camera_page_other));
-        b.chips(words, values.indexOf(now), i -> {
-            if (i < values.size()) pick.accept(values.get(i));
-            else other.run();
-        });
-    }
-
     private void number(int title, int min, int max, int now, String range, int low, int high, String key) {
         NumberInputBottomSheetFragment.newInstance(getString(title), min, max, now, range, low, high,
                 low > 0 ? getString(R.string.bitrate_info_warning_low) : null,
@@ -601,39 +348,11 @@ public class CameraPageFragment extends BaseFragment implements FilmLook.Host {
         return z == Math.round(z) ? Math.round(z) + "×" : String.format(Locale.getDefault(), "%.1f×", z);
     }
 
-    private static String amount(int mb) {
-        return mb % 1024 == 0 ? mb / 1024 + " GB" : mb + " MB";
-    }
-
-    /** What a take writes each second: picture, second file and sound. */
-    private long bitsASecond() {
-        return prefs.getCurrentBitrate() + (FilmLook.twoFiles(prefs) ? 6_000_000L : 0L)
-                + (prefs.isRecordAudioEnabled() ? prefs.getAudioBitrate() : 0L);
-    }
-
-    private static long megabytes(long bits) {
-        return Math.max(1L, Math.round(bits * 60d / 8d / 1_000_000d));
-    }
-
-    private void measure() {
-        StorageInfoCache.StorageInfo known = StorageInfoCache.getCachedStorageInfo();
-        if (known != null) free = known.availableBytes;
-        Context app = requireContext().getApplicationContext();
-        new Thread(() -> {
-            StorageInfoCache.StorageInfo s = StorageInfoCache.calculateAndCacheStorageInfo(app, SharedPreferencesManager.getInstance(app));
-            if (s != null) main.post(() -> free = s.availableBytes);
-        }, "camera-page-space").start();
-    }
-
     private void openAppSettings() {
         Context c = getContext();
         if (c == null) return;
         try {
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", c.getPackageName(), null)));
         } catch (Exception ignored) { }
-    }
-
-    private int dp(float v) {
-        return SheetKit.dp(requireContext(), v);
     }
 }

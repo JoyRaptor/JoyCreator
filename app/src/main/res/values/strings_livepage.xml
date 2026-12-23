@@ -22,6 +22,35 @@
     <item name="camera_page_split" type="id" />
     <item name="camera_page_type" type="id" />
     <item name="camera_page_place" type="id" />
+    <item name="sound_page" type="id" />
+    <item name="sound_page_level" type="id" />
+    <item name="sound_page_size" type="id" />
+    <item name="sound_page_said" type="id" />
+    <item name="sound_page_allow" type="id" />
+    <item name="sound_page_hear" type="id" />
+    <item name="sound_page_mic" type="id" />
+    <item name="sound_page_detail" type="id" />
+    <item name="sound_page_rate" type="id" />
+    <item name="sound_page_record" type="id" />
+    <item name="sound_page_calm" type="id" />
+    <item name="stamp_page" type="id" />
+    <item name="stamp_page_style" type="id" />
+    <item name="stamp_page_own_words" type="id" />
+    <item name="stamp_page_type" type="id" />
+    <item name="stamp_page_zone" type="id" />
+    <item name="stamp_page_where" type="id" />
+    <item name="stamp_page_closer" type="id" />
+    <item name="screen_page" type="id" />
+    <item name="screen_page_picture" type="id" />
+    <item name="screen_page_size" type="id" />
+    <item name="screen_page_said" type="id" />
+    <item name="screen_page_quality" type="id" />
+    <item name="screen_page_rate" type="id" />
+    <item name="screen_page_detail" type="id" />
+    <item name="screen_page_way" type="id" />
+    <item name="screen_page_sound" type="id" />
+    <item name="screen_page_fan" type="id" />
+    <item name="screen_page_ready" type="id" />
 
     <string name="livepage_back_hint">Back</string>
     <string name="camera_page_title">Camera and video</string>
@@ -100,4 +129,105 @@
     <string name="camera_page_place_refused">Without location permission the place can\'t be saved in your films.</string>
     <string name="camera_page_place_not_both">Films from two cameras at once don\'t save the place yet.</string>
     <string name="camera_page_old">The old page</string>
+
+    <string name="sound_page_title">Sound</string>
+    <string name="sound_page_size">%1$.1f MB a minute</string>
+    <string name="sound_page_size_hint">How much the sound adds to a take</string>
+    <string name="sound_page_hear">Hear the last %1$d seconds</string>
+    <string name="sound_page_stop">Stop</string>
+    <string name="sound_page_allow">Allow the microphone</string>
+    <string name="sound_page_ask">Allow the microphone to see and hear what it picks up</string>
+    <string name="sound_page_off">Your films are silent</string>
+    <string name="sound_page_take">Filming now. This is for your next take.</string>
+    <string name="sound_page_nothing">The microphone gives nothing. Another app may be using it, or it is switched off.</string>
+    <string name="sound_page_playing">This is how your film will sound</string>
+    <string name="sound_page_quiet">Listening. Say something.</string>
+    <string name="sound_page_good">Good and clear</string>
+    <string name="sound_page_too_loud">Too loud. Move back a little.</string>
+    <string name="sound_page_needs_sound">Tick Record sound first.</string>
+    <string name="sound_page_mic">Microphone</string>
+    <string name="sound_page_phone">Phone</string>
+    <string name="sound_page_headset">Headset</string>
+    <string name="sound_page_mic_one">Plug in or pair a microphone and it shows up here.</string>
+    <string name="sound_page_mic_hint">Used by the camera and by the screen recorder.</string>
+    <string name="sound_page_mic_gone">The microphone you picked isn\'t here, so your films use the phone\'s own.</string>
+    <string name="sound_page_kbps">%1$d kbps</string>
+    <string name="sound_page_detail_title">Detail, in kbps</string>
+    <string name="sound_page_detail_low">Fine for talking. The smallest files.</string>
+    <string name="sound_page_detail_mid">Right for most things.</string>
+    <string name="sound_page_detail_high">For music. Adds a little to every file.</string>
+    <string name="sound_page_rate">Quality</string>
+    <string name="sound_page_rate_48">What films use everywhere.</string>
+    <string name="sound_page_rate_44">What music CDs use. Pick it only if something asks for it.</string>
+    <string name="sound_page_record">Record sound</string>
+    <string name="sound_page_calm">Quieten noise</string>
+    <string name="sound_page_calm_hint">Fans, traffic, hum</string>
+    <string name="sound_page_calm_none">This phone can\'t quieten noise while it films.</string>
+
+    <string name="stamp_page_title">Stamp</string>
+    <string name="stamp_page_whole">Whole picture</string>
+    <string name="stamp_page_close">Closer</string>
+    <string name="stamp_page_style">Words</string>
+    <string name="stamp_page_date">Date and time</string>
+    <string name="stamp_page_name">Joy Creator</string>
+    <string name="stamp_page_both">Both</string>
+    <string name="stamp_page_none">None</string>
+    <string name="stamp_page_style_hint">It stays in the film for good. Screen recordings get these words and your own, but no place or weather.</string>
+    <string name="stamp_page_none_hint">No words in the corner. What you tick below is still written.</string>
+    <string name="stamp_page_words">Your own words</string>
+    <string name="stamp_page_no_words">None</string>
+    <string name="stamp_page_words_hint">Your name, a title, anything</string>
+    <string name="stamp_page_words_say">Written on a line of its own, as you type.</string>
+    <string name="stamp_page_needs_style">Pick Words first: with None, your own words stay out too.</string>
+    <string name="stamp_page_time">Time</string>
+    <string name="stamp_page_zone">Time zone</string>
+    <string name="stamp_page_zone_look">Shown as</string>
+    <string name="stamp_page_needs_time">It is written after the date and time. Pick those under Words first.</string>
+    <string name="stamp_page_place">Place</string>
+    <string name="stamp_page_where">Where you are</string>
+    <string name="stamp_page_where_look">Shown as</string>
+    <string name="stamp_page_numbers">Numbers</string>
+    <string name="stamp_page_address">Address</string>
+    <string name="stamp_page_every">Look again every</string>
+    <string name="stamp_page_every_hint">More often follows you closer and uses more battery.</string>
+    <string name="stamp_page_utm">Map grid (UTM)</string>
+    <string name="stamp_page_moment">This moment</string>
+    <string name="stamp_page_speed">Speed</string>
+    <string name="stamp_page_altitude">Height above the sea</string>
+    <string name="stamp_page_accuracy">How exact the place is</string>
+    <string name="stamp_page_compass">Compass</string>
+    <string name="stamp_page_noise">Loudness</string>
+    <string name="stamp_page_weather">Weather</string>
+    <string name="stamp_page_no_compass">This phone has no compass.</string>
+    <string name="stamp_page_place_off">Location is off on this phone</string>
+    <string name="stamp_page_refused">Without that permission it can\'t be written.</string>
+    <string name="screen_page_title">Screen recorder</string>
+    <string name="screen_page_left_hint">How long you can record before this phone is full</string>
+    <string name="screen_page_numbers">%1$d × %2$d</string>
+    <string name="screen_page_take">Recording now. What you pick is for the next one.</string>
+    <string name="screen_page_bars_sides">black at the sides</string>
+    <string name="screen_page_bars_ends">black above and below</string>
+    <string name="screen_page_size">Size</string>
+    <string name="screen_page_whole">Whole screen</string>
+    <string name="screen_page_whole_hint">Every dot of your screen, edge to edge. The sharpest, and the biggest files.</string>
+    <string name="screen_page_part_hint">Your screen\'s own shape, smaller. Smaller files, no black edges.</string>
+    <string name="screen_page_other_hint">The shape of TVs and YouTube. Your screen has another shape, so the rest stays black.</string>
+    <string name="screen_page_rate_60">Smooth, for games and scrolling.</string>
+    <string name="screen_page_rate_30">Fine for showing how something works. Smaller files.</string>
+    <string name="screen_page_detail_own">Always this much, whatever the size. More keeps small text crisp, and makes bigger files.</string>
+    <string name="screen_page_follow">As you hold it</string>
+    <string name="screen_page_follow_hint">Upright or sideways, the way the phone is held when you start.</string>
+    <string name="screen_page_upright_hint">Always taller than wide. An app you turn sideways gets black above and below.</string>
+    <string name="screen_page_sideways_hint">Always wider than tall. An upright screen gets black at the sides.</string>
+    <string name="screen_page_silent">None</string>
+    <string name="screen_page_inside">The phone</string>
+    <string name="screen_page_silent_hint">A silent film.</string>
+    <string name="screen_page_inside_hint">Music, games and videos the phone plays, without your voice. Some apps don\'t allow it.</string>
+    <string name="screen_page_mic_hint">Your voice, and what the phone\'s speaker plays.</string>
+    <string name="screen_page_button">Floating button</string>
+    <string name="screen_page_fan_hint">Everything fans out from the edge of the screen.</string>
+    <string name="screen_page_classic_hint">The round button with its menu.</string>
+    <string name="screen_page_menu_pause">Pause while its menu is open</string>
+    <string name="screen_page_tint">Red while recording</string>
+    <string name="screen_page_webcam">Webcam as its own film</string>
 </resources>

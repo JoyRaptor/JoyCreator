@@ -7,6 +7,12 @@ import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static com.fadcam.fadrec.ui.HoverRig.until;
+import static com.fadcam.fadrec.ui.PageTouch.chip;
+import static com.fadcam.fadrec.ui.PageTouch.chips;
+import static com.fadcam.fadrec.ui.PageTouch.name;
+import static com.fadcam.fadrec.ui.PageTouch.open;
+import static com.fadcam.fadrec.ui.PageTouch.save;
+import static com.fadcam.fadrec.ui.PageTouch.words;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -21,8 +27,6 @@ import android.os.HandlerThread;
 import android.util.Log;
 import android.view.TextureView;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -39,7 +43,6 @@ import org.junit.runner.RunWith;
 import org.junit.runners.MethodSorters;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -193,6 +196,9 @@ public class CameraPageTest extends CameraRoomCase {
             m.setScale(-1, 1);
             b = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
         }
+        tap(byId(R.id.livepage_back));
+        until("the room", 6000, () -> !shown(byId(R.id.camera_page)));
+        sleep(3000);
         before = takes();
         record();
         List<Bitmap> films = new ArrayList<>();
@@ -201,10 +207,10 @@ public class CameraPageTest extends CameraRoomCase {
         // Which file is which: the pairing that fits.
         float one = fit(films.get(0), a) + fit(films.get(1), b), two = fit(films.get(1), a) + fit(films.get(0), b);
         Bitmap main = one <= two ? films.get(0) : films.get(1), other = one <= two ? films.get(1) : films.get(0);
-        save("page_two_1_shown", a);
-        save("page_two_1_saved", main);
-        save("page_two_2_shown", b);
-        save("page_two_2_saved", other);
+        save(rig.app.getFilesDir(), "page_two_1_shown", a);
+        save(rig.app.getFilesDir(), "page_two_1_saved", main);
+        save(rig.app.getFilesDir(), "page_two_2_shown", b);
+        save(rig.app.getFilesDir(), "page_two_2_saved", other);
         same("two files, the first", main, a);
         same("two files, the second", other, b);
         assertTrue(wrong.toString(), wrong.isEmpty());
@@ -227,55 +233,12 @@ public class CameraPageTest extends CameraRoomCase {
         sleep(2000);
     }
 
-    private void open(int id) {
-        View v = byId(id);
-        if (main(v::isSelected)) return;
-        main(() -> v.requestRectangleOnScreen(new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight()), true));
-        sleep(400);
-        tap(v);
-        until(name(id) + " opens", 4000, v::isSelected);
-        sleep(500);
-    }
-
-    /** The choices now laid out. */
-    private static List<TextView> chips() {
-        return main(() -> {
-            List<TextView> out = new ArrayList<>();
-            gather(byId(R.id.camera_page), out);
-            return out;
-        });
-    }
-
-    private static void gather(View v, List<TextView> out) {
-        if (!(v instanceof ViewGroup) || !v.isShown()) return;
-        ViewGroup g = (ViewGroup) v;
-        for (int i = 0; i < g.getChildCount(); i++) {
-            if (g instanceof com.google.android.material.chip.ChipGroup) out.add((TextView) g.getChildAt(i));
-            else gather(g.getChildAt(i), out);
-        }
-    }
-
-    private static List<String> words() {
-        List<String> out = new ArrayList<>();
-        for (TextView t : chips()) out.add(t.getText().toString());
-        return out;
-    }
-
-    private void chip(String word) {
-        for (TextView t : chips()) {
-            if (!word.contentEquals(t.getText())) continue;
-            main(() -> t.requestRectangleOnScreen(new android.graphics.Rect(0, 0, t.getWidth(), t.getHeight()), true));
-            sleep(300);
-            tap(t);
-            sleep(500);
-            return;
-        }
-        throw new AssertionError("no choice " + word + " in " + words());
-    }
-
     private boolean said(int words) {
         View v = byId(R.id.camera_page_words);
-        return shown(v) && HoverRig.words(v).contains(rig.app.getString(words));
+        if (!shown(v)) return false;
+        java.util.ArrayList<View> found = new java.util.ArrayList<>();
+        v.findViewsWithText(found, rig.app.getString(words), View.FIND_VIEWS_WITH_TEXT);
+        return !found.isEmpty();
     }
 
     // ── shown and saved ─────────────────────────────────────────────────────
@@ -290,6 +253,7 @@ public class CameraPageTest extends CameraRoomCase {
         sleep(2500);
         rig.shot(what);
         Bitmap seen = picture(R.id.camera_page_picture);
+        if (hold != 0) seen = turned(seen, -hold);      // level, as the person holding the phone sees it
         if (setting == R.id.camera_page_way) {
             assertEquals(what + ": told to turn the phone", "Sideways".equals(choice) && hold == 0, shown(byId(R.id.camera_page_hint)));
         }
@@ -300,8 +264,8 @@ public class CameraPageTest extends CameraRoomCase {
         record();
         File f = only();
         Bitmap saved = frame(f);
-        save(what + "_shown", seen);
-        save(what + "_saved", saved);
+        save(rig.app.getFilesDir(), what + "_shown", seen);
+        save(rig.app.getFilesDir(), what + "_saved", saved);
         same(what, saved, seen);
         page();
     }
@@ -324,7 +288,7 @@ public class CameraPageTest extends CameraRoomCase {
     private static Bitmap frame(File f) throws Exception {
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         r.setDataSource(f.getAbsolutePath());
-        Bitmap b = r.getFrameAtTime();
+        Bitmap b = r.getFrameAtTime(6_000_000L, MediaMetadataRetriever.OPTION_CLOSEST);     // the light has settled by then
         Log.i(TAG, f.getName() + " " + b.getWidth() + "x" + b.getHeight() + " at "
                 + r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE));
         r.release();
@@ -359,32 +323,19 @@ public class CameraPageTest extends CameraRoomCase {
         if (d > FilmTruthTest.LIKE) wrong.add(what + " differs by " + d);
         float k = Math.min(seen.getWidth() / (float) saved.getWidth(), seen.getHeight() / (float) saved.getHeight());
         int x = Math.round((seen.getWidth() - saved.getWidth() * k) / 2), y = Math.round((seen.getHeight() - saved.getHeight() * k) / 2);
-        if (x > 12 && !black(seen, x / 2, seen.getHeight() / 2) || y > 12 && !black(seen, seen.getWidth() / 2, y / 2)) {
-            wrong.add(what + ": the page shows more than the film keeps");
-        }
+        if (x > 3 || y > 3) wrong.add(what + ": the page's picture has not the film's shape");
     }
 
-    private static boolean black(Bitmap b, int x, int y) {
-        int c = b.getPixel(x, y);
-        return (c >> 16 & 255) + (c >> 8 & 255) + (c & 255) < 40;
+    static Bitmap turned(Bitmap b, int by) {
+        Matrix m = new Matrix();
+        m.postRotate(by);
+        return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
     }
 
     private static float fit(Bitmap saved, Bitmap seen) {
         float k = Math.min(seen.getWidth() / (float) saved.getWidth(), seen.getHeight() / (float) saved.getHeight());
         int w = Math.min(seen.getWidth(), Math.round(saved.getWidth() * k)), h = Math.min(seen.getHeight(), Math.round(saved.getHeight() * k));
         return FilmTruthTest.apart(saved, Bitmap.createBitmap(seen, (seen.getWidth() - w) / 2, (seen.getHeight() - h) / 2, w, h));
-    }
-
-    private void save(String name, Bitmap b) throws Exception {
-        File dir = new File(rig.app.getFilesDir(), "avatar-emu/hover");
-        dir.mkdirs();
-        try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {
-            b.compress(Bitmap.CompressFormat.PNG, 100, o);
-        }
-    }
-
-    private static String name(int id) {
-        return HoverRig.ins().getTargetContext().getResources().getResourceEntryName(id);
     }
 
     /** Takes the back camera as another app would. */

@@ -1,0 +1,325 @@
+package com.fadcam.ui.capture;
+
+import android.content.Context;
+import android.graphics.Point;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Size;
+import android.view.Display;
+import android.view.Gravity;
+import android.view.TextureView;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+
+import com.fadcam.CameraType;
+import com.fadcam.R;
+import com.fadcam.SharedPreferencesManager;
+import com.fadcam.dualcam.BothPreview;
+import com.fadcam.dualcam.DualCameraCapability;
+import com.fadcam.opengl.PhoneHold;
+import com.fadcam.ui.dialogkit.JoyToast;
+import com.fadcam.ui.faditor.SheetKit;
+import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.livepage.FreeRoom;
+import com.fadcam.ui.livepage.LivePage;
+import com.fadcam.ui.type.Type;
+
+import java.util.List;
+
+/**
+ * What stands on top of the camera and stamp pages: the live picture of the next take (two for two files), how much
+ * room it takes, the lenses to tap, and words when there is no picture. {@link FilmLook} runs the camera.
+ */
+final class FilmStage implements FilmLook.Host {
+
+    interface Host {
+        /** Another camera was picked on the picture. */
+        void onPicked();
+        /** The person wants to allow the camera. */
+        void onAllow();
+    }
+
+    private static final long LOOK_MS = 500L;
+
+    final FilmLook look;
+    private final Context c;
+    private final FrameLayout s;
+    private final FilmChoices film;
+    private final Host host;
+    private final SharedPreferencesManager prefs;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final TextureView big, second;
+    private final LinearLayout words, twoNames;
+    private final TextView wordsIcon, wordsText, wordsDo, size, left, hint, bigName, secondName;
+    private final LensRow lenses;
+    private final View foot;
+    private final TextView closer;
+    /** For the stamp page: the corner with the words, big enough to read; no lenses and no sizes. */
+    private final boolean stamp;
+    private boolean close;
+    private long free = -1L;
+
+    FilmStage(@NonNull Context c, @NonNull FrameLayout s, @NonNull FilmChoices film, @NonNull Host host, boolean stamp) {
+        this.c = c;
+        this.stamp = stamp;
+        close = stamp;
+        this.s = s;
+        this.film = film;
+        this.host = host;
+        prefs = SharedPreferencesManager.getInstance(c);
+
+        big = new TextureView(c);
+        big.setId(R.id.camera_page_picture);
+        LivePage.round(big);
+        s.addView(big);
+        second = new TextureView(c);
+        second.setId(R.id.camera_page_second);
+        LivePage.round(second);
+        second.setVisibility(View.GONE);
+        s.addView(second);
+        s.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) v.post(this::place);
+        });
+
+        twoNames = new LinearLayout(c);
+        bigName = LivePage.glass(c, "", false);
+        secondName = LivePage.glass(c, "", false);
+        for (TextView n : new TextView[]{bigName, secondName}) {
+            FrameLayout half = new FrameLayout(c);
+            half.addView(n, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+            twoNames.addView(half, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        s.addView(twoNames, at(-1, Gravity.TOP, 0, 48, 0, 0));
+
+        size = LivePage.glass(c, "", true);
+        size.setId(R.id.camera_page_size);
+        SheetKit.label(size, c.getString(R.string.camera_page_size_hint));
+        s.addView(size, at(-2, Gravity.TOP | Gravity.START, 10, 10, 10, 0));
+        left = LivePage.glass(c, "", true);
+        left.setId(R.id.camera_page_left);
+        SheetKit.label(left, c.getString(R.string.camera_page_left_hint));
+        s.addView(left, at(-2, Gravity.TOP | Gravity.END, 10, 10, 10, 0));
+        hint = LivePage.glass(c, "", false);
+        hint.setId(R.id.camera_page_hint);
+        s.addView(hint, at(-2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 16, 0, 16, 74));
+
+        words = new LinearLayout(c);
+        words.setId(R.id.camera_page_words);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setGravity(Gravity.CENTER);
+        words.setPadding(dp(24), dp(40), dp(24), dp(64));
+        words.setBackgroundColor(0xD9111114);
+        wordsIcon = new TextView(c);
+        wordsIcon.setTypeface(SheetKit.icons(c));
+        wordsIcon.setTextSize(44);
+        wordsIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        words.addView(wordsIcon, new LinearLayout.LayoutParams(-2, -2));
+        wordsText = new TextView(c);
+        wordsText.setTextSize(14);
+        wordsText.setTextColor(Studio.INK);
+        wordsText.setGravity(Gravity.CENTER);
+        Type.body(wordsText, Type.MEDIUM);
+        words.addView(wordsText, below(8));
+        wordsDo = SheetKit.pillButton(c, c.getString(R.string.capture_ui_camera_allow), true, v -> host.onAllow());
+        wordsDo.setId(R.id.camera_page_allow);
+        words.addView(wordsDo, below(14));
+        s.addView(words);
+
+        LinearLayout row = new LinearLayout(c);
+        foot = row;
+        row.setPadding(dp(10), dp(6), dp(10), dp(4));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0x99000000);
+        g.setCornerRadius(dp(18));
+        foot.setBackground(g);
+        lenses = new LensRow(c);
+        lenses.setId(R.id.camera_page_lenses);
+        lenses.setOnPicture(true);
+        lenses.setLenses(LensList.read(c));
+        lenses.setOnPick(this::pick);
+        if (new DualCameraCapability(c).isSupported()) lenses.addBoth(this::pickBoth);
+        row.addView(lenses);
+        s.addView(foot, at(-2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 8));
+        closer = SheetKit.pillButton(c, "", false, v -> {
+            close = !close;
+            paintAll();
+        });
+        closer.setId(R.id.stamp_page_closer);
+        s.addView(closer, at(-2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 10));
+        for (View v : new View[]{size, left, foot}) v.setVisibility(stamp ? View.GONE : View.VISIBLE);
+        look = new FilmLook(c, big, second, stamp, this);
+        FreeRoom.ask(c, bytes -> free = bytes);
+    }
+
+    /** The page comes and goes. */
+    void show(boolean on) {
+        main.removeCallbacks(ticking);
+        look.show(on);
+        if (on) main.post(ticking);
+    }
+
+    /** A choice was made. */
+    void changed() {
+        look.sync();
+        paintAll();
+    }
+
+    private WindowManager window() {
+        return (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
+    }
+
+    /** The picture has the very shape of the film; two files stand side by side, each in its own. */
+    private void place() {
+        int w = s.getWidth(), h = s.getHeight();
+        if (w == 0 || h == 0) return;
+        boolean two = FilmLook.twoFiles(prefs);
+        int half = two ? (w - dp(4)) / 2 : w;
+        int screen = window().getDefaultDisplay().getRotation() * 90;
+        int[] f = film.seen(screen);
+        float fit = Math.min(half / (float) f[0], h / (float) f[1]);
+        int fw = Math.round(f[0] * fit), fh = Math.round(f[1] * fit);
+        if (close && !two) {
+            // The words are a fiftieth of the film's width tall, in the corner that is its upper left.
+            float k = Math.max(1f, 1.6f * w / (film.turned(screen) % 180 == 0 ? fw : fh));
+            fw = Math.round(fw * k);
+            fh = Math.round(fh * k);
+            int turn = film.turned(screen);
+            lay(big, fw, fh, turn == 90 || turn == 180 ? w - fw : 0, turn == 180 || turn == 270 ? h - fh : 0);
+        } else {
+            lay(big, fw, fh, (half - fw) / 2, (h - fh) / 2);
+        }
+        twoNames.setVisibility(two ? View.VISIBLE : View.GONE);
+        second.setVisibility(two ? View.VISIBLE : View.GONE);
+        if (!two) return;
+        Size z = BothPreview.secondSize(c, prefs);
+        // The camera draws as the phone is held in its usual way, so a turned screen turns the picture back.
+        boolean turned = screen % 180 != 0;
+        float tall = Math.max(z.getWidth(), z.getHeight()) / (float) Math.min(z.getWidth(), z.getHeight());
+        float seenW = turned ? tall : 1f, seenH = turned ? 1f : tall, k = Math.min(half / seenW, h / seenH);
+        int sw = Math.round(seenW * k), sh = Math.round(seenH * k), vw = turned ? sh : sw, vh = turned ? sw : sh;
+        lay(second, vw, vh, w - half + (half - vw) / 2, (h - vh) / 2);
+        second.setRotation(-screen);
+        second.setScaleX(prefs.isDualFrontMain() ? 1f : -1f);       // a front camera shows itself as a mirror; its file does not
+    }
+
+    private static void lay(View v, int w, int h, int x, int y) {
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+        if (lp.width == w && lp.height == h && lp.leftMargin == x && lp.topMargin == y) return;
+        lp.width = w;
+        lp.height = h;
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.leftMargin = x;
+        lp.topMargin = y;
+        v.setLayoutParams(lp);
+    }
+
+    private FrameLayout.LayoutParams at(int w, int gravity, float l, float t, float r, float b) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, -2, gravity);
+        lp.setMargins(dp(l), dp(t), dp(r), dp(b));
+        return lp;
+    }
+
+    private LinearLayout.LayoutParams below(float gap) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.topMargin = dp(gap);
+        return lp;
+    }
+
+    @Override public void onLook(@NonNull FilmLook.State state) {
+        boolean take = state == FilmLook.State.TAKE, ask = state == FilmLook.State.NOT_ALLOWED, busy = state == FilmLook.State.BUSY;
+        words.setVisibility(take || ask || busy ? View.VISIBLE : View.GONE);
+        wordsIcon.setText(take ? "fiber_manual_record" : ask ? "no_photography" : "videocam_off");
+        wordsIcon.setTextColor(take ? Studio.DANGER : Studio.INK_DIM);
+        wordsText.setText(take ? R.string.camera_page_take : ask ? R.string.camera_page_ask : R.string.camera_page_busy);
+        wordsDo.setVisibility(ask ? View.VISIBLE : View.GONE);
+        big.animate().alpha(state == FilmLook.State.OPENING ? 0.35f : 1f).setDuration(120).start();
+        lenses.setEnabled(!take);
+        paintAll();
+    }
+
+    @Override public void onNotAtOnce() {
+        JoyToast.warn(c, R.string.dual_not_at_once, JoyToast.LENGTH_LONG).show();
+        paintAll();
+        host.onPicked();
+    }
+
+    private final Runnable ticking = new Runnable() {
+        @Override public void run() {
+            place();        // the phone may have been turned
+            paint();
+            main.postDelayed(this, LOOK_MS);
+        }
+    };
+
+    /** The words on the picture. */
+    private void paint() {
+        long bits = bitsASecond();
+        size.setText(c.getString(R.string.camera_page_size, Math.max(1L, Math.round(bits * 60d / 8d / 1_000_000d))));
+        left.setText(c.getString(R.string.camera_page_left, CaptureRule.leftLabel(CaptureRule.secondsLeft(free, bits))));
+        boolean live = look.state() == FilmLook.State.LIVE;
+        boolean turn = live && !film.upright() && PhoneHold.inUse() % 180 == 0 && uprightPhone();
+        hint.setVisibility(turn ? View.VISIBLE : View.GONE);
+        hint.setText(R.string.camera_page_turn);
+    }
+
+    /** A tablet is wide as it is usually held; its sideways film needs no turning. */
+    private boolean uprightPhone() {
+        Display d = window().getDefaultDisplay();
+        Point p = new Point();
+        d.getRealSize(p);
+        return d.getRotation() % 2 == 0 ? p.y > p.x : p.x > p.y;
+    }
+
+    private void paintAll() {
+        place();
+        closer.setVisibility(stamp && !FilmLook.twoFiles(prefs) && look.state() == FilmLook.State.LIVE ? View.VISIBLE : View.GONE);
+        closer.setText(close ? R.string.stamp_page_whole : R.string.stamp_page_close);
+        SheetKit.label(closer, closer.getText());
+        boolean dual = prefs.getCameraSelection().isDual();
+        lenses.setActive(dual ? LensRow.BOTH : Lenses.activeId(c, lenses.lenses()));
+        String back = c.getString(R.string.capture_ui_back_short), front = c.getString(R.string.capture_ui_front_short);
+        boolean frontMain = prefs.isDualFrontMain();
+        bigName.setText(c.getString(R.string.camera_page_file, 1, frontMain ? front : back));
+        secondName.setText(c.getString(R.string.camera_page_file, 2, frontMain ? back : front));
+        paint();
+    }
+
+    // ── which camera ────────────────────────────────────────────────────────
+
+    private void pick(@NonNull String id) {
+        List<LensRule.Lens> row = lenses.lenses();
+        int i = LensRule.indexOf(row, id);
+        if (i < 0 || look.take()) return;
+        if (prefs.getCameraSelection().isDual()) CaptureCamera.choose(c, CameraType.BACK);
+        Lenses.switchTo(c, row.get(i), false, false);
+        host.onPicked();
+        changed();
+    }
+
+    private void pickBoth() {
+        if (look.take()) return;
+        CaptureCamera.choose(c, CameraType.DUAL_PIP);
+        prefs.setSelectedBackCameraId(new DualCameraCapability(c).getConcurrentBackCameraId());
+        prefs.setSelectedPhysicalCameraId(null);
+        host.onPicked();
+        changed();
+    }
+
+    // ── how much room ───────────────────────────────────────────────────────
+
+    /** What a take writes each second: picture, second file and sound. */
+    private long bitsASecond() {
+        return prefs.getCurrentBitrate() + (FilmLook.twoFiles(prefs) ? 6_000_000L : 0L)
+                + (prefs.isRecordAudioEnabled() ? prefs.getAudioBitrate() : 0L);
+    }
+
+    private int dp(float v) {
+        return SheetKit.dp(c, v);
+    }
+}

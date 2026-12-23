@@ -631,7 +631,7 @@ public class ScreenRecordingService extends Service {
         String bitrateMode;
         if (userBitrate <= 0) {
             // Auto mode: use calculated bitrate with VBR encoding
-            finalBitrate = calculateBitrate(videoWidth, videoHeight, fps);
+            finalBitrate = com.fadcam.fadrec.RecordingGeometry.autoBitrate(videoWidth, videoHeight, fps);
             bitrateMode = getString(R.string.screen_rec_bitrate_mode_auto);
         } else {
             // Manual mode: use user-selected fixed bitrate
@@ -900,34 +900,9 @@ public class ScreenRecordingService extends Service {
      * Respects the same watermark settings as FadCam mode.
      */
     private WatermarkInfoProvider createWatermarkInfoProvider() {
-        return () -> {
-            String watermarkOption = sharedPreferencesManager.getWatermarkOption();
-            if ("no_watermark".equals(watermarkOption)) {
-                return "";
-            }
-            String timestamp = getRecordingTimestamp();
-            String customText = sharedPreferencesManager.getWatermarkCustomText();
-            String customLine = (customText != null && !customText.isEmpty()) ? "\n" + customText : "";
-            switch (watermarkOption) {
-                case "timestamp":
-                    return timestamp + customLine;
-                case "badge_fadcam":
-                    return ScreenRecordingService.this.getString(R.string.watermark_recorded_by) + customLine;
-                case "timestamp_fadcam":
-                default:
-                    return ScreenRecordingService.this.getString(R.string.watermark_recorded_by) + " - " + timestamp + customLine;
-            }
-        };
+        return () -> com.fadcam.fadrec.ScreenStamp.words(this, sharedPreferencesManager);
     }
 
-    /**
-     * Returns the current date/time as a formatted timestamp string for the watermark.
-     */
-    private String getRecordingTimestamp() {
-        SimpleDateFormat sdf = new SimpleDateFormat("dd/MMM/yyyy hh:mm:ss a", Locale.ENGLISH);
-        return sdf.format(new Date());
-    }
-    
     /**
      * Clean up recording pipeline
      */
@@ -1109,7 +1084,7 @@ public class ScreenRecordingService extends Service {
             WebcamEncoderPipeline.Builder builder = new WebcamEncoderPipeline.Builder()
                     .setSize(camSize.getWidth(), camSize.getHeight())
                     .setVideoConfig(sharedPreferencesManager.getScreenRecordingFrameRate(),
-                            calculateBitrate(camSize.getWidth(), camSize.getHeight(),
+                            com.fadcam.fadrec.RecordingGeometry.autoBitrate(camSize.getWidth(), camSize.getHeight(),
                                     sharedPreferencesManager.getScreenRecordingFrameRate()))
                     .setEnableAudio(enableAudio, Constants.DEFAULT_AUDIO_SAMPLING_RATE)
                     .setOrientationHint(FloatingWebcamService.getActiveSensorOrientation())
@@ -1575,24 +1550,6 @@ public class ScreenRecordingService extends Service {
                 FLog.e(TAG, "Error resuming recording", e);
             }
         }
-    }
-
-    /**
-     * Calculate appropriate bitrate based on resolution and frame rate.
-     * Formula: pixels * fps * bpp (bits per pixel)
-     */
-    private int calculateBitrate(int width, int height, int fps) {
-        int pixels = width * height;
-
-        // Use 0.07 bits per pixel for good quality
-        double bitsPerPixel = 0.07;
-        int bitrate = (int) (pixels * fps * bitsPerPixel);
-
-        // Clamp between 2Mbps and 16Mbps
-        int minBitrate = 2_000_000;  // 2Mbps
-        int maxBitrate = 16_000_000; // 16Mbps
-
-        return Math.max(minBitrate, Math.min(maxBitrate, bitrate));
     }
 
     /**

@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
 /**
@@ -67,6 +68,15 @@ public final class LivePage extends LinearLayout {
         public static Choice tick(@NonNull String icon, @NonNull CharSequence title, @NonNull CharSequence about,
                 @NonNull BooleanSupplier ticked, @NonNull Consumer<Boolean> onTick) {
             Choice c = new Choice(icon, title, () -> about, b -> { });
+            c.ticked = ticked;
+            c.onTick = onTick;
+            return c;
+        }
+
+        /** A tick box whose words change with how things stand. */
+        public static Choice tick(@NonNull String icon, @NonNull CharSequence title, @NonNull Supplier<CharSequence> about,
+                @NonNull BooleanSupplier ticked, @NonNull Consumer<Boolean> onTick) {
+            Choice c = new Choice(icon, title, about, b -> { });
             c.ticked = ticked;
             c.onTick = onTick;
             return c;
@@ -446,6 +456,20 @@ public final class LivePage extends LinearLayout {
                 g.addView(t, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             }
             put(g);
+        }
+
+        /** The usual numbers, the one in use when it is another, and "Other" to type one. */
+        public void numbers(int[] usual, int now, @NonNull IntFunction<String> say, @NonNull IntConsumer pick, @NonNull Runnable other) {
+            List<Integer> values = new ArrayList<>();
+            for (int v : usual) values.add(v);
+            if (!values.contains(now)) values.add(now);
+            List<String> words = new ArrayList<>();
+            for (int v : values) words.add(say.apply(v));
+            words.add(getContext().getString(R.string.camera_page_other));
+            chips(words, values.indexOf(now), i -> {
+                if (i < values.size()) pick.accept(values.get(i));
+                else other.run();
+            });
         }
 
         /** A plain sentence about the choice. */

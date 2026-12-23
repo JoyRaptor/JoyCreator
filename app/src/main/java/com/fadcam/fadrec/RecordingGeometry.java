@@ -38,6 +38,11 @@ public final class RecordingGeometry {
         return new float[] {s, s, ox, oy};
     }
 
+    /** Bits a second when the person leaves it to us: 0.07 a dot, between 2 and 16 million. */
+    public static int autoBitrate(int w, int h, int rate) {
+        return (int) Math.max(2_000_000d, Math.min(16_000_000d, (double) w * h * rate * 0.07d));
+    }
+
     /** True only when there is no live, still-granted projection to reuse. */
     public static boolean needsConsent(boolean haveLiveProjection) {
         return !haveLiveProjection;

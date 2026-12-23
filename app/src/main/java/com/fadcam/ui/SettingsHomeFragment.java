@@ -367,8 +367,8 @@ public class SettingsHomeFragment extends Fragment {
         bindRow(root, R.id.group_appearance, () -> openSubFragment(new AppearanceSettingsFragment()));
         bindRow(root, R.id.group_video_quick, () -> openSubFragment(new com.fadcam.ui.capture.CameraPageFragment()));
         bindRow(root, R.id.group_video_player_settings, () -> openSubFragment(new VideoPlayerSettingsFragment()));
-        bindRow(root, R.id.group_audio_quick, () -> openSubFragment(new AudioSettingsFragment()));
-        bindRow(root, R.id.group_screen_recording, () -> openSubFragment(new com.fadcam.fadrec.ui.ScreenRecordingSettingsFragment()));
+        bindRow(root, R.id.group_audio_quick, () -> openSubFragment(new com.fadcam.ui.livepage.SoundPageFragment()));
+        bindRow(root, R.id.group_screen_recording, () -> openSubFragment(new com.fadcam.ui.livepage.ScreenPageFragment()));
         bindRow(root, R.id.group_storage, () -> openSubFragment(new StorageSettingsFragment()));
         bindRow(root, R.id.group_security, () -> openSubFragment(new SecuritySettingsFragment()));
         bindRow(root, R.id.group_motion_lab, () -> openSubFragment(new MotionLabSettingsFragment()));
@@ -382,7 +382,7 @@ public class SettingsHomeFragment extends Fragment {
         // App section rows (onboarding/auto-update/debug) are wired in wireAppInlineRows()
         setupMiniAppCards(root);
         equalizeMiniCardRows(root);
-        bindRow(root, R.id.group_watermark_quick, () -> openSubFragment(new WatermarkSettingsFragment()));
+        bindRow(root, R.id.group_watermark_quick, () -> openSubFragment(new com.fadcam.ui.capture.StampPageFragment()));
         // The new About page; the classic one stays reachable from its foot.
         bindRow(root, R.id.group_about, () -> com.fadcam.ui.about.AboutJoyFragment.open(requireActivity()));
         bindRow(root, R.id.group_review, () -> launchReview());

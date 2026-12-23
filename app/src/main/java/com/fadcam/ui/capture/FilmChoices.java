@@ -22,6 +22,8 @@ import com.fadcam.Utils;
 import com.fadcam.VideoCodec;
 import com.fadcam.media.CameraSizes;
 import com.fadcam.media.FilmShape;
+import com.fadcam.media.FilmTurn;
+import com.fadcam.opengl.PhoneHold;
 import com.fadcam.utils.camera.HighSpeedCaptureHelper;
 
 import java.util.ArrayList;
@@ -41,7 +43,7 @@ final class FilmChoices {
     private String readFor = "";
     @Nullable private String id;
     private List<int[]> sizes = new ArrayList<>();
-    @Nullable private MediaCodecInfo.VideoCapabilities writer;
+    private List<MediaCodecInfo.VideoCapabilities> writers = new ArrayList<>();
 
     FilmChoices(@NonNull Context c) {
         this.c = c;
@@ -58,37 +60,39 @@ final class FilmChoices {
         if (now.equals(readFor)) return;
         readFor = now;
         id = CameraSizes.id(c, prefs, CaptureCamera.big(c));
-        writer = writer(codec().getMimeType());
+        writers = writers(codec().getMimeType());
         sizes = new ArrayList<>();
         for (int[] s : CameraSizes.offered(c, id)) if (writable(s[0], s[1], 0)) sizes.add(s);
         FLog.i(TAG, now + " screen " + screenW + "x" + screenH + ": " + shapes() + " now " + film());
     }
 
-    @Nullable
-    private static MediaCodecInfo.VideoCapabilities writer(String mime) {
+    private static List<MediaCodecInfo.VideoCapabilities> writers(String mime) {
+        List<MediaCodecInfo.VideoCapabilities> out = new ArrayList<>();
         try {
             for (MediaCodecInfo i : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
                 if (!i.isEncoder()) continue;
                 for (String t : i.getSupportedTypes()) {
-                    if (t.equalsIgnoreCase(mime)) return i.getCapabilitiesForType(t).getVideoCapabilities();
+                    if (t.equalsIgnoreCase(mime)) out.add(i.getCapabilitiesForType(t).getVideoCapabilities());
                 }
             }
         } catch (Exception e) {
             FLog.w(TAG, "writer: " + e);
         }
-        return null;
+        return out;
     }
 
     private boolean writable(int w, int h, int rate) {
-        MediaCodecInfo.VideoCapabilities v = writer;
-        if (v == null) return true;
-        int[] s = FilmShape.watched(w, h, upright());
-        try {
-            if (!v.isSizeSupported(s[0], s[1])) return false;
-            return rate == 0 || v.getSupportedFrameRatesFor(s[0], s[1]).getUpper() >= rate - 1;
-        } catch (IllegalArgumentException e) {
-            return false;
+        if (writers.isEmpty()) return true;
+        // Some writers name only the wide way of a size and write the tall one just as well.
+        for (MediaCodecInfo.VideoCapabilities v : writers) {
+            for (int[] s : new int[][]{{w, h}, {h, w}}) {
+                try {
+                    if (v.isSizeSupported(s[0], s[1])
+                            && (rate == 0 || v.getSupportedFrameRatesFor(s[0], s[1]).getUpper() >= rate - 1)) return true;
+                } catch (IllegalArgumentException ignored) { }
+            }
         }
+        return false;
     }
 
     // ── as it stands: what the next take really films ───────────────────────────
@@ -101,6 +105,27 @@ final class FilmChoices {
 
     boolean upright() {
         return !SharedPreferencesManager.ORIENTATION_LANDSCAPE.equals(prefs.getVideoOrientation());
+    }
+
+    /** {across, down} of the film as it is seen on the screen now: a sideways film lies turned while the screen stays upright. */
+    @NonNull int[] seen(int screen) {
+        Size f = film();
+        int[] s = FilmShape.watched(f.getWidth(), f.getHeight(), upright());
+        return turned(screen) % 180 == 0 ? s : new int[]{s[1], s[0]};
+    }
+
+    /** How far clockwise the film lies turned on the screen now. */
+    int turned(int screen) {
+        Size f = film();
+        int[] s = FilmShape.watched(f.getWidth(), f.getHeight(), upright());
+        boolean wide = false;
+        try {
+            Integer sensor = CameraSizes.about(c, id).get(CameraCharacteristics.SENSOR_ORIENTATION);
+            wide = sensor != null && sensor % 180 == 0;
+        } catch (Exception e) {
+            FLog.w(TAG, "sensor: " + e);
+        }
+        return FilmTurn.shown(wide, s[0] > s[1], PhoneHold.inUse(), screen);
     }
 
     @Nullable FilmShape.Shape shape() {

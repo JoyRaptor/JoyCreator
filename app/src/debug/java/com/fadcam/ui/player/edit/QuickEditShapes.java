@@ -201,6 +201,7 @@ final class QuickEditShapes {
     private double drift(java.util.function.Supplier<String> input, double level) {   // a content:// input opens once only
         List<Double> pic = ends(input.get(), BLACK, "-map", "0:v:0", "-vf", "scale=160:-2,blackdetect=d=0.05:pic_th=0.98:pix_th=" + level),
                 snd = ends(input.get(), QUIET, "-map", "0:a:0", "-af", "silencedetect=n=-35dB:d=0.05");
+        if (pic.isEmpty() && snd.isEmpty()) return 0;   // the cut took the quiet part out: nothing left to line up
         double worst = 0;
         int paired = 0;
         for (double p : pic) {
@@ -234,9 +235,11 @@ final class QuickEditShapes {
         for (String id : new String[]{QuickEdits.SLOW, QuickEdits.STEADY, QuickEdits.BLUR_FACES, QuickEdits.CLEAN_VOICE,
                 QuickEdits.EVEN_SOUND, QuickEdits.SILENCES, QuickEdits.SHRINK}) {
             QuickEdit e = QuickEdits.byId(id);
+            Map<String, Double> v = QuickEditBenchActivity.values(e);
+            if (QuickEdits.SHRINK.equals(id)) v.put("mb", 50.0);   // MB: the smallest is refused for a clip this long
             AtomicReference<QuickEditRunner.Outcome> out = new AtomicReference<>();
             CountDownLatch l = new CountDownLatch(1);
-            b.runOnUiThread(() -> QuickEditRunner.run(b, it, Uri.parse(it.uri), e, QuickEditBenchActivity.values(e), 0, QuickEditBenchActivity.listen(out, l)));
+            b.runOnUiThread(() -> QuickEditRunner.run(b, it, Uri.parse(it.uri), e, v, 0, QuickEditBenchActivity.listen(out, l)));
             Thread.sleep(id.equals(QuickEdits.SILENCES) ? 1000 : 4000);
             boolean could = QuickEditRunner.canStop();
             long t0 = System.currentTimeMillis();
@@ -299,13 +302,13 @@ final class QuickEditShapes {
                 b.check(p[1] == p[0] + 1, "one tap moves it a tenth of a second (" + p[0] + " to " + p[1] + ")");
             }
             b.shot("gif-card");
-            tap("Close the slider");
+            tap("Never mind");
             Thread.sleep(500);
             main(() -> front.finish());
             Thread.sleep(2500);
             tap("Steady it — ");
             Thread.sleep(5000);
-            tap("Add this edit");
+            tap("Do it");
             Thread.sleep(1500);
             main(() -> { if (!(front instanceof PlayerActivity)) front.finish(); });
             Thread.sleep(4000);
@@ -325,7 +328,7 @@ final class QuickEditShapes {
                 press(R.id.player_edit);
                 tap(look + " — ");
                 Thread.sleep(5000);
-                tap("Add this edit");
+                tap("Do it");
                 Thread.sleep(2500);
                 b.check(!QuickEditRunner.busy() && EditStackStore.read(b).steps(LibraryEditCopies.keyOf(longOne)).size() == 1, look + " is on within 2.5 s of the tap");
                 main(() -> { if (!(front instanceof PlayerActivity)) front.finish(); });

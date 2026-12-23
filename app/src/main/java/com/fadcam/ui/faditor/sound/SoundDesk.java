@@ -79,6 +79,8 @@ public final class SoundDesk {
         boolean canClean(@NonNull List<AudioClip> pieces);
         /** Cleans them (noise, echo, hum, even loudness) as one step, and says whether it did. */
         void clean(@NonNull List<AudioClip> pieces, @NonNull Consumer<Boolean> done);
+        /** Make the project's sound into this file, then ask where to send it. */
+        void send(@NonNull com.fadcam.ui.faditor.export.SoundFile file);
         /** The next step remembered belongs to the one before it: one Undo for both. */
         void joinNextStep();
     }
@@ -96,6 +98,7 @@ public final class SoundDesk {
     private final SoundBar bar;
     private final FindPanel panel;
     private final TidyPanel tidy;
+    private final SendPanel sending;
     /** What Tidy found; null while it listens. */
     @Nullable private Found found;
     private boolean tidying;
@@ -137,6 +140,7 @@ public final class SoundDesk {
         small(row, R.string.sound_find, this::find);
         small(row, R.string.sound_tidy, this::openTidy);
         wordsButton = small(row, R.string.sound_words, host::openWords);
+        small(row, R.string.sound_send, this::openSend);
         HorizontalScrollView s = new HorizontalScrollView(a);
         s.setHorizontalScrollBarEnabled(false);
         s.addView(row);
@@ -169,6 +173,14 @@ public final class SoundDesk {
         tidy = new TidyPanel(a, new TidyPanel.Actions() {
             @Override public void go(@NonNull boolean[] want) { tidyUp(want); }
             @Override public void close() { closeTidy(); }
+        });
+        sending = new SendPanel(a, new SendPanel.Actions() {
+            @Override public void send(@NonNull com.fadcam.ui.faditor.export.SoundFile file) {
+                closeSend();
+                host.pause();
+                host.send(file);
+            }
+            @Override public void close() { closeSend(); }
         });
         focus.addListener(this::focusChanged);
         stage.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -321,6 +333,7 @@ public final class SoundDesk {
         if (on) host.endPicking();
         else {
             focus.clear();
+            closeSend();
             closeTidy();
         }
         placeCloseUp();
@@ -349,6 +362,7 @@ public final class SoundDesk {
 
     /** Back closes the newest thing first. */
     public boolean back() {
+        if (sending.getParent() != null) { closeSend(); return true; }
         if (tidying) { closeTidy(); return true; }
         if (focus.finding()) { focus.stopFinding(); return true; }
         if (focus.picked() || focus.markedAt() >= 0) { focus.dropPick(); return true; }
@@ -357,7 +371,7 @@ public final class SoundDesk {
     }
 
     private void focusChanged() {
-        if (focus.finding() || focus.picked()) closeTidy();
+        if (focus.finding() || focus.picked()) { closeTidy(); closeSend(); }
         boolean marking = focus.markedAt() >= 0;
         if (marking || focus.finding() || focus.picked()) host.endPicking();
         mark.setText(marking ? R.string.sound_mark_end : R.string.sound_mark);
@@ -577,6 +591,7 @@ public final class SoundDesk {
     private void openTidy() {
         if (voice == null) return;
         focus.clear();
+        closeSend();
         host.endPicking();
         tidying = true;
         found = null;
@@ -594,6 +609,16 @@ public final class SoundDesk {
                 found == null ? null : new int[]{0, found.ends.size(), found.count(SoundMarks.Kind.GAP), found.count(SoundMarks.Kind.UM)},
                 !words().words.isEmpty());
     }
+
+    private void openSend() {
+        focus.clear();
+        closeTidy();
+        host.endPicking();
+        sending.show(host.endMs());
+        put(sending, root, true, false);
+    }
+
+    private void closeSend() { put(sending, root, false, false); }
 
     private void closeTidy() {
         if (!tidying) return;

@@ -75,6 +75,13 @@ public class ExportSettings {
         this.stemLengthMs = Math.max(0L, lengthMs);
     }
 
+    /** W1-P014 (H2): "send just the sound" as this file ({@code export.SoundFile#id}); null = as always. One-shot, never saved. */
+    private transient String soundFile = null;
+
+    public String getSoundFile() { return soundFile; }
+
+    public void setSoundFile(String id) { soundFile = id; }
+
     /**
      * "5.1 surround sound" (W1-P019): the export writes 6-channel AAC (FL FR FC LFE BL BR)
      * instead of stereo. Off by default; the export falls back to stereo on a phone whose

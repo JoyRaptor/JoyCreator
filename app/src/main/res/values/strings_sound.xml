@@ -61,6 +61,22 @@
         <item quantity="other">%1$d cut, %2$s s shorter. Tap a + to put one back.</item>
     </plurals>
 
+    <string name="sound_send">Send</string>
+    <string name="sound_send_title">Send just the sound</string>
+    <string name="sound_send_m4a">Small and clear, for phones, computers and most apps</string>
+    <string name="sound_send_mp3">Plays anywhere, also in old players and cars</string>
+    <string name="sound_send_wav">Nothing left out, for editing it further somewhere else</string>
+    <string name="sound_send_kbps">%1$d kbps</string>
+    <string name="sound_send_lossless">16-bit, lossless</string>
+    <string name="sound_send_about">about %1$s</string>
+    <string name="sound_send_up_to">up to %1$s</string>
+    <string name="sound_send_loudness">How loud</string>
+    <string name="sound_send_as_is">As it is</string>
+    <string name="sound_send_as_is_sub">Exactly as loud as you hear it here</string>
+    <string name="sound_send_podcast">Like a podcast</string>
+    <string name="sound_send_podcast_sub">As loud as other shows, measured over all of it</string>
+    <string name="sound_send_lufs">%1$s LUFS</string>
+
     <string name="sound_tidy">Tidy</string>
     <string name="sound_tidy_title">Tidy this up</string>
     <string name="sound_tidy_go">Do it</string>

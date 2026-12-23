@@ -267,6 +267,20 @@ public class LoudnessAnalyzer {
         return outFile.exists() && outFile.length() > 0;
     }
 
+    /** What pass 1 of loudnorm heard, as pass 2 wants it told; null for silence, or when it said nothing. */
+    @Nullable
+    public static String applyParams(@Nullable String logs) {
+        if (logs == null) return null;
+        String i = find(P_INPUT_I, logs), tp = find(P_INPUT_TP, logs), lra = find(P_INPUT_LRA, logs), th = find(P_INPUT_THRESH, logs), off = find(P_TARGET_OFFSET, logs);
+        if (i == null || tp == null || lra == null || th == null || off == null || i.endsWith("inf") || off.endsWith("inf")) return null;
+        try {
+            if (Double.parseDouble(i) <= -70) return null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return "measured_I=" + i + ":measured_TP=" + tp + ":measured_LRA=" + lra + ":measured_thresh=" + th + ":offset=" + off;
+    }
+
     @Nullable
     private static String find(@NonNull Pattern p, @NonNull String logs) {
         Matcher m = p.matcher(logs);

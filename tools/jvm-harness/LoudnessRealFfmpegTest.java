@@ -38,8 +38,61 @@ public class LoudnessRealFfmpegTest {
         return out.contains("Video: ");
     }
 
+    static String ff(String cmd) { return com.arthenica.ffmpegkit.FFmpegKit.execute(cmd).getAllLogsAsString(); }
+
+    /** The samples of a file, two channels, 48 kHz. */
+    static short[] samples(File f) throws Exception {
+        File raw = new File(f.getParentFile(), f.getName() + ".pcm");
+        run("-y", "-i", f.getAbsolutePath(), "-f", "s16le", "-ac", "2", "-ar", "48000", raw.getAbsolutePath());
+        byte[] b = Files.readAllBytes(raw.toPath());
+        short[] s = new short[b.length / 2];
+        java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(s);
+        return s;
+    }
+
+    /** W1-P014 (H2), send just the sound: each file from the exact mix, its loudness, and the size the button said. */
+    static void send(File dir) throws Exception {
+        int secs = 40, n = secs * 48000;
+        java.util.Random r = new java.util.Random(5);
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(n * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        double low = 0;
+        for (int i = 0; i < n; i++) {   // words and pauses, quietly
+            double t = i / 48000.0, say = Math.max(0, Math.sin(2 * Math.PI * t / 2.3)) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 3.7 * t));
+            low += 0.2 * (r.nextGaussian() - low);
+            double v = say * (0.05 * Math.sin(2 * Math.PI * 180 * t) + 0.03 * Math.sin(2 * Math.PI * 1100 * t) + 0.03 * low);
+            b.putShort((short) Math.round(v * 32767)).putShort((short) Math.round(v * 0.9 * 32767));
+        }
+        File mix = new File(dir, "send-mix.s16");
+        Files.write(mix.toPath(), b.array());
+        String heard = LoudnessAnalyzer.applyParams(ff(com.fadcam.ui.faditor.export.SoundFile.measure(mix.getAbsolutePath(), 48000, 2)));
+        check(heard != null && heard.startsWith("measured_I=-"), "the whole mix is listened to: " + heard);
+        for (com.fadcam.ui.faditor.export.SoundFile.Kind k : com.fadcam.ui.faditor.export.SoundFile.Kind.values()) for (boolean podcast : new boolean[]{false, true}) {
+            com.fadcam.ui.faditor.export.SoundFile f = new com.fadcam.ui.faditor.export.SoundFile(k, podcast);
+            check(com.fadcam.ui.faditor.export.SoundFile.of(f.id()).id().equals(f.id()), "its name reads back: " + f.id());
+            File out = new File(dir, k + (podcast ? "-p" : "") + ".exporting.made");   // the name says nothing about the kind, as in the export
+            String said = ff(f.write(mix.getAbsolutePath(), 48000, 2, out.getAbsolutePath(), podcast ? heard : null));
+            check(out.length() > 0, f.id() + " is written" + (out.length() > 0 ? "" : ": " + said));
+            if (out.length() == 0) continue;
+            double off = out.length() / (double) com.fadcam.ui.faditor.export.SoundFile.bytes(k, secs * 1000L);
+            check(off > (k == com.fadcam.ui.faditor.export.SoundFile.Kind.M4A ? 0.3 : 0.93) && off < 1.07, String.format(java.util.Locale.US, "%s is as big as it was said to be, or an M4A smaller (%.2f times)", f.id(), off));
+            short[] s = samples(out);
+            check(Math.abs(s.length / 2 - n) <= 48000 / 10, f.id() + " is as long as the mix: " + s.length / 96 + " ms");
+            LoudnessAnalyzer.Result l = LoudnessAnalyzer.measure(out);
+            if (podcast) check(l != null && Math.abs(l.integratedLUFS + 16) <= 0.6, f.id() + " is as loud as a podcast: " + l);
+            else {
+                double same = 0;
+                for (int i = 0; i < Math.min(s.length, n * 2); i++) { double d = b.getShort(i * 2) - s[i]; same += d * d; }
+                if (k == com.fadcam.ui.faditor.export.SoundFile.Kind.WAV) check(same == 0 && s.length == n * 2, "a WAV is the mix, sample for sample");
+                else check(l != null, f.id() + " keeps its own loudness: " + l);
+            }
+        }
+        Files.write(mix.toPath(), new byte[48000 * 4 * 4]);
+        check(LoudnessAnalyzer.applyParams(ff(com.fadcam.ui.faditor.export.SoundFile.measure(mix.getAbsolutePath(), 48000, 2))) == null, "silence has no loudness to set");
+    }
+
     public static void main(String[] x) throws Exception {
         File dir = Files.createTempDirectory("loudness-real").toFile();
+        send(dir);
         File take = new File(dir, "take.mp4");
         // A quiet take: a tone that swells and falls under a test picture.
         check(run("-f", "lavfi", "-i", "testsrc=size=160x120:rate=15:duration=8",

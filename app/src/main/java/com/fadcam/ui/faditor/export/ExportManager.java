@@ -1501,7 +1501,38 @@ public class ExportManager {
      * is treated as a continuation of the outgoing clip's audio (no audio crossfade).</p>
      */
     public void exportAudioOnly(@NonNull FaditorProject project) {
-        exportAudioOnly(project, generateOutputPath(project, "m4a"), null);
+        soundFile = project.getExportSettings() == null ? null : SoundFile.of(project.getExportSettings().getSoundFile());
+        exportAudioOnly(project, generateOutputPath(project, soundFile == null ? "m4a" : soundFile.kind.ext), null);
+    }
+
+    /** W1-P014 (H2): the file "send just the sound" makes, and the mix it is made from while that is being written down. */
+    @Nullable private SoundFile soundFile;
+    @Nullable private MixTap.Mix mixDown;
+    /** The export being built is an M4A to send as it is. */
+    private boolean plainSend;
+
+    /** Makes the asked-for file from the finished mix and puts it where the export's own file was staged. Blocks. */
+    private void makeSoundFile(@NonNull SoundFile as, @NonNull MixTap.Mix mix, @NonNull File staged) throws java.io.IOException {
+        if (mix.failed != null) throw mix.failed;
+        if (!mix.whole()) throw new java.io.IOException("the finished mix was not written down");
+        String in = mix.file.getAbsolutePath(), measured = null;
+        if (as.podcast) {
+            finishingStep(FinishingSteps.LOUDNESS, 1, 2);
+            com.arthenica.ffmpegkit.FFmpegSession s = com.arthenica.ffmpegkit.FFmpegKit.execute(as.measure(in, mix.rate, mix.channels));
+            measured = LoudnessAnalyzer.applyParams(s.getAllLogsAsString());
+            if (measured == null) FLog.w(TAG, "send: no loudness to set (silence?), left as it is");
+            finishingStep(FinishingSteps.LOUDNESS, 2, 2);
+        }
+        File made = new File(staged.getParentFile(), staged.getName() + ".made");
+        com.arthenica.ffmpegkit.FFmpegSession s = com.arthenica.ffmpegkit.FFmpegKit.execute(as.write(in, mix.rate, mix.channels, made.getAbsolutePath(), measured));
+        if (!com.arthenica.ffmpegkit.ReturnCode.isSuccess(s.getReturnCode()) || made.length() == 0) {
+            made.delete();
+            String said = String.valueOf(s.getAllLogsAsString());
+            throw new java.io.IOException("the sound file could not be written: " + said.substring(Math.max(0, said.length() - 300)));
+        }
+        staged.delete();
+        if (!made.renameTo(staged)) throw new java.io.IOException("the sound file could not be put in place");
+        FLog.i(TAG, "send: " + as.id() + ", " + staged.length() / 1024 + " KB from " + mix.file.length() / 1024 + " KB of mix");
     }
 
     /**
@@ -1589,8 +1620,16 @@ public class ExportManager {
         FLog.d(TAG, "C1.E FX chain (audio-only): bypassed=" + fxBypassedSnapshot);
         cleanAudioSnapshot = project.getExportSettings().isCleanAudio();
         FLog.d(TAG, "C1.E voice chain applied=" + cleanAudioSnapshot + " (Clean Audio)");
+        final SoundFile sendAs = terminalOverride == null ? soundFile : null;
+        final MixTap.Mix mix = sendAs == null || !sendAs.fromMix() ? null : new MixTap.Mix(new File(context.getCacheDir(), "send-mix.s16"));
+        mixDown = mix;
+        plainSend = sendAs != null && mix == null;
 
         try {
+            if (mix != null) {
+                long need = SoundFile.mixBytes(project.getTimeline().getTotalDurationMs()) * 2;
+                if (context.getCacheDir().getUsableSpace() < need + (64L << 20)) throw new java.io.IOException("No space left on device for the finished mix (" + (need >> 20) + " MB)");
+            }
             Transformer.Builder builder = new Transformer.Builder(context)
                     .setAssetLoaderFactory(hardwareFirstAssetLoaderFactory())
                     // Same watchdog headroom as the video path above (300 s, 2026-09-22).
@@ -1604,6 +1643,32 @@ public class ExportManager {
                 public void onCompleted(@NonNull Composition composition,
                                         @NonNull ExportResult result) {
                     stopProgressPolling();
+                    if (mix != null) {   // the mix is whole: make the file that was asked for, off this thread
+                        mixDown = null;
+                        new Thread(() -> {
+                            Exception why = null;
+                            try {
+                                makeSoundFile(sendAs, mix, new File(audioStagingPath));
+                            } catch (Exception | LinkageError e) {
+                                why = e instanceof Exception ? (Exception) e : new java.io.IOException(e);
+                            }
+                            deleteQuietly(mix.file);
+                            boolean stopped = !audioStagingPath.equals(currentStagingPath);   // cancelled meanwhile
+                            isExporting = false;
+                            if (stopped || why != null) {
+                                discardStaging(audioStagingPath);
+                                pendingSafCopy = false;
+                                safExportFileName = null;
+                                if (stopped) return;
+                                FLog.e(TAG, "Send: the sound file was not made", why);
+                                writeExportErrorLog(project, why, outputPath);
+                                if (listener != null) listener.onExportError(why);
+                                return;
+                            }
+                            finalizeExportAsync(project, commitStaging(audioStagingPath, outputPath), result, "Sound file made");
+                        }, "faditor-send-sound").start();
+                        return;
+                    }
                     isExporting = false;
                     String committed = commitStaging(audioStagingPath, outputPath);
                     ExportListener term = audioTerminalOverride;
@@ -6565,7 +6630,7 @@ public class ExportManager {
     @NonNull
     private androidx.media3.transformer.Codec.EncoderFactory exportEncoderFactory(@Nullable FaditorProject project,
                                                        @Nullable VideoEncoderSettings video) {
-        final int soundBitrate = surroundOut(project) ? SurroundSupport.bitrate() : chooseExportAudioBitrate(project);
+        final int soundBitrate = plainSend ? SoundFile.KBPS * 1000 : surroundOut(project) ? SurroundSupport.bitrate() : chooseExportAudioBitrate(project);
         DefaultEncoderFactory.Builder b = new DefaultEncoderFactory.Builder(context)
                 .setRequestedAudioEncoderSettings(
                         new androidx.media3.transformer.AudioEncoderSettings.Builder()
@@ -6575,7 +6640,7 @@ public class ExportManager {
         VideoEncoderSettings timed = "media3".equals(perf) ? null : withTimingPerf(video, perf);
         if (timed != null) video = timed;
         if (video != null) b.setRequestedVideoEncoderSettings(video);
-        return new OnTimeEncoders(context, b.build(), soundBitrate);
+        return new OnTimeEncoders(context, b.build(), soundBitrate, mixDown);
     }
 
     /**
@@ -8745,6 +8810,10 @@ public class ExportManager {
             String mime;
             if (lowerName.endsWith(".m4a")) {
                 mime = "audio/mp4";
+            } else if (lowerName.endsWith(".mp3")) {
+                mime = "audio/mpeg";
+            } else if (lowerName.endsWith(".wav")) {
+                mime = "audio/x-wav";
             } else if (lowerName.endsWith(".png")) {
                 mime = "image/png";
             } else if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")) {

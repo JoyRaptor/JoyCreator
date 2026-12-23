@@ -388,9 +388,9 @@ def walk_looks():
         return [l for l in sh("logcat -d | grep LookStripPictures").splitlines() if word in l]
 
     def cards():
-        """Every 7th pixel's three colours over the first cards."""
+        """Every 7th pixel's three colours over the first three rows, all drawn by the time it is asked."""
         w, h, d = j.pixels()
-        return [d[4 * (y * w + x) + k] for y in range(220, 1760, 7) for x in range(20, w - 20, 7) for k in range(3)]
+        return [d[4 * (y * w + x) + k] for y in range(220, 1560, 7) for x in range(20, w - 20, 7) for k in range(3)]
 
     p.goal("the pictures")
     sh("logcat -c")

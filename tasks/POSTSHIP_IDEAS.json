@@ -1055,5 +1055,13 @@
   "detail": "\"Here's a 4x4 mouth sheet\": Joybot sorts which mouth fits which sound, cuts the sheet, attaches it to your character and makes it work at every angle.",
   "size": 8,
   "source": "Owner ideas 12-05 (sent 12-09)"
+ },
+ {
+  "id": "P120",
+  "wing": "Studio",
+  "title": "Show a web page, glide to a quote",
+  "detail": "Paste a link: the page is saved into the project as one tall page, its scroll keyframed like a document's, and it glides to the paragraph you are talking about with the sentence highlighted. No Wi-Fi needed after saving; the link is kept for the credit.",
+  "size": 5,
+  "source": "Owner idea 12-23, after launch by the owner's word"
  }
 ]

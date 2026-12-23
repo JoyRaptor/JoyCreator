@@ -8583,15 +8583,15 @@ if (sd.clip.hasVolumeKeyframes()) {
         // the event. See isGestureActive().
         // A hold on an empty spot ends as soon as it is anything else: a swipe, a lift, a second finger.
         if (e.getActionMasked() != MotionEvent.ACTION_MOVE
-                || Math.abs(e.getX() - downX) > touchSlopPx || Math.abs(e.getY() - downY) > touchSlopPx) {
+                || Math.abs(e.getX() - downX) > pickSlopPx || Math.abs(e.getY() - downY) > pickSlopPx) {
             longPressHandler.removeCallbacks(emptyHoldRunnable);
         }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 gestureActive = true;
                 holdTookGesture = false;
-                // A pen point drifts more than a finger while it holds still.
-                pickSlopPx = (e.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS ? 14f : 8f) * density;
+                pickSlopPx = com.fadcam.ui.faditor.pick.HoldSlop.px(e, density);
+                leftHoldSpot = false;
                 if (layerGestureController != null) layerGestureController.setMoveSlopPx(pickSlopPx);
                 playheadCatch.reset();
                 // SPEC_U §2: the finger always wins over a reveal slide in flight.
@@ -8874,6 +8874,8 @@ if (sd.clip.hasVolumeKeyframes()) {
 
     /** How far a finger goes before it is a drag, while picking; more for a pen. */
     private float pickSlopPx = 8f * getResources().getDisplayMetrics().density;
+    /** This touch has wandered off the spot it came down on: no hold any more. */
+    private boolean leftHoldSpot;
     /** This touch is a box begun by a hold or the pen's button: with nothing in it, picking is over again. */
     private boolean heldBox;
     /** A finger is sweeping over things, taking each one it crosses; {@link #sweepFilm} when it began on the film. */
@@ -10357,7 +10359,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
         // B7: cancel shelf long-press if finger moved beyond slop
         if (clipAudioShelfLongPressSegIndex >= 0) {
-            if (Math.abs(x - downX) > touchSlopPx || Math.abs(y - downY) > touchSlopPx) {
+            if (Math.abs(x - downX) > pickSlopPx || Math.abs(y - downY) > pickSlopPx) {
                 longPressHandler.removeCallbacks(clipAudioShelfLongPressRunnable);
                 clipAudioShelfLongPressSegIndex = -1;
             }
@@ -10430,7 +10432,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             float scrolledXNow = x + scrollOffsetPx;
             float rdx = Math.abs(scrolledXNow - m7PendingDownX);
             float rdy = Math.abs(y - m7PendingDownY);
-            if (rdx > touchSlopPx || rdy > touchSlopPx) {
+            if (rdx > pickSlopPx || rdy > pickSlopPx) {
                 // Moved past slop before the long-press → NOT a pickup. Cancel the timer.
                 longPressHandler.removeCallbacks(itemPickupRunnable);
                 if (rdx >= rdy) {
@@ -10609,7 +10611,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             float scrolledXNow = x + scrollOffsetPx;
             float rdx = Math.abs(scrolledXNow - m6RowPendingDownX);
             float rdy = Math.abs(y - m6RowPendingDownY);
-            if (rdx > touchSlopPx || rdy > touchSlopPx) {
+            if (rdx > pickSlopPx || rdy > pickSlopPx) {
                 // Cancel any long-press armed for this touch (matches the generic
                 // slop-exceeded cancellation below — a row-band drag is not a tap).
                 longPressHandler.removeCallbacks(longPressRunnable);
@@ -10640,7 +10642,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         float scrolledX = x + scrollOffsetPx;
 
         // Cancel long press if finger moved beyond slop
-        if (dx > touchSlopPx) {
+        if (dx > pickSlopPx) {
             longPressHandler.removeCallbacks(longPressRunnable);
             cancelMasterHeaderLongPress();
         }
@@ -12586,6 +12588,11 @@ if (sd.clip.hasVolumeKeyframes()) {
         @Override
         public boolean onScroll(MotionEvent e1, MotionEvent e2, float distanceX, float distanceY) {
             if (VLOG) FLog.d(TAG, "GestureListener.onScroll: distanceX=" + distanceX + " activeDrag=" + activeDrag);
+            // A pen that drifts while it is held still holds; the detector itself knows only a finger's slop.
+            if (!leftHoldSpot) {
+                if (Math.hypot(e2.getX() - downX, e2.getY() - downY) <= pickSlopPx) return true;
+                leftHoldSpot = true;
+            }
             // Cancel long press — user is scrolling, not holding
             longPressHandler.removeCallbacks(longPressRunnable);
             cancelMasterHeaderLongPress();

@@ -321,8 +321,13 @@ public class UndoManager {
             @NonNull @Override public String getDescription() { return original.getDescription(); }
         };
         undoStack.pop();
-        undoStack.push(new HistoryEntry(combined, top.description, top.snapshotBefore));
+        HistoryEntry merged = new HistoryEntry(combined, top.description, top.snapshotBefore, top.aiOrigin);
+        // Without it the merged step forgot where the layers had stood, and Undo left them wherever the ripple put them
+        // (a title and the sound kept with it stood 3 s off after a clip lifted to a layer came back, 12-23).
+        merged.positionsBefore = top.positionsBefore;
+        undoStack.push(merged);
         changedSinceOpen = true;
+        scheduleBaselineRefresh(false);   // the next step starts from what this change left
         notifyListener();
         return true;
     }

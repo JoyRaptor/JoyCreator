@@ -113,11 +113,6 @@ public class ScreenRecordingService extends Service {
     private boolean forceNoAudioForThisStart = false;
     private boolean enableAudioForSession = false;
     private boolean previewOnlyActive = false;
-    /**
-     * True when the current session was started while the remote server was active AND the
-     * user had selected STREAM_ONLY mode.  Captured once at {@link #startScreenRecording()} so
-     * the stop path never deletes a recording that was started without an active server.
-     */
     private Surface currentPreviewSurface;
     private int currentPreviewSurfaceWidth = -1;
     private int currentPreviewSurfaceHeight = -1;

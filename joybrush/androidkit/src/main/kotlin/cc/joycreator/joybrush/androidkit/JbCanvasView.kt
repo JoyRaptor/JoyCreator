@@ -1018,6 +1018,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** Called on the UI thread with a calm sentence about something the app did on its own, which is not a refusal. */
     var onNotice: ((String) -> Unit)? = null
 
+    /** A notice about something the app did on its own, with a way to take it back. Unset: the words go to [onNotice]. */
+    var onNoticeUndo: ((String, () -> Unit) -> Unit)? = null
+
+    /**
+     * Asked when a merge ([flatten] false) or a flatten can't keep the picture as it is: the reason in words, and what goes
+     * on with it anyway. Doing nothing keeps the layers. Unset: it is refused with the reason.
+     */
+    var onMergeWouldChange: ((String, Boolean, () -> Unit) -> Unit)? = null
+    private fun askBeforeChange(why: String, flatten: Boolean, anyway: () -> Unit) = post {
+        onMergeWouldChange?.invoke(why, flatten, anyway) ?: onRefused?.invoke(why)
+    }
+
     val layers: LayerStack get() = stackUi
     val activeLayerId: String get() = activeLayer
     val pageWidth: Int get() = pageW
@@ -1322,7 +1334,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
         adopt(after); numberStackEdit()
         onGl { engine.deleteLayerStep(id, before, after); reportHistory() }
-        tellIfUnclipped(before, after)
+        tellAboutClips(before, after)
         return true
     }
 
@@ -1330,7 +1342,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * Merge Down (LAYER_OPS L2): [id] into the layer right under it, ONE undo step. The plan decides on the GL thread
      * (what is there, what can stay editable); a refusal or the one sentence about lines that became paint is said.
      */
-    fun mergeDown(id: String, animationBoardId: String? = null) {
+    fun mergeDown(id: String, animationBoardId: String? = null, anyway: Boolean = false) {
         if (penIsDown()) return
         val before = stackUi
         val upper = before[id] ?: return
@@ -1362,6 +1374,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             when (plan) {
                 is cc.joycreator.joybrush.androidkit.layers.MergeDownPlan.Result.Refused -> post { onRefused?.invoke(plan.sentence) }
                 is cc.joycreator.joybrush.androidkit.layers.MergeDownPlan.Result.Merge -> try {
+                    if (!anyway) engine.mergeWouldChange(id, lower!!.id, frameBoard)?.let { why -> askBeforeChange(why, false) { mergeDown(id, animationBoardId, true) }; return@onGl }
                     // GOTO-d: the merged layer is plain paint; its words (if it kept any) are forgotten in the same step.
                     val after = if (frameBoard != null) before else before.delete(id)!!.let { it.copy(activeId = lower!!.id) }.withText(lower!!.id, null)
                     val media = engine.mergeDownStep(id, lower!!.id, plan.way, plan.sheetOp, plan.flattenLower, before, after, frameBoard)
@@ -1396,7 +1409,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     val hasHiddenLayers: Boolean get() = stackUi.layers.any { !it.visible }
 
     /** D21: this layer and everything below become plain pixels, as ONE existing flatten transaction. */
-    fun flattenLower(id: String) {
+    fun flattenLower(id: String, anyway: Boolean = false) {
         if (penIsDown()) return
         val before = stackUi
         val asked = stackEditSeq
@@ -1409,6 +1422,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 }) {
                     is cc.joycreator.joybrush.core.select.SelectionLayerActions.Lower.Refused -> post { onRefused?.invoke(plan.sentence) }
                     is cc.joycreator.joybrush.core.select.SelectionLayerActions.Lower.Plan -> {
+                        if (!anyway) engine.flattenWouldChange(plan.merged)?.let { why -> askBeforeChange(why, true) { flattenLower(id, true) }; return@onGl }
                         mediaCanvas.releaseWindow()
                         val after = plan.after.withText(plan.targetId, null)   // GOTO-d: flattened paint keeps no words
                         engine.flattenStep(plan.targetId, plan.merged, plan.discarded, before, after)
@@ -1424,7 +1438,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * Flatten (LAYER_OPS L6): every visible layer frozen into one layer of plain pixels, the picture unchanged, ONE undo
      * step; [discardHidden] drops hidden layers in the same step. Lines, slabs and pencil/watercolour/oil state are baked.
      */
-    fun flatten(discardHidden: Boolean) {
+    fun flatten(discardHidden: Boolean, anyway: Boolean = false) {
         if (penIsDown()) return
         val before = stackUi
         val asked = stackEditSeq
@@ -1440,6 +1454,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             when (plan) {
                 is cc.joycreator.joybrush.androidkit.layers.FlattenPlan.Result.Refused -> post { onRefused?.invoke(plan.sentence) }
                 is cc.joycreator.joybrush.androidkit.layers.FlattenPlan.Result.Flatten -> try {
+                    if (!anyway) engine.flattenWouldChange(plan.merged)?.let { why -> askBeforeChange(why, true) { flatten(discardHidden, true) }; return@onGl }
                     val after = plan.after.withText(plan.targetId, null)   // GOTO-d: flattened paint keeps no words
                     val combined=engine.flattenStep(plan.targetId, plan.merged, plan.discarded, before, after)
                     reportHistory(); publishLines()
@@ -1455,7 +1470,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     fun moveLayer(id: String, toIndex: Int) {
         val before = stackUi
         val after = before.move(id, toIndex)
-        if (after != before) { commitStack(before, after); if (!drawing) tellIfUnclipped(before, after) }
+        if (after != before) { commitStack(before, after); if (!drawing) tellAboutClips(before, after, id) }
     }
 
     fun renameLayer(id: String, name: String) {
@@ -1763,13 +1778,22 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** Every layer counts as one (R51): pencil, watercolour and oil are paid for by [mediaBudgetBytes], not by layers. */
     private fun roomForAnother(): Boolean {
         if (stackUi.size < maxLayers) return true
-        onRefused?.invoke("This phone has room for $maxLayers layers, and this drawing has ${stackUi.size}.")
+        onRefused?.invoke("On this phone a page this size has room for $maxLayers layers. Merge two of them, or delete one, to add another.")
         return false
     }
 
-    /** A move or a delete left a clipped layer at the bottom with nothing to clip to, so the stack unclipped it: said, not silent. */
-    private fun tellIfUnclipped(before: LayerStack, after: LayerStack) {
-        if (before.lostClipIn(after)) onNotice?.invoke(LayerStack.UNCLIPPED)
+    /**
+     * A move or a delete changed what a layer is clipped to: it joined a clip, follows another shape now, or had nothing left
+     * to clip to and is whole again. Said with an Undo on it, not silent. [moved]: the layer the person moved.
+     */
+    private fun tellAboutClips(before: LayerStack, after: LayerStack, moved: String? = null) {
+        val news = (if (before.lostClipIn(after)) LayerStack.UNCLIPPED else before.clipNews(after, moved)) ?: return
+        val withUndo = onNoticeUndo
+        if (withUndo == null) { onNotice?.invoke(news); return }
+        // Undo takes back this change and no other: once anything else was done after it, the button does nothing.
+        var step: Any? = null
+        onGl { step = engine.undo.peekUndo() }
+        withUndo(news) { onGl { if (step != null && engine.undo.peekUndo() === step) post { undo() } } }
     }
 
     /** A layer change asked for with the pen down is said no to in words; the stroke is never ended to make room for it (R26). */

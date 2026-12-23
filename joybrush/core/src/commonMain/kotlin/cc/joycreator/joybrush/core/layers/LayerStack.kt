@@ -80,12 +80,18 @@ data class LayerStack(val layers: List<LayerState>, val activeId: String) {
     }
 
     /** [id] moved to position [toIndex] (0 = bottom), clamped. The active layer stays active. */
+    /**
+     * [id] at [toIndex]. Dropped between a clipped layer and what it is clipped to, it joins the clip (as [add] never puts a
+     * new layer there): the clipped layer keeps its shape instead of taking the newcomer's.
+     */
     fun move(id: String, toIndex: Int): LayerStack {
         val i = indexOf(id)
         if (i < 0) return this
         val list = layers.toMutableList()
         val item = list.removeAt(i)
-        list.add(toIndex.coerceIn(0, list.size), item)
+        val at = toIndex.coerceIn(0, list.size)
+        if (at == i) return this
+        list.add(at, if (at > 0 && list.getOrNull(at)?.clip == true) item.copy(clip = true) else item)
         return copy(layers = list).normalized()
     }
 
@@ -109,6 +115,23 @@ data class LayerStack(val layers: List<LayerState>, val activeId: String) {
      * move or a delete that would leave one there unclips it instead of making a drawing that cannot be saved.
      */
     fun normalized(): LayerStack = if (layers.first().clip) copy(layers = listOf(layers.first().copy(clip = false)) + layers.drop(1)) else this
+
+    /** The layer [id] is clipped to, or null when it is not clipped. */
+    fun clipBaseOf(id: String): LayerState? {
+        val i = indexOf(id)
+        if (i < 0 || !layers[i].clip) return null
+        return layers.take(i).lastOrNull { !it.clip }
+    }
+
+    /**
+     * What to tell the person when the change to [after] clipped a layer, or clipped it to another one: a sentence, or null
+     * when every clip is as it was. [first] (the layer just moved) is the one named when several changed.
+     */
+    fun clipNews(after: LayerStack, first: String? = null): String? {
+        val changed = after.layers.filter { a -> this[a.id] != null && after.clipBaseOf(a.id).let { it != null && it.id != clipBaseOf(a.id)?.id } }
+        val a = changed.firstOrNull { it.id == first } ?: changed.firstOrNull() ?: return null
+        return "\"${a.name}\" is clipped to \"${after.clipBaseOf(a.id)!!.name}\" now: it shows only where that has paint."
+    }
 
     /** True when a layer clipped in this stack is not clipped in [after]: a move or delete left the bottom layer nothing to clip to. */
     fun lostClipIn(after: LayerStack): Boolean = layers.any { b -> b.clip && after[b.id]?.clip == false }

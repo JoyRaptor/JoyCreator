@@ -562,12 +562,14 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
             val s = stack ?: return
             val layer = s[id] ?: return
             val (tw, th) = thumbSize()
-            val indent = if (layer.clip) kit.dp(CLIP_INDENT_DP) else 0f
+            // Held over a clip, the cell already steps in as it will when let go there (and steps out over any other place).
+            val clipped = if (dragging) landing()?.get(id)?.clip == true else layer.clip
+            val indent = if (clipped) kit.dp(CLIP_INDENT_DP) else 0f
             val left = (width - tw) / 2f + indent / 2f
             val top = (height - th) / 2f
             box.set(left, top, left + tw, top + th)
             drawCell(c, layer, box, thumbs[id])
-            if (layer.clip) {
+            if (clipped) {
                 // The clip arrow: this layer only shows where the layer below it has paint.
                 text.color = kit.p.drawerDim
                 text.textSize = kit.dp(10f)
@@ -728,6 +730,7 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
                 MotionEvent.ACTION_MOVE -> {
                     if (dragging) {
                         translationY = e.rawY - downY
+                        invalidate()
                         return true
                     }
                     if (Math.abs(e.rawY - downY) > slop) {
@@ -768,6 +771,13 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
             (parent as? View)?.elevation = elevation
             performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
             invalidate()
+        }
+
+        /** The stack as it would be if the held cell were let go now. */
+        private fun landing(): LayerStack? {
+            val s = stack ?: return null
+            if (height == 0) return s
+            return s.move(id, (s.indexOf(id) - (translationY / height).roundToInt()).coerceIn(0, s.size - 1))
         }
 
         /** Let go after moving [dy] px: the cell lands where its centre is, counted in cells. */

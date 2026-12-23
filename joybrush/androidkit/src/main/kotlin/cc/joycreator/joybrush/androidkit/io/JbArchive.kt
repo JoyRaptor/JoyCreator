@@ -197,7 +197,7 @@ data class MediaTileKey(val layerId: String, val celId: String, val key: String,
  *     able to write an escaping name either. Both separators are checked because a file that a
  *     Linux phone wrote can be opened on a Windows desktop.
  *  2. **No allocation is ever sized from a number the archive itself declared.** A declared size is
- *     a wish. Every read is bounded by a constant in this file ([MAX_TOTAL_BYTES] and friends) and by
+ *     a wish. Every read is bounded by a constant in this file ([ArchiveLimits] and friends) and by
  *     a cap of `limit` bytes, so a twelve-byte archive cannot ask for four gigabytes. A declared
  *     size that DISAGREES with the bytes that actually arrive is itself an error.
  *  3. **A save is all or nothing.** [save] writes `<file>.tmp`, flushes it to the platter, and only
@@ -231,7 +231,6 @@ object JbArchive {
      * Bounds. Every one of these is OURS. A count or a size read out of the file bounds only the
      * file's own claim about itself, which bounds nothing at all.
      */
-    private const val MAX_ENTRIES = 20_000
     private const val MAX_NAME_CHARS = 512
     private const val MAX_MIMETYPE_BYTES = 64
     private const val MAX_DOCUMENT_BYTES = 32 * 1024 * 1024
@@ -239,7 +238,6 @@ object JbArchive {
     private const val MAX_STROKES_BYTES = 64 * 1024 * 1024
     private const val MAX_BRUSH_BYTES = 4 * 1024 * 1024
     private const val MAX_IGNORED_BYTES = 64 * 1024 * 1024
-    private const val MAX_TOTAL_BYTES = 1024L * 1024 * 1024
     private const val CHUNK = 8 * 1024
 
     internal val TILE_ORDER = compareBy<Triple<String, String, String>>({ it.first }, { it.second }, { it.third })
@@ -629,7 +627,24 @@ object JbArchive {
         if (lookProblems.isNotEmpty()) {
             throw JbArchiveException("the lines in this document cannot be saved: " + lookProblems.joinToString("; "))
         }
+        admitSizes(doc, entries, contents.thumbnailPng)
         return doc to entries
+    }
+
+    /** The reader's bounds, asked of what is about to be written ([ArchiveLimits]). */
+    private fun admitSizes(doc: JbDocument, entries: PreparedEntries, thumbnail: ByteArray?) {
+        fun within(name: String, size: Int, limit: Int) {
+            if (size > limit) ArchiveLimits.refuse("\"$name\" is $size bytes, and only $limit are allowed")
+        }
+        val document = DocJson.encode(doc).toByteArray(Charsets.UTF_8).size
+        within(DOCUMENT_NAME, document, MAX_DOCUMENT_BYTES)
+        thumbnail?.let { within(THUMBNAIL_NAME, it.size, MAX_THUMBNAIL_BYTES) }
+        for (e in entries.strokes) within(e.first, e.second.size, MAX_STROKES_BYTES)
+        for (e in entries.brushes) within(e.first, e.second.size, MAX_BRUSH_BYTES)
+        val painted = (entries.tiles + entries.slabs + entries.looks + entries.media).asSequence().map { it.second.size }
+        val rest = (entries.strokes + entries.brushes + entries.brushAssets).asSequence().map { it.second.size }
+        ArchiveLimits.admit(sequenceOf(JB_MIMETYPE.length, document) + painted + rest +
+            listOfNotNull(thumbnail?.size).asSequence())
     }
 
     /**
@@ -911,7 +926,7 @@ object JbArchive {
                      deferredSlabs: MutableMap<SlabKey, DeferredMedia.Entry>?): JbContents {
         val zis = ZipInputStream(input)
         val names = HashSet<String>()
-        val budget = ByteBudget(MAX_TOTAL_BYTES)
+        val budget = ByteBudget(ArchiveLimits.totalBytes)
         var mimetypeSeen = false
         var document: ByteArray? = null
         var thumbnail: ByteArray? = null
@@ -937,8 +952,8 @@ object JbArchive {
                 if (why != null) throw JbArchiveException("entry \"$name\" is refused: $why")
                 if (!names.add(name)) throw JbArchiveException("entry \"$name\" is in this archive twice")
                 count++
-                if (count > MAX_ENTRIES) {
-                    throw JbArchiveException("this archive has more than $MAX_ENTRIES entries")
+                if (count > ArchiveLimits.entries) {
+                    throw JbArchiveException("this archive has more than ${ArchiveLimits.entries} entries")
                 }
                 if (count == 1 && name != MIMETYPE_NAME) {
                     throw JbArchiveException("the first entry must be \"$MIMETYPE_NAME\" but it is \"$name\"")

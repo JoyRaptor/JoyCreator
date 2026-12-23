@@ -23,7 +23,10 @@ object ArchivePlain {
     /** Anything else the storage refused while writing. */
     const val NOT_WRITTEN = "The drawing couldn't be written to the phone's storage just now. Try again in a moment."
 
-    private val LEADS = listOf(DAMAGED, MISSING, NO_SPACE, BUSY, NOT_WRITTEN)
+    /** The drawing is over what one file can hold, so the last save stays as it is. */
+    const val TOO_BIG = "This drawing is too big to save. Delete or flatten some layers and it will save again."
+
+    private val LEADS = listOf(DAMAGED, MISSING, NO_SPACE, BUSY, NOT_WRITTEN, TOO_BIG)
 
     /** True when [message] already starts with one of these sentences (a wrapped failure is never led twice). */
     fun isLed(message: String?): Boolean = message != null && LEADS.any { message.startsWith(it) }

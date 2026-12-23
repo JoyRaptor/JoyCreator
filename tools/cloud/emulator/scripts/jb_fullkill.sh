@@ -9,13 +9,17 @@ trap 'adb shell rm -f /data/local/tmp/jb_fill_TEST.bin >/dev/null 2>&1' EXIT
 jb=/sdcard/Android/data/$PKG/files/joybrush
 adb shell am force-stop "$PKG"; open_room 15
 add_layer; settle 25
+space() { echo "-- space $1: $(adb shell df -k /data | tail -1 | awk '{print $4}') K free on /data, $(adb shell df -k $jb | tail -1 | awk '{print $4}') K at the drawing"; }
+adb shell mount | grep -E " /data | /storage/emulated | /mnt/runtime/write/emulated " | tr -d '\r'
+space before-fill
 echo "-- after one save"; adb shell ls -l $jb | tr -d '\r'
 free=$(adb shell df -k /data | tr -d '\r' | tail -1 | awk '{print $4}')
 fill=/data/local/tmp/jb_fill_TEST.bin
 adb shell "fallocate -l $((free - 100))K $fill" || ADB_TIMEOUT=300 adb shell "dd if=/dev/zero of=$fill bs=1048576 count=$((free / 1024)) 2>&1 | tail -2"
-adb shell df -k /data | tail -1
+space filled
 open_room 3; add_layer; before=$(layers before); shot 1_full_drawn
-key 3; settle 25; adb shell am kill $PKG; settle 3
+space drawn
+key 3; settle 25; space after-home; adb shell ls -l $jb | tr -d '\r'; adb shell am kill $PKG; settle 3
 echo "-- after Home and the kill"; adb shell ls -l $jb | tr -d '\r'
 adb shell rm -f $fill
 open_room 15; shot 2_reopened; after=$(layers after)

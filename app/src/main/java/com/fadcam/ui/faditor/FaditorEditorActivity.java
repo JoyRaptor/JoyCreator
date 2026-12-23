@@ -8398,6 +8398,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }, "cut-short-films").start();
     }
 
+    /** "15 s", "1 min 5 s". */
+    private String cutShortLength(long ms) {
+        int s = (int) Math.max(1, (ms + 500) / 1000);
+        return s < 60 ? getString(R.string.studio_cut_short_seconds, s)
+                : getString(R.string.studio_cut_short_minutes, s / 60, s % 60);
+    }
+
     private void askCutShortFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p,
                                   @NonNull java.util.Map<String, com.fadcam.playback.OldFilmLength> old, int tries) {
         if (isFinishing() || isDestroyed() || project != p || editorTimeline == null) return;
@@ -8409,7 +8416,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         FLog.i(TAG, "CUT SHORT: offered");
         StudioDialog.builder(this).kind(DialogKind.WARN)
                 .setTitle(R.string.studio_cut_short_title)
-                .setMessage(getString(R.string.studio_cut_short_message, TimeFormatter.formatAuto(
+                .setMessage(getString(R.string.studio_cut_short_message, cutShortLength(
                         com.fadcam.ui.faditor.project.CutShortClips.missingMs(p.getTimeline(), old))))
                 .setNegativeButton(R.string.studio_cut_short_leave, (d, w) -> {
                     if (project == null) return;
@@ -8425,7 +8432,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (ms[0] <= 0) return;
                     rippleAnswerHost().applyLayerTimes(() -> { });   // the player and the save follow
                     FLog.i(TAG, "CUT SHORT: put back " + ms[0] + " ms");
-                    JoyToast.done(this, getString(R.string.studio_cut_short_done, TimeFormatter.formatAuto(ms[0])),
+                    JoyToast.done(this, getString(R.string.studio_cut_short_done, cutShortLength(ms[0])),
                             Toast.LENGTH_SHORT).show();
                 })
                 .show();
@@ -18355,7 +18362,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         if (exportProgressText != null) {
             exportProgressText.setText("");   // the title says "Exporting…"
-            exportProgressText.setTextColor(Studio.INK_DIM);
+            exportProgressText.setTextColor(Studio.INK);
         }
         if (exportStatusIcon != null) exportStatusIcon.setText("movie");
         showExportFilm(true);

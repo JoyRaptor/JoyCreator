@@ -49,6 +49,11 @@ public class ExportTimeLeftTest {
         long got = -1;
         for (long now = 0; now < 10_000; now += 333) got = t.update(0.5f + now / 100_000f, -1, now);
         check("opened half way: about 40 s, was " + got, got > 34_000 && got < 46_000);
+        // a slow one, 46 minutes: said within its first 6%, not after 8%
+        t = new ExportTimeLeft();
+        long at = -1;
+        for (long now = 0; now < 300_000 && at < 0; now += 333) if (t.update((int) (now / 27_600) / 100f, -1, now) > 0) at = now;
+        check("a slow export says so by 6%, at " + at / 1000 + " s", at > 0 && at <= 6 * 27_600);
         // the next export starts afresh
         check("a new export says nothing at first", t.update(0f, -1, 200_000) == -1 && t.update(0.01f, 5000, 200_333) == -1);
 

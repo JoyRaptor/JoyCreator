@@ -155,6 +155,21 @@ rebuild may add, and may do a thing in fewer touches; the old widget stays selec
 - **G2** Colour the tab while recording: on / off.
 - **G3** The take's size, frame rate, quality, direction, sound source, splitting and the webcam's own file, in the recorder's settings.
 
+## The fan (12-23, the owner's picks)
+
+The fan does everything above too: `FanMenuTest`, `FanDrawTest` and `FanPanelsTest` run the same tests on it. The classic menu runs
+them as well for as long as it can be chosen. The fan has no sections: its ring holds what is used most, two cards hold the rest.
+
+- **F1** Slide out of the tab, let go on a button: one touch does it. The button under the finger says its name.
+- **F2** One touch starts drawing with the pen in hand; one touch stops it, the fan leaves, and the app below gets its touches again.
+- **F3** A touch on the app closes the fan, and the same touch works in the app.
+- **F4** Sliding can be switched off in the recorder's settings: then a pull on the tab only moves it, and a tap opens the fan.
+- **F5** Quiet: a black tab with a magenta arrow. Recording: the arrow swells red. Paused: the whole tab blinks yellow. Joybot can be the tab.
+- **F6** From any corner every button is on the screen.
+- **F7** The classic menu is one switch away in the recorder's settings, and back, while the widget is up.
+- **F8** A take can be paused and stopped while drawing.
+- **F9** The film shows the small tab and your drawing. The open fan holds the take, so it is not in the film (unless G1 is off).
+
 ## Faults it has today (none is a promise)
 
 A rebuild fixes these. Nothing here is changed before the tests above exist. 1 to 7 were read in the code and are not proved;

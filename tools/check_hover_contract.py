@@ -6,12 +6,13 @@ is not on the list, or when the list has fewer lines than it has ever had (LINES
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-LINES = 106   # raise it when lines are added; a line is never taken away
+LINES = 115   # raise it when lines are added; a line is never taken away
 
 text = (ROOT / "tasks/HOVER_WIDGET_CONTRACT.md").read_text(encoding="utf8")
 lines = {m[1]: m[2] for m in re.finditer(r"^- \*\*([A-Z]\d+)\*\* (.*)$", text, re.M)}
 tests = {}
-for f in (ROOT / "app/src/androidTest/java/com/fadcam/fadrec/ui").glob("Hover*Test.java"):
+HERE = ROOT / "app/src/androidTest/java/com/fadcam/fadrec/ui"
+for f in [*HERE.glob("Hover*Test.java"), *HERE.glob("Fan*Test.java")]:
     src = f.read_text(encoding="utf8")
     for m in re.finditer(r"@Test @Covers\(\{?([^)}]*)\}?\)\s*public void (\w+)", src):
         for i in re.findall(r'"(\w+)"', m[1]):

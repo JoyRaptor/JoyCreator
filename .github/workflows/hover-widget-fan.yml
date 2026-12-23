@@ -1,0 +1,35 @@
+# The same promises as hover-widget.yml, on the fan (the hover widget's new look), and what a film catches of it. Its own file, because
+# two emulator jobs in one run would hand in their pictures under the same name.
+name: Hover widget contract, the fan
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [joy-creator]
+    paths:
+      - .github/workflows/hover-widget-fan.yml
+      - tasks/HOVER_WIDGET_CONTRACT.md
+      - app/src/androidTest/java/com/fadcam/fadrec/**
+      - app/src/main/java/com/fadcam/fadrec/**
+      - app/src/main/java/com/fadcam/vislab/overlay/**
+      - app/src/main/res/layout/*annotation*
+      - app/src/main/res/layout/overlay_*
+      - app/src/main/res/layout/floating_*
+      - app/src/main/res/layout/item_layer_row.xml
+      - app/src/main/res/layout/item_page_tab.xml
+      - app/src/main/res/layout/item_project_list.xml
+      - app/src/main/res/layout/minimizable_overlay_button.xml
+      - app/src/main/res/layout/dialog_shape_picker.xml
+      - app/src/main/res/layout/dialog_project_*
+      - app/src/main/res/layout/fragment_settings_screen_recording.xml
+      - app/src/main/java/com/fadcam/ui/capture/RecordButton.java
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    uses: ./.github/workflows/avatar-emulator.yml
+    with:
+      ref: ${{ github.sha }}
+      tests: com.fadcam.fadrec.ui.FanMenuTest,com.fadcam.fadrec.ui.FanDrawTest,com.fadcam.fadrec.ui.FanPanelsTest,com.fadcam.fadrec.ui.FanFilmTest,com.fadcam.fadrec.ui.RecordStateTest

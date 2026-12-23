@@ -115,7 +115,7 @@ final class FanPanel extends FrameLayout {
         width = ring(FanButton.icon(c, R.id.fan_width, R.string.fan_width, FanIcon.WIDTH), () -> show(cardOf(2), "present-right"), false);
         more = ring(FanButton.icon(c, R.id.fan_more, R.string.fan_more, FanIcon.MORE), () -> show(cardOf(1), "checklists"), false);
 
-        time = label(R.id.fan_time, 13);
+        time = label(R.id.fan_time, 12);
         time.setTypeface(ResourcesCompat.getFont(c, R.font.joy_mono));
         undoN = label(R.id.fan_undo_n, 11);
         redoN = label(R.id.fan_redo_n, 11);
@@ -264,7 +264,7 @@ final class FanPanel extends FrameLayout {
         else if (is == 2) near.add(record);
         else if (is == 1) near.add(time);
         float far = 0f;
-        if (!near.isEmpty()) far = put(near, FanRing.place(near.size(), is == 3 ? 52f : 50f, 104f, is == 3 ? 40f : 0f, edge, ax, ay, w, h));
+        if (!near.isEmpty()) far = put(near, FanRing.place(near.size(), 54f, 104f, is == 3 ? 40f : 0f, edge, ax, ay, w, h));
         boolean many = drawing || taking;
         far = put(in, FanRing.place(in.size(), Math.max(many ? 104f : 96f, far + 46f), many ? 158f : 150f, 49f, edge, ax, ay, w, h));
         if (drawing) put(out, FanRing.place(out.size(), Math.max(164f, far + 54f), 158f, 41f, edge, ax, ay, w, h));
@@ -324,8 +324,14 @@ final class FanPanel extends FrameLayout {
 
     @Override protected void onDraw(@NonNull Canvas c) {
         if (card != null) return;
-        float vx = x - window.left, vy = y - window.top, r = 230 * d;
-        veil.setShader(new RadialGradient(vx, vy, r, new int[]{0xA0000000, 0x90000000, 0}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+        float vx = x - window.left, vy = y - window.top, r = 260 * d;
+        // gone before the window ends, wherever that is not the end of the screen: no box around the buttons
+        if (window.left > area.left) r = Math.min(r, vx);
+        if (window.top > area.top) r = Math.min(r, vy);
+        if (window.right < area.right) r = Math.min(r, getWidth() - vx);
+        if (window.bottom < area.bottom) r = Math.min(r, getHeight() - vy);
+        r = Math.max(r, 60 * d);
+        veil.setShader(new RadialGradient(vx, vy, r, new int[]{0xA0000000, 0x88000000, 0x30000000, 0}, new float[]{0f, 0.45f, 0.8f, 1f}, Shader.TileMode.CLAMP));
         c.drawCircle(vx, vy, r, veil);
     }
 

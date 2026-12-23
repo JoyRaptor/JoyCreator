@@ -152,6 +152,7 @@ final class FanCards {
         hideIdle.on(hidden);
         hideIdle.say(word);
         hide.words.setText(word);
+        hide.root.setContentDescription(word);
         hide.on(hidden);
         layers.value.setText(host.layerText());
         pages.value.setText(host.pageText());
@@ -230,6 +231,8 @@ final class FanCards {
         Row r = new Row(icon);
         r.root.setId(id);
         r.words.setText(words);
+        r.root.setContentDescription(words);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(r.root, words);
         r.root.setOnClickListener(v -> tap.run());
         in.addView(r.root, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
         ((LinearLayout.LayoutParams) r.root.getLayoutParams()).topMargin = px(4);

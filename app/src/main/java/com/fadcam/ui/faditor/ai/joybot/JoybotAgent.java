@@ -1066,6 +1066,12 @@ public final class JoybotAgent {
                                     + " say so plainly in one sentence instead, and that nothing changed."));
                     continue;
                 }
+                if (lastError != null && ask.projectId != null && !JoybotStorage.isLive(ask.projectId)
+                        && !LastProject.there(app, ask.projectId)) {
+                    // Deleted while he was at it: whatever the reply claims, it is about a project that is gone.
+                    finish(false, "That project isn't there any more." + (changedSomething() ? "" : " Nothing was changed."));
+                    return;
+                }
                 if (lastError != null && !changedSomething() && HonestClaim.claims(aiText)
                         && !HelpBook.saysItCant(aiText)) {
                     // Every attempt failed and nothing was written, yet the reply says "Done!"

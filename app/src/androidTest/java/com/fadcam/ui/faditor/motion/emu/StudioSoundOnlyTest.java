@@ -175,19 +175,15 @@ public final class StudioSoundOnlyTest {
             String cut = got[0];
             MotionEmu.log("P014i as opened: " + was);
             MotionEmu.log("P014i cut: " + cut);
-            String pieces = "0:0-2000 2000:3000-6000 5000:8000-10000";
-            assertTrue("the film is cut and the next clip closes up: " + cut, cut.startsWith("film " + pieces + " 7000:0-4000 "));
-            String mic = cut.substring(cut.indexOf("mic ") + 4, cut.indexOf(" | music"));
-            assertEquals("the microphone is in three pieces: " + mic, 3, mic.split(" ").length);
-            long[][] want = {{0, 0}, {2000, 3000}, {5000, 8000}};
-            String[] m = mic.split(" ");
-            for (int i = 0; i < 3; i++) {   // the room's quiet may be cut a little later than the film's: in step is what counts
-                long at = Long.parseLong(m[i].substring(0, m[i].indexOf(':')));
-                long in = Long.parseLong(m[i].substring(m[i].indexOf(':') + 1, m[i].indexOf('-')));
-                assertEquals("piece " + i + " is in step with the film: " + mic, want[i][1] - want[i][0], in - at);
-            }
+            // the gaps are a little shorter than the film's own: the microphone keeps the ends of its words
+            String[] f = cut.substring(5, cut.indexOf(" | mic")).split(" ");
+            assertEquals("the film is in three pieces, then the next clip: " + cut, 4, f.length);
+            assertEquals("the microphone is cut at the same places", f[0] + " " + f[1] + " " + f[2],
+                    cut.substring(cut.indexOf("mic ") + 4, cut.indexOf(" | music")));
+            long next = Long.parseLong(f[3].substring(0, f[3].indexOf(':'))), saved = 10_000 - next;
+            assertTrue("about 2 s went, and the next clip closed up: " + cut, saved > 1500 && saved <= 3000);
             assertTrue("the music is whole: " + cut, cut.contains("music 0:0-14000 "));
-            assertTrue("the title goes with its words: " + cut, cut.endsWith("title 5200"));
+            assertTrue("the title goes with its words: " + cut, cut.endsWith("title " + (8200 - saved)));
             Thread.sleep(1500);
             onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
             Thread.sleep(2500);

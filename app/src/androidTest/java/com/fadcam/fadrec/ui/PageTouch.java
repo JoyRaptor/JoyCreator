@@ -28,7 +28,7 @@ final class PageTouch {
         if (main(v::isSelected)) return;
         main(() -> v.requestRectangleOnScreen(new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight()), true));
         sleep(400);
-        tap(v);
+        HoverRig.tapTwice(v, () -> main(v::isSelected));
         until(name(id) + " opens", 4000, v::isSelected);
         sleep(500);
     }

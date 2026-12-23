@@ -129,6 +129,7 @@ public class FanOnPhoneTest {
         until("take " + n + " ends", 20_000, () -> "NONE".equals(state.getScreenRecordingState()));
         sleep(4000);
         Log.i(TAG, "take " + n + " stopped");
+        Log.i(TAG, "FILMED " + asked + " " + System.currentTimeMillis());     // the script takes away only what was made in here
     }
 
     private boolean recording() { return "IN_PROGRESS".equals(state.getScreenRecordingState()); }

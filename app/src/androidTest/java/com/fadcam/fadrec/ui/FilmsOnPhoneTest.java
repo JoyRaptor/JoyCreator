@@ -124,7 +124,8 @@ public class FilmsOnPhoneTest extends CameraRoomCase {
             return null;
         });
         until("the page", 8000, () -> shown(byId(R.id.camera_page_quality)));
-        sleep(1500);
+        until("its camera", 25_000, () -> !shown(byId(R.id.camera_page_words)) && ((TextureView) byId(R.id.camera_page_picture)).isAvailable());
+        sleep(2500);
     }
 
     private void film(String what) throws Exception {
@@ -138,12 +139,14 @@ public class FilmsOnPhoneTest extends CameraRoomCase {
         tap(byId(R.id.livepage_back));
         until("the room", 6000, () -> !shown(byId(R.id.camera_page)));
         sleep(3000);
+        long from = System.currentTimeMillis();
         tap(byId(R.id.capture_record));
         until("filming", 25_000, () -> prefs.isRecordingInProgress());
         sleep(5000);
         tap(byId(R.id.capture_record));
         until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
         sleep(2500);
+        Log.i(TAG, "FILMED " + from + " " + System.currentTimeMillis());     // the script takes away only what was made in here
         page();
         open(R.id.camera_page_quality);
         String said = main(() -> about());

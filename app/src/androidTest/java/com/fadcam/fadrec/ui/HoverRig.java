@@ -1,5 +1,6 @@
 package com.fadcam.fadrec.ui;
 
+import android.os.Build;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
 import android.content.Context;
@@ -26,6 +27,7 @@ import com.fadcam.fadrec.ui.annotation.AnnotationLayer;
 import com.fadcam.fadrec.ui.annotation.AnnotationState;
 import com.fadcam.fadrec.ui.annotation.objects.AnnotationObject;
 
+import java.util.function.BooleanSupplier;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -410,8 +412,25 @@ final class HoverRig {
     static void event(long down, int action, float x, float y) {
         MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-        ui().injectInputEvent(e, true);
+        if (!ui().injectInputEvent(e, true)) refused++;
         e.recycle();
+    }
+
+    /** Touches the phone would not take. */
+    static volatile int refused;
+
+    /** Taps; on a real phone that did not answer it says what the phone was doing, and taps once more as the shell does. */
+    static void tapTwice(View v, BooleanSupplier answered) {
+        tap(v);
+        for (int i = 0; i < 20 && !answered.getAsBoolean(); i++) sleep(100);
+        if (answered.getAsBoolean() || Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish")) return;
+        Rect r = place(v);
+        android.util.Log.w("PhoneTouch", name(v) + " at " + r.toShortString() + " did not answer; refused " + refused
+                + " | " + shell("dumpsys power").replaceAll("(?s).*?(mWakefulness=\\w+).*", "$1")
+                + " | " + shell("dumpsys window").replaceAll("(?s).*?(mCurrentFocus=[^\\n]*).*", "$1"));
+        shell("input tap " + r.centerX() + " " + r.centerY());
+        sleep(800);
+        android.util.Log.w("PhoneTouch", "the shell's tap " + (answered.getAsBoolean() ? "worked" : "did not work either"));
     }
 
     /** A tap whose finger is already up when a stalled screen gets to it: an emulator drawing 1 picture a second made holds of taps. */
@@ -506,7 +525,7 @@ final class HoverRig {
     boolean menuOpen() { return shown(C.MENU) || shown(C.BAR); }
 
     void openMenu() {
-        if (!menuOpen()) tap(find(C.TAB));
+        if (!menuOpen()) tapTwice(find(C.TAB), this::menuOpen);
         until("a tap on the tab opens the menu", 4000, this::menuOpen);
         sleep(500);
     }

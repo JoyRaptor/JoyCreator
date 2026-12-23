@@ -3,7 +3,6 @@ package cc.joycreator.fleet;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
-import android.provider.Settings;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -115,15 +114,9 @@ final class FleetStore {
         return id;
     }
 
-    /** The name other phones on this Wi-Fi see: the one the phone's settings show, else its model. */
+    /** The name other phones on this Wi-Fi see: its make and model, never the phone's own name (often a person's). */
     String myName() {
-        String n = null;
-        try {
-            n = Settings.Global.getString(app.getContentResolver(), "device_name");
-        } catch (Exception ignored) {
-            // some phones keep it to themselves
-        }
-        return FleetGuard.cleanName(n == null || n.trim().isEmpty() ? Build.MODEL : n);
+        return FleetGuard.modelName(Build.MANUFACTURER, Build.MODEL);
     }
 
     // ---- who may use this phone as a camera ----

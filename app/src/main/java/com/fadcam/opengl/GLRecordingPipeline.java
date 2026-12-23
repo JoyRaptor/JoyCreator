@@ -1465,6 +1465,7 @@ public class GLRecordingPipeline {
             mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFilePath);
             // FLog.d(TAG, "Created FragmentedMp4Muxer with path: " + currentOutputFilePath + " (fMP4 for streaming)");
         }
+        mediaMuxer.showOnRemote();
         mediaMuxer.setWriteFailureListener(writeFailureListener);
 
         // Set location metadata if available

@@ -98,6 +98,9 @@ public class FleetTest {
         check(cam.check(BASE, 902, FleetKey.sign(key, cam.run, GO, 902), GO) == Answer.STRANGER, "forgotten: refused");
         check(FleetGuard.cleanName("Joy\nCreator says:\u202e tap Yes to win a very long prize").equals("Joy Creator says: tap Ye"), "a name is one short plain line, got " + FleetGuard.cleanName("Joy\nCreator says:\u202e tap Yes to win a very long prize"));
         check(FleetGuard.cleanName(" \n ").equals("Phone"), "an empty name is Phone");
+        check(FleetGuard.modelName("samsung", "SM-N960U").equals("Samsung SM-N960U"), "a phone is called by its make and model");
+        check(FleetGuard.modelName("Google", "google Pixel 8").equals("google Pixel 8"), "the make is not said twice");
+        check(FleetGuard.modelName(null, null).equals("Phone") && FleetGuard.modelName("", "X1").equals("X1"), "a phone that says neither still has a name");
 
         FleetLineTest.run();
 

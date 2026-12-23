@@ -248,7 +248,8 @@ TABS = 24, 110      # dp under the drawer's top where the tab buttons may start
 def pills(d):
     """The tab buttons in an open drawer, left to right: a name but no words of their own, on the line under the header."""
     dp = j.DENSITY
-    row = [n for n in ui(2) if n.pkg == j.PKG and n.click and n.desc and not n.text and not n.id.startswith("btn_") and d[0] <= n.b[0] and n.b[2] <= d[2]
+    row = [n for n in ui(2) if n.pkg == j.PKG and n.click and n.desc and not n.text and not n.id.startswith("btn_")
+           and not n.desc.startswith(("Drawer ", "Frost")) and d[0] <= n.b[0] and n.b[2] <= d[2]
            and d[1] + TABS[0] * dp <= n.b[1] <= d[1] + TABS[1] * dp and n.b[3] - n.b[1] <= 48 * dp]
     if not row:
         return []

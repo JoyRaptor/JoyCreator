@@ -463,6 +463,19 @@ public final class LayerGestureController {
     @Nullable
     public String getSelectedItemId() { return selectedItemId; }
 
+    /** An end is held: the touch came down on it, whether or not it has moved. */
+    public boolean isTrimHeld() {
+        return active && activeItem != null && activeXfade == null
+                && (activeKind == GestureKind.TRIM_LEFT || activeKind == GestureKind.TRIM_RIGHT);
+    }
+
+    /** The held end has moved. An image sequence tells its length its own way ({@link #sequenceResizeReadout}). */
+    public boolean isTrimMoving() { return isTrimHeld() && movedDuringGesture && sequenceResizeReadout() == null; }
+
+    public long trimWasMs() { return dragStartDisplayDurMs; }
+
+    public long trimIsMs() { return activeItem == null ? 0 : activeItem.getDisplayDurationMs(lastTotalMs); }
+
     /**
      * The timeline ms of the edge being dragged RIGHT NOW by a layer-item trim, or
      * {@link Long#MIN_VALUE} when no such trim is in progress.

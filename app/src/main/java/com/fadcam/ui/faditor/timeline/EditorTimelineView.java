@@ -1405,7 +1405,7 @@ public class EditorTimelineView extends View {
     private int dislodgeArmedSegIndex = -1;
     /** Vertical travel (px) that turns an armed hold into a dislodge. One finger-width-ish. */
     private float dislodgeThresholdPx = 0f;
-    private long dragStartInMs, dragStartOutMs;
+    private long dragStartInMs, dragStartOutMs, dragStartEffectiveMs;
     private float dragStartSegLeft, dragStartSegRight;
     private float trimDragX;                  // Timeline-space x of handle during trim drag
     private float trimDragStartFrac;          // Start fraction computed during trim drag
@@ -2002,6 +2002,8 @@ public class EditorTimelineView extends View {
         void onSilenceCandidateTapped(int segmentIndex, long startMs, long endMs);
         void onTrimChanged(int segmentIndex, float startFraction, float endFraction, boolean isLeft);
         void onTrimFinished(int segmentIndex, float startFraction, float endFraction);
+        /** The trim under way was a flick along the film after all: the clip gets back what it had, and no step is recorded. */
+        default void onTrimTakenBack(int segmentIndex) {}
         /**
          * Slide freeze-zone handle drag finished (JoyRaptor 2026-07-16): the inner
          * handles set how long the slide holds its first/last frame inside the
@@ -3695,6 +3697,7 @@ public class EditorTimelineView extends View {
         // decided AGAINST per-frame absolute pinning partly because eyeballing against the
         // tape already serves music timing — this is what makes that eye exact.
         drawSequenceResizeReadout(canvas, w, tTop, tBot);
+        drawLengthPill(canvas, w, tTop);
 
         // Frame-accurate trim-edge preview bubble (screen space, on top of all).
         // (Trim-edge preview now happens in the main video, not as a finger-blocking
@@ -3720,6 +3723,10 @@ public class EditorTimelineView extends View {
         if (layerGestureController == null) return;
         String text = layerGestureController.sequenceResizeReadout();
         if (text == null || text.isEmpty()) return;
+        drawReadoutPill(canvas, text, viewW, trackTop);
+    }
+
+    private void drawReadoutPill(@NonNull Canvas canvas, @NonNull String text, int viewW, float trackTop) {
         seqReadoutTextPaint.setColor(Studio.INK);
         seqReadoutTextPaint.setTextSize(13f * density);
         seqReadoutTextPaint.setTypeface(Typeface.MONOSPACE);
@@ -7007,8 +7014,9 @@ if (sd.clip.hasVolumeKeyframes()) {
         // restated the selection outline, and where there is no clip (before the first, after
         // the last) they read as unexplained red dotted chrome — JoyRaptor asked what they were
         // (2026-09-23). Their one job is lining a trim up against the other rows.
-        boolean trimming = activeDrag == Drag.LEFT_HANDLE || activeDrag == Drag.RIGHT_HANDLE
-                || (layerGestureController != null
+        boolean soon = endGrab.isTooSoonToShow(android.os.SystemClock.uptimeMillis());
+        boolean trimming = !soon && (activeDrag == Drag.LEFT_HANDLE || activeDrag == Drag.RIGHT_HANDLE)
+                || !soon && (layerGestureController != null
                     && layerGestureController.liveTrimEdgeMs(totalEffectiveMs) != Long.MIN_VALUE);
         if (trimming && selectedIndex >= 0 && selectedIndex < segRects.size()
                 && !isSpineCollapsed()) {
@@ -7035,7 +7043,9 @@ if (sd.clip.hasVolumeKeyframes()) {
         // reports as resolved ms. Both draw the same line for the same reason: while an edge is
         // moving, the one thing you cannot see is what it is lining up with on the other rows.
         float edgeX = Float.NaN;
-        if (activeDrag == Drag.LEFT_HANDLE || activeDrag == Drag.RIGHT_HANDLE) {
+        if (soon) {
+            return;
+        } else if (activeDrag == Drag.LEFT_HANDLE || activeDrag == Drag.RIGHT_HANDLE) {
             edgeX = trimDragX - scrollOffsetPx;
         } else if (layerGestureController != null) {
             long edgeMs = layerGestureController.liveTrimEdgeMs(totalEffectiveMs);
@@ -7627,6 +7637,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         float hTop = seg.top - handleOverhangPx;
         float hBot = seg.bottom + handleOverhangPx;
         float cornerRadius = segmentCornerPx;
+        Drag activeDrag = endGrab.isTooSoonToShow(android.os.SystemClock.uptimeMillis()) ? Drag.NONE : this.activeDrag;
 
         if (activeDrag == Drag.LEFT_HANDLE) {
             if (trimDragX > seg.left) {
@@ -8784,10 +8795,19 @@ if (sd.clip.hasVolumeKeyframes()) {
         } else if (maskedAction == MotionEvent.ACTION_MOVE && rowScrubVelocityTracker != null) {
             rowScrubVelocityTracker.addMovement(e);
         }
+        if (endGrab.isWaiting() && !answerEndGrab(e)) return true;
+        if (maskedAction == MotionEvent.ACTION_UP) takeBackIfThrown(e);
         switch (e.getAction()) {
             case MotionEvent.ACTION_DOWN: 
                 if (VLOG) FLog.d(TAG, "onTouchEvent: ACTION_DOWN - calling onDown");
-                return onDown(x, y);
+                endGrab.end();
+                boolean taken = onDown(x, y);
+                if (holdsAnEnd()) {
+                    endGrab.begin(e.getEventTime());
+                    endHeld = true;
+                    postInvalidateDelayed(com.fadcam.ui.faditor.pick.EndGrab.SETTLE_MS + 5);
+                }
+                return taken;
             case MotionEvent.ACTION_MOVE: 
                 return onMove(x, y);
             case MotionEvent.ACTION_UP:
@@ -8796,6 +8816,143 @@ if (sd.clip.hasVolumeKeyframes()) {
                 return onUp(x, y, e.getAction() == MotionEvent.ACTION_UP);
         }
         return super.onTouchEvent(e);
+    }
+
+    // ═══════════ A flick along the film never trims (STF-b) ═══════════
+
+    /** Whether a touch on an end takes hold of it, or is a flick that only happens to begin there. */
+    private final com.fadcam.ui.faditor.pick.EndGrab endGrab = new com.fadcam.ui.faditor.pick.EndGrab();
+    /** This touch came down on an end, of a clip, a layer, a sound, a transition or a slide's rest. */
+    private boolean endHeld;
+
+    private boolean holdsAnEnd() {
+        switch (activeDrag) {
+            case LEFT_HANDLE: case RIGHT_HANDLE:
+            case TRANSITION_LEFT_HANDLE: case TRANSITION_RIGHT_HANDLE:
+            case FREEZE_LEFT_HANDLE: case FREEZE_RIGHT_HANDLE:
+                return true;
+            default:
+                return activeDrag == Drag.NONE && m7ItemGestureActive && layerGestureController != null
+                        && layerGestureController.isTrimHeld();
+        }
+    }
+
+    /** Feed the touch to {@link #endGrab}. False: nothing to do with it yet. */
+    private boolean answerEndGrab(@NonNull MotionEvent e) {
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) return true;
+        if (action == MotionEvent.ACTION_CANCEL) { endGrab.end(); return true; }
+        if (e.getPointerCount() > 1) {      // two fingers zoom: the first one was not after the end
+            endGrab.end();
+            letGoOfEnd();
+            return true;
+        }
+        com.fadcam.ui.faditor.pick.EndGrab.Is is = com.fadcam.ui.faditor.pick.EndGrab.Is.WAITING;
+        for (int i = 0; i < e.getHistorySize() && endGrab.isWaiting(); i++) {
+            is = endGrab.move(e.getHistoricalEventTime(i), awayDp(e.getHistoricalX(i), e.getHistoricalY(i)));
+        }
+        if (endGrab.isWaiting()) is = endGrab.move(e.getEventTime(), awayDp(e.getX(), e.getY()));
+        if (action == MotionEvent.ACTION_UP && endGrab.isWaiting()) {
+            is = endGrab.lift(awayDp(e.getX(), e.getY()), touchSlopPx / density);
+        }
+        if (is == com.fadcam.ui.faditor.pick.EndGrab.Is.LOOK) {
+            boolean layer = letGoOfEnd();
+            if (layer && Math.abs(e.getY() - downY) > Math.abs(e.getX() - downX)) {
+                m6RowDragActive = true;
+                m6RowLastY = downY;
+            } else {
+                m6RowScrubPassthroughActive = true;
+                m6RowPendingLastX = downX;      // the film catches up with the finger
+            }
+            if (action == MotionEvent.ACTION_UP) onMove(e.getX(), e.getY());
+            return true;
+        }
+        return is == com.fadcam.ui.faditor.pick.EndGrab.Is.GRAB || action == MotionEvent.ACTION_UP;
+    }
+
+    private float awayDp(float x, float y) { return (float) Math.hypot(x - downX, y - downY) / density; }
+
+    /** Nothing has moved yet: just let go. True: it was a layer's end. */
+    private boolean letGoOfEnd() {
+        endHeld = false;
+        boolean layer = m7ItemGestureActive;
+        if (layer) {
+            m7ItemGestureActive = false;
+            layerGestureController.onRowBodyUp(false);
+        }
+        activeDrag = Drag.NONE;
+        transitionDragIndex = -1;
+        invalidate();
+        return layer;
+    }
+
+    /** A flick that set off gently got hold of an end; it shows itself as it lets go. Put the end back and let the film glide. */
+    private void takeBackIfThrown(@NonNull MotionEvent e) {
+        boolean held = endHeld && holdsAnEnd();
+        endHeld = false;
+        if (!held || rowScrubVelocityTracker == null) return;
+        rowScrubVelocityTracker.computeCurrentVelocity(1000, maxFlingVelocityPx);
+        float vx = rowScrubVelocityTracker.getXVelocity();
+        if (!endGrab.wasFlick(e.getEventTime(), vx / density)) return;
+        stopEdgeScroll();
+        if (activeDrag == Drag.LEFT_HANDLE || activeDrag == Drag.RIGHT_HANDLE) {
+            if (loopChangedDuringDrag && selectedIndex >= 0 && selectedIndex < segments.size()) {
+                Clip clip = segments.get(selectedIndex).clip;
+                clip.setLoopBeforeMs(trimDragStartLoopBefore);
+                clip.setLoopAfterMs(trimDragStartLoopAfter);
+                segments.set(selectedIndex, new SegmentData(selectedIndex, clip));
+                computeRects();
+            }
+            loopChangedDuringDrag = false;
+            loopReadoutActive = false;
+            clearTrimEdgePreview();
+            if (listener != null) listener.onTrimTakenBack(selectedIndex);
+        } else if ((activeDrag == Drag.TRANSITION_LEFT_HANDLE || activeDrag == Drag.TRANSITION_RIGHT_HANDLE)
+                && listener != null) {
+            listener.onTransitionDurationChanged(transitionDragIndex, transitionDragStartDurationMs);
+            listener.onTransitionDurationFinished(transitionDragIndex, transitionDragStartDurationMs);
+        }
+        letGoOfEnd();
+        lengthPill = null;
+        m6RowScrubPassthroughActive = true;
+        m6RowPendingLastX = e.getX();
+    }
+
+    /** The new length of what is being trimmed, and what that takes off or adds; it stays a moment after letting go. */
+    @Nullable private String lengthPill;
+    private long lengthPillUntilMs;
+    private static final long LENGTH_PILL_STAYS_MS = 1200;
+
+    private void drawLengthPill(@NonNull Canvas canvas, int viewW, float trackTop) {
+        long now = android.os.SystemClock.uptimeMillis();
+        boolean trimming = !endGrab.isWaiting() && !loopReadoutActive;
+        long is = -1, was = -1;
+        if (trimming && (activeDrag == Drag.LEFT_HANDLE || activeDrag == Drag.RIGHT_HANDLE)
+                && selectedIndex >= 0 && selectedIndex < segments.size() && dragStartOutMs > dragStartInMs) {
+            was = dragStartEffectiveMs;
+            is = Math.round((trimDragEndFrac - trimDragStartFrac) * (double) segments.get(selectedIndex).sourceDurationMs
+                    * was / (dragStartOutMs - dragStartInMs));
+        } else if (trimming && layerGestureController != null && layerGestureController.isTrimMoving()) {
+            was = layerGestureController.trimWasMs();
+            is = layerGestureController.trimIsMs();
+        }
+        if (is >= 0) {
+            lengthPill = lengthText(is, was);
+            lengthPillUntilMs = now + LENGTH_PILL_STAYS_MS;
+        } else if (loopReadoutActive || now >= lengthPillUntilMs) lengthPill = null;
+        if (lengthPill == null) return;
+        drawReadoutPill(canvas, lengthPill, viewW, trackTop);
+        if (is < 0) postInvalidateDelayed(lengthPillUntilMs - now + 5);
+    }
+
+    /** "8.07 s  (−3.93)", and "1:08.07  (+2.50)" past a minute. */
+    @NonNull
+    static String lengthText(long isMs, long wasMs) {
+        java.util.Locale l = java.util.Locale.US;
+        long c = Math.round(isMs / 10.0), by = c - Math.round(wasMs / 10.0);
+        String is = c < 6000 ? String.format(l, "%d.%02d s", c / 100, c % 100)
+                : String.format(l, "%d:%02d.%02d", c / 6000, c / 100 % 60, c % 100);
+        return by == 0 ? is : is + String.format(l, "  (%s%d.%02d)", by < 0 ? "\u2212" : "+", Math.abs(by) / 100, Math.abs(by) % 100);
     }
 
     // ═══════════ G8 marquee multi-select (gesture contract §5.5) ═══════════
@@ -9772,6 +9929,7 @@ if (sd.clip.hasVolumeKeyframes()) {
                 SegmentData sd = segments.get(selectedIndex);
                 dragStartInMs = sd.inPointMs;
                 dragStartOutMs = sd.outPointMs;
+                dragStartEffectiveMs = sd.effectiveMs;
                 RectF seg = segRects.get(selectedIndex);
                 dragStartSegLeft = seg.left;
                 dragStartSegRight = seg.right;
@@ -10887,8 +11045,12 @@ if (sd.clip.hasVolumeKeyframes()) {
                 float vx = rowScrubVelocityTracker.getXVelocity();
                 if (Math.abs(vx) > minFlingVelocityPx) {
                     startPlayheadFling(vx);
+                    getParent().requestDisallowInterceptTouchEvent(false);
+                    return true;
                 }
             }
+            // No glide to end the scrub: end it here, or the editor goes on believing a finger is on the film.
+            if (listener != null) listener.onPlayheadDragFinished();
             getParent().requestDisallowInterceptTouchEvent(false);
             return true;
         }

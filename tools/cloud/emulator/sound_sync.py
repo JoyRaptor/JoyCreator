@@ -312,8 +312,10 @@ def judge(path, plan):
                 continue
             # A frame stays until the next one, so a picture in its place shows a time up to one frame back, never ahead.
             # Then the place itself is the measure; a picture that is off its place takes the measure with it.
-            # The film's very first frame is shown from 0 even when it belongs a few ms later (a cut between two frames).
-            ahead = max(code[j] - (p["from"] + (when[j] - p["at"]) * p["speed"]) for j in (i[1:] if p["at"] == 0 and len(i) > 3 else i)) / p["speed"]
+            # The first frame of a film, and of each part a long film is made in, is shown at once even when it belongs a few
+            # ms later (a cut between two frames): the second furthest counts, when there are enough.
+            far = [a / p["speed"] for a in sorted(code[j] - (p["from"] + (when[j] - p["at"]) * p["speed"]) for j in i)]
+            ahead = far[-1] if far[-1] < 0 or len(far) < 5 else max(0, far[-2])
             # A slowed picture may be up to a frame early (Media3 slows it from its first frame, not from the cut): said, and
             # not held against the sound, which is then judged by its place.
             early = 3 + 10 * (p["speed"] != 1) + 34 * max(0, 1 / p["speed"] - 1)
@@ -335,6 +337,11 @@ def judge(path, plan):
                 if np.dot(want, want) < 1e-6 or len(want) < 1000:
                     continue
                 d, sure = place(got, want, int(reach * 48))
+                # Pieces from all over may hold the same moment twice, close by: its own place counts first.
+                off = int((reach - 60) * 48)
+                d2, sure2 = place(got[off:len(got) - off], want, 60 * 48)
+                if sure2 > 0.8 or sure2 > sure - 0.05:
+                    d, sure = d2, sure2
                 d /= 48
             else:   # stretched: the bursts still line up
                 e = loudness(np.array(s[int(max(0, sa) * 48):int((sa + (b - a) * p["speed"]) * 48)], dtype=float))

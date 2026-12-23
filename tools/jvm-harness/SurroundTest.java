@@ -120,8 +120,8 @@ public class SurroundTest {
         check(out.contains("isSurround51()") && out.contains("SurroundSupport.encoderConfiguresSixChannels()"),
                 "5.1 only when ticked AND a 6-channel AAC encoder configures (else stereo, export finishes)");
         String enc = body(em, "Codec.EncoderFactory exportEncoderFactory(");
-        check(enc.contains("soundBitrate = surroundOut(project) ? SurroundSupport.bitrate()") && enc.contains(".setBitrate(soundBitrate)")
-                        && enc.contains("new OnTimeEncoders(context, b.build(), soundBitrate)"),
+        check(enc.contains("surroundOut(project) ? SurroundSupport.bitrate() : chooseExportAudioBitrate(project)") && enc.contains(".setBitrate(soundBitrate)")
+                        && enc.contains("new OnTimeEncoders(context, b.build(), soundBitrate,"),
                 "the encoder gets the 5.1 bitrate in 5.1 mode");
 
         String sup = read("app/src/main/java/com/fadcam/ui/faditor/export/SurroundSupport.java");

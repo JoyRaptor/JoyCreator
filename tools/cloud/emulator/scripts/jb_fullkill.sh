@@ -9,22 +9,27 @@ fill=/data/data/$PKG/files/jb_fill_TEST.bin
 trap 'adb shell run-as $PKG rm -f $fill >/dev/null 2>&1' EXIT
 jb=/sdcard/Android/data/$PKG/files/joybrush
 # A drawing of some size: a near-empty one is under 1 KB and fits in whatever few blocks a full phone still turns up,
-# so it would be saved with or without the reserve. One picture of noise, which does not pack down.
+# so it would be saved with or without the reserve. Three pictures of noise, which does not pack down (one big one
+# is more than the emulator has memory to read).
 python3 - <<'PY'
 import os, struct, zlib
 def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
-w, h = 1500, 2000
-rows = b"".join(b"\x00" + os.urandom(w * 3) for _ in range(h))
-open("/tmp/big.png", "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
-    + chunk(b"IDAT", zlib.compress(rows, 1)) + chunk(b"IEND", b""))
+w, h = 600, 800
+for k in range(3):
+    rows = b"".join(b"\x00" + os.urandom(w * 3) for _ in range(h))
+    open("/tmp/big%d.png" % k, "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(rows, 1)) + chunk(b"IEND", b""))
 PY
 files=/sdcard/Android/data/$PKG/files
-adb shell am force-stop "$PKG"; adb shell mkdir -p "$files"; adb push /tmp/big.png "$files/big.png" >/dev/null
-adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" --es jb_test_import big.png >/dev/null; settle 30
+adb shell am force-stop "$PKG"; adb shell mkdir -p "$files"; for k in 0 1 2; do adb push /tmp/big$k.png "$files/big$k.png" >/dev/null; done
+adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" --es jb_test_import big0.png,big1.png,big2.png >/dev/null; settle 30
 add_layer; settle 25
 space() { echo "-- space $1: $(adb shell run-as $PKG df -k $jb | tail -1 | awk '{print $4}') K free to an app, $(adb shell df -k $jb | tail -1 | awk '{print $4}') K to the system"; }
 adb shell mount | grep -E " /data | /storage/emulated | /mnt/runtime/write/emulated " | tr -d '\r'
 space before-fill
+bytes=$(adb shell stat -c %s $jb/current.joybrush | tr -d '\r')
+echo "STEP drawing is $bytes bytes"
+[ "${bytes:-0}" -gt 2000000 ] || echo "RESULT FAIL drawing too small to prove anything"
 echo "-- after one save"; adb shell ls -l $jb | tr -d '\r'
 # Filled by writing as an app until it is refused: the most another app could do. Android keeps a margin apps cannot
 # touch, so filling as the system (as this walk first did) goes further than a full phone ever does.

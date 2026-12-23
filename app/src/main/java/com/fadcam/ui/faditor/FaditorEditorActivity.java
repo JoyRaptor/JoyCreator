@@ -12395,9 +12395,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     // ── AV4: Waveform visualizer settings + analysis timing ────────────
 
-    /** SharedPreferences flag: the one-time "analyze eagerly or lazily?" chooser has been shown. */
-    private static final String PREF_WAVE_VIZ_ASKED = "wave_viz_analyze_asked";
-
     /**
      * AV4: open the "Waveform visualizer" settings sheet, bound to the timeline's LIVE
      * {@link com.fadcam.ui.faditor.waveform.TapeWaveformStyle} so every control edits (and the
@@ -12413,52 +12410,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (editorTimeline != null) editorTimeline.onTapeStyleChanged(crossoversChanged);
         });
         sheet.show(getSupportFragmentManager(), "waveformVisualizer");
-    }
-
-    /**
-     * AV4: one-time chooser shown the FIRST time the user imports/extracts audio, asking whether
-     * quad-band tape waveforms should be analyzed eagerly (at import) or lazily (when a clip is
-     * first opened). The choice is persisted into {@link
-     * com.fadcam.ui.faditor.waveform.TapeWaveformStyle#analyzeEager} via {@code saveTo}, plus an
-     * "already asked" flag so it never reappears. If a saved preference already exists (the user
-     * has visited the Waveform visualizer settings, which always writes the key), it is silent.
-     *
-     * <p>Trigger choice: the two genuine user-initiated audio-add funnels (extract-audio-from-clip
-     * and import-audio-file). Deliberately NOT {@code setAudioClips}, which also fires on project
-     * load/restore — showing the dialog there would be intrusive and ill-defined.</p>
-     */
-    private void maybeAskWaveformAnalysisTiming() {
-        if (editorTimeline == null || isFinishing()) return;
-        final android.content.SharedPreferences p =
-                android.preference.PreferenceManager.getDefaultSharedPreferences(this);
-        // Never re-ask: either we've asked before, or a saved analyzeEager preference exists
-        // (the settings sheet's saveTo always writes wave_viz_analyzeEager).
-        if (p.getBoolean(PREF_WAVE_VIZ_ASKED, false)
-                || p.contains("wave_viz_analyzeEager")) {
-            return;
-        }
-        final com.fadcam.ui.faditor.waveform.TapeWaveformStyle style = editorTimeline.getTapeStyle();
-        StudioDialog.builder(this).kind(DialogKind.FORK)
-                .setTitle(R.string.studio_ui_analyze_audio_waveforms)
-                .setMessage(R.string.studio_waveform_analyze_message)
-                .setCancelable(false)
-                .setPositiveButton(R.string.studio_ui_eagerly, (d, w) -> applyWaveformAnalysisChoice(style, p, true))
-                .setNegativeButton(R.string.studio_ui_lazily, (d, w) -> applyWaveformAnalysisChoice(style, p, false))
-                .show();
-    }
-
-    /** Persist the eager/lazy choice + asked flag, and (eager) prime the tape cache now. */
-    private void applyWaveformAnalysisChoice(
-            @NonNull com.fadcam.ui.faditor.waveform.TapeWaveformStyle style,
-            @NonNull android.content.SharedPreferences p, boolean eager) {
-        style.analyzeEager = eager;
-        style.saveTo(p);
-        p.edit().putBoolean(PREF_WAVE_VIZ_ASKED, true).apply();
-        // Eager: prime the tape cache over the current clips immediately (no clear — keep any
-        // already-analyzed data; primeEagerTapeAnalysis is idempotent).
-        if (eager && editorTimeline != null) {
-            editorTimeline.primeEagerTapeAnalysis();
-        }
     }
 
     // ── Audio ─────────────────────────────────────────────────────────
@@ -12580,8 +12531,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
                     project.getTimeline().addAudioClip(audioClip);
                     showAddedAudio(audioClip);   // SPEC_U §3 + STU-4: drawn at once
-                    // AV4: first-ever audio add → offer eager/lazy waveform analysis (once).
-                    maybeAskWaveformAnalysisTiming();
 
                     // Record undo action for adding audio clip
                     undoManager.recordAction(new EditActions.AddAudioClipAction(
@@ -13364,6 +13313,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return sb.toString();
     }
 
+    /**
+     * Watch and Share under the finished film, for as long as the screen is up: the notice that offered Watch goes by
+     * itself, and Share was only in the Library (first five minutes, 12-22). Hidden when the file cannot be found.
+     */
+    private void offerFinishedFilm(@Nullable String outputPath) {
+        com.fadcam.ui.library.ExportNotice.whenFound(this, outputPath, card -> {
+            View row = findViewById(R.id.export_finished_row);
+            TextView watch = findViewById(R.id.export_btn_watch);
+            TextView share = findViewById(R.id.export_btn_share);
+            if (row == null || watch == null || share == null || isExportRunning()) return;
+            watch.setText(com.fadcam.ui.library.ExportNotice.word(card));
+            watch.setOnClickListener(v -> com.fadcam.ui.library.ExportNotice.watch(this, card));
+            share.setOnClickListener(v -> com.fadcam.ui.library.ExportNotice.share(this, card));
+            for (TextView b : new TextView[]{watch, share}) {
+                androidx.appcompat.widget.TooltipCompat.setTooltipText(b, b.getText());
+            }
+            row.setVisibility(View.VISIBLE);
+        });
+    }
+
     private void exportUiOnCompleted(@Nullable String outputPath, boolean audioOnly,
                                      boolean copyFailed) {
                     // E7: finished, but the copy into the person's folder failed: say where it is.
@@ -13407,6 +13376,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         View cancelBtn = findViewById(R.id.btn_cancel_export);
                         if (cancelBtn != null) cancelBtn.setVisibility(View.GONE);
                         if (exportBtnDone != null) exportBtnDone.setVisibility(View.VISIBLE);
+                        offerFinishedFilm(outputPath);
 
                         // The back arrow stays: it closes the finished screen back to the editor (Note 9, 12-05: made
                         // invisible here, it took no taps, and a tap where it had been did nothing).
@@ -18242,6 +18212,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (exportStatusIcon != null) exportStatusIcon.setText("movie");
         if (exportTitle != null) exportTitle.setText(R.string.faditor_exporting);
         if (exportBtnDone != null) exportBtnDone.setVisibility(View.INVISIBLE);
+        View finishedRow = findViewById(R.id.export_finished_row);
+        if (finishedRow != null) finishedRow.setVisibility(View.GONE);
 
         // Reset Back button visibility
         View backBtn = findViewById(R.id.export_btn_back);
@@ -43497,6 +43469,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                         @Override public void onAfterTextChanged(String text) {
                             item.setText(text);
+                            scheduleAutoSave();   // typed words are kept like any other edit (12-22: only the next edit saved them)
                             // The selection may now dangle past a shorter string — clamp, repaint.
                             session.selStart = Math.min(session.selStart, text.length());
                             session.selEnd = Math.min(session.selEnd, text.length());
@@ -54905,9 +54878,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                        android.content.ClipData several = result.getData().getClipData();
                         Uri uri = result.getData().getData();
+                        if (uri == null && several != null && several.getItemCount() > 0) uri = several.getItemAt(0).getUri();
                         if (uri != null) {
-                            if (relinkPendingIndex >= 0) {
+                            if (relinkPendingIndex < 0 && !overlayVideoPickerPending
+                                    && several != null && several.getItemCount() > 1) {
+                                onVideosPicked(several);
+                            } else if (relinkPendingIndex >= 0) {
                                 int idx = relinkPendingIndex;
                                 relinkPendingIndex = -1;
                                 handleRelinkPick(idx, uri);
@@ -55123,8 +55101,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // file had no step at all).
         undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
         showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
-        // AV4: first-ever audio add → offer eager/lazy waveform analysis (once).
-        maybeAskWaveformAnalysisTiming();
 
         // Waveform in the background.
         new com.fadcam.ui.faditor.util.AudioExtractor(this).generateWaveform(audioUri,
@@ -56396,11 +56372,30 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         });
     }
 
+    /** Several videos chosen in the phone's own picker: one add, one Undo, in the order the picker gives them. */
+    private void onVideosPicked(@NonNull android.content.ClipData several) {
+        java.util.List<com.fadcam.ui.faditor.assetbrowser.AssetItem> items = new java.util.ArrayList<>();
+        for (int i = 0; i < several.getItemCount(); i++) {
+            Uri u = several.getItemAt(i).getUri();
+            if (u == null) continue;
+            String name = com.fadcam.ui.studio.SourceName.of(this, u.toString());
+            items.add(new com.fadcam.ui.faditor.assetbrowser.AssetItem(u, name != null ? name : "",
+                    com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.VIDEO, "video/*"));
+        }
+        handleInternalPickerMultiAdd(items, false);
+    }
+
     // ── Internal asset picker (SPEC_20260829_MEDIA_IMPORT §2.1+§2.3+§2.4) — replaces system picker ──
     // Shows 4-col grid via VideoThumbnailCache at 10% frame, Browse fallback, numbered multi-select in selection order, durable perm.
     private void showInternalAssetPicker(boolean forImage) {
         if (project == null) return;
         String pinned = project.getPinnedAssetDir();
+        if (pinned == null || pinned.isEmpty()) {
+            // No folder pinned: this window would be empty but for its Browse button, so go where that leads.
+            if (forImage) imagePickerLauncher.launch(openDocumentIntent("image/*"));
+            else videoPickerLauncher.launch(openDocumentIntent("video/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true));
+            return;
+        }
         float d = getResources().getDisplayMetrics().density;
 
         android.widget.LinearLayout root = new android.widget.LinearLayout(this);
@@ -56476,7 +56471,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         browse.setOnClickListener(v -> {
             dlg.dismiss();
             if (forImage) imagePickerLauncher.launch(openDocumentIntent("image/*"));
-            else videoPickerLauncher.launch(openDocumentIntent("video/*"));
+            else videoPickerLauncher.launch(openDocumentIntent("video/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true));
         });
         btnCancel.setOnClickListener(v -> dlg.dismiss());
         btnAdd.setOnClickListener(v -> {
@@ -57418,7 +57413,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // no transcription starts and the "don't ask again" pref is untouched,
         // matching MaterialAlertDialogBuilder's default cancel behavior.
         TextView okButton = new TextView(this);
-        okButton.setText(android.R.string.ok);
         okButton.setTextColor(Studio.ARMED);
         okButton.setTextSize(15);
         okButton.setTypeface(null, Typeface.BOLD);
@@ -57430,7 +57424,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         okLp.topMargin = (int) (18 * dp);
         okLp.bottomMargin = (int) (8 * dp);
         okButton.setLayoutParams(okLp);
-        okButton.setTooltipText(okButton.getContext().getString(android.R.string.ok));
+        // The button says what a press does: with no way of listening ticked, nothing is transcribed.
+        final Runnable sayWhat = () -> {
+            boolean any = cbFast.isChecked() || cbAccurate.isChecked() || cbWhisper.isChecked();
+            okButton.setText(any ? R.string.studio_transcribe_yes : R.string.studio_transcribe_no);
+            okButton.setTooltipText(okButton.getText());
+        };
+        for (android.widget.CheckBox c : new android.widget.CheckBox[]{cbFast, cbAccurate, cbWhisper}) {
+            c.setOnCheckedChangeListener((b, on) -> sayWhat.run());
+        }
+        sayWhat.run();
         okButton.setOnClickListener(v -> {
             if (cbDontAsk.isChecked()) {
                 prefsManager.setFaditorAskToTranscribeEnabled(false);

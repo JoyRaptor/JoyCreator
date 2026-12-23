@@ -27,7 +27,7 @@ tap_text "=Add" >/dev/null 2>&1; settle 3
 shot add_sheet
 dump add_sheet
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -30
-tap_text "Audio" >/dev/null 2>&1; settle 5
+tap_text "Music or sound" >/dev/null 2>&1; settle 5
 shot audio_picker
 dump audio_picker
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -25

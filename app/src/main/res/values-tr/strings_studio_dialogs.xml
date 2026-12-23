@@ -5,7 +5,6 @@
     <string name="studio_ui_rename_project">Projeyi yeniden adlandır</string>
     <string name="studio_ui_make_project_self_contained">Proje kendi başına yeterli olsun mu?</string>
     <string name="studio_ui_consolidate">Topla</string>
-    <string name="studio_ui_analyze_audio_waveforms">Ses dalga biçimlerini çözümle</string>
     <string name="studio_ui_export_failed">Dışa aktarma başarısız</string>
     <string name="studio_ui_export_error_details">Dışa aktarma hatası ayrıntıları</string>
     <string name="studio_ui_link_objects">Nesneleri bağla</string>
@@ -57,7 +56,6 @@
     <string name="studio_ui_running_fix_audio_chain">Ses zincirini düzelt çalışıyor…</string>
     <string name="studio_ui_rename">Yeniden adlandır</string>
     <string name="studio_ui_copy_files">Dosyaları kopyala</string>
-    <string name="studio_ui_eagerly">Hemen</string>
     <string name="studio_ui_retry">Tekrar dene</string>
     <string name="studio_ui_copy">Kopyala</string>
     <string name="studio_ui_delete">Sil</string>
@@ -79,7 +77,6 @@
     <string name="studio_ui_delete_both">İkisini de sil</string>
     <string name="studio_ui_later">Sonra</string>
     <string name="studio_ui_cancel">İptal</string>
-    <string name="studio_ui_lazily">Gerektiğinde</string>
     <string name="studio_ui_close">Kapat</string>
     <string name="studio_ui_export_anyway">Yine de dışa aktar</string>
     <string name="studio_ui_open_last_backup">Son yedeği aç</string>

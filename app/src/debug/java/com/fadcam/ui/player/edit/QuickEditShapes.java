@@ -30,9 +30,9 @@ import java.util.regex.Pattern;
 
 /**
  * DEBUG ONLY. The player bench's other clips (12-22): every quick edit on a tall clip as phones store them (sideways,
- * with a turn flag), a clip with no sound and a five-minute one; stopping a long edit; and the player's own buttons on
+ * with a turn flag), a clip with no sound and a three-minute one; stopping a long edit; and the player's own buttons on
  * them. The test picture goes black exactly while its sound is quiet, so sound sliding off the picture shows as a number.
- * {@code --es only shapes} (all), {@code only tall|silent|long|screens} for one part.
+ * {@code --es only small|screens|long1|long2|long3}: the phone queue gives each run half an hour.
  */
 final class QuickEditShapes {
 
@@ -46,16 +46,23 @@ final class QuickEditShapes {
         this.work = work;
     }
 
-    void run(String only) throws Exception {
-        boolean all = "shapes".equals(only);
-        LibraryItem silent = all || "silent".equals(only) || "screens".equals(only) ? clip("silent", 12, false, false) : null;
-        LibraryItem tall = all || "tall".equals(only) ? clip("tall", 12, true, true) : null;
-        LibraryItem longOne = all || "long".equals(only) || "screens".equals(only) ? clip("long", 300, false, true) : null;
+    /** @param part "screens" (the player's buttons, and stopping), "small" (silent and tall) or "long1" to "long3" (a third of the tools each) */
+    void run(String part) throws Exception {
+        if ("small".equals(part)) {
+            LibraryItem silent = clip("silent", 12, false, false), tall = clip("tall", 12, true, true);
+            if (silent != null) walk("silent", silent, 0, 1);
+            if (tall != null) walk("tall", tall, 0, 1);
+            return;
+        }
+        LibraryItem longOne = clip("long", LONG_S, false, true);
+        if (longOne == null) return;
+        if (part.startsWith("long")) { walk("long", longOne, part.charAt(4) - '1', 3); return; }
+        LibraryItem silent = clip("silent", 12, false, false);
         if (silent != null) screens(silent, longOne);
-        if (silent != null && !"screens".equals(only)) walk("silent", silent);
-        if (tall != null) walk("tall", tall);
-        if (longOne != null && !"screens".equals(only)) { stops(longOne); walk("long", longOne); }
+        stops(longOne);
     }
+
+    private static final int LONG_S = 180;
 
     /** Colour bars moving 5 s, black and quiet 2 s, over and over; a tall one is filmed sideways and flagged, as phones do. */
     private LibraryItem clip(String name, int seconds, boolean tall, boolean sound) throws Exception {
@@ -86,17 +93,19 @@ final class QuickEditShapes {
 
     // ── every tool ──
 
-    private void walk(String name, LibraryItem it) throws Exception {
+    private void walk(String name, LibraryItem it, int which, int of) throws Exception {
         final Uri uri = Uri.parse(it.uri);
         final String key = LibraryEditCopies.keyOf(it), before = b.md5(it);
         MediaFacts src = b.facts(uri, it.name);
         if (src == null) { b.check(false, name + " reads"); return; }
         double at = Math.min(5, src.seconds() / 2);
-        if (src.seconds() > 60) at = 200;
+        if (src.seconds() > 60) at = 100;
         double off0 = src.hasAudio ? drift(MediaProbe.input(b, uri)) : 0;
         if (src.hasAudio) b.check(Math.abs(off0) < 0.06, String.format(Locale.ROOT, "%s: the clip itself has its sound on its picture (%.0f ms)", name, off0 * 1000));
+        int n = 0;
         for (QuickEdit e : QuickEdits.forFile(true, src.hasAudio)) {
             if (!e.texts.isEmpty() && !QuickEdits.TITLE.equals(e.id) || QuickEdits.CAPTIONS.equals(e.id)) continue;
+            if (n++ % of != which) continue;
             Map<String, Double> v = values(e, at);
             Map<String, String> texts = new HashMap<>();
             if (QuickEdits.TITLE.equals(e.id)) texts.put("words", "A rather long title for a holiday by the sea");
@@ -278,7 +287,7 @@ final class QuickEditShapes {
             Thread.sleep(5000);
             SeekBar[] bar = {null};
             main(() -> { View v = find(root(), "From", true); if (v instanceof SeekBar) bar[0] = (SeekBar) v; });
-            b.check(bar[0] != null && bar[0].getMax() >= 2990, "the GIF card shows its From slider over five minutes");
+            b.check(bar[0] != null && bar[0].getMax() >= LONG_S * 10 - 10, "the GIF card shows its From slider over the whole clip");
             if (bar[0] != null) {
                 int[] p = {bar[0].getProgress(), 0};
                 tap("From: a tenth of a second later");

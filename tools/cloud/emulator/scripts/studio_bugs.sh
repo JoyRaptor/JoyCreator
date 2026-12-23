@@ -59,8 +59,6 @@ if tap_text "Blank audio project" >/dev/null 2>&1; then
     fi
     tap_text "sound_only" >/dev/null 2>&1 || shot sound_not_found
     settle 6
-    # the "Analyze audio waveforms" question comes up a little after the sound lands: answer it when it does
-    for i in 1 2 3 4 5 6; do tap_text "Right away" >/dev/null 2>&1 && break; settle 2; done
     settle 6
     show sound_only_timeline
     dump sound_only_timeline

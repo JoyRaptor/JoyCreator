@@ -24,6 +24,7 @@ on:
       - app/src/main/res/layout/dialog_shape_picker.xml
       - app/src/main/res/layout/dialog_project_*
       - app/src/main/res/layout/fragment_settings_screen_recording.xml
+      - app/src/main/java/com/fadcam/ui/capture/RecordButton.java
 
 permissions:
   contents: read

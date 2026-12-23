@@ -49,11 +49,14 @@ public final class SoundWords {
 
     /** Every word of the recording, in order. */
     @NonNull public final List<Word> words;
+    /** Everybody with a name, in the order they first talk. */
+    @NonNull public final List<String> people = new ArrayList<>();
     /** The hesitations by index ({@link Transcript#findFillers} without the words said twice). */
     @NonNull final List<Integer> ums;
 
     private SoundWords(@NonNull List<Word> words, @NonNull List<Integer> ums) {
         this.words = words;
+        for (Word w : words) if (w.speaker != null && !people.contains(w.speaker)) people.add(w.speaker);
         this.ums = ums;
     }
 

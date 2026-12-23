@@ -46,6 +46,7 @@ public class LensRow extends LinearLayout {
     private final List<View> items = new ArrayList<>();
     @Nullable private String activeId;
     @Nullable private Listener listener;
+    private boolean onPicture;
 
     public LensRow(Context c) {
         this(c, null);
@@ -96,6 +97,13 @@ public class LensRow extends LinearLayout {
     public void setEnabled(boolean enabled) {
         if (enabled == isEnabled()) return;
         super.setEnabled(enabled);
+        paint();
+    }
+
+    /** Over a picture the faint greys of a panel cannot be read: brighter ones there. */
+    public void setOnPicture(boolean on) {
+        if (onPicture == on) return;
+        onPicture = on;
         paint();
     }
 
@@ -173,8 +181,8 @@ public class LensRow extends LinearLayout {
                 wordColor = on ? Studio.ARMED : Studio.INK_FAINT;
             } else {
                 chipColor = 0;
-                iconColor = dim ? Studio.INK_OFF : Studio.INK_FAINT;
-                wordColor = iconColor;
+                iconColor = onPicture ? (dim ? Studio.INK_FAINT : Studio.INK) : dim ? Studio.INK_OFF : Studio.INK_FAINT;
+                wordColor = onPicture && !dim ? Studio.INK_DIM : iconColor;
             }
             chip.setBackground(chipColor == 0 ? null : oval(chipColor));
             icon.setColorFilter(iconColor);

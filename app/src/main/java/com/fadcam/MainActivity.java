@@ -923,11 +923,15 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 // fixing it inside the fragment would have helped, because the event never
                 // arrived. The dial and the room carousel are the lobby's horizontal gestures
                 // and they belong to the lobby.
-                swipeCandidate = currentFragmentPosition != TAB_LOBBY
+                swipeCandidate = currentFragmentPosition != TAB_LOBBY && !fullPicture
                         && !isSwipeExcludedTarget(touched);
                 if (previewGestureInProgress && Math.abs(previewGestureZoomRatio - 0.5f) >= 0.01f) {
                     swipeCandidate = false;
                 }
+                break;
+            }
+            case MotionEvent.ACTION_POINTER_DOWN: {
+                swipeCandidate = false;      // two fingers pinch; they never turn the page
                 break;
             }
             case MotionEvent.ACTION_MOVE: {
@@ -1357,6 +1361,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                     : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
             getWindow().setAttributes(lp);
         }
+        if (liveStrip != null) liveStrip.takeShownBelow(on);      // the picture shows its own time
         // Moved off the window, not hidden: whether they show belongs to the tabs.
         float away = on ? 2f * getResources().getDisplayMetrics().heightPixels : 0f;
         for (int id : new int[]{R.id.nav_container, R.id.dock_focus_gradient_scrim, R.id.status_bar_scrim}) {

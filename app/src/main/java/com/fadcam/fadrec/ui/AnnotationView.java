@@ -69,6 +69,10 @@ public class AnnotationView extends View {
     private Paint selectionPaint;
     private boolean wasInSelectionMode = false; // Track if we auto-entered selection
     private boolean isDraggingObject = false; // Track if currently dragging object
+    /** How the picked thing was when the finger came down on it, for the undo step when it lifts. */
+    @androidx.annotation.Nullable private com.fadcam.fadrec.ui.annotation.ChangeObjectCommand.At heldFrom;
+    /** A handle is caught this far from its middle (dp): a fingertip, however sharp the screen. */
+    private static final float HANDLE_REACH_DP = 24f;
     
     // Handle dragging
     private enum HandleType { NONE, LEFT, RIGHT, TOP, EDIT }
@@ -302,6 +306,21 @@ public class AnnotationView extends View {
         }
     }
     
+    private void holdStarts() {
+        heldFrom = com.fadcam.fadrec.ui.annotation.ChangeObjectCommand.At.of(selectedObject);
+    }
+
+    private void holdEnds(AnnotationPage page) {
+        if (heldFrom != null && selectedObject != null) {
+            com.fadcam.fadrec.ui.annotation.ChangeObjectCommand.note(page, selectedObject, heldFrom);
+        }
+        heldFrom = null;
+    }
+
+    private void letGoOfWhatIsGone() {
+        if (selectedObject != null && selectedObject.isDeleted()) selectedObject = null;
+    }
+
     private void notifySelectionModeChanged(boolean isActive) {
         if (selectionModeChangeListener != null) {
             selectionModeChangeListener.onSelectionModeChanged(isActive);
@@ -890,12 +909,12 @@ public class AnnotationView extends View {
                     lastTouchX = x;
                     lastTouchY = y;
                     activeHandle = HandleType.NONE;
+                    if (selectedObject != null) holdStarts();
                     
                     // If we have a selected object, check if clicking on it or its handles
                     if (selectedObject != null) {
                         RectF bounds = selectedObject.getBounds();
-                        float handleRadius = 16f; // Visual size (same as drawing)
-                        float touchRadius = handleRadius + 8f; // Slightly larger for easier touch
+                        float touchRadius = HANDLE_REACH_DP * getResources().getDisplayMetrics().density;
                         float centerX = bounds.centerX();
                         float centerY = bounds.centerY();
                         float rotation = selectedObject.getRotation();
@@ -954,25 +973,28 @@ public class AnnotationView extends View {
                             distEdit = (float) Math.sqrt((x - editX) * (x - editX) + (y - editY) * (y - editY));
                         }
                         
-                        // Check handles in priority order: edit first (more specific), then rotation, then scale
-                        if (distEdit < touchRadius) {
+                        // The nearest handle in reach; nearer the middle of the thing than any handle, it is a move.
+                        float nearest = Math.min(Math.min(distLeft, distRight), Math.min(distTop, distEdit));
+                        float distMiddle = (float) Math.hypot(x - centerX, y - centerY);
+                        boolean onHandle = nearest < touchRadius && !(distMiddle < nearest && containsPoint(selectedObject, x, y));
+                        if (onHandle && nearest == distEdit) {
                             // Edit button clicked
                             activeHandle = HandleType.EDIT;
                             FLog.d("AnnotationView", "EDIT handle activated");
                             showTextEditDialog((com.fadcam.fadrec.ui.annotation.objects.TextObject) selectedObject);
                             return true;
-                        } else if (distTop < touchRadius) {
+                        } else if (onHandle && nearest == distTop) {
                             // Rotation handle
                             activeHandle = HandleType.TOP;
                             initialRotation = selectedObject.getRotation();
                             FLog.d("AnnotationView", "ROTATION handle activated");
                             return true;
-                        } else if (distLeft < touchRadius) {
+                        } else if (onHandle && nearest == distLeft) {
                             // Left scale handle
                             activeHandle = HandleType.LEFT;
                             FLog.d("AnnotationView", "LEFT SCALE handle activated");
                             return true;
-                        } else if (distRight < touchRadius) {
+                        } else if (onHandle && nearest == distRight) {
                             // Right scale handle
                             activeHandle = HandleType.RIGHT;
                             FLog.d("AnnotationView", "RIGHT SCALE handle activated");
@@ -987,6 +1009,7 @@ public class AnnotationView extends View {
                             AnnotationObject newSelection = findObjectAtPoint(x, y, currentPage);
                             if (newSelection != null) {
                                 selectedObject = newSelection;
+                                holdStarts();
                             } else {
                                 // Clicked on empty space - exit selection mode
                                 selectedObject = null;
@@ -1004,6 +1027,8 @@ public class AnnotationView extends View {
                             // No object found - exit selection mode
                             selectionMode = false;
                             notifySelectionModeChanged(false);
+                        } else {
+                            holdStarts();
                         }
                         invalidate();
                         return true;
@@ -1155,8 +1180,7 @@ public class AnnotationView extends View {
                                 }
                                 
                                 // Apply the new position
-                                selectedObject.setX(newX);
-                                selectedObject.setY(newY);
+                                selectedObject.translate(newX - selectedObject.getX(), newY - selectedObject.getY());
                                 FLog.d("AnnotationView", String.format("After drag: (%.1f, %.1f)", newX, newY));
                                 break;
                         }
@@ -1175,6 +1199,7 @@ public class AnnotationView extends View {
                     lastSnappedAngle = -1f; // Clear rotation snap memory
                     snappedHorizontalLine = -1f; // Clear position snaps
                     snappedVerticalLine = -1f;
+                    holdEnds(currentPage);
                     invalidate(); // Redraw to remove snap lines
                     notifyStateChangedWithRedraw(); // Object transformed, redraw
                     return true;
@@ -1205,6 +1230,7 @@ public class AnnotationView extends View {
                         // Long press detected! Enable quick drag (no selection mode)
                         isLongPressing = true;
                         selectedObject = touchedObject;
+                        holdStarts();
                         invalidate();
                     };
                     
@@ -1306,6 +1332,7 @@ public class AnnotationView extends View {
                     // Finish quick drag (long-press move)
                     isLongPressing = false;
                     isDraggingObject = false; // Reset real-time redraw flag
+                    holdEnds(currentPage);
                     selectedObject = null;
                     currentPath.reset(); // Clear path (wasn't drawing)
                     invalidate();
@@ -1363,12 +1390,12 @@ public class AnnotationView extends View {
         // Search from top layer to bottom
         for (int i = page.getLayers().size() - 1; i >= 0; i--) {
             AnnotationLayer layer = page.getLayers().get(i);
-            if (!layer.isVisible()) continue;
+            if (!layer.isVisible() || layer.isDeleted()) continue;
             
             // Search from top object to bottom in this layer
             for (int j = layer.getObjects().size() - 1; j >= 0; j--) {
                 AnnotationObject obj = layer.getObjects().get(j);
-                if (obj.isVisible() && obj.contains(x, y)) {
+                if (obj.isVisible() && !obj.isDeleted() && obj.contains(x, y)) {
                     return obj;
                 }
             }
@@ -1441,6 +1468,7 @@ public class AnnotationView extends View {
         AnnotationPage currentPage = state.getActivePage();
         if (currentPage != null && currentPage.canUndo()) {
             currentPage.undo();
+            letGoOfWhatIsGone();
             invalidate();
             notifyStateChangedWithRedraw(); // Force redraw for undo
         }
@@ -1453,6 +1481,7 @@ public class AnnotationView extends View {
         AnnotationPage currentPage = state.getActivePage();
         if (currentPage != null && currentPage.canRedo()) {
             currentPage.redo();
+            letGoOfWhatIsGone();
             invalidate();
             notifyStateChangedWithRedraw(); // Force redraw for redo
         }

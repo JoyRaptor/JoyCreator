@@ -423,6 +423,9 @@ public class AnnotationPage {
                 }
                 return ModifyTextObjectCommand.fromJSON(textLayer, json);
                 
+            case ChangeObjectCommand.COMMAND_TYPE:
+                return ChangeObjectCommand.fromJSON(page, json);
+
             case "CLEAR_LAYER":
                 return ClearLayerCommand.fromJSON(page, json);
                 

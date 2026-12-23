@@ -25,8 +25,10 @@ class TextStamp private constructor(
         const val MAX_LETTER_PX = 400.0
         /** A tenth of the height on screen: a headline that leaves room to scale it up or down with the handles. */
         private const val LETTER_SHARE = 0.1
-        /** Longer words are cut here: a picture wider than TextLab's cap would only come back squeezed. */
-        const val MAX_CHARS = 120
+        /** The most words one text layer takes; the pop-up says so rather than cutting them. */
+        const val MAX_CHARS = 2000
+        /** A TextLab look draws one title: longer words would only come back squeezed into its picture. */
+        const val MAX_LOOK_CHARS = 120
 
         /**
          * The picture [argb] ([w] x [h], straight ARGB, rows top to bottom) with its top-left at document ([x], [y]).
@@ -72,12 +74,40 @@ class TextStamp private constructor(
             return (visibleDocHeight * LETTER_SHARE).coerceIn(MIN_LETTER_PX, MAX_LETTER_PX)
         }
 
-        /** The words as typed, ends trimmed and cut at [MAX_CHARS]; null when there is nothing to draw. */
-        fun words(typed: String): String? {
-            val t = typed.trim()
-            if (t.isEmpty()) return null
-            return if (t.length > MAX_CHARS) t.substring(0, MAX_CHARS).trimEnd() else t
+        /** The words as typed, ends trimmed; null when there is nothing to draw. Nothing is cut ([MAX_CHARS] is said). */
+        fun words(typed: String): String? = typed.replace("\r\n", "\n").replace('\r', '\n').trim().takeIf { it.isNotEmpty() }
+
+        /** The first [max] characters of [text] at most, never ending inside a letter: no half emoji or flag, no lost accent. */
+        fun cut(text: String, max: Int): String {
+            if (text.length <= max) return text
+            var i = max.coerceAtLeast(0)
+            while (i > 0 && !startsALetter(text, i)) i--
+            return text.substring(0, i).trimEnd()
         }
+
+        /** Whether a letter as the person sees it can start at [i]. */
+        private fun startsALetter(t: String, i: Int): Boolean {
+            val c = t[i]
+            if (c.isLowSurrogate() && t[i - 1].isHighSurrogate()) return false
+            if (c == ZWJ || t[i - 1] == ZWJ || c in '\uFE00'..'\uFE0F') return false
+            if (c.category == CharCategory.NON_SPACING_MARK || c.category == CharCategory.COMBINING_SPACING_MARK ||
+                c.category == CharCategory.ENCLOSING_MARK) return false
+            val now = codeAt(t, i)
+            if (now in 0x1F3FB..0x1F3FF || now in 0xE0020..0xE007F) return false   // a skin tone, a flag's tag letters
+            if (now in FLAGS) {   // two flag letters make one flag: an odd one before this belongs with it
+                var n = 0; var j = i - 2
+                while (j >= 0 && codeAt(t, j) in FLAGS) { n++; j -= 2 }
+                if (n % 2 == 1) return false
+            }
+            return true
+        }
+
+        private fun codeAt(t: String, i: Int): Int =
+            if (t[i].isHighSurrogate() && i + 1 < t.length && t[i + 1].isLowSurrogate())
+                0x10000 + ((t[i].code - 0xD800) shl 10) + (t[i + 1].code - 0xDC00) else t[i].code
+
+        private const val ZWJ = '\u200D'
+        private val FLAGS = 0x1F1E6..0x1F1FF
 
         private fun premultiply(v: Int, a: Int): Byte = ((v * a + 127) / 255).toByte()
 

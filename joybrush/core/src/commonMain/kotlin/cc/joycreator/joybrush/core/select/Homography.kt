@@ -102,6 +102,18 @@ class Homography(matrix: DoubleArray) {
     }
 
     /**
+     * This map, or the nearest move by whole pixels when it is a plain move (no size, turn or stretch). Paint put down half
+     * a pixel off is blended with its neighbours and comes out soft; a drag or a paste lands on a part of a pixel at almost
+     * every zoom, and nobody can see half a pixel of place (edge hunt 12-23).
+     */
+    fun wholePixels(): Homography {
+        val i = IDENTITY.m
+        for (n in 0 until 9) if (n != 2 && n != 5 && abs(m[n] - i[n]) > MOVE_EPS) return this
+        if (!m[2].isFinite() || !m[5].isFinite()) return this
+        return translate(kotlin.math.round(m[2]), kotlin.math.round(m[5]))
+    }
+
+    /**
      * True when this map is affine: the last row is (0, 0, 1) and the projective denominator is
      * therefore the constant 1.
      *
@@ -113,6 +125,9 @@ class Homography(matrix: DoubleArray) {
         get() = abs(m[6]) <= AFFINE_EPS && abs(m[7]) <= AFFINE_EPS
 
     companion object {
+
+        /** How far from a plain move still is one: a thousandth of a pixel across the biggest page. */
+        private const val MOVE_EPS = 1e-7
 
         /** Nine numbers, row-major, [Homography.apply] one point at a time. */
         val IDENTITY: Homography = Homography(

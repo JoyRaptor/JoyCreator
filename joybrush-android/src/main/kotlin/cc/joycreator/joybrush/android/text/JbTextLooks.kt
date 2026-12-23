@@ -22,9 +22,10 @@ object JbTextLooks {
 
         /**
          * [words] drawn in the look [lookKey], see-through, at [letterPx] px to the em, as the look stands once its
-         * letters have arrived. [done] gets the picture (the caller owns it) or null when it could not be drawn.
+         * letters have arrived. [done] gets the picture (the caller owns it) or null when it could not be drawn, and the
+         * px to the em it was really drawn at (a picture has a largest size, so long words come back smaller).
          */
-        fun render(context: Context, lookKey: String, words: String, letterPx: Double, done: (Bitmap?) -> Unit)
+        fun render(context: Context, lookKey: String, words: String, letterPx: Double, done: (Bitmap?, Double) -> Unit)
 
         /**
          * W1-P037 ink as letters: [ink] (the selected paint, straight alpha, as it stands) dressed in the look [lookKey]

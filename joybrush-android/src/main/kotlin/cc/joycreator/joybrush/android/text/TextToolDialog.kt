@@ -40,8 +40,13 @@ internal class TextToolDialog(
     /** The brush colour now. */
     private val brush: Int,
     private val editing: TextRecipe?,
-    /** The finished picture (the caller owns it), its recipe ([TextRecipe.w]/[h] filled in), and whether to keep it editable. */
-    private val done: (Bitmap, TextRecipe, Boolean) -> Unit,
+    /** How wide lines of plain letters may run before they wrap, document px. */
+    private val wrapPx: Double,
+    /**
+     * The finished picture (the caller owns it), its recipe ([TextRecipe.w]/[h] filled in, [TextRecipe.letterPx] the size it
+     * was drawn at), the size its letters should show at, and whether to keep it editable.
+     */
+    private val done: (Bitmap, TextRecipe, Double, Boolean) -> Unit,
     private val say: (String) -> Unit,
 ) {
     private var plain = editing?.plain ?: (lastPlain || looks == null)
@@ -55,8 +60,9 @@ internal class TextToolDialog(
         val field = EditText(context).apply {
             hint = context.getString(R.string.jb_text_words_hint)
             contentDescription = context.getString(R.string.jb_text_words_label)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            setSingleLine(true)
+            // several lines: Enter starts a new one, as on the page (one long line ran off it)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            maxLines = 4
             setText(editing?.words ?: lastWords)
             setSelectAllOnFocus(true)
             textSize = 18f
@@ -115,14 +121,21 @@ internal class TextToolDialog(
                 if (drawing) return@go false
                 val words = TextStamp.words(field.text.toString())
                 if (words == null) { field.error = context.getString(R.string.jb_text_need_words); return@go false }
-                val px = (baseLetterPx * scale).coerceIn(TextRecipe.MIN_PX, TextRecipe.MAX_PX)
+                val most = if (plain) TextStamp.MAX_CHARS else TextStamp.MAX_LOOK_CHARS
+                if (words.length > most) {
+                    field.error = context.getString(if (plain) R.string.jb_text_too_long else R.string.jb_text_too_long_look, words.length, most)
+                    return@go false
+                }
+                val px = (baseLetterPx * scale).coerceAtLeast(2.0)
                 lastWords = words; lastPlain = plain; lastFamily = family
                 val editable = editing != null || keep.isChecked
                 if (editing == null) lastEditable = keep.isChecked
                 if (plain) {
-                    val picture = PlainLetters.render(words, family, colour, px)
-                    if (picture == null) { say(context.getString(R.string.jb_text_too_big)); return@go false }
-                    done(picture, TextRecipe(words, font = family, argb = colour, letterPx = px, w = picture.width, h = picture.height), editable)
+                    val wrap = wrapPx / px
+                    val drawn = PlainLetters.fit(words, family, colour, px, wrap)
+                    if (drawn == null) { say(context.getString(R.string.jb_text_too_big)); return@go false }
+                    done(drawn.picture, TextRecipe(words, font = PlainLetters.family(family).key, argb = colour, letterPx = drawn.letterPx,
+                        w = drawn.picture.width, h = drawn.picture.height, wrapEm = wrap), px, editable)
                     return@go true
                 }
                 val key = lookKey
@@ -132,11 +145,11 @@ internal class TextToolDialog(
                 val button = shown.button(DialogInterface.BUTTON_POSITIVE)
                 button?.isEnabled = false
                 button?.text = context.getString(R.string.jb_text_drawing)
-                host.render(context, key, words, px) { picture ->
+                host.render(context, key, words, px.coerceIn(TextRecipe.MIN_PX, TextRecipe.MAX_PX)) { picture, drawnPx ->
                     drawing = false
                     if (shown.isShowing) shown.dismiss()
                     if (picture == null) say(context.getString(R.string.jb_text_not_drawn))
-                    else done(picture, TextRecipe(words, look = key, letterPx = px, w = picture.width, h = picture.height), editable)
+                    else done(picture, TextRecipe(words, look = key, letterPx = drawnPx, w = picture.width, h = picture.height), px, editable)
                 }
                 false   // closed by the answer above, once the picture is back
             }

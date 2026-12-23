@@ -2,7 +2,7 @@
 adb shell "svc power stayon true; settings put system screen_off_timeout 1800000"
 open_room() { adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null; settle "${1:-12}"; }
 add_layer() { dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Add a layer above" | grep -qv '^0$' || { tap_text "=Layers"; settle 3; }; tap_text "Add a layer above" || echo "RESULT FAIL no add-layer button"; settle 2; }
-layers() { dump "$1"; grep -o 'content-desc="Layer [0-9]* — tap' /tmp/ui.xml | wc -l | tr -d ' '; }
+layers() { dump "$1"; grep -o 'tap to paint on it' /tmp/ui.xml | wc -l | tr -d ' '; }
 crashes() { adb logcat -d -v time | grep -E "JoyBrush|FATAL|AndroidRuntime" | tail -300 > "$OUT/logcat-jb.txt"
   grep -E "Process: $PKG" "$OUT/logcat-jb.txt" && echo "RESULT FAIL crashed" || echo "no crash"; }
 trap 'adb shell "cmd uimode night no; rm -f /data/local/tmp/jb_fill_TEST.bin" >/dev/null 2>&1; adb shell input keyevent 224 >/dev/null 2>&1' EXIT
@@ -45,7 +45,10 @@ exported() { adb shell 'find /storage/emulated/0/ -name "*.psd" 2>/dev/null | wh
 open_export() { tap_text "Joybot"; settle 3; tap_text "Files:" || tap_text "Files"; settle 2; tap_text "Export…"; settle 3; }
 export_psd() { open_export; tap_text "This board"; settle 2; tap_text "Export as Photoshop (PSD)"; settle 5; tap_text "=SAVE" || tap_text "=Save" || tap_text "SAVE"; }
 adb shell pm enable com.android.documentsui >/dev/null 2>&1
-export_psd; key 4; shot 4_export_back; dump export_back; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -iE "export|closes" || echo "RESULT NOTE no words seen after Back"
+export_psd
+# Back only once the picker has gone and the room is in front again: that is the middle of the export.
+for i in $(seq 1 40); do adb shell dumpsys window | grep mCurrentFocus | grep -q JoyBrushActivity && break; sleep 0.3; done
+key 4; shot 4_export_back; dump export_back; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -iE "export|closes" || echo "RESULT NOTE no words seen after Back"
 settle 40; shot 5_export_after; echo "-- files"; exported | tee "$OUT/psd.txt"
 grep -q . "$OUT/psd.txt" && ! grep -q " 0 " "$OUT/psd.txt" && echo "RESULT PASS export finished" || echo "RESULT FAIL export missing or empty"
 crashes

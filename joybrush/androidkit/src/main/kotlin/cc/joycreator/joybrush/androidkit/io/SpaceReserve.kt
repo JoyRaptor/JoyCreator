@@ -10,7 +10,8 @@ import java.io.FileOutputStream
  */
 object SpaceReserve {
     private const val NAME = "space.reserve"
-    private const val SPARE = 8L shl 20
+    /** Well over the few megabytes a phone keeps from apps: an 8 MB spare was swallowed by that and the save still failed. */
+    private const val SPARE = 64L shl 20
     private const val MOST = 512L shl 20
     /** Never kept unless this much would still be free: the reserve must not be what fills the phone. */
     private const val LEFT_FREE = 300L shl 20

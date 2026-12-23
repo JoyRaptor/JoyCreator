@@ -170,6 +170,8 @@ public class GLRecordingPipeline {
     private int encoderWidth;
     private int encoderHeight;
     private int deviceOrientation = android.view.Surface.ROTATION_0;
+    /** How the phone is held: the film is level by it. Asleep once the pipeline is stopped. */
+    private PhoneHold hold;
     private volatile boolean frontVideoMirrorEnabled;
 
     // Audio recording/encoding fields
@@ -629,6 +631,8 @@ public class GLRecordingPipeline {
                 // FLog.d(TAG, "Creating GLWatermarkRenderer with dimensions " + videoWidth + "x" + videoHeight);
                 glRenderer = new GLWatermarkRenderer(context, encoderInputSurface, orientation, sensorOrientation,
                         videoWidth, videoHeight, false);
+                if (hold == null) hold = new PhoneHold(context);
+                glRenderer.setHold(hold::now);
                 glRenderer.setUserOrientationSetting(orientation);
                 glRenderer.setRecordingPipeline(this); // Set reference for timestamp synchronization
                 glRenderer.setFrontVideoMirrorEnabled(frontVideoMirrorEnabled);
@@ -807,6 +811,7 @@ public class GLRecordingPipeline {
 
                 // Mark as recording and set up audio first
                 isRecording = true;
+                if (hold != null) hold.keep();
                 filmless = com.fadcam.media.FilmWatch.filmless();
                 // Gadgets in recording mode: the sound meter hears only this recording's own microphone.
                 if (gadgets != null) gadgets.start(true);
@@ -2040,6 +2045,10 @@ public class GLRecordingPipeline {
         boolean wasPreviewOnly = previewOnlyRendering && !isRecording;
         // Gadgets let go of their sensors, thread and any noise monitor they started.
         if (gadgets != null) gadgets.stop();
+        if (hold != null) {
+            hold.disable();
+            hold = null;
+        }
         isStopped = true;
         released = true;
         isRecording = false;
@@ -2531,6 +2540,24 @@ public class GLRecordingPipeline {
     public void setNextOutput(String filePath, FileDescriptor fd) {
         this.currentOutputFilePath = filePath;
         this.currentOutputFd = fd;
+    }
+
+    public int getVideoWidth() {
+        return videoWidth;
+    }
+
+    public int getVideoHeight() {
+        return videoHeight;
+    }
+
+    /** The size the camera draws its picture in, before its session opens; the film's own size unless told. */
+    public void setCameraSize(int w, int h) {
+        if (glRenderer != null) glRenderer.setCameraSize(w, h);
+    }
+
+    /** The same for the second camera. */
+    public void setSecondCameraSize(int w, int h) {
+        if (glRenderer != null) glRenderer.setSecondCameraSize(w, h);
     }
 
     /**

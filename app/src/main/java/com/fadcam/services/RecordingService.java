@@ -1627,7 +1627,7 @@ public class RecordingService extends Service {
     private Bitmap normalizePreviewOnlyShotBitmap(@NonNull Bitmap source) {
         try {
             Size target = sharedPreferencesManager != null
-                    ? sharedPreferencesManager.getCameraResolution()
+                    ? filmSize(cameraNow())
                     : null;
             int targetW = target != null ? target.getWidth() : 1080;
             int targetH = target != null ? target.getHeight() : 1920;
@@ -4052,6 +4052,23 @@ public class RecordingService extends Service {
         }
     }
 
+    /** What is filmed with this camera: the size chosen, or the nearest one it has. The settings page asks the same. */
+    private Size filmSize(CameraType camera) {
+        return com.fadcam.media.CameraSizes.film(this, sharedPreferencesManager,
+                getCameraId((CameraManager) getSystemService(Context.CAMERA_SERVICE), camera));
+    }
+
+    /**
+     * Tells the open picture which size this camera now draws: the film's own, or after a change of camera within a take
+     * the nearest one the new camera has (the film keeps its shape; a size a camera lacks would come out stretched).
+     */
+    private Size cameraSizeForFilm(@Nullable String cameraId) {
+        Size film = new Size(glRecordingPipeline.getVideoWidth(), glRecordingPipeline.getVideoHeight());
+        Size draws = com.fadcam.media.CameraSizes.fit(this, cameraId, film.getWidth(), film.getHeight());
+        glRecordingPipeline.setCameraSize(draws.getWidth(), draws.getHeight());
+        return draws;
+    }
+
     private void createCameraPreviewSession() {
         if (cameraDevice == null) {
             FLog.e(TAG, "createCameraPreviewSession: cameraDevice is null!");
@@ -4118,7 +4135,7 @@ public class RecordingService extends Service {
             
             boolean isHighFrameRate = targetFrameRate >= 60;
             boolean useHighSpeedSession = false;
-            Size selected = sharedPreferencesManager.getCameraResolution();
+            Size selected = cameraSizeForFilm(cameraId);
             maybeAttachMotionAnalysisSurface(surfaces, targetFrameRate);
 
             if (isHighFrameRate && characteristics != null) {
@@ -4220,7 +4237,7 @@ public class RecordingService extends Service {
                 }
                 // For other devices, check if high-speed is supported
                 else if (HighSpeedCaptureHelper.isHighSpeedSupported(characteristics, targetFrameRate)) {
-                    Size selected = sharedPreferencesManager.getCameraResolution();
+                    Size selected = filmSize(cameraType);
                     Size hs = HighSpeedCaptureHelper.getBestHighSpeedSize(characteristics, targetFrameRate,
                             selected.getWidth(), selected.getHeight());
                     if (hs != null && hs.getWidth() == selected.getWidth() && hs.getHeight() == selected.getHeight()) {
@@ -4598,8 +4615,8 @@ public class RecordingService extends Service {
             videoBitrate = sharedPreferencesManager.sharedPreferences.getInt("bitrate_custom_value", 16000) * 1000;
             FLog.d(TAG, "[RECORDING] Using custom bitrate: " + (videoBitrate / 1000) + " kbps");
         } else {
-            videoBitrate = Utils.estimateBitrate(sharedPreferencesManager.getCameraResolution(),
-                    sharedPreferencesManager.getVideoFrameRate());
+            videoBitrate = Utils.estimateBitrate(filmSize(cameraNow()),
+                    sharedPreferencesManager.getSpecificVideoFrameRate(cameraNow()));
             FLog.d(TAG, "[RECORDING] Using auto-estimated bitrate: " + (videoBitrate / 1000) + " kbps");
         }
         return videoBitrate;
@@ -6140,12 +6157,37 @@ public class RecordingService extends Service {
         // Unified behavior: no Huawei/Samsung vendor keys; rely on AE range only.
     }
 
+    /** The part of the sensor seen at this zoom, moved aside by pan (-1..1); null when the camera does not say its size. */
+    @Nullable
+    private static android.graphics.Rect zoomCrop(@Nullable CameraCharacteristics about, float zoom, float panX, float panY) {
+        android.graphics.Rect all = about == null ? null : about.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
+        if (all == null) return null;
+        Float most = about.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);
+        float z = Math.max(1f, most == null ? zoom : Math.min(zoom, most));
+        int w = Math.round(all.width() / z), h = Math.round(all.height() / z);
+        int x = all.left + Math.round((all.width() - w) / 2f * (1f + Math.max(-1f, Math.min(1f, panX))));
+        int y = all.top + Math.round((all.height() - h) / 2f * (1f + Math.max(-1f, Math.min(1f, panY))));
+        return new android.graphics.Rect(x, y, x + w, y + h);
+    }
+
     /**
      * Apply zoom settings for the specified camera type
      */
     private void applyZoomSettings(CaptureRequest.Builder builder, CameraType cameraType) {
         // Get zoom ratio from settings for the specific camera type
         float zoomRatio = sharedPreferencesManager.getSpecificZoomRatio(cameraType);
+
+        // A picture moved aside, and any zoom before Android 11, is a crop of the sensor: without this a take began
+        // unzoomed on those phones although the live picture had been zoomed.
+        float panX = sharedPreferencesManager.getSpecificPanX(cameraType), panY = sharedPreferencesManager.getSpecificPanY(cameraType);
+        boolean old = Build.VERSION.SDK_INT < Build.VERSION_CODES.R;
+        if (zoomRatio > 1f && (old || panX != 0f || panY != 0f)) {
+            android.graphics.Rect crop = zoomCrop(currentCameraCharacteristics, zoomRatio, panX, panY);
+            if (crop != null) {
+                builder.set(CaptureRequest.SCALER_CROP_REGION, crop);
+                return;
+            }
+        }
 
         // Apply zoom ratio to the capture request
         // CONTROL_ZOOM_RATIO was added in Android 11 (API 30)
@@ -6464,7 +6506,7 @@ public class RecordingService extends Service {
                 return;
             }
 
-            Size resolution = sharedPreferencesManager.getCameraResolution();
+            Size resolution = filmSize(cameraNow());
             int videoWidth = resolution.getWidth();
             int videoHeight = resolution.getHeight();
             CameraType cameraType = cameraNow();
@@ -6852,7 +6894,7 @@ public class RecordingService extends Service {
             
             // Resolution always from Recording Settings — presets only control bitrate + FPS
             String orientation = sharedPreferencesManager.getVideoOrientation();
-            Size resolution = sharedPreferencesManager.getCameraResolution();
+            Size resolution = filmSize(cameraNow());
             int videoWidth  = resolution.getWidth();
             int videoHeight = resolution.getHeight();
             

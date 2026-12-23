@@ -1170,7 +1170,8 @@ public class DualCameraRecordingService extends Service {
 
         try {
             // ── Resolution + codec ────────────────────────────────────
-            Size resolution = prefs.getCameraResolution();
+            Size resolution = com.fadcam.media.CameraSizes.film(this, prefs,
+                    config.getPrimaryCamera() == DualCameraConfig.PrimaryCamera.BACK ? backCameraId : frontCameraId);
             int videoWidth = resolution.getWidth();
             int videoHeight = resolution.getHeight();
             int fps = prefs.getSpecificVideoFrameRate(
@@ -1260,6 +1261,10 @@ public class DualCameraRecordingService extends Service {
             }
 
             recordingPipeline.prepareSurfaces();
+            Size second = com.fadcam.media.CameraSizes.fit(this,
+                    config.getPrimaryCamera() == DualCameraConfig.PrimaryCamera.BACK ? frontCameraId : backCameraId,
+                    videoWidth, videoHeight);
+            recordingPipeline.setSecondCameraSize(second.getWidth(), second.getHeight());
             openSecondFile(outputFile);
 
             // ── Create capture sessions ───────────────────────────────

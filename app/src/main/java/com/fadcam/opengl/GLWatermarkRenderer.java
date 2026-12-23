@@ -178,7 +178,7 @@ public class GLWatermarkRenderer {
     private int pipCornerRadiusHandle; // float: corner radius in UV space
     private int pipBorderWidthHandle;  // float: border width in UV space
     private int pipBorderColorHandle;  // vec4: border color
-    private int pipAspectRatioHandle;  // float: aspect ratio for circular rounding
+    private int pipBoxHandle;  // vec2: the frame's sides, the short one 1
     /** Vertex buffer for PiP quad (computed from DualCameraConfig). */
     private FloatBuffer pipVertexBuffer;
     /** Texture matrix from PiP SurfaceTexture. */
@@ -678,12 +678,11 @@ public class GLWatermarkRenderer {
                 // Continue anyway
             }
 
-            // Use the raw SurfaceTexture transform in every orientation. Rotation is handled by
-            // recordingMvpMatrix (getRequiredRotation, distinct per ROTATION_0/90/180/270), so the old
-            // hardcoded landscape vertical-flip — which keyed off the orientation SETTING string and so
-            // treated ROTATION_90 and _270 identically (one came out upside-down) — is removed.
+            // The camera's own transform, laid into the film by asFilmed(): level however the phone is held, cut in
+            // the middle where the shapes differ. (The MVP matrices never reach the picture: FullFrameRect ignores them.)
             if (pipEnabled) updatePipTexture();
-            float[] encoderTexMatrix = withScreenTurn(camerasSwapped ? pipLatestTexMatrix : texMatrix);
+            float[] encoderTexMatrix = asFilmed(withScreenTurn(camerasSwapped ? pipLatestTexMatrix : texMatrix),
+                    isFullscreenCameraFront(), camerasSwapped);
             float[] encoderCameraMvp = recordingMvpMatrix;
             if (isFullscreenCameraFront() && frontVideoMirrorEnabled) {
                 encoderTexMatrix = applyHorizontalTexFlip(encoderTexMatrix);
@@ -881,10 +880,10 @@ public class GLWatermarkRenderer {
                 return;
             }
 
-            // Raw transform in every orientation; previewMvpMatrix handles the rotation (mirrors the
-            // encoder path above). The orientation-string landscape flip is removed.
+            // Laid in exactly as the encoder path above does: what is shown is what is filmed.
             if (pipEnabled) updatePipTexture();
-            float[] previewTexMatrix = withScreenTurn(camerasSwapped ? pipLatestTexMatrix : texMatrix);
+            float[] previewTexMatrix = asFilmed(withScreenTurn(camerasSwapped ? pipLatestTexMatrix : texMatrix),
+                    isFullscreenCameraFront(), camerasSwapped);
             float[] previewCameraMvp = previewMvpMatrix;
             if (isFullscreenCameraFront() && frontVideoMirrorEnabled) {
                 previewTexMatrix = applyHorizontalTexFlip(previewTexMatrix);
@@ -2292,9 +2291,11 @@ public class GLWatermarkRenderer {
                 "attribute vec4 aPosition;\n" +
                 "attribute vec4 aTextureCoord;\n" +
                 "varying vec2 vTextureCoord;\n" +
+                "varying vec2 vPlace;\n" +
                 "void main() {\n" +
                 "    gl_Position = uMVPMatrix * aPosition;\n" +
                 "    vTextureCoord = (uTexMatrix * aTextureCoord).xy;\n" +
+                "    vPlace = aTextureCoord.xy;\n" +
                 "}\n";
 
         String fragmentShaderCode =
@@ -2307,7 +2308,8 @@ public class GLWatermarkRenderer {
                 "uniform float uCornerRadius;\n" +
                 "uniform float uBorderWidth;\n" +
                 "uniform vec4 uBorderColor;\n" +
-                "uniform float uAspectRatio;\n" +
+                "uniform vec2 uBox;\n" +
+                "varying vec2 vPlace;\n" +
                 "\n" +
                 "float roundedBoxSDF(vec2 center, vec2 halfSize, float radius) {\n" +
                 "    vec2 d = abs(center) - halfSize + vec2(radius);\n" +
@@ -2318,10 +2320,9 @@ public class GLWatermarkRenderer {
                 "    vec4 color = texture2D(uTexture, vTextureCoord);\n" +
                 "    \n" +
                 "    if (uRounded || uBorder) {\n" +
-                "        // Map UV [0,1] to centered coordinates, accounting for aspect ratio\n" +
-                "        vec2 uv = vTextureCoord;\n" +
-                "        vec2 center = (uv - 0.5) * vec2(uAspectRatio, 1.0);\n" +
-                "        vec2 halfSize = vec2(uAspectRatio * 0.5, 0.5);\n" +
+                "        // The place in the frame itself, not in the camera's picture\n" +
+                "        vec2 center = (vPlace - 0.5) * uBox;\n" +
+                "        vec2 halfSize = uBox * 0.5;\n" +
                 "        float radius = uCornerRadius;\n" +
                 "        \n" +
                 "        float dist = roundedBoxSDF(center, halfSize, radius);\n" +
@@ -2351,7 +2352,7 @@ public class GLWatermarkRenderer {
         pipCornerRadiusHandle = GLES20.glGetUniformLocation(pipProgram, "uCornerRadius");
         pipBorderWidthHandle = GLES20.glGetUniformLocation(pipProgram, "uBorderWidth");
         pipBorderColorHandle = GLES20.glGetUniformLocation(pipProgram, "uBorderColor");
-        pipAspectRatioHandle = GLES20.glGetUniformLocation(pipProgram, "uAspectRatio");
+        pipBoxHandle = GLES20.glGetUniformLocation(pipProgram, "uBox");
 
         FLog.d(TAG, "PiP shader program created: " + pipProgram);
     }
@@ -2370,24 +2371,12 @@ public class GLWatermarkRenderer {
         int outW = encoderWidth > 0 ? encoderWidth : videoWidth;
         int outH = encoderHeight > 0 ? encoderHeight : videoHeight;
 
-        // Determine rotation for PiP camera content aspect ratio.
-        // The PiP camera feed arrives at raw sensor dimensions and gets
-        // rotated the same way as the primary camera.
-        int rotationDeg = getRequiredRotation();
-        boolean isRotated = (rotationDeg == 90 || rotationDeg == 270);
-
         // PiP size as fraction of output width
         float pipWidthFraction = pipConfig.getPipSize().ratio;
-        // The PiP camera outputs at videoWidth x videoHeight, same as primary
-        // but after rotation the effective aspect changes
-        float pipCameraAspect = isRotated
-                ? (float) videoHeight / (float) videoWidth
-                : (float) videoWidth / (float) videoHeight;
         // In NDC the full-screen quad is [-1, 1] in both axes. The PiP width in NDC:
         float pipNdcW = pipWidthFraction * 2.0f; // fraction of full width in NDC
-        // PiP height in NDC, corrected for output aspect ratio:
-        float outputAspect = (float) outW / (float) outH;
-        float pipNdcH = (pipNdcW / pipCameraAspect) * outputAspect;
+        // The film's own shape, so the same share of its height.
+        float pipNdcH = pipNdcW;
 
         // Margin in NDC (dp → fraction of smaller dimension → NDC)
         float marginDp = pipConfig.getPipMarginDp();
@@ -2459,12 +2448,8 @@ public class GLWatermarkRenderer {
             Matrix.setIdentityM(currentPipTexMatrix, 0);
         }
 
-        // PiP uses the raw SurfaceTexture transform. An earlier auto-rotation attempt
-        // (applyPipDisplayRotation) produced a 180°/flip artifact in landscape rather than a clean 90°
-        // turn, so it was removed in favour of the floating-webcam's MANUAL rotate/mirror controls
-        // (FloatingWebcamService). If GL-PiP auto-rotation is revisited, the geometry already swaps
-        // aspect for 90/270 in computePipGeometry — the texture rotation must match that exactly.
-        float[] pipEncoderTexMatrix = currentPipTexMatrix;
+        // Laid in as the big picture is; its frame has the film's shape (computePipGeometry).
+        float[] pipEncoderTexMatrix = asFilmed(currentPipTexMatrix, !isFrontCamera(), !camerasSwapped);
 
         // Apply mirror flip for PiP front camera (same logic as fullscreen encoder path)
         if (pipEnabled && !isFrontCamera() && frontVideoMirrorEnabled) {
@@ -2496,13 +2481,9 @@ public class GLWatermarkRenderer {
         GLES20.glUniform1f(pipBorderWidthHandle, borderWidth);
         GLES20.glUniform4f(pipBorderColorHandle, 1.0f, 1.0f, 1.0f, 1.0f); // White border
 
-        // Aspect ratio for circular rounding — use the post-rotation PiP aspect
-        int rotDeg = getRequiredRotation();
-        boolean rotated = (rotDeg == 90 || rotDeg == 270);
-        float pipAR = rotated
-                ? (float) videoHeight / (float) videoWidth
-                : (float) videoWidth / (float) videoHeight;
-        GLES20.glUniform1f(pipAspectRatioHandle, pipAR > 1.0f ? pipAR : 1.0f / pipAR);
+        // The frame's sides, its short one 1, so the corners are round
+        float boxAR = (encoderWidth > 0 ? encoderWidth : videoWidth) / (float) (encoderHeight > 0 ? encoderHeight : videoHeight);
+        GLES20.glUniform2f(pipBoxHandle, Math.max(1f, boxAR), Math.max(1f, 1f / boxAR));
 
         // Set up vertex attributes
         GLES20.glEnableVertexAttribArray(pipPositionHandle);
@@ -2910,6 +2891,45 @@ public class GLWatermarkRenderer {
         float[] out = new float[16];
         // The turn first (on the file's picture coordinates), then the capture's own transform, as a mirror flip is.
         Matrix.multiplyMM(out, 0, source, 0, turn, 0);
+        return out;
+    }
+
+    /** How the phone is held (0, 90, 180, 270), asked at every frame; null = held upright. Camera films only. */
+    private volatile java.util.function.IntSupplier hold;
+
+    public void setHold(@androidx.annotation.Nullable java.util.function.IntSupplier hold) {
+        this.hold = hold;
+    }
+
+    /** The shape each camera draws in, long side over short; 0 = as the film. */
+    private volatile float cameraRatio, secondRatio;
+
+    public void setCameraSize(int w, int h) {
+        SurfaceTexture t = cameraSurfaceTexture;
+        if (t == null || w <= 0 || h <= 0) return;
+        t.setDefaultBufferSize(w, h);
+        cameraRatio = Math.max(w, h) / (float) Math.min(w, h);
+    }
+
+    public void setSecondCameraSize(int w, int h) {
+        SurfaceTexture t = pipSurfaceTexture;
+        if (t == null || w <= 0 || h <= 0) return;
+        t.setDefaultBufferSize(w, h);
+        secondRatio = Math.max(w, h) / (float) Math.min(w, h);
+    }
+
+    /** A camera's transform with its picture laid into the film's shape: level and never squashed. */
+    private float[] asFilmed(float[] transform, boolean front, boolean second) {
+        if (isScreenRecording) return transform;
+        float drawn = second ? secondRatio : cameraRatio;
+        if (drawn <= 0f) drawn = Math.max(videoWidth, videoHeight) / (float) Math.min(videoWidth, videoHeight);
+        int outW = encoderWidth > 0 ? encoderWidth : videoWidth, outH = encoderHeight > 0 ? encoderHeight : videoHeight;
+        java.util.function.IntSupplier h = hold;
+        float[] lay = com.fadcam.media.FilmTurn.matrix(drawn,
+                sensorOrientation % 180 == 0, outW / (float) outH, h == null ? 0 : h.getAsInt(),
+                front && !com.fadcam.media.FilmTurn.mirrors(transform));
+        float[] out = new float[16];
+        Matrix.multiplyMM(out, 0, transform, 0, lay, 0);
         return out;
     }
 

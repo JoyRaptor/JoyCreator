@@ -431,13 +431,6 @@ final class HoverRig {
         sleep(400);
     }
 
-    /** Closes it even where today's menu lies over its own tab (faults 8 and 9 in the contract). */
-    void closeCoveredMenu() {
-        main(() -> find(C.TAB).performClick());
-        until("the menu closes", 4000, () -> !menuOpen());
-        sleep(400);
-    }
-
     /** Opens the menu and the section the control lives in, then taps it. */
     void press(C c) {
         openMenu();

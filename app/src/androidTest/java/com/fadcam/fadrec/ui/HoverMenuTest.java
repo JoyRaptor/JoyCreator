@@ -145,8 +145,7 @@ public class HoverMenuTest extends HoverCase {
             rig.openMenu();
             rig.shot("03_menu_from_the_" + name[i] + "_edge");
             onScreen();
-            if (i == 0) rig.closeCoveredMenu();
-            else rig.closeMenu();
+            rig.closeMenu();
         }
         assertFalse("LOST: the arrow points the other way at the other side", arrows.get(0).equals(arrows.get(3)));
     }
@@ -160,6 +159,7 @@ public class HoverMenuTest extends HoverCase {
         rig.openMenu();
         rig.shot("04_tab_in_the_middle");
         onScreen();
+        rig.closeMenu();
     }
 
     // ---- the menu

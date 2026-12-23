@@ -274,7 +274,7 @@ public class OverlapClockTest {
         //     is one snapshot undo step (Undo never moves layers twice), and a project switched off stays off on load.
         String sheet = read("app/src/main/java/com/fadcam/ui/faditor/FaditorSettingsBottomSheet.java");
         String store = read("app/src/main/java/com/fadcam/ui/faditor/project/ProjectStorage.java");
-        check(sheet.contains("R.string.studio_settings_overlap_title") && sheet.contains("if (onOverlapSwitch != null) addSwitchRow("),
+        check(sheet.contains("R.string.studio_settings_overlap_title") && sheet.contains("if (onOverlapSwitch != null) addTick("),
                 "step 7: a project-only tick box in Settings");
         check(act.contains("OverlapMigration.ENABLED) sheet.setOverlapClock(project.getTimeline().isClipsOverlapAtTransitions(),"), "step 7: the editor wires it, shown once the new clock is live");
         check(act.contains("else com.fadcam.ui.faditor.model.OverlapMigration.off(tl);")

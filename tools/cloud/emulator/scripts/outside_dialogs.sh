@@ -18,6 +18,7 @@ page "Recording notification" && { pic notification_page
 page "Camera video" && { scroll_tap "Dual" 8 && { settle 3; pic dual_page
     tap_text "info" >/dev/null 2>&1 || scroll_tap "About" 4; settle 3; pic dual_info; }; }
 page "Lock and privacy" && { pic lock_page
-    scroll_tap "Tab" 3 || scroll_tap "Lock" 3; settle 3; pic lock_box; }
+    scroll_tap "Tab" 3 || scroll_tap "Lock" 3; settle 3; pic lock_box
+    scroll_tap "Set PIN" 3 && { settle 3; pic lock_pin; back; }; }
 adb logcat -d -s AndroidRuntime:E > "$OUT/crashes.txt"
 grep -q "FATAL" "$OUT/crashes.txt" && say "FAIL a crash, see crashes.txt" || say "PASS no crash"

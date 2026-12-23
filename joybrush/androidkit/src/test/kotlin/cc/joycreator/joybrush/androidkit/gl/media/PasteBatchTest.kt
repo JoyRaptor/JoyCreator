@@ -127,6 +127,13 @@ class PasteBatchTest {
         val step = src(k).substringAfter("fun prewarmStep(): Boolean {").substringBefore("sheet = it")
         assertTrue("e.compileNext() || e.compilePasteSteps()" in step, "an engine compiled ahead leaves the blades' programs to the first stroke")
         assertTrue("engine?.compilePasteSteps()" in step, "an engine made before its turn came leaves them too")
-        assertTrue(MediaLayerEngine.STEPS_AT_ONCE_SHIPPED)
+        assertTrue(MediaLayerEngine.STEPS_AT_ONCE_SHIPPED && MediaLayerEngine.HAIR_AT_ONCE_SHIPPED && MediaLayerEngine.BLADE_WIDE_SHIPPED)
+        // A stroke that comes first never waits for them: it asks whether they are built, and builds none.
+        val engine = src("joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/gl/media/MediaLayerEngine.kt")
+        for (f in listOf("pasteStepsAtOnce", "hairStepsAtOnce")) {
+            val body = engine.substringAfter("private fun $f(").substringBefore("\n    }\n")
+            assertTrue("takeIf { it.ready }" in body && ".usable" !in body, "$f builds programs in the middle of a stroke")
+        }
+        assertTrue("if (st.brush != null) e.compilePasteSteps()" in src(k).substringAfter("    fun end() {").substringBefore("    fun cancel()"))
     }
 }

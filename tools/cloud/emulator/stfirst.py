@@ -1,0 +1,396 @@
+"""Studio's first five minutes on a fresh install: every touch to a first finished film, counted, as two people.
+
+  python3 stfirst.py <walk>      walks: beginner, pro. Needs adb, ffmpeg, $OUT, $PKG. Uses jbfirst.py's Person and jbout.py.
+
+The film: two clips from the phone (one red, one blue), one trimmed, a title, a song, exported, shared. What each step did is
+read from the saved project; what a stranger sees is on record as a picture and the words on it.
+"""
+import json
+import subprocess
+import sys
+import time
+
+import jbout as j
+from jbfirst import Person, fresh, seen, to_lobby
+from jbout import adb, back, check, find, front, pixels, say, sh, shot, swipe, ui
+
+_init = j.Node.__init__
+
+
+def _with_id(self, n, parents):
+    _init(self, n, parents)
+    self.id = (n.get("resource-id") or "").split("/")[-1]
+
+
+j.Node.__init__ = _with_id
+W, H = 1080, 2220
+EDITOR = "FaditorEditorActivity"
+RED, BLUE = (200, 40, 40), (40, 70, 200)
+
+
+def media():
+    """Two phone videos and a song, as a stranger's phone has them."""
+    def ff(*a):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
+    for name, colour, secs in (("beach", "0xC82828", 8), ("dog", "0x2846C8", 6)):
+        ff("-f", "lavfi", "-i", "color=c=%s:s=540x960:r=30:d=%d" % (colour, secs), "-f", "lavfi", "-i", "sine=f=330:d=%d" % secs,
+           "-vf", "drawbox=x='mod(t*120,480)':y=440:w=60:h=60:color=white:t=fill", "-c:v", "libx264", "-preset", "ultrafast",
+           "-pix_fmt", "yuv420p", "-c:a", "aac", "/tmp/%s.mp4" % name)
+    ff("-f", "lavfi", "-i", "sine=f=220:d=20", "-c:a", "aac", "/tmp/song.m4a")
+    for f in ("song.m4a", "dog.mp4", "beach.mp4"):
+        adb("push", "/tmp/" + f, "/sdcard/Download/" + f)
+        sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/" + f)
+
+
+def project():
+    """The project saved last, or {}. The editor saves about 3 s after an edit."""
+    time.sleep(7)
+    base = "files/faditor/projects"
+    for i in sh("run-as %s ls -t %s" % (j.PKG, base)).split()[:1]:
+        try:
+            return json.loads(adb("exec-out", "run-as", j.PKG, "cat", "%s/%s/project.json" % (base, i), raw=True).decode())
+        except ValueError:
+            pass
+    return {}
+
+
+def describe():
+    t = project().get("timeline", {})
+    say("INFO", "saved: film [%s], titles [%s], sounds [%s]" % (
+        ", ".join("%s %d-%d" % (c.get("displayName") or "gap", c["inPointMs"], c["outPointMs"]) for c in t.get("clips", [])),
+        ", ".join("%s %s-%s" % (x.get("text"), x.get("startMs"), x.get("endMs")) for x in t.get("textOverlays", [])),
+        ", ".join("%s at %s" % (a.get("displayName") or a.get("label"), a.get("offsetMs")) for a in t.get("audioClips", []))))
+    return t
+
+
+def spans():
+    return [(c["inPointMs"], c["outPointMs"]) for c in describe().get("clips", [])]
+
+
+def by_id(rid, nodes=None):
+    for n in nodes if nodes is not None else ui():
+        if n.id == rid and n.b[2] - n.b[0] > 20:
+            return n
+    return None
+
+
+def tool(p, rid, words):
+    """A tool of the bottom row, swiped to like a person who does not know the row; the swipes count."""
+    for i in range(8):
+        n = by_id(rid)
+        if n and n.b[0] >= 0 and n.b[2] <= W and n.b[2] - n.b[0] >= 90:
+            if i:
+                p.doubt("%s is not on the screen: %d swipe(s) along the bottom row to find it" % (words, i))
+            time.sleep(6)      # reading the screen brings a system bar up over the row for some seconds
+            p.at(n.cx, 2150, words, wait=4)
+            return True
+        p.count("swipe the tools")
+        swipe(900, 2150, 420, 2150, 500)
+        time.sleep(2)
+    p.doubt("%s was not found in the bottom row" % words)
+    return False
+
+
+def pick(p, names):
+    """In Android's own file picker."""
+    n = seen("the file picker")
+    if not find(names[0], n):
+        p.doubt("the picker opens without the file in sight")
+        p.tap("Show roots", n)
+        p.tap("Downloads", wait=3)
+        n = seen("the file picker, Downloads")
+    first = find(names[0], n)
+    if not first:
+        say("FAIL", "%s: %s is not in the picker" % (p.who, names[0]))
+        return False
+    if len(names) == 1:
+        p.at(first.cx, first.cy, names[0], wait=8)
+        return True
+    p.count("hold " + names[0])
+    swipe(first.cx, first.cy, first.cx, first.cy, 900)
+    time.sleep(2)
+    for x in names[1:]:
+        p.tap(x)
+    seen("the picker, several chosen")
+    return p.tap("Open", exact=True, wait=5) or p.tap("Select", exact=True, wait=5)
+
+
+def wait_editor(secs=60):
+    end = time.time() + secs
+    while time.time() < end:
+        if EDITOR in front() and by_id("btn_play_pause"):
+            time.sleep(5)
+            return True
+        time.sleep(2)
+    return False
+
+
+def coach(p):
+    n = find("Got it", exact=True)
+    if n:
+        p.at(n.cx, n.cy, "Got it")
+
+
+def film_edge(rgb):
+    """x, y of the first column on the timeline that has this clip's colour, on the row that shows most of it."""
+    t = by_id("editor_timeline_view")
+    if not t:
+        return None
+    w, h, d = pixels()
+    best = None
+    for y in range(t.b[1] + 30, min(t.b[3], h) - 10, 12):
+        xs = [x for x in range(4, w - 4, 4) if sum(abs(d[(y * w + x) * 4 + k] - rgb[k]) for k in range(3)) < 90]
+        if len(xs) > 8 and (not best or len(xs) > best[0]):
+            best = (len(xs), xs[0], y)
+    return best and best[1:]
+
+
+def new_film(p, names):
+    p.goal("start a film with %d clip(s)" % len(names))
+    seen("lobby as it opens")
+    if not (p.tap("Start one", wait=5) or p.tap("New", exact=True, wait=5)):
+        p.doubt("nothing in the lobby starts a film")
+        j.finish()
+    seen("the new project sheet")
+    p.tap("Browse device", wait=6)
+    if not pick(p, names):
+        j.finish()
+    if len(names) > 1:
+        seen("after picking several")
+        p.tap("Create", exact=True, wait=8)
+    if not check(wait_editor(), "%s: the editor opens" % p.who):
+        shot("no_editor")
+        j.finish()
+    n = seen("the editor as it opens")
+    row = [x for x in n if x.id.startswith("tool_") and not x.id.endswith(("_icon", "_label"))
+           and x.b[2] - x.b[0] >= 90 and x.b[2] <= W]
+    say("INFO", "%s: tools in sight: %s" % (p.who, ", ".join(x.id[5:] for x in sorted(row, key=lambda x: x.b[0]))))
+    describe()
+
+
+def add_clip(p, name):
+    p.goal("bring in the second clip")
+    if not tool(p, "tool_add_asset", "Add"):
+        return
+    seen("the Add sheet")
+    p.tap("Video clip", wait=4)
+    n = seen("after Video clip")
+    if find("Browse files", n):
+        p.doubt("an empty window stands between Add and the phone's videos")
+        p.tap("Browse files", n, wait=6)
+    pick(p, [name])
+    n = seen("after picking the second clip")
+    if find("Transcribe this video", n):
+        p.doubt("a question about transcribing comes up; only OK answers it")
+        p.tap("OK", exact=True, wait=3)
+    got = [c.get("displayName", "") for c in describe().get("clips", [])]
+    check(len(got) == 2, "%s: the film holds two clips: %s" % (p.who, got))
+    if len(got) == 2 and name in got[0]:
+        p.doubt("the second clip went in FRONT of the first")
+    seen("two clips")
+
+
+def trim(p, rgb):
+    p.goal("trim a clip")
+    before = spans()
+    for n in range(3):
+        e = film_edge(rgb)
+        if not e:
+            say("INFO", "the clip is not in sight on the timeline")
+            break
+        p.count("drag its front")
+        swipe(e[0] + 8, e[1], e[0] + 170, e[1], 1500)
+        time.sleep(2)
+        seen("after dragging the front %d" % (n + 1))
+        after = spans()
+        if after != before:
+            check(True, "%s: trimmed: %s to %s" % (p.who, before, after))
+            return
+        p.doubt("dragging the clip's front did not trim it; the clip has to be tapped first")
+        p.at(e[0] + 200, e[1], "tap the clip", wait=3)
+    check(False, "%s: the clip was trimmed" % p.who)
+
+
+def title(p, words):
+    p.goal("add a title")
+    if not tool(p, "tool_text", "Text"):
+        return
+    time.sleep(4)
+    seen("after Text")
+    p.count("type")
+    sh("input text '%s'" % words.replace(" ", "%s"))
+    time.sleep(3)
+    seen("typed")
+    p.count("Back")
+    back()
+    seen("after Back")
+    coach(p)
+    t = describe()
+    check(any(x.get("text") == words for x in t.get("textOverlays", [])), "%s: the title says '%s'" % (p.who, words))
+    for _ in range(3):
+        n = ui()
+        if by_id("tool_add_asset", n) or by_id("tool_text", n) or EDITOR not in front():
+            break
+        p.count("Back")
+        back()
+    seen("title done")
+
+
+def music(p):
+    p.goal("add music")
+    if not tool(p, "tool_add_asset", "Add"):
+        return
+    n = seen("the Add sheet, looking for music")
+    if not find("Music", n):
+        p.doubt("nothing in the Add sheet says music")
+    if not p.tap("Music", n, wait=6):
+        a = find("Audio", n, True)
+        if a:
+            p.at(a.cx, a.cy, "Audio", wait=6)
+        else:
+            say("FAIL", "%s: no Audio row in sight" % p.who)
+    pick(p, ["song"])
+    n = seen("after picking the song")
+    if find("Analyse audio waveforms", n):
+        p.doubt("a technical question about waveforms that cannot be closed")
+        p.tap("Right away", n, wait=4)
+    coach(p)
+    check(bool(describe().get("audioClips")), "%s: the song is in the film" % p.who)
+    seen("song in")
+
+
+def export(p):
+    p.goal("export")
+    for _ in range(3):
+        if find("Export", exact=True):
+            break
+        p.count("Back")
+        back()
+    if not p.tap("Export", exact=True, wait=5):
+        say("FAIL", "%s: no Export in sight" % p.who)
+        return False
+    seen("the export sheet")
+    if not p.tap("Export now", wait=5):
+        for _ in range(4):
+            p.count("scroll the sheet")
+            swipe(540, 1600, 540, 700, 400)
+            time.sleep(2)
+            if p.tap("Export now", wait=5):
+                p.doubt("the export button is below the fold")
+                break
+    seen("exporting")
+    end = time.time() + 300
+    while time.time() < end:
+        if find("Export complete", ui(1)):
+            break
+        time.sleep(4)
+    n = seen("export finished")
+    return check(bool(find("Export complete", n)), "%s: the film is exported" % p.who)
+
+
+def share(p):
+    p.goal("share it")
+    n = ui()
+    if not p.tap("Share", n, exact=True, wait=6):
+        p.doubt("the finished screen has no Share")
+        if not (p.tap("Show in Library", n, wait=8) or p.tap("Watch", n, wait=8)):
+            p.doubt("the notice with Show in Library has gone by itself")
+            if not p.tap("Done", exact=True, wait=6):
+                p.count("Back")
+                back()
+            seen("after Done")
+            p.tap("Library", wait=6)
+        n = seen("in the Library")
+        card = next((x for x in n if x.long and x.b[3] - x.b[1] > 150 and x.b[1] > 250), None)
+        if card:
+            p.count("hold the film's card")
+            swipe(card.cx, card.cy, card.cx, card.cy, 1000)
+            time.sleep(4)
+            n = seen("the card held")
+            if not p.tap("Share", n, exact=True, wait=6):
+                p.count("scroll")
+                swipe(540, 1800, 540, 900, 400)
+                time.sleep(2)
+                p.tap("Share", exact=True, wait=6)
+    seen("share sheet")
+    f = front()
+    check(j.PKG not in f or "Chooser" in f or "Resolver" in f, "%s: Android's share sheet is up (front: %s)" % (p.who, f))
+
+
+def person(who):
+    """A Person whose touches after the lobby are added up in p.sums."""
+    p = Person(who)
+    p.sums = []
+    plain = p.done
+
+    def done():
+        if p.log and not p.name.endswith("lobby"):
+            p.sums.append(p.n)
+        plain()
+    p.done = done
+    fresh()
+    media()
+    to_lobby(p)
+    return p
+
+
+def total(p):
+    p.done()
+    say("INFO", "%s: %d touches from the lobby to a shared film" % (p.who, sum(p.sums)))
+
+
+def walk_beginner():
+    """Someone who has never cut a film: one clip, then another, trims the front, types a title, wants a song under it."""
+    p = person("beginner")
+    new_film(p, ["beach"])
+    add_clip(p, "dog.mp4")
+    trim(p, BLUE)
+    title(p, "My day")
+    music(p)
+    if export(p):
+        share(p)
+    total(p)
+
+
+def walk_pro():
+    """Someone from another editor: both clips at once, a cut at the playhead, the offcut deleted, title, song, out."""
+    p = person("pro")
+    new_film(p, ["beach", "dog"])
+    p.goal("cut at the playhead and drop the offcut")
+    t = by_id("editor_timeline_view")
+    y = (t.b[1] + t.b[3]) // 2
+    p.count("scrub")
+    swipe(700, y, 400, y, 1200)
+    time.sleep(3)
+    seen("scrubbed")
+    tool(p, "tool_split", "Split")
+    seen("after Split")
+    a = len(spans())
+    check(a == 3, "pro: Split made two of one (%d clips)" % a)
+    tool(p, "tool_delete", "Delete")
+    seen("after Delete")
+    a = len(spans())
+    check(a == 2, "pro: Delete took the offcut (%d clips)" % a)
+    title(p, "Take one")
+    music(p)
+    if export(p):
+        share(p)
+    total(p)
+
+
+WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sh("logcat -G 8M")
+    try:
+        for w in sys.argv[1:]:
+            WALKS[w]()
+    except SystemExit:
+        raise
+    except Exception as e:      # a fault in the walk is not a fault in the app: say which it is
+        import traceback
+        traceback.print_exc()
+        say("FAIL", "the walk itself stopped: %r" % e)
+        shot("walk_stopped")
+    j.finish()

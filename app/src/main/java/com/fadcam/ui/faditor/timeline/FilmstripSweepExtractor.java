@@ -132,6 +132,17 @@ final class FilmstripSweepExtractor {
             int stalledDrains = 0;
 
             while (targetIdx < targetsUs.length) {
+                if (VideoChip.wanted()) {
+                    codec.release();
+                    codec = null;
+                    codec = reopenedAfterTheFilm(mime, format, targetIdx);
+                    // A new reader starts on a keyframe: the next one, or from the top again when there is none left.
+                    while (extractor.getSampleTime() >= 0
+                            && (extractor.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) == 0) extractor.advance();
+                    if (extractor.getSampleTime() < 0) extractor.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+                    inputDone = false;
+                    stalledDrains = 0;
+                }
                 if (!inputDone) {
                     int inIdx = codec.dequeueInputBuffer(DEQUEUE_TIMEOUT_US);
                     if (inIdx >= 0) {
@@ -219,6 +230,23 @@ final class FilmstripSweepExtractor {
                 try { codec.release(); } catch (Exception ignored) {}
             }
             try { extractor.release(); } catch (Exception ignored) {}
+        }
+    }
+
+    /** The film on screen had no room on the video chip and has just been given this one's: wait for it, then open again. */
+    @NonNull
+    private static MediaCodec reopenedAfterTheFilm(@NonNull String mime, @NonNull MediaFormat format, int picture)
+            throws java.io.IOException, InterruptedException {
+        FLog.i(TAG, "stepping aside for the film on screen at picture " + picture);
+        VideoChip.awaitFree(STEP_ASIDE_MS);
+        MediaCodec codec = MediaCodec.createDecoderByType(mime);
+        try {
+            codec.configure(format, null, null, 0);
+            codec.start();
+            return codec;
+        } catch (RuntimeException e) {
+            codec.release();
+            throw e;
         }
     }
 
@@ -340,14 +368,10 @@ final class FilmstripSweepExtractor {
             int targetIdx = 0;
             int seeks = 0;
             while (targetIdx < targetsUs.length) {
-                if (VideoChip.wanted()) {   // the film on screen has no room on the video chip: give it this place
-                    FLog.i(TAG, "stepping aside for the film on screen at picture " + targetIdx);
+                if (VideoChip.wanted()) {
                     codec.release();
                     codec = null;
-                    VideoChip.awaitFree(STEP_ASIDE_MS);
-                    codec = MediaCodec.createDecoderByType(mime);
-                    codec.configure(format, null, null, 0);
-                    codec.start();
+                    codec = reopenedAfterTheFilm(mime, format, targetIdx);
                 }
                 final long groupSync = syncUs[targetIdx];
                 final int groupStart = targetIdx;

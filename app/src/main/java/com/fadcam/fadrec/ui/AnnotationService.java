@@ -195,6 +195,15 @@ public class AnnotationService extends Service {
 
     // Separate window params for arrow and menu
     private View arrowOverlay; // Separate overlay for arrow button only
+    /** The fan look (owner's pick, 12-23), or null while the classic menu is chosen. */
+    private com.fadcam.fadrec.ui.fan.Fan fan;
+    private View.OnTouchListener classicDrag;
+    private String takeTime = "00:00";
+    /** Said out loud only when somebody switches it: not at start-up, where "drawing is off" read as a fault. */
+    private boolean toolbarReady;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener lookListener = (p, key) -> {
+        if (com.fadcam.fadrec.ui.fan.FanLook.FAN.equals(key) || com.fadcam.fadrec.ui.fan.FanLook.JOYBOT_TAB.equals(key)) applyLook();
+    };
     private WindowManager.LayoutParams arrowParams;
     private WindowManager.LayoutParams menuParams;
 
@@ -1105,9 +1114,88 @@ public class AnnotationService extends Service {
         // Set initial state: Annotation DISABLED by default so user can use phone
         // normally
         setAnnotationEnabled(false);
+        applyLook();
+        com.fadcam.fadrec.ui.fan.FanLook.prefs(this).registerOnSharedPreferenceChangeListener(lookListener);
+        toolbarReady = true;
 
         FLog.d(TAG, "Two separate overlays created - arrow and menu are now independent");
     }
+
+    /** The fan or the classic menu, as chosen in the recorder's settings; also while the widget is up. */
+    private void applyLook() {
+        if (isExpanded) performMenuToggle();
+        ViewGroup tab = (ViewGroup) btnExpandCollapseContainer;
+        if (fan != null) {
+            fan.remove();
+            fan = null;
+            btnExpandCollapse.setVisibility(View.VISIBLE);
+            tab.setOnTouchListener(classicDrag);
+        }
+        if (com.fadcam.fadrec.ui.fan.FanLook.fan(this)) {
+            windowManager.removeViewImmediate(arrowOverlay);
+            fan = new com.fadcam.fadrec.ui.fan.Fan(this, windowManager, fanHost, tab, classicDrag);
+            windowManager.addView(arrowOverlay, arrowParams);       // after the fan, so the tab lies on top of it
+        }
+        isCompactMode = getSharedPreferences("fadrec_ui", MODE_PRIVATE).getBoolean(smallBarKey(), false);
+        applyCompactContainerSizing();
+        adaptLayoutForEdge(currentEdge);
+        updateArrowDirection(arrowParams);
+        updateRecordingButtons();
+    }
+
+    private String smallBarKey() { return fan != null ? com.fadcam.fadrec.ui.fan.FanLook.SMALL_BAR : "compact_menu"; }
+
+    private void refreshFan() { if (fan != null) fan.refresh(); }
+
+    private com.fadcam.fadrec.ui.fan.FanEdge fanEdge() {
+        android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+        windowManager.getDefaultDisplay().getMetrics(m);
+        return arrowParams.x <= 0 ? com.fadcam.fadrec.ui.fan.FanEdge.RIGHT
+                : arrowParams.x >= m.widthPixels ? com.fadcam.fadrec.ui.fan.FanEdge.LEFT
+                : arrowParams.y <= 0 ? com.fadcam.fadrec.ui.fan.FanEdge.TOP
+                : arrowParams.y >= m.heightPixels ? com.fadcam.fadrec.ui.fan.FanEdge.BOTTOM : com.fadcam.fadrec.ui.fan.FanEdge.MIDDLE;
+    }
+
+    /** What the fan sees of this service. Its buttons press the classic menu's own controls. */
+    private final com.fadcam.fadrec.ui.fan.FanHost fanHost = new com.fadcam.fadrec.ui.fan.FanHost() {
+        @Override public boolean drawing() { return annotationEnabled; }
+        @Override public boolean drawingsHidden() { return canvasHidden; }
+        @Override public boolean taking() { return recordingState == com.fadcam.fadrec.ScreenRecordingState.IN_PROGRESS || paused(); }
+        @Override public boolean paused() { return recordingState == com.fadcam.fadrec.ScreenRecordingState.PAUSED; }
+        @Override public boolean heldByMenu() { return autoPausedByMenu; }
+        @Override public boolean tinted() { return com.fadcam.SharedPreferencesManager.getInstance(AnnotationService.this).isFloatingButtonTintEnabled(); }
+        @Override public boolean webcam() { return FloatingWebcamService.isRunning; }
+        @Override public boolean visualiser() { return com.fadcam.vislab.overlay.VisOverlayService.isRunning; }
+        @Override public AnnotationView canvas() { return annotationView; }
+        @Override public String takeTime() { return takeTime; }
+        @Override public String pageText() { return String.valueOf(txtPageInfo.getText()); }
+        @Override public String layerText() { return String.valueOf(txtLayerInfo.getText()); }
+        @Override public String projectName() { return String.valueOf(((TextView) toolbarView.findViewById(R.id.txtCurrentProjectName)).getText()); }
+        @Override public String projectAbout() { return String.valueOf(((TextView) toolbarView.findViewById(R.id.txtCurrentProjectDesc)).getText()); }
+
+        @Override public java.util.List<String> recent(int most) {
+            java.util.List<String> out = new java.util.ArrayList<>();
+            File[] all = projectFileManager.listProjects();
+            if (all == null) return out;
+            java.util.Arrays.sort(all, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+            String now = currentProjectName == null ? "" : ProjectFileManager.sanitizeProjectName(currentProjectName);
+            for (File f : all) if (out.size() < most && !f.getName().equals(now)) out.add(f.getName());
+            return out;
+        }
+
+        @Override public void press(int classicControl) { toolbarView.findViewById(classicControl).performClick(); }
+        @Override public void toggle() { performMenuToggle(); }
+        @Override public void keepPaused() { autoPausedByMenu = false; }
+
+        @Override public void stopTake() {
+            autoPausedByMenu = false;       // closing the fan must not wake a take that is being stopped
+            press(R.id.btnStartStopRec);
+        }
+
+        @Override public void open(String drawing) { loadProject(drawing); }
+        @Override public void newDrawing() { createNewProject(); }
+        @Override public void smallBar() { setCompactMode(true); }
+    };
 
     private void setupToolbarListeners() {
         // Undo button
@@ -1528,10 +1616,16 @@ public class AnnotationService extends Service {
     private void setCompactMode(boolean compact) {
         isCompactMode = compact;
         getSharedPreferences("fadrec_ui", MODE_PRIVATE)
-                .edit().putBoolean("compact_menu", compact).apply();
+                .edit().putBoolean(smallBarKey(), compact).apply();
         if (isExpanded && expandableContent != null && compactBar != null) {
-            expandableContent.setVisibility(compact ? View.GONE : View.VISIBLE);
+            expandableContent.setVisibility(compact || fan != null ? View.GONE : View.VISIBLE);
             compactBar.setVisibility(compact ? View.VISIBLE : View.GONE);
+            if (fan != null) {
+                menuParams.alpha = compact ? 1f : 0f;
+                windowManager.updateViewLayout(toolbarView, menuParams);
+                if (compact) fan.close();
+                else fan.open();
+            }
         }
         applyCompactContainerSizing();
         updateRecordingButtons();
@@ -1551,6 +1645,7 @@ public class AnnotationService extends Service {
             state.setTextColor(running ? 0xFF4CAF50 : 0xFFAAAAAA);
         }
         if (icon != null) icon.setTextColor(running ? 0xFF4CAF50 : 0xFF9E9E9E);
+        refreshFan();
     }
 
     private void updateWebcamToggleUi() {
@@ -1568,6 +1663,7 @@ public class AnnotationService extends Service {
         if (btnCompactWebcam != null) {
             btnCompactWebcam.setTextColor(running ? 0xFF4CAF50 : 0xFF9E9E9E);
         }
+        refreshFan();
     }
 
     /** Keeps the compact bar's record/pause buttons in sync with recording state. */
@@ -1677,6 +1773,13 @@ public class AnnotationService extends Service {
             }
         }
 
+        if (fan != null && !isCompactMode) {
+            isAnimating = false;
+            if (isExpanded) fan.open();
+            else fan.close();
+            return;
+        }
+
         FLog.d(TAG, "=== MENU OVERLAY TOGGLE ===");
         FLog.d(TAG, "Action: " + (isExpanded ? "EXPANDING" : "COLLAPSING"));
         FLog.d(TAG, "Current Edge: " + currentEdge);
@@ -1768,7 +1871,7 @@ public class AnnotationService extends Service {
 
     private void setupToolbarDragging() {
         // Make both overlays draggable together
-        View.OnTouchListener dragListener = new View.OnTouchListener() {
+        View.OnTouchListener dragListener = classicDrag = new View.OnTouchListener() {
             private boolean isDragging = false;
             private static final int CLICK_THRESHOLD = 10; // pixels
             private float totalDragDistance = 0;
@@ -2185,6 +2288,7 @@ public class AnnotationService extends Service {
      * Hide toolbar (when showing inline editor)
      */
     private void hideToolbar() {
+        if (fan != null && isExpanded) performMenuToggle();
         if (arrowOverlay != null && arrowOverlay.getParent() != null) {
             arrowOverlay.setVisibility(View.GONE);
         }
@@ -2237,6 +2341,7 @@ public class AnnotationService extends Service {
         if (minDistance > snapThreshold) {
             FLog.d(TAG, "Not snapping - distance " + minDistance + " > threshold " + snapThreshold);
             currentEdge = EdgePosition.CENTER;
+            if (fan != null) adaptLayoutForEdge(EdgePosition.CENTER);
             windowManager.updateViewLayout(arrowOverlay, arrowParams);
             windowManager.updateViewLayout(toolbarView, menuParams);
             FLog.d(TAG, "<<< snapToEdgeIfNeeded() - NO SNAP");
@@ -2326,6 +2431,13 @@ public class AnnotationService extends Service {
                 break;
         }
 
+        if (fan != null) {
+            com.fadcam.fadrec.ui.fan.FanEdge at = fanEdge();
+            targetWidth = fan.tabWidth(at);
+            targetHeight = fan.tabHeight(at);
+            fan.tabAt(at, arrowParams.x > getResources().getDisplayMetrics().widthPixels / 2);
+        }
+
         if (layoutParams.width != targetWidth || layoutParams.height != targetHeight) {
             layoutParams.width = targetWidth;
             layoutParams.height = targetHeight;
@@ -2353,6 +2465,7 @@ public class AnnotationService extends Service {
     }
 
     private void updateArrowDirection(WindowManager.LayoutParams params, boolean forceHint) {
+        if (fan != null) return;        // the fan's tab draws its own arrow
         FLog.d(TAG, ">>> updateArrowDirection() called");
         FLog.d(TAG, "WindowManager params IN - x: " + params.x + ", y: " + params.y + ", gravity: " + params.gravity);
 
@@ -2718,6 +2831,7 @@ public class AnnotationService extends Service {
             iconEraserTool.setTextColor(0xFFFF9800);
             iconEraserTool.setBackgroundResource(R.drawable.annotation_tool_selected_bg);
         }
+        refreshFan();
     }
 
     private void updateSelectToolHighlight(boolean isSelected) {
@@ -2728,6 +2842,7 @@ public class AnnotationService extends Service {
             iconSelectTool.setTextColor(0xFF4CAF50); // Green default
             iconSelectTool.setBackgroundResource(R.drawable.annotation_tool_bg);
         }
+        refreshFan();
     }
 
     private void updateColorSelection(View selectedColor) {
@@ -2749,6 +2864,7 @@ public class AnnotationService extends Service {
             // Use foreground for the green border overlay
             selectedColor.setForeground(getResources().getDrawable(R.drawable.annotation_color_selected, null));
         }
+        refreshFan();
     }
 
     private void resetColorBorder(View colorView) {
@@ -2772,6 +2888,7 @@ public class AnnotationService extends Service {
 
         // Highlight selected width with colored background
         selectedWidth.setBackgroundResource(R.drawable.annotation_width_selected);
+        refreshFan();
     }
 
     private void updateBoardSelection(View selectedBoard) {
@@ -2788,6 +2905,7 @@ public class AnnotationService extends Service {
         } else if (selectedBoard == btnBoardWhite) {
             iconBoardWhite.setBackgroundResource(R.drawable.annotation_tool_selected_bg);
         }
+        refreshFan();
     }
 
     private void showColorPickerDialog() {
@@ -2905,6 +3023,7 @@ public class AnnotationService extends Service {
                 }
             }
         }
+        refreshFan();
     }
 
     /**
@@ -4136,6 +4255,7 @@ public class AnnotationService extends Service {
             // Dim text if no description
             txtCurrentProjectDesc.setAlpha(description.isEmpty() ? 0.5f : 1.0f);
         }
+        refreshFan();
     }
 
     /** Blinking "PAUSED" indicator + arrow edge-tab tint reflecting recording state. */
@@ -4245,6 +4365,7 @@ public class AnnotationService extends Service {
                 labelPauseResume.setTextColor(getResources().getColor(android.R.color.white));
                 break;
         }
+        refreshFan();
     }
 
     /**
@@ -4289,6 +4410,7 @@ public class AnnotationService extends Service {
             recordingTimerText.setVisibility(View.GONE);
             recordingTimerText.setText("00:00");
         }
+        takeTime = "00:00";
 
         FLog.d(TAG, "Recording timer stopped in overlay");
     }
@@ -4325,6 +4447,8 @@ public class AnnotationService extends Service {
                     minutes, seconds % 60);
         }
 
+        takeTime = timerText;
+        if (fan != null) fan.time();
         recordingTimerText.setText(timerText);
         if (compactTimer != null
                 && recordingState != com.fadcam.fadrec.ScreenRecordingState.PAUSED) {
@@ -4375,20 +4499,21 @@ public class AnnotationService extends Service {
             iconAnnotation.setTextColor(getResources().getColor(android.R.color.holo_green_light));
             labelAnnotation.setText(getString(R.string.annotation_disable));
             descAnnotation.setText(getString(R.string.annotation_disable_desc));
-            JoyToast.makeText(this, AnnotationService.this.getString(R.string.annotation_enabled_toast), Toast.LENGTH_SHORT).show();
+            if (toolbarReady && fan == null) JoyToast.makeText(this, AnnotationService.this.getString(R.string.annotation_enabled_toast), Toast.LENGTH_SHORT).show();
         } else {
             // Annotation DISABLED - can use phone normally
             iconAnnotation.setText("edit_off");
             iconAnnotation.setTextColor(getResources().getColor(android.R.color.darker_gray));
             labelAnnotation.setText(getString(R.string.annotation_enable));
             descAnnotation.setText(R.string.annotation_enable_desc);
-            JoyToast.makeText(this, AnnotationService.this.getString(R.string.annotation_disabled_toast), Toast.LENGTH_SHORT).show();
+            if (toolbarReady && fan == null) JoyToast.makeText(this, AnnotationService.this.getString(R.string.annotation_disabled_toast), Toast.LENGTH_SHORT).show();
         }
 
         // Gray out or enable all annotation tools based on state
         updateAnnotationToolsState(enabled);
 
         updateNotification();
+        refreshFan();
         FLog.d(TAG, "Annotation enabled: " + enabled);
     }
 
@@ -4433,6 +4558,7 @@ public class AnnotationService extends Service {
             JoyToast.makeText(this, AnnotationService.this.getString(R.string.annotation_canvas_hidden_toast), Toast.LENGTH_SHORT).show();
         }
 
+        refreshFan();
         FLog.d(TAG, "Canvas visible: " + visible);
     }
 
@@ -4655,6 +4781,7 @@ public class AnnotationService extends Service {
      */
     private void hideOverlay() {
         overlayVisible = false;
+        if (fan != null && isExpanded) performMenuToggle();
 
         if (toolbarView != null) {
             toolbarView.setVisibility(View.GONE);
@@ -4715,6 +4842,9 @@ public class AnnotationService extends Service {
 
         // Stop recording timer
         stopRecordingTimer();
+        com.fadcam.fadrec.ui.fan.FanLook.prefs(this).unregisterOnSharedPreferenceChangeListener(lookListener);
+        if (fan != null) fan.remove();
+        fan = null;
 
         // Send broadcast to turn off menu switch in app
         Intent intent = new Intent("com.fadcam.fadrec.ANNOTATION_SERVICE_STOPPED");

@@ -43,7 +43,7 @@ import org.junit.runners.MethodSorters;
 public class HoverDrawTest extends HoverCase {
     static final int RED = 0xFFF44336;
 
-    private AnnotationView canvas() { return firstOf(AnnotationView.class); }
+    AnnotationView canvas() { return firstOf(AnnotationView.class); }
 
     // ---- drawing
 
@@ -151,17 +151,17 @@ public class HoverDrawTest extends HoverCase {
         rig.openMenu();
         rig.open(C.UNDO);
         assertEquals("LOST: undo says how many steps", "2", rig.words(C.UNDO_N));
-        tap(rig.find(C.UNDO));
+        rig.press(C.UNDO);
         assertEquals("LOST: undo takes one step back", 1, rig.things().size());
         assertEquals("1", rig.words(C.UNDO_N));
         assertEquals("LOST: redo says how many steps", "1", rig.words(C.REDO_N));
-        tap(rig.find(C.REDO));
+        rig.press(C.REDO);
         assertEquals("LOST: redo", 2, rig.things().size());
-        tap(rig.find(C.CLEAR));
+        rig.press(C.CLEAR);
         sleep(600);
         if (byId(android.R.id.button1) != null && HoverRig.shown(byId(android.R.id.button1))) tap(byId(android.R.id.button1));
         until("Clear all empties the page", 4000, () -> rig.things().isEmpty());
-        tap(rig.find(C.UNDO));
+        rig.press(C.UNDO);
         until("one undo brings everything back", 4000, () -> rig.things().size() == 2);
     }
 
@@ -381,17 +381,17 @@ public class HoverDrawTest extends HoverCase {
         float turned = a.getRotation();
         assertTrue("it turned", turned > 60);
         steps("4");
-        tap(rig.find(C.UNDO));
+        rig.press(C.UNDO);
         until("LOST: undo takes back a turn", 3000, () -> a.getRotation() == 0 && a.getScale() == big);
-        tap(rig.find(C.UNDO));
+        rig.press(C.UNDO);
         until("LOST: undo takes back a size", 3000, () -> a.getScale() == 1);
-        tap(rig.find(C.UNDO));
+        rig.press(C.UNDO);
         until("LOST: undo takes back a move", 3000, () -> Math.abs(a.getBounds().centerY() - start.centerY()) < 2);
-        tap(rig.find(C.UNDO));
+        rig.press(C.UNDO);
         until("LOST: undo takes back a shape", 3000, () -> rig.things().isEmpty());
         assertNull("nothing that is gone stays picked", canvas().getSelectedObject());
         for (int i = 0; i < 4; i++) {
-            tap(rig.find(C.REDO));
+            rig.press(C.REDO);
             sleep(300);
         }
         assertEquals("LOST: redo puts it all back", turned, a.getRotation(), 0.01f);
@@ -407,7 +407,7 @@ public class HoverDrawTest extends HoverCase {
         rig.drawingOn();        // it always comes up with drawing off, and the tools grey
         steps("4");
         for (int i = 0; i < 4; i++) {
-            tap(rig.find(C.UNDO));
+            rig.press(C.UNDO);
             sleep(300);
         }
         assertTrue("LOST: undo after closing and opening it", rig.things().isEmpty());
@@ -428,9 +428,9 @@ public class HoverDrawTest extends HoverCase {
         until("the words land on the screen", 6000, () -> only(TextObject.class) != null);
         sleep(800);
         steps("1");
-        tap(rig.find(C.UNDO));
+        rig.press(C.UNDO);
         until("LOST: undo takes back words", 3000, () -> only(TextObject.class) == null);
-        tap(rig.find(C.REDO));
+        rig.press(C.REDO);
         until("LOST: redo puts them back", 3000, () -> only(TextObject.class) != null);
         TextObject t = only(TextObject.class);
         pick(t);
@@ -442,7 +442,7 @@ public class HoverDrawTest extends HoverCase {
         sleep(800);
         rig.openMenu();
         rig.open(C.UNDO);
-        tap(rig.find(C.UNDO));
+        rig.press(C.UNDO);
         until("LOST: undo brings deleted words back", 3000, () -> only(TextObject.class) != null);
 
         // with drawing off, the app below has its touches back once the editor closes

@@ -604,7 +604,7 @@
 
         <!-- The same switch among Android's own quick settings -->
         <service android:name=".fadrec.ui.OverlayTile" android:exported="true"
-            android:icon="@drawable/screen_recorder" android:label="@string/overlay_tile"
+            android:icon="@drawable/ic_overlay_mark" android:label="@string/overlay_tile"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />

@@ -48,6 +48,8 @@ abstract class HoverCase {
         HoverRig.until("overlay windows are allowed on this emulator", 8000, () -> OverlayLauncher.canDraw(rig.app));
         putAway();
         wipe();
+        rig.fan = fan();
+        com.fadcam.fadrec.ui.fan.FanLook.prefs(rig.app).edit().putBoolean(com.fadcam.fadrec.ui.fan.FanLook.FAN, rig.fan).commit();
         rig.layFloor();
         before();
         rig.start();
@@ -55,6 +57,9 @@ abstract class HoverCase {
 
     /** Settings a test needs before the widget starts. */
     void before() { }
+
+    /** The classic menu, or the fan: both answer the whole contract. */
+    boolean fan() { return false; }
 
     private void putAway() {
         rig.app.stopService(new Intent(rig.app, VisOverlayService.class));

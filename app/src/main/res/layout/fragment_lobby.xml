@@ -133,16 +133,13 @@
                 android:focusable="true"
                 android:contentDescription="@string/lobby_a11y_overlay_off">
 
-                <TextView
+                <ImageView
                     android:id="@+id/lobby_overlay_switch_icon"
                     android:layout_width="30dp"
                     android:layout_height="30dp"
                     android:layout_gravity="center"
-                    android:gravity="center"
-                    android:fontFamily="@font/materialicons"
-                    android:text="touch_app"
-                    android:textColor="@color/s_ink_faint"
-                    android:textSize="18sp"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_overlay_mark"
                     android:importantForAccessibility="no" />
             </FrameLayout>
 
@@ -371,14 +368,11 @@
                 android:contentDescription="@string/lobby_a11y_overlay_off"
                 android:visibility="gone">
 
-                <TextView
+                <ImageView
                     android:id="@+id/lobby_hero_overlay_icon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="touch_app"
-                    android:fontFamily="@font/materialicons"
-                    android:textSize="16sp"
-                    android:textColor="@color/s_ink_faint"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_overlay_mark"
                     android:importantForAccessibility="no"
                     android:layout_marginEnd="4dp" />
 

@@ -18,7 +18,9 @@ only weather "what is the weather tomorrow" none
 [ "$(says 't work that one out')" != 0 ]; ok $? "weather: he says plainly that he can't answer"
 
 use three; b=$(state); adb logcat -c
-ask "cut teh umms" STUDIO --es chat_project "$PID_KBD"; changed 45 "$b"; ok $? "an order with two slips is carried out" "$(state)"; shot hurry_order
+question "what is the weather tomorrow"   # by now the chat has read the project; asked at once he answers with a button instead
+vdump; adb shell input tap $(last chat_input); settle 2; adb shell input text "cut%steh%summs"; settle 3; adb shell input keyevent 111; settle 2
+vdump; adb shell input tap $(last chat_send); changed 45 "$b"; ok $? "an order with two slips is carried out" "$(state)"; shot hurry_order
 press "Undo"; back "$b"; ok $? "one Undo took it back"
 
 # in the lobby
@@ -27,7 +29,7 @@ lobby() {
     [ "$t" = "$3" ]; ok $? "$1: '$2' is answered by $3" "$t"
 }
 lobby floating "flotaing recorder off" record_floating
-[ "$(says 'pointing finger')" != 0 ]; ok $? "floating: it names the switch in the lobby's top bar"
+[ "$(says 'floating recorder is a small button')" != 0 ]; ok $? "floating: it names the switch in the lobby's top bar"
 lobby ready "android asks every time i recrod the screen" record_stay_ready
 lobby phones "use my old fone as camera" remote_phones
 lobby pizza "order a pizza" none

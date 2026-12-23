@@ -167,6 +167,10 @@ Select, symmetry, Send to Studio. Hover labels: ~220 controls done 10-15; the ch
   17 buttons, and 34 checks named the answers to fix. **A new feature adds its rows
   to both files.** Emulator walk `help_doit`: captions and cutting the ums, done from the answer and taken back whole by Undo. 26 old
   translations of the wrong answers were dropped; those answers read in English until they are translated again.
+- [x] 2026-12-23 **BOT2-l asked in a hurry:** `HelpWords` puts typing slips right against the book's own words, lets a phrase's
+  words stand in any order, and refuses a question that only shares a word with the book. 395 questions in `help_questions.txt`
+  (`-` = he must not know). Emulator walk `help_hurried`. New answers: `record_floating`, `record_stay_ready`,
+  `export_finished`, `transcribe_ask`. English only: the other 12 languages match as before.
 - [x] 2026-12-22 **BOT2-j every "Do it for me", walked:** ask, press, one Undo, for each job, then the awkward presses. The walk on
   the old code found: with several clips only the first was done; a second press added a second set of crossfades (or a second
   visualizer); a button pressed after its clip was deleted failed with "Clip not found: <id>"; two clips with ums gave two identical

@@ -109,7 +109,7 @@ def kids_brushes():
         j.finish()
     drag(1, .5, 0)                  # the page is somebody's now
     mode("Kids")
-    for name, shelf in (("Sable", "All"), ("Pencil", "All"), ("Round", "Watercolour"), ("Oil flat", "Oils"), ("Scraper", "Oils"), ("Marker", "All"), ("Smudge", "All")):
+    for name, shelf in (("Sable", "All"), ("Pencil", "All"), ("Round", "Watercolour"), ("Oil flat", "Oils"), ("Palette knife 2", "Oils"), ("Marker", "All"), ("Smudge", "All")):
         if not j.pick_brush(name, shelf):
             check(False, "%s is in the drawer" % name)
             shot("no_brush_" + name.replace(" ", "_"))

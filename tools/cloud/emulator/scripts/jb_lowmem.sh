@@ -4,6 +4,7 @@ FILES="/sdcard/Android/data/$PKG/files"
 # The emulator hands a large-heap app 512 MB whatever the profile asks; a 3 GB phone often gives 256. On the small
 # profile (2 GB) set it and restart Android's apps; on any other the same cases run at the phone's own memory.
 if [ "$(adb shell grep MemTotal /proc/meminfo | tr -dc 0-9)" -lt 2500000 ]; then
+adb shell "setprop dalvik.vm.heapsize 256m; stop; start" ; settle 10
 for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell pm path $PKG >/dev/null 2>&1 && break; settle 2; done
 settle 30; adb shell input keyevent 82; adb shell wm dismiss-keyguard
 fi

@@ -53,11 +53,14 @@ for d in $(awk '/^add device/ {d=$4} /ABS_MT_POSITION_X/ {print d}' /tmp/touch_l
     [ -n "${e:-}" ] || { fail "no Undo button found"; break; }
     # the second half was tapped, so its right handle is at B's end
     UX=$(((a + c) / 2)); UY=$(((b + e) / 2)); GX=$((R_B + 8)); GY=$FILM_Y; D=-90; echo "Undo at $UX,$UY; handle at $GX"
-    fingers "$d"; settle 3; shot two_fingers_after; s=$(lens); echo "$d: cut [$cut] then [$s]"
-    [ "$s" = "$cut" ] && continue
-    if [ "$s" = "$START" ]; then pass "Undo during a trim: the film as it was before the cut"
-    else echo "LOOK Undo during a trim: [$s]"; tap_text btn_undo >/dev/null; settle 3; echo "after one more Undo: $(lens)"; fi
-    break
+    adb logcat -c; fingers "$d"; settle 3; shot two_fingers_after; s=$(lens); echo "$d: cut [$cut] then [$s]"
+    did=$(adb logcat -d | grep -oE "Undone \([a-z]+\): .*" | head -1); echo "undone: ${did:-nothing}"
+    [ -z "$did" ] && [ "$s" = "$cut" ] && continue      # that screen's fingers never reached the app
+    # the held trim is finished as a step of its own, and it is that step Undo takes back
+    if [ "$s" = "$cut" ]; then case "$did" in *Trim*) pass "Undo during a trim takes back the trim, nothing else";; *) fail "Undo took back [$did]";; esac
+    else fail "Undo during a trim: [$s]"; shot wrong; tap_text btn_undo >/dev/null; settle 3; echo "after one more Undo: $(lens)"; fi
+    reached=1; break
 done
+[ -n "${reached:-}" ] || fail "no touch screen reached the app"
 no_crash
 echo "script done"

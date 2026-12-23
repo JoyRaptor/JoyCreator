@@ -23,7 +23,7 @@ if ($focus -match "JoyBrush|joybrush|com\.google|gms|permissioncontroller") { Ad
 & $ph shell-write "media volume --stream 3 --set 0" *> $null
 
 # what is really in the film, asked of this PC's own ffprobe
-$path = (Invoke-Sh "find /sdcard -name '$film.mp4' 2>/dev/null") | Select-Object -First 1
+$path = (Invoke-Sh "find /sdcard/ -name '$film.mp4' 2>/dev/null") | Select-Object -First 1
 Add-Result "INFO the film: $("$path" -replace '^.*/(files|JoyCreator|Joy Creator)/', '$1/')"
 try {
     if (-not $path) { throw "VOID the TEST film is not on the phone" }

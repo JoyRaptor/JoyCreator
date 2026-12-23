@@ -44,7 +44,7 @@ try {
             $shown = @(& $ph adb logcat -d -s LibraryDoor:I | Where-Object { "$_" -match "shown \d+:" }) | Select-Object -Last 1
         }
         if (-not $shown) { Add-Result "VOID the Library did not say what it lists for '$base'" }
-        elseif ("$shown" -match [regex]::Escape($base)) { Add-Result "PASS listed: $base ($(@(Invoke-Sh "find /sdcard -name '$base.mp4' 2>/dev/null").Count) file(s) of that name on the phone)" }
+        elseif ("$shown" -match [regex]::Escape($base)) { Add-Result "PASS listed: $base ($(@(Invoke-Sh "find /sdcard/ -name '$base.mp4' 2>/dev/null").Count) file(s) of that name on the phone)" }
         else { Add-Result "FAIL not listed: $base ($(("$shown" -replace '^.*?shown', 'shown') -replace '^(.{0,200}).*', '$1'))" }
     }
 }

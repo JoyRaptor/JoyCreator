@@ -192,7 +192,7 @@ class UnibrushSettingsView(
             ?: resources.displayMetrics.heightPixels
         // 70% of a short screen, never more than the Note 9's 70% (592 dp): a taller phone keeps the drawn sizes.
         val cap = minOf(available, (resources.displayMetrics.heightPixels * .70f).toInt(), kit.dpi(592f))
-        preview.layoutParams.height = kit.dpi(if (cap < kit.dpi(400f)) 96f else BrushSettingsView.PREVIEW_DP)
+        preview.layoutParams.height = kit.dpi(if (cap < kit.dpi(BrushSettingsView.SHORT_SHEET_DP)) BrushSettingsView.SHORT_PREVIEW_DP else BrushSettingsView.PREVIEW_DP)
         super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(cap, MeasureSpec.EXACTLY))
     }
 

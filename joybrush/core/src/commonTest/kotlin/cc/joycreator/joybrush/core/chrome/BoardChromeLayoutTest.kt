@@ -24,6 +24,14 @@ class BoardChromeLayoutTest {
         val l=BoardChromeLayout.layout(input(k));assertEquals(if(k==BoardKind.ANIMATION)listOf("clip-outline","kind") else listOf("kind"),l.elements.map {it.id});val r=l.elements.first {it.id=="kind"}.rect
         assertEquals(18f,r.width);assertEquals(73f,r.cx);assertEquals(119f,r.cy)
     }}
+    /** JBW-6: a sliver of the icon stood out beside the tool strip, and the rest showed through it. */
+    @Test fun aRestingIconThatTouchesTheStripIsLeftOutWithItsTapAndNumber(){
+        val under=input().copy(currentFrame=3,covers=listOf(BoardChromeLayout.Rect(0f,50f,66f,300f)))
+        val l=BoardChromeLayout.layout(under)
+        assertEquals(listOf("clip-outline"),l.elements.map { it.id });assertTrue(l.controls.none { it.id=="kind" })
+        val beside=BoardChromeLayout.layout(under.copy(covers=listOf(BoardChromeLayout.Rect(0f,50f,63f,300f))))
+        assertTrue(beside.elements.any { it.id=="kind" });assertTrue(beside.controls.any { it.id=="kind" })
+    }
     @Test fun onlyAnimationPastFrameOneHasRestNumber(){assertEquals("3",element(input().copy(currentFrame=3),"rest-frame").text)
         assertEquals(131f,element(input().copy(currentFrame=3),"rest-frame").rect.top)
         assertFalse(BoardChromeLayout.layout(input(BoardKind.SPRITE).copy(currentFrame=3)).elements.any {it.id=="rest-frame"})}

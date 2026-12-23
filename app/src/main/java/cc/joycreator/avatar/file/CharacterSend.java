@@ -35,8 +35,9 @@ public final class CharacterSend {
      * @param source the character's JSON; called on the folder thread, so it must not touch what the screen is changing
      * @param path   where the character lives in the folder (a character kept with its pictures beside the file reads them from
      *               there), or null when it has no file yet (its pictures are inside already)
+     * @param fileName the name it travels under
      */
-    public static void send(Activity a, Callable<JSONObject> source, String path) {
+    public static void send(Activity a, Callable<JSONObject> source, String path, String fileName) {
         final Handler main = new Handler(Looper.getMainLooper());
         final String dir = path != null && path.contains("/") ? path.substring(0, path.lastIndexOf('/')) : "";
         JoyToast.makeText(a, a.getString(R.string.avatar_share_packing), Toast.LENGTH_SHORT).show();
@@ -48,7 +49,7 @@ public final class CharacterSend {
                 CharacterShare.Packed p = CharacterShare.pack(json, jf == null ? null : rel -> jf.readAll(Placement.join(dir, rel)));
                 File d = new File(a.getCacheDir(), "avatar-share");
                 d.mkdirs();
-                out = new File(d, p.fileName);
+                out = new File(d, fileName);
                 try (FileOutputStream o = new FileOutputStream(out)) {
                     o.write(p.bytes());
                 }

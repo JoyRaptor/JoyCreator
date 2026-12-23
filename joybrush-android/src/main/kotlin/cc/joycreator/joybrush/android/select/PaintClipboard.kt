@@ -14,6 +14,9 @@ object PaintClipboard {
 
     val hasPaint: Boolean get() = clip != null
 
+    /** The copied paint was on its drawing's page, so in another drawing it goes on the page too, not beside a smaller one. */
+    @Volatile var fromPage = true
+
     fun put(c: PaintClip) { clip = c }
 
     /** The copied selection's outline where it was copied: its coverage's bounds, as a loop (TL, TR, BR, BL). */

@@ -145,6 +145,9 @@ def walk_artist():
         lobby()
         goal(p, "start " + name, chip, wait=7)
         look("new " + name)
+        if name == "a drawing":         # one nobody touched isn't kept (walk_blank)
+            j.stroke(.2, .4, .8, .6)
+            time.sleep(2)
         print("in front:", front())
     lobby()
     look("lobby after looking into every room")
@@ -164,6 +167,39 @@ def walk_artist():
     for room in ("SPRITE LAB", "AVATAR", "MUSICSCAPE", "CAPTURE", "JOYBRUSH", "STUDIO"):
         if j.tap(room, lobby(), wait=3):
             look("lobby at " + room)
+
+
+def walk_blank():
+    """A new drawing is kept once anything was done to it, undone or not; one nobody touched isn't."""
+    p = Person("blank")
+    fresh()
+    to_lobby(p)
+
+    def new(name, then):
+        goal(p, "a drawing: " + name, "Start a new drawing", wait=8)
+        if not check(j.in_jb(), "blank: %s: JoyBrush opens (front: %s)" % (name, front())):
+            return []
+        then()
+        back()
+        time.sleep(5)
+        lobby()
+        return look("lobby after " + name)
+    n = new("nothing done", lambda: None)
+    check(not find("Drawing 1", n), "blank: left untouched, it isn't in the lobby")
+    look("library") if j.tap("Open the library", wait=4) else None
+    check(not find("Drawing 1"), "blank: nor in the Library")
+
+    def undone():
+        got = 100 * j.ink_from(lambda: j.stroke(.2, .4, .8, .6), wait=4)
+        check(got > .02, "blank: the stroke painted (%.2f %%)" % got)
+        j.tap("Undo", wait=3)
+    lobby()
+    n = new("a stroke undone", undone)
+    check(bool(find("Drawing 1", n)), "blank: a stroke, even undone, keeps the drawing")
+    n = new("nothing done again", lambda: None)
+    check(bool(find("Drawing 1", n)) and not find("Drawing 2", n), "blank: carry on is still the drawing with something done")
+    goal(p, "carry on", "Drawing 1", wait=6)
+    check(j.in_jb(), "blank: and it opens (front: %s)" % front())
 
 
 def walk_pro():
@@ -266,11 +302,24 @@ def walk_looks():
     to_lobby(p)
     goal(p, "a music visual, so the app's looks are there", "Make a new music visual", wait=20)
 
+    lobby()
+    t = time.time()
+    n = 0
+    while time.time() - t < 240 and n < 46:      # MusicScape copies its looks into the folder as it is left
+        time.sleep(5)
+        n = int(sh("find " + F + " -name '*.vis.json' | wc -l").strip() or 0)
+    say("INFO", "looks: %d of the app's looks in the folder %d s after leaving MusicScape" % (n, time.time() - t))
+
     def supplies(name, waits):
         library()
         for _ in range(6):
-            if p.tap("Supplies and presets"):
-                break
+            chip = find("Supplies and presets")
+            if chip and p.tap("Supplies and presets"):
+                time.sleep(3)
+                if find("SUPPLY") or find("Neon Bars"):
+                    break
+                say("INFO", "%s: a tap on the chip at %d,%d opened nothing" % (name, chip.cx, chip.cy))
+                shot(name + " chip tapped at %d" % chip.cx)
             swipe(900, 1972, 200, 1972, 300)
             time.sleep(1.5)
         for w in waits:
@@ -285,16 +334,17 @@ def walk_looks():
     supplies("first visit", (1, 6, 12))
     for i in range(5):
         swipe(540, 1500, 540, 600, 500)
-        time.sleep(6)
+        time.sleep(12)
         shot("further down %d" % (i + 1))
     p.done()
-    drawn, bad = log(": drawn"), log("no picture") + log("no answer") + log("cannot draw")
+    drawn, bad = [l for l in log(": drawn") if " 320x240" in l], [l for l in log("still 320x240") if ": drawn" not in l]
     say("INFO", "looks: drawn %d, not drawn %d %s" % (len(drawn), len(bad), bad[:3]))
     check(len(drawn) >= 20 and not bad, "looks: each look draws itself")
     sh("am force-stop " + j.PKG + "; logcat -c")
     restart()
     supplies("second visit", (1, 3))
-    check(not log(": drawn"), "looks: a second visit draws nothing again (%d)" % len(log(": drawn")))
+    again = [l for l in log("still 320x240") if ": drawn" in l]
+    check(not again and bool(find("SUPPLY") or find("Neon Bars")), "looks: a second visit has them at once (%d drawn again)" % len(again))
 
 
 WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}

@@ -82,9 +82,10 @@
 
     <!-- Avatar Studio's export sheet (built from Studio's sheet parts) -->
     <string name="ava_export_title">Export the character</string>
+    <string name="ava_share_title">Share the character</string>
     <string name="ava_export_what">What to make</string>
-    <string name="ava_export_file">Joy Creator file</string>
-    <string name="ava_export_file_hover">The character\'s own file, to send or keep; it opens in Avatar Studio</string>
+    <string name="ava_export_file">Editable copy</string>
+    <string name="ava_export_file_hover">The copy you can keep editing: it opens in Joy Creator, on this phone or a friend\'s</string>
     <string name="ava_export_frame">One frame</string>
     <string name="ava_export_frame_hover">A picture of the character as it stands now</string>
     <string name="ava_export_video">Video</string>

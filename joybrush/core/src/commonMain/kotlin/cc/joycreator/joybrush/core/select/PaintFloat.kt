@@ -65,10 +65,11 @@ class PaintFloat private constructor(
     }
 
     /**
-     * The tiles that change when the float goes to [h] (from where it was lifted). [read] gives the layer's tile as it is
+     * The tiles that change when the float goes to [to] (from where it was lifted; a plain move lands on whole pixels). [read] gives the layer's tile as it is
      * now (null = no tile). Unchanged tiles are left out.
      */
-    fun plan(h: Homography, read: (Long) -> ByteArray?): Plan {
+    fun plan(to: Homography, read: (Long) -> ByteArray?): Plan {
+        val h = to.wholePixels()
         val dest = destinationTiles(floating.keys, h) ?: return Plan.Refused(TOO_FAR)
         if (dest.size > MAX_DESTINATION_TILES) return Plan.Refused(TOO_LARGE)
         val warped = if (isIdentity(h)) floating else Resample.warp(floating, h, Resample.Filter.BILINEAR)
@@ -129,6 +130,9 @@ class PaintFloat private constructor(
         return Plan.Changes(changes, h, warped.keys, warped, newFloating, newCover)
     }
 
+    /** Whether the layer holds nothing but this float: none of its paint is under or beside it on the tiles it is written to. */
+    fun aloneOnItsTiles(): Boolean = written.isNotEmpty() && written.all { base[it]?.let(::allZero) ?: true }
+
     /** The changes of [p] were written: the float is now at its placement (after a bend: it IS the bent paint). */
     fun accept(p: Plan.Changes) {
         p.newFloating?.let { floating = it }
@@ -187,8 +191,9 @@ class PaintFloat private constructor(
             return Lifted.Ok(PaintFloat(lifted, base, cover, if (keepSource) emptySet() else lifted.keys.toSet(), liftedFromLayer = !keepSource))
         }
 
-        /** Paste: a copied [paint] and its [cover] put down through [h], floating over a layer it is not in yet. */
-        fun pasted(paint: Map<Long, ByteArray>, cover: SelectionMask, h: Homography = Homography.IDENTITY): Lifted {
+        /** Paste: a copied [paint] and its [cover] put down through [to], floating over a layer it is not in yet. */
+        fun pasted(paint: Map<Long, ByteArray>, cover: SelectionMask, to: Homography = Homography.IDENTITY): Lifted {
+            val h = to.wholePixels()
             if (paint.isEmpty()) return Lifted.Refused(NO_PAINT)
             val dest = destinationTiles(paint.keys, h) ?: return Lifted.Refused(TOO_FAR)
             if (dest.size > MAX_DESTINATION_TILES || paint.size > MAX_DESTINATION_TILES) return Lifted.Refused(TOO_LARGE)

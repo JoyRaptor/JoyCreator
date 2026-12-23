@@ -64,6 +64,8 @@ import com.fadcam.ui.dialogkit.DialogKind;
 public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     public static final String EXTRA_PROJECT_ID = "sprite_editor_project_id";
+    /** A new sheet in a new project of its own (the lobby's New): no project id needed, and nothing is on disk until a picture is in. */
+    public static final String EXTRA_NEW_PROJECT = "sprite_editor_new_project";
     /** Absent/null = create a NEW sheet (image picker opens immediately). */
     public static final String EXTRA_SHEET_ID = "sprite_editor_sheet_id";
     /** S7: open the image picker immediately to REPLACE an existing sheet's
@@ -134,9 +136,13 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 importSheetImage(uri);
             });
 
+    /** The project was made here for this sheet: it takes the picture's name too. */
+    private boolean ownProject;
+
     /** What a rebuilt screen (split screen, a phone that closed the app) needs to come back to the same sheet. */
     private static final String STATE_SHEET_ID = "sprite_editor_state_sheet";
     private static final String STATE_PICKING = "sprite_editor_state_picking";
+    private static final String STATE_PROJECT_ID = "sprite_editor_state_project";
     /** True while the picture picker is over this screen: its answer comes to the rebuilt screen, so it is not opened twice. */
     private boolean picking;
 
@@ -151,6 +157,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         // A new sheet has no id in the intent that opened this screen; without it a rebuilt screen started another one.
         if (project != null && sheet != null && project.spriteSheetById(sheet.getId()) != null) {
             out.putString(STATE_SHEET_ID, sheet.getId());
+            out.putString(STATE_PROJECT_ID, project.getId());
         }
         out.putBoolean(STATE_PICKING, picking);
     }
@@ -166,7 +173,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         storage = new ProjectStorage(this);
         String projectId = getIntent().getStringExtra(EXTRA_PROJECT_ID);
+        boolean own = projectId == null && getIntent().getBooleanExtra(EXTRA_NEW_PROJECT, false);
+        if (own && savedInstanceState != null) projectId = savedInstanceState.getString(STATE_PROJECT_ID);
         project = projectId != null ? storage.load(projectId) : null;
+        if (project == null && own) {
+            project = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.newProject(this,
+                    getString(R.string.sprite_editor_default_name));
+            ownProject = true;
+        }
         if (project == null) {
             JoyToast.error(this, R.string.sprite_editor_no_project, Toast.LENGTH_LONG).show();
             finish();
@@ -329,13 +343,38 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     /** A new sheet's picture has just arrived. */
     private void importLanded() {
+        boolean arrival = isNewSheet;
         // That is the sheet's first state, not an undo step, so the next edit must step back to THIS: the state from
         // before the picture was still held, and the first Undo took the picture away.
         takeName();
         if (benchBody != null) benchBody.removeCallbacks(settle);
         settled = snapshot();
         burstAt = 0;
+        if (arrival) { undoStack.clear(); redoStack.clear(); syncUndo(); }
         markDirtyQuiet();
+    }
+
+    /**
+     * A new sheet whose grid is known (a GIF, a video, a sheet that names it or that Detect could read) lands moving, in Play:
+     * Slice comes first only while the cells may be wrong. Its clip is the roll; a sheet with none plays every cell with ink.
+     */
+    private void moveOnArrival() {
+        if (renderer == null || !labSeq.isEmpty() || sheet.cellCount() < 2) return;
+        if (!sheet.getPresets().isEmpty()) {
+            SpriteSheet.Preset p = sheet.getPresets().get(0);
+            for (int i = 0; i < p.frames.size(); i++)
+                labSeq.add(new int[]{p.frames.get(i), SequenceTiming.weightAt(p.weights, i)});
+            if (p.type != null) labWrap = p.type;
+        } else {
+            android.graphics.Bitmap bmp = renderer.getBitmap();
+            for (int i = 0; i < sheet.cellCount(); i++) if (inkBox(bmp, i) != null) labSeq.add(new int[]{i, 1});
+        }
+        if (labSeq.isEmpty()) return;
+        syncWrap();
+        rebuildFilm();
+        showSection("play");
+        focusRoll(0, false);
+        if (!preview.isPlaying()) togglePlay();
     }
 
     /** Copy the picked image into the project bundle (assets/ convention) and load it. */
@@ -382,8 +421,15 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 for (int i = 0; i < gif.weights.size(); i++) clip.frames.add(i);
                 clip.weights.addAll(gif.weights);
                 sheet.getPresets().add(clip);
-            } else if (isNewSheet) applyGridFromName(src);
+            }
+            boolean cut = gif != null || (isNewSheet && applyGridFromName(src));
+            if (isNewSheet) nameFromFile(src);
             reloadRenderer();
+            if (isNewSheet && !cut && detectGrid()) {
+                cut = true;
+                gridChanged();
+            }
+            if (isNewSheet && cut) moveOnArrival();
             // A new or relinked picture is a change on disk: Home must save it. A relink on an
             // existing sheet is also its own undo step; before 11-24 it rode on the next edit's.
             if (first) importLanded(); else markDirty();
@@ -411,7 +457,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             Context app = getApplicationContext();
             new Thread(() -> {
                 VideoSheetBuilder.Result r = VideoSheetBuilder.build(app, src, frames, key, assetsDir);
-                runOnUiThread(() -> finishVideoImport(r, key));
+                runOnUiThread(() -> finishVideoImport(src, r, key));
             }, "video-sheet").start();
         }, () -> { if (sheet.getSheetUri().isEmpty()) finish(); });
     }
@@ -425,7 +471,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         videoBusy = null;
     }
 
-    private void finishVideoImport(@androidx.annotation.Nullable VideoSheetBuilder.Result r, boolean keyAsked) {
+    private void finishVideoImport(@NonNull Uri src, @androidx.annotation.Nullable VideoSheetBuilder.Result r, boolean keyAsked) {
         // A new sheet starts here: its import is its first state, so there is no undo step to record (markDirtyQuiet, as the GIF import does).
         endVideoBusy();
         if (isFinishing() || isDestroyed()) {
@@ -447,8 +493,10 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         sheet.getPresets().add(clip);
         if (r.keyRgb != 0) sheet.setBgKey(Studio.GROUND | (r.keyRgb & 0x00FFFFFF), 0.08f);
         else if (keyAsked) JoyToast.selectFirst(this, R.string.sprite_video_keyed_none, Toast.LENGTH_LONG).show();
+        nameFromFile(src);
         reloadRenderer();
         syncKeyChip();
+        moveOnArrival();
         importLanded();
     }
 
@@ -471,20 +519,38 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      * them that way). The picker route ignored the name and left the default 3 x 3, so a 2 x 2 sheet
      * opened wrongly sliced (device check F13). Only a NEW sheet: a relink keeps the slicing it has.
      */
-    private void applyGridFromName(@NonNull Uri src) {
+    private boolean applyGridFromName(@NonNull Uri src) {
+        com.fadcam.joyfolder.SheetName hint = com.fadcam.joyfolder.SheetName.parse(fileName(src));
+        if (hint == null) return false;
+        sheet.setGrid(hint.cols, hint.rows);
+        takeDefaultName(hint.base);
+        return true;
+    }
+
+    /** A new sheet still called "Sprite" takes its picture's name ("hopper.png" is hopper), and so does a project made for it. */
+    private void nameFromFile(@NonNull Uri src) {
+        String n = fileName(src);
+        if (n == null) return;
+        int dot = n.lastIndexOf('.');
+        takeDefaultName((dot > 0 ? n.substring(0, dot) : n).trim());
+        takeName();
+        if (ownProject) project.setName(sheet.getName());
+    }
+
+    private void takeDefaultName(@NonNull String name) {
+        if (!name.isEmpty() && nameField != null && nameField.getText().toString().trim().equals(
+                getString(R.string.sprite_editor_default_name))) nameField.setText(name);
+    }
+
+    @Nullable
+    private String fileName(@NonNull Uri src) {
         String name = null;
         try (android.database.Cursor c = getContentResolver().query(src,
                 new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst()) name = c.getString(0);
         } catch (RuntimeException ignored) { }
         if (name == null && src.getLastPathSegment() != null) name = new File(src.getLastPathSegment()).getName();
-        com.fadcam.joyfolder.SheetName hint = com.fadcam.joyfolder.SheetName.parse(name);
-        if (hint == null) return;
-        sheet.setGrid(hint.cols, hint.rows);
-        if (nameField != null && nameField.getText().toString().trim().equals(
-                getString(R.string.sprite_editor_default_name))) {
-            nameField.setText(hint.base);
-        }
+        return name;
     }
 
     private void reloadRenderer() {
@@ -786,7 +852,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private TextView saveBtn;
     private final java.util.Map<String, TextView> navBtns = new java.util.LinkedHashMap<>();
     private final java.util.Set<String> openGroups =
-            new java.util.HashSet<>(java.util.Arrays.asList("seq", "align", "slice1", "cellEd", "exp"));
+            new java.util.HashSet<>(java.util.Arrays.asList("seq", "align", "slice1", "cellEd", "send", "exp"));
 
     private static final String[] VISEMES = {"REST", "AA", "EE", "OO", "CLOSURE", "FRIC"};
 
@@ -3317,18 +3383,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             edit.setOnClickListener(v -> editPreset(pick));
             acts.addView(edit);
 
-            // W1-P057: the clip as a small moving GIF, for a message or another phone.
-            TextView gif = ichip("film", getString(R.string.spritelab_gif_share));
-            androidx.appcompat.widget.TooltipCompat.setTooltipText(gif,
-                    getString(R.string.hover_spritelab_gif_share));
-            gif.setOnClickListener(v -> {
-                if (renderer == null) {
-                    Toast.makeText(this, getString(R.string.spritelab_no_art_loaded), Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                ClipGifShare.share(this, renderer, pick, sheet.getFps());
-            });
-            acts.addView(gif);
+            acts.addView(gifChip(pick));
+            acts.addView(studioChip(pick));
 
             TextView del = ichip("x", "Delete");
             del.setOnClickListener(v -> StudioDialog.danger(this).kind(DialogKind.DELETE)
@@ -3344,6 +3400,81 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             benchBody.addView(acts);
         } else {
             gridView.setRoll(labSeq);
+        }
+    }
+
+    /** W1-P057: a clip (null: the sequence in the strip) as a small moving GIF, for a message or another phone. */
+    @NonNull
+    private TextView gifChip(@Nullable SpriteSheet.Preset pick) {
+        TextView gif = ichip("film", getString(R.string.spritelab_gif_share));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(gif, getString(R.string.hover_spritelab_gif_share));
+        gif.setOnClickListener(v -> {
+            if (renderer == null) {
+                Toast.makeText(this, getString(R.string.spritelab_no_art_loaded), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            SpriteSheet.Preset p = pick != null ? pick : inHand();
+            if (p == null) JoyToast.selectFirst(this, getString(R.string.spritelab_tap_cells_to_build), Toast.LENGTH_SHORT).show();
+            else ClipGifShare.share(this, renderer, p, sheet.getFps());
+        });
+        return gif;
+    }
+
+    /** A clip (null: the sequence in the strip) as a layer of this sheet's project, and Studio opened on it. */
+    @NonNull
+    private TextView studioChip(@Nullable SpriteSheet.Preset pick) {
+        TextView t = ichip("clips", getString(R.string.spritelab_use_in_studio));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(t, getString(R.string.hover_spritelab_use_in_studio));
+        t.setOnClickListener(v -> useInStudio(pick != null ? pick : inHand()));
+        return t;
+    }
+
+    /** What the strip plays: the saved clip it matches, else a clip of its own (not in the sheet yet); an empty strip: the first clip, or null. */
+    @Nullable
+    private SpriteSheet.Preset inHand() {
+        if (labSeq.isEmpty()) return sheet.getPresets().isEmpty() ? null : sheet.getPresets().get(0);
+        takeName();
+        SpriteSheet.Preset p = new SpriteSheet.Preset(UUID.randomUUID().toString(),
+                rollName == null || rollName.isEmpty() ? sheet.getName() : rollName);
+        p.type = labWrap;
+        p.fps = sheet.getFps();
+        for (int[] f : labSeq) {
+            p.frames.add(f[0]);
+            p.weights.add(Math.max(1, f[1]));
+        }
+        for (SpriteSheet.Preset have : sheet.getPresets()) {
+            boolean same = have.frames.equals(p.frames) && labWrap.equals(have.type == null ? "loop" : have.type)
+                    && (have.fps <= 0f || have.fps == p.fps);
+            for (int i = 0; same && i < p.frames.size(); i++)
+                same = SequenceTiming.weightAt(have.weights, i) == p.weights.get(i);
+            if (same) return have;
+        }
+        return p;
+    }
+
+    private void useInStudio(@Nullable SpriteSheet.Preset clip) {
+        if (renderer == null || clip == null || clip.frames.isEmpty()) {
+            JoyToast.selectFirst(this, getString(R.string.spritelab_tap_cells_to_build), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!com.fadcam.ui.library.OpenOnce.ok()) return;
+        try {
+            if (!sheet.getPresets().contains(clip)) {      // Studio plays the sheet's own clips: the strip becomes one
+                sheet.getPresets().add(clip);
+                markDirty();
+            }
+            if (!save(true)) throw new java.io.IOException("not saved");      // (the sheet is in the project from here)
+            android.graphics.Rect cell = SpriteSheetRenderer.cellRectSource(sheet, clip.frames.get(0),
+                    renderer.sourceWidth(), renderer.sourceHeight());
+            if (SheetToStudio.place(project, storage.projectDir(project.getId()), sheet, clip,
+                    Math.max(1, cell.width()), Math.max(1, cell.height())) && !save(true)) throw new java.io.IOException("not saved");
+            // The Studio this Lab was opened from is still underneath: come back to it, never a second one on the same project.
+            startActivity(new Intent(this, com.fadcam.ui.faditor.FaditorEditorActivity.class)
+                    .putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, project.getId())
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        } catch (java.io.IOException | RuntimeException e) {
+            com.fadcam.FLog.w("SpriteLab", "use in Studio failed", e);
+            JoyToast.error(this, R.string.sprite_editor_save_failed, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -3402,6 +3533,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     // ── EXPORT ───────────────────────────────────────────────────────────
     private void buildOutSection() {
+        View send = group("send", SpriteTheme.ACCENT_OUT, "out", getString(R.string.spritelab_send_title),
+                getString(R.string.spritelab_send_sub));
+        bodyOf(send).addView(studioChip(null));
+        bodyOf(send).addView(gifChip(null));
+        benchBody.addView(send);
+
         View g = group("exp", SpriteTheme.ACCENT_OUT, "out", "Export",
                 "sheet + .sprite.json");
         FlowLayout b = bodyOf(g);
@@ -5219,24 +5356,27 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** Gutter-scan the decoded bitmap; detected geometry is scaled back to
      *  SOURCE pixels (the space the sheet's margins/spacing live in). */
     private void autoDetectGrid() {
-        if (renderer == null) {
-            JoyToast.warn(this, R.string.sprite_editor_auto_failed, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        android.graphics.Bitmap bmp = renderer.getBitmap();
-        SpriteGridDetector.Result r = SpriteGridDetector.detect(bmp, sheet.getBgKeyColor());
-        if (r == null) {
+        if (!detectGrid()) {
             JoyToast.warn(this, R.string.sprite_editor_auto_failed, Toast.LENGTH_LONG).show();
             return;
         }
+        gridChanged();
+        JoyToast.done(this, getString(R.string.sprite_editor_auto_applied, sheet.getCols(), sheet.getRows()),
+                Toast.LENGTH_SHORT).show();
+    }
+
+    /** The grid read off the picture's empty gutters, set on the sheet; false (and the grid as it was) when there is no clear one. */
+    private boolean detectGrid() {
+        if (renderer == null) return false;
+        android.graphics.Bitmap bmp = renderer.getBitmap();
+        SpriteGridDetector.Result r = SpriteGridDetector.detect(bmp, sheet.getBgKeyColor());
+        if (r == null) return false;
         float sx = renderer.sourceWidth() / (float) Math.max(1, bmp.getWidth());
         float sy = renderer.sourceHeight() / (float) Math.max(1, bmp.getHeight());
         sheet.setGrid(r.cols, r.rows);
         sheet.setMargins(Math.round(r.marginX * sx), Math.round(r.marginY * sy));
         sheet.setSpacing(Math.round(r.spacingX * sx), Math.round(r.spacingY * sy));
-        gridChanged();
-        JoyToast.done(this, getString(R.string.sprite_editor_auto_applied, r.cols, r.rows),
-                Toast.LENGTH_SHORT).show();
+        return true;
     }
 
     /** Key chip: no key set → arm pick mode; key set → clear it. */

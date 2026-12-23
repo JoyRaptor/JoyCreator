@@ -154,3 +154,25 @@ the [REB-REMOTE card](REB-REMOTE_remote_rebuild_smaller.md).
 | Several phones | Film on two phones at once | not possible | let it join, tick, record |
 
 **Cut:** focus, exposure and mirror in the browser (owner's picks, 12-10), "watch only", the auto-lock timer, the alarm's sounds.
+
+## 12-23 Hover widget: the owner's picks (build this)
+Owner: "I really like the interface. I think you did an excellent job. The organization, I do think it is actually better. And easier and more accessible."
+**Exact:** Hover widget: Fan. Tab: Glass sliver. Panel: Doodled glass. Joybot: He sits on it. (page https://claude.ai/artifact/MCqF1MuZ1A3FQ42erJqPsz)
+
+- [ ] 1. Record button while recording: a red, happy Joybot in the black circle, pulsing. No red square.
+- [ ] 2. Quiet tab: the slant in black with only a caret, in the magenta gradient. Recording: the caret pulses red. Paused: full yellow, pulsing.
+- [ ] 3. Paused, everywhere: the Joybot in the record button goes from pulsing red to blinking yellow. "It's very important that people understand what mode they're on."
+- [ ] 4. Joybot peeking as the tab is an option in settings. Off: magenta gradient with Joybot knocked out. Recording: a red pulsing Joybot on a black tab. Paused: Joybot blinking yellow.
+- [ ] 5. The tab's corners are fully rounded, so it hugs the record button's edge.
+- [ ] 6. "Nearly black" becomes real black with Studio's film graffiti texture (Studio's own, reused).
+- [ ] 7. Opening by tapping the edge is a settings option (edge swipes fight with some Samsung phones).
+- [ ] Red and yellow also differ in movement: a slow pulse for recording, a distinct blink for paused (colour-blind people). Look at what the film itself catches of the tab and Joybot.
+- [ ] The lobby's switch wears the widget's own mark, the same as the tab's: a tapping finger does not say "screen recorder" (project lead, 12-23). Reuse an icon we already have. Same mark on the Quick Settings tile and the Capture room's Overlay pill.
+- [ ] No "Annotation Disabled - Use phone normally" message when the widget is switched on (seen 12-23): it reads as a fault.
+- [ ] One touch back to the app after drawing, as on the page: the X stops drawing and the panel leaves.
+- [ ] All 104 contract lines pass on the new one; the old widget stays selectable until the owner has used the new one on their phone.
+
+## 12-23 "Start recording?" asked every time
+Owner: "that blasted screen recording warning showing up every time... It should be that it asks for permission once."
+- **Our fault, Android 13 and older:** the recorder ended its own capture after a take, heard that as the person's withdrawal and threw the yes away. Mended (landed 12-23).
+- **Android 14 and newer:** one yes per capture. "Stay ready to record" (setting, off as it comes) keeps one capture resting between takes. Test: `AskOnceTest`.

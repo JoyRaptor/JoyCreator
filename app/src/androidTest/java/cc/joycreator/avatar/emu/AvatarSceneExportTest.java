@@ -84,24 +84,25 @@ public class AvatarSceneExportTest {
             Emu.sleep(2000);
             Emu.tap(byDesc(root, "Show the frame"));
             Emu.sleep(1500);
+            app.getSharedPreferences("avatar_export", android.content.Context.MODE_PRIVATE).edit().clear().commit();
             // one frame
             Emu.tap(byDesc(root, "Export:"));
             Emu.sleep(1200);
             shot(out, "1-export-sheet");
             assertNotNull("the scene's export sheet opens", node("Export this scene"));
             // lane I, checklist item 40: the character's three-way switch sheet, with What goes ticks for the scene
-            for (String k : new String[]{"Joy Creator file", "One frame", "Video"}) {
+            for (String k : new String[]{"Video", "One frame", "Editable copy"}) {
                 android.view.accessibility.AccessibilityNodeInfo n = Emu.find("=" + k, 3000);
                 assertNotNull(k + " is one of the switch's three", n);
                 assertFalse(k + " is not a tick box", n.isCheckable());
-                assertEquals(k + " lit only when chosen", k.startsWith("Joy"), n.isSelected());
+                assertEquals(k + " lit only when chosen", k.startsWith("Video"), n.isSelected());
             }
             android.view.accessibility.AccessibilityNodeInfo topps = Emu.find("=Topps", 3000), theSet = Emu.find("=The set", 3000);
             assertTrue("a tick for each character (Topps)", topps != null && topps.isCheckable() && topps.isChecked());
             assertTrue("a tick for The set", theSet != null && theSet.isCheckable() && theSet.isChecked());
             android.view.accessibility.AccessibilityNodeInfo cancel = Emu.find("=Cancel", 1200);        // (the kit's X is the only "Cancel": an image button)
             assertTrue("the sheet closes by its X (the kit's image button) and has no Cancel button", cancel != null && String.valueOf(cancel.getClassName()).endsWith("ImageButton"));
-            android.view.accessibility.AccessibilityNodeInfo send = Emu.find("=Send to Studio", 3000), go = Emu.find("=Share the scene file", 3000);
+            android.view.accessibility.AccessibilityNodeInfo send = Emu.find("=Send to Studio", 3000), go = Emu.find("=Make the video", 3000);
             assertTrue("Send to Studio and the go button are both there", send != null && go != null);
             android.graphics.Rect rs = new android.graphics.Rect(), rg = new android.graphics.Rect();
             send.getBoundsInScreen(rs);
@@ -136,7 +137,9 @@ public class AvatarSceneExportTest {
             // the set ticked off is left out of the file
             Emu.tapText("=The set", 3000);
             Emu.sleep(500);
-            Emu.tapText("=Share the scene file", 3000);
+            Emu.tapText("=Editable copy", 3000);
+            Emu.sleep(500);
+            Emu.tapText("=Share the copy", 3000);
             File noSet = waitFor(share, ".scene.json", 25);
             assertNotNull("the scene file without its set was made", noSet);
             String noSetText = new String(java.nio.file.Files.readAllBytes(noSet.toPath()), "UTF-8");
@@ -170,7 +173,9 @@ public class AvatarSceneExportTest {
             // the scene's own file
             Emu.tap(byDesc(root, "Export:"));
             Emu.sleep(1200);
-            assertTrue("Share the scene file", click("Share the scene file"));
+            Emu.tapText("=Editable copy", 3000);
+            Emu.sleep(500);
+            assertTrue("Share the copy", click("Share the copy"));
             File js = waitFor(share, ".scene.json", 25);
             assertNotNull("the scene file was made (the folder is chosen, so it was kept first)", js);
             String text = new String(java.nio.file.Files.readAllBytes(js.toPath()), "UTF-8");

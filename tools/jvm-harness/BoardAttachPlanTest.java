@@ -66,6 +66,20 @@ public class BoardAttachPlanTest {
         check(BoardAttachPlan.onSend("board1", "v1:100:aaaa", noPrint, () -> "x").kind == BoardAttachPlan.Resend.UPDATE,
             "an existing sheet whose picture cannot be read is updated, not duplicated");
 
+        // Sprite Lab's Use in Studio (12-23): a sprite that is the whole film
+        BoardAttachPlan.Placement hop = BoardAttachPlan.onEmpty(800, true);
+        check(hop.endMs == 3200 && "loop".equals(hop.endBehavior), "a 0.8 s loop plays whole passes for 3.2 s");
+        check(BoardAttachPlan.onEmpty(5000, true).endMs == 5000, "a long loop plays once through");
+        BoardAttachPlan.Placement one = BoardAttachPlan.onEmpty(800, false);
+        check(one.endMs == 800 && "hold".equals(one.endBehavior), "a once clip is not repeated");
+        check(BoardAttachPlan.canvasTimes(128, 128) == 6, "128 px sprites film at 768");
+        check(BoardAttachPlan.canvasTimes(1080, 1920) == 1, "a big sprite keeps its size");
+        for (int[] c : new int[][]{{33, 47}, {1, 1}, {16, 16}, {1001, 501}, {8, 900}}) {
+            int k = BoardAttachPlan.canvasTimes(c[0], c[1]);
+            check(k >= 1 && c[0] * k % 2 == 0 && c[1] * k % 2 == 0 && Math.max(c[0], c[1]) * k <= 4096,
+                    c[0] + " x " + c[1] + ": even sides an encoder takes (x" + k + ")");
+        }
+
         System.out.println("BoardAttachPlanTest: " + passes + " passed, " + fails + " failed");
         if (fails > 0) System.exit(1);
     }

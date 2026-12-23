@@ -78,6 +78,7 @@ public class FirstWordsAndSongTest extends EdgeChecks {
                     return false;
                 }
             });
+            ui(() -> { call(get(a, "stage"), "setHeld", true); return null; });   // a still picture: moving, this emulator can miss a window's 5 s
             EditText box = (EditText) ui(() -> get(a, "wordsBox"));
             String sample = words(a);
             touch(box);

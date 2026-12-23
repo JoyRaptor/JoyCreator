@@ -2322,7 +2322,8 @@ class GlPaintEngine(
         return when {
             strokeInProgress || mediaStrokeInProgress || watercolourAnimating -> "a stroke"
             layers.size > 1 -> "layers"
-            !boardDocument?.boards.isNullOrEmpty() -> "boards"
+            // The page itself is a canvas board from the first save on.
+            boardDocument?.boards.orEmpty().let { b -> b.size > 1 || b.any { it.kind != BoardKind.CANVAS } } -> "boards"
             recordedScene?.hasContent == true || nativeLines.itemPlanes().isNotEmpty() -> "lines"
             layers.values.any { it.mask != null } -> "a mask"
             layers.values.any { it.text != null } -> "words"

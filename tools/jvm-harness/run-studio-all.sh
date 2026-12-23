@@ -62,6 +62,8 @@ STUDIO_SUITES="$STUDIO_SUITES soundcut" # W1-P014a-c: gap cuts keep lanes in ste
 STUDIO_SUITES="$STUDIO_SUITES avatar-hoverlabels" # HOV-b: the Avatar stage handles tell a hovering pen what they do (StageHoverLabelsTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES finishsteps" # STU-8k: each step after the encoder has its own line; done is told before the prune (own line)
 STUDIO_SUITES="$STUDIO_SUITES deepfilternet" # VOX-1 voice clean-up: DeepFilterNet3 port, hum finder, chains (own line)
+STUDIO_SUITES="$STUDIO_SUITES ontimeaudio" # AUD-late: an export's sound starts at 0 and each piece ends where its place ends (own line)
+STUDIO_SUITES="$STUDIO_SUITES soundcuts" # AUD-late: a sound in 25 and in 200 pieces comes out sample for sample; needs our media3 patch (own line)
 STUDIO_SUITES="$STUDIO_SUITES soundlayer" # GEN-1: adjustment layers for sound; key marks (own line)
 STUDIO_SUITES="$STUDIO_SUITES tonecard" # GEN-1: the Tone card: pitch, keys to the sample, cover, card order (own line)
 STUDIO_SUITES="$STUDIO_SUITES eqcard eqscale" # EQ-1: curve drawn = curve heard, no clicks, Linear phase in step; the graph's places and colours (own line)

@@ -86,10 +86,9 @@ object SvgDrawingExport {
                     val under = if (hasPixels(layer, frameId)) pictures.entries.firstOrNull { it.layerId == layer.id } else null
                     val paint = under?.let { picture("paint-" + layer.id, Long.MIN_VALUE, region) { band -> it.pixels(band, frameId) } }
                     if (paint != null) asPictures += layer.name
-                    listOfNotNull(paint) + lines.made.items
-                }.also {
                     for (s in lines.made.skipped) warnings.add("A line on \"${layer.name}\" was left out: " + plain(s.reason))
                     for (s in lines.made.approximated) warnings.add("A line on \"${layer.name}\" is simplified: " + plain(s.reason))
+                    listOfNotNull(paint) + lines.made.items
                 }
             }
             if (inside.isEmpty()) continue

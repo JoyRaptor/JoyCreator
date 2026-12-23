@@ -3,6 +3,60 @@
     <item name="shimmer_animator_tag" type="id"/>
     <item name="part_thumb_key" type="id"/>
     <item name="skeleton_tag" type="id"/>
+    <!-- The floating recorder's fan (fadrec/ui/fan) builds its buttons in code; the hover contract finds them by these. -->
+    <item name="fan_panel" type="id"/>
+    <item name="fan_record" type="id"/>
+    <item name="fan_stop" type="id"/>
+    <item name="fan_pause" type="id"/>
+    <item name="fan_webcam" type="id"/>
+    <item name="fan_visualiser" type="id"/>
+    <item name="fan_draw" type="id"/>
+    <item name="fan_drawings" type="id"/>
+    <item name="fan_undo" type="id"/>
+    <item name="fan_undo_n" type="id"/>
+    <item name="fan_redo" type="id"/>
+    <item name="fan_redo_n" type="id"/>
+    <item name="fan_eraser" type="id"/>
+    <item name="fan_select" type="id"/>
+    <item name="fan_text" type="id"/>
+    <item name="fan_shape" type="id"/>
+    <item name="fan_red" type="id"/>
+    <item name="fan_blue" type="id"/>
+    <item name="fan_green" type="id"/>
+    <item name="fan_yellow" type="id"/>
+    <item name="fan_white" type="id"/>
+    <item name="fan_black" type="id"/>
+    <item name="fan_any_colour" type="id"/>
+    <item name="fan_width" type="id"/>
+    <item name="fan_more" type="id"/>
+    <item name="fan_time" type="id"/>
+    <item name="fan_say" type="id"/>
+    <item name="fan_project_row" type="id"/>
+    <item name="fan_project_name" type="id"/>
+    <item name="fan_project_about" type="id"/>
+    <item name="fan_project_new" type="id"/>
+    <item name="fan_project_list" type="id"/>
+    <item name="fan_hide_idle" type="id"/>
+    <item name="fan_layers_idle" type="id"/>
+    <item name="fan_pages_idle" type="id"/>
+    <item name="fan_small_bar" type="id"/>
+    <item name="fan_hide" type="id"/>
+    <item name="fan_board_none" type="id"/>
+    <item name="fan_board_black" type="id"/>
+    <item name="fan_board_white" type="id"/>
+    <item name="fan_snap" type="id"/>
+    <item name="fan_layers" type="id"/>
+    <item name="fan_layers_n" type="id"/>
+    <item name="fan_pages" type="id"/>
+    <item name="fan_pages_n" type="id"/>
+    <item name="fan_clear" type="id"/>
+    <item name="fan_to_drawings" type="id"/>
+    <item name="fan_webcam_more" type="id"/>
+    <item name="fan_visualiser_more" type="id"/>
+    <item name="fan_thin" type="id"/>
+    <item name="fan_medium" type="id"/>
+    <item name="fan_thick" type="id"/>
+    <item name="fan_extra" type="id"/>
     <item name="tag_layer_index" type="id"/>
     <item name="tag_layer_active" type="id"/>
     <item name="tag_page_index" type="id"/>

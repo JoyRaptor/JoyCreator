@@ -1480,9 +1480,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     /** The switch in the top bar, whatever room is showing. Off: grey like the search beside it. On: solid cyan, icon cut out. */
     private void paintOverlaySwitch(@NonNull View root, boolean on) {
         View box = root.findViewById(R.id.lobby_overlay_switch);
-        TextView icon = root.findViewById(R.id.lobby_overlay_switch_icon);
+        android.widget.ImageView icon = root.findViewById(R.id.lobby_overlay_switch_icon);
         if (box == null || icon == null) return;
-        icon.setTextColor(on ? Studio.GROUND : Studio.INK_FAINT);
+        icon.setColorFilter(on ? Studio.GROUND : Studio.INK_FAINT);
         if (on) {
             android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
             d.setCornerRadius(dp(999));
@@ -1509,7 +1509,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         pill.setVisibility(show ? View.VISIBLE : View.GONE);
         if (!show) return;
         int ink = on ? Studio.GROUND : Studio.INK_FAINT;
-        ((TextView) root.findViewById(R.id.lobby_hero_overlay_icon)).setTextColor(ink);
+        ((android.widget.ImageView) root.findViewById(R.id.lobby_hero_overlay_icon)).setColorFilter(ink);
         ((TextView) root.findViewById(R.id.lobby_hero_overlay_label)).setTextColor(ink);
         if (on) {
             android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();

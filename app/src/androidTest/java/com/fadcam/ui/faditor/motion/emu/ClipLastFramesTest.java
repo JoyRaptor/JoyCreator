@@ -58,7 +58,8 @@ public final class ClipLastFramesTest {
             Shown s = new Shown(ImmutableList.of(piece(film, 0, cut(last))));
             try {
                 s.seek(cut(last) - 1);
-                Thread.sleep(1500);
+                assertTrue("the first picture came", s.pictured.await(20, TimeUnit.SECONDS));
+                Thread.sleep(700);
                 int got = s.frames.isEmpty() ? -1 : s.frames.get(s.frames.size() - 1);
                 MotionEmu.log("paused before the cut after frame " + last + ": shows " + got);
                 if (got != last) wrong.add(last + " shows " + got);
@@ -99,13 +100,23 @@ public final class ClipLastFramesTest {
         Uri film = film();
         Context app = MotionEmu.ins().getTargetContext();
         List<String> wrong = new ArrayList<>();
+        // The whole film first: what this device's decoder gives when nothing is cut.
+        File whole = new File(app.getCacheDir(), "TEST_clip_whole.mp4");
+        export(app, ImmutableList.of(MediaItem.fromUri(film)), whole);
+        MotionEmu.log("exported whole: " + times(whole).size() + " frames, ends " + Collections.max(times(whole)) / 1000);
+        whole.delete();
         for (int last = 40; last <= 44; last++) {
             File out = new File(app.getCacheDir(), "TEST_clip_out.mp4");
             export(app, ImmutableList.of(piece(film, 0, cut(last)), piece(film, cut(last), cut(FRAMES - 1))), out);
             List<Long> at = times(out);
             long widest = 0;
-            for (int i = 1; i < at.size(); i++) widest = Math.max(widest, at.get(i) - at.get(i - 1));
-            MotionEmu.log("exported, cut after frame " + last + ": " + at.size() + " frames, widest gap " + widest / 1000 + " ms");
+            StringBuilder gaps = new StringBuilder();
+            for (int i = 1; i < at.size(); i++) {
+                long gap = at.get(i) - at.get(i - 1);
+                widest = Math.max(widest, gap);
+                if (gap > 50_000) gaps.append(" ").append(at.get(i - 1) / 1000).append("-").append(at.get(i) / 1000);
+            }
+            MotionEmu.log("exported, cut after frame " + last + ": " + at.size() + " frames, gaps (ms):" + gaps + ", ends " + at.get(at.size() - 1) / 1000);
             if (at.size() != FRAMES || widest > 50_000) wrong.add("cut after " + last + ": " + at.size() + " frames, gap " + widest / 1000 + " ms");
             out.delete();
         }
@@ -135,7 +146,7 @@ public final class ClipLastFramesTest {
     /** A player and the numbers of the film's frames it puts on its surface. */
     private static final class Shown {
         final List<Integer> frames = Collections.synchronizedList(new ArrayList<>());
-        final CountDownLatch ended = new CountDownLatch(1);
+        final CountDownLatch ended = new CountDownLatch(1), pictured = new CountDownLatch(1);
         private final SurfaceTexture texture = new SurfaceTexture(false);
         private final Surface surface = new Surface(texture);
         private ExoPlayer player;
@@ -149,8 +160,11 @@ public final class ClipLastFramesTest {
                 player.setVideoFrameMetadataListener((us, ns, format, media) -> frames.add(frameOf(us)));
                 player.addListener(new Player.Listener() {
                     @Override public void onPlaybackStateChanged(int state) {
+                        MotionEmu.log("state " + state + " at " + player.getCurrentPosition());
                         if (state == Player.STATE_ENDED) ended.countDown();
                     }
+
+                    @Override public void onRenderedFirstFrame() { pictured.countDown(); }
 
                     @Override public void onPlayerError(PlaybackException e) { MotionEmu.log("player error " + e); }
                 });

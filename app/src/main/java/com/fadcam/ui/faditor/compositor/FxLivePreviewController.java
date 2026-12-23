@@ -952,7 +952,9 @@ public final class FxLivePreviewController {
     private void setBaseStillRouted(boolean routed) {
         if (routed == baseStillRouted) return;
         baseStillRouted = routed;
-        host.onBaseStillRouted(routed);
+        // The photo's own view goes only once this chain has a frame to put in its place.
+        view.whenPresented(routed ? () -> { if (baseStillRouted) host.onBaseStillRouted(true); } : null);
+        if (!routed) host.onBaseStillRouted(false);
     }
 
     /** @see #setBaseStillRouted */
@@ -2534,6 +2536,7 @@ public final class FxLivePreviewController {
         view.setDissolveOver(false);
         view.setTransitionShader(null);
         if (view.getVisibility() != View.GONE) view.setVisibility(View.GONE);
+        view.forgetPresented();
         // BEFORE the routed early-return: a project with an image clip and no live FX never
         // routes, and leaving the ImageView hidden there would blank the picture entirely.
         setBaseStillRouted(false);

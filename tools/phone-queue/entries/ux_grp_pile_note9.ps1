@@ -84,7 +84,8 @@ else:
         Start-Sleep 5
         $null = Save-Shot "pile_open_$round"
         # the title on the picture says UNDER too: the list's row starts right of the finger, and is the widest there
-        $row = Get-Screen | Where-Object { ($_.Text -eq 'UNDER' -or $_.Desc -eq 'UNDER') -and $_.L -gt $cx } | Sort-Object { $_.L - $_.R } | Select-Object -First 1
+        $screen = Get-Screen    # kept first: it comes back as one list, which a pipe would pass on whole
+        $row = $screen | Where-Object { ($_.Text -eq 'UNDER' -or $_.Desc -eq 'UNDER') -and $_.L -gt $cx } | Sort-Object { $_.L - $_.R } | Select-Object -First 1
         if (-not $row) { Add-Result "FAIL the pile's list did not open (pile_open_$round)"; continue }
         # a place in that row with no words, over the film's red
         $px = [int]($row.R - 12 * $d); $py = [int]$row.Y

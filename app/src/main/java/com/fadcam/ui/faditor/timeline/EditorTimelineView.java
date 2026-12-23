@@ -8289,6 +8289,9 @@ if (sd.clip.hasVolumeKeyframes()) {
         return true;
     }
 
+    /** True while a clip is held up to be put somewhere else. */
+    public boolean isReorderMode() { return isReorderMode; }
+
     public void enterReorderMode() {
         isReorderMode = true;
         reorderOrder.clear();

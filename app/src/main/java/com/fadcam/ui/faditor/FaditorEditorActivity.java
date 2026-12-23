@@ -2516,6 +2516,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
         });
 
+        rebuiltScreen = savedInstanceState != null;
         if (savedInstanceState != null) {
             characterDropDone = savedInstanceState.getBoolean(STATE_CHARACTER_DROPPED, false);
             sceneDropDone = savedInstanceState.getBoolean(STATE_SCENE_DROPPED, false);
@@ -3480,6 +3481,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private final com.fadcam.ui.faditor.ai.AIChatState.LiveEditor joybotLive =
             new com.fadcam.ui.faditor.ai.AIChatState.LiveEditor() {
         @Nullable @Override public String snapshotJson() {
+            if (project != null && editorTimeline != null) justAdded().setPlayheadMs(editorTimeline.getPlayheadPositionMs());
             return project == null ? null : projectStorage.toJson(project);
         }
 
@@ -3532,6 +3534,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playheadHandler.removeCallbacks(playheadUpdater);
         // FX1-c: where you were, so a title sent from TextLab lands at this playhead (LastPlayhead).
         if (project != null) com.fadcam.ui.faditor.roomsend.LastPlayhead.put(this, project.getId(), lastPlayheadAbsoluteMs);
+        if (project != null && editorTimeline != null) justAdded().setPlayheadMs(editorTimeline.getPlayheadPositionMs());
         // Camera single-owner: a rolling performance take must not outlive the
         // visible editor (the studio's onPause stopTracking rule).
         stopPerformanceRecording();
@@ -4101,6 +4104,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override
             public void onPlayheadSeeked(int segmentIndex, float fractionInSegment, boolean isDragging) {
                 if (!markerLoopSeeking) markerPlaybackRequested = false;
+                // not the editor's own seek, nor the seek back when a held clip is put down where it was
+                if (!editorSeeking && !editorTimeline.isReorderMode()) justAdded().playheadMoved();
                 loopVisualOffsetMs = 0;
                 loopStillExtensionStartMs = -1;
                 // Only a real DRAG latches. A discrete seek (isDragging=false — a tap, a
@@ -4339,6 +4344,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // runs. A scrub stops playback (as any seek does: the audio clock would fight the finger), moves the
                 // clock and the overlay time, and brings the sound players to the moment (their seek is debounced).
                 if (project == null || !project.getTimeline().isEmpty()) return;
+                justAdded().playheadMoved();
                 if (markerPlaybackRequested || audioTailActive) {
                     markerPlaybackRequested = false;
                     audioTailActive = false;
@@ -5578,6 +5584,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * @param playUri URI to use for preview playback (may be remuxed)
      */
     private void continueLoadFromSavedProject() {
+        noteProjectOpened();
         // Project is already set from saved data, refresh time display
         refreshTotalTimeDisplay();
         repairEarlyBakes();
@@ -7133,6 +7140,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // listener must be live so the first dropped bookmark persists.
         wireBookmarks();
 
+        noteProjectOpened();
         FLog.d(TAG, "Project created from " + videoUris.size() + " clips; duration=" + totalDuration + "ms");
     }
 
@@ -7555,6 +7563,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void seekMarkerPosition(long ms) {
         markerPlaybackRequested = false;
+        justAdded().playheadMoved();
         if (playerManager != null) playerManager.pause();
         stopImagePlayback(); audioTailActive = false; pauseAudioPlayer();
         long target = Math.max(0L, Math.min(ms, markerDurationMs()));
@@ -9198,7 +9207,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (markerState != null && markerState.loopEnabled && markerRange != null) {
                         if (!markerRange.contains(at)) at = markerRange.inMs;
                     } else if (at >= markerDurationMs()) at = 0L;
-                    playIntent.playTapped(android.os.SystemClock.uptimeMillis());
+                    playTapped(android.os.SystemClock.uptimeMillis());
                     startMarkerPlaybackAt(at);
                 }
                 return;
@@ -9236,7 +9245,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         // At end: restart from beginning
                         currentPos = 0;
                     }
-                    playIntent.playTapped(android.os.SystemClock.uptimeMillis());
+                    playTapped(android.os.SystemClock.uptimeMillis());
                     startImagePlayback(currentPos);
                 }
             } else {
@@ -9276,7 +9285,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (pausedInsideBlend) restInsideBlend();   // STU-8d: the blend stops with the film
                     else if (!pausedInSoundTail) restOnPicture();   // STU-8c: the playhead goes to the frame that is on screen
                 } else {
-                    playIntent.playTapped(tapAt);
+                    playTapped(tapAt);
                     long playheadMs = editorTimeline.getPlayheadPositionMs();
                     long videoEndMs = totalEffectiveMs();
                     long timelineEndMs = editorTimeline.getTimelineEndMs();
@@ -19556,7 +19565,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         long undoEndMs = totalEffectiveMs();
         if (undoEndMs > 0 && lastPlayheadAbsoluteMs >= undoEndMs) {
             lastPlayheadAbsoluteMs = undoEndMs - 1;
-            editorTimeline.seekToTimelineMs(lastPlayheadAbsoluteMs);
+            seekForTheEditor(lastPlayheadAbsoluteMs);
         }
         updateCurrentTimeDisplay(segmentRelativeForAbsolute(Math.max(0L, lastPlayheadAbsoluteMs)));
         refreshTotalTimeDisplay();
@@ -20452,7 +20461,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         selectedClipIndex = -1;             // another clip may have this number now: load it, do not keep the old one
         editorTimeline.setTimeline(tl, index);
         editorTimeline.setTransitions(tl.getTransitions());
-        editorTimeline.seekToTimelineMs(at);
+        seekForTheEditor(at);
         selectSegment(index);
         afterSpineLayerMove(at);
     }
@@ -22020,8 +22029,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         insertStillClipAfterSelected(blackUri, USER_BLANK_NAME, dur, "insertBlank",
                 getString(R.string.studio_label_add_black_clip));
-        JoyToast.done(this, getString(R.string.faditor_blank_clip_added,
-                TimeFormatter.formatAuto(dur)), Toast.LENGTH_SHORT).show();
+        sayStillAdded(getString(R.string.faditor_blank_clip_added, TimeFormatter.formatAuto(dur)));
     }
 
     /**
@@ -22041,8 +22049,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         insertStillClipAfterSelected(uri, com.fadcam.ui.faditor.model.SolidColour.displayName(argb), dur,
                 "insertSolidColour", getString(R.string.ava_studio_solid_undo));
-        JoyToast.done(this, getString(R.string.ava_studio_solid_added,
-                TimeFormatter.formatAuto(dur)), Toast.LENGTH_SHORT).show();
+        sayStillAdded(getString(R.string.ava_studio_solid_added, TimeFormatter.formatAuto(dur)));
+    }
+
+    /** "Black clip added (0:05)", or when it is not the last one, where it went and the way to the end. */
+    private void sayStillAdded(@NonNull String plainWords) {
+        int at = justAdded().indexAfter(project.getTimeline()) - 1;
+        if (at >= 0 && at + 1 < com.fadcam.ui.faditor.model.SpineTail.realClipCount(project.getTimeline())) toastInsertedWhere(at, 1);
+        else JoyToast.done(this, plainWords, Toast.LENGTH_SHORT).show();
     }
 
     /** Add sheet → Solid colour: the colour (key green first), then the length, then the clip. */
@@ -22059,7 +22073,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void insertStillClipAfterSelected(@NonNull Uri uri, @NonNull String name, long dur,
                                               @NonNull String editTag, @NonNull String undoLabel) {
         Timeline timeline = project.getTimeline();
-        final int at = Math.min(timeline.getClipCount(), Math.max(0, selectedClipIndex + 1));
+        final int at = insertIndexAtPlayhead();   // owner 12-23: one rule for every way in
         final Clip blank = newImageClip(uri, dur);
         blank.setAudioMuted(true);
         blank.setDisplayName(name);
@@ -22068,10 +22082,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         timeline.addClip(at, blank);
         timeline.shiftTransitionsAfterInsert(at);
         endStructuralEdit(anchors, editTag);
+        justAdded().added(blank);
 
         undoManager.recordAction(new EditActions.LambdaAction(undoLabel,
-                () -> { timeline.addClip(at, blank); refreshAfterLaneChange(); },
-                () -> { timeline.removeClip(at); refreshAfterLaneChange(); }));
+                () -> { timeline.addClip(at, blank); timeline.shiftTransitionsAfterInsert(at); refreshAfterLaneChange(); },
+                () -> { timeline.removeClip(blank); timeline.unshiftTransitionsAfterInsert(at); refreshAfterLaneChange(); }));
 
         selectSegment(at);
         editorTimeline.setTimeline(timeline, at);
@@ -56187,7 +56202,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }
                 final Timeline timeline = project.getTimeline();
                 final Clip master = new Clip(fScreenUri, fScreenDur);
-                final int masterIndex = timeline.getClipCount();
+                final int masterIndex = insertIndexAtPlayhead();
 
                 // Overlay (webcam) pinned to the master's start-on-timeline. Mirrors
                 // onOverlayVideoPicked's starter transform so it composits like any PiP.
@@ -56213,10 +56228,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 final Runnable apply = () -> {
                     timeline.addClip(masterIndex, master);
                     timeline.shiftTransitionsAfterInsert(masterIndex);
-                    long masterStart = editorTimeline != null
-                            ? editorTimeline.getSegmentStartTimeMs(masterIndex) : 0L;
+                    long masterStart = timeline.getClipStartMs(masterIndex);
                     overlay.setOverlayStartMs(Math.max(0, masterStart));
-                    timeline.addOverlayClip(overlay);
                     selectSegment(masterIndex);
                     if (editorTimeline != null) {
                         editorTimeline.setTransitions(timeline.getTransitions());
@@ -56238,9 +56251,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (editorTimeline != null) editorTimeline.invalidate();
                     refreshTotalTimeDisplay();
                 };
+                // Layers over later clips move with them, as for any other clip; the webcam joins after they have.
+                java.util.Map<String, Long> insertAnchors = beginStructuralEdit();
                 apply.run();
-                undoManager.recordAction(new EditActions.LambdaAction(
-                        getString(R.string.studio_tail_add_linked_pair), apply, revert));
+                endStructuralEdit(insertAnchors, "insert");
+                timeline.addOverlayClip(overlay);
+                syncTimelineOverlays();
+                justAdded().added(master);
+                undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_tail_add_linked_pair),
+                        () -> { apply.run(); timeline.addOverlayClip(overlay); }, revert));
                 saveProjectNow();
                 if (assetBrowserPanel != null) assetBrowserPanel.collapse();
                 JoyToast.done(this, R.string.studio_toast_linked_pair_added_edits_mirror_across, Toast.LENGTH_SHORT).show();
@@ -56402,7 +56421,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             // Determine insert index from playhead position
             long playheadMs = editorTimeline.getPlayheadPositionMs();
-            int insertIndex = computeInsertIndexAtTimelineMs(playheadMs);
+            final int afterLast = justAdded().indexAfter(project.getTimeline());   // right after the clip just added: nothing is cut
+            int insertIndex = afterLast >= 0 ? afterLast : computeInsertIndexAtTimelineMs(playheadMs);
 
             // If playhead is mid-clip, split first. The split and the insert are ONE user
             // action ("put this here"), so they must be ONE undo step: recording only the
@@ -56422,7 +56442,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (c != null && c.getId().equals(currentClip.getId())) { playheadIdx = i; break; }
                 }
             }
-            if (insertIndex >= 0 && playheadIdx >= 0) {
+            if (afterLast < 0 && insertIndex >= 0 && playheadIdx >= 0) {
                 if (!currentClip.isImageClip()) {
                     long segStart = editorTimeline.getSegmentStartTimeMs(playheadIdx);
                     long segEffective = currentClip.getEffectiveDurationMs();
@@ -56450,6 +56470,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             tl.addClip(insertIndex, newClip);
             tl.shiftTransitionsAfterInsert(insertIndex);
             handleOrphanedAnchors(endStructuralEdit(insertAnchors, "insert"));
+            justAdded().added(newClip);
             if (splitOriginal == null) {
                 undoManager.recordAction(new EditActions.AddClipAction(
                         tl, newClip, insertIndex));
@@ -56537,6 +56558,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             project.getTimeline().addClip(idx, newClip);
             project.getTimeline().shiftTransitionsAfterInsert(idx);
             handleOrphanedAnchors(endStructuralEdit(insertAnchors, "insert"));
+            justAdded().added(newClip);
             undoManager.recordAction(new EditActions.AddClipAction(
                     project.getTimeline(), newClip, idx));
             selectSegment(idx);
@@ -56559,34 +56581,52 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
+    /** Where the next clip goes (model/JustAdded): after the one just added, until the person moves the playhead. */
+    @NonNull
+    private com.fadcam.ui.faditor.model.JustAdded justAdded() {
+        return com.fadcam.ui.faditor.model.JustAdded.of(project == null ? "" : project.getId());
+    }
+
+    /** The editor is moving the playhead itself (after an Undo, say), so it does not count as the person moving it. */
+    private boolean editorSeeking;
+
+    private void seekForTheEditor(long ms) {
+        editorSeeking = true;
+        try { editorTimeline.seekToTimelineMs(ms); } finally { editorSeeking = false; }
+    }
+
+    /** The person pressed play: the playhead moves from here on. */
+    private void playTapped(long nowMs) {
+        playIntent.playTapped(nowMs);
+        justAdded().playheadMoved();
+    }
+
+    /** An existing film starts by the playhead, a new project after what it was made with. A rebuilt screen keeps its spot. */
+    private void noteProjectOpened() {
+        if (!rebuiltScreen && project != null) justAdded().opened(project.getTimeline());
+    }
+
+    /** This screen was made again by Android (unfolded, dark mode): not a fresh opening of the project. */
+    private boolean rebuiltScreen;
+
     /**
      * Compute the timeline index at which to insert a new clip so that it
      * appears at the given timeline position (ms).
      */
     private int computeInsertIndexAtTimelineMs(long timelineMs) {
-        Timeline tl = project.getTimeline();
-        if (tl.getClipCount() == 0) return 0;
-        // The clip EDGE nearest the playhead: in the first half of a clip = before it, in the second
-        // half = after it. Reads the timeline's own starts and spans (loops, overlaps and speed
-        // included), the same numbers the tape is drawn from.
-        for (int i = 0; i < tl.getClipCount(); i++) {
-            long start = tl.getClipStartMs(i);
-            long span = tl.getClipSpanMs(i);
-            if (timelineMs < start + span / 2) return i;
-        }
-        // never after the automatic black under a long song: that black belongs at the very end
-        return com.fadcam.ui.faditor.model.SpineTail.realClipCount(tl);
+        return com.fadcam.ui.faditor.model.JustAdded.nearestCut(project.getTimeline(), timelineMs);
     }
 
     /**
-     * Where a newly added clip goes (owner, 12-13): the clip edge nearest the PLAYHEAD, never "after
-     * whichever clip is highlighted". With the playhead at the very start it goes before clip 1.
+     * Where a newly added clip goes (owner, 12-13 and 12-23): right after the clip just added while the playhead has not been
+     * moved since; else the clip edge nearest the PLAYHEAD, never "after whichever clip is highlighted". With the playhead
+     * moved to the very start it goes before clip 1.
      */
     private int insertIndexAtPlayhead() {
         if (project == null) return 0;
         long ms = editorTimeline != null ? editorTimeline.getPlayheadPositionMs()
                 : Math.max(0, lastPlayheadAbsoluteMs);
-        return computeInsertIndexAtTimelineMs(ms);
+        return justAdded().indexFor(project.getTimeline(), ms);
     }
 
     /** Say exactly where the new clip(s) went, so before/after is never a guess. */
@@ -56632,6 +56672,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             moves.add(new int[]{from, end});
         }
         endStructuralEdit(anchorsBefore, "reorder");
+        justAdded().added(added);   // the next one goes after them, wherever the playhead went meanwhile
         if (moves.isEmpty()) return;
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.stf_move_to_end_undo),
                 () -> { for (int[] m : moves) tl.moveClip(m[0], m[1]); },
@@ -57115,6 +57156,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     createdIdx.add(at);
                 }
                 endStructuralEdit(insertAnchors, "insert");
+                justAdded().added(createdClips);
                 if (createdClips.size() == 1) {
                     undoManager.recordAction(new EditActions.AddClipAction(tl, createdClips.get(0), createdIdx.get(0)));
                 } else {
@@ -57440,6 +57482,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         createdIdx.add(at);
                     }
                     endStructuralEdit(insertAnchors, "insert");
+                    justAdded().added(createdClips);
                     if (createdClips.size() == 1) {
                         undoManager.recordAction(new EditActions.AddClipAction(tl, createdClips.get(0), createdIdx.get(0)));
                     } else {
@@ -57551,7 +57594,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Punch-in: start timeline playback if not already playing
         if (playerManager != null && !playerManager.isPlaying() && !audioTailActive) {
             // Reuse the existing play path: play() + audio sync. Recording is the user's own play (STU-8d).
-            playIntent.playTapped(android.os.SystemClock.uptimeMillis());
+            playTapped(android.os.SystemClock.uptimeMillis());
             playerManager.play();
             syncAndPlayAudioPlayer();
             if (!voiceoverKeepAudible) {
@@ -58012,6 +58055,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             timeline.addClip(insertIndex, imageClip);
             timeline.shiftTransitionsAfterInsert(insertIndex);
             endStructuralEdit(insertAnchors, "insert");
+            justAdded().added(imageClip);
 
             // Record undo action
             undoManager.recordAction(new EditActions.AddClipAction(
@@ -58090,6 +58134,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     timeline.addClip(insertIndex, videoClip);
                     timeline.shiftTransitionsAfterInsert(insertIndex);
                     endStructuralEdit(insertAnchors, "insert");
+                    justAdded().added(videoClip);
 
                     // Record undo action
                     undoManager.recordAction(new EditActions.AddClipAction(
@@ -59447,6 +59492,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             Clip duplicated = timeline.getClip(newIndex);
             undoManager.recordAction(new EditActions.DuplicateClipAction(
                     timeline, duplicated, newIndex));
+            justAdded().added(duplicated);
 
             selectSegment(newIndex);
             editorTimeline.setTransitions(timeline.getTransitions());

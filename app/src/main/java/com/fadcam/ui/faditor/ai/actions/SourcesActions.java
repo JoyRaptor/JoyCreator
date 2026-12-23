@@ -128,8 +128,8 @@ final class SourcesActions {
                 .where("Studio › Add")
                 .text("file", true, "A reference from list_media, or the file's name")
                 .choice("as", true, "clip = in line on the main track; layer = on top as a new layer", AS)
-                .time("atMs", false, "Where it starts on the timeline. Default: the end of the line for a clip,"
-                        + " the start for a layer.", 0.0, null)
+                .time("atMs", false, "Where it starts on the timeline. Default for a clip: right after the clip"
+                        + " just added, else the cut nearest the playhead. Default for a layer: the start.", 0.0, null)
                 .build(), SourcesActions::addMedia);
     }
 
@@ -181,14 +181,13 @@ final class SourcesActions {
             if (src.kind == Kind.PICTURE) return pictureLayer(ctx, stored, src.name, at);
             return videoLayer(ctx, stored, src.name, dur, at);
         }
-        long at = atArg == null ? spineEnd(tl) : atArg;
-        return lineClip(ctx, stored, src, dur, at);
+        return lineClip(ctx, stored, src, dur, atArg);
     }
 
     /** Editor: insertAssetAtPlayhead (video / picture branch) with the playhead replaced by atMs. */
     @NonNull
     private static ActionResult lineClip(@NonNull StudioCtx ctx, @NonNull Uri stored, @NonNull Item src,
-                                         long dur, long at) {
+                                         long dur, @Nullable Long atArg) {
         Timeline tl = ctx.project.getTimeline();
         Clip newClip;
         if (src.kind == Kind.PICTURE) {
@@ -201,7 +200,10 @@ final class SourcesActions {
             newClip = new Clip(stored, dur);
         }
 
-        int insertIndex = computeInsertIndexAtTimelineMs(tl, at);
+        // No time said: where the editor's own Add would put it, at a cut, so nothing is split.
+        com.fadcam.ui.faditor.model.JustAdded spot = com.fadcam.ui.faditor.model.JustAdded.of(ctx.projectId);
+        long at = atArg == null ? -1 : atArg;
+        int insertIndex = atArg == null ? spot.indexFor(tl) : com.fadcam.ui.faditor.model.JustAdded.nearestCut(tl, at);
 
         // If the point is mid-clip, split first (editor: split only strictly inside a non-still clip).
         int hitIdx = -1;
@@ -227,8 +229,9 @@ final class SourcesActions {
 
         tl.addClip(insertIndex, newClip);
         tl.shiftTransitionsAfterInsert(insertIndex);
+        com.fadcam.ui.faditor.model.JustAdded.of(ctx.projectId).added(newClip);
         return changedOne("Put the " + kindWord(src.kind) + " \"" + src.name + "\" in the line at "
-                + StudioCtx.clock(at) + ".", newClip.getId());
+                + StudioCtx.clock(tl.getClipStartMs(insertIndex)) + ".", newClip.getId());
     }
 
     /** Editor: onImageAsNewLayerPicked — a new lane above all layers, the picture on top of them. */
@@ -479,21 +482,6 @@ final class SourcesActions {
     }
 
     // ── timeline model (editor helpers, copied) ───────────────────────────────
-
-    /** Editor: computeInsertIndexAtTimelineMs. */
-    private static int computeInsertIndexAtTimelineMs(@NonNull Timeline tl, long ms) {
-        if (tl.getClipCount() == 0) return 0;
-        for (int i = 0; i < tl.getClipCount(); i++) {
-            long eff = tl.getClip(i).getVisualDurationMs();
-            if (ms <= tl.getClipStartMs(i) + eff / 2) return i;
-        }
-        return tl.getClipCount();
-    }
-
-    /** The end of the line: where a clip goes when no atMs is given. */
-    private static long spineEnd(@NonNull Timeline tl) {
-        return tl.getVideoTrackDurationMs();
-    }
 
     /** Editor: topLayerZIndex. */
     static int topLayerZIndex(@NonNull Timeline timeline) {

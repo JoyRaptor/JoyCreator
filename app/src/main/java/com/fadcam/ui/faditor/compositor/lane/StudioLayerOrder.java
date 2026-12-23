@@ -30,6 +30,7 @@ public final class StudioLayerOrder {
     public static FaditorProject newProject(@NonNull Context context, @NonNull String name) {
         var project = new FaditorProject(name);
         project.setTrueLayerOrder(true);
+        com.fadcam.ui.faditor.model.JustAdded.of(project.getId()).made();   // its first clips come out in the order they are added
         com.fadcam.ui.lobby.JoybotFirsts.reached(context, com.fadcam.ui.lobby.JoybotFirsts.FIRST_PROJECT);   // BOT5-d: once ever
         return project;
     }

@@ -138,7 +138,9 @@
     <string name="export_keep_awake_desc">عند إطفاء الشاشة يبطّئ الهاتف التصدير لتوفير الطاقة، حتى 4 أضعاف. تبقى الشاشة مضاءة حتى ينتهي التصدير، حتى لو واصلت التعديل.</string>
     <string name="export_range_error">أدخل بداية قبل النهاية، مثل 0:12.5 ← 0:30، ضمن المشروع (%1$s).</string>
     <string name="drawer_frost">Frost: طمس الصورة خلف الأدراج</string>
-    <string name="group_move_undo">نقل %1$d عناصر</string>
+    <plurals name="group_move_undo">
+        <item quantity="other">نقل %1$d عناصر</item>
+    </plurals>
     <string name="pip_sound_off">صوت هذا التراكب متوقف. شغّله من درجه لترى شريط صوته.</string>
     <string name="text_done">تم</string>
     <string name="text_done_desc">أنهِ تعديل هذا النص: أخفِ لوحة المفاتيح وأغلق الدرج</string>

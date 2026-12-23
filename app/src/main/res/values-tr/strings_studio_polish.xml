@@ -134,7 +134,9 @@
     <string name="export_keep_awake_desc">Ekran kapalıyken telefon güç tasarrufu için dışa aktarmayı 4 kata kadar yavaşlatır. Düzenlemeye devam etsen bile dışa aktarma bitene kadar ekran açık kalır.</string>
     <string name="export_range_error">Bitişten önce bir başlangıç gir, örneğin 0:12.5 → 0:30, proje süresi içinde (%1$s).</string>
     <string name="drawer_frost">Buzlu cam: çekmecelerin arkasındaki resmi bulanıklaştır</string>
-    <string name="group_move_undo">%1$d öğeyi taşı</string>
+    <plurals name="group_move_undo">
+        <item quantity="other">%1$d öğeyi taşı</item>
+    </plurals>
     <string name="pip_sound_off">Bu bindirmenin sesi kapalı. Ses şeridini görmek için çekmecesinden aç.</string>
     <string name="text_done">Bitti</string>
     <string name="text_done_desc">Bu metni düzenlemeyi bitir: klavyeyi kaldır ve çekmeceyi kapat</string>

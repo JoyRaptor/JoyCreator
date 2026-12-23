@@ -83,7 +83,9 @@
     <string name="studio_export_nothing_to_export">تر اوسه د صادرولو لپاره هېڅ نشته — لومړی غږ یا ویډیو زیاته کړئ</string>
     <string name="studio_export_missing_media">صادرول نه شي کېدای: %1$d رسنیز فایل(ونه) ورک دي. مهرباني وکړئ لومړی یې بیا ونښلوئ.</string>
     <string name="studio_export_preparing_slides">%1$d انځورغورځنګ لرونکی سلاید(ونه) چمتو کېږي…</string>
-    <string name="studio_marquee_objects_selected">%1$d شیان غوره شول</string>
+    <plurals name="studio_marquee_objects_selected">
+        <item quantity="other">%1$d شیان غوره شول</item>
+    </plurals>
     <string name="studio_marquee_deleted">%1$d ړنګ شول</string>
     <string name="studio_marquee_locked_kept">\" · %1$d قفل شوي، وساتل شول\"</string>
     <string name="studio_marquee_skipped">\" · %1$d پرېښودل شول\"</string>
@@ -119,7 +121,9 @@
     <string name="studio_puppet_islands_warning">دا انځور په %1$d جلا ټوټو کې دی — یوازې تر ټولو لویه یې تړل شوې ده. ټوټې سره یو کړئ، یا یو یو ټوټه وتړئ.</string>
     <string name="studio_time_jump_unreadable">دا وخت ونه لوستل شو</string>
     <string name="studio_dual_stream_prompt">“%1$s” یو همغږی شوی د ویب کامرې فایل (“%2$s”) لري. دواړه د تړلې پردې + ویب کامرې جوړې په توګه زیات کړو؟</string>
-    <string name="studio_duplicate_undo_label">%1$d شیان دوه چنده کړئ</string>
+    <plurals name="studio_duplicate_undo_label">
+        <item quantity="other">%1$d شیان دوه چنده کړئ</item>
+    </plurals>
     <string name="studio_duplicate_done">%1$d دوه چنده شول</string>
     <string name="studio_duplicate_locked_skipped">\" · %1$d قفل شوي، پرېښودل شول\"</string>
     <string name="studio_duplicate_skipped">\" · %1$d پرېښودل شول\"</string>

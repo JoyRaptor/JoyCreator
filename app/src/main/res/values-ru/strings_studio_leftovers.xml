@@ -83,7 +83,9 @@
     <string name="studio_export_nothing_to_export">Пока нечего экспортировать — сначала добавь звук или видео</string>
     <string name="studio_export_missing_media">Экспорт невозможен: не хватает файлов (%1$d). Сначала свяжи их заново.</string>
     <string name="studio_export_preparing_slides">Готовлю анимированные слайды (%1$d)…</string>
-    <string name="studio_marquee_objects_selected">Выбрано объектов: %1$d</string>
+    <plurals name="studio_marquee_objects_selected">
+        <item quantity="other">Выбрано объектов: %1$d</item>
+    </plurals>
     <string name="studio_marquee_deleted">Удалено: %1$d</string>
     <string name="studio_marquee_locked_kept">\" · заблокировано и оставлено: %1$d\"</string>
     <string name="studio_marquee_skipped">\" · пропущено: %1$d\"</string>
@@ -119,7 +121,9 @@
     <string name="studio_puppet_islands_warning">Эта картинка состоит из отдельных кусков (%1$d), и каркас получит только самый большой. Соедини их или собирай куклу по одному куску.</string>
     <string name="studio_time_jump_unreadable">Не удалось прочитать это время</string>
     <string name="studio_dual_stream_prompt">У «%1$s» есть синхронный файл с веб-камеры («%2$s»). Добавить оба как связанную пару «экран + веб-камера»?</string>
-    <string name="studio_duplicate_undo_label">Дублировать объекты (%1$d)</string>
+    <plurals name="studio_duplicate_undo_label">
+        <item quantity="other">Дублировать объекты (%1$d)</item>
+    </plurals>
     <string name="studio_duplicate_done">Дублировано: %1$d</string>
     <string name="studio_duplicate_locked_skipped">\" · заблокировано, пропущено: %1$d\"</string>
     <string name="studio_duplicate_skipped">\" · пропущено: %1$d\"</string>

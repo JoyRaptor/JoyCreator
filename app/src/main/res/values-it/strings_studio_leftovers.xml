@@ -83,7 +83,10 @@
     <string name="studio_export_nothing_to_export">Ancora niente da esportare: aggiungi prima audio o video</string>
     <string name="studio_export_missing_media">Non posso esportare: mancano %1$d file multimediali. Ricollegali prima.</string>
     <string name="studio_export_preparing_slides">Preparo %1$d slide animate…</string>
-    <string name="studio_marquee_objects_selected">%1$d oggetti selezionati</string>
+    <plurals name="studio_marquee_objects_selected">
+        <item quantity="one">%1$d oggetto selezionato</item>
+        <item quantity="other">%1$d oggetti selezionati</item>
+    </plurals>
     <string name="studio_marquee_deleted">%1$d eliminati</string>
     <string name="studio_marquee_locked_kept">\" · %1$d bloccati, tenuti\"</string>
     <string name="studio_marquee_skipped">\" · %1$d saltati\"</string>
@@ -119,7 +122,9 @@
     <string name="studio_puppet_islands_warning">Questa immagine è in %1$d pezzi separati: solo il più grande ha lo scheletro. Uniscili, oppure fai un pezzo alla volta.</string>
     <string name="studio_time_jump_unreadable">Non riesco a leggere quel momento</string>
     <string name="studio_dual_stream_prompt">“%1$s” ha un file webcam sincronizzato (“%2$s”). Aggiungerli entrambi come coppia collegata schermo + webcam?</string>
-    <string name="studio_duplicate_undo_label">Duplica %1$d oggetti</string>
+    <plurals name="studio_duplicate_undo_label">
+        <item quantity="other">Duplica %1$d oggetti</item>
+    </plurals>
     <string name="studio_duplicate_done">%1$d duplicati</string>
     <string name="studio_duplicate_locked_skipped">\" · %1$d bloccati, saltati\"</string>
     <string name="studio_duplicate_skipped">\" · %1$d saltati\"</string>

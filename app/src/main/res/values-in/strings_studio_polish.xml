@@ -133,7 +133,9 @@
     <string name="export_keep_awake_desc">Saat layar mati, ponsel memperlambat ekspor untuk menghemat daya, sampai 4 kali lebih lambat. Layar tetap menyala sampai ekspor selesai, meski kamu terus mengedit.</string>
     <string name="export_range_error">Isi awal sebelum akhir, seperti 0:12.5 → 0:30, di dalam proyek (%1$s).</string>
     <string name="drawer_frost">Frost: buramkan gambar di balik laci</string>
-    <string name="group_move_undo">Pindahkan %1$d item</string>
+    <plurals name="group_move_undo">
+        <item quantity="other">Pindahkan %1$d item</item>
+    </plurals>
     <string name="pip_sound_off">Suara overlay ini mati. Nyalakan di lacinya untuk melihat baris suaranya.</string>
     <string name="text_done">Selesai</string>
     <string name="text_done_desc">Selesai mengedit teks ini: sembunyikan keyboard dan tutup laci</string>

@@ -83,7 +83,9 @@
     <string name="studio_export_nothing_to_export">还没有可导出的内容：请先添加音频或视频</string>
     <string name="studio_export_missing_media">无法导出：缺少 %1$d 个素材文件。请先重新链接。</string>
     <string name="studio_export_preparing_slides">正在准备 %1$d 张动画幻灯片…</string>
-    <string name="studio_marquee_objects_selected">已选 %1$d 个对象</string>
+    <plurals name="studio_marquee_objects_selected">
+        <item quantity="other">已选 %1$d 个对象</item>
+    </plurals>
     <string name="studio_marquee_deleted">已删除 %1$d 个</string>
     <string name="studio_marquee_locked_kept">\" · %1$d 个已锁定，保留\"</string>
     <string name="studio_marquee_skipped">\" · 跳过 %1$d 个\"</string>
@@ -119,7 +121,9 @@
     <string name="studio_puppet_islands_warning">这张图被分成了 %1$d 个独立的块，只有最大的一块会装上骨架。请把它们连起来，或一块一块地装骨架。</string>
     <string name="studio_time_jump_unreadable">读不懂这个时间</string>
     <string name="studio_dual_stream_prompt">“%1$s”有一个同步录制的摄像头文件（“%2$s”）。把两个作为关联的屏幕加摄像头一对一起添加吗？</string>
-    <string name="studio_duplicate_undo_label">复制 %1$d 个对象</string>
+    <plurals name="studio_duplicate_undo_label">
+        <item quantity="other">复制 %1$d 个对象</item>
+    </plurals>
     <string name="studio_duplicate_done">已复制 %1$d 个</string>
     <string name="studio_duplicate_locked_skipped">\" · %1$d 个已锁定，已跳过\"</string>
     <string name="studio_duplicate_skipped">\" · 跳过 %1$d 个\"</string>

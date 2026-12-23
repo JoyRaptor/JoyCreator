@@ -134,7 +134,9 @@
     <string name="export_keep_awake_desc">کله چې پرده بنده وي، موبایل د بریښنا د ساتلو لپاره صادرول ورو کوي، تر ۴ چنده ورو. پرده چالانه پاتې کېږي تر هغه چې صادرول پای ته ورسېږي، حتی که سمول دوام ورکړئ.</string>
     <string name="export_range_error">د پای نه مخکې یو پیل ولیکئ، لکه 0:12.5 → 0:30، د پروژې دننه (%1$s).</string>
     <string name="drawer_frost">یخ: د پردو شاته انځور تیاره کړئ</string>
-    <string name="group_move_undo">%1$d توکي وخوځوئ</string>
+    <plurals name="group_move_undo">
+        <item quantity="other">%1$d توکي وخوځوئ</item>
+    </plurals>
     <string name="pip_sound_off">د دې پوښ غږ بند دی. د دې د غږ پټۍ لیدلو لپاره یې په خپل پرده کې چالان کړئ.</string>
     <string name="text_done">بشپړ</string>
     <string name="text_done_desc">د دې متن سمول پای ته ورسوئ: کیبورډ لرې کړئ او پرده وتړئ</string>

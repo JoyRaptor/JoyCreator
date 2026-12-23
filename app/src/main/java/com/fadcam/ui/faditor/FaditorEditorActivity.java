@@ -20032,7 +20032,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override public void movedLive() { refreshAfterMarqueeBatchDelete(); }
             @Override public void moved(@NonNull com.fadcam.ui.faditor.pick.MoveStep step) {
                 undoManager.recordAction(new EditActions.LambdaAction(
-                        getString(R.string.group_move_undo, step.count), step::redo, step::undo));
+                        getResources().getQuantityString(R.plurals.group_move_undo, step.count, step.count), step::redo, step::undo));
                 enforceLaneInvariantUndoably();
                 refreshAfterMarqueeBatchDelete();
                 if (step.filmChanged) refreshAfterFilmStep();
@@ -20189,7 +20189,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override public boolean locked(@NonNull String id) { return pickLocked(id); }
             @Override public void asOneUndo(int count, @NonNull java.util.List<Runnable> commits) {
                 undoManager.recordAction(new EditActions.LambdaAction(
-                        getString(R.string.group_move_undo, count), () -> { }, () -> { }));
+                        getResources().getQuantityString(R.plurals.group_move_undo, count, count), () -> { }, () -> { }));
                 for (Runnable commit : commits) {
                     undoManager.mergeNextIntoTop();
                     commit.run();
@@ -20232,7 +20232,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         final Runnable[] h = handlers.toArray(new Runnable[0]);
         StudioDialog.builder(this).kind(DialogKind.MENU)
-                .setTitle(getString(R.string.studio_marquee_objects_selected, items.size()))
+                .setTitle(getResources().getQuantityString(R.plurals.studio_marquee_objects_selected, items.size(), items.size()))
                 .setItems(labels.toArray(new CharSequence[0]), (d, w) -> h[w].run())
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .show();
@@ -20249,7 +20249,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 com.fadcam.ui.faditor.layers.BatchFade.Side.OUT,
                 com.fadcam.ui.faditor.layers.BatchFade.Side.BOTH};
         StudioDialog.builder(this).kind(DialogKind.MENU)
-                .setTitle(getString(R.string.studio_fade_selected_title, items.size()))
+                .setTitle(getResources().getQuantityString(R.plurals.studio_fade_selected_title, items.size(), items.size()))
                 .setItems(sides, (d, w) -> {
                     final long[] lens = {0L, 250L, 500L, 1000L, 2000L};
                     final CharSequence[] names = {getString(R.string.studio_fade_len_none),
@@ -20271,7 +20271,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final CharSequence[] edges = {getString(R.string.studio_trim_edge_start),
                 getString(R.string.studio_trim_edge_end)};
         StudioDialog.builder(this).kind(DialogKind.MENU)
-                .setTitle(getString(R.string.studio_trim_selected_title, items.size()))
+                .setTitle(getResources().getQuantityString(R.plurals.studio_trim_selected_title, items.size(), items.size()))
                 .setItems(edges, (d, w) -> {
                     final com.fadcam.ui.faditor.layers.BatchTrim.Edge edge = w == 0
                             ? com.fadcam.ui.faditor.layers.BatchTrim.Edge.START
@@ -20368,8 +20368,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         int changed = 0;
         for (com.fadcam.ui.faditor.layers.BatchTrim.Change c : plan) if (c.changed()) changed++;
         undoManager.recordAction(new EditActions.LambdaAction(
-                getString(R.string.studio_trim_undo_label, changed), redo, undo));
-        JoyToast.trimmed(this, getString(R.string.studio_trim_done, changed), Toast.LENGTH_SHORT).show();
+                getResources().getQuantityString(R.plurals.studio_trim_undo_label, changed, changed), redo, undo));
+        JoyToast.trimmed(this, getResources().getQuantityString(R.plurals.studio_trim_done, changed, changed), Toast.LENGTH_SHORT).show();
     }
 
     private void applyBatchFade(@NonNull java.util.List<
@@ -20423,8 +20423,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         };
         redo.run();
         undoManager.recordAction(new EditActions.LambdaAction(
-                getString(R.string.studio_fade_undo_label, n), redo, undo));
-        JoyToast.done(this, getString(R.string.studio_fade_done, n), Toast.LENGTH_SHORT).show();
+                getResources().getQuantityString(R.plurals.studio_fade_undo_label, n, n), redo, undo));
+        JoyToast.done(this, getResources().getQuantityString(R.plurals.studio_fade_done, n, n), Toast.LENGTH_SHORT).show();
     }
 
     private static void writeFade(@NonNull com.fadcam.ui.faditor.layers.LayerRowRenderer rr,
@@ -58718,7 +58718,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         syncTimelineOverlays();
         final int madeFinal = made;
         undoManager.recordAction(new EditActions.LambdaAction(
-                getString(R.string.studio_duplicate_undo_label, made),
+                getResources().getQuantityString(R.plurals.studio_duplicate_undo_label, made, made),
                 () -> { refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
                 () -> {
                     // REVERSE order. Each undo removes one object, and createLayerTrack appended a

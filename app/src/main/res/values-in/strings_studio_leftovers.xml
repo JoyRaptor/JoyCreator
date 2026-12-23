@@ -83,7 +83,9 @@
     <string name="studio_export_nothing_to_export">Belum ada yang bisa diekspor — tambahkan audio atau video dulu</string>
     <string name="studio_export_missing_media">Tidak bisa mengekspor: %1$d file media hilang. Tautkan ulang dulu.</string>
     <string name="studio_export_preparing_slides">Menyiapkan %1$d slide beranimasi…</string>
-    <string name="studio_marquee_objects_selected">%1$d objek dipilih</string>
+    <plurals name="studio_marquee_objects_selected">
+        <item quantity="other">%1$d objek dipilih</item>
+    </plurals>
     <string name="studio_marquee_deleted">%1$d dihapus</string>
     <string name="studio_marquee_locked_kept">\" · %1$d terkunci, dipertahankan\"</string>
     <string name="studio_marquee_skipped">\" · %1$d dilewati\"</string>
@@ -119,7 +121,9 @@
     <string name="studio_puppet_islands_warning">Gambar ini terdiri dari %1$d bagian terpisah — hanya yang terbesar yang diberi tulang. Gabungkan bagiannya, atau beri tulang satu bagian demi satu.</string>
     <string name="studio_time_jump_unreadable">Waktu itu tidak terbaca</string>
     <string name="studio_dual_stream_prompt">“%1$s” punya file webcam yang tersinkron (“%2$s”). Tambahkan keduanya sebagai pasangan layar + webcam yang tertaut?</string>
-    <string name="studio_duplicate_undo_label">Gandakan %1$d objek</string>
+    <plurals name="studio_duplicate_undo_label">
+        <item quantity="other">Gandakan %1$d objek</item>
+    </plurals>
     <string name="studio_duplicate_done">%1$d digandakan</string>
     <string name="studio_duplicate_locked_skipped">\" · %1$d terkunci, dilewati\"</string>
     <string name="studio_duplicate_skipped">\" · %1$d dilewati\"</string>

@@ -83,7 +83,10 @@
     <string name="studio_export_nothing_to_export">Δεν υπάρχει τίποτα για εξαγωγή ακόμα — πρόσθεσε πρώτα ήχο ή βίντεο</string>
     <string name="studio_export_missing_media">Δεν γίνεται εξαγωγή: λείπουν %1$d αρχεία. Ξανασύνδεσέ τα πρώτα.</string>
     <string name="studio_export_preparing_slides">Προετοιμασία %1$d διαφανειών με animation…</string>
-    <string name="studio_marquee_objects_selected">%1$d αντικείμενα επιλέχθηκαν</string>
+    <plurals name="studio_marquee_objects_selected">
+        <item quantity="one">%1$d αντικείμενο επιλέχθηκε</item>
+        <item quantity="other">%1$d αντικείμενα επιλέχθηκαν</item>
+    </plurals>
     <string name="studio_marquee_deleted">%1$d διαγράφηκαν</string>
     <string name="studio_marquee_locked_kept">\" · %1$d κλειδωμένα, διατηρήθηκαν\"</string>
     <string name="studio_marquee_skipped">\" · %1$d παραλείφθηκαν\"</string>
@@ -119,7 +122,9 @@
     <string name="studio_puppet_islands_warning">Αυτή η εικόνα αποτελείται από %1$d ξεχωριστά κομμάτια — μόνο το μεγαλύτερο έχει σκελετό. Ένωσέ τα ή φτιάξε σκελετό σε ένα κομμάτι τη φορά.</string>
     <string name="studio_time_jump_unreadable">Δεν διαβάστηκε αυτή η ώρα</string>
     <string name="studio_dual_stream_prompt">Το “%1$s” έχει συγχρονισμένο αρχείο webcam (“%2$s”). Να προστεθούν και τα δύο ως συνδεδεμένο ζεύγος οθόνης + webcam;</string>
-    <string name="studio_duplicate_undo_label">Διπλασιασμός %1$d αντικειμένων</string>
+    <plurals name="studio_duplicate_undo_label">
+        <item quantity="other">Διπλασιασμός %1$d αντικειμένων</item>
+    </plurals>
     <string name="studio_duplicate_done">%1$d διπλασιάστηκαν</string>
     <string name="studio_duplicate_locked_skipped">\" · %1$d κλειδωμένα, παραλείφθηκαν\"</string>
     <string name="studio_duplicate_skipped">\" · %1$d παραλείφθηκαν\"</string>

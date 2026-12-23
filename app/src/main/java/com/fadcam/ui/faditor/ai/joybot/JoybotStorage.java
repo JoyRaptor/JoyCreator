@@ -98,12 +98,13 @@ public class JoybotStorage extends ProjectStorage {
             final String json = toJson(project);
             ok = Boolean.TRUE.equals(onMain(() -> live.adopt(json, label, request)));
             if (!ok && AIChatState.liveEditorFor(project.getId()) == null) {
-                ok = super.save(project);   // the editor closed meanwhile: the file is the owner again
+                ok = exists(project.getId()) && super.save(project);   // the editor closed meanwhile: the file is the owner again
             } else if (!ok) {
                 FLog.w(TAG, "live editor did not take Joybot's change (busy or refused)");
             }
         } else {
-            ok = super.save(project);
+            // Deleted while he was at work: writing it would bring half of it back (its media is in Trash).
+            ok = exists(project.getId()) && super.save(project);
         }
         if (ok) WRITES.incrementAndGet();
         else FAILS.incrementAndGet();

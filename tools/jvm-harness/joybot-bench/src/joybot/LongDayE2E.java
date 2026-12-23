@@ -11,7 +11,6 @@ import com.google.gson.JsonParser;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -187,17 +186,8 @@ public final class LongDayE2E {
         talk(IdeaEngine.Room.PLAYER, null, "what is a frame?", text("One picture of a video."));
     }
 
-    /** Whether that project's editor would be told of his change when it opens; by project once that exists. */
-    static boolean editorTold(String pid) {
-        try {
-            Method m = AIChatState.class.getMethod("isModified", String.class);
-            return (Boolean) m.invoke(null, pid);
-        } catch (NoSuchMethodException old) {
-            return AIChatState.projectModifiedByAI && pid.equals(AIChatState.modifiedProjectId);
-        } catch (Exception e) {
-            return false;
-        }
-    }
+    /** Whether that project's editor is told of his change when it opens. */
+    static boolean editorTold(String pid) { return AIChatState.isModified(pid); }
 
     /** The app is closed and opened again: only what is on the phone is left of a project's talk. */
     static void restartApp(String pid) throws Exception {

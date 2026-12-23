@@ -3463,19 +3463,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // closed, a rename in the Library. This editor saved when it left the screen, so the file
         // it finds changed now is newer than everything it holds; showing the old copy and then
         // saving it would throw that work away. The signal only adds the words for the undo step.
-        boolean aiSignal = com.fadcam.ui.faditor.ai.AIChatState.projectModifiedByAI
-                && project != null
-                && project.getId().equals(
-                    com.fadcam.ui.faditor.ai.AIChatState.modifiedProjectId);
+        boolean aiSignal = project != null
+                && com.fadcam.ui.faditor.ai.AIChatState.isModified(project.getId());
         boolean changedElsewhere = !aiSignal && project != null && projectStorage != null
                 && !loadSkipDialogPending && !project.isLoadedFromNewerVersion()
                 && projectStorage.changedOutside(project.getId());
         if (aiSignal || changedElsewhere) {
             FLog.i(TAG, aiSignal ? "AI modified project on disk — reloading from storage"
                     : "Project file was written by someone else while off screen — reloading");
-            String aiWhat = aiSignal ? com.fadcam.ui.faditor.ai.AIChatState.modifiedDescription
+            String aiWhat = aiSignal ? com.fadcam.ui.faditor.ai.AIChatState.modifiedWords(project.getId())
                     : getString(R.string.studio_undo_changed_elsewhere);
-            if (aiSignal) com.fadcam.ui.faditor.ai.AIChatState.clearModified();
+            if (aiSignal) com.fadcam.ui.faditor.ai.AIChatState.clearModified(project.getId());
 
             try {
                 com.fadcam.ui.faditor.model.FaditorProject reloaded =
@@ -3579,6 +3577,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     project.getId(), com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.STUDIO);
         }
 
+        if (project != null) com.fadcam.ui.faditor.ai.AIChatState.dropRequestsNotFor(project.getId());
         takeJoybotSetting();
 
         // Joybot's "Show me how": ring the real tool button so the person taps it themselves.

@@ -801,6 +801,12 @@ public final class JoybotAgent {
         final List<String> helpTopics = new ArrayList<>();
 
         void go() throws Exception {
+            // The lobby's "last project", as it is now: the chat may have stood there while it was renamed or deleted.
+            if (ask.projectId == null && ask.situation.lastProjectId != null) {
+                LastProject last = LastProject.now(app, ask.situation.lastProjectId);
+                ask.situation.lastProjectId = last == null ? null : last.id;
+                ask.situation.lastProjectName = last == null ? null : last.name;
+            }
             if (NetCheck.State.NONE == NetCheck.of(app)) {   // no Wi-Fi, no mobile data: no point waiting for a timeout (BOT-1, 10-28)
                 finish(false, TipBook.offlineHope(stands(NetCheck.words(NetCheck.State.NONE)), TipUsage.next(app), JoybotWordsFiles.now(app)));
                 return;
@@ -1215,7 +1221,9 @@ public final class JoybotAgent {
                 result = "Error: " + PlainTrouble.why(t, PlainTrouble.STEP_FAILED);
             }
             // The older tools ignore save()'s answer; a save that failed means it didn't happen.
-            if (JoybotStorage.saveFailures() != failsBefore && !DirectRunner.isFailure(result)) {
+            if (JoybotStorage.saveFailures() != failsBefore && pid != null && !LastProject.there(app, pid)) {
+                result = DirectRunner.GONE;
+            } else if (JoybotStorage.saveFailures() != failsBefore && !DirectRunner.isFailure(result)) {
                 result = "Error: that change couldn't be saved, so it didn't happen (the editor may be busy)."
                         + " Try again.";
             }
@@ -1234,10 +1242,10 @@ public final class JoybotAgent {
                     if (step != null) post(ask.key(), l -> l.onStep(step));
                 }
             }
-            if (pid != null && wrote && !bridged) {
+            if (pid != null && wrote) {
                 String now = fingerprint(liveSnapshot(app, pid));
                 if (out.step != null) out.step.after = now;
-                JobFile.keepStep(app, ask, token, wholeBefore, now);
+                if (!bridged) JobFile.keepStep(app, ask, token, wholeBefore, now);
             }
             if (track && trackBefore != null && wrote && !DirectRunner.isFailure(result)) {
                 String after = liveSnapshot(app, pid);
@@ -2197,13 +2205,17 @@ public final class JoybotAgent {
         return r == null ? Integer.MAX_VALUE : r.revertedFrom;
     }
 
+    /** The project's own name, which comes before anything nested: a rename is not a change his Undo would take along. */
+    private static final java.util.regex.Pattern PROJECT_NAME =
+            java.util.regex.Pattern.compile("\\A(\\{[^{\\[]*?)\"name\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*+\"\\s*,?");
+
     /** The project's save stamp: a plain re-save (the editor on resume) changes nothing else. */
     private static final java.util.regex.Pattern SAVE_STAMP = java.util.regex.Pattern.compile("\"lastModified\"\\s*:\\s*\\d+\\s*,?");
 
     @Nullable
     static String fingerprint(@Nullable String json) {
         if (json == null) return null;
-        String s = SAVE_STAMP.matcher(json).replaceAll("");
+        String s = SAVE_STAMP.matcher(PROJECT_NAME.matcher(json).replaceFirst("$1")).replaceAll("");
         return s.length() + ":" + s.hashCode();
     }
 
@@ -2261,7 +2273,9 @@ public final class JoybotAgent {
             String json = JobFile.read(change.before);
             JoybotStorage st = new JoybotStorage(app);
             com.fadcam.ui.faditor.model.FaditorProject p = json == null ? null : st.fromJson(json);
-            if (p == null) return cant;
+            com.fadcam.ui.faditor.model.FaditorProject now = st.load(projectId);
+            if (p == null || now == null) return cant;
+            p.setName(now.getName());   // renamed since: the name is the person's
             String label = "Joybot: put back before " + shortOf(change.said);
             AIChatState.liveWriteLabel = label;
             AIChatState.liveWriteRequest = UUID.randomUUID().toString();

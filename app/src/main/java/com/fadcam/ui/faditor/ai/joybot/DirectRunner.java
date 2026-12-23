@@ -139,7 +139,8 @@ public final class DirectRunner {
             } catch (Exception e) {
                 out = "Error: " + PlainTrouble.why(e, PlainTrouble.STEP_FAILED);
             }
-            if (!isFailure(out) && JoybotStorage.saveFailures() != unsaved) {
+            if (JoybotStorage.saveFailures() != unsaved && !storage.exists(projectId)) out = GONE;
+            else if (!isFailure(out) && JoybotStorage.saveFailures() != unsaved) {
                 out = "Error: the project couldn't be saved just now, so that part didn't happen. Try it again.";
             }
             // Parked at the first change, not at the end: a chat closed half way hands the rest to the editor, whose
@@ -180,17 +181,53 @@ public final class DirectRunner {
         return r;
     }
 
-    /** Undo the newest Joybot step for this project by writing its before-state back. */
+    /** What a step answers when its project was deleted meanwhile. */
+    static final String GONE = "Error: that project isn't there any more, so nothing was changed.";
+
+    /** How an Undo ended. */
+    public enum Undone {
+        YES,
+        /** Nothing of his to take back there. */
+        NOTHING,
+        /** The project was deleted: nothing is written, or half of it would come back. */
+        GONE,
+        /** The project holds newer work than his change: putting the old state back would take that along. */
+        MOVED_ON,
+        /** It could not be written; the step is still there. */
+        FAILED
+    }
+
+    /** {@link #takeBack}, and whether it did. */
     @WorkerThread
     public static boolean undo(@NonNull Context context, @NonNull String projectId) {
-        AIChatState.Step s = AIChatState.popStep(projectId);
-        if (s == null) return false;
+        return takeBack(context, projectId) == Undone.YES;
+    }
+
+    /**
+     * Undo the newest Joybot step for this project by writing its before-state back: only while the project is still as
+     * that step left it. A rename since doesn't stop it, and the new name stays.
+     */
+    @WorkerThread
+    @NonNull
+    public static Undone takeBack(@NonNull Context context, @NonNull String projectId) {
+        AIChatState.Step s = AIChatState.peekStep(projectId);
+        if (s == null) return Undone.NOTHING;
+        ProjectStorage sees = new JoybotStorage(context.getApplicationContext());
+        if (!JoybotStorage.isLive(projectId) && !sees.exists(projectId)) {
+            AIChatState.drainSteps(projectId);
+            return Undone.GONE;
+        }
+        FaditorProject now = sees.load(projectId);
+        if (now == null) return Undone.FAILED;
+        if (s.after != null && !s.after.equals(JoybotAgent.fingerprint(sees.toJson(now)))) return Undone.MOVED_ON;
+        if (AIChatState.popStep(projectId) != s) return Undone.FAILED;
         // With the editor on screen (his chat inside it, TAB-1 K7b) the before-state goes to the editor as its own undo
         // step, never to the file under it: a reload from the file would throw away what the person did since.
         ProjectStorage storage = JoybotStorage.isLive(projectId)
                 ? new JoybotStorage(context.getApplicationContext())
                 : new ProjectStorage(context.getApplicationContext());
         FaditorProject restored = storage.fromJson(s.before);
+        if (restored != null) restored.setName(now.getName());
         boolean saved = restored != null && (storage instanceof JoybotStorage
                 ? ((JoybotStorage) storage).saveAs(restored, "Undo " + s.label, "")
                 : storage.save(restored));
@@ -198,11 +235,11 @@ public final class DirectRunner {
         if (saved && !(storage instanceof JoybotStorage)) ChatMarks.restore(storage.projectDir(projectId), s.before);
         if (!saved) {
             // Put it back: an undo that could not be written must not vanish from the list.
-            AIChatState.pushStep(projectId, s.label, s.before);
-            return false;
+            AIChatState.putBack(s);
+            return Undone.FAILED;
         }
         if (!(storage instanceof JoybotStorage) || !JoybotStorage.isLive(projectId)) AIChatState.signalModified(projectId);
-        return true;
+        return Undone.YES;
     }
 
     /** "Transcribing “Take 2” (2 of 4)", or "" for steps that name no clip. */

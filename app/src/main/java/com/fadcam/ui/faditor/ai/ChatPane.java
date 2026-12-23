@@ -335,11 +335,12 @@ public final class ChatPane extends android.content.ContextWrapper {
         // BOT-7 (owner 11-15): in the lobby no project is open. The lobby hands over its newest
         // project; Joybot only NAMES it ("in the last project you had open?") and never works on
         // it unseen. Its job there is to guide, tour, create and find.
-        if (room == IdeaEngine.Room.LOBBY && projectId != null) {
+        // The Library is the same: he used to work on the newest project there, with a list of recordings on screen (12-23).
+        if (noProjectRoom() && projectId != null) {
             lastProjectId = projectId;
             projectId = null;
         }
-        readLastProjectName();
+        readLastProject(null);
         ideaMemory = new IdeaMemory(this);
         com.fadcam.ui.faditor.ai.joybot.TipUsage.openedIn(this, room);
         // The conversation is kept while the app is open, one per project (or room): opening
@@ -1512,15 +1513,32 @@ public final class ChatPane extends android.content.ContextWrapper {
         // In the lobby a change to a project ("make a transition") gets the "in the last project you
         // had open?" question at once, before any AI reads it (Note 9 11-15: a free model asked
         // "which cut?" about a project nobody could see).
-        if (room == IdeaEngine.Room.LOBBY && com.fadcam.ui.faditor.ai.joybot.Preflight.lobbyProjectChange(text)) {
-            com.fadcam.ui.faditor.ai.joybot.Preflight.Verdict ask =
-                    com.fadcam.ui.faditor.ai.joybot.Preflight.lobbyAsk(text, lastProjectId, lastProjectName());
-            if (ask != null) {
-                addBotMessageIn(ask.say, "studio");
-                showHeld(ask, text);
-                return;
-            }
+        if (noProjectRoom() && lastProjectId != null && com.fadcam.ui.faditor.ai.joybot.Preflight.lobbyProjectChange(text)) {
+            final String asked = text;
+            setBusy(true);
+            readLastProject(() -> {   // as it is now: it may have been renamed or deleted beside this chat
+                setBusy(false);
+                com.fadcam.ui.faditor.ai.joybot.Preflight.Verdict ask =
+                        com.fadcam.ui.faditor.ai.joybot.Preflight.lobbyAsk(asked, lastProjectId, lastProjectName());
+                if (ask != null) {
+                    addBotMessageIn(ask.say, "studio");
+                    showHeld(ask, asked);
+                } else {
+                    answer(asked);
+                }
+            });
+            return;
         }
+        answer(text);
+    }
+
+    /** The rooms with no project open: what he is asked to change there is the person's to pick, never his to guess. */
+    private boolean noProjectRoom() {
+        return room == IdeaEngine.Room.LOBBY || room == IdeaEngine.Room.LIBRARY;
+    }
+
+    /** The rest of {@link #sendMessage}: the words are not a project change asked for where no project is open. */
+    private void answer(@NonNull String text) {
         if (room == IdeaEngine.Room.LOBBY && com.fadcam.ui.faditor.ai.joybot.WhatHere.asks(text)) {
             showWhat();
             return;
@@ -1599,13 +1617,14 @@ public final class ChatPane extends android.content.ContextWrapper {
         final JoybotChatViews.Card card = JoybotChatViews.resultCard(this, done.said, null);
         if (done.undo != null) {
             final Runnable undo = () -> {
-                lastLive = null;
+                liveGone(card);
                 done.undo.run();
+                AIChatState.requestsFor(projectId);
                 AIChatState.openSetting = done.editor;
                 card.retire("Undone.");
                 if (done.editor != null && host.inRoom()) host.afterStep();
             };
-            lastLive = undo;
+            liveDid(card, undo);
             card.buttons.addView(JoybotChatViews.cardButton(this, "Undo", "Put the setting back the way it was", v -> undo.run()));
         } else {
             card.root.removeView(card.buttons);
@@ -1613,6 +1632,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         messagesContainer.addView(card.root);
         scrollToBottom();
         if (done.editor == null) return true;
+        AIChatState.requestsFor(projectId);
         AIChatState.openSetting = done.editor;
         if (done.undo == null) messagesContainer.postDelayed(() -> { if (!isFinishing()) handToRoom(); }, 900L);
         else if (host.inRoom()) host.afterStep();
@@ -1641,7 +1661,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, a.said, null);
         if (a.changed) {
             final long id = a.undoId;
-            lastLive = () -> undoFingers(card, id);
+            liveDid(card, () -> undoFingers(card, id));
             card.buttons.addView(JoybotChatViews.cardButton(this, "Undo", "Put your fingers and pen back the way they were",
                     v -> undoFingers(card, id)));
         }
@@ -1680,7 +1700,7 @@ public final class ChatPane extends android.content.ContextWrapper {
     }
 
     private void undoFingers(@NonNull JoybotChatViews.Card card, long id) {
-        lastLive = null;
+        liveGone(card);
         if (cc.joycreator.joybrush.android.JoybotHands.fingersUndo(id)) {
             card.retire("Undone.");
             addBotMessage("Undone. Your fingers and pen are back how they were.");
@@ -1986,7 +2006,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             renderFinishedExtras(f);
             addBeforeAfterPictures(f.step);
             if (f.held != null) showHeld(f.held, f.asked);
-            else if (room == IdeaEngine.Room.LOBBY && lastProjectId != null
+            else if (noProjectRoom() && lastProjectId != null
                     && com.fadcam.ui.faditor.ai.joybot.Preflight.offersToOpen(f.reply, lastProjectName())) {
                 showHeld(com.fadcam.ui.faditor.ai.joybot.Preflight.askProject(lastProjectId, f.reply), f.asked);
             }
@@ -2719,7 +2739,7 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     private void addFingerUndoRow(long id) {
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, "Changed: what your fingers and pen do", null);
-        lastLive = () -> undoFingers(card, id);
+        liveDid(card, () -> undoFingers(card, id));
         card.buttons.addView(JoybotChatViews.cardButton(this, "Undo", "Put your fingers and pen back the way they were",
                 v -> undoFingers(card, id)));
         addFingerButtons(card);
@@ -3047,7 +3067,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, title, details);
         if (r.liveRequest != null) {
             final String request = r.liveRequest;
-            lastLive = () -> undoLive(card, request);
+            liveDid(card, () -> undoLive(card, request));
             card.buttons.addView(JoybotChatViews.cardButton(this, "Undo",
                     "Put the project back the way it was before this", v -> undoLive(card, request)));
         } else if (changed) {
@@ -3242,17 +3262,20 @@ public final class ChatPane extends android.content.ContextWrapper {
         setBusy(true);
         final String pid = projectId;
         aiExecutor.execute(() -> {
-            boolean ok = DirectRunner.undo(this, pid);
+            DirectRunner.Undone how = DirectRunner.takeBack(this, pid);
             runOnUiThread(() -> {
                 setBusy(false);
-                if (ok) {
+                if (how == DirectRunner.Undone.YES) {
                     card.retire("Undone.");
                     cardForStep.remove(step);
                     addBotMessage("Undone — it's back how it was.");
-                    try {
-                        conversationHistory.add(new JSONObject().put("role", "user")
-                                .put("content", "[The person pressed Undo on: " + step.label + ". That change is gone now.]"));
-                    } catch (Exception ignored) { }
+                    rememberUndone(step.label);
+                } else if (how == DirectRunner.Undone.MOVED_ON) {
+                    addBotMessage("The project has changed since I did that, so I left it alone: going back would take the newer"
+                            + " work along. The project's own Undo goes back one step at a time.");
+                } else if (how == DirectRunner.Undone.GONE) {
+                    card.retire("That project isn't there any more.");
+                    addBotMessage("That project isn't there any more, so there's nothing to undo.");
                 } else {
                     addBotMessage("I couldn't undo that one. The editor's undo button still can.");
                 }
@@ -3261,17 +3284,43 @@ public final class ChatPane extends android.content.ContextWrapper {
         });
     }
 
-    /** "Undo that", typed, for the last change made beside an open Studio; null when there is none. */
-    @Nullable private Runnable lastLive;
+    /** What he did in this chat that is no step parked for the project (a setting, fingers, a change beside an open Studio). */
+    private static final class Live {
+        final JoybotChatViews.Card card;
+        final Runnable undo;
+        final long turn = AIChatState.nextTurn();
+
+        Live(JoybotChatViews.Card card, Runnable undo) {
+            this.card = card;
+            this.undo = undo;
+        }
+    }
+
+    /** Those still standing, newest last, for "undo that". */
+    private final java.util.ArrayDeque<Live> lives = new java.util.ArrayDeque<>();
+
+    private void liveDid(@NonNull JoybotChatViews.Card card, @NonNull Runnable undo) { lives.addLast(new Live(card, undo)); }
+
+    private void liveGone(@NonNull JoybotChatViews.Card card) { lives.removeIf(l -> l.card == card); }
+
+    /** Tells the model a change is gone, so he doesn't go on about it. */
+    private void rememberUndone(@NonNull String what) {
+        try {
+            conversationHistory.add(new JSONObject().put("role", "user")
+                    .put("content", "[The person pressed Undo on: " + what + ". That change is gone now.]"));
+        } catch (Exception ignored) { }
+    }
 
     /** Undo for a change the Studio beside this chat took as its own step: one press of the Studio's Undo, or nothing. */
     private void undoLive(@NonNull JoybotChatViews.Card card, @NonNull String request) {
         if (!idleOrSay()) return;
         AIChatState.LiveEditor live = AIChatState.liveEditorFor(projectId);
         if (live != null && live.takeBack(request)) {
+            liveGone(card);
+            String what = String.valueOf(card.title.getText());
             card.retire("Undone.");
-            lastLive = null;
             addBotMessage("Undone — it's back how it was.");
+            rememberUndone(what);
             refreshIdeas(false);
         } else {
             addBotMessage(live == null ? "I can only take that back beside the open project. Its own Undo button still can."
@@ -3281,8 +3330,20 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     private void undoByWords() {
         AIChatState.Step step = projectId == null ? null : AIChatState.peekStep(projectId);
-        if (step == null && lastLive != null) { lastLive.run(); return; }
+        Live live = lives.peekLast();
+        if (live != null && (step == null || live.turn > step.turn)) { live.undo.run(); return; }
         if (step == null) {
+            // These rooms keep their own list, his changes in it, and lend him its Undo.
+            String own = room == IdeaEngine.Room.PLAYER ? "player_undo" : room == IdeaEngine.Room.STORYBOARD ? "storyboard_undo"
+                    : room == IdeaEngine.Room.JOYBRUSH && drawingHere() ? "joybrush_undo" : null;
+            if (own != null) {
+                if (idleOrSay()) runAppAction(own, new org.json.JSONObject());
+                return;
+            }
+            if (com.fadcam.ui.faditor.ai.joybot.JobKey.roomHasOwnWork(room.name())) {
+                addBotMessage("The Undo button in " + roomWords() + " takes back the last thing done there, mine included.");
+                return;
+            }
             addBotMessage("There's nothing of mine to undo here. The editor's undo button undoes your own edits.");
             return;
         }
@@ -3297,6 +3358,7 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     /** Go to the clip in the editor. From the lobby, open the editor first. */
     private void showMe(@NonNull String clipId) {
+        AIChatState.requestsFor(projectId);
         AIChatState.showClipId = clipId;
         if (room != IdeaEngine.Room.STUDIO && projectId != null) {
             startActivity(new Intent(this, com.fadcam.ui.faditor.FaditorEditorActivity.class)
@@ -3307,6 +3369,7 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     /** "Show me how": the editor points at this tool's real button. Same route as showMe. */
     private void showHow(@NonNull String toolId) {
+        AIChatState.requestsFor(projectId);
         AIChatState.showHowTool = toolId;
         if (room != IdeaEngine.Room.STUDIO && projectId != null) {
             startActivity(new Intent(this, com.fadcam.ui.faditor.FaditorEditorActivity.class)
@@ -3328,6 +3391,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         if ("room".equals(where)) { handToRoom(); return; }    // the player shows a pop-up of its own (REB-REC)
         if (IdeaEngine.ROUTE_MOMENTS.equals(where)) {
             // The editor owns marks and their undo, so Joybot hands over: it opens its own tick-list sheet.
+            AIChatState.requestsFor(projectId);
             AIChatState.offerMoments = true;
             if (room != IdeaEngine.Room.STUDIO && projectId != null) {
                 startActivity(new Intent(this, com.fadcam.ui.faditor.FaditorEditorActivity.class)
@@ -4557,18 +4621,30 @@ public final class ChatPane extends android.content.ContextWrapper {
         return lastProjectNameRead;
     }
 
-    /** Reads the last project's name for "in “Holiday”, the last project you had open?". */
-    private void readLastProjectName() {
+    /** Reads which project is the last one now, and its name, for "in “Holiday”, the last project you had open?"; then {@code then}. */
+    private void readLastProject(@Nullable Runnable then) {
         final String id = lastProjectId;
         if (id == null) return;
         aiExecutor.execute(() -> {
+            com.fadcam.ui.faditor.ai.joybot.LastProject last = null;
+            boolean read = false;
             try {
-                com.fadcam.ui.faditor.model.FaditorProject p =
-                        new com.fadcam.ui.faditor.project.ProjectStorage(getApplicationContext()).load(id);
-                if (p != null) lastProjectNameRead = p.getName();
+                last = com.fadcam.ui.faditor.ai.joybot.LastProject.now(getApplicationContext(), id);
+                read = true;
             } catch (Throwable t) {
-                com.fadcam.FLog.w(TAG, "last project name unread", t);
+                com.fadcam.FLog.w(TAG, "last project unread", t);
             }
+            final com.fadcam.ui.faditor.ai.joybot.LastProject now = last;
+            if (read && last != null) lastProjectNameRead = last.name;
+            final boolean known = read;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (known) {
+                    lastProjectId = now == null ? null : now.id;
+                    lastProjectNameRead = now == null ? null : now.name;
+                }
+                if (then != null) then.run();
+            });
         });
     }
 
@@ -4587,6 +4663,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             TextView open;
             card.buttons.addView(open = JoybotChatViews.cardButton(this, label,
                     "Go there; I'll offer to do it once we're there", b -> {
+                        if (v.projectId != null && stillThere(v.projectId) == null) { card.retire(""); return; }
                         com.fadcam.ui.faditor.ai.joybot.CarriedAsk.save(this, v.projectId != null
                                 ? com.fadcam.ui.faditor.ai.joybot.CarriedAsk.forProject(v.projectId)
                                 : com.fadcam.ui.faditor.ai.joybot.CarriedAsk.forRoom(v.room), asked);
@@ -4656,8 +4733,18 @@ public final class ChatPane extends android.content.ContextWrapper {
         showRow();
     }
 
+    /** {@code id}, or null (and he says so) when that project was deleted since. */
+    @Nullable
+    private String stillThere(@NonNull String id) {
+        if (host.hasProject(id) || com.fadcam.ui.faditor.ai.joybot.LastProject.there(this, id)) return id;
+        addBotMessage("That project isn't there any more, so I've left it.");
+        readLastProject(null);
+        return null;
+    }
+
     /** Opens one Studio project in the editor and closes the chat. */
     private void openProject(@NonNull String id) {
+        if (stillThere(id) == null) return;
         if (host.hasProject(id)) { host.afterStep(); return; }   // already open beside the chat: never a second editor
         startActivity(new Intent(this, com.fadcam.ui.faditor.FaditorEditorActivity.class)
                 .putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, id));

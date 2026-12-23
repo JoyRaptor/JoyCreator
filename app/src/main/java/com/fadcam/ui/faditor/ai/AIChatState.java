@@ -5,24 +5,19 @@ package com.fadcam.ui.faditor.ai;
  *
  * <p>This avoids the stale-project bug: the AI modifies the project on disk,
  * but the editor has an in-memory copy. When the editor resumes, it checks
- * {@link #projectModifiedByAI} and reloads from storage.</p>
+ * {@link #isModified} and reloads from storage.</p>
  */
 public class AIChatState {
 
-    /** Set to true when an AI tool modifies the project on disk. */
-    public static volatile boolean projectModifiedByAI = false;
-
-    /** Set to the project ID that was modified, so the editor can verify. */
-    public static volatile String modifiedProjectId = null;
+    /**
+     * The projects an AI tool has changed on disk and no editor has read again yet: id to what was done, in the user's
+     * words (the label of the undo step; "" = a generic one). One entry each: a change in a second project used to
+     * replace the first one's, whose editor then opened with no undo step for it (12-23).
+     */
+    private static final java.util.Map<String, String> MODIFIED = new java.util.HashMap<>();
 
     /** True while the AI chat activity is running (for the editor to know). */
     public static volatile boolean chatActive = false;
-
-    /**
-     * What the AI did, in the user's words — used as the label of the single undo step the
-     * editor records for the AI's work. Null/empty falls back to a generic label.
-     */
-    public static volatile String modifiedDescription = null;
 
     /** Signal that the project was modified by an AI tool. */
     public static void signalModified(String projectId) {
@@ -37,22 +32,34 @@ public class AIChatState {
         // A change the live editor already adopted (and recorded as an undo step) must not make
         // it reload from disk on its next resume and record a second, empty step.
         if (liveEditorFor(projectId) != null) return;
-        projectModifiedByAI = true;
-        modifiedProjectId = projectId;
-        if (description != null && !description.trim().isEmpty()) {
-            modifiedDescription = description.trim();
+        if (projectId == null) return;
+        synchronized (MODIFIED) {
+            if (description != null && !description.trim().isEmpty()) MODIFIED.put(projectId, description.trim());
+            else if (!MODIFIED.containsKey(projectId)) MODIFIED.put(projectId, "");
         }
     }
 
-    /** Clear the signal after the editor has reloaded. */
-    public static void clearModified() {
-        projectModifiedByAI = false;
-        modifiedProjectId = null;
-        modifiedDescription = null;
+    /** Whether an AI tool changed this project on disk since its editor last read it. */
+    public static boolean isModified(String projectId) {
+        synchronized (MODIFIED) { return MODIFIED.containsKey(projectId); }
     }
 
-    public static String getModifiedProjectId() {
-        return modifiedProjectId != null ? modifiedProjectId : "";
+    /** What the AI did there, for the undo step's label; "" when it left no words. */
+    public static String modifiedWords(String projectId) {
+        synchronized (MODIFIED) {
+            String w = MODIFIED.get(projectId);
+            return w == null ? "" : w;
+        }
+    }
+
+    /** This project's editor has read it again. */
+    public static void clearModified(String projectId) {
+        synchronized (MODIFIED) { MODIFIED.remove(projectId); }
+    }
+
+    /** Forgets every project's signal. */
+    public static void clearModified() {
+        synchronized (MODIFIED) { MODIFIED.clear(); }
     }
 
     // ── Joybot's steps: one undo step per request ────────────────────────────
@@ -76,6 +83,8 @@ public class AIChatState {
         public final String request;
         /** The project's shape as this step left it ({@code JoybotAgent.standingStep}); null while unknown. */
         public volatile String after;
+        /** When it was made, among everything he did ({@link #nextTurn}): "undo that" takes back the newest. */
+        public final long turn = nextTurn();
 
         Step(String projectId, String label, String before, String request) {
             this.projectId = projectId;
@@ -84,6 +93,11 @@ public class AIChatState {
             this.request = request == null ? "" : request;
         }
     }
+
+    private static final java.util.concurrent.atomic.AtomicLong TURNS = new java.util.concurrent.atomic.AtomicLong();
+
+    /** A number for something he just did, larger than any before it. */
+    public static long nextTurn() { return TURNS.incrementAndGet(); }
 
     private static final java.util.List<Step> STEPS = new java.util.ArrayList<>();
     /** Project ids whose Joybot steps were all undone in the chat: reload, record nothing. */
@@ -108,6 +122,12 @@ public class AIChatState {
             }
         }
         return null;
+    }
+
+    /** Puts a step just popped back as it was: its undo could not be written. */
+    public static synchronized void putBack(Step s) {
+        STEPS.add(s);
+        UNDONE_TO_START.remove(s.projectId);
     }
 
     /** The newest step for this project, left in place; null when there is none. */
@@ -137,6 +157,25 @@ public class AIChatState {
     /** True once if every Joybot step for this project was undone in the chat. */
     public static synchronized boolean takeUndoneToStart(String projectId) {
         return UNDONE_TO_START.remove(projectId);
+    }
+
+    /**
+     * Which project the requests below are for (null: whichever opens next). An editor that opens another project drops
+     * them: "no longer overlap at transitions", left behind by a project that never opened, changed the next one (12-23).
+     */
+    private static volatile String editorRequestsFor = null;
+
+    public static void requestsFor(String projectId) { editorRequestsFor = projectId; }
+
+    /** Called by an editor before it takes the requests: those meant for another project are dropped. */
+    public static void dropRequestsNotFor(String projectId) {
+        String whose = editorRequestsFor;
+        editorRequestsFor = null;
+        if (whose == null || whose.equals(projectId)) return;
+        showClipId = null;
+        showHowTool = null;
+        offerMoments = false;
+        openSetting = null;
     }
 
     /** "Show me": the clip the editor should select when it comes back. */

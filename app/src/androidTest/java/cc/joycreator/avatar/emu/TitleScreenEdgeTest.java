@@ -83,6 +83,21 @@ public class TitleScreenEdgeTest extends EdgeChecks {
         }
     }
 
+    /** Back, once a window of ours can take it: Android throws a key away while none has the focus (a room took 34 s to show on a busy emulator). */
+    private static void backHere() {
+        until(90_000, () -> {
+            try {
+                return ui(() -> {
+                    for (View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) if (w.hasWindowFocus()) return true;
+                    return false;
+                });
+            } catch (Exception e) {
+                return false;
+            }
+        });
+        back();
+    }
+
     /** How many windows are a menu with this title (each is a window of its own). */
     private static int menus(String title) throws Exception {
         return ui(() -> {
@@ -166,11 +181,11 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             check(ui(() -> get(a, "editing")) == null, "4: and the title wears no shelf look again");
             ui(() -> ((View) get(a, "redoBtn")).performClick());
             check(look(a).equals(worn), "4: Redo puts the picked look on again");
-            back();
+            backHere();
             boolean asked = Emu.find(app.getString(com.fadcam.R.string.textlab_title_ask_title), 30_000) != null;
             shot("1-back-with-changes");
             check(asked && !a.isFinishing(), "1: Back with changes on the title asks first");
-            if (asked) back();
+            if (asked) backHere();
             Emu.sleep(800);
             ui(() -> call(a, "saveNew", "TEST edge title", null));
             until(240_000, () -> kept("TEST edge title") == 1);   // (its picture is drawn first)
@@ -215,7 +230,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             check(Emu.find(title, 8000) != null, "7: the font menu comes when the fonts are read");
             Emu.sleep(1500);
             check(menus(title.substring(1)) == 1, "7: two taps open one menu (" + menus(title.substring(1)) + ")");
-            for (int i = 0; i < 4 && menus(title.substring(1)) > 0; i++) { back(); Emu.sleep(3000); }
+            for (int i = 0; i < 4 && menus(title.substring(1)) > 0; i++) { backHere(); Emu.sleep(3000); }
             // on older code this closes the app, so it is only tried where the guard is there
             check(has(a, "fontsComing"), "7: the menu knows it is on its way");
             if (has(a, "fontsComing")) {
@@ -292,7 +307,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
                 Emu.sleep(2500);
                 check(Emu.find(says, 60_000) != null, "10: closed and reopened by Android, it goes on with the picked file");
                 shot("10-pack");
-                back();
+                backHere();
             } finally {
                 Emu.ins().removeMonitor(picker);
             }

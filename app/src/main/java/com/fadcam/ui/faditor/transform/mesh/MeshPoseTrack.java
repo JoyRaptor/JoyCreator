@@ -88,6 +88,14 @@ public final class MeshPoseTrack {
          * Nothing re-describes an overridden key (the fit skips it, a drag over it keeps its curve).
          */
         public String autoEasing;
+        /**
+         * True for a pose nobody keyed: a simulation (a Dangle tail) wrote it so the motion can be
+         * scrubbed. {@link #stripDerived} takes these away again, which gives back exactly the keys
+         * the person made, so an edit is made on those and the simulation is run afresh after it.
+         */
+        public boolean derived;
+        /** On a person's own key that a simulation wrote over: the values they had keyed. Null otherwise. */
+        public float[] under;
 
         Pose(long timeMs, float[] values, String easing) {
             this.timeMs = timeMs;
@@ -99,6 +107,8 @@ public final class MeshPoseTrack {
             Pose p = new Pose(timeMs, values.clone(), easing);
             p.presetOwned = presetOwned;
             p.autoEasing = autoEasing;
+            p.derived = derived;
+            p.under = under == null ? null : under.clone();
             return p;
         }
     }
@@ -225,6 +235,12 @@ public final class MeshPoseTrack {
      * <p>The ends always count: they are where a value starts and stops being held.
      */
     public long[] componentTimes(int[] componentIndices, float tolerance) {
+        for (Pose p : poses) {
+            if (!p.derived) continue;
+            MeshPoseTrack own = copy();        // a simulated pose is not a key anybody made
+            own.stripDerived();
+            return own.componentTimes(componentIndices, tolerance);
+        }
         if (componentIndices == null || componentIndices.length == 0 || poses.size() == 0) {
             return new long[0];
         }
@@ -653,6 +669,11 @@ public final class MeshPoseTrack {
             Pose q = new Pose(p.timeMs, v, p.easing);
             q.presetOwned = p.presetOwned;
             q.autoEasing = p.autoEasing;
+            q.derived = p.derived;
+            if (p.under != null) {
+                float[] u = remapper.remap(p.under);
+                if (u != null && u.length == newArity) q.under = u;
+            }
             rebuilt.add(q);
         }
         poses.clear();
@@ -687,6 +708,28 @@ public final class MeshPoseTrack {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Take away everything a simulation wrote: its own poses go, and a key it wrote over gets the
+     * person's values back.
+     *
+     * @return true when there was something to take away
+     */
+    public boolean stripDerived() {
+        boolean any = false;
+        for (int i = poses.size() - 1; i >= 0; i--) {
+            Pose p = poses.get(i);
+            if (p.derived) {
+                poses.remove(i);
+                any = true;
+            } else if (p.under != null) {
+                if (p.under.length == p.values.length) System.arraycopy(p.under, 0, p.values, 0, p.values.length);
+                p.under = null;
+                any = true;
+            }
+        }
+        return any;
     }
 
     public MeshPoseTrack copy() {

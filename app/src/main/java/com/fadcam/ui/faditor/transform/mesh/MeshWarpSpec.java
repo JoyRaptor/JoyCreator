@@ -72,6 +72,10 @@ public final class MeshWarpSpec {
     /** A key whose easing was picked by hand: the automatic guess it replaced (P053). Written only for such keys, so older files stay byte-identical. */
     public static final String KEY_EASING_AUTO = "ea";
 
+    /** A pose a simulation wrote ({@link MeshPoseTrack.Pose#derived}), and the person's values under one it wrote over. Sparse. */
+    public static final String KEY_DERIVED = "d";
+    public static final String KEY_UNDER = "u";
+
     /** Accepted on read only — SPEC_20260902's spellings. */
     public static final String LEGACY_KEY_LEVEL = "lvl";
     public static final String LEGACY_KEY_OFFSETS = "off";
@@ -441,6 +445,8 @@ public final class MeshWarpSpec {
                 k.addProperty(KEY_TIME, p.timeMs);
                 k.addProperty(KEY_EASING, p.easing);
                 if (p.autoEasing != null) k.addProperty(KEY_EASING_AUTO, p.autoEasing);
+                if (p.derived) k.addProperty(KEY_DERIVED, 1);
+                if (p.under != null) k.add(KEY_UNDER, floats(p.under));
                 k.add(KEY_HANDLES, floats(p.values));
                 keys.add(k);
             }
@@ -503,6 +509,14 @@ public final class MeshWarpSpec {
                                 ? k.get(KEY_EASING).getAsString() : MeshPoseTrack.DEFAULT_EASING;
                         long at = k.get(KEY_TIME).getAsLong();
                         t.put(at, pv, e);
+                        boolean derived = k.has(KEY_DERIVED);
+                        float[] under = k.has(KEY_UNDER) ? readFloats(k.get(KEY_UNDER)) : null;
+                        if (derived || under != null) {
+                            for (MeshPoseTrack.Pose q : t.poses()) if (q.timeMs == at) {
+                                q.derived = derived;
+                                if (under != null && under.length == q.values.length) q.under = under;
+                            }
+                        }
                         if (k.has(KEY_EASING_AUTO) && !k.get(KEY_EASING_AUTO).isJsonNull()) {
                             String was = k.get(KEY_EASING_AUTO).getAsString();
                             if (was != null && !was.isEmpty() && t.overrideEasing(at, e)) {      // (the pose now remembers its automatic guess)

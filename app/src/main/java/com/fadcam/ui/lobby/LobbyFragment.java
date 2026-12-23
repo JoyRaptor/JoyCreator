@@ -1339,6 +1339,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         // children are pictures and whose text lives in siblings. Everything the eye gets
         // from it — which room, which item, what pressing it does — now has words.
         View heroNewView = getView() == null ? null : getView().findViewById(R.id.lobby_hero_new);
+        // On an empty room these two were the same door under two names ("New" beside "Start one"): one is enough.
+        if (heroNewView != null) heroNewView.setVisibility(!hasContent
+                && (r.id == ROOM_STUDIO || r.id == ROOM_SPRITE || r.id == ROOM_JOYBRUSH) ? View.GONE : View.VISIBLE);
         if (heroNewView != null) androidx.appcompat.widget.TooltipCompat.setTooltipText(heroNewView, getString(R.string.hover_lobby_hero_new, r.title));
         paintOverlayPill();
         hero.setContentDescription(hasContent
@@ -1496,15 +1499,6 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
     /** Where the hero, its action and the active marquee word take you. */
     private void enterRoom() {
-        enterRoom(true);
-    }
-
-    /**
-     * @param openShownPart true for the hero: when it names a sheet or character, open exactly
-     *                      that one. The Character chip passes false and keeps its old route
-     *                      (the bench, in the newest project).
-     */
-    private void enterRoom(boolean openShownPart) {
         Room r = room();
 
         // "Carry on" names a PROJECT, so it must open that project. Routing to the project
@@ -1519,12 +1513,12 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (r.tab >= 0) { routeTab(r.tab); return; }
 
         // The Avatar hero shows the character the room was left on: back to it (and its scene), never an app picker.
-        if (openShownPart && r.id == ROOM_AVATAR && avatarShown != null) {
+        if (r.id == ROOM_AVATAR && avatarShown != null) {
             startActivity(avatarShown.intent(requireContext()));
             return;
         }
         // The hero names a sheet or character: the same thing must open, the way the Library opens it.
-        if (openShownPart && heroPart != null && getActivity() != null
+        if (heroPart != null && getActivity() != null
                 && (r.id == ROOM_SPRITE || r.id == ROOM_AVATAR)
                 && com.fadcam.ui.library.LibraryGlance.open(getActivity(), heroPart)) {
             return;

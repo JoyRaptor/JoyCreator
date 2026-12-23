@@ -374,19 +374,14 @@ public final class VisLabSession {
     @NonNull
     public ApplyResult newLook(@NonNull String undoLabel, @Nullable String group) {
         return onMain(() -> {
-            String name = "My look";
-            for (int n = 2; hasName(name); n++) name = "My look " + n;
-            JsonObject o = new JsonObject();
-            o.addProperty("format", VisScene.FORMAT);
-            o.addProperty("id", freeId(name));
-            o.addProperty("name", name);
-            o.addProperty("family", "Mine");
-            o.addProperty("description", "Built from nothing.");
-            JsonArray pal = new JsonArray();
-            for (String hex : new String[]{"#35F6BF", "#97FE8B", "#FAA03D", "#FF008C", "#CC27FF"}) pal.add(hex);
-            o.add("palette", pal);
-            o.addProperty("background", "#000000");
-            o.add("layers", new JsonArray());
+            // One that nothing was put in yet is still the empty look asked for: no "My look 2" beside it.
+            for (int k = 0; k < looks.size(); k++) if (BlankLook.is(looks.get(k).json())) {
+                show(k);
+                return new ApplyResult(true, looks.get(k).name(), new ArrayList<>());
+            }
+            String name = BlankLook.NAME;
+            for (int n = 2; hasName(name); n++) name = BlankLook.NAME + " " + n;
+            JsonObject o = BlankLook.make(freeId(name), name);
             remember(group, undoLabel);
             looks.add(new VisScene(o));
             changedList();
@@ -868,6 +863,7 @@ public final class VisLabSession {
         // A pack look put back as the pack has it: the person's copy goes to the Trash (restorable there), so the
         // pack's own version, and any update to it, is the one used again.
         Map<String, String> failedUnkept = new HashMap<>();
+        java.util.Set<String> builtIn = BuiltInFiles.read(prefs());
         for (String id : unkept) {
             String rel = files.remove(id);
             if (rel != null && !LookFiles.trash(h, rel)) failedUnkept.put(id, rel);
@@ -880,6 +876,7 @@ public final class VisLabSession {
                     String have = LookFiles.fileHolding(h, j.text);
                     if (have != null) {
                         files.put(j.id, have);
+                        BuiltInFiles.note(builtIn, have, j.text, j.factoryText);
                         if (j.factoryText != null && j.factoryText.equals(j.text)) ed.putString(PREF_FACTORY + j.id, fingerprint(j.text));
                         continue;
                     }
@@ -889,7 +886,9 @@ public final class VisLabSession {
                 }
                 // W1-P086: the look's sprite pictures go into the folder beside it, so a new phone brings them back.
                 String out = h.folder != null ? LookPictures.carry(h.fs, h.dir, j.name, j.text) : j.text;
-                files.put(j.id, LookFiles.write(h, rel, j.name, out));
+                String kept = LookFiles.write(h, rel, j.name, out);
+                files.put(j.id, kept);
+                BuiltInFiles.note(builtIn, kept, out, j.factoryText);
                 // A copy that is exactly the factory text is untouched: it may follow app updates.
                 if (j.factoryText != null && j.factoryText.equals(j.text)) ed.putString(PREF_FACTORY + j.id, fingerprint(j.text));
                 else ed.remove(PREF_FACTORY + j.id);
@@ -898,6 +897,7 @@ public final class VisLabSession {
                 failed.add(j);
             }
         }
+        BuiltInFiles.write(ed, builtIn);
         ed.apply();
         LookFiles.saveIndex(h);
         main.post(() -> {
@@ -965,6 +965,7 @@ public final class VisLabSession {
             Map<String, VisScene> mine = new LinkedHashMap<>();   // id -> look read from a file
             Map<String, String> text = new HashMap<>();            // id -> that file's text
             Map<String, String> rels = new HashMap<>();            // id -> that file
+            java.util.Set<String> builtIn = new java.util.HashSet<>();   // files that are nobody's own work
             for (LookFiles.Found f : LookFiles.readAll(h)) {
                 try {
                     JsonObject o = JsonParser.parseString(f.text).getAsJsonObject();
@@ -987,6 +988,7 @@ public final class VisLabSession {
                     text.put(id, f.text);
                     files.put(id, f.rel);
                     rels.put(id, f.rel);
+                    BuiltInFiles.note(builtIn, f.rel, f.text, factoryCopy.get(id));
                 } catch (RuntimeException e) {
                     FLog.w(TAG, "Skipped " + f.rel + ": not a readable look (" + e.getMessage() + ")");
                 }
@@ -1000,7 +1002,9 @@ public final class VisLabSession {
                 if (had != null && !untouchedOld) continue;   // the person's copy wins
                 try {
                     String nm = names.get(id);
-                    files.put(id, LookFiles.write(h, files.get(id), nm != null ? nm : id, now));
+                    String kept = LookFiles.write(h, files.get(id), nm != null ? nm : id, now);
+                    files.put(id, kept);
+                    BuiltInFiles.note(builtIn, kept, now, now);
                     ed.putString(PREF_FACTORY + id, fingerprint(now));
                     mine.remove(id);
                     text.remove(id);
@@ -1008,6 +1012,7 @@ public final class VisLabSession {
                     FLog.w(TAG, "Couldn't copy out " + id, ex);
                 }
             }
+            BuiltInFiles.write(ed, builtIn);
             ed.apply();
             LookFiles.saveIndex(h);
             PackLooks.Read packs = h.folder == null ? PackLooks.none()

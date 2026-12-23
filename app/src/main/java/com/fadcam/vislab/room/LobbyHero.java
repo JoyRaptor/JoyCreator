@@ -45,7 +45,7 @@ public final class LobbyHero {
     /** Main thread, as the room closes: grab the frame now, write it on a background thread. */
     static void save(@NonNull Context c, @NonNull VisTextureView view, @Nullable VisScene look,
                      @Nullable HeroMotion motion) {
-        if (look == null || !view.isAvailable() || view.getWidth() <= 0 || view.getHeight() <= 0) {
+        if (look == null || BlankLook.is(look.json()) || !view.isAvailable() || view.getWidth() <= 0 || view.getHeight() <= 0) {
             view.takeHeroClip(snap -> { });   // nothing to show it beside: just free the encoder
             return;
         }

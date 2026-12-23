@@ -288,7 +288,7 @@ public class AIToolExecutor {
             29. apply_narrative_proposal — Apply a CONFIRMED narrative proposal for a video or sound clip. Pass the
                 same chunk list analyze_narrative_structure returned (optionally edited by
                 the user's KEEP/DROP/order changes). Builds and atomically applies the
-                SPLIT×N + REORDER_CLIPS script with matching ids; other clips on the
+                SPLIT×N + DELETE_CLIP (dropped chunks) + REORDER_CLIPS script with matching ids; other clips on the
                 timeline are preserved. Only call AFTER the user confirms. For a sound clip it applies one RECUT_AUDIO_CLIP instead: the kept chunks, in the proposed order, end to end from where the clip started.
                 args: {"clipId":"...","chunks":[{"startMs":0,"endMs":47000,"keep":true,
                 "order":1}, ...]} (clipId must be a video clip; audio clip ids are rejected with a reason)
@@ -385,7 +385,8 @@ public class AIToolExecutor {
               SPLIT_CLIP_AT_TIME {"type":"SPLIT_CLIP_AT_TIME","clipId":"...","atSourceMs":184500,
                 "firstClipId":"...","secondClipId":"..."}  (ids optional)
               REORDER_CLIPS {"type":"REORDER_CLIPS","newOrder":["id7","id2","id9"]}
-                (clip ids omitted from newOrder are DELETED)
+                (list EVERY clip id: a list that leaves one out is refused)
+              DELETE_CLIP {"type":"DELETE_CLIP","clipId":"id2"}  (takes a whole clip out)
               INSERT_BROLL_CUTAWAY {"type":"INSERT_BROLL_CUTAWAY","atMs":64000,
                 "durationMs":3500,"assetUri":"content://.../clip.mp4"}
 
@@ -1157,29 +1158,21 @@ public class AIToolExecutor {
                 restId = secondId;
             }
 
-            // Build newOrder: clips before the target, then kept pieces (by 'order'), then clips after.
+            // Then: the dropped pieces go, by name, and the rest stand in the proposed order.
             int oIndex = indexOfClipId(tl, clipId);
-            JSONArray newOrder = new JSONArray();
+            java.util.List<String> before = new java.util.ArrayList<>(), after = new java.util.ArrayList<>();
             for (int i = 0; i < tl.getClipCount(); i++) {
-                if (i != oIndex) {
-                    if (i < oIndex) newOrder.put(tl.getClip(i).getId());
-                } // after-clips appended below
+                if (i != oIndex) (i < oIndex ? before : after).add(tl.getClip(i).getId());
             }
-            // kept piece indices sorted by their 'order' value
-            java.util.List<Integer> keptPieces = new java.util.ArrayList<>();
+            boolean[] keepPiece = new boolean[n];
+            int[] rank = new int[n];
             for (int i = 0; i < n; i++) {
-                int chunkIdx = idxOrder.get(i);
-                if (keep.get(chunkIdx)) keptPieces.add(i);
+                keepPiece[i] = keep.get(idxOrder.get(i));
+                rank[i] = order.get(idxOrder.get(i));
             }
-            keptPieces.sort((a, b) -> Integer.compare(order.get(idxOrder.get(a)),
-                    order.get(idxOrder.get(b))));
-            for (int pi : keptPieces) newOrder.put(pieceId[pi]);
-            for (int i = oIndex + 1; i < tl.getClipCount(); i++) newOrder.put(tl.getClip(i).getId());
-
-            JSONObject reorder = new JSONObject();
-            reorder.put("type", "REORDER_CLIPS");
-            reorder.put("newOrder", newOrder);
-            ops.put(reorder);
+            JSONArray rest = new JSONArray(ClipOrderOps.dropAndOrder(before,
+                    java.util.Arrays.asList(pieceId), keepPiece, rank, after).toString());
+            for (int i = 0; i < rest.length(); i++) ops.put(rest.get(i));
 
             JSONObject scriptObj = new JSONObject();
             scriptObj.put("version", 1);
@@ -4255,14 +4248,9 @@ public class AIToolExecutor {
         try {
             JSONObject opObj = new JSONObject();
             opObj.put("type", "REORDER_CLIPS");
-            JSONArray newOrder = new JSONArray();
-            java.util.List<Clip> clips = new java.util.ArrayList<>();
-            for (int i = 0; i < tl.getClipCount(); i++) clips.add(tl.getClip(i));
-            clips.remove(fromIndex);
-            if (toIndex > fromIndex) toIndex--;
-            clips.add(toIndex, clip);
-            for (Clip c : clips) newOrder.put(c.getId());
-            opObj.put("newOrder", newOrder);
+            java.util.List<String> ids = new java.util.ArrayList<>();
+            for (int i = 0; i < tl.getClipCount(); i++) ids.add(tl.getClip(i).getId());
+            opObj.put("newOrder", new JSONArray(ClipOrderOps.moved(ids, fromIndex, toIndex)));
 
             JSONObject scriptObj = new JSONObject();
             scriptObj.put("version", 1);

@@ -137,14 +137,28 @@ public final class LibraryTests {
         eq(2, c.get(LibraryKind.IMAGES));
         eq(1, c.get(LibraryKind.PROJECT_MEDIA));
         eq(0, c.get(LibraryKind.AVATARS));
-        eq(all.size() - 1, LibraryFilter.allCount(c));
+        eq(all.size() - 1, f.allCount(all));
+        // 12-23: the app's own looks are under Supplies, not among the person's things, until searched for.
+        List<LibraryItem> more = new java.util.ArrayList<>(all);
+        LibraryItem outrun = new LibraryItem("folder:Supplies/Looks/Outrun.vis.json", LibraryKind.SUPPLIES, "Outrun", 9, 9, false);
+        outrun.builtIn = true;
+        more.add(outrun);
+        eq(all.size() - 1, f.allCount(more));
+        check(!f.apply(more).contains(outrun), "All leaves the app's own look out");
+        eq(c.get(LibraryKind.SUPPLIES) + 1, f.counts(more).get(LibraryKind.SUPPLIES));
+        f.setQuery("outrun");
+        eq(Arrays.asList("Outrun"), names(f.apply(more)));
+        eq(1, f.allCount(more));
+        f.setQuery("");
+        f.setKind(LibraryKind.SUPPLIES);
+        check(f.apply(more).contains(outrun), "its own chip shows it");
         f.setKind(LibraryKind.PROJECTS);              // the kind chosen never changes the counts
         eq(c, f.counts(all));
         f.setShared(LibraryFilter.Shared.ONLY);
         Map<LibraryKind, Integer> s = f.counts(all);
         eq(1, s.get(LibraryKind.IMAGES));
         eq(1, s.get(LibraryKind.CLIPS));
-        eq(2, LibraryFilter.allCount(s));
+        eq(2, f.allCount(all));
     }
 
     static void sort() {

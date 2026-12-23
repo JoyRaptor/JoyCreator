@@ -66,6 +66,8 @@ public final class LibraryItem {
     public long voiceoverBytes = -1;
     /** A project's tags, from the folder's Tags.json ({@link ProjectTags}); never null. */
     public java.util.List<String> tags = java.util.Collections.emptyList();
+    /** The app's own copy of a built-in look, untouched: under Supplies and presets, never counted as the person's. */
+    public boolean builtIn;
     /** A preset inside an installed pack: listed and opened, but renamed or removed only with its pack. */
     public boolean inPack;
     /** FLD-d: pinned to a Story Board (a small pin on the card). */
@@ -128,6 +130,8 @@ public final class LibraryItem {
         c.voiceoverBytes = voiceoverBytes;
         c.tags = tags;
         c.inPack = inPack;
+        c.builtIn = builtIn;
+        c.pinned = pinned;
         return c;
     }
 

@@ -30,6 +30,10 @@ public class PuppetDangleBakeTest {
         theBakeIsIdempotent();
         aStaleMeshBakesNothing();
         otherPinsKeepTheirAnimation();
+        aHeadBentByHandStaysBentAndTheTailFollows();
+        aTakeMovesTheTailAndLeavesNoOldPoseInIt();
+        takingTheBakeAwayGivesBackTheKeys();
+        anOldUnmarkedBakeIsRecognised();
 
         System.out.println();
         System.out.println("-- depth --");
@@ -69,6 +73,87 @@ public class PuppetDangleBakeTest {
             pins[i * 2 + 1] = rig.pin(i).restY;
         }
         return new MeshWarpSpec(new PuppetTopology(new float[][]{blobRing()}, 5, pins));
+    }
+
+    // ── an edit AFTER the tail was baked (12-23) ─────────────────────────────────────────────
+    // Each does what the Studio does at a drag: take the bake away, edit, bake again.
+
+    static float[] at(MeshWarpSpec s, long t) {
+        float[] v = new float[s.arity()];
+        s.handlesAt(t, v);
+        return v;
+    }
+
+    static final int[] HEAD = {0, 1};
+
+    static void aHeadBentByHandStaysBentAndTheTailFollows() {
+        PuppetRig rig = tailRig();
+        MeshWarpSpec spec = specFor(rig);
+        PuppetDangleBake.bakeAll(spec, rig, 3000L);
+        PuppetDangleBake.strip(spec, rig);
+        PuppetKeys.writeOffsets(spec, HEAD, new float[]{0f, 0.2f}, 990L, false);
+        PuppetDangleBake.bakeAll(spec, rig, 3000L);
+        float worst = 0f;
+        for (long t = 0; t <= 2900; t += 11) worst = Math.max(worst, Math.abs(at(spec, t)[1] - 0.2f));
+        check("a head dragged by hand stays there for the whole clip (off by " + worst + ")", worst < 1e-3f);
+        check("and its tail is carried along", Math.abs(at(spec, 1500L)[7] - 0.2f) < 0.02f);
+        check("no key was made by it", PuppetKeys.keyCount(spec, 0) == 0);
+    }
+
+    static void aTakeMovesTheTailAndLeavesNoOldPoseInIt() {
+        PuppetRig rig = tailRig();
+        MeshWarpSpec spec = specFor(rig);
+        PuppetDangleBake.bakeAll(spec, rig, 3000L);
+        MeshWarpSpec before = spec.copy();
+        PuppetDangleBake.strip(spec, rig);
+        for (long t = 0; t <= 990; t += 33) {
+            PuppetKeys.writeOffsets(spec, HEAD, new float[]{0f, 0.25f * t / 990f}, t, true);
+        }
+        PuppetKeys.replaceInRange(spec, before, HEAD, 0L, 990L);
+        PuppetKeys.blendOut(spec, HEAD, 990L, 200, new float[spec.arity()]);
+        PuppetKeys.simplify(spec, 0L, 1190L, 0.78f, HEAD);
+        PuppetDangleBake.bakeAll(spec, rig, 3000L);
+        float jump = 0f, swing = 0f;
+        for (long t = 1; t < 2900; t++) {
+            jump = Math.max(jump, Math.abs(at(spec, t)[1] - at(spec, t - 1)[1]));
+            float[] v = at(spec, t);
+            swing = Math.max(swing, Math.abs(v[7]));
+        }
+        check("the head never jumps (most in 1 ms: " + jump + ")", jump < 0.004f);
+        check("the tail swings after the head (" + swing + ")", swing > 0.05f);
+        float twitch = 0f;
+        for (long t = 34; t < 2900; t++) twitch = Math.max(twitch, Math.abs(at(spec, t)[7] - at(spec, t - 1)[7]));
+        check("and the tail never twitches (" + twitch + ")", twitch < 0.01f);
+    }
+
+    static void takingTheBakeAwayGivesBackTheKeys() {
+        PuppetRig rig = tailRig();
+        MeshWarpSpec spec = specFor(rig);
+        float[] a = new float[spec.arity()], b = new float[spec.arity()];
+        b[1] = 0.3f; b[6] = 0.11f;                           // the tip had a key of its own, too
+        spec.ensureTrack().put(100L, a, "EASE_OUT");
+        spec.ensureTrack().put(1234L, b, "HOLD");
+        String was = spec.toJson().toString();
+        PuppetDangleBake.bakeAll(spec, rig, 2000L);
+        MeshWarpSpec back = MeshWarpSpec.fromJson(spec.toJson());       // through the project file
+        check("baked: many poses, the person's two keys", back.track().size() > 50
+                && PuppetKeys.keyCount(back, 0) == 2);
+        PuppetDangleBake.strip(back, rig);
+        check("bake, save, open, take away: the same keys to the letter", was.equals(back.toJson().toString()));
+    }
+
+    static void anOldUnmarkedBakeIsRecognised() {
+        PuppetRig rig = tailRig();
+        MeshWarpSpec spec = specFor(rig);
+        PuppetDangleBake.bakeAll(spec, rig, 1500L);
+        for (MeshPoseTrack.Pose p : spec.track().poses()) p.derived = false;    // as saved before 12-23
+        PuppetDangleBake.strip(spec, rig);
+        check("an older project's bake is taken away too (" + spec.track().size() + " left)", spec.track().isEmpty());
+        MeshPoseTrack tr = spec.ensureTrack();
+        for (long t = 0; t <= 990; t += 33) tr.put(t, new float[]{0f, (t / 33) % 2 * 0.1f, 0f, 0f, 0f, 0f, 0f, 0f}, null);
+        int n = tr.size();
+        PuppetDangleBake.strip(spec, rig);
+        check("a real take on every step is left alone", tr.size() >= n - 2);
     }
 
     // ── dangle ──────────────────────────────────────────────────────────────────────────────

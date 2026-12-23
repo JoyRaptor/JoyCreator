@@ -3367,6 +3367,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 return false;
             }
             if (!reloadLooksReal(next)) return false;
+            stopTransportForHistoryStep();   // as Undo does: the refresh after a change runs on a paused editor
             boolean sameRequest = request.equals(jbLiveRequest) && undoManager.getUndoCount() == jbLiveUndoCount;
             if (!sameRequest) undoManager.recordAiCheckpoint(label);
             // The step this write lands in (new, or the request's own) is on top either way.
@@ -3377,6 +3378,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (!sameRequest) {
                 JoyToast.makeText(FaditorEditorActivity.this, label, Toast.LENGTH_SHORT).show();
             }
+            return true;
+        }
+
+        @Override public boolean takeBack(@NonNull String request) {
+            if (project == null || isFinishing() || isDestroyed() || request.isEmpty()
+                    || !request.equals(jbLiveRequest) || undoManager.getUndoCount() != jbLiveUndoCount
+                    || !undoManager.canUndo()) return false;
+            performUndo();
+            jbLiveRequest = "";
             return true;
         }
     };

@@ -1570,8 +1570,8 @@ public final class ChatPane extends android.content.ContextWrapper {
     private boolean answerFromHelpBook(@NonNull String text) { return answerFromHelpBook(text, null); }
 
     @NonNull
-    private View doItButton(@NonNull Idea run) {
-        return JoybotChatViews.cardButton(this, "Do it for me", run.hint, v -> runIdea(run, true));
+    private View doItButton(@NonNull Idea run, @Nullable String job) {
+        return JoybotChatViews.cardButton(this, "Do it for me", run.hint, v -> runIdea(run, true, job));
     }
 
     /** {@code can}: something Joybot can do about it, offered as Do it for me when the topic names nothing of its own. */
@@ -1593,11 +1593,11 @@ public final class ChatPane extends android.content.ContextWrapper {
             final String job = t.doIt;
             JoybotPulse.check(this, projectId, room, (offer, fresh) -> {
                 Idea run = offer == null || isFinishing() || isDestroyed() ? null : offer.canDo(job);
-                if (run != null) card.buttons.addView(doItButton(run), 0);
+                if (run != null) card.buttons.addView(doItButton(run, job), 0);
             });
         }
         if (doIt != null) {
-            card.buttons.addView(doItButton(doIt));
+            card.buttons.addView(doItButton(doIt, t.doIt != null && projectId != null ? t.doIt : null));
         } else if ("slide".equals(t.doIt) && projectId != null) {
             card.buttons.addView(JoybotChatViews.cardButton(this, "Make one with me",
                     "Four quick questions and I'll build it", v -> { addUserMessage("Help me make a slide"); startSlideFlow(null); }));
@@ -1641,7 +1641,7 @@ public final class ChatPane extends android.content.ContextWrapper {
     /** A question the book has no page for, about something Joybot can do: the offer, and nothing done until it is tapped. */
     private void offerIdea(@NonNull Idea idea) {
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, "I can do that for you: " + idea.hint + ".", null);
-        card.buttons.addView(JoybotChatViews.cardButton(this, "Do it for me", idea.hint, v -> runIdea(idea, true)));
+        card.buttons.addView(doItButton(idea, null));
         messagesContainer.addView(card.root);
         messageViews.add(card.root);
         scrollToBottom();
@@ -2181,7 +2181,10 @@ public final class ChatPane extends android.content.ContextWrapper {
     }
 
     /** A tapped idea (or a typed sentence that matched one). */
-    private void runIdea(@NonNull Idea idea, boolean sayIt) {
+    private void runIdea(@NonNull Idea idea, boolean sayIt) { runIdea(idea, sayIt, null); }
+
+    /** {@code job}: the help answer's job this does ("captions_new"), worked out again when it runs; null for a button. */
+    private void runIdea(@NonNull Idea idea, boolean sayIt, @Nullable String job) {
         if (busy) {
             JoyToast.selectFirst(this, com.fadcam.R.string.chat_still_working, Toast.LENGTH_SHORT).show();
             return;
@@ -2210,7 +2213,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                     runAppAction(idea.steps.get(0).tool, new org.json.JSONObject(idea.steps.get(0).args));
                     break;
                 }
-                runDirect(idea);
+                runDirect(idea, job);
                 break;
             case ASK:
                 if (AiService.ready(this, apiKey)) {
@@ -2512,7 +2515,7 @@ public final class ChatPane extends android.content.ContextWrapper {
     }
 
     /** Run an idea's steps on the phone, then show what changed with Undo and Show me. */
-    private void runDirect(@NonNull Idea idea) {
+    private void runDirect(@NonNull Idea idea, @Nullable String job) {
         if (projectId == null) return;
         setBusy(true);
         cancelled = false;
@@ -2520,7 +2523,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         actor.setMood(JoybotView.Mood.WORK);
         showStatus(idea.label);
         // On the app-wide worker, not this screen's: closing the chat must not stop a long job.
-        JoybotJobs.run(this, projectId, idea);
+        JoybotJobs.run(this, projectId, room, idea, job);
     }
 
     /** Joybot's jobs report here while the chat is open (see onCreate / onDestroy). */
@@ -2864,10 +2867,13 @@ public final class ChatPane extends android.content.ContextWrapper {
     }
 
     private void showDirectResult(@NonNull Idea idea, @NonNull DirectRunner.Result r) {
-        boolean changed = r.step != null;
+        // Beside an open Studio the change is the Studio's own step (liveRequest), not one parked here.
+        boolean changed = r.step != null || r.liveRequest != null;
         String title;
         String details = null;
-        if (r.error != null && !changed) {
+        if (r.note != null) {
+            title = r.note;
+        } else if (r.error != null && !changed) {
             title = plainError(r.error);
         } else if (r.summary != null) {
             title = r.summary + (r.error != null ? "\n\nThen I hit a snag: " + plainError(r.error) : "");
@@ -2881,7 +2887,12 @@ public final class ChatPane extends android.content.ContextWrapper {
             details = r.details;
         }
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, title, details);
-        if (changed) {
+        if (r.liveRequest != null) {
+            final String request = r.liveRequest;
+            lastLive = () -> undoLive(card, request);
+            card.buttons.addView(JoybotChatViews.cardButton(this, "Undo",
+                    "Put the project back the way it was before this", v -> undoLive(card, request)));
+        } else if (changed) {
             final AIChatState.Step step = r.step;
             card.buttons.addView(JoybotChatViews.cardButton(this, "Undo",
                     "Put the project back the way it was before this", v -> undoStep(card, step)));
@@ -3030,7 +3041,7 @@ public final class ChatPane extends android.content.ContextWrapper {
     private void rememberForModel(@NonNull String said, @NonNull DirectRunner.Result r) {
         try {
             conversationHistory.add(new JSONObject().put("role", "user").put("content", said));
-            String what = r.summary != null ? r.summary
+            String what = r.note != null ? r.note : r.summary != null ? r.summary
                     : r.error != null ? "That didn't work: " + r.error
                     : r.details != null ? r.details : "Nothing needed changing.";
             conversationHistory.add(new JSONObject().put("role", "assistant").put("content", what));
@@ -3049,6 +3060,25 @@ public final class ChatPane extends android.content.ContextWrapper {
             return "I need the internet once to download the speech model. Connect and try again.";
         }
         return t.isEmpty() ? "Something went wrong." : Character.toUpperCase(t.charAt(0)) + t.substring(1);
+    }
+
+    /** A change to the open video, with its own Undo on the card (the row's Undo button is thirty buttons along). */
+    private void addPlayerChange(@NonNull String said, @NonNull Runnable change) {
+        JoybotChatViews.Card card = JoybotChatViews.resultCard(this, said, null);
+        card.buttons.addView(JoybotChatViews.cardButton(this, "Undo", "Take this change back", v -> {
+            if (!idleOrSay()) return;
+            if (com.fadcam.ui.player.PlayerHands.newest() != change) {
+                JoyToast.selectFirst(this, com.fadcam.R.string.chat_undo_newer_first, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            card.retire("Undone.");
+            runAppAction("player_undo", new org.json.JSONObject());
+        }));
+        messagesContainer.addView(card.root);
+        messageViews.add(card.root);
+        addTickerTick(false);
+        scrollToBottom();
+        synchronized (messageLog) { messageLog.add(new String[]{"bot", said}); trimMessageLog(); }
     }
 
     /** Undo the newest Joybot change. Older cards say so instead of undoing out of order. */
@@ -3081,8 +3111,26 @@ public final class ChatPane extends android.content.ContextWrapper {
         });
     }
 
+    /** "Undo that", typed, for the last change made beside an open Studio; null when there is none. */
+    @Nullable private Runnable lastLive;
+
+    /** Undo for a change the Studio beside this chat took as its own step: one press of the Studio's Undo, or nothing. */
+    private void undoLive(@NonNull JoybotChatViews.Card card, @NonNull String request) {
+        if (!idleOrSay()) return;
+        AIChatState.LiveEditor live = AIChatState.liveEditorFor(projectId);
+        if (live != null && live.takeBack(request)) {
+            card.retire("Undone.");
+            lastLive = null;
+            addBotMessage("Undone — it's back how it was.");
+            refreshIdeas(false);
+        } else {
+            addBotMessage("You've changed something since, so I left it alone. The Studio's own Undo goes back one step at a time.");
+        }
+    }
+
     private void undoByWords() {
         AIChatState.Step step = projectId == null ? null : AIChatState.peekStep(projectId);
+        if (step == null && lastLive != null) { lastLive.run(); return; }
         if (step == null) {
             addBotMessage("There's nothing of mine to undo here. The editor's undo button undoes your own edits.");
             return;
@@ -3568,7 +3616,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         } else {
             addBotMessage("Designing it now — this takes a few seconds…");
         }
-        runDirect(build);
+        runDirect(build, null);
     }
 
     private void cancelSlideFlow() {
@@ -4244,6 +4292,7 @@ public final class ChatPane extends android.content.ContextWrapper {
     private void runAppAction(@NonNull String tool, @NonNull org.json.JSONObject args) {
         setBusy(true);
         actor.setMood(JoybotView.Mood.WORK);
+        final Runnable undoBefore = com.fadcam.ui.player.PlayerHands.newest();
         aiExecutor.execute(() -> {
             String r;
             try {
@@ -4262,7 +4311,12 @@ public final class ChatPane extends android.content.ContextWrapper {
                     refreshIdeas(false);   // the buttons come back either way (they vanished after one tap)
                     return;
                 }
-                addBotMessageIn(result.split("\n")[0], "studio");
+                final Runnable change = com.fadcam.ui.player.PlayerHands.newest();
+                if (tool.startsWith("player_") && !"player_undo".equals(tool) && change != null && change != undoBefore) {
+                    addPlayerChange(result.split("\n")[0], change);
+                } else {
+                    addBotMessageIn(result.split("\n")[0], "studio");
+                }
                 String where = com.fadcam.ui.faditor.ai.actions.AppActions.takePendingRoute();
                 if (where != null) messagesContainer.postDelayed(() -> { if (!gone()) route(where); }, 900L);
                 playPendingTrick();

@@ -40,6 +40,12 @@ public final class DirectRunner {
         @Nullable public String error;
         /** The undo step this run parked, or null when nothing changed. */
         @Nullable public AIChatState.Step step;
+        /** The editor on screen took the change as its own undo step: what to hand {@link AIChatState.LiveEditor#takeBack}. */
+        @Nullable public String liveRequest;
+        /** Nothing was run, and why, in plain words (the project had changed since the button was offered). */
+        @Nullable public String note;
+        /** What really ran: the idea as the project was when it started. */
+        @Nullable public Idea ran;
         /** Something changed (even when the step was recorded by the editor on screen). */
         public boolean changed;
         /** The project read back afterwards (for "Show me" and the next ideas). */
@@ -64,6 +70,28 @@ public final class DirectRunner {
     }
 
     public interface Cancelled { boolean isCancelled(); }
+
+    /**
+     * {@link #run} for a button that may be old: the project is read again first, and the job is what it should be NOW
+     * ({@link IdeaEngine.Offer#now}). A clip deleted since is left out; with nothing left to do it says so and stops.
+     */
+    @WorkerThread
+    @NonNull
+    public static Result runNow(@NonNull Context context, @NonNull String projectId, @NonNull IdeaEngine.Room room,
+                                @NonNull Idea idea, @Nullable String job,
+                                @Nullable AIToolExecutor.ProgressListener progress, @Nullable Cancelled cancelled) {
+        Idea todo = idea;
+        if (IdeaEngine.isProjectJob(idea.key)) {
+            IdeaEngine.Offer now = JoybotPulse.offerBlocking(context, projectId, room);
+            Result none = new Result();
+            if (now == null) { none.error = "I couldn't open this project."; return none; }
+            todo = now.now(idea, job);
+            if (todo == null) { none.note = IdeaEngine.nothingLeft(idea.key); return none; }
+        }
+        Result r = run(context, projectId, todo, progress, cancelled);
+        r.ran = todo;
+        return r;
+    }
 
     /** Run every step of {@code idea}; stops at the first error or when cancelled between steps. */
     @WorkerThread
@@ -96,6 +124,8 @@ public final class DirectRunner {
         for (ProjectFacts.ClipFacts c : f0.spine) names.put(c.id, c.name);
         for (ProjectFacts.ClipFacts c : f0.audio) names.put(c.id, c.name);
         StringBuilder details = new StringBuilder();
+        String request = AIChatState.liveWriteRequest;
+        boolean parked = false;
         for (int si = 0; si < steps.size(); si++) {
             Idea.Step s = steps.get(si);
             if (cancelled != null && cancelled.isCancelled()) { r.error = "Stopped."; break; }
@@ -103,10 +133,23 @@ public final class DirectRunner {
             AIToolExecutor ex = new AIToolExecutor(app, projectId, progress == null ? null
                     : (task, percent) -> progress.onProgress(where.isEmpty() ? task : where, percent));
             String out;
+            long unsaved = JoybotStorage.saveFailures();
             try {
                 out = ex.executeTool(s.tool, toJson(s.args));
             } catch (Exception e) {
                 out = "Error: " + e.getMessage();
+            }
+            if (!isFailure(out) && JoybotStorage.saveFailures() != unsaved) {
+                out = "Error: the project couldn't be saved just now, so that part didn't happen. Try it again.";
+            }
+            // Parked at the first change, not at the end: a chat closed half way hands the rest to the editor, whose
+            // step it joins by the same request (one press, one step).
+            if (!parked && !JoybotStorage.isLive(projectId)) {
+                FaditorProject now = storage.load(projectId);
+                if (now != null && !ChatMarks.with(dir, storage.toJson(now)).equals(before)) {
+                    AIChatState.pushStep(projectId, undoLabel, before, request);
+                    parked = true;
+                }
             }
             if (isFailure(out)) { r.error = out; break; }
             if (details.length() > 0) details.append('\n');
@@ -118,12 +161,14 @@ public final class DirectRunner {
             String after = ChatMarks.with(dir, storage.toJson(p1));
             // With the editor on screen the editor adopted each change as it was saved and recorded
             // the undo step itself; parking another here would make a second one.
-            if (!after.equals(before) && !JoybotStorage.isLive(projectId)) {
-                AIChatState.pushStep(projectId, undoLabel, before);
+            r.changed = !after.equals(before);
+            if (r.changed && JoybotStorage.isLive(projectId)) {
+                r.liveRequest = request;
+            } else if (r.changed) {
+                if (!parked) AIChatState.pushStep(projectId, undoLabel, before, request);
                 AIChatState.signalModified(projectId, undoLabel);
                 r.step = AIChatState.peekStep(projectId);
             }
-            r.changed = !after.equals(before);
             java.util.Set<String> was = itemIds(p0);
             for (String id : itemIds(p1)) if (!was.contains(id)) { r.newItemId = id; break; }
             r.after = ProjectFactsReader.read(app, p1, online);

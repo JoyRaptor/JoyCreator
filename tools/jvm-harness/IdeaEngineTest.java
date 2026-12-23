@@ -150,6 +150,21 @@ public class IdeaEngineTest {
             Set<String> away = new HashSet<>(Arrays.asList("captions_on"));
             eq("help can do: a button put away still answers when asked", "captions_on",
                     IdeaEngine.offer(facts(c), IdeaEngine.Room.STUDIO, FLOWS, away).canDo("captions_new").key);
+            // 12-22 (BOT2-j): asked in words, a job is about the whole video: every clip it applies to, as one job.
+            {
+                ProjectFacts.ClipFacts d = transcribed("c9", "Second", 120_000, 300);
+                d.fillersLeft = 3; d.fillersMarked = 3; d.captionsOn = false;
+                IdeaEngine.Offer both = IdeaEngine.offer(facts(c, d), IdeaEngine.Room.STUDIO, FLOWS, NONE);
+                eq("help can do: the ums in both clips, one job", 2, both.canDo("cut_ums").steps.size());
+                eq("help can do: captions on both clips, one job", 2, both.canDo("captions_new").steps.size());
+                eq("help can do: one undo, named for all clips", "Cut the ums in all clips", both.canDo("cut_ums").undoLabel);
+                com.fadcam.ui.faditor.ai.joybot.Idea was = both.canDo("cut_ums");
+                eq("pressed later: only the clip that is still there", "[cut_all_fillers{clipId=c9}]",
+                        IdeaEngine.offer(facts(d), IdeaEngine.Room.STUDIO, FLOWS, NONE).now(was, "cut_ums").steps.toString());
+                d.fillersLeft = 0;
+                eq("pressed later: nothing left, nothing run", null,
+                        IdeaEngine.offer(facts(d), IdeaEngine.Room.STUDIO, FLOWS, NONE).now(was, "cut_ums"));
+            }
             c.fillersLeft = 1;
             o = IdeaEngine.offer(facts(c), IdeaEngine.Room.STUDIO, FLOWS, NONE);
             eq("fillers: singular", "“Talk” still has 1 filler word (um, uh) in it. Want me to cut it?", o.opener);

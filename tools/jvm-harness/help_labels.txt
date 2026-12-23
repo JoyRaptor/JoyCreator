@@ -68,7 +68,7 @@ export	Export now	app/src/main/res/values/strings.xml	<string name="faditor_expo
 export_safety	Cancel	app/src/main/res/values/strings.xml	<string name="faditor_cancel">Cancel<
 export_safety	Joy Creator folder	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_joy_folder">Joy Creator folder<
 export_safety	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
-studio_marks	Marks & regions	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_title">Marks &amp; regions<
+studio_marks	Marks drawer	app/src/main/res/values/strings_marks_drawer.xml	<string name="marks_drawer_title">Marks<
 studio_marks	Set In	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_set_in">Set In<
 studio_title_rename	Rename project	app/src/main/res/values/strings_studio_dialogs.xml	<string name="studio_ui_rename_project">Rename project<
 studio_title_rename	Rename	app/src/main/res/values/strings_library.xml	<string name="library_action_rename">Rename<
@@ -162,7 +162,7 @@ ai_apps	AI apps	app/src/main/res/values/strings_ai_apps_beforeafter.xml	<string 
 ai_apps	button in Joybot	app/src/main/java/com/fadcam/joyfolder/studio/ShareInActivity.java	"Keep a " + seen.name + " button in Joybot"
 loud_moments	Loud moments in the sound	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_add_loud">＋  Loud moments in the sound<
 loud_moments	Add marks	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_moments_add">Add marks<
-loud_moments	Marks & regions	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_title">Marks &amp; regions<
+loud_moments	Marks drawer	app/src/main/res/values/strings_marks_drawer.xml	<string name="marks_drawer_title">Marks<
 chapters_from_bookmarks	Chapters from my bookmarks	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_add_chapters">＋  Chapters from my bookmarks<
 chapters_from_bookmarks	Regions	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_regions">Regions<
 paste_picture	Add image	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_row">Add image<

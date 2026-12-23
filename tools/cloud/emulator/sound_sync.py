@@ -128,6 +128,8 @@ def make(d, long=False):
         np.save(f"{d}/{kind}.npy", x.astype("f4"))
         how = {"wav": ["-c:a", "pcm_s16le"], "mp3": ["-c:a", "libmp3lame", "-q:a", 2], "m4a": ["-c:a", "aac", "-b:a", "192k"], "music": ["-c:a", "libmp3lame", "-b:a", "192k"]}[kind]
         ff("-f", "s16le", "-ar", SR, "-ac", 1, "-i", "pipe:0", *how, f"{d}/{kind}.{'mp3' if kind == 'music' else kind}", input=pcm(x))
+    if not long:
+        ff("-i", f"{d}/film30.mp4", "-i", f"{d}/m4a.m4a", "-map", "0:v", "-map", "1:a", "-c", "copy", "-t", FILM / 1000, f"{d}/pip.mp4")
 
 
 # ── the projects ──
@@ -135,13 +137,17 @@ def make(d, long=False):
 class Project:
     def __init__(self, name, device):
         self.where = "file://" + device + ("" if device.endswith("-") else "/")   # "/sdcard/x/TEST-" gives /sdcard/x/TEST-film30.mp4
-        self.name, self.device, self.clips, self.sounds, self.joins, self.groups = name, device, [], [], [], None
+        self.name, self.device, self.clips, self.sounds, self.joins, self.pips, self.groups = name, device, [], [], [], [], None
 
     def clip(self, src, a, b, speed=1.0, muted=False, length=FILM, picture=False):
         self.clips.append((src, a, b, speed, muted, length, picture))
 
     def sound(self, src, a, b, at, lane, length=240_000, level=1.0, pan=0.0):
         self.sounds.append((src, a, b, at, lane, length, level, pan))
+
+    def pip(self, a, b, at):
+        """A picture-in-picture clip with its sound on: pip.mp4 holds the first film's picture and the m4a's sound."""
+        self.pips.append((a, b, at))
 
     def write(self, folder):
         pid = "TEST-sync-" + self.name
@@ -162,6 +168,10 @@ class Project:
                           "layerId": lane, "volumeLevel": level, "pan": pan, "muted": False, "label": src})
             plan.append({"kind": "sound", "src": src, "from": a, "to": b, "speed": 1.0, "at": off, "span": b - a, "lane": lane, "level": level})
         line = {"clips": clips, "rippleMode": "ripple", "textOverlays": [], "audioClips": audio}
+        if self.pips:
+            line["overlayClips"] = [{**clips[0], "id": f"{pid}-p{i}", "sourceUri": self.where + "pip.mp4", "imageClip": False, "inPointMs": a, "outPointMs": b, "sourceDurationMs": FILM,
+                                     "speedMultiplier": 1.0, "layerId": "video", "overlayStartMs": at, "overlayAudioEnabled": True} for i, (a, b, at) in enumerate(self.pips)]
+            plan += [{"kind": "sound", "src": "m4a.m4a", "from": a, "to": b, "speed": 1.0, "at": at, "span": b - a, "lane": "pip", "level": 1.0} for a, b, at in self.pips]
         if self.joins:
             line["transitions"] = [{"type": "CROSS_DISSOLVE", "durationMs": ms, "clipIndex": i} for i, ms in self.joins]
         if self.groups:
@@ -217,6 +227,25 @@ def projects(folder, device, long=False):
         p.clip(("film30.mp4", "filmvfr.mp4")[i % 2], max(0, a - 300), b)
         if i < 5:
             p.joins.append((i, 400))
+    for name in ("speeds4", "blends4", "pip4"):   # the same with sound lanes over them, for the preview
+        p = new(name)
+        if name == "speeds4":
+            for i, (a, b) in enumerate(cuts(FILM, 16, 7)):
+                p.clip(("film30.mp4", "film60.mp4")[i % 2], a, b, (1.0, 2.0, 0.5, 1.5, 1.0, 1.25)[i % 6])
+        elif name == "blends4":
+            for i, (a, b) in enumerate(cuts(FILM, 6, 8)):
+                p.clip(("film30.mp4", "filmvfr.mp4")[i % 2], max(0, a - 300), b)
+                if i < 5:
+                    p.joins.append((i, 400))
+        else:
+            for a, b in cuts(FILM, 8, 12):
+                p.clip("film30.mp4", a, b)
+            p.pip(1_000, 5_000, 1_500)
+            p.pip(6_000, 9_500, 7_000)
+        for a, b in cuts(11_000, 10, 13):
+            p.sound("wav.wav", 70_000 + a, 70_000 + b, a, "lane-wav")
+            p.sound("mp3.mp3", 80_000 + a, 80_000 + b, a, "lane-mp3")
+        p.sound("music.mp3", 0, 11_000, 0, "lane-music", 130_000)
     p = new("group"); p.clip("film30.mp4", 0, FILM)
     p.sound("wav.wav", 1_000, 1_000 + FILM, 0, "lane-wav"); p.sound("m4a.m4a", 3_333, 3_333 + FILM, 0, "lane-m4a"); p.groups = "lane-m4a"
     p = new("four25")   # what the preview must stand: 25 pieces on each of four lanes, cut anywhere, some softer, some to one side

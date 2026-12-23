@@ -19,6 +19,7 @@ import cc.joycreator.joybrush.core.anim.FilmStrip
 import cc.joycreator.joybrush.core.anim.FrameTweenToggle
 import cc.joycreator.joybrush.core.anim.TweenFrameSample
 import cc.joycreator.joybrush.core.anim.TweenPlayback
+import cc.joycreator.joybrush.core.chrome.FrameStripScroll
 import cc.joycreator.joybrush.core.chrome.BoardChromeIdentity
 import cc.joycreator.joybrush.core.chrome.BoardChromePenFade
 import cc.joycreator.joybrush.core.chrome.IconContrast
@@ -70,6 +71,8 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     private var session = BoardSession()
     private val views = linkedMapOf<String, BoardChromeView>()
     private val scroll = mutableMapOf<String, Int>()
+    /** How many frames each strip last showed: a new count brings the current frame and the + back on screen. */
+    private val stripFrames = mutableMapOf<String, Int>()
     private val fpsPanels = mutableSetOf<String>()
     private val onionBoards = mutableSetOf<String>()
     private var pendingTile: String? = null
@@ -163,7 +166,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         if (newDocument) {
             cancelInteractions()
             session = BoardSession(); pendingSelection = null; pendingClipHint=false
-            scroll.clear(); fpsPanels.clear(); lifted = null; gap = null
+            scroll.clear(); stripFrames.clear(); fpsPanels.clear(); lifted = null; gap = null
             spritePixels.clear(); spriteSubGrids.clear()
             spriteRolls.clear()
             onionBoards.clear(); pendingTile=null; tileEpoch++; host.tile(null) {}; host.onion(null)
@@ -459,7 +462,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 penLiftElapsedMs = SystemClock.uptimeMillis() - penChanged,
                 approachWasNear = b.id in approachExit, approachExitElapsedMs = now - (approachExit[b.id] ?: (now - 300)),
                 screen = Chrome.Rect(margin.toFloat(), margin.toFloat(), (margin + parent.width).toFloat(), (margin + parent.height).toFloat()),
-                stripScrollPx = (scroll[b.id] ?: 0).toFloat(), liftedFrame = lifted?.takeIf { session.selectedBoardId == b.id },
+                stripScrollPx = stripScroll(b, index), liftedFrame = lifted?.takeIf { session.selectedBoardId == b.id },
                 insertionIndex = gap?.takeIf { session.selectedBoardId == b.id }, playing = playingBoard == b.id || spritePlaying == b.id,
                 loopGlyph = when (PlayMode.of(b.end)) { PlayMode.LOOP -> "loop"; PlayMode.PING_PONG -> "ping-pong"; PlayMode.ONCE, PlayMode.HOLD -> "once"; PlayMode.BLANK -> "blank" },
                 showFps = b.id in fpsPanels, fps = b.fps.roundToInt(), columns = b.grid?.cols ?: 1,
@@ -693,8 +696,9 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         }
         override fun frame(frame: Int) = chooseFrame(id, frame - 1)
         override fun stripScrub(boardId: String, frameId: String) { if (boardId == id && board(id)?.frames?.any { it.id == frameId } == true) { stopPreview(); host.selectFrame(id, frameId) } }
-        override fun stripScrollBy(pixels: Int) { val b = board(id) ?: return; val total = b.frames.sumOf { it.holdFrames.toLong() } * 44 * context.resources.displayMetrics.density; val width = b.rect.w * host.transform().zoom
-            scroll[id] = ((scroll[id] ?: 0) + pixels).coerceIn(0, (total - width).coerceAtLeast(0f).toInt()); refreshTransform() }
+        override fun stripScrollBy(pixels: Int) { val b = board(id) ?: return
+            val end = FrameStripScroll.max(b.frames.sumOf { it.holdFrames.toLong() }, b.rect.w * host.transform().zoom, context.resources.displayMetrics.density)
+            scroll[id] = ((scroll[id] ?: 0) + pixels).coerceIn(0, kotlin.math.ceil(end).toInt()); refreshTransform() }
         override fun stripLift(index: Int, dx: Float, dy: Float, removing: Boolean, active: Boolean) {
             if (active && lifted == null) liftScene = board(id)?.let { BoardChromeIdentity(it.id, it.frames.map { f -> f.id }) }
             lifted = if (active) index + 1 else null; refreshTransform()
@@ -856,6 +860,14 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             // A view or artwork change while the readback was pending gets a fresh request.
             requestPaperInk()
         }
+    }
+
+    private fun stripScroll(b: Board, current: Int): Float {
+        if (b.kind == BoardKind.ANIMATION && stripFrames.put(b.id, b.frames.size) != b.frames.size) {
+            scroll[b.id] = kotlin.math.ceil(FrameStripScroll.follow((scroll[b.id] ?: 0).toFloat(), b.frames.map { it.holdFrames },
+                current, b.rect.w * host.transform().zoom, context.resources.displayMetrics.density)).toInt()
+        }
+        return (scroll[b.id] ?: 0).toFloat()
     }
 
     private fun add(id: String, mode: NewFrame) = edit { RegionDocumentOps.addFrame(it, id, mode) { UUID.randomUUID().toString() } }

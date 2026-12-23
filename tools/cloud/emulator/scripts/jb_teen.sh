@@ -65,10 +65,12 @@ tap_text "=Pause" >/dev/null || tap_text "Pause" >/dev/null || tap_text "Stop" >
 
 # ---- into Studio
 open_export() { tap_text "Joybot" >/dev/null; settle 3; tap_text "Files:" >/dev/null || tap_text "Files" >/dev/null; settle 2; tap_text "Export…" >/dev/null; settle 3; }
-tap_text "Frame 1." >/dev/null; settle 3
-tap_text "Export: the whole" >/dev/null || { open_export; tap_text "This board" >/dev/null || say "STEP no export control"; }
-settle 5; listing export_sheet 60; shot export_sheet
-tap_text "Choose a format" >/dev/null; settle 3; tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio"; settle 3; listing export_sheet2 60
+# The board's own Export chip can sit under the tool strip on a narrow screen, so go by Joybot.
+tap_text "Joybot" >/dev/null || say "STEP no Joybot"; settle 4; shot joybot; listing joybot 40
+tap_text "Files:" >/dev/null || tap_text "Files" >/dev/null || say "STEP no Files"; settle 3; shot files
+tap_text "Export…" >/dev/null || say "STEP no Export row"; settle 4; shot export_menu; listing export_menu 40
+tap_text "This board" >/dev/null || say "STEP no This board"; settle 4; shot export_sheet; listing export_sheet 40
+tap_text "Choose a format" >/dev/null; settle 3; shot formats; listing formats 40; tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio"; settle 3; shot chosen; listing chosen 40
 tap_text "Export Board" >/dev/null || tap_text "=Export" >/dev/null || tap_text "=Send to Studio" >/dev/null; settle 25
 listing after_send 60; probe 06_sent_to_studio
 

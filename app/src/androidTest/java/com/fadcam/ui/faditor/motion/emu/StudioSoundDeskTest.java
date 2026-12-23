@@ -489,6 +489,50 @@ public final class StudioSoundDeskTest {
         }
     }
 
+    /** AUD-filmsound: Clean voice and Beats work on the selected film clip's own sound, not on the music under the playhead. */
+    @Test public void theFilmsOwnSoundIsCleaned() throws Exception {
+        android.content.Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "TEST_p014_own.mp4");
+        MotionFootageTransitionTest.film(film, 640, 360, 300);
+        FaditorProject p = new FaditorProject("p014-own-sound");
+        p.getTimeline().addClip(new Clip(Uri.fromFile(film), 10_000));
+        p.getTimeline().addAudioClip(sound("music", "m", 0, 10_000, true), false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(5000);
+            seek(a, 4000);
+            Thread.sleep(500);
+            String[] was = new String[1];
+            onMain(() -> {
+                Clip c = timeline(a).getClip(0);
+                was[0] = timeline(a).getAudioClips().get(0).getSourceUri().toString();
+                // the cleaner itself needs a phone: its copy lies ready
+                File f = new com.fadcam.ui.faditor.audio.BakedAudioCache(app).fileFor(
+                        new com.fadcam.ui.faditor.project.ProjectStorage(app).projectDir(p.getId()),
+                        new com.fadcam.ui.faditor.audio.BakedAudioCache.Request(c.getSourceUri(), 0, Math.max(1, c.getSourceDurationMs()),
+                                com.fadcam.ui.faditor.audio.VoiceCleanChains.ALL));
+                try {
+                    java.nio.file.Files.copy(new File(Uri.parse(was[0]).getPath()).toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } catch (java.io.IOException e) { throw new AssertionError(e); }
+                a.findViewById(R.id.tool_fix_audio).performClick();
+            });
+            Thread.sleep(3000);
+            shot(p, "1-cleaned");
+            onMain(() -> {
+                assertTrue("the film plays a cleaned copy", timeline(a).getClip(0).hasCleanSound());
+                assertEquals("the music is left alone", was[0], timeline(a).getAudioClips().get(0).getSourceUri().toString());
+            });
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(1000);
+            onMain(() -> assertFalse("one Undo", timeline(a).getClip(0).hasCleanSound()));
+            choose(a, "music");
+            Thread.sleep(500);
+            onMain(() -> a.findViewById(R.id.tool_beats).performClick());
+            Thread.sleep(1500);
+            shot(p, "2-beats-of-the-music");
+        }
+    }
+
     // ── the pieces ───────────────────────────────────────────────────────────────────────────────────────────────
 
     private static AudioClip voice() throws Exception {

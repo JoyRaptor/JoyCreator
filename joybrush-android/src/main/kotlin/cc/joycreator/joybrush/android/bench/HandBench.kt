@@ -41,6 +41,8 @@ class HandBench(private val canvas: JbCanvasView, private val screen: WordsBench
     private var numbers = JSONObject()
     private val w get() = canvas.width.toFloat()
     private val h get() = canvas.height.toFloat()
+    private val c get() = .5f * w
+    private val m get() = .45f * h
     private val tag = if (many) "manyLines" else "hand"
 
     fun abort(): Boolean { if (!active) return false; cleanup(); return true }
@@ -52,7 +54,6 @@ class HandBench(private val canvas: JbCanvasView, private val screen: WordsBench
         val steps = ArrayDeque<Pair<String, (() -> Unit) -> Unit>>()
         if (many) steps += "many lines" to ::manyLines
         else {
-            val c = .5f * w; val m = .45f * h
             steps += "dot" to { n -> one(listOf(S(c, m, 0), S(c, m, 60)), n) }
             steps += "light dot" to { n -> one(listOf(S(c, m, 0, .02f), S(c, m, 40, .02f)), n) }
             steps += "tick" to { n -> one(listOf(S(c, m, 0), S(c + 1.5f, m + 1, 8), S(c + 3, m + 2, 16)), n) }
@@ -102,7 +103,7 @@ class HandBench(private val canvas: JbCanvasView, private val screen: WordsBench
 
     private fun fresh(then: () -> Unit) = once({ canvas.pageWidth > 100 && canvas.pageHeight > 100 }, 100) { canvas.benchFreshDrawing { later(700) {
         tool.end(); canvas.symmetryGuide = null
-        canvas.preset = BrushLibrary.builtIn().first { it.id == "joybrush.ink" }.let { it.copy(size = Param(if (many) 6f else 24f)) }
+        canvas.preset = BrushLibrary.builtIn().first { it.id == "joybrush.ink" }.let { it.copy(size = it.size.copy(base = if (many) 6f else 24f)) }
         canvas.colorArgb = RED; canvas.editableLines = true
         then()
     } } }

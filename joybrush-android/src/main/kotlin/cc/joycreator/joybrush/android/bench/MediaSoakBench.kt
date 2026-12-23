@@ -69,7 +69,7 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
     }
 
     private fun turn() {
-        if ((SystemClock.elapsedRealtime() - began) / 60_000.0 >= minutes) { settle { finish() }; return }
+        if ((SystemClock.elapsedRealtime() - began) / 60_000.0 >= minutes) { canvas.dryWashNow(); later(300) { settle { finish() } }; return }
         val u = uses[k % uses.size]; val v = (k / uses.size) % views.size
         val brush = BrushLibrary.builtIn().firstOrNull { it.id == u.id } ?: run { problem("no brush ${u.id}"); finish(); return }
         canvas.selectLayer(layers[(k / 2) % layers.size])
@@ -127,7 +127,7 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
     // ---- the paint's own check ----
 
     /** The drawing's picture: a checksum for each layer's tiles that hold anything. */
-    private fun picture(what: String, then: (Map<String, Long>) -> Unit) = settle {
+    private fun picture(what: String, wet: Boolean = false, then: (Map<String, Long>) -> Unit) = settle(wet) {
         canvas.snapshotPicture({ c -> if (!finished) then(sums(c)) }, { why -> if (!finished) { problem("$what: the drawing could not be read: $why"); step() } }, keepWet = true)
     }
 
@@ -143,13 +143,16 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
         checks++
         val layer = canvas.activeLayerId
         val at = "check $checks (stroke $k, ${u.id}, view $v)"
-        fun same(what: String, a: Map<String, Long>, b: Map<String, Long>) {
-            val d = differ(a, b)
+        // A stroke of watercolour goes on running and drying: its own layer may then change by itself, no other may.
+        val wet = u.id.startsWith("media:wet:")
+        fun same(what: String, a: Map<String, Long>, b: Map<String, Long>, ownRuns: Boolean = false) {
+            val d = differ(a, b).filterNot { ownRuns && it.startsWith("$layer/") }
             if (d.isNotEmpty()) problem("$at: $what: ${d.size} tiles differ: ${d.take(6)}")
         }
-        picture("$at before") { before ->
+        canvas.dryWashNow()   // the washes before it, on whatever layer: a wash left wet runs for minutes, and changes as it should
+        later(300) { picture("$at before") { before ->
             stroke(u, v) {
-                picture("$at after") { after ->
+                picture("$at after", wet) { after ->
                     val d = differ(before, after)
                     if (d.isEmpty()) problem("$at: the stroke changed nothing (refused: $refusals)")
                     d.filter { !it.startsWith("$layer/") }.let { if (it.isNotEmpty()) problem("$at: the stroke changed another layer: ${it.take(6)}") }
@@ -159,13 +162,13 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
                     later(400) { picture("$at undone") { undone ->
                         same("undo", before, undone)
                         canvas.redo()
-                        later(400) { picture("$at redone") { redone ->
-                            same("redo", after, redone)
+                        later(400) { picture("$at redone", wet) { redone ->
+                            same("redo", after, redone, wet)
                             // Only looking: other layers, other views, a wait.
                             for (l in layers) canvas.selectLayer(l)
                             look((v + 2) % views.size)
-                            later(700) { look(v); canvas.selectLayer(layer); later(1500) { picture("$at looked at") { idle ->
-                                same("only looking at it", redone, idle)
+                            later(700) { look(v); canvas.selectLayer(layer); later(1500) { picture("$at looked at", wet) { idle ->
+                                same("only looking at it", redone, idle, wet)
                                 Log.i(TAG, "soak: $at: ${after.size} tiles, ${d.size} changed by the stroke, problems so far ${problems.length()}")
                                 then()
                             } } }
@@ -173,7 +176,7 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
                     } }
                 }
             }
-        }
+        } }
     }
 
     /** Whether tile [t] ("tx_ty") lies farther than [REACH_PX] page px outside the stroke's own box. */
@@ -186,15 +189,16 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
 
     // ---- plumbing ----
 
-    private fun settle(then: () -> Unit) {
+    /** Waits for the canvas to be idle; [wet]: a wash is on it, which stays busy until it dries, so only for its first runs. */
+    private fun settle(wet: Boolean = false, then: () -> Unit) {
         val t0 = SystemClock.uptimeMillis()
         var calm = 0
         fun poll() {
             canvas.benchState(readPixels = false) { st, _ ->
                 if (finished) return@benchState
                 calm = if (st?.idle == true && !canvas.strokeInProgress) calm + 1 else 0
-                val late = SystemClock.uptimeMillis() - t0 > 60_000L
-                if (late) problem("stroke $k: the canvas was still busy after a minute")
+                val late = SystemClock.uptimeMillis() - t0 > if (wet) 4_000L else 60_000L
+                if (late && !wet) problem("stroke $k: the canvas was still busy after a minute")
                 if (calm >= 2 || late) then() else ui.postDelayed({ if (!finished) poll() }, 250)
             }
         }

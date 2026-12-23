@@ -30,6 +30,57 @@ final class ExportSpace {
     }
 
     /**
+     * As above for a known picture size. HIGH leaves the bitrate to media3, which asks for width x height x rate x 0.14
+     * (35 Mbit/s for 4K at 30, twice that at 60); 20 for every size let a 4K film start that could never fit.
+     */
+    static long videoBitsPerSecond(String qualityName, int w, int h, float fps) {
+        if (w <= 0 || h <= 0) return videoBitsPerSecond(qualityName);
+        double px = (double) w * h;
+        if ("LOW".equals(qualityName)) return Math.max(500_000L, Math.round(px * 30 * 0.045));
+        if ("MEDIUM".equals(qualityName)) return Math.max(500_000L, Math.round(px * 30 * 0.09));
+        return Math.max(1_000_000L, Math.round(px * Math.max(30f, Math.min(120f, fps)) * 0.14));
+    }
+
+    /**
+     * Bytes a film made in parts still needs: the parts not made yet, its sound, and the joined film. The parts already
+     * there are on the phone, so they are not asked for again; once a minute of them exists, their own size is the
+     * measure for the rest.
+     */
+    static long stillNeeded(long leftMs, long filmMs, long madeMs, long madeBytes, long videoBps, boolean soundMade) {
+        double perMs = madeMs >= 60_000L && madeBytes > 0L ? (double) madeBytes / madeMs : videoBps / 8000.0;
+        double sound = filmMs * (AUDIO_BPS / 8000.0);
+        return Math.round(leftMs * perMs * 1.25 + filmMs * perMs * 1.05 + sound + (soundMade ? 0 : sound));
+    }
+
+    /** True when the phone being full is what stopped a write, by the words of any error in the chain. */
+    static boolean saysFull(Throwable e) {
+        for (int i = 0; e != null && i < 12; i++, e = e.getCause()) {
+            String m = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
+            if (e instanceof NoRoom || m.contains("enospc") || m.contains("no space left")) return true;
+        }
+        return false;
+    }
+
+    /** An export stopped for want of room. */
+    static final class NoRoom extends java.io.IOException {
+        /** Bytes the rest of it needs. */
+        final long neededBytes;
+        /** Parts of it are made and kept. */
+        final boolean kept;
+
+        NoRoom(long neededBytes, boolean kept, Throwable cause) {
+            super("no space left on the phone", cause);
+            this.neededBytes = neededBytes;
+            this.kept = kept;
+        }
+
+        static NoRoom in(Throwable e) {
+            for (int i = 0; e != null && i < 12; i++, e = e.getCause()) if (e instanceof NoRoom) return (NoRoom) e;
+            return null;
+        }
+    }
+
+    /**
      * Bytes the export may need on the phone at its most: the finished file with a quarter to
      * spare, and for a long export the parts AND the joined file, so twice that.
      *
@@ -40,9 +91,13 @@ final class ExportSpace {
      */
     static long estimateBytes(long durationMs, String qualityName, boolean audioOnly,
                               boolean singleFrame) {
+        return estimateBytes(durationMs, videoBitsPerSecond(qualityName), audioOnly, singleFrame);
+    }
+
+    static long estimateBytes(long durationMs, long videoBps, boolean audioOnly, boolean singleFrame) {
         if (singleFrame) return FLOOR_BYTES;
         long ms = Math.max(0L, durationMs);
-        long bps = audioOnly ? AUDIO_BPS : videoBitsPerSecond(qualityName) + AUDIO_BPS;
+        long bps = audioOnly ? AUDIO_BPS : videoBps + AUDIO_BPS;
         long bytes = ms / 1000L * bps / 8L;
         bytes += bytes / 4L;
         if (!audioOnly && ms >= CHUNKED_FROM_MS) bytes *= 2L;

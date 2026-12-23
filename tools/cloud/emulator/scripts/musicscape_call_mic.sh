@@ -4,7 +4,7 @@
 . "$HERE_LIB/lib_app.sh"
 . "$HERE_LIB/lib_owed.sh"
 MEDIA="$OUT/dumpsys_audio.txt"
-players() { adb shell dumpsys audio | tr -d '\r' > "$MEDIA"; grep -E "AudioPlaybackConfiguration.*state:started" "$MEDIA" | grep -c "USAGE_MEDIA"; }
+players() { adb shell dumpsys audio | tr -d '\r' > "$MEDIA"; grep -c "state:started.*USAGE_MEDIA" "$MEDIA"; }
 now() { local n; n=$(players); LAST=$n; cp "$MEDIA" "$OUT/audio_$1.txt"; echo "$1: $n playing, front $(front)" | tee -a "$OUT/players.txt"; shot "$1"; }
 front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | tr -d '\r' | sed 's/.*\/\([^ ]*\).*/\1/'; }
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest

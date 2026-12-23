@@ -165,7 +165,7 @@ public class SnapSettingsSheet extends BottomSheetDialogFragment {
     private LinearLayout line(@NonNull Context ctx, int title, int desc, @Nullable View choices, @NonNull View tick) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(SheetKit.cardBackground(ctx));
+        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable(); pill.setColor(Studio.RAISED); pill.setCornerRadius(SheetKit.dp(ctx, 26)); card.setBackground(pill);
         card.setPadding(SheetKit.dp(ctx, 12), SheetKit.dp(ctx, 6), SheetKit.dp(ctx, 8), SheetKit.dp(ctx, 6));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

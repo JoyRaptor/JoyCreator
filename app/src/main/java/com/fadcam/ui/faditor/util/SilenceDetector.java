@@ -61,9 +61,15 @@ public class SilenceDetector {
      */
     public void detect(@NonNull Uri uri, long inMs, long outMs,
                        float sensitivity, @NonNull Callback callback) {
+        detect(uri, inMs, outMs, sensitivity, MIN_SILENCE_MS, PAD_MS, callback);
+    }
+
+    /** The same, for quiet spans of at least {@code minMs} once {@code padMs} of air is left on each side. */
+    public void detect(@NonNull Uri uri, long inMs, long outMs, float sensitivity,
+                       long minMs, long padMs, @NonNull Callback callback) {
         executor.execute(() -> {
             try {
-                Result r = analyze(uri, inMs, outMs, sensitivity);
+                Result r = analyze(uri, inMs, outMs, sensitivity, minMs, padMs);
                 runOnMain(() -> callback.onResult(r.keepRanges, r.gapsRemoved, r.msSaved));
             } catch (Exception e) {
                 FLog.e(TAG, "Silence detection failed", e);
@@ -86,8 +92,8 @@ public class SilenceDetector {
     }
 
     @NonNull
-    private Result analyze(@NonNull Uri uri, long inMs, long outMs, float sensitivity)
-            throws Exception {
+    private Result analyze(@NonNull Uri uri, long inMs, long outMs, float sensitivity,
+                           long minMs, long padMs) throws Exception {
         // Map sensitivity to a linear amplitude threshold (~-36 dB … -22 dB).
         float threshold = 0.015f + Math.max(0f, Math.min(1f, sensitivity)) * (0.080f - 0.015f);
 
@@ -112,12 +118,12 @@ public class SilenceDetector {
                 silenceStart = e.timeMs;
             } else if (!quiet && inSilence) {
                 inSilence = false;
-                addGapIfLongEnough(removeGaps, silenceStart, e.timeMs);
+                addGapIfLongEnough(removeGaps, silenceStart, e.timeMs, minMs, padMs);
             }
             lastTime = e.timeMs;
         }
         if (inSilence) {
-            addGapIfLongEnough(removeGaps, silenceStart, Math.max(lastTime, outMs));
+            addGapIfLongEnough(removeGaps, silenceStart, Math.max(lastTime, outMs), minMs, padMs);
         }
 
         // Build keep ranges = [inMs,outMs] minus the removable gaps.
@@ -143,10 +149,10 @@ public class SilenceDetector {
         return result;
     }
 
-    private void addGapIfLongEnough(@NonNull List<long[]> gaps, long start, long end) {
-        long s = start + PAD_MS;
-        long e = end - PAD_MS;
-        if (e - s >= MIN_SILENCE_MS) {
+    private void addGapIfLongEnough(@NonNull List<long[]> gaps, long start, long end, long minMs, long padMs) {
+        long s = start + padMs;
+        long e = end - padMs;
+        if (e - s >= minMs) {
             gaps.add(new long[]{s, e});
         }
     }

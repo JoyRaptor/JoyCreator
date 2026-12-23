@@ -27,6 +27,12 @@ final code 51271256708.
   several can be picked at once.
 - [x] "Audio" in the Add sheet is called "Music or sound".
 - [x] The finished screen has Watch, Share and Show in Library for as long as it is up. No notice pops up over it.
+- [x] Those three buttons come however late the news of the film is (landed 40e1e0c47). The screen looked for 2 seconds
+  and then gave up for good, so on a slow device they never came. It now looks for as long as it is up, and searches the
+  folder itself when the news is lost. Without the fix they were missing on the phone and tablet emulators 70 and 95
+  seconds after the end, with the news held back 8 s (run 51291388721); with it, news late, lost and usual all pass,
+  upright and turned, on both (run 51295956969). The delay was forced: no tablet was caught being that slow by itself.
+  [Tablet before and after](../screens/export-buttons-20261223/tablet_before_after.png).
 - [x] The waveform question is gone. The choice stays in settings.
 - [x] The transcript question's button says "Not now" while nothing is ticked (it said OK).
 - [x] The picture shows the clip that was just added (it stayed on the old film).
@@ -42,4 +48,5 @@ Pictures side by side: [before and after](../screens/studio-first-five-20261222/
   clip goes with the playhead at the very start (today in front of the first, the 12-13 rule).
 - [ ] The Library opens on Projects after an export, where the finished film is not. Share and Show in Library on the
   finished screen go round it.
+- Two films with the same name in different project folders: the buttons could open the wrong one (not seen happen).
 - Not seen on a phone yet; timings on the emulator say nothing about a phone.

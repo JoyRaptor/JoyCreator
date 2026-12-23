@@ -266,3 +266,6 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
   (one lock for every call) and in the Library's edited marks. Now a copy holds only the name of the file it writes.
   Note 9, 1.5 GB file: nine presses (Undo, Redo, Play, a drawer, Leave) during the 16 s copy, longest pause 0.18 s (001-stu-undo-copy-r2-note9). Before, one Undo stood 1.6 s behind the copy (12981).
   Check again with `HeldCopyProbe` (debug builds): it times every folder call the screens make, with a copy held open and without.
+- 2026-12-23 STU-1ta: Undo and Redo keep the paused frame. The live preview moved the player to a new surface each time the last title
+  went or came back; it now stays (`FxLivePreviewController.sync`). Left: the first title added. Found beside it: STU-1te, the wrong
+  frame after Home and back, on the old build too.

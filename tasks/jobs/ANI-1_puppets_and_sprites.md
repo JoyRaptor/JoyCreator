@@ -173,3 +173,15 @@ Pictures and numbers: `tasks/screens/spritelab-scrub-20261205/`.
 - [x] P057 big moving preview of the picked clip (`ClipPreviewView`, shared rule `ClipPlayback`); [x] P058 onion anchor pin (`OnionAnchor`, sheet JSON `onionAnchor`); [x] P061 undo/redo saved beside the project (`UndoStore`, `undo/<sheet>.sprite-undo`).
 - Proof: `tools/jvm-harness/run-spritelab-post.sh` 53 checks; 8 fail on planted faults (weights ignored, pin never lets go, pin not saved, history accepted for a changed sheet). Cloud compile and Studio suite: see the landing commit.
 - Owed after the rush (Note 9 or cloud emulator, a test sprite project): Clips tab plays the picked clip big and it matches the chip; pin a frame, step to another, violet ghost shows, pin again lets go, Undo takes the pin back; make two edits, leave to Home and back, kill the app, reopen: Undo still walks back exactly two steps; change the sheet from Joybot while closed: Undo is empty, never wrong.
+
+## 12-23 Sprite Lab's first five minutes (artist with a GIF, pro with a plain sheet, toddler)
+| | Before | After |
+|---|---|---|
+| Lobby to picking a picture | never got there: Start one, New project, "Choose a video" | 2 |
+| Picking it | - | 3 (Android's own picker) |
+| Moving | - | 0, it lands moving |
+| Send it as a GIF | - | 2 |
+| Playing in Studio | - | 2 (Use in Studio, Play) |
+- Plain faults fixed: New asked for a video; the sheet lay still and nameless; no way to Studio; the found grid cut feet and arms (cells 75 x 86 instead of 128 x 128); Studio showed a sprite on a SQUARE film as one flat colour, because the live picture was worked out at the size of a 1 x 1 stand-in canvas (JoyBrush's square boards too).
+- Doubts left, the owner's to pick (`tasks/screens/spritelab-first-20261223/picks.png`): the four tabs are icons only; the first screen is all alignment tools; the lobby says one small line.
+- Seen, not changed: a finger can drag the whole sheet out of view, and Fit is only in Slice; tapping a cell while it plays adds it to the strip, the empty ninth cell of a GIF too.

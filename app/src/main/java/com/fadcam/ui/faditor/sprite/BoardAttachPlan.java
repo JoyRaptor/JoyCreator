@@ -53,6 +53,25 @@ public final class BoardAttachPlan {
         return new Placement(0L, Math.max(projectMs, cycle), "loop", OVER_SIZE);
     }
 
+    /** The shortest film a looping sprite makes on its own: one pass is often under a second, too short to see. */
+    static final long LOOP_AT_LEAST_MS = 3000L;
+
+    /** A sprite that is the whole project: whole passes of a loop, at least {@link #LOOP_AT_LEAST_MS} long; once, one pass. */
+    public static Placement onEmpty(long passMs, boolean loops) {
+        long pass = Math.max(1L, passMs);
+        long times = loops ? Math.max(1L, (LOOP_AT_LEAST_MS + pass - 1) / pass) : 1L;
+        return new Placement(0L, pass * times, loops ? "loop" : "hold", 1f);
+    }
+
+    /** How many times its own size a sprite's canvas is: whole, so its pixels stay even; big enough to be a film; even sides. */
+    public static int canvasTimes(int w, int h) {
+        int small = Math.max(1, Math.min(w, h)), big = Math.max(1, Math.max(w, h));
+        int k = Math.max(1, (720 + small - 1) / small);
+        while (k > 1 && (long) big * k > 3840) k--;
+        if (((w * k) % 2 != 0 || (h * k) % 2 != 0) && (long) big * (k + 1) <= 4096) k++;
+        return k;
+    }
+
     /**
      * The id the sheet keeps in the project. A board sent twice into the same project must not share a sheet id (the
      * second would replace the first's pictures), so a taken id is swapped for a fresh one.

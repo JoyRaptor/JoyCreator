@@ -208,8 +208,8 @@ public final class ProjectFactsReader {
         cf.hasTranscript = true;
         long firstMs = -1, lastMs = -1;
         for (TranscriptWord w : nt.transcript.words) {
-            if (Fillers.isCut(w.startMs, w.endMs, removed)) continue;
             boolean filler = w.struck || Fillers.isFiller(w.text);
+            if (Fillers.isCut(w.startMs, w.endMs, removed)) { if (filler) cf.fillersCut++; continue; }
             if (filler) {
                 cf.fillersLeft++;
                 if (w.struck) cf.fillersMarked++;

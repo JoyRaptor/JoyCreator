@@ -116,7 +116,9 @@ public class AvatarExportChipsTest {
 
             // ── the file honours them: Topps alone, no set ──
             clear(share, ".scene.json");
-            Emu.tapText("=Share the scene file", 3000);
+            Emu.tapText("=Editable copy", 3000);
+            Emu.sleep(500);
+            Emu.tapText("=Share the copy", 3000);
             File js = waitFor(share, ".scene.json", 25);
             assertNotNull("the scene file was made", js);
             JSONObject file = new JSONObject(new String(java.nio.file.Files.readAllBytes(js.toPath()), "UTF-8"));
@@ -274,6 +276,7 @@ public class AvatarExportChipsTest {
         assertNotNull(name + "'s chip has a picture", b);
         assertTrue(name + "'s picture is not blank (" + distinct(b) + " colours)", distinct(b) > 8);
         int onScreen = distinct(screenRect(iv));
+        for (int i = 0; i < 6 && onScreen <= 8; i++) { Emu.sleep(500); onScreen = distinct(screenRect(iv)); }   // (set, not drawn yet: a slow emulator)
         Log.i(Emu.TAG, "chip " + name + " picture " + b.getWidth() + "x" + b.getHeight() + ", " + onScreen + " colours on the screen");
         assertTrue(name + "'s picture shows on the screen (" + onScreen + " colours)", onScreen > 8);
     }

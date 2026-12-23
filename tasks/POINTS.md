@@ -22,27 +22,27 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 
 | Wing | Points |
 |---|---|
-| Studio | 41 |
-| JoyBrush | 63 |
+| Studio | 42 |
+| JoyBrush | 65 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 20 |
-| FadCam freedom | 34 |
-| Library/files/safety | 13 |
-| App-wide UI | 39 |
+| FadCam freedom | 36 |
+| Library/files/safety | 14 |
+| App-wide UI | 34 |
 | Play build | 6 |
 | Store and legal | 23 |
-| Wave 1 | 32 |
+| Wave 1 | 31 |
 | **Total** | **316** |
 
 **Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 128.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 154.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (41)
+## Studio (42)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -73,19 +73,22 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-3a | Effect cards: **built 12-22**: icon tile on every card, lit while on; a clean-up's card has its own bar with the time left and a stop; looks right on the Note 9 (queue 1264, 1265). Speed and Fade stay as they are (why: the VOX-3 card). Left: progress on a long clip seen on a phone | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-3d | Run time before Apply, from the preview's own speed: **built 12-22** (PreviewTapeTest). Left: check the estimate against a real long run on a phone | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
-| VOX-3f | Final icons for the sound cards and the Before / After switch. **Owner picked 12-22; the 16 drawables are in studiokit** (`ic_fx_noise`, `ic_fx_wind`, `ic_fx_room_echo`, `ic_fx_hum`, `ic_fx_mic_polish`, `ic_fx_do_it_all`, `ic_fx_loudness`, `ic_fx_eq`, `ic_fx_tone`, `ic_fx_echo`, `ic_fx_reverb`, `ic_fx_bleep`, `ic_fx_speed`, `ic_fx_fade`, `ic_fx_before_after`, `ic_fx_rendering`); Bleep and Before / After are redraws from his notes (picture `tasks/design/icons-sound-setup/redraws-20261222.png`), not yet seen by him. `ic_fx_rendering` is now cut from his own sketch of 12-22 (the earlier moving `ic_fx_rendering_anim` is gone). **The Rendering animation traced from that sketch: he picked Lively 12-22** ("put it in once those rough spots are fixed"). Fixed: every piece stays where he drew it and flies into the mouth, a new one grows in its place, each sprocket hole rides its row whole (`film/check.py` measures every step: nothing cut by the edge, nothing on anything else). One shared view, `RenderingFilmView` in studiokit (landed 12d20d35d): about 20 frames a second, the still when the phone's animations are off, stops when hidden. Seen moving on the emulator's look screen (51194692924) and on Studio's real export screen (51198643758, pictures `film/preview/export_screen_emulator.png`, `export_done_emulator.png`); Studio suite 406/0 with it in. **The commit that puts it on the screens** (Studio export, which MusicScape and Avatar exports use; the player's quick edits; TextLab's video export) **waits on branch `claude/vox3f-rendering-places-2` for the Studio landing line** (studio-edges is still changing the export screen). Not seen on a device: the player and TextLab placements. **Note 9 export cost** (queue 1346, a 60 s 1080p film, four exports of each): with it 20.78 s, without 20.66 s, +0.6%, under the 2% limit and well inside the 5% that like runs differ by; it stays at 20 frames a second asked (about 15 drawn). Left on the Note 9 by these checks, because the delete guard refuses them: six empty `TEST-vox3f-N` Studio projects and `/data/local/tmp/vox3f_clip.mp4` (91 MB). **Left:** the studio-voice lane swaps them in for the placeholder glyphs in the sound drawer (told 12-22), then a Note 9 look **Wired 12-22 (0ed8e9919)** at 20 dp: picker, cards, preview, Before / After, Bleep; the still Rendering icon until he has seen the moving one. Speed and Fade have no card to wear theirs. Left: a phone look | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| VOX-3f | Final icons for the sound cards and the Before / After switch. **Owner picked 12-22; the 16 drawables are in studiokit** (`ic_fx_noise`, `ic_fx_wind`, `ic_fx_room_echo`, `ic_fx_hum`, `ic_fx_mic_polish`, `ic_fx_do_it_all`, `ic_fx_loudness`, `ic_fx_eq`, `ic_fx_tone`, `ic_fx_echo`, `ic_fx_reverb`, `ic_fx_bleep`, `ic_fx_speed`, `ic_fx_fade`, `ic_fx_before_after`, `ic_fx_rendering`); Bleep and Before / After are redraws from his notes (picture `tasks/design/icons-sound-setup/redraws-20261222.png`), not yet seen by him. `ic_fx_rendering` is now cut from his own sketch of 12-22 (the earlier moving `ic_fx_rendering_anim` is gone). **The Rendering animation traced from that sketch: he picked Lively 12-22** ("put it in once those rough spots are fixed"). Fixed: every piece stays where he drew it and flies into the mouth, a new one grows in its place, each sprocket hole rides its row whole (`film/check.py` measures every step: nothing cut by the edge, nothing on anything else). One shared view, `RenderingFilmView` in studiokit (landed 12d20d35d): about 20 frames a second, the still when the phone's animations are off, stops when hidden. Seen moving on the emulator's look screen (51194692924) and on Studio's real export screen (51198643758, pictures `film/preview/export_screen_emulator.png`, `export_done_emulator.png`); Studio suite 406/0 with it in. **On the export screens since 12-23** (Studio export, which MusicScape and Avatar exports use; the player's quick edits; TextLab's video export): it also takes its size again when the phone is turned during an export. Seen on the phone and tablet emulators (51283907656, walk `rendering_places`, all pass): the percentage and Cancel stay in place upright and turned, a still when the phone's animations are off, nothing drawn behind the home screen, the tick in its place when done. Not seen on a device: the player and TextLab placements. **Note 9 export cost** (queue 1346, a 60 s 1080p film, four exports of each): with it 20.78 s, without 20.66 s, +0.6%, under the 2% limit and well inside the 5% that like runs differ by; it stays at 20 frames a second asked (about 15 drawn). Left on the Note 9 by these checks, because the delete guard refuses them: six empty `TEST-vox3f-N` Studio projects and `/data/local/tmp/vox3f_clip.mp4` (91 MB). **Left:** the studio-voice lane swaps them in for the placeholder glyphs in the sound drawer (told 12-22), then a Note 9 look **Wired 12-22 (0ed8e9919)** at 20 dp: picker, cards, preview, Before / After, Bleep; Speed and Fade have no card to wear theirs. Left: a phone look | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-live | The PREVIEW is out of step where the export now is not (recorded from the Note 9's own mixer 12-22, `HearProofActivity`): two whole lanes play 17 to 41 ms ahead of the film; with 25 pieces on each of three lanes about 2 s of the film's sound go missing and lanes wander up to 0.7 s. Likely cause: every sound piece has a player of its own, started when the playhead has passed its start, and whatever lateness it has then is kept as normal (`AudioLayerSync`). Aim: as the export, within 10 ms | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-slow | A slowed clip's PICTURE is up to one frame early in an export: 33 ms at half speed, up to 100 ms at quarter speed, steady, never growing (Media3 slows it from its first frame, not from the cut; measured on the Note 9 12-22). Its sound is in place | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-rec | Our own recorders stamp each block of sound with the time it was read, not when it was heard, and leave their encoder's run-up in: new recordings may carry their sound a little late. Read from the code only; needs a clap in front of a camera to measure. Old recordings must not shift | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| STU-1ta | The paused film slips one frame at every add, Undo and Redo of a title (Note 9). The first Undo's stall is fixed (it waited for the copy into the Joy Creator folder). The slip's fix is on `claude/studio-surface-1222`: Undo and Redo keep the frame on the Note 9 (12981, 12982); the very first title added still slips | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| STU-1ta | The paused film slipped one frame at every add, Undo and Redo of a title (Note 9). The first Undo's stall is fixed 12-22; Undo and Redo keep the frame since 12-23. Left: the very first title added to a project still slips one frame | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| STU-1te | Leave Studio with Home and come back: the paused film shows a frame from another moment while the playhead stays (Note 9 12-23: playhead 18.24 s, picture 16.67 s; the same on the build before the slip fix). Likely cause, not proven: the player built again on return seeks to the nearest keyframe (`FaditorPlayerManager.initializePlayer`, CLOSEST_SYNC); it needs the exact frame when paused | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (63)
+## JoyBrush (65)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, a full phone, the folder removed (covered by code and tests only) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| INT-export | Back or a screen rebuild while a picture is being exported drops it without a word (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| INT-full | Full phone, then Home, then Android ends the app: the marks made while full are gone (read; the save says so while open) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | REC-ref | A pinned reference picture is only a link; if it cannot be read it disappears without a word (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -171,7 +174,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT1-b | S14: an OpenRouter key on the PC (or about $10 credit) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT2-f | Mouse / S Pen hover look: hold the S Pen over a few buttons (Studio's Joybot, JoyBrush's tools) and see each hover label. A phone shell cannot hover (sendevent is refused on the Note 9, `input` has no hover), so it is an owner look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | owner |
-| BOT2-k | "Do it for me" on a real phone for what the emulator cannot run: finding hidden ums on two spoken clips, and one player edit taken back with its card's Undo (Note 9 queue `1298-bot2k-ums-player-r2-note9`; transcribe and captions passed there) | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model. Needs a live OpenRouter key on the phone (the free router is enough). Everything a stand-in model can show is proven on the bench (honest-claim ledger, Director review, size budget, Kill and Carry on); Studio guard and request sizes live 12-17 | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | owner |
 | BOT4-d | Placed reference pictures: the open drawing goes to the picture model, result on its own layer (built 12-10); a live-model check owed. Needs an OpenRouter key with a picture model (may be paid: the owner's yes); the size cap, kept pictures and wording are proven (PictureRefsTest 34, emulator joybot_jb_hands) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | owner |
@@ -205,12 +207,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (34)
+## FadCam freedom (36)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
 | FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE; REB-TRASH store rewritten 12-10; Capture and the player landed 12-10; Note 9 looks owed; REB-REMOTE landed 12-23; left: engine split) | 4 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| REC-rest | Safe takes and asking once, what is left: a real phone (a dead microphone, asking once, the battery cost of Stay ready), film that stalls later in a take, the voice recorder's own microphone, a test of the two-camera recorder's no-film stop | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
@@ -235,11 +238,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (13)
+## Library/files/safety (14)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | JF-MIR | Joy folder copy cost: **cause found and fixed 12-22**: it asked the folder about the recording once for every clip cut from it, and each question lists the whole folder. Now once per file; each copy logs its time. ProjectRefsTest 6/0 (120 cuts: 132 questions to 2). Left: the logged time on his Note 20 | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
+| JF-gone | A clip removed from the Joy Creator folder with another app is not copied there again at the next save, only after the app next reads the whole folder | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
 | BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
@@ -253,12 +257,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (39)
+## App-wide UI (34)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
-| UX-GRP-d | Hold to pick, hold an empty spot and sweep for a box, no mode to leave, buttons by the thumb with After, the pile on a hold (picks A1 B1 C3 D1 E1 F3 G2 H1, 12-23) | 6 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
+| UX-GRP-d | Hold to pick, sweep to add, a box, After, the pile on a hold: landed 3b7a2fd78 (12-23, emulator); the Note 9 run with 40+ things is left | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | UX-GRP-e | Together: things move as one in time and on the picture, a coloured tie, tap the group then tap again for one; old links open unchanged | 8 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | UX-GRP-f | Drop one thing on another to keep them together; joining never moves anything | 3 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | UX-GRP-g | The stitch between a sound and its film clip, tied by default when added under one | 5 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
@@ -307,7 +311,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (32)
+## Wave 1 (31)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -323,7 +327,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P014 | Studio: A serious audio editor. Start from sound alone, audio lanes in their own colour on the mini-map, tools for audio-first people. **Design done 12-22, waiting on the owner's picks:** try the page (`tasks/design/UI-Sound-editor-options.html`, https://claude.ai/artifact/BLL1Xa1T5wNaatsHdf4Us1), then send the picks line; recommended `A4 B4 C1 D2 E1 F3 G1 H1 I1`. The five faults the design round found are fixed, and four more like them (P014a-i, 12-22). Left for the new editor: a picture-in-picture with its own sound across a cut gap is not cut with it; the empty picture area above a sound-only timeline stays black. The new editor has no app code yet; the picks become build rows (28 for the whole mix, 12 for the first four steps) | 13 | [design notes](design/W1-P014_audio_editor_research_and_design_20261222.md) | owner |
 | W1-P015 | Studio: Picture-in-picture sound fixes. **Done in code 12-11:** every PiP on screen with its sound on is heard in the preview, not just two (sound-only players, PipSoundTierTest 22/22, Studio 354/354); PiPs have no loop setting so loops need nothing. Left: a real listen on a phone with three overlapping PiPs **Owner:** play three overlapping picture-in-pictures with sound on and listen that all three are heard. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | owner |
 | W1-P004 | Studio: Live-performance polish. Built 12-09 (118e62c9c: takes follow the picture, no old frames left by a slow frame, a pass ends when Studio stops, voice lands where the Mic began, a puppet take closes on leaving), cloud-tested; Note 9 check owed (feel). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P004 | worker |
-| W1-P019 | Studio: True surround sound export. Export 5.1 surround sound, not just stereo. (**channel order fixed 12-23**, c9b6dfc9e: Android's AAC encoder reads C,L,R,Ls,Rs,LFE. Emulator: six different tones each reach their own speaker, stereo fold-down right, files read with the PC's FFmpeg. Open: the same on the Note 9) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P019 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
 | AUD-1c | Studio: clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and picture-in-picture's sound: **built 12-11** (one route for preview and export: the clip's item carries its copy, `audio/CleanSoundSource` plays the file's picture with the copy's sound; card On/Off/x/Undo as on sound clips; saved; ping-pong backward legs play the copy reversed). Emulator 48752991935: export On = copy, Off = video's own, picture identical, preview players read the copy. **Note 9 queue 1015 (12-11): ping-pong passes** (forward and backward legs: copy 1320 Hz -21 dB, video's own 440 Hz -89 to -93 dB; reversed copy made) | 0 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | W1-P030 | JoyBrush: S Pen side button does brush tricks. Press the pen's button to switch a knife between laying and scraping, or load a new colour pair. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 | built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
@@ -1022,3 +1025,16 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 W1-P014i opened (+2) and closed (-2): cutting the gaps of a FILM clip left a microphone beside it whole and late, and texts, looks and sounds after the gap where they were; now the microphone is cut at the same places, every layer stays over its footage (one tap for the other answer), a transition keeps its own seam, one Undo puts all back, and the gap box shows tenths of a second (run-soundcut.sh 147/0; cloud emulator: old code 51221007514 fails the new test, fixed 51223237746 passes 7 of 7, pictures looked at; not on a phone yet). Net 0
 - 2026-12-23 ux-grp-build, Studio's first five minutes (fresh install, emulator, touches counted): beginner 27 to 20, pro 28 to 21, ten faults found and closed in the same turn, no row was open (caaa58a6f, run 51271256708). STF-a opened (+1): the owner's two picks
 - 2026-12-23 UX-GRP: the owner picked A1 B1 C3 D1 E1 F3 G2 H1, exactly as recommended. The picks row closes (-2) and becomes build rows d (+6), e (+8), f (+3), g (+5). Net +20
+- 2026-12-23 capture-edges: BOT2-k closed on the Note 9 (`1298-bot2k-ums-r7-note9`; the player card's Undo in `1298-bot2k-ums-player-r2-note9`): "Find the ums" could never find one. Without Whisper on the phone it compared the fast engine with itself, and the pauses it needs were never passed on. Rebuilt (`TwoListens`): six of six ums cut on two test clips, one Undo: -1
+- 2026-12-23 W1-P019 5.1 export closed: channel order fixed (c9b6dfc9e) and proven on the Note 9 (queue 1352, files read with the PC's FFmpeg: six tones each on their own channel, stereo fold-down right, sound on time): -1
+- 2026-12-23 interruptions (jb-checks): split screen/dark mode/text size no longer rebuild the room, no half copy, a picked picture waits, export asks where when the folder is gone; INT-export, INT-full added: +2
+- 2026-12-23 VOX-3f: the Rendering animation is on the export screens (Studio, the player's quick edits, TextLab's video export); Studio suite 423/0, pictures looked at on the phone and tablet emulators, upright and turned. Stays 1 for a phone look: 0
+- 2026-12-23 STU-1ta: Undo and Redo of a title keep the paused film's frame (Note 9: frame 1 four times over, frame 4 on the build before; plays, pauses and scrubs as before). The first title added still slips, so it stays 1: 0
+- 2026-12-23 STU-1te opened: back from Home the paused film shows another moment than the playhead (old and new build alike): +1
+- 2026-12-23 JF-gone opened: a clip removed from the folder with another app is not copied again at the next save: +1
+- 2026-12-23 jb-tools: JoyBrush on a tablet and on a phone held sideways, by finger and pen on the emulator: six faults found and fixed (JBW-1 to 6 in the JoyBrush roadmap). No row was open and none is left by them: 0
+- 2026-12-23 Safe takes +3, asking once +2, both built and closed the same day (-5); REC-rest opened (+2). A microphone that gives nothing is opened again and told about, a take that gets no film starts again by itself and says so, a stuck video encoder can no longer keep a take from stopping, Android ending the recorder mid-take no longer freezes the app, and the screen recorder films on phones that refuse its full settings. On Android 13 and older one yes now lasts for later takes; "Stay ready to record" (off until turned on) does it on every Android. Each new test failed without its repair; emulator only (Android 11, and Stay ready on 14 too), no real phone yet.
+- 2026-12-23 jb-lines: words, shapes and the SVG pushed to their edges: words keep size, turn and colour when changed, copies stay words, the SVG matches the page, moved paint stays sharp, Joybot's shapes are round and it draws with Select in hand (JBTX-1 to 7 in the JoyBrush roadmap; 12 checks failed before, all pass after). No row was open and none is left by them: 0
+- 2026-12-23 Sprite Lab first minutes + Avatar Export: no row was open, points unchanged. Three walkers could not get a sheet into Sprite Lab at all; now 9 touches from the lobby to a sprite playing in Studio. Fixed the same day: grids that cut feet, a sprite on a square film shown as one flat colour, Avatar Share without a folder. Export and Share open on Video. Double tap on New proven. Four design picks wait for the owner (ANI-1 card): 0
+- 2026-12-23 STF-1: the finished film's Watch, Share and Show in Library never came when news of the film was over 2 seconds late; fixed (40e1e0c47). Opened and closed the same day: 0
+- 2026-12-23 UX-GRP-d built and landed (3b7a2fd78; Studio suite 423 passed, emulator walk 21 of 21, pictures looked at): 6 -> 1, the Note 9 run is left. Net -5

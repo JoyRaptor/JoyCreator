@@ -302,6 +302,107 @@ public class SpriteLabEdgeTest {
         return f;
     }
 
+    private static SpriteSheetEditorActivity newOne(Context app, File file) {
+        Picker picker = new Picker(file);
+        Emu.ins().addMonitor(picker);
+        try {
+            app.startActivity(new Intent(app, SpriteSheetEditorActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra("sprite_editor_new_project", true));
+            if (file == null) { Emu.sleep(4000); return null; }
+            SpriteSheetEditorActivity a = Emu.resumed(SpriteSheetEditorActivity.class, 30_000);
+            Emu.sleep(3500);
+            return a;
+        } finally { Emu.ins().removeMonitor(picker); }
+    }
+
+    /** Colours in the middle of Studio's film, coarsely: a picture drawn as one flat colour has one. */
+    private int filmColours() throws Exception {
+        View v = Emu.resumed(com.fadcam.ui.faditor.FaditorEditorActivity.class, 5000).findViewById(com.fadcam.R.id.player_container);
+        int[] at = new int[2];
+        Emu.ins().runOnMainSync(() -> v.getLocationOnScreen(at));
+        Bitmap s = Emu.screen();
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int y = v.getHeight() * 3 / 10; y < v.getHeight() * 7 / 10; y += 4)
+            for (int x = v.getWidth() / 10; x < v.getWidth() * 9 / 10; x += 4) seen.add(s.getPixel(at[0] + x, at[1] + y) & 0xF0F0F0);
+        return seen.size();
+    }
+
+    private void squareFilm() throws Exception {
+        FaditorProject p = project("square", 1);
+        SpriteSheet s = p.getSpriteSheets().get(0);
+        SpriteSheet.Preset clip = new SpriteSheet.Preset(java.util.UUID.randomUUID().toString(), "all");
+        for (int i = 0; i < 8; i++) { clip.frames.add(i); clip.weights.add(1); }
+        s.getPresets().add(clip);
+        File dot = new File(storage.projectDir(p.getId()), "assets/Canvas.png");
+        Bitmap b = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        b.eraseColor(Color.BLACK);
+        try (FileOutputStream o = new FileOutputStream(dot)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        com.fadcam.ui.faditor.model.Clip c = new com.fadcam.ui.faditor.model.Clip(Uri.fromFile(dot), 3000);
+        c.setImageClip(true);
+        c.setAudioMuted(true);
+        p.getTimeline().addClip(c);
+        p.setCanvasPreset("custom_768_768");
+        com.fadcam.ui.faditor.sprite.SpriteOverlayItem o = com.fadcam.ui.faditor.sprite.SpriteOverlayItem.create(s.getId());
+        o.setLayerId(com.fadcam.ui.faditor.model.Timeline.spriteLayerIdFor(o));
+        o.setCenter(.5f, .5f);
+        o.setSizeFraction(.6f);
+        o.getFrameTrack().put(com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofPreset(0, clip.id));
+        o.setTimeRange(0, 3000);
+        p.getTimeline().addSpriteOverlay(o);
+        if (!storage.save(p)) throw new IllegalStateException("not saved");
+        app.startActivity(new Intent(app, com.fadcam.ui.faditor.FaditorEditorActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()));
+        com.fadcam.ui.faditor.FaditorEditorActivity st = Emu.resumed(com.fadcam.ui.faditor.FaditorEditorActivity.class, 30_000);
+        Emu.sleep(6000);
+        shot("15-square-film");
+        check(filmColours() >= 2, "the sprite is a picture, not one flat colour: " + filmColours() + " colours in the film");
+        Emu.ins().runOnMainSync(st::finish);
+        Emu.sleep(1000);
+    }
+
+    private void firstMinutes() throws Exception {
+        int before = storage.listProjects().size();
+        newOne(app, null);
+        check(storage.listProjects().size() == before, "New, then no picture: no empty project is left behind");
+        SpriteSheetEditorActivity a = newOne(app, picture(Emu.dir("spritelab-edge-in"), "TEST eight.png", 4, 2));
+        SpriteSheet s = sheet(a);
+        check(s.getCols() == 4 && s.getRows() == 2, "the grid is read off the picture: " + s.getCols() + " x " + s.getRows());
+        check("TEST eight".equals(s.getName()), "it is called what the picture is called: " + s.getName());
+        check("0x1 1x1 2x1 3x1 4x1 5x1 6x1 7x1".equals(roll(a)), "every cell is in the strip: " + roll(a));
+        Object pv = field(a, "preview");
+        Method playing = pv.getClass().getDeclaredMethod("isPlaying");
+        playing.setAccessible(true);
+        check("play".equals(field(a, "labSection")) && Boolean.TRUE.equals(playing.invoke(pv)), "it lands moving, in Play");
+        check(steps(a) == 0, "its arrival is no step to undo: " + steps(a));
+        shot("14-lands-moving");
+        call(a, "showSection", new Class<?>[]{String.class}, "out");
+        Emu.sleep(500);
+        shot("14-out");
+        press(a, "Use in Studio");
+        FaditorProject p = (FaditorProject) field(a, "project");
+        com.fadcam.ui.faditor.FaditorEditorActivity st = Emu.resumed(com.fadcam.ui.faditor.FaditorEditorActivity.class, 30_000);
+        Emu.sleep(5000);
+        shot("14-studio");
+        FaditorProject kept = storage.load(p.getId());
+        check(kept != null && kept.getTimeline().getSpriteOverlays().size() == 1 && kept.getTimeline().getClipCount() == 1,
+                "Studio's project has the sprite and its canvas");
+        check(kept != null && kept.getTimeline().getTotalDurationMs() >= 3000, "long enough to see: "
+                + (kept == null ? 0 : kept.getTimeline().getTotalDurationMs()) + " ms");
+        check("TEST eight".equals(kept == null ? null : kept.getName()), "the project has the picture's name");
+        Emu.ins().runOnMainSync(st::finish);
+        a = Emu.resumed(SpriteSheetEditorActivity.class, 15_000);
+        Emu.sleep(1500);
+        call(a, "showSection", new Class<?>[]{String.class}, "out");
+        Emu.sleep(500);
+        press(a, "Use in Studio");
+        st = Emu.resumed(com.fadcam.ui.faditor.FaditorEditorActivity.class, 30_000);
+        Emu.sleep(3000);
+        kept = storage.load(p.getId());
+        check(kept != null && kept.getTimeline().getSpriteOverlays().size() == 1, "asked for again: the same layer, not a second one");
+        Emu.ins().runOnMainSync(st::finish);
+        Emu.sleep(1000);
+    }
+
     // ── the checks ───────────────────────────────────────────────────────
 
     @Test
@@ -323,6 +424,8 @@ public class SpriteLabEdgeTest {
         group("(11) numbered frames", this::numberedFrames);
         group("(12) Put back outlives a change of section", this::putBackStays);
         group("(13) Send as GIF, tapped twice", this::gifTwice);
+        group("(14) New from the lobby: a sheet of one's own, moving, into Studio", this::firstMinutes);
+        group("(15) a square film over a 1 x 1 canvas shows its sprite", this::squareFilm);
 
         try (FileOutputStream o = new FileOutputStream(new File(out, "log.txt"))) { o.write(log.toString().getBytes(StandardCharsets.UTF_8)); }
         assertTrue(log.toString(), fails == 0);
@@ -334,12 +437,14 @@ public class SpriteLabEdgeTest {
         check(!uri.isEmpty(), "(1) the picked picture is the new sheet's");
         check(steps(a) == 0, "(1) the import itself is no Undo step (" + steps(a) + ")");
         EditText name = (EditText) field(a, "nameField");
+        String arrived = roll(a);                            // a sheet with a clear grid lands with its strip filled
         tapCell(a, 1);
+        check(!arrived.equals(roll(a)), "(1) a tap adds a frame (roll \"" + roll(a) + "\")");
         Emu.ins().runOnMainSync(() -> name.setText("TEST renamed"));
         Emu.sleep(2500);                                    // the autosave takes the name
         undo(a);
         check(uri.equals(sheet(a).getSheetUri()), "(1) the first Undo leaves the picture there (\"" + sheet(a).getSheetUri() + "\")");
-        check(roll(a).isEmpty(), "(1) ...and takes the tapped frame back (roll \"" + roll(a) + "\")");
+        check(arrived.equals(roll(a)), "(1) ...and takes the tapped frame back (roll \"" + roll(a) + "\")");
         check("TEST renamed".equals(sheet(a).getName()) && "TEST renamed".equals(name.getText().toString()),
                 "(1) ...and keeps the typed name (sheet \"" + sheet(a).getName() + "\", box \"" + name.getText() + "\")");
         shot("1-new-sheet-after-undo");

@@ -200,6 +200,14 @@ final class LookExportDialog {
                 R.string.textlab_export_making_sheet};
         TextView title = text(a.getString(making[type]), 18, ZINC);
         body.addView(title);
+        if (kind == LookExport.Kind.VIDEO) {            // VOX-3f: the same Rendering animation as every place that makes a film
+            com.fadcam.ui.faditor.rendering.RenderingFilmView film = new com.fadcam.ui.faditor.rendering.RenderingFilmView(a);
+            film.setInk(ZINC);
+            LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(dp(160), ViewGroup.LayoutParams.WRAP_CONTENT);
+            fp.gravity = Gravity.CENTER_HORIZONTAL;
+            fp.topMargin = dp(14);
+            body.addView(film, fp);
+        }
         ProgressBar bar = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(CYAN));

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VOX-3f: see values/dimens_rendering_film.xml. A tablet has the room either way up. -->
+<resources>
+    <dimen name="rendering_film_width">240dp</dimen>
+    <dimen name="rendering_film_gap">16dp</dimen>
+</resources>

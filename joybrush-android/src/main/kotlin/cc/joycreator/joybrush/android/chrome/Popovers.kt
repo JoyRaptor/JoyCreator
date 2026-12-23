@@ -48,9 +48,17 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
      */
     var onOpenChanged: (() -> Unit)? = null
 
+    /** Puts what is open where it belongs again: the screen turned or changed size under it (JBW-4). */
+    private var refit: (() -> Unit)? = null
+
     init {
         // The panels' soft shadow falls just outside them (UI-JBRAND "Lift"), so the host lets it show.
         host.clipChildren = false
+        // JBW-3: a sheet reaches the screen's edge, past the room the host keeps for the phone's hidden bar.
+        host.clipToPadding = false
+        host.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (r - l != or - ol || b - t != ob - ot) host.post { refit?.invoke() }
+        }
     }
 
     /** Panels never open above this (px from the host's top): the top bar lives there, and a see-through panel over it muddles both. */
@@ -91,6 +99,7 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         frame.visibility = View.INVISIBLE
         // Placed once it has a size: a panel measured before its first layout would land at 0 × 0.
         frame.doOnLayout { place(frame, anchor, side) }
+        refit = { frame.requestLayout(); frame.doOnLayout { place(frame, anchor, side) } }
         onOpenChanged?.invoke()
     }
 
@@ -114,15 +123,11 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         }
         // A drawer slides up from the bottom EDGE (owner, BRUSH-UI §L, 11-27): it sits on the edge with square bottom
         // corners, round only on top, and the margins and padding a floating card had go to its content.
-        val avail = host.width - host.paddingLeft - host.paddingRight
-        // JBO-14: with no room for a margin on both sides it is full width; a sheet a pixel short of the screen slid off its edge.
-        val full = kit.dpi(maxWidthDp) + 2 * kit.dpi(6f) > avail
-        val w = if (full) avail else kit.dpi(maxWidthDp)
-        val strip = sheetStripPx()
-        val beside = strip > 0 && avail - w >= strip + 2 * kit.dpi(6f)
-        sheetBesideStrip = beside
-        val frame = FrameLayout(host.context).apply {
-            setPadding(kit.dpi(6f), kit.dpi(6f), kit.dpi(6f), kit.dpi(2f))
+        val frame = FrameLayout(host.context)
+        frame.addView(content)
+        val lp = FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT)
+        fitSheet(frame, lp, maxWidthDp, alignEnd)
+        frame.apply {
             val r = kit.dp(16f)
             // A full-width drawer is square at its sides as well; a narrower one (a tablet) keeps its top corners only.
             kit.surface(this, floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f))
@@ -130,19 +135,34 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
             elevation = 0f
             isClickable = true
         }
-        frame.addView(content)
-        val lp = FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            gravity = android.view.Gravity.BOTTOM or (if (alignEnd) android.view.Gravity.END else android.view.Gravity.START)
-            val side = if (full) 0 else kit.dpi(6f)
-            val stripSide = if (beside) strip + kit.dpi(6f) else side
-            setMargins(if (alignEnd) side else stripSide, kit.dpi(6f), if (alignEnd) stripSide else side, 0)
-        }
         host.addView(frame, lp)
         card = frame
         sheet = frame
+        refit = { fitSheet(frame, lp, maxWidthDp, alignEnd); frame.layoutParams = lp; onSheetMoved?.invoke() }
         frame.addOnLayoutChangeListener { _, _, top, _, _, _, oldTop, _, _ -> if (top != oldTop) onSheetMoved?.invoke() }
         grow(frame, 0.5f, 1f)
         onOpenChanged?.invoke()
+    }
+
+    /** A sheet's width, side and bottom edge for the host's size now. */
+    private fun fitSheet(frame: View, lp: FrameLayout.LayoutParams, maxWidthDp: Float, alignEnd: Boolean) {
+        val avail = host.width - host.paddingLeft - host.paddingRight
+        // JBO-14: with no room for a margin on both sides it is full width; a sheet a pixel short of the screen slid off its edge.
+        val full = kit.dpi(maxWidthDp) + 2 * kit.dpi(6f) > avail
+        val w = if (full) avail else kit.dpi(maxWidthDp)
+        val strip = sheetStripPx()
+        val beside = strip > 0 && avail - w >= strip + 2 * kit.dpi(6f)
+        sheetBesideStrip = beside
+        // JBW-3: its glass goes down to the screen's own edge; what is on it stays above the phone's bar.
+        val under = host.paddingBottom
+        frame.setPadding(kit.dpi(6f), kit.dpi(6f), kit.dpi(6f), kit.dpi(2f) + under)
+        lp.apply {
+            width = w
+            gravity = android.view.Gravity.BOTTOM or (if (alignEnd) android.view.Gravity.END else android.view.Gravity.START)
+            val side = if (full) 0 else kit.dpi(6f)
+            val stripSide = if (beside) strip + kit.dpi(6f) else side
+            setMargins(if (alignEnd) side else stripSide, kit.dpi(6f), if (alignEnd) stripSide else side, -under)
+        }
     }
 
     fun close() {
@@ -151,6 +171,7 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         card?.let { host.removeView(it) }
         catcher = null
         card = null
+        refit = null
         if (sheet != null) { sheet = null; onSheetMoved?.invoke() }
         if (had) {
             val done = onClosed

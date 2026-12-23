@@ -165,10 +165,12 @@
         <!-- EVD-d / EVD-a: a new drawing's page size, or a drawing made from a photo; only its pop-up shows. -->
         <activity android:name="cc.joycreator.joybrush.android.picture.NewDrawingActivity"
             android:theme="@style/Theme.JoyCreator.SeeThrough"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection"
             android:exported="false" />
+        <!-- The room is never built again for split screen, dark mode or a text size: a rebuild during a save lost the newest marks. -->
         <activity android:name="cc.joycreator.joybrush.android.JoyBrushActivity"
             android:theme="@style/Theme.FadCam.FaditorEditor"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection"
             android:exported="false" />
 
         <!-- W1-P032 Quick sketch from the lock screen. Shows over the lock screen but never asks it to go away, so the
@@ -599,6 +601,14 @@
 
         <!-- Annotation overlay service for FadRec -->
         <service android:name=".fadrec.ui.AnnotationService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse" />
+
+        <!-- The same switch among Android's own quick settings -->
+        <service android:name=".fadrec.ui.OverlayTile" android:exported="true"
+            android:icon="@drawable/screen_recorder" android:label="@string/overlay_tile"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
 
         <!-- VisLab floating visualiser: over any app, and over the screen while recording (VISLAB_20261016) -->
         <service android:name=".vislab.overlay.VisOverlayService" android:enabled="true" android:exported="false" android:foregroundServiceType="microphone|specialUse|mediaProjection" />

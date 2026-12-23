@@ -6,6 +6,9 @@ import cc.joycreator.joybrush.android.R
 import cc.joycreator.joybrush.android.chrome.ChromeKit
 import cc.joycreator.joybrush.androidkit.JbCanvasView
 import cc.joycreator.joybrush.androidkit.select.PaintClip
+import cc.joycreator.joybrush.core.doc.RectPx
+import cc.joycreator.joybrush.core.select.Homography
+import cc.joycreator.joybrush.core.shape.Pt
 import cc.joycreator.joybrush.core.text.TextRecipe
 import cc.joycreator.joybrush.core.text.TextStamp
 
@@ -34,20 +37,47 @@ class TextTool(
         val layer = canvas.activeLayerId
         val recipe = canvas.layerText(layer)
         if (recipe == null) {
-            TextToolDialog(context, kit, JbTextLooks.host(), letterPx(), canvas.strokeColor, null, ::placeNew, say).show()
+            TextToolDialog(context, kit, JbTextLooks.host(), letterPx(), canvas.strokeColor, null, lineWidth(), ::placeNew, say).show()
             return
         }
-        settle()
-        canvas.paintBox(layer) { box ->
-            if (box == null) { say(context.getString(R.string.jb_text_empty_layer)); return@paintBox }
-            TextToolDialog(context, kit, JbTextLooks.host(), recipe.letterPxShown(box.h), canvas.strokeColor, recipe, edit@{ picture, next, _ ->
-                val stamp = stampOf(picture, box.x + box.w / 2.0, box.y + box.h / 2.0) ?: return@edit
-                if (canvas.activeLayerId != layer || canvas.layerText(layer) == null) return@edit
-                canvas.replaceTextLayer(layer, stamp.tiles, next)
-                say(context.getString(R.string.jb_text_changed))
-            }, say).show()
+        standingNow(layer) { stand ->
+            if (stand == null) { say(context.getString(R.string.jb_text_empty_layer)); return@standingNow }
+            val old = stand.recipe
+            // lines keep the width they have; a drawing from before lines wrapped keeps its long line, if it is one
+            val wrap = old.wrapEm?.times(stand.shownPx) ?: maxOf(lineWidth(), old.w * stand.shownPx / old.letterPx)
+            TextToolDialog(context, kit, JbTextLooks.host(), stand.shownPx, canvas.strokeColor, old, wrap,
+                { picture, next, wanted, _ -> change(layer, stand, picture, next, wanted) }, say).show()
         }
     }
+
+    /** A text layer's words and where they stand on the page: [map], from their picture to the document. */
+    internal class Standing(val recipe: TextRecipe, val map: Homography) {
+        /** How big their letters are on the page, px to the em. */
+        val shownPx: Double get() = recipe.letterPxOn(map)
+    }
+
+    /** [layer]'s words as they stand now; null when the layer has no words or no paint. */
+    internal fun standingNow(layer: String, done: (Standing?) -> Unit) {
+        val recipe = canvas.layerText(layer) ?: return done(null)
+        settle()
+        canvas.paintBox(layer) { box -> done(box?.let { standing(recipe, it) }) }
+    }
+
+    /** [next]'s [picture] in place of the words of [layer], standing as they stood ([stand]), letters [wanted] px. ONE undo press. */
+    internal fun change(layer: String, stand: Standing, picture: Bitmap, next: TextRecipe, wanted: Double) {
+        val clip = clipOf(picture, next, stand.recipe.placeFor(stand.map, picture.width, picture.height, next.letterPx, wanted)) ?: return
+        if (canvas.activeLayerId != layer || canvas.layerText(layer) == null) return
+        val was = stand.recipe.words
+        // a layer the person named keeps its name
+        val name = layerName(next.words).takeIf { canvas.layers[layer]?.name in setOf(layerName(was), oldLayerName(was)) }
+        canvas.replaceTextLayer(layer, clip.tiles, clip.words!!, name)
+        say(context.getString(R.string.jb_text_changed))
+    }
+
+    /** Plain letters as the pop-up draws them, with their recipe (WordsBench). */
+    internal fun drawn(words: String, font: String, argb: Int, px: Double, wrapEm: Double?): Pair<Bitmap, TextRecipe>? =
+        PlainLetters.fit(words, font, argb, px, wrapEm)?.let { it.picture to TextRecipe(words, font = font, argb = argb, letterPx = it.letterPx,
+            w = it.picture.width, h = it.picture.height, wrapEm = wrapEm) }
 
     /** Text layer's words forgotten: plain paint from now on (layer menu > Flatten text). ONE undo step. */
     fun flatten(layerId: String) {
@@ -58,29 +88,54 @@ class TextTool(
 
     private fun letterPx(): Double = TextStamp.letterPx(canvas.height / canvas.view.zoom.toDouble())
 
-    private fun placeNew(picture: Bitmap, recipe: TextRecipe, editable: Boolean) {
-        val (cx, cy) = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f)
-        val stamp = stampOf(picture, cx.toDouble(), cy.toDouble()) ?: return
-        val clip = PaintClip(stamp.tiles, stamp.cover)
-        // No "placed" note for the old way: the paste answers at once but may still be refused on the drawing's thread.
-        if (!editable) { placePaint(clip); return }
-        if (placeEditable(clip, layerName(recipe.words), recipe)) say(context.getString(R.string.jb_text_placed_editable))
+    /** Most of what is on the screen, or of the page when that is narrower: words wrap there. */
+    private fun lineWidth(): Double = minOf(canvas.width / canvas.view.zoom.toDouble(), canvas.pageWidth.toDouble()) * 0.9
+
+    /** [recipe] and where its picture stands on the page: as the drawing says, else worked out from the paint's [box]. */
+    private fun standing(recipe: TextRecipe, box: RectPx): Standing {
+        recipe.map()?.let { m ->
+            // the paint can have gone somewhere the words were not told of; then they stand where it is
+            val c = listOf(Pt(0.0, 0.0), Pt(recipe.w.toDouble(), 0.0), Pt(recipe.w.toDouble(), recipe.h.toDouble()), Pt(0.0, recipe.h.toDouble())).map(m::apply)
+            val away = c.maxOf { it.x } < box.x || c.minOf { it.x } > box.x + box.w || c.maxOf { it.y } < box.y || c.minOf { it.y } > box.y + box.h
+            if (!away) return Standing(recipe, m)
+            return Standing(recipe, m.then(Homography.translate(box.x + box.w / 2.0 - c.sumOf { it.x } / 4, box.y + box.h / 2.0 - c.sumOf { it.y } / 4)))
+        }
+        val again = if (recipe.plain) PlainLetters.render(recipe.words, recipe.font, recipe.argb, recipe.letterPx) else null
+        val ink = again?.let(PlainLetters::inkBox) ?: return Standing(recipe, recipe.placeFrom(box, null))
+        val same = recipe.copy(w = again.width, h = again.height)
+        again.recycle()
+        return Standing(same, same.placeFrom(box, ink))
     }
 
-    /** [picture] (straight colour) as paint centred on ([cx], [cy]); null (said) when nothing could be drawn. */
-    private fun stampOf(picture: Bitmap, cx: Double, cy: Double): TextStamp? {
+    internal fun placeNew(picture: Bitmap, recipe: TextRecipe, wanted: Double, editable: Boolean) {
+        val (cx, cy) = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f)
+        val f = wanted / recipe.letterPx
+        val at = Homography(doubleArrayOf(f, 0.0, cx - f * picture.width / 2, 0.0, f, cy - f * picture.height / 2, 0.0, 0.0, 1.0))
+        val placed = clipOf(picture, recipe, at) ?: return
+        val clip = if (editable) placed else PaintClip(placed.tiles, placed.cover)
+        // No "placed" note for the old way: the paste answers at once but may still be refused on the drawing's thread.
+        if (!editable) { placePaint(clip); return }
+        if (placeEditable(clip, layerName(recipe.words), clip.words!!)) say(context.getString(R.string.jb_text_placed_editable))
+    }
+
+    /** [picture] (straight colour) as paint put down through [at], with its words; null (said) when it can't be. */
+    private fun clipOf(picture: Bitmap, recipe: TextRecipe, at: Homography): PaintClip? {
         val w = picture.width
         val h = picture.height
         val px = IntArray(w * h)
         // getPixels gives straight (not premultiplied) colour, which is what TextStamp takes
         picture.getPixels(px, 0, w, 0, 0, w, h)
         picture.recycle()
-        val (x, y) = TextStamp.originCentredOn(cx, cy, w, h)
-        return TextStamp.of(px, w, h, x, y) ?: run { say(context.getString(R.string.jb_text_not_drawn)); null }
+        val stamp = TextStamp.of(px, w, h, 0, 0) ?: run { say(context.getString(R.string.jb_text_not_drawn)); return null }
+        return PaintClip(stamp.tiles, stamp.cover, recipe.at(Homography.IDENTITY)).moved(at)
+            ?: run { say(context.getString(R.string.jb_text_too_big)); null }
     }
 
     companion object {
         /** A text layer is named by its words, a T first so it reads as text in the layer list. */
-        fun layerName(words: String): String = "T " + words.trim().take(24)
+        fun layerName(words: String): String = "T " + TextStamp.cut(words.trim().replace(Regex("\\s+"), " "), 24)
+
+        /** What a drawing from before 12-23 called it. */
+        private fun oldLayerName(words: String): String = "T " + words.trim().take(24)
     }
 }

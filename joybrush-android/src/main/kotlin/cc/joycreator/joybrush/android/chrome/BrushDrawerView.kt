@@ -87,8 +87,12 @@ class BrushDrawerView(
         val fl = box as? FrameLayout ?: return
         fl.background = if (on) android.graphics.drawable.GradientDrawable().apply { cornerRadius = kit.dp(10f); setColor(kit.p.drawerInk) } else null
         (fl.getChildAt(0) as? TextView)?.setTextColor(if (on) kit.p.ground else kit.p.drawerDim)
-        if (p?.media == null) (fl.getChildAt(1) as? ImageView)?.colorFilter =
-            if (on) android.graphics.PorterDuffColorFilter(kit.p.ground, android.graphics.PorterDuff.Mode.SRC_IN) else null
+        // JBW-5: a smudge's picture is a whole checkerboard, not a stroke on nothing: tinted, the chosen row was a black block.
+        // The stand-in shown before it is a light stroke like the others, so that one still turns dark.
+        val img = fl.getChildAt(1) as? ImageView
+        val solid = p != null && img?.tag == ENGINE_PICTURE && cc.joycreator.joybrush.androidkit.preview.PreviewPlan.onCheckerboard(p)
+        if (p?.media == null) img?.colorFilter =
+            if (on && !solid) android.graphics.PorterDuffColorFilter(kit.p.ground, android.graphics.PorterDuff.Mode.SRC_IN) else null
     }
 
     /** UI-JBRAND §K "Brush shelf": only the icon inverts (in a disc) when its shelf is chosen, never the word. */
@@ -262,7 +266,11 @@ class BrushDrawerView(
             asks += try {
                 source.request(slot.preset, slot.img.width, slot.img.height, previewStyle) { bitmap ->
                     // A shelf that has been swapped out, or a drawer that has closed, takes no picture.
-                    if (slot.shelf == shelfShowing && slot.img.isAttachedToWindow) slot.img.setImageBitmap(bitmap)
+                    if (slot.shelf == shelfShowing && slot.img.isAttachedToWindow) {
+                        slot.img.setImageBitmap(bitmap)
+                        slot.img.tag = ENGINE_PICTURE
+                        if (swap == null && cc.joycreator.joybrush.androidkit.preview.PreviewPlan.onCheckerboard(slot.preset)) markCurrent(currentId)
+                    }
                 }
             } catch (e: Exception) {
                 android.util.Log.w("JoyBrushDrawer", "no preview for ${slot.preset.name}", e); PreviewCancel { }
@@ -391,6 +399,8 @@ class BrushDrawerView(
 
     companion object {
         const val ROW_DP = 52f
+        /** On a row's picture once it is the engine's own, not the stand-in. */
+        private const val ENGINE_PICTURE = "engine"
 
         /** The name's band above the stroke. */
         const val LABEL_DP = 15f

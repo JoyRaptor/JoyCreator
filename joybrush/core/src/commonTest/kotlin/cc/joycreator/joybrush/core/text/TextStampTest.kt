@@ -74,7 +74,8 @@ class TextStampTest {
     @Test fun theWordsAreTidiedAndBlankWordsAreRefused() {
         assertEquals("Hello", TextStamp.words("  Hello \n"))
         assertNull(TextStamp.words("   "))
-        assertEquals(TextStamp.MAX_CHARS, TextStamp.words("x".repeat(500))!!.length)
+        assertEquals(5000, TextStamp.words("x".repeat(5000))!!.length, "nothing is cut without a word")
+        assertEquals("one\ntwo", TextStamp.words("one\r\ntwo"))
         assertTrue(TextStamp.words("two\nlines")!!.contains('\n'))
     }
 }

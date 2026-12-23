@@ -46,8 +46,9 @@ public final class Outcome {
                 each.append(IdeaEngine.q(c.name)).append(' ').append(count(c.words + c.fillersLeft, "word"));
             }
             if (c.captionsOn && !b.captionsOn) captionsOn++;
-            if (b.hasTranscript && c.hasTranscript && b.fillersLeft > c.fillersLeft) {
-                fillersCut += b.fillersLeft - c.fillersLeft;
+            // A hidden um was in no words list before it was found and cut, so what is left does not show it.
+            if (b.hasTranscript && c.hasTranscript) {
+                fillersCut += Math.max(0, Math.max(b.fillersLeft - c.fillersLeft, c.fillersCut - b.fillersCut));
             }
         }
         if (newlyTranscribed == 1) {

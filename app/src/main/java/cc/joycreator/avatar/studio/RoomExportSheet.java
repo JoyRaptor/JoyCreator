@@ -36,12 +36,13 @@ import com.fadcam.ui.dialogkit.DialogKind;
  * Avatar Studio's export sheet (slice 2, items 5 and 6; spec A11), built from Studio's own sheet parts
  * ({@link ExportSheetParts}) so the two look alike. What to make is the pilot's three-way switch ({@link ExportSwitch}), then the
  * chosen one's own parts, then the name (lane F, checklist item 40).
+ * It opens on the video the first time and on what was made last after that ({@link ExportKind}); the Menu's Share is the same sheet.
  * <ul>
- *   <li><b>Joy Creator file</b>: the character's own file, shared as it is (it opens in the pilot too).</li>
  *   <li><b>One frame</b>: a picture of the character as it stands, see-through when ticked.</li>
  *   <li><b>Video</b>: through Studio's exporter, never a second one: a new Studio project with the character on its
  *       key colour (Studio's Solid colour clip), and Studio's export sheet open on it (size, quality, progress, Stop).</li>
- *   <li><b>Send to Studio</b> (the Joy Creator file's second button): the character, its take and its voice into a chosen or new
+ *   <li><b>Editable copy</b>: the character's own file with every picture inside, shared as it is (it opens in the pilot too).</li>
+ *   <li><b>Send to Studio</b> (beside the video and the copy): the character, its take and its voice into a chosen or new
  *       project.</li>
  * </ul>
  * The room opens it with {@link #show}; the room owns nothing here but the button.
@@ -63,14 +64,20 @@ public final class RoomExportSheet {
      */
     public static void show(@NonNull Activity a, @NonNull String ref, @NonNull String name,
                             @Nullable Map<String, Object> signals) {
+        show(a, ref, name, signals, false);
+    }
+
+    /** @param share the Menu's Share: the same sheet under its own title */
+    public static void show(@NonNull Activity a, @NonNull String ref, @NonNull String name,
+                            @Nullable Map<String, Object> signals, boolean share) {
         int pad = SheetKit.dp(a, 20);
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad / 2, pad, 0);
 
-        // lane F, checklist item 40: the pilot's three-way switch first (al-export.js: Joy Creator file / One frame / Video, the
-        // file chosen when it opens), then only the chosen one's own parts; tick boxes only for what goes in (See-through)
-        final int[] kind = {KIND_FILE};
+        // lane F, checklist item 40: the pilot's three-way switch first, then only the chosen one's own parts; tick boxes only for
+        // what goes in (See-through)
+        final int[] kind = {ExportKind.last(a)};
         LinearLayout fileExtras = new LinearLayout(a), frameExtras = new LinearLayout(a), videoExtras = new LinearLayout(a);
         fileExtras.setOrientation(LinearLayout.VERTICAL);
         frameExtras.setOrientation(LinearLayout.VERTICAL);
@@ -85,11 +92,11 @@ public final class RoomExportSheet {
             android.widget.Button go = d.getButton(AlertDialog.BUTTON_POSITIVE), send = d.getButton(AlertDialog.BUTTON_NEUTRAL);
             go.setText(GO[kind[0]]);
             SheetKit.label(go, a.getString(GO_HOVER[kind[0]]));
-            send.setVisibility(kind[0] == KIND_FILE ? android.view.View.VISIBLE : android.view.View.GONE);
+            send.setVisibility(kind[0] != KIND_FRAME ? android.view.View.VISIBLE : android.view.View.GONE);
         };
-        String[] labels = {a.getString(R.string.ava_export_file), a.getString(R.string.ava_export_frame), a.getString(R.string.ava_export_video)};
-        String[] hovers = {a.getString(R.string.ava_export_file_hover), a.getString(R.string.ava_export_frame_hover),
-                a.getString(R.string.ava_export_video_hover)};
+        String[] labels = {a.getString(R.string.ava_export_video), a.getString(R.string.ava_export_frame), a.getString(R.string.ava_export_file)};
+        String[] hovers = {a.getString(R.string.ava_export_video_hover), a.getString(R.string.ava_export_frame_hover),
+                a.getString(R.string.ava_export_file_hover)};
         LinearLayout kinds = ExportSwitch.build(a, labels, hovers, kind[0], k -> {
             kind[0] = k;
             sync.run();
@@ -155,7 +162,7 @@ public final class RoomExportSheet {
         ScrollView scroll = new ScrollView(a);
         scroll.addView(root);
         AlertDialog d = StudioDialog.builder(a).kind(DialogKind.FORK)
-                .setTitle(R.string.ava_export_title)
+                .setTitle(share ? R.string.ava_share_title : R.string.ava_export_title)
                 .setView(scroll)
                 .setPositiveButton(R.string.ava_export_go, null)
                 .setNeutralButton(R.string.ava_export_send, null)
@@ -163,8 +170,7 @@ public final class RoomExportSheet {
                 .create();
         d.show();
         dialog[0] = d;
-        // Send to Studio: the Joy Creator file's way into the rest of Joy Creator (the pilot's file action), so it sits beside
-        // that choice's own button, not as a fourth kind
+        // Send to Studio: the character's way into a project of yours, beside the video's and the copy's own button, not a fourth kind
         SheetKit.label(d.getButton(AlertDialog.BUTTON_NEUTRAL), a.getString(R.string.ava_export_send_hover));
         d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             chooseProject(a, ref);
@@ -172,6 +178,7 @@ public final class RoomExportSheet {
         });
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String base = ExportSheetParts.sanitizeName(fileName.getText().toString(), name.isEmpty() ? "Character" : name);
+            ExportKind.made(a, kind[0]);
             switch (kind[0]) {
                 case KIND_FILE: shareFile(a, ref, base); break;
                 case KIND_FRAME: frame(a, ref, base, signals, seeThrough.isChecked()); break;
@@ -182,12 +189,11 @@ public final class RoomExportSheet {
         sync.run();
     }
 
-    /** The switch's three, in the pilot's order. */
-    static final int KIND_FILE = 0, KIND_FRAME = 1, KIND_VIDEO = 2;
+    static final int KIND_FILE = ExportKind.FILE, KIND_FRAME = ExportKind.FRAME, KIND_VIDEO = ExportKind.VIDEO;
     /** The go button names what it does for the one chosen (the pilot's Save the character file / Save the picture / video). */
-    private static final int[] GO = {R.string.ava_export_go_file, R.string.ava_export_go_frame, R.string.ava_export_go_video};
-    private static final int[] GO_HOVER = {R.string.ava_export_go_file_hover, R.string.ava_export_go_frame_hover,
-            R.string.ava_export_go_video_hover};
+    private static final int[] GO = {R.string.ava_export_go_video, R.string.ava_export_go_frame, R.string.ava_export_go_file};
+    private static final int[] GO_HOVER = {R.string.ava_export_go_video_hover, R.string.ava_export_go_frame_hover,
+            R.string.ava_export_go_file_hover};
 
     /** Opens Studio on a project (new when {@code projectId} is null) and drops the character there. */
     static void toStudio(Activity a, String ref, @Nullable String projectId, int keyColour, boolean blackInstead,
@@ -214,27 +220,14 @@ public final class RoomExportSheet {
                 .show();
     }
 
+    /** The copy that can be edited on: packed with every picture inside, those kept beside the file too ({@link cc.joycreator.avatar.file.CharacterSend}). */
     private static void shareFile(Activity a, String ref, String base) {
-        new Thread(() -> {
-            File out = null;
-            try {
-                CharacterLoader.forget(ref);
-                CharacterLoader.Loaded l = CharacterLoader.load(a, ref);
-                if (l != null) {
-                    File dir = new File(a.getCacheDir(), "avatar-share");
-                    if (!dir.exists()) //noinspection ResultOfMethodCallIgnored
-                        dir.mkdirs();
-                    out = new File(dir, base + ".character.json");
-                    try (FileOutputStream o = new FileOutputStream(out)) {
-                        o.write(l.doc.json.toString(2).replace("\\/", "/").getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    }
-                }
-            } catch (Exception e) {
-                out = null;
-            }
-            final File f = out;
-            a.runOnUiThread(() -> share(a, f, "application/json"));
-        }).start();
+        cc.joycreator.avatar.file.CharacterSend.send(a, () -> {
+            CharacterLoader.forget(ref);
+            CharacterLoader.Loaded l = CharacterLoader.load(a, ref);
+            if (l == null) throw new java.io.IOException("not read: " + ref);
+            return l.doc.json;
+        }, ref.startsWith(CharacterLoader.ASSET) ? null : ref, base + ".character.json");
     }
 
     private static void frame(Activity a, String ref, String base, @Nullable Map<String, Object> signals, boolean clear) {

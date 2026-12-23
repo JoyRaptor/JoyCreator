@@ -291,9 +291,15 @@ class SelectTool(
     fun commitBox(): Boolean {
         val q0 = quad0 ?: return false
         val q = boxDoc
-        val h = q?.let { homography(q0, it) }
-        if (h == null) { cancelBox(); return false }
+        val asked = q?.let { homography(q0, it) }
+        if (asked == null) { cancelBox(); return false }
         quad0 = null
+        // Paint moves by whole pixels (it would blur); the box goes exactly with it, so many small moves never drift apart.
+        val h = if (state.current is SelectionState.Pixels) asked.wholePixels() else asked
+        if (h !== asked && !h.m.contentEquals(asked.m)) {
+            boxDoc = FloatArray(8) { i -> h.apply(Pt(q0[i / 2 * 2].toDouble(), q0[i / 2 * 2 + 1].toDouble())).let { p -> (if (i % 2 == 0) p.x else p.y).toFloat() } }
+            liftedPixels?.setTransform(h)
+        }
         val ok = when (state.current) {
             is SelectionState.Lines -> {
                 val weight = if (keepWeights) LineTransform.Weight.KEEP else LineTransform.Weight.SCALE
@@ -592,7 +598,7 @@ class SelectTool(
         val s = state.current as? SelectionState.Pixels ?: return false
         if (liftedPixels == null) return false
         val o = (16f * density / view.zoom).toDouble()
-        val h = Homography.translate(o, o)
+        val h = Homography.translate(o, o).wholePixels()
         releaseLift()
         val m = SelectionMask.polygon(s.loop)
         val copy = host.liftPixels(m, keepSource = true) ?: run { onSelectionChanged(); return false }

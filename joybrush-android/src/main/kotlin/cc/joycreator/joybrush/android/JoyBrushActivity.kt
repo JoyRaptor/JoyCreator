@@ -561,7 +561,6 @@ class JoyBrushActivity : Activity() {
 
     /** The modes, in Joybot's panel: tap one to be in it. Kids is left by a two-second hold. */
     private fun addFingerModeRows(box: LinearLayout, anchor: View) {
-        menuHeading(box, "Fingers and pen")
         val now = fingerModes.modes
         for (m in now.modes) {
             val on = m.id == now.currentId

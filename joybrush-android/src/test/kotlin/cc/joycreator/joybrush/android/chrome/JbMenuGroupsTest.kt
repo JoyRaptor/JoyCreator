@@ -9,7 +9,7 @@ import org.junit.Test
 class JbMenuGroupsTest {
 
     @Test fun eightGroupsInTheSpecsOrder() {
-        assertEquals(listOf("Brush", "Pen", "Tilt", "Paint physics", "Files", "Layers", "Screen", "Look"),
+        assertEquals(listOf("Brush", "Fingers and pen", "Tilt", "Paint physics", "Files", "Layers", "Screen", "Look"),
             Group.values().map { it.title })
     }
 
@@ -22,7 +22,7 @@ class JbMenuGroupsTest {
     @Test fun everyGroupHasSomethingAndTheTiltPadLeftPen() {
         for (g in Group.values()) assertTrue(g.title, JbMenuGroups.rowsOf(g).isNotEmpty())
         assertEquals(Group.TILT, JbMenuGroups.ROWS["tilt.pad"])
-        assertEquals(listOf("pen.stabilizer", "pen.smoothing"), JbMenuGroups.rowsOf(Group.PEN))
+        assertEquals(listOf("pen.fingers", "pen.stabilizer", "pen.smoothing"), JbMenuGroups.rowsOf(Group.PEN))
     }
 
     @Test fun everyOldMoreRowHasOneHome() {

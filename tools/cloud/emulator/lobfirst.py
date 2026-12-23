@@ -16,6 +16,7 @@ W, H = 1080, 2220
 
 def on_top(nodes):
     """Only what a finger can reach: the lobby stays laid out under the Library, which covers it whole."""
+    nodes = [n for n in nodes if n.b[0] < W - 8 and n.b[2] > 8 and n.b[1] < H and n.b[3] > 0]      # the intro's next pages wait beside this one
     cut = 0
     for i, n in enumerate(nodes):
         if n.click and n.parents and n.b[2] - n.b[0] >= W * .98 and n.b[3] - n.b[1] >= H * .9:

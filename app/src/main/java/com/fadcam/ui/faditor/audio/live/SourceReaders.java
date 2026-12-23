@@ -20,14 +20,17 @@ import java.util.List;
 /** The readers of the preview's lanes: a piece is given to one that comes by its place anyway, or a new one is opened. */
 @OptIn(markerClass = UnstableApi.class)
 final class SourceReaders {
-    /** A reader nobody needs is kept this long: the next piece may carry on. */
-    private static final long KEPT_MS = 4_000;
+    /** A reader nobody needs is kept this long while it plays, the next piece may carry on; and all along while it rests. */
+    private static final long KEPT_MS = 2_000;
+    private static final int MOST = 8;
+    private static final long SLEEP_MS = 2_500;
 
     private final Context context;
     private final MediaSource.Factory sources;
     private final Handler open, read;
     private final List<Reader> readers = new ArrayList<>();   // reading thread
     private volatile int count;
+    private volatile boolean resting = true;
     /** How long opening takes here, from asking to the first sound, in ms. */
     private volatile float opensInMs = 80;
     private int opened;
@@ -39,6 +42,17 @@ final class SourceReaders {
         this.open = open;
         this.read = read;
     }
+
+    /** Nothing plays: what has been opened for the place the playhead rests at is kept for Play. */
+    void rest(boolean now) {
+        resting = now;
+        read.removeCallbacks(sleep);
+        if (now) read.postDelayed(sleep, SLEEP_MS);
+        else read.post(() -> { for (Reader r : readers) r.sleep(false); tidy(); });
+    }
+
+    /** At rest and everything read: the readers sleep, or they would look for work a hundred times a second. */
+    private final Runnable sleep = () -> { for (Reader r : readers) r.sleep(true); };
 
     /** Decoders open now. */
     int count() { return count; }
@@ -58,6 +72,11 @@ final class SourceReaders {
         if (best == null) best = new Reader(uri, feed.fromUs());
         best.idleSince = 0;
         best.run.add(feed);
+        best.sleep(false);
+        if (resting) {
+            read.removeCallbacks(sleep);
+            read.postDelayed(sleep, SLEEP_MS);
+        }
         tidy();
     }
 
@@ -71,11 +90,11 @@ final class SourceReaders {
         for (Reader r : new ArrayList<>(readers)) {
             if (!r.run.idle()) { r.idleSince = 0; again = true; continue; }
             if (r.idleSince == 0) r.idleSince = now;
-            if (r.run.over() || now - r.idleSince > KEPT_MS) r.letGo();
+            if (r.run.over() || (resting ? readers.size() > MOST : now - r.idleSince > KEPT_MS)) r.letGo();
             else again = true;
         }
         count = readers.size();
-        if (again) read.postDelayed(tidy, 500);
+        if (again && !resting) read.postDelayed(tidy, 500);
     }
 
     void close() { read.post(() -> { for (Reader r : new ArrayList<>(readers)) r.letGo(); }); }
@@ -103,6 +122,7 @@ final class SourceReaders {
                     MediaItem item = new MediaItem.Builder().setUri(uri).setClippingConfiguration(
                             new MediaItem.ClippingConfiguration.Builder().setStartPositionUs(fromUs).build()).build();
                     reader = new PieceReader(context, item, sources, open.getLooper(), read.getLooper(), this);
+                    if (asleep) reader.sleep(true);
                 } catch (RuntimeException e) { read.post(() -> end(e)); }
             });
         }
@@ -128,6 +148,14 @@ final class SourceReaders {
         @Override public void end(@Nullable Exception trouble) {
             if (read.getLooper().isCurrentThread()) run.end(trouble);
             else read.post(() -> run.end(trouble));
+        }
+
+        private volatile boolean asleep;
+
+        void sleep(boolean now) {
+            if (asleep == now) return;
+            asleep = now;
+            open.post(() -> { if (reader != null) reader.sleep(asleep); });
         }
 
         void letGo() {

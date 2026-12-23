@@ -86,7 +86,8 @@ final class LaneOutput extends Thread {
                 ready = mixer.ready(BLOCK * 20);
                 if (!playing) {
                     rest();
-                    synchronized (this) { if (!playing && seekTo < 0 && !quit) wait(ready ? 1000 : 15); }
+                    boolean settled = mixer.settled();   // the pieces after the first ones too, so that Play has a start
+                    synchronized (this) { if (!playing && seekTo < 0 && !quit) wait(ready && settled ? 1000 : 15); }
                     continue;
                 }
                 if (!begin()) { Thread.sleep(20); continue; }

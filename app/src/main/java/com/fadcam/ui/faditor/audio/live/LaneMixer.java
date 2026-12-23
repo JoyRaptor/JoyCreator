@@ -69,6 +69,9 @@ public final class LaneMixer {
         look(false);
     }
 
+    /** While it rests: all that comes within {@link #AHEAD} is being read or has been. */
+    public boolean settled() { return look(false); }
+
     /** Everything that sounds within {@code frames} from here is read far enough to begin. */
     public boolean ready(int frames) {
         look(false);
@@ -118,7 +121,7 @@ public final class LaneMixer {
     }
 
     /** Takes a new list of pieces, and opens what comes next; while it plays, nothing that would be over before it is read. */
-    private void look(boolean playing) {
+    private boolean look(boolean playing) {
         List<LanePiece> now = wanted;
         if (now != null) {
             wanted = null;
@@ -126,6 +129,7 @@ public final class LaneMixer {
             voices = voices(pieces);
         }
         int takes = playing ? opener.takes() : 0, busy = reading();
+        boolean all = true;
         for (List<LanePiece> voice : voices) {
             int here = 0;
             for (LanePiece p : voice) {
@@ -140,9 +144,13 @@ public final class LaneMixer {
                 }
                 if (!o.sound.reading()) continue;
                 // one decoder for each voice, two when what comes next is due before this one is done
-                if (++here > 1 || busy >= AT_ONCE || p.end() > at + takes * 2L + RATE / 4) break;
+                if (++here > 1 || busy >= AT_ONCE || p.end() > at + takes * 2L + RATE / 4) {
+                    all &= o.sound.has(RATE / 3) || p.end() >= at + AHEAD;
+                    break;
+                }
             }
         }
+        return all;
     }
 
     /**

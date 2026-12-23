@@ -164,6 +164,7 @@ public final class LiveLanes implements LaneSync {
         if (pieces.isEmpty()) { startMaster.run(); return; }
         gates();
         clock.stop();
+        readers.rest(false);
         output.warm(at);
         final long began = SystemClock.elapsedRealtime();
         final boolean wait = soon;
@@ -182,6 +183,7 @@ public final class LiveLanes implements LaneSync {
     @Override public void parkOnPause(long playheadMs) {
         generation++;
         clock.stop();
+        readers.rest(true);
         output.park(film(playheadMs));
     }
 
@@ -208,7 +210,10 @@ public final class LiveLanes implements LaneSync {
         stoppedAt = 0;
         gates();
         long at = film(playheadMs);
-        if (!output.playing()) output.warm(at);   // it began to play without being armed
+        if (!output.playing()) {   // it began to play without being armed
+            readers.rest(false);
+            output.warm(at);
+        }
         long late = clock.seen(System.nanoTime(), at);
         if (late != Long.MIN_VALUE && Math.abs(late) < 400_000_000L) startsAfterMs = Math.max(0, Math.min(400, startsAfterMs + late / 1e6 / 2));
     }

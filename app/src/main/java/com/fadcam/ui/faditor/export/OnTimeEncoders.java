@@ -19,9 +19,12 @@ final class OnTimeEncoders implements Codec.EncoderFactory {
     private final Context app;
     private final DefaultEncoderFactory real;
     private final int bitrate;
+    /** Where the finished mix is written down as well, or null. */
+    @Nullable private final MixTap.Mix mix;
 
     /** @param bitrate the sound's, as {@code real} was told it */
-    OnTimeEncoders(@NonNull Context context, @NonNull DefaultEncoderFactory real, int bitrate) {
+    OnTimeEncoders(@NonNull Context context, @NonNull DefaultEncoderFactory real, int bitrate, @Nullable MixTap.Mix mix) {
+        this.mix = mix;
         app = context.getApplicationContext();
         this.real = real;
         this.bitrate = bitrate;
@@ -31,6 +34,13 @@ final class OnTimeEncoders implements Codec.EncoderFactory {
     @Override
     public Codec createForAudioEncoding(@NonNull Format format, @Nullable android.media.metrics.LogSessionId session) throws ExportException {
         Codec c = real.createForAudioEncoding(format, session);
+        Format as = c.getInputFormat();
+        Codec onTime = onTime(c);
+        return mix == null || as.pcmEncoding != C.ENCODING_PCM_16BIT && as.pcmEncoding != Format.NO_VALUE ? onTime
+                : new MixTap(onTime, mix, as.sampleRate, as.channelCount);
+    }
+
+    private Codec onTime(Codec c) throws ExportException {
         if (!MimeTypes.AUDIO_AAC.equals(c.getConfigurationFormat().sampleMimeType)) return c;
         Format in = c.getInputFormat();
         if (in.pcmEncoding != C.ENCODING_PCM_16BIT && in.pcmEncoding != Format.NO_VALUE) return c;

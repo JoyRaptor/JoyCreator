@@ -450,6 +450,12 @@ public class EditorTimelineView extends View {
      */
     private float minimapLayerBandPx = 0f;
     private boolean minimapDragging = false;
+    /** Room along the mini-map's top edge for bookmark dots; zero with none. */
+    private float minimapDotBandPx = 0f;
+    private static final float MINIMAP_DOT_BAND_DP = 5f;
+    private static final float MINIMAP_DOT_RADIUS_DP = 2.5f;
+    private float minimapDownX;
+    private long minimapDotMs = -1L;
     private final Paint minimapBlockPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint minimapViewportPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint minimapViewportBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -4484,7 +4490,9 @@ public class EditorTimelineView extends View {
                 ? 0f
                 // +1 pitch of breathing room between the lowest line and the master tape.
                 : (lines * MINIMAP_LAYER_PITCH_DP + 1f) * density;
-        minimapHeightPx = MINIMAP_HEIGHT_DP * density + minimapLayerBandPx;
+        // Bookmark dots get their own thin band along the top, so they never cover a lane.
+        minimapDotBandPx = bookmarksMs.isEmpty() ? 0f : MINIMAP_DOT_BAND_DP * density;
+        minimapHeightPx = MINIMAP_HEIGHT_DP * density + minimapDotBandPx + minimapLayerBandPx;
         // Ruler band sits below the minimap strip; everything keyed off
         // rulerHeightPx shifts down together.
         rulerHeightPx = RULER_HEIGHT_DP * density + minimapHeightPx;
@@ -4530,7 +4538,7 @@ public class EditorTimelineView extends View {
 
         float thickness = MINIMAP_LAYER_LINE_DP * density;
         float pitch = MINIMAP_LAYER_PITCH_DP * density;
-        float y = 3f * density;
+        float y = 3f * density + minimapDotBandPx;
 
         List<com.fadcam.ui.faditor.layers.Track> ordered =
                 new ArrayList<>(layerTracks.size() + audioLayerTracks.size());
@@ -4599,7 +4607,7 @@ public class EditorTimelineView extends View {
         // The master tape keeps its original 16dp slot at the BOTTOM of the strip; the
         // per-layer lines (F-MINIMAP) occupy the adaptive band above it, so adding layers
         // pushes the lines upward and never shrinks the tape.
-        float top = MINIMAP_TAPE_INSET_DP * density + minimapLayerBandPx;
+        float top = MINIMAP_TAPE_INSET_DP * density + minimapDotBandPx + minimapLayerBandPx;
         float bot = minimapHeightPx - MINIMAP_TAPE_INSET_DP * density;
         float stripW = viewW - margin * 2;
         if (stripW <= 0) return;
@@ -4757,6 +4765,34 @@ public class EditorTimelineView extends View {
             canvas.drawRoundRect(vx0, vTop, vx1, vBot,
                     2f * density, 2f * density, minimapViewportBorderPaint);
         }
+        drawMinimapDots(canvas, margin, stripW);
+    }
+
+    /** One dot per bookmark along the top edge of the mini-map, in its own colour, at its time. */
+    private void drawMinimapDots(Canvas canvas, float margin, float stripW) {
+        final long spanMs = drawnSpanMs();
+        float cy = MINIMAP_DOT_BAND_DP * density / 2f + density;
+        float r = MINIMAP_DOT_RADIUS_DP * density;
+        for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : markerWorkspace.points) {
+            if (p.timeMs > spanMs) continue;
+            float x = com.fadcam.ui.faditor.markers.MiniDots.x(p.timeMs, spanMs, margin, stripW);
+            minimapBlockPaint.setColor(Studio.GROUND);
+            canvas.drawCircle(x, cy, r + density, minimapBlockPaint);
+            minimapBlockPaint.setColor(com.fadcam.ui.faditor.markers.MarkerPalette.start(p.color));
+            canvas.drawCircle(x, cy, r, minimapBlockPaint);
+        }
+    }
+
+    /** The bookmark whose dot a tap at (x, y) on the mini-map means, or -1. */
+    private long minimapDotAt(float x, float y) {
+        if (y > (MINIMAP_DOT_BAND_DP + 8f) * density) return -1L;
+        List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Point> points = markerWorkspace.points;
+        long[] times = new long[points.size()];
+        for (int i = 0; i < times.length; i++) times[i] = points.get(i).timeMs;
+        float margin = 8f * density;
+        int hit = com.fadcam.ui.faditor.markers.MiniDots.nearest(times, drawnSpanMs(), margin,
+                getWidth() - margin * 2, x, 10f * density);
+        return hit < 0 ? -1L : times[hit];
     }
 
     /** Handles taps/drags on the minimap strip: scrubs the playhead. */
@@ -4767,11 +4803,14 @@ public class EditorTimelineView extends View {
                     return false;
                 }
                 minimapDragging = true;
+                minimapDownX = e.getX();
+                minimapDotMs = minimapDotAt(e.getX(), e.getY());
                 getParent().requestDisallowInterceptTouchEvent(true);
                 seekFromMinimap(e.getX());
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (!minimapDragging) return false;
+                if (Math.abs(e.getX() - minimapDownX) > touchSlopPx) minimapDotMs = -1L;
                 seekFromMinimap(e.getX());
                 return true;
             case MotionEvent.ACTION_UP:
@@ -4779,6 +4818,11 @@ public class EditorTimelineView extends View {
                 if (!minimapDragging) return false;
                 minimapDragging = false;
                 if (listener != null) listener.onPlayheadDragFinished();
+                // A tap on a bookmark's dot lands exactly on that bookmark, not on the pixel under the finger.
+                if (minimapDotMs >= 0 && e.getActionMasked() == MotionEvent.ACTION_UP
+                        && markerInteractionListener != null) {
+                    markerInteractionListener.onSeekBookmark(minimapDotMs);
+                }
                 return true;
         }
         return minimapDragging;
@@ -7138,7 +7182,15 @@ if (sd.clip.hasVolumeKeyframes()) {
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point point : markerWorkspace.sortedPoints()) {
             bookmarksMs.add(point.timeMs);
         }
+        fitMinimapToBookmarks();
         invalidate();
+    }
+
+    /** The dot band comes with the first bookmark and goes with the last. */
+    private void fitMinimapToBookmarks() {
+        float before = minimapHeightPx;
+        recomputeMinimapHeight();
+        if (minimapHeightPx != before) requestLayout();
     }
 
     @Nullable
@@ -7418,6 +7470,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         bookmarksMs.clear();
         if (marks != null) bookmarksMs.addAll(marks);
         java.util.Collections.sort(bookmarksMs);
+        fitMinimapToBookmarks();
         invalidate();
     }
 

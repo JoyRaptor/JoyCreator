@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="marks_drawer_title">Marks</string>
+    <string name="marks_drawer_first">Tap a colour to drop your first bookmark</string>
+    <string name="marks_drawer_drop">Drop a bookmark, colour %1$d of %2$d</string>
+    <string name="marks_drawer_recolour">Change its colour</string>
+    <string name="marks_drawer_move_here">Move to the playhead</string>
+    <string name="marks_drawer_delete_bookmark">Delete bookmark</string>
+    <string name="marks_drawer_delete_region">Delete region</string>
+    <string name="marks_drawer_loop">Loop</string>
+    <string name="marks_drawer_undo_move">Move bookmark</string>
+</resources>

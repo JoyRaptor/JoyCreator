@@ -451,8 +451,10 @@ def puppet(side):
             break
     d = box("ObjectDrawer")
     n = None
+    say("INFO", "at the drawer's top: %s" % [(n.desc or n.text, n.b) for n in ui(2) if d and n.click and n.b[1] < d[1] + 60 * j.DENSITY])
     for _ in range(4):          # upright the tabs share a line with the item's own buttons, and slide in its left half
-        row = pills(d) if d else []
+        row = [k for k in ui(2) if d and k.click and k.desc and k.pkg == j.PKG and d[1] - 4 <= k.b[1] < d[1] + 110 * j.DENSITY
+               and not k.id.startswith("btn_")] if not side else pills(d) if d else []
         n = next((n for n in row if "uppet" in n.desc and n.b[2] - n.b[0] > 30 * j.DENSITY), None)
         say("INFO", "tabs: %s" % [(n.desc, n.b[0]) for n in row])
         mine = [k for k in row if k.cx < (d[0] + d[2]) / 2]

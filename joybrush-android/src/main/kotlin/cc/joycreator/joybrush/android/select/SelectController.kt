@@ -99,7 +99,7 @@ class SelectController(
 
     private val toast = SelectToast(kit, root, app::paperArgb, canvas::sampleScreen)
     private val toolHost = object : SelectionHost by host {
-        override fun toast(text: String, action: String?, onAction: (() -> Unit)?) = toast.show(text, action, onAction)
+        override fun toast(text: String, action: String?, onAction: (() -> Unit)?) = showToast(text, action, onAction)
     }
     val tool = SelectTool(toolHost, kit.dp(1f), { canvas.penHasBeenSeen })
     private val overlay = SelectOverlayView(kit.context, tool)
@@ -188,7 +188,12 @@ class SelectController(
     }
 
     /** The activity's SelectionHost.toast forwards notes here, including optional Undo actions. */
-    fun showToast(text: String, action: String? = null, onAction: (() -> Unit)? = null) = toast.show(text, action, onAction)
+    fun showToast(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
+        lastNote = text
+        toast.show(text, action, onAction)
+    }
+    /** The last thing said here, for the benches. */
+    internal var lastNote: String? = null
 
     /** The strip's pulsing width control opens the same selection-weight slider as the floating row. */
     fun showWeightSlider(anchor: View) = RowActions().weightSlider(anchor)
@@ -611,7 +616,10 @@ class SelectController(
     }
 
     /** The row's Copy and Duplicate (WordsBench). */
-    internal fun copyForBench() = copyPaint(cut = false)
+    internal fun copyForBench(cut: Boolean = false) = when (val s = tool.selection) {
+        is SelectionState.Lines -> if (cut) app.cutSelection(s) else app.copySelection(s)
+        else -> copyPaint(cut)
+    }
     internal fun duplicateForBench() = RowActions().duplicate()
 
     /** [step] times 16 dp right and down, on whole pixels (never less than one, however far zoomed in). */

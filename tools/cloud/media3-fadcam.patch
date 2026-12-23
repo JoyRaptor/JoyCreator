@@ -321,24 +321,30 @@ index 912d394..753f3ce 100644
            && ((result == C.RESULT_BUFFER_READ && buffer.timeUs >= endUs)
                || (result == C.RESULT_NOTHING_READ
 diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ProgressiveMediaPeriod.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ProgressiveMediaPeriod.java
-index dfdd90b..55b61b3 100644
+index dfdd90b..fc65954 100644
 --- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ProgressiveMediaPeriod.java
 +++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ProgressiveMediaPeriod.java
-@@ -107,6 +107,13 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -107,6 +107,19 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
  
    private static final Map<String, String> ICY_METADATA_HEADERS = createIcyMetadataHeaders();
  
 +  /**
 +   * FadCam patch: how much audio is loaded and decoded before a seek position. Decoders need what comes before (AAC the
-+   * previous packet, MP3 up to a few frames of bits), or the first moments after every cut are weak or silent. The
-+   * renderers throw it away. Mp4Extractor and FragmentedMp4Extractor start audio tracks as much earlier.
++   * previous packet), or the first moments after every cut are weak or silent. The renderers throw it away. Mp4Extractor
++   * and FragmentedMp4Extractor start audio tracks as much earlier.
 +   */
 +  private static final long AUDIO_PREROLL_US = 100_000;
++
++  /**
++   * FadCam patch: the same for MP3, whose frames may keep up to 511 bytes of their audio in the frames before. Where it is
++   * quiet a frame can be under 100 bytes, so that is up to six frames, and decoders leave out a frame they cannot fill.
++   */
++  private static final long MP3_PREROLL_US = 250_000;
 +
    private static final Format ICY_FORMAT =
        new Format.Builder().setId("icy").setSampleMimeType(MimeTypes.APPLICATION_ICY).build();
  
-@@ -896,6 +903,11 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -896,6 +909,17 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
      checkNotNull(callback).onPrepared(this);
    }
  
@@ -347,19 +353,33 @@ index dfdd90b..55b61b3 100644
 +    return format != null && MimeTypes.isAudio(format.sampleMimeType);
 +  }
 +
++  private static long getAudioPrerollUs(SampleQueue sampleQueue) {
++    return MimeTypes.AUDIO_MPEG.equals(checkNotNull(sampleQueue.getUpstreamFormat()).sampleMimeType)
++        ? MP3_PREROLL_US
++        : AUDIO_PREROLL_US;
++  }
++
    private void startLoading() {
      ExtractingLoadable loadable =
          new ExtractingLoadable(
-@@ -907,11 +919,19 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -907,11 +931,27 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
          pendingResetPositionUs = C.TIME_UNSET;
          return;
        }
 +      boolean onlyAudio = sampleQueues.length > 0;
++      long loadPositionUs = pendingResetPositionUs;
 +      for (SampleQueue sampleQueue : sampleQueues) {
 +        onlyAudio &= isAudioQueue(sampleQueue);
++        if (onlyAudio) {
++          loadPositionUs =
++              min(
++                  loadPositionUs,
++                  max(0, pendingResetPositionUs - getAudioPrerollUs(sampleQueue)));
++        }
 +      }
-+      long loadPositionUs =
-+          onlyAudio ? max(0, pendingResetPositionUs - AUDIO_PREROLL_US) : pendingResetPositionUs;
++      if (!onlyAudio) {
++        loadPositionUs = pendingResetPositionUs;
++      }
        loadable.setLoadPosition(
 -          checkNotNull(seekMap).getSeekPoints(pendingResetPositionUs).first.position,
 -          pendingResetPositionUs);
@@ -368,19 +388,19 @@ index dfdd90b..55b61b3 100644
 -        sampleQueue.setStartTimeUs(pendingResetPositionUs);
 +        sampleQueue.setStartTimeUs(
 +            isAudioQueue(sampleQueue)
-+                ? max(0, pendingResetPositionUs - AUDIO_PREROLL_US)
++                ? max(0, pendingResetPositionUs - getAudioPrerollUs(sampleQueue))
 +                : pendingResetPositionUs);
        }
        pendingResetPositionUs = C.TIME_UNSET;
      }
-@@ -983,7 +1003,11 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -983,7 +1023,11 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
        boolean seekInsideQueue =
            isSingleSample
                ? sampleQueue.seekTo(sampleQueue.getFirstIndex())
 -              : sampleQueue.seekTo(positionUs, /* allowTimeBeyondBuffer= */ loadingFinished);
 +              : (isAudioQueue(sampleQueue)
 +                      && sampleQueue.seekTo(
-+                          max(0, positionUs - AUDIO_PREROLL_US),
++                          max(0, positionUs - getAudioPrerollUs(sampleQueue)),
 +                          /* allowTimeBeyondBuffer= */ loadingFinished))
 +                  || sampleQueue.seekTo(positionUs, /* allowTimeBeyondBuffer= */ loadingFinished);
        // If we have AV tracks then an in-buffer seek is successful if the seek into every AV queue

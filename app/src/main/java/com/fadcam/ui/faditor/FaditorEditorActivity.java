@@ -53334,6 +53334,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Nullable
     private AudioClip versionBarAudioOwner() {
         if (project == null || editorTimeline == null) return null;
+        // The words on screen decide. A sound under the playhead, or a selected one with no words,
+        // used to take the chips away from the transcript being read.
+        if (transcriptIsForAudio && transcriptAudioIndex >= 0
+                && transcriptAudioIndex < project.getTimeline().getAudioClips().size()) {
+            AudioClip shown = project.getTimeline().getAudioClips().get(transcriptAudioIndex);
+            if (shown != null && shown.hasTranscript()) return shown;
+        }
+        Clip video = versionBarClip();
+        if (!transcriptIsForAudio && video != null && video.hasTranscript()) return null;
         int sel = editorTimeline.getSelectedAudioIndex();
         if (sel >= 0 && sel < project.getTimeline().getAudioClips().size()) {
             return project.getTimeline().getAudioClips().get(sel);
@@ -53347,6 +53356,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (ac != null && ph >= ac.getOffsetMs() && ph < ac.getEndOnTimelineMs()) return ac;
         }
         return null;
+    }
+
+    /** The video clip the chips speak for: the one whose words are on screen, else the selected one. */
+    @Nullable
+    private Clip versionBarClip() {
+        if (project != null && transcriptView != null && transcriptClipId != null) {
+            Clip shown = findClipById(transcriptClipId);
+            if (shown != null && shown.hasTranscript()
+                    && shown.getTranscript() == transcriptView.getTranscript()) {
+                return shown;
+            }
+        }
+        return getSelectedClip();
     }
 
     /**
@@ -53363,7 +53385,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             versions = ac.getTranscripts();
             active = ac.getActiveTranscriptIndex();
         } else {
-            Clip clip = getSelectedClip();
+            Clip clip = versionBarClip();
             versions = clip == null ? java.util.Collections.emptyList() : clip.getTranscripts();
             active = clip == null ? -1 : clip.getActiveTranscriptIndex();
         }
@@ -53483,7 +53505,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Switch which transcript version is active (panel + captions follow). */
     private void switchTranscriptVersion(int index) {
         AudioClip owner = versionBarAudioOwner();
-        Clip vOwner = owner == null ? getSelectedClip() : null;
+        Clip vOwner = owner == null ? versionBarClip() : null;
         final com.fadcam.ui.faditor.undo.CaptionTrackState before = owner != null ? captionTracksOf(owner)
                 : vOwner != null ? captionTracksOf(vOwner) : null;
         switchTranscriptVersionNow(index);
@@ -53514,7 +53536,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }
             }
         } else {
-            Clip clip = getSelectedClip();
+            Clip clip = versionBarClip();
             if (clip == null) return;
             clip.setActiveTranscriptIndex(index);
             // Single-binding (legacy) clips: keep the caption binding on the selected version so
@@ -53552,13 +53574,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * TODO(strings): hardcoded per the rebrand-freeze standing rule.
      */
     private void showTranscriptVersionMenu(int index) {
-        boolean preferAudio = (editorTimeline.getSelectedAudioIndex() >= 0
-                && editorTimeline.getSelectedAudioIndex() < project.getTimeline().getAudioClips().size());
+        final AudioClip audioOwner = versionBarAudioOwner();
+        final Clip videoOwner = audioOwner == null ? versionBarClip() : null;
         java.util.List<com.fadcam.ui.faditor.transcript.NamedTranscript> versions =
-                preferAudio
-                        ? project.getTimeline().getAudioClips()
-                                .get(editorTimeline.getSelectedAudioIndex()).getTranscripts()
-                        : (getSelectedClip() != null ? getSelectedClip().getTranscripts() : null);
+                audioOwner != null ? audioOwner.getTranscripts()
+                        : videoOwner != null ? videoOwner.getTranscripts() : null;
         if (versions == null || index < 0 || index >= versions.size()) return;
         final com.fadcam.ui.faditor.transcript.Transcript tr = versions.get(index).transcript;
 
@@ -53723,16 +53743,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     "Imported", "import", parsed);
                     // Unique label per import (Imported 2, 3, …) so the version chips are
                     // distinguishable at a glance.
-                    boolean preferAudioHere = editorTimeline.getSelectedAudioIndex() >= 0
-                            && editorTimeline.getSelectedAudioIndex()
-                                    < project.getTimeline().getAudioClips().size();
+                    final AudioClip audioOwner = versionBarAudioOwner();
+                    final Clip videoOwner = audioOwner == null ? versionBarClip() : null;
                     java.util.List<com.fadcam.ui.faditor.transcript.NamedTranscript> existingList =
                             new java.util.ArrayList<>();
-                    if (preferAudioHere) {
-                        existingList.addAll(project.getTimeline().getAudioClips()
-                                .get(editorTimeline.getSelectedAudioIndex()).getTranscripts());
-                    } else if (getSelectedClip() != null) {
-                        existingList.addAll(getSelectedClip().getTranscripts());
+                    if (audioOwner != null) {
+                        existingList.addAll(audioOwner.getTranscripts());
+                    } else if (videoOwner != null) {
+                        existingList.addAll(videoOwner.getTranscripts());
                     }
                     for (com.fadcam.ui.faditor.transcript.NamedTranscript existing : existingList) {
                         if (("import".equals(existing.engine))
@@ -53740,18 +53758,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             named.label = "Imported " + (2 + countImportSuffix(existing.label));
                         }
                     }
-                    boolean preferAudio = (editorTimeline.getSelectedAudioIndex() >= 0
-                            && editorTimeline.getSelectedAudioIndex()
-                                    < project.getTimeline().getAudioClips().size());
                     final com.fadcam.ui.faditor.undo.CaptionTrackState before;
-                    if (preferAudio) {
-                        AudioClip target = project.getTimeline().getAudioClips()
-                                .get(editorTimeline.getSelectedAudioIndex());
+                    if (audioOwner != null) {
+                        AudioClip target = audioOwner;
                         before = captionTracksOf(target);
                         target.addTranscript(named);
-                    } else if (getSelectedClip() != null) {
-                        before = captionTracksOf(getSelectedClip());
-                        getSelectedClip().addTranscript(named);
+                    } else if (videoOwner != null) {
+                        before = captionTracksOf(videoOwner);
+                        videoOwner.addTranscript(named);
                     } else {
                         return;
                     }
@@ -53767,11 +53781,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         // Wire the newest import-engine transcript on the target.
                         com.fadcam.ui.faditor.transcript.NamedTranscript newest = null;
                         java.util.List<com.fadcam.ui.faditor.transcript.NamedTranscript> pool =
-                                preferAudio
-                                        ? project.getTimeline().getAudioClips()
-                                                .get(editorTimeline.getSelectedAudioIndex()).getTranscripts()
-                                        : (getSelectedClip() != null
-                                                ? getSelectedClip().getTranscripts() : null);
+                                audioOwner != null
+                                        ? audioOwner.getTranscripts()
+                                        : (videoOwner != null
+                                                ? videoOwner.getTranscripts() : null);
                         if (pool != null) {
                             for (com.fadcam.ui.faditor.transcript.NamedTranscript nt : pool) {
                                 if ("import".equals(nt.engine)) newest = nt; // last wins = newest
@@ -53877,13 +53890,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private void confirmDeleteVersion(int index) {
-        boolean preferAudio = (editorTimeline.getSelectedAudioIndex() >= 0
-                && editorTimeline.getSelectedAudioIndex() < project.getTimeline().getAudioClips().size());
+        final AudioClip audioOwner = versionBarAudioOwner();
         java.util.List<com.fadcam.ui.faditor.transcript.NamedTranscript> versions;
         Runnable delete;
-        if (preferAudio) {
-            AudioClip ac = project.getTimeline().getAudioClips().get(editorTimeline.getSelectedAudioIndex());
-            if (ac == null || index < 0 || index >= ac.getTranscripts().size()) return;
+        if (audioOwner != null) {
+            final AudioClip ac = audioOwner;
+            if (index < 0 || index >= ac.getTranscripts().size()) return;
             versions = ac.getTranscripts();
             delete = () -> {
                 final com.fadcam.ui.faditor.undo.CaptionTrackState before = captionTracksOf(ac);
@@ -53902,7 +53914,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 recordCaptionTracks(before, getString(R.string.undo_step_delete_transcript_version));
             };
         } else {
-            Clip clip = getSelectedClip();
+            final Clip clip = versionBarClip();
             if (clip == null || index < 0 || index >= clip.getTranscripts().size()) return;
             versions = clip.getTranscripts();
             delete = () -> {

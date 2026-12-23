@@ -13,9 +13,9 @@ for i in 1 2 3 4; do has tool_text_icon && break; swipe 918 2120 300 2120 300; s
 tap_text tool_text_icon >/dev/null 2>&1; settle 5; key 4; settle 2; tap 1033 38; settle 12
 # by hand-measured places only from here: a screen reading of its own changes what is drawn
 for way in undo redo undo2; do
-    X=452; [ $way = redo ] && X=628
+    X=452; Y=1661; [ $way = redo ] && { X=628; Y=1745; }   # with the title's lane gone the buttons sit lower
     shot ${way}_before; state "$way before"
-    adb logcat -c; adb shell input tap $X 1661
+    adb logcat -c; adb shell input tap $X $Y
     for n in 1 2 3 4 5 6; do shot ${way}_$n; echo "$way picture $n $(date +%H:%M:%S.%N | cut -c1-12)"; settle 1; done
     state "$way after"
     adb logcat -d -v threadtime | grep -E "Undone|Redone|Skipped|Davey|Choreographer|BASELINE" | cut -c1-170

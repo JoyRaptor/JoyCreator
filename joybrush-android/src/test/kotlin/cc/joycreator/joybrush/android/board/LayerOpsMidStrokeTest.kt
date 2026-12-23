@@ -173,6 +173,32 @@ class LayerOpsMidStrokeTest {
         assertEquals(2, notices.size)
     }
 
+    @Test fun aLayerMovedIntoAClipOrOntoAnotherShapeSaysSo() {
+        val view = surface(); val first = view.activeLayerId; said(view)
+        val notices = ArrayList<String>(); view.onNotice = { notices.add(it) }
+        val stack = LayerStack(listOf(LayerState(first, "Shape"), LayerState("second", "Shade", clip = true), LayerState("third", "Sky")), "third")
+        set(view, "stackUi", stack)
+        view.moveLayer("third", 1)
+        assertEquals("\"Sky\" is clipped now: it shows only where \"Shape\" has paint.", notices.single())
+        // The shape taken from under its clipped layer: that layer follows whatever is under it now.
+        set(view, "stackUi", LayerStack(listOf(LayerState("base", "Ground"), LayerState(first, "Shape"), LayerState("second", "Shade", clip = true)), first))
+        view.moveLayer(first, 2)
+        assertEquals("\"Shade\" is clipped now: it shows only where \"Ground\" has paint.", notices.last())
+        assertEquals(2, notices.size)
+        // Moved inside its own clip, nothing about the clip changes, so nothing is said.
+        set(view, "stackUi", LayerStack(listOf(LayerState(first, "Shape"), LayerState("second", "Shade", clip = true), LayerState("third", "Light", clip = true)), first))
+        view.moveLayer("third", 1)
+        assertEquals(2, notices.size)
+    }
+
+    @Test fun aFullLayerListSaysWhatToDoAboutIt() {
+        val view = surface(); twoLayers(view); val reasons = said(view)
+        view.maxLayers = 2
+        view.addLayer()
+        assertEquals("On this phone a page this size has room for 2 layers. Merge two of them, or delete one, to add another.", reasons.single())
+        assertEquals(2, view.layers.size)
+    }
+
     // Edge hunt 12-22 (LAYER_OPS: a locked layer refuses deletion).
     @Test fun aLockedLayerIsNotDeletedByOneTap() {
         val view = surface(); val stack = twoLayers(view); val reasons = said(view)

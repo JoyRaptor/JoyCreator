@@ -1,5 +1,7 @@
 # Could everything the app sends be encrypted? (12-23, an answer, nothing built)
 
+**Decided 12-23:** "No" to Google at launch (the owner); B with A behind it after launch, [P123](../POSTSHIP_IDEAS.json).
+
 **Short answer.** Yes, and it would not slow the picture down. The hard part is not speed: it is that a browser only trusts a
 padlock that comes from outside the house. **Recommendation: launch as we are and tell Google "No"; after launch, get a real
 certificate through a domain of ours, with a self-made one for places without internet.**

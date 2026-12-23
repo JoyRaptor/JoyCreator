@@ -1,6 +1,7 @@
 # FR2-d: moving the old recordings, a plan for review
 
-2026-12-23, remote-freedom. **A plan only: no code is written and nothing moves until it is approved.**
+2026-12-23, remote-freedom. **Reviewed the same day by the orchestrator: build it, and stop after proof step 3.** No real old
+take moves on any phone until those results have been seen. What was decided is at the end.
 It replaces the sketch in the FR2-d row of [POINTS](../POINTS.md) ("step 3: rename in place").
 
 ## The short version
@@ -51,7 +52,7 @@ date is kept, or written in the log if Android refuses to set it, so the Library
 
 One at a time, on the folder's own thread, never while a recording or an export runs.
 
-1. **Room.** The folder must have the take's size plus 500 MB free. If not, stop and say so.
+1. **Room.** The folder must have the take's size plus 500 MB free. If not, this batch ends here (see "Little room").
 2. **Write the intention** in the log: from, to, size, SHA-256.
 3. **Copy** under a temporary name, and flush it to storage.
 4. **Check** by reading the copy back: same size, same SHA-256. If not, remove the copy; the original stays.
@@ -96,6 +97,28 @@ line, and read first on the next start.
 Because originals outlive the link changes by at least a day, no order of failure can leave a project pointing at nothing.
 A plain rename has no such cushion: the old address stops working before the last project has been told.
 
+### Interrupted by us or by the folder itself
+
+| It happens… | What the move does |
+| --- | --- |
+| An app update or a phone restart | The same as dying at that moment: the table above, read from the log |
+| Cloud sync renames the copy, or takes it out of the folder | The copy is looked for by size and SHA-256. Found: the links and the log follow it. Not found: links go back to the original, which stays |
+| Cloud sync keeps only a stand-in and downloads it again later | A copy counts as whole only when all its bytes are read back. If that fails, the original stays and it is tried again on a later start |
+| The folder's app changes or replaces the copy | The SHA-256 differs: the original stays for good, and the log says why |
+| **An older build is put back on top** | Before the originals go it finds both; afterwards the copies in the folder. The log and the marks are files of their own, so an older build never trips over them. When the newer build returns it reads the log and goes on |
+
+## Little room
+
+One take can be 2 GB and a phone may have 7 GB free, so originals and copies often cannot both fit.
+
+- **Said before it starts:** how much all the takes need, how much is free, and in how many goes it can be done.
+- **Batches.** As many takes as fit, oldest first, always leaving 500 MB. Then it waits: that batch's day passes, its originals leave,
+  and the next start goes on. The day is never shortened by itself.
+- **The Trash holds room too.** Originals go to the app's Trash, which empties itself after 30 days unless the person chose otherwise. So
+  on a full phone the next batch can wait that long. The page says so, with how much is waiting there and a way to open the Trash.
+  We never empty it for them.
+- A take that is bigger than all the free room is named, and stays where it is.
+
 ## How it is undone
 
 - **Any time before the originals go:** "Put them back" points everything at the originals and moves the copies to
@@ -112,8 +135,7 @@ One quiet offer from Joybot, and the same thing on the Space page: *"14 recordin
 uninstalling would delete them. Move them to your Joy Creator folder?"* **Move them** / **Not now**. A count while it runs,
 and it can be stopped after any take. No for now means no; it stays on the Space page and is not asked again.
 
-It needs room for the copies until the originals go. When there is not enough for all, it does as many as fit and says
-which are left.
+It needs room for the copies until the originals go. When there is not enough for all, it goes in batches ("Little room").
 
 ## What is reused
 
@@ -126,17 +148,24 @@ PC) and one for the phone. `LegacyFolderMove`'s own behaviour does not change.
 
 ## Proof, in this order
 
-1. **PC tests, failing first:** killed at every row of the table above; a clash; a short copy; a full disk; a project
+1. **PC tests, failing first:** killed at every row of the tables above; batches on a full phone; a copy renamed, half there or changed by sync; a clash; a short copy; a full disk; a project
    that cannot be written; an open project; run twice; put back at each stage. After each one, count the takes and compare
    their SHA-256 with the start.
 2. **Emulator:** made-up takes in both inside folders, a project and a player edit using them. Kill the app mid-copy and
-   mid-links, reopen, check everything plays. Then put it all back.
+   mid-links, install over it, reopen, check everything plays. Put an older build on top half-way: every take must be listed. Then put it all back.
 3. **Note 9, TEST takes only,** with the real old takes untouched: the dry run lists them, and is compared by hand.
 4. **Note 9, its real old takes.** It is the sandbox phone. Fingerprints of every take are written down first.
 5. **The owner's Note 20, last, by the owner's own tap,** after the backup on the PC has been checked file by file against the
    dry-run list.
 
-## Decisions for the review
+## Decided (orchestrator, 12-23)
+
+1. Into the Joy Creator folder, not the rename.
+2. Build now, stop after proof step 3. The owner's Note 20 is last, by the owner's own tap.
+3. The line on the Space page: yes, now, before the rest.
+4. Added: little room, interruptions by us or the folder, and an older build put back.
+
+## What the review was asked
 
 1. **Where they go:** the Joy Creator folder (recommended), or the row's rename in place.
 2. **When:** nobody loses anything by waiting, as long as nobody uninstalls. I suggest after launch for everyone, and

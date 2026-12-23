@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FR2-d: the Space page. %1$d recordings, %2$s their room -->
+    <plurals name="space_only_inside">
+        <item quantity="one">%1$d recording (%2$s) is kept only inside the app. Uninstalling Joy Creator, or clearing its storage, would delete it. To keep a copy: in the Library, hold it and choose Save to gallery.</item>
+        <item quantity="other">%1$d recordings (%2$s) are kept only inside the app. Uninstalling Joy Creator, or clearing its storage, would delete them. To keep a copy: in the Library, hold one and choose Save to gallery.</item>
+    </plurals>
+</resources>

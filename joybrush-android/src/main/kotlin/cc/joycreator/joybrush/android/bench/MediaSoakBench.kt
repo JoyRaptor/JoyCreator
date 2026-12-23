@@ -12,6 +12,7 @@ import cc.joycreator.joybrush.androidkit.BrushLibrary
 import cc.joycreator.joybrush.androidkit.JbCanvasView
 import cc.joycreator.joybrush.androidkit.bench.FrameStats
 import cc.joycreator.joybrush.androidkit.bench.StrokeReplay
+import cc.joycreator.joybrush.androidkit.gl.media.MediaCanvas
 import cc.joycreator.joybrush.androidkit.io.JbContents
 import org.json.JSONArray
 import org.json.JSONObject
@@ -69,26 +70,39 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
     }
 
     /**
-     * First: a pencil, an oil brush and a knife with nothing wet, then the same three beside a wash drying on another layer,
-     * in two views. (The soak's strokes always have some wash about; this says what the wash itself costs them.)
+     * First, the two things a second medium or layer costs a stroke, each the old way and the new in turn (off, on, on, off):
+     * a wash still running, then only damp, on another layer ([MediaCanvas.sheetYields]); and the first stroke after another
+     * layer was picked ([MediaCanvas.warmOnLayer]).
      */
     private fun beside(i: Int) {
-        val ids = listOf("media:dry:2B" to "scribble", "media:paste:Oil round" to "slowC", "media:paste:Palette knife 2" to "turns")
-        if (i >= ids.size * 8) { canvas.dryWashNow(); later(1500) { began = SystemClock.elapsedRealtime(); turn() }; return }
-        val (id, case) = ids[i % ids.size]
-        val v = i / ids.size % 2; val wet = i / ids.size / 2 % 2 == 1   // view 0 dry, 1 dry, 0 wet, 1 wet, and again
-        fun use(b: String) { canvas.preset = BenchBrushOverride.resolve(BrushLibrary.builtIn().first { it.id == b }, null) }
-        fun go() {
-            canvas.selectLayer(layers[1]); look(v); use(id)
-            later(400) { stroke(Use(id, case, null), v, if (wet) "beside a wash" else "nothing wet") { later(300) { beside(i + 1) } } }
+        val brushes = listOf("media:dry:2B" to "scribble", "media:paste:Oil round" to "slowC", "media:paste:Palette knife 2" to "turns")
+        val kinds = listOf("running wash", "damp wash", "layer change")
+        if (i >= kinds.size * brushes.size * 4) {
+            MediaCanvas.sheetYields = true; MediaCanvas.warmOnLayer = true
+            canvas.dryWashNow(); later(1500) { began = SystemClock.elapsedRealtime(); turn() }; return
         }
-        canvas.dryWashNow()
-        later(1200) {
-            if (!wet) go() else {
-                canvas.selectLayer(layers[0]); look(v); use("media:wet:Wash")
-                later(300) { StrokeReplay.play(canvas, StrokeReplay.case("band3", canvas.width, canvas.height)!!, null, onDown = {}, onUp = { later(600) { go() } }) }
+        val kind = kinds[i / (brushes.size * 4)]; val (id, case) = brushes[i / 4 % brushes.size]; val on = i % 4 == 1 || i % 4 == 2
+        fun use(b: String) { canvas.preset = BenchBrushOverride.resolve(BrushLibrary.builtIn().first { it.id == b }, if (b.startsWith("media:paste:Pal")) 110f else null) }
+        fun go() { stroke(Use(id, case, null), 0, "$kind ${if (on) "new" else "old"}") { later(300) { beside(i + 1) } } }
+        MediaCanvas.sheetYields = on; MediaCanvas.warmOnLayer = on
+        look(0)
+        if (kind == "layer change") {
+            canvas.dryWashNow(); use(id)
+            canvas.selectLayer(layers[i % 2]); later(1200) { go() }
+            return
+        }
+        fun lay(wait: Long) {
+            canvas.dryWashNow()
+            later(800) {
+                canvas.selectLayer(layers[0]); use("media:wet:Wash")
+                later(300) { StrokeReplay.play(canvas, StrokeReplay.case("band3", canvas.width, canvas.height)!!, null, onDown = {}, onUp = {
+                    later(300) { canvas.selectLayer(layers[1]); use(id); later(wait) { go() } }
+                }) }
             }
         }
+        if (kind == "running wash") lay(900)
+        else if (i % 4 == 0) lay(32_000)   // one wash gone damp serves the four strokes
+        else later(600) { go() }
     }
 
     private fun turn() {

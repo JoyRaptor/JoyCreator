@@ -534,6 +534,11 @@ class MediaCanvas(
         return null
     }
 
+    /** When [sheetFrame] was last asked, whether its water ran then, and how long the frame after a run took to come round (ms). */
+    private var sheetCalledAt = 0L
+    private var sheetRan = false
+    private var sheetGapMs = 0L
+
     /** One drawn frame of the sheet: the stroke's dabs if one paints on it, and the water's steps. True while it wants frames. */
     private fun sheetFrame(nowMs: Long): Boolean {
         val s = sheet ?: return false
@@ -546,6 +551,12 @@ class MediaCanvas(
             if (stroke == null) s.releaseIfIdle(nowMs)
             return printed
         }
+        // Another brush is painting: the water runs a few times a second, not in every one of its frames.
+        if (sheetRan) sheetGapMs = nowMs - sheetCalledAt
+        sheetCalledAt = nowMs; sheetRan = false
+        if (sheetYields && st == null && (stroke != null || paint.strokeInProgress) && !printed && sheetFrameAt > 0L &&
+            nowMs - sheetFrameAt < cc.joycreator.joybrush.core.media.WetSheetMath.besideWaitMs(s.resting, sheetGapMs)) return true
+        sheetRan = true
         // While there is something to redo the water stands, so redo finds what undo left; the next stroke lets it run.
         val still = st == null && paint.undo.canRedo
         val real = if (sheetFrameAt > 0L) (nowMs - sheetFrameAt).coerceIn(0L, 1000L).toFloat() else 0f
@@ -987,18 +998,27 @@ class MediaCanvas(
      * EVD-l2: GL thread, between strokes, after [prepare]. Loads up to [most] tiles of the visible rectangle ([docRect], doc
      * px: x0, y0, x1, y1) on [layerId] into the atlas ahead of the first touch, middle first, so that touch's frame no longer
      * loads and bakes its whole neighbourhood (Note 9 queue jbpaint-evdl-v2: load 51 + bake 35 ms in one frame). Call once a
-     * frame until it returns -1 (done, or nothing to do: a window, an engine asleep, a stroke, water running).
+     * frame until it returns -1 (done, or nothing to do: a window, no room to wake, a stroke, water running).
      */
     fun warm(layerId: String, docRect: DoubleArray, most: Int, nowMs: Long): Int {
         if (!prepareOnPick || !warmOnPick || stroke != null || unsupported != null) return -1
-        val e = engine?.takeIf { !it.asleep } ?: return -1
+        val e = engine ?: return -1
         val a = window as? MediaAtlas ?: return -1
+        if (e.asleep && (!warmOnLayer || ensure(false, quiet = true) == null)) return -1   // woken for it, if there is room now
         val (x0, y0) = e.toLayerPx(docRect[0], docRect[1])
         val (x1, y1) = e.toLayerPx(docRect[2], docRect[3])
         val cx = (docRect[0] + docRect[2]) / 2; val cy = (docRect[1] + docRect[3]) / 2
         val keys = MediaAtlasPlacement.warmOrder(minOf(x0, x1).toDouble(), minOf(y0, y1).toDouble(),
             maxOf(x0, x1).toDouble(), maxOf(y0, y1).toDouble(), Int.MAX_VALUE)
-        val n = a.warm(layerId, paint.mediaPlaneAt(layerId, cx, cy), keys, most)
+        val plane = paint.mediaPlaneAt(layerId, cx, cy)
+        // EVD-l3: another layer was picked. The atlas moves there now, as that layer's first stroke would move it (Note 9 queue
+        // 1363: 230 to 300 ms in the stroke's first frame). Never under running water, which stays on its layer.
+        if (a.elsewhere(layerId, plane)) {
+            if (!warmOnLayer || e.wetActive || e.waterInBlocks || paint.mediaStrokeInProgress) return -1
+            a.payOwedStores(paint.mediaPaper(), DOC_PX_PER_MM, water())
+            a.release()
+        }
+        val n = a.warm(layerId, plane, keys, most)
         if (n > 0) { a.touched(nowMs); noteHeld() }
         return n
     }
@@ -1488,7 +1508,9 @@ class MediaCanvas(
 
     companion object {
         /** Between frames while only dampness is left on the wet sheet ([frameDelayMs]). */
-        const val RESTING_FRAME_MS = 150L
+        const val RESTING_FRAME_MS = cc.joycreator.joybrush.core.media.WetSheetMath.RESTING_FRAME_MS
+        /** The wash runs a few times a second while another brush paints ([WetSheetMath.besideWaitMs]); false = in every frame (bench A/B). */
+        @Volatile @JvmStatic var sheetYields = true
 
         /** SEL-i: the old window paint engine (the ⋯ menu) cannot keep realistic paint inside a selection; the Atlas can. */
         const val CLIP_WINDOW_REFUSAL =
@@ -1507,6 +1529,8 @@ class MediaCanvas(
         @Volatile @JvmStatic var prepareOnPick = true
         /** EVD-l2: [warm] after the pick. Off only for a bench's before/after control (jb_bench_media_warm). */
         @Volatile @JvmStatic var warmOnPick = true
+        /** EVD-l3: picking a layer moves the atlas there between strokes; false = its first stroke does (bench A/B). */
+        @Volatile @JvmStatic var warmOnLayer = true
         /** EVD-l2: tiles [warm] loads in one frame (each ~1.6 ms load + ~1.1 ms bake on the Note 9). */
         const val WARM_PER_FRAME = 4
 

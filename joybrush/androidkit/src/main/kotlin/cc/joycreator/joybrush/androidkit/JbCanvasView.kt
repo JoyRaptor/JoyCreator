@@ -1291,6 +1291,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         emptyLayerTold = null
         stackUi = next
         activeLayer = next.activeId
+        layerPicked()
         onLayersChanged?.invoke(next)
     }
 
@@ -1812,6 +1813,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (next.activeId != activeLayer) onGl { mediaCanvas.releaseWindow(printSheet = false) }
         stackUi = next
         activeLayer = next.activeId
+        layerPicked()
         if (!next.active.hasMask) editingMask = false
         onLayersChanged?.invoke(next)
     }
@@ -5914,6 +5916,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             else post { prewarmPumping = false; requestMediaPrepare() }
         }
     }
+
+    private val layerWarm = Runnable { requestMediaPrepare() }
+
+    /**
+     * EVD-l3: another layer is in hand: a moment later, so flicking through layers moves nothing, the realistic brush's paint
+     * room moves to it between strokes (MediaCanvas.warm) and its first stroke no longer waits for that. Main thread.
+     */
+    private fun layerPicked() { removeCallbacks(layerWarm); postDelayed(layerWarm, 80) }
 
     /**
      * EVD-l: a pencil or oil brush in hand gets its atlas made between strokes (MediaCanvas.prepare), at the pick and when a

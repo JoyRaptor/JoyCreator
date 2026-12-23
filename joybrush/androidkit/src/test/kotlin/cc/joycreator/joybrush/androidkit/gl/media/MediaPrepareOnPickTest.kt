@@ -65,4 +65,24 @@ class MediaPrepareOnPickTest {
         assertTrue("capacity - WARM_FREE" in warm && "unpinAll()" in warm, "a warm-up holds nothing and evicts nothing")
         assertTrue(MediaCanvas.WARM_PER_FRAME in 1..8)
     }
+
+    private fun kit(rel: String) = sequenceOf("src/main/kotlin", "joybrush/androidkit/src/main/kotlin")
+        .map { File(it, "cc/joycreator/joybrush/androidkit/$rel") }.first { it.exists() }.readText()
+
+    // EVD-l3 (Note 9 queue 1363): the first realistic stroke after a layer change moved the whole atlas in its own frame.
+    @Test fun picking_a_layer_moves_the_atlas_between_strokes() {
+        val view = kit("JbCanvasView.kt")
+        assertTrue("layerPicked()" in view.substringAfter("fun selectLayer(id: String)").substringBefore("fun addLayer"), "picking a layer asks for its paint room")
+        val warm = kit("gl/media/MediaCanvas.kt").substringAfter("fun warm(layerId: String").substringBefore("// ---- inside")
+        val move = warm.substringAfter("a.elsewhere(layerId, plane)", "").substringBefore("a.warm(")
+        assertTrue("e.wetActive" in move && "mediaStrokeInProgress" in move, "never under running water or a stroke")
+        assertTrue(move.indexOf("payOwedStores") in 0 until move.indexOf("a.release()"), "what the last stroke owes its layer is written before the atlas leaves it")
+    }
+
+    // Queue 1363: a wash still wet on another layer made the pencil's frames 33 -> 108 ms.
+    @Test fun a_wash_gives_way_to_another_brush() {
+        val frame = kit("gl/media/MediaCanvas.kt").substringAfter("private fun sheetFrame(").substringBefore("s.frame(batch")
+        assertTrue("WetSheetMath.besideWaitMs(s.resting, sheetGapMs)" in frame, "the water runs in every frame of the pencil")
+        assertTrue("st == null" in frame.substringAfter("sheetYields &&").substringBefore("return true"), "the sheet's own stroke is never held back")
+    }
 }

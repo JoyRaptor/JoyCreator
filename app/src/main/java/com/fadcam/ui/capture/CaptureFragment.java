@@ -246,7 +246,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             }
         });
         applyMode(false);
-        if (wasFull || state != null && state.getBoolean(STATE_FULL, false)) v.post(this::goFull);   // turned, or a fold opened
+        if (wasFull || state != null && state.getBoolean(STATE_FULL, false)) v.post(() -> goFull(true));   // turned, or a fold opened
         wasFull = false;
     }
 
@@ -363,10 +363,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         return full != null && full.on();
     }
 
-    private void goFull() {
+    private void goFull(boolean again) {
         if (root == null || full == null || full.on() || mode != Mode.CAMERA || dualChosen() || !shown()) return;
         hideHints.run();
-        full.enter();
+        full.enter(again);
         afterFull();
     }
 
@@ -770,7 +770,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     @Override
     public void onDoubleTap() {
-        if (!leaveFull() && previewOn()) goFull();
+        if (!leaveFull() && previewOn()) goFull(false);
     }
 
     /** Holding the full-screen picture hides it and holding again brings it back, during a take too. */

@@ -44,6 +44,8 @@ import java.util.Map;
 final class CaptureFull {
 
     static final int GLASS = 0x8C111114;
+    /** Behind the running time: red on the usual glass cannot be read over a bright sky. */
+    private static final int GLASS_DEEP = 0xD9111114;
     static final long QUIET_MS = 4000L;
     private static final long FADE_MS = 160L;
     private static final long HINT_MS = 5000L;
@@ -53,7 +55,7 @@ final class CaptureFull {
     private final CaptureCamera camera;
     private final SharedPreferencesManager prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final View top, row, eye, prompterToggle, asleep;
+    private final View top, row, eye, prompterToggle, asleep, time;
     private final LinearLayout content, side;
     private final LensRow lens;
     private final FrameLayout picture;
@@ -85,6 +87,7 @@ final class CaptureFull {
         picture = root.findViewById(R.id.capture_picture);
         eye = root.findViewById(R.id.capture_eye);
         asleep = root.findViewById(R.id.capture_sleep_words);
+        time = root.findViewById(R.id.capture_time_pill);
         prompterToggle = root.findViewById(R.id.capture_prompter_toggle);
 
         bar = new FrameLayout(c);
@@ -165,7 +168,7 @@ final class CaptureFull {
         hp.setMarginEnd(dp(24));
         picture.addView(hint, hp);
 
-        for (View v : new View[]{leave, eye, prompterToggle, hint, root.findViewById(R.id.capture_time_pill),
+        for (View v : new View[]{leave, eye, prompterToggle, hint, time,
                 root.findViewById(R.id.capture_rec_line), root.findViewById(R.id.capture_prompter_slot)}) {
             FrameLayout.LayoutParams m = (FrameLayout.LayoutParams) v.getLayoutParams();
             edges.put(v, new int[]{m.getMarginStart(), m.topMargin, m.getMarginEnd()});
@@ -183,7 +186,8 @@ final class CaptureFull {
 
     // ── in and out ──────────────────────────────────────────────────────────
 
-    void enter() {
+    /** @param again the picture was already full and only the view was made anew (the phone was turned): no hint. */
+    void enter(boolean again) {
         if (on) return;
         on = true;
         rowAt = side.indexOfChild(row);
@@ -210,8 +214,9 @@ final class CaptureFull {
         window(true);
         bar.setVisibility(View.VISIBLE);
         leave.setVisibility(View.VISIBLE);
+        time.setBackground(round(GLASS_DEEP, dp(99)));
         show();
-        maybeHint();
+        if (!again) maybeHint();
     }
 
     void exit() {
@@ -230,6 +235,7 @@ final class CaptureFull {
         bar.removeView(row);
         strip.removeView(lens);
         lens.setOnPicture(false);
+        time.setBackground(round(GLASS, dp(99)));
         side.addView(lens, lensAt, lensWas);       // taken out last, so put back first
         side.addView(row, rowAt, rowWas);
         top.setVisibility(View.VISIBLE);

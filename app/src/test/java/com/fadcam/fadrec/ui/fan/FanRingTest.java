@@ -13,8 +13,8 @@ public class FanRingTest {
     private static final float[][] SCREENS = {{360, 700}, {411, 800}, {800, 1200}};
     // buttons, distance, spread, room each: FanPanel.layRing's own numbers
     private static final float[][] REST = {{5, 96, 150, 49}};
-    private static final float[][] TAKE = {{1, 50, 104, 0}, {6, 104, 158, 49}};
-    private static final float[][] DRAW = {{3, 52, 104, 40}, {6, 104, 158, 49}, {10, 164, 158, 41}};
+    private static final float[][] TAKE = {{1, 54, 104, 0}, {6, 104, 158, 49}};
+    private static final float[][] DRAW = {{3, 54, 104, 40}, {6, 104, 158, 49}, {10, 164, 158, 41}};
 
     @Test public void nothingOverlapsAnywhere() {
         for (float[] s : SCREENS) for (float[][] rings : new float[][][]{REST, TAKE, DRAW}) {

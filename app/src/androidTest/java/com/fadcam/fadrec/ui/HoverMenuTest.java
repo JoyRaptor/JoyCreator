@@ -452,7 +452,10 @@ public class HoverMenuTest extends HoverCase {
     private static int print(Bitmap b, Rect r) {
         int h = 7;
         for (int y = Math.max(0, r.top); y < Math.min(b.getHeight(), r.bottom); y += 2) {
-            for (int x = Math.max(0, r.left); x < Math.min(b.getWidth(), r.right); x += 2) h = h * 31 + (Color.green(b.getPixel(x, y)) > 128 ? 1 : 0);
+            for (int x = Math.max(0, r.left); x < Math.min(b.getWidth(), r.right); x += 2) {
+                int p = b.getPixel(x, y);       // the arrow is the one bright thing there, green or magenta
+                h = h * 31 + (Math.max(Color.red(p), Color.green(p)) > 150 ? 1 : 0);
+            }
         }
         return h;
     }

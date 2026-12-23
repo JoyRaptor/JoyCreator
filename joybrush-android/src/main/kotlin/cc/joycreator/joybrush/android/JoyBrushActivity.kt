@@ -468,6 +468,9 @@ class JoyBrushActivity : Activity() {
             penTricks = null
             canvas.fingerSettings = modes.settings
             selection?.fingers(modes.settings)
+            // The Undo and Redo buttons name the taps that do the same, as they are now.
+            kit.label(undoBtn, "Undo" + tapFor(modes.settings, cc.joycreator.joybrush.core.input.FingerJob.UNDO))
+            kit.label(redoBtn, "Redo" + tapFor(modes.settings, cc.joycreator.joybrush.core.input.FingerJob.REDO))
             kidsPill?.visibility = if (modes.settings.everyFingerPaints) View.VISIBLE else View.GONE
         }
         override fun say(words: String, action: String?, onAction: (() -> Unit)?) =
@@ -499,6 +502,12 @@ class JoyBrushActivity : Activity() {
             if (done) { canvas.commitLayerOpacity(before, id, v); opacityBefore = null } else canvas.previewLayerOpacity(id, v)
         }
         override fun hint(words: String?) = if (words == null) hud.hide() else hud.showHint(words)
+    }
+
+    private fun tapFor(s: cc.joycreator.joybrush.core.input.FingerSettings, job: cc.joycreator.joybrush.core.input.FingerJob): String {
+        if (s.everyFingerPaints) return ""
+        val n = (2..4).firstOrNull { s.job(cc.joycreator.joybrush.core.input.FingerMove.of(it, cc.joycreator.joybrush.core.input.FingerMove.Kind.TAP)!!) == job } ?: return ""
+        return " (or tap with ${listOf("two", "three", "four")[n - 2]} fingers)"
     }
 
     /** Kids mode's way out: a two-second hold, which a small hand does not do by accident. */
@@ -2942,6 +2951,15 @@ class JoyBrushActivity : Activity() {
         // BOT4-b: the top bar's Undo / Redo, the Guides menu, the Paper sheet and Send to Studio, as the buttons do them.
         override fun canUndo() = guideHistory.canUndo(canvasCanUndo)
         override fun canRedo() = guideHistory.canRedo(canvasCanRedo)
+        // JB-FINGERS: the finger and pen modes, changed by asking.
+        override fun fingers(words: String) = fingerModes.hear(words) { openFingerSettings() }
+        override fun fingersUndo() = fingerModes.undoChange()
+        override fun fingerModes() = this@JoyBrushActivity.fingerModes.modes.let { m -> m.modes.sortedByDescending { it.id == m.currentId } }
+            .map { Triple(it.id, it.name, cc.joycreator.joybrush.android.fingers.FingerSentences.about(it)) }
+        override fun openFingerSettings() {
+            menuGroup = cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PEN
+            moreMenu(joybotBtn)
+        }
         override fun guides(): GuideSettings = guides
         override fun setGuides(next: GuideSettings) { popovers.close(); guides = next; guidesChanged() }
         override fun launchGuide(name: String): GuideSettings? = guideOf(name).takeIf { it != guides }

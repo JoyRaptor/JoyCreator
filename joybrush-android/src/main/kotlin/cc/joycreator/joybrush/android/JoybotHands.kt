@@ -80,6 +80,16 @@ interface JoybotEnv {
     fun saveBrush(p: BrushPreset, images: cc.joycreator.joybrush.core.brush.FrozenBrushPngs?, done: (BrushPreset?, String?) -> Unit) {
         done(null, "New brushes can't be saved here.")
     }
+
+    // JB-FINGERS: what fingers and the pen do. Null, false, empty: this screen has none.
+    /** Does what [words] ask of the finger and pen settings ("switch to present", "lock turning") and answers the sentence to
+     *  say; null when they are about something else. No AI needed. */
+    fun fingers(words: String): String? = null
+    /** Puts the last change of those settings back. */
+    fun fingersUndo(): Boolean = false
+    /** Every mode's id, name and one line on what it does; the first is the one that is on. */
+    fun fingerModes(): List<Triple<String, String, String>> = emptyList()
+    fun openFingerSettings() {}
 }
 
 /** Joybot said something the person's screen could not do; [message] is the sentence to say back. */
@@ -168,6 +178,15 @@ object JoybotHands {
             else String.format(Locale.US, "%.3f,%.3f %.3f,%.3f", x0 / w * 100, y0 / h * 100, (x1 - x0) / w * 100, (y1 - y0) / h * 100)
         }
     }
+
+    /** JB-FINGERS: a finger or pen setting asked for in words, done at once; the sentence to answer, or null: not about that. */
+    @JvmStatic fun fingers(words: String): String? = readNow { it.fingers(words) }
+    /** Puts the last finger or pen setting back; false: nothing to put back. */
+    @JvmStatic fun fingersUndo(): Boolean = readNow { if (it.fingersUndo()) "" else null } != null
+    /** "id\tname\twhat it does", a line a mode, the one that is on first; null when JoyBrush isn't open. */
+    @JvmStatic fun fingerModes(): String? = readNow { e -> e.fingerModes().joinToString("\n") { "${it.first}\t${it.second}\t${it.third}" } }
+    /** Opens those settings on the screen. */
+    @JvmStatic fun openFingerSettings() { readNow { it.openFingerSettings(); null } }
 
     /** [block] on the UI thread against an open, ready screen; null when there is none, it throws, or it takes over 5 s. */
     private fun readNow(block: (JoybotEnv) -> String?): String? {

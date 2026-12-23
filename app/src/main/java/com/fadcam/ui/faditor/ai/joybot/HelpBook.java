@@ -1671,6 +1671,12 @@ public final class HelpBook {
                             + "pick A little, Medium or A lot, then tap Down, Up, Left or Right. The pin moves with the "
                             + "loudness of the sound; one Undo removes it. It isn't offered for Dangle or Stiff pins.",
                     "studio", null),
+            new Topic("studio_trim_edge", "trim a clip|shorten a clip|make a clip shorter|make a clip longer|drag the end|drag the edge"
+                    + "|clip got shorter|trimmed by accident|swipe trimmed",
+                    "Tap a clip, title or sound, then drag either end. The new length shows as you drag, and one Undo puts it "
+                            + "back. A quick flick that starts on an end only moves along the film. To trim fast, rest on the end "
+                            + "for a moment first; then it follows at any speed.",
+                    "studio", null),
             new Topic("studio_trim_selected", "trim selected|trim several|trim multiple|trim many objects|trim all selected|trim them all"
                     + "|trim at the playhead",
                     "Use Select to pick several pictures, titles, sprites or visualizers, then long-press the "

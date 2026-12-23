@@ -22,6 +22,12 @@ public final class ItemOpsBind {
     /** The shortest a handle may make a lane object, in timeline milliseconds (the handles' rule since the lane model). */
     public static final long MIN_LEN_MS = 500;
 
+    /**
+     * The shortest a SOUND may be made: one breath, one click, one "um" is far under half a second, and a cut there is
+     * the point of editing sound (W1-P014). Pictures keep {@link #MIN_LEN_MS}.
+     */
+    public static final long SOUND_MIN_LEN_MS = 50;
+
     // ── picture-in-picture ──────────────────────────────────────────────────────────────────────────────────────────
 
     @NonNull

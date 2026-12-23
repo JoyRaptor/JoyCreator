@@ -252,13 +252,109 @@ public class StretchTest {
         eq(off, 0, "every moment plays what it played");
     }
 
-    public static void main(String[] a) {
+    /** A cut's join fades for a few ms each side, a plain split does not, and nothing else in the sound changes. */
+    static void softJoins() throws Exception {
+        project();
+        StretchCut c = StretchCut.cut(tl, voice, spans(4000, 5000), Collections.<AudioClip>emptyList());
+        List<AudioClip> lane = Seams.lane(tl.getAudioClips(), c.next);
+        List<AudioClip> run = Seams.whole(tl.getAudioClips(), c.next);
+        long[] l = com.fadcam.ui.faditor.sound.SoftJoin.of(lane, run.get(0), true, true);
+        long[] r = com.fadcam.ui.faditor.sound.SoftJoin.of(lane, run.get(1), true, true);
+        check(l[0] == 0 && l[1] > 0, "the piece before a cut ends soft, and starts as it did");
+        check(r[0] > 0 && r[1] == 0, "the piece after a cut starts soft, and ends as it did");
+        AudioClip[] h = com.fadcam.ui.faditor.model.ItemOpsBind.cut(run.get(0), run.get(0).getOffsetMs() + 120,
+                com.fadcam.ui.faditor.model.ItemOpsBind.SOUND_MIN_LEN_MS);
+        check(h != null, "a sound splits a tenth of a second in");
+        long[] s = com.fadcam.ui.faditor.sound.SoftJoin.of(java.util.Arrays.asList(h[0], h[1]), h[1], true, true);
+        check(s[0] == 0 && s[1] == 0, "a plain split plays straight on");
+        long[] j = com.fadcam.ui.faditor.sound.SoftJoin.of(lane, run.get(1), false, false);
+        check(j[0] > 0 && j[1] > 0, "a jump inside a clip is soft too");
+
+        com.fadcam.ui.faditor.sound.JoinFadeProcessor p = new com.fadcam.ui.faditor.sound.JoinFadeProcessor(8, 8, 100);
+        p.configure(new androidx.media3.common.audio.AudioProcessor.AudioFormat(48000, 2, androidx.media3.common.C.ENCODING_PCM_16BIT));
+        p.flush();
+        java.nio.ByteBuffer in = java.nio.ByteBuffer.allocateDirect(4800 * 4).order(java.nio.ByteOrder.nativeOrder());
+        for (int i = 0; i < 9600; i++) in.putShort((short) 10000);
+        in.flip();
+        p.queueInput(in);
+        java.nio.ByteBuffer out = p.getOutput();
+        eq(out.remaining(), 4800 * 4, "as long as it was");
+        int step = 0, prev = 0, whole = 0;
+        for (int i = 0; i < 4800; i++) {
+            int x = out.getShort(), y = out.getShort();
+            if (x != y) step = 99999;
+            step = Math.max(step, Math.abs(x - prev));
+            prev = x;
+            if (i >= 384 && i <= 4416 && x == 10000) whole++;
+        }
+        check(step <= 40, "it comes up and goes down smoothly (biggest step " + step + ")");
+        check(prev <= 40, "it ends at nothing (" + prev + ")");
+        eq(whole, 4033, "the middle is untouched");
+    }
+
+    static com.fadcam.ui.faditor.transcript.Transcript talk(String... w) {   // "word from to"
+        com.fadcam.ui.faditor.transcript.Transcript t = new com.fadcam.ui.faditor.transcript.Transcript();
+        for (String s : w) {
+            String[] p = s.split(" ");
+            t.words.add(new TranscriptWord(p[0], Long.parseLong(p[1]), Long.parseLong(p[2])));
+        }
+        return t;
+    }
+
+    static String spansOf(List<com.fadcam.ui.faditor.sound.SoundMarks.Mark> m) {
+        StringBuilder b = new StringBuilder();
+        for (com.fadcam.ui.faditor.sound.SoundMarks.Mark k : m) b.append(k.kind).append(' ').append(k.from).append('-').append(k.to).append(' ');
+        return b.toString().trim();
+    }
+
+    /** The words follow the cuts, the ums and repeats are found, and a gap counts only when everyone is quiet. */
+    static void wordsAndMarks() {
+        project();   // voice starts at 1000 on the timeline
+        voice.addTranscript(new NamedTranscript("t", "vosk", talk("Hello 500 900", "um, 1000 1300", "over 2000 2300", "the 2300 2450",
+                "over 2500 2800", "the 2800 2950", "lake 3000 3400", "Um 6000 6200", "right 6250 6600")));
+        com.fadcam.ui.faditor.sound.SoundWords w = com.fadcam.ui.faditor.sound.SoundWords.of(tl.getAudioClips(), voice);
+        String m = spansOf(com.fadcam.ui.faditor.sound.SoundMarks.words(w));
+        check(m.equals("UM 1930-2350 TWICE 2930-3500 UM 6930-7250"), "ums and a repeat of two words: " + m);
+        StretchCut c = StretchCut.cut(tl, voice, spans(3000, 4000), Collections.<AudioClip>emptyList());
+        w = com.fadcam.ui.faditor.sound.SoundWords.of(tl.getAudioClips(), c.next);
+        check(w.words.get(2).gone && w.words.get(6).gone == false, "words in the cut are gone, the rest play");
+        eq(w.words.get(8).from, 1000 + 6250 - 1000, "a word after the cut is a second earlier");
+        eq(w.words.get(2).from, 3000, "a word that is gone stands at the cut");
+        c.undo();
+
+        Map<AudioClip, List<long[]>> heard = new HashMap<>();
+        heard.put(voice, spans(1000, 3000, 5000, 6000, 6500, 8000));
+        List<AudioClip> none = new ArrayList<>();
+        m = spansOf(com.fadcam.ui.faditor.sound.SoundMarks.gaps(tl.getAudioClips(), voice, none, heard));
+        check(m.equals("GAP 4150-5850"), "one long gap, not the breath, not the ends: " + m);
+        List<long[]> ends = com.fadcam.ui.faditor.sound.SoundMarks.ends(tl.getAudioClips(), voice, none, heard);
+        check(ends.size() == 2 && ends.get(0)[0] == 1000 && ends.get(0)[1] == 1850 && ends.get(1)[1] == voice.getEndOnTimelineMs(), "the quiet ends");
+        heard.put(mic, spans(0, 100000));
+        List<AudioClip> two = new ArrayList<>(Collections.singletonList(mic));
+        eq(com.fadcam.ui.faditor.sound.SoundMarks.gaps(tl.getAudioClips(), voice, two, heard).size(), 0, "somebody else talks there");
+
+        com.fadcam.ui.faditor.sound.SoundFocus f = new com.fadcam.ui.faditor.sound.SoundFocus();
+        w = com.fadcam.ui.faditor.sound.SoundWords.of(tl.getAudioClips(), voice);
+        f.find(com.fadcam.ui.faditor.sound.SoundMarks.words(w));
+        eq(f.going().size(), 2, "said twice starts off");
+        f.toggleKeep(f.markAt(2000, 0));
+        eq(f.going().size(), 1, "one kept");
+        f.find(com.fadcam.ui.faditor.sound.SoundMarks.words(w));
+        eq(f.going().size(), 1, "still kept when found again");
+        f.pick(5000, 4000);
+        check(f.from() == 4000 && f.to() == 5000 && !f.finding(), "a stretch ends the finding");
+        eq(com.fadcam.ui.faditor.sound.SoundMarks.quietEdge(2400, w, voice, null, 280), 2330, "an edge jumps to the end of the word");
+    }
+
+    public static void main(String[] a) throws Exception {
         cutAndBack();
         severalAtOnce();
         edges();
         mergedSettings();
         whoGoesAlong();
         anyCuts();
+        softJoins();
+        wordsAndMarks();
         System.out.println("StretchTest: " + pass + " passed, " + fail + " failed");
         System.exit(fail == 0 ? 0 : 1);
     }

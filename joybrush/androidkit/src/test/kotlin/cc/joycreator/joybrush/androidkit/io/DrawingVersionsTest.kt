@@ -36,6 +36,13 @@ class DrawingVersionsTest {
         assertEquals(1, kept().size)
     }
 
+    @Test fun aVersionKeepsTheDrawingsPictureAsItWas() {
+        val picture = File(folder, "thumbs/current.joybrush.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(7)) }
+        val version = DrawingVersions.keep(saved(1_700_000_000_000L, 1), gapMs = 0)!!
+        picture.writeBytes(byteArrayOf(8))
+        assertContentEquals(byteArrayOf(7), DrawingVersions.thumbnail(version))
+    }
+
     @Test fun eachDrawingHasItsOwn() {
         DrawingVersions.keep(saved(1_700_000_000_000L, 1), gapMs = 0)
         val other = File(folder, "drawing-2.joybrush").apply { writeBytes(byteArrayOf(1)) }

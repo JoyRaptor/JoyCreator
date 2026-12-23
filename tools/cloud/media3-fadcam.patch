@@ -271,7 +271,7 @@ index 310f6c3..3950617 100644
            EncoderUtil.findHighestSupportedEncodingLevel(
                encoderInfo, mimeType, expectedEncodingProfile);
 diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java
-index 70bad25..fa80125 100644
+index 70bad25..0cb17c4 100644
 --- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java
 +++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java
 @@ -129,6 +129,11 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
@@ -305,7 +305,7 @@ index 70bad25..fa80125 100644
      super.onPositionReset(positionUs, joining);
      audioSink.flush();
  
-@@ -792,6 +802,50 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
+@@ -792,6 +802,51 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
      audioSink.handleDiscontinuity();
    }
  
@@ -324,8 +324,9 @@ index 70bad25..fa80125 100644
 +    int frameSize = Util.getPcmFrameSize(format.pcmEncoding, format.channelCount);
 +    long frames = buffer.remaining() / frameSize;
 +    long timeUs = presentationTimeUs;
-+    long startUs = max(getLastResetPositionUs(), getOutputStreamStartPositionUs());
-+    if (startUs > timeUs) {
++    long startUs = getOutputStreamStartPositionUs();
++    // Only in a stream the renderer has run on into; after a seek whole buffers are dropped, as ever.
++    if (startUs > getLastResetPositionUs() && startUs > timeUs) {
 +      long before =
 +          ((startUs - timeUs) * format.sampleRate + C.MICROS_PER_SECOND / 2) / C.MICROS_PER_SECOND;
 +      if (before >= frames) {
@@ -356,7 +357,7 @@ index 70bad25..fa80125 100644
    @Override
    protected boolean processOutputBuffer(
        long positionUs,
-@@ -818,6 +872,16 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
+@@ -818,6 +873,16 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
        return true;
      }
  
@@ -373,7 +374,7 @@ index 70bad25..fa80125 100644
      if (isDecodeOnlyBuffer) {
        if (codec != null) {
          codec.releaseOutputBuffer(bufferIndex, false);
-@@ -851,6 +915,7 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
+@@ -851,6 +916,7 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
      }
  
      if (fullyConsumed) {

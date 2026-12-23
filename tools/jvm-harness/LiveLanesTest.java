@@ -23,19 +23,22 @@ public final class LiveLanesTest {
         int open, most, opened;
         final long startNs, perSecondNs;   // to open a decoder; to decode a second of sound
         final int keeps;                   // frames a reader holds
+        /** A lane's next piece carries on where the one before ended, with the reader that has just read that (SourceRun). */
+        boolean runsOn;
+        final java.util.Set<String> ended = new java.util.HashSet<>();
         Phone(long startMs, long perSecondMs, int keepsMs) { startNs = startMs * 1_000_000; perSecondNs = perSecondMs * 1_000_000; keeps = keepsMs * SR / 1000; }
 
         class Sound implements PieceSound {
             LanePiece p;
             final long origin;   // where what it is made of begins
-            final long from, born = now;
+            final long from, born = now, startNs;
             long read, taken;
             boolean decoder = true;
-            Sound(LanePiece p, long skip) { this.p = p; origin = p.start - p.from; from = skip; opened++; most = Math.max(most, ++open); }
+            Sound(LanePiece p, long skip) { this.p = p; origin = p.start - p.from; from = skip; opened++; most = Math.max(most, ++open); startNs = runsOn && ended.remove(p.line + p.start) ? 0 : Phone.this.startNs; }
             void run() {   // what has been decoded by now
                 long can = now - born < startNs ? 0 : (long) ((now - born - startNs) * (double) SR / perSecondNs);
                 read = Math.max(read, Math.min(Math.min(can, taken + keeps), p.end() - origin - from));
-                if (decoder && read >= p.end() - origin - from) { decoder = false; open--; }
+                if (decoder && read >= p.end() - origin - from) { decoder = false; open--; ended.add(p.line + p.end()); }
             }
             @Override public int add(float[] into, int at, int frames) {
                 run();
@@ -75,10 +78,13 @@ public final class LiveLanesTest {
     static int told = 3_000_000;
 
     /** Plays {@code pieces} under {@code film} for {@code seconds}; {@code lanes} sounds are always due. */
-    static Heard play(List<LanePiece> pieces, int lanes, Film film, double seconds, Phone ph, Edit edit, int seed, double guessMs) {
+    static Heard play(List<LanePiece> pieces, int lanes, Film film, double seconds, Phone ph, Edit edit, int seed, double guessMs) { return play(pieces, lanes, film, seconds, ph, edit, seed, guessMs, 1); }
+
+    /** @param rested how long the editor stood open before Play, in seconds */
+    static Heard play(List<LanePiece> pieces, int lanes, Film film, double seconds, Phone ph, Edit edit, int seed, double guessMs, int rested) {
         LaneMixer m = new LaneMixer(new PieceSound.Opener() {
             @Override public PieceSound open(LanePiece p, long skip) { return ph.new Sound(p, skip); }
-            @Override public int takes() { return (int) (ph.startNs * SR / 1_000_000_000L); }
+            @Override public int takes(LanePiece before, LanePiece p) { return ph.runsOn && before != null && before.end() == p.start && before.line.equals(p.line) ? 0 : (int) (ph.startNs * SR / 1_000_000_000L); }
         });
         LaneFollower f = new LaneFollower(m);
         FilmClock clock = new FilmClock();
@@ -87,7 +93,7 @@ public final class LiveLanesTest {
         m.setPieces(pieces);
         // the playhead has rested here for a second, as in an editor that is looked at; then Play is pressed
         m.seek(Math.round(film.at(0) * SR));
-        for (int i = 0; i < 50; i++) { m.ready(SR / 5); ph.now += 20_000_000; }
+        for (int i = 0; i < 50 * rested; i++) { m.ready(SR / 5); ph.now += 20_000_000; }
         long wait = 0;
         while (!m.ready(SR / 5) && wait < 400) { ph.now += 5_000_000; wait += 5; }
         long t0 = ph.now, latency = 90_000_000;
@@ -161,6 +167,11 @@ public final class LiveLanesTest {
         check(good(h, 0) && h.most <= 8, "25 pieces on each of four lanes, cut anywhere: " + say(h));
         h = play(lanes(6, 200, 130, false, 4), 6, late(0, 0.06), 120, new Phone(120, 90, 500), null, 4, 60);
         check(good(h, 0.001) && h.most <= 8, "200 pieces on each of six lanes, on a slow phone: " + say(h));
+        // the 2 GB emulator of 12-23: 2.4 s to open a file, but a lane cut into touching pieces is one recording, and runs on
+        Phone slow = new Phone(2_400, 60, 500);
+        slow.runsOn = true;
+        h = play(lanes(4, 25, 13, false, 15), 4, late(0, 0.06), 12, slow, null, 15, 60, 8);
+        check(h.within(20) > 99 && h.silent < h.blocks * 0.02, "a phone that needs 2.4 s to open a file, four lanes of 25 touching pieces: " + say(h));
         // a phone that needs half a second to open a file, and pieces hardly longer: two at once, and nothing is lost
         h = play(lanes(3, 25, 13, false, 12), 3, late(0, 0.06), 12, new Phone(450, 60, 500), null, 12, 60);
         check(h.within(20) > 99 && h.silent < h.blocks * 0.02 && h.most <= LaneMixer.AT_ONCE, "a very slow phone, 25 pieces from all over on each of three lanes: " + say(h));

@@ -45,8 +45,7 @@ import java.nio.ByteOrder;
  * <p>Android's "start capturing?" is not tapped: the test first runs {@code adb shell appops set com.fadcam.beta PROJECT_MEDIA allow}
  * and {@code pm grant ... RECORD_AUDIO}, and takes the first back afterwards.
  *
- * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.HearProofActivity -e project_id ID --el ms 13000 [--ez one_mix true|false] [-e do cuts|scrub] [--ez warm true]</pre>
- * {@code warm}: the film's next clip is warmed up (MasterPlaybackEngine.warmNextClip), for this run only.
+ * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.HearProofActivity -e project_id ID --el ms 13000 [--ez one_mix true|false] [-e do cuts|scrub]</pre>
  * {@code do cuts}: sounds are cut at the playhead while it plays, by the editor's own cut; nothing may be heard of it. {@code do
  * scrub}: it plays a little, is paused and moved to 5 s, and is recorded from the Play after that.
  * {@code one_mix} plays the sound lanes that way for this run only; the setting is put back when it ends.
@@ -65,7 +64,7 @@ public final class HearProofActivity extends Activity {
     @Override protected void onActivityResult(int request, int result, @Nullable Intent data) {
         if (result != RESULT_OK || data == null) { Log.e(TAG, "FAIL Android did not allow the capture"); finish(); return; }
         startForegroundService(new Intent(this, Ear.class).putExtra("yes", data).putExtra("project_id", getIntent().getStringExtra("project_id"))
-                .putExtra("ms", getIntent().getLongExtra("ms", 13_000)).putExtra("warm", getIntent().getBooleanExtra("warm", false)).putExtra("do", getIntent().getStringExtra("do")).putExtra("one_mix", getIntent().hasExtra("one_mix") ? getIntent().getBooleanExtra("one_mix", false) ? 1 : 0 : -1));
+                .putExtra("ms", getIntent().getLongExtra("ms", 13_000)).putExtra("do", getIntent().getStringExtra("do")).putExtra("one_mix", getIntent().hasExtra("one_mix") ? getIntent().getBooleanExtra("one_mix", false) ? 1 : 0 : -1));
         finish();
     }
 
@@ -90,7 +89,6 @@ public final class HearProofActivity extends Activity {
             id = i.getStringExtra("project_id");
             ms = i.getLongExtra("ms", 13_000);
             what = String.valueOf(i.getStringExtra("do"));
-            com.fadcam.ui.faditor.compositor.MasterPlaybackEngine.warmNextClip = i.getBooleanExtra("warm", false);
             int mix = i.getIntExtra("one_mix", -1);
             if (mix >= 0) {
                 was = com.fadcam.ui.faditor.audio.live.LiveLanesSetting.oneMix(this);
@@ -195,7 +193,6 @@ public final class HearProofActivity extends Activity {
 
         @Override public void onDestroy() {
             on = false;
-            com.fadcam.ui.faditor.compositor.MasterPlaybackEngine.warmNextClip = false;
             if (was != null) com.fadcam.ui.faditor.audio.live.LiveLanesSetting.setOneMix(this, was);
             getApplication().unregisterActivityLifecycleCallbacks(this);
             main.removeCallbacksAndMessages(null);

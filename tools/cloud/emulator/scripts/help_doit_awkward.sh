@@ -11,9 +11,9 @@ beside() {   # beside <name> <question> <test> <play|still>
     [ "$(at 'Got it')" != 0 ] && { press "Got it"; settle 2; vdump; }
     local b a c1 c2; b=$(state)
     adb shell input tap $(last btn_ai_assistant); settle 8; vdump
-    adb shell input tap $(last chat_input); settle 2; adb shell input text "$(echo "$2" | sed 's/ /%s/g')"
+    adb shell input tap $(last chat_input); settle 2; local w sp=""; for w in $2; do adb shell input text "$sp$w"; sp=%s; sleep 2; done   # word by word: a long line loses letters here
     for i in $(seq 1 20); do vdump; [ "$(at "=$2")" != 0 ] && break; sleep 2; done   # beside a Studio the letters come slowly
-    [ "$(at "=$2")" != 0 ]; ok $? "beside $1: the question is typed in full" || return; adb shell input keyevent 111; settle 2
+    [ "$(at "=$2")" != 0 ]; ok $? "beside $1: the question is typed in full" "$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml chat_input)" || { shot "beside_$1_typed"; return; } adb shell input keyevent 111; settle 2
     vdump; adb shell input tap $(last chat_send); topic >/dev/null; settle 3
     vdump; [ "$(at chat_input)" != 0 ] || { res "FAIL beside $1: the chat closed"; shot "beside_$1_lost"; return; }
     [ "$4" = play ] && { adb shell input tap $(last btn_play_pause); settle 3; }

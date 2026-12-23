@@ -205,10 +205,42 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         this.context = context.getApplicationContext();
     }
 
+    /** STU-1te: the players were let go behind another app and made again; the picture is still to be put back. */
+    private boolean cameBack;
+    /** The speed the released player had: a new one starts at 1x. */
+    @Nullable private androidx.media3.common.PlaybackParameters lastSpeed;
+
+    /** True once after the editor came back from behind another app with a film loaded. */
+    public boolean takeCameBack() {
+        boolean was = cameBack;
+        cameBack = false;
+        return was;
+    }
+
+    /**
+     * Give {@code p}'s video another surface. Paused, the picture stays the frame it was (STU-1ta): the decoder
+     * sends a new surface only the NEXT frame it has ready, so the film went on by one at the first title. An exact
+     * seek to the frame on screen draws that one again, whatever kind of seek the last scrub left set.
+     */
+    public void moveVideo(@NonNull ExoPlayer p, @NonNull Runnable move) {
+        final boolean paused = !p.getPlayWhenReady();
+        // An exact seek shows the first frame at or after its time: a frame drawn ahead of the clock IS the clock's.
+        final long clock = p.getCurrentPosition();
+        long at = Math.min(clock, PausedFrame.restAt(clock, DrawnFrame.on(p).positionMs(p)));
+        if (p == player) at = Math.max(at, Math.min(trimStartMs, trimEndMs));
+        move.run();
+        if (!paused) return;
+        SeekParameters was = p.getSeekParameters();
+        p.setSeekParameters(SeekParameters.EXACT);
+        p.seekTo(p.getCurrentMediaItemIndex(), at);
+        p.setSeekParameters(was);
+    }
+
     // ── Lifecycle ────────────────────────────────────────────────────
 
     @Override
     public void onStart(@NonNull LifecycleOwner owner) {
+        if (currentClip != null) cameBack = true;
         initializePlayer();
         reacquireGaplessIfNeeded();
     }
@@ -335,8 +367,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
      * The live FX preview letting go of the picture: give the PlayerView's own surface back to the
      * player it took, {@link #activeVideoPlayer()} (the gapless engine's while that drives;
      * {@link #restoreVideoOutput} only ever restores the legacy player, which left the engine's
-     * frames going to the hidden FX view). Paused, a zero-distance seek re-renders the current
-     * frame: a decoder sends a newly attached surface nothing until it decodes again (12-13).
+     * frames going to the hidden FX view). Paused, the same frame is drawn again ({@link #moveVideo}).
      */
     public void restoreLiveVideoOutput() {
         ExoPlayer p = activeVideoPlayer();
@@ -347,8 +378,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         }
         // An older restore may have given the legacy player this view while the engine drove.
         if (player != null && player != p) player.clearVideoTextureView(tv);
-        p.setVideoTextureView(tv);
-        if (!p.getPlayWhenReady()) p.seekTo(p.getCurrentMediaItemIndex(), p.getCurrentPosition());
+        moveVideo(p, () -> p.setVideoTextureView(tv));
     }
 
     /** Undo {@link #retargetVideoOutput}: reattach the PlayerView's own video surface. */
@@ -1348,10 +1378,10 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
 
             // Reload current clip if we had one
             if (currentClip != null && needsPrepare) {
-                preparePlayer(currentClip);
-                if (lastPosition > 0) {
-                    pendingSeekMs = trimStartMs + lastPosition;
-                }
+                // STU-1te: opened AT the place it was left. Opened at its start and sent there by a seek, it came to
+                // the nearest keyframe: another moment than the playhead's.
+                preparePlayer(currentClip, lastPosition);
+                if (lastSpeed != null) player.setPlaybackParameters(lastSpeed);
                 player.setPlayWhenReady(playWhenReady);
 
                 // Re-apply volume from clip state.  A newly created ExoPlayer
@@ -1513,6 +1543,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         }
         if (player != null) {
             playWhenReady = player.getPlayWhenReady();
+            lastSpeed = player.getPlaybackParameters();
             lastPosition = Math.max(0, player.getCurrentPosition() - trimStartMs);
             player.removeListener(internalListener);
             player.release();

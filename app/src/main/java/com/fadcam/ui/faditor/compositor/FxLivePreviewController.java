@@ -87,6 +87,9 @@ public final class FxLivePreviewController {
         default long legacyLoopOffsetMs() { return -1L; }
         /** Hand video output back to the PlayerView's own surface. */
         void restoreVideoOutput();
+
+        /** Run {@code move}, which gives {@code p} another surface; a paused film keeps its frame through it. */
+        default void moveVideo(@NonNull ExoPlayer p, @NonNull Runnable move) { move.run(); }
         /** The clip under the playhead, whose colour grade the preview must show. */
         @Nullable com.fadcam.ui.faditor.model.Clip clipAtPlayhead();
 
@@ -2442,7 +2445,7 @@ public final class FxLivePreviewController {
             }
         }
         try {
-            p.setVideoSurface(s);
+            host.moveVideo(p, () -> p.setVideoSurface(s));
             routed = true;
             routedPlayer = p;
             FLog.i(TAG, "live FX preview engaged");

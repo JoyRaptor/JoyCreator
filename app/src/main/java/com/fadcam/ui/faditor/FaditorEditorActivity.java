@@ -3167,7 +3167,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             handoffArrival.roomReady(editorTimeline, findViewById(R.id.btn_ai_assistant), findViewById(R.id.canvas_frame));
         }
 
+        showPlayheadPicture();
         playheadHandler.post(playheadUpdater);
+    }
+
+    /**
+     * STU-1te: back in this editor, a paused film shows the moment its playhead is on, as a lifted scrub leaves it.
+     * Leaving took a paused blend down (onPause), and going behind another app let the player go (it is made again).
+     */
+    private void showPlayheadPicture() {
+        if (playerManager == null || project == null || editorTimeline == null) return;
+        boolean remade = playerManager.takeCameBack();
+        if (filmWantsToPlay() || transitionPlaybackActive || imagePlaybackActive || audioTailActive) return;
+        Timeline tl = project.getTimeline();
+        if (selectedClipIndex < 0 || selectedClipIndex >= tl.getClipCount()) return;
+        Clip clip = tl.getClip(selectedClipIndex);
+        if (clip == null) return;
+        if (remade) seekExactAtPlayhead();
+        if (getTransitionAtSeam(selectedClipIndex) == null) return;
+        if (!clip.isGeneratedSlide() && !isSourceResolvable(clip.getSourceUri())) return;
+        updateScrubTransitionPreview(clip, selectedClipIndex, com.fadcam.ui.faditor.model.PreviewClock.seekMediaMs(
+                tl, selectedClipIndex, editorTimeline.getPlayheadPositionMs()));
     }
 
     /** Someone (Joybot, a second editor, the Library) wrote this project's file while it was not ours: take it in. */
@@ -35874,6 +35894,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         @Override
                         public androidx.media3.exoplayer.ExoPlayer activeVideoPlayer() {
                             return playerManager == null ? null : playerManager.activeVideoPlayer();
+                        }
+                        @Override public void moveVideo(@NonNull androidx.media3.exoplayer.ExoPlayer p, @NonNull Runnable move) {
+                            if (playerManager != null) playerManager.moveVideo(p, move); else move.run();
                         }
                         @Override public void restoreVideoOutput() {
                             if (playerManager != null) playerManager.restoreLiveVideoOutput();

@@ -215,6 +215,62 @@ public final class StudioSoundDeskTest {
         }
     }
 
+    /** Tidy as it opens, with Clean the voice: the clean copy and the cuts together, and one Undo for both. */
+    @Test public void tidyCleansTheVoiceToo() throws Exception {
+        FaditorProject p = new FaditorProject("p014-tidy-clean");
+        p.getTimeline().addAudioClip(voice(), false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            choose(a, "voice");
+            Thread.sleep(3000);
+            tap("Tidy");
+            Thread.sleep(4000);
+            tap("Do it");
+            Thread.sleep(1500);
+            shot(p, "1-cleaning");
+            String[] got = {""};
+            boolean[] clean = {false};
+            long t0 = SystemClock.uptimeMillis();
+            while (SystemClock.uptimeMillis() - t0 < 300_000 && got[0].split(" ").length < 3) {
+                Thread.sleep(2000);
+                onMain(() -> got[0] = places(a, "voice"));
+            }
+            Thread.sleep(2500);
+            shot(p, "2-tidied");
+            onMain(() -> {
+                clean[0] = true;
+                for (AudioClip c : timeline(a).getAudioClips()) clean[0] &= c.isBakedSource();
+            });
+            MotionEmu.log("P014 tidy clean " + got[0] + " after " + (SystemClock.uptimeMillis() - t0) + " ms, clean " + clean[0]);
+            assertEquals("three pieces: " + got[0], 3, got[0].split(" ").length);
+            assertTrue("every piece plays the clean copy", clean[0]);
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(2000);
+            onMain(() -> {
+                assertEquals("one Undo: the cuts", "0:0-10000", places(a, "voice"));
+                assertFalse("and the cleaning", clip(a, "voice").isBakedSource());
+            });
+            onMain(() -> invoke(a, "performRedo", new Class<?>[0]));
+            Thread.sleep(2000);
+            onMain(() -> {
+                assertEquals("Redo does both again", got[0], places(a, "voice"));
+                assertTrue("clean again", clip(a, "voice").isBakedSource());
+            });
+            // A piece that comes back is clean too.
+            CloseUpView w = closeUp(a);
+            onMain(() -> invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, (long) Integer.parseInt(got[0].split(" ")[1].split(":")[0])));
+            Thread.sleep(800);
+            touch(w, w.getWidth() / 2f, w.getHeight() - 65 * w.getResources().getDisplayMetrics().density);
+            Thread.sleep(2500);
+            shot(p, "3-one-back");
+            onMain(() -> {
+                assertEquals("two pieces", 2, places(a, "voice").split(" ").length);
+                for (AudioClip c : timeline(a).getAudioClips()) assertTrue("clean", c.isBakedSource());
+            });
+        }
+    }
+
     /** The transcript of a sound: speakers, ums, gaps; a sweep picks, Cut cuts, a tap on a cut word brings it back. */
     @Test public void theTranscriptReadsASoundAsSound() throws Exception {
         FaditorProject p = new FaditorProject("p014-words");

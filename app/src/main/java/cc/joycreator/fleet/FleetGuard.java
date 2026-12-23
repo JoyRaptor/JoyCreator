@@ -170,6 +170,13 @@ public final class FleetGuard {
         return id != null && id.matches("[0-9a-f]{32}");
     }
 
+    /** What a phone is called on the Wi-Fi: "Samsung SM-N960U". */
+    public static String modelName(String make, String model) {
+        String m = make == null ? "" : make.trim(), n = model == null ? "" : model.trim();
+        if (m.isEmpty() || n.toLowerCase(java.util.Locale.ROOT).startsWith(m.toLowerCase(java.util.Locale.ROOT))) return cleanName(n);
+        return cleanName(m.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + m.substring(1) + " " + n);
+    }
+
     /** A name from another phone is shown to a person: one short line, nothing that could pose as our own words. */
     public static String cleanName(String name) {
         String n = name == null ? "" : name.replaceAll("[\\p{C}\\p{Zl}\\p{Zp}]", " ").replaceAll("\\s+", " ").trim();

@@ -20,13 +20,72 @@ public final class SoundPainter {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG),
             words = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
+    private final Paint glyphs = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final String clean, quiet, bleep;
 
     public SoundPainter(@NonNull android.content.Context c) {
         d = c.getResources().getDisplayMetrics().density;
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeCap(Paint.Cap.ROUND);
         words.setTextAlign(Paint.Align.CENTER);
+        glyphs.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(c));
+        glyphs.setTextAlign(Paint.Align.CENTER);
+        clean = c.getString(com.fadcam.R.string.sound_clean);
+        quiet = c.getString(com.fadcam.R.string.sound_quiet);
+        bleep = c.getString(com.fadcam.R.string.sound_bleep);
         words.setTypeface(com.fadcam.ui.type.Type.body(c, com.fadcam.ui.type.Type.BOLD));
+    }
+
+    /**
+     * The cards on stretches of a sound, as bars under its wave; where the sound itself is not heard the wave is dimmed.
+     * One being cleaned fills up as it is made.
+     */
+    public void stretches(@NonNull Canvas c, @NonNull com.fadcam.ui.faditor.model.AudioClip a, @NonNull List<StretchCards.Making> making,
+                          @NonNull X x, float left, float right, float top, float bottom, boolean big) {
+        for (StretchEdit.Bar b : StretchEdit.bars(a)) {
+            float x0 = Math.max(left, x.of(b.from)), x1 = Math.min(right, x.of(b.to));
+            if (x1 <= x0) continue;
+            if (b.on && !StretchCards.CLEAN.equals(b.kind)) {
+                fill.setColor(Studio.alpha(Studio.GROUND, 0xB3));
+                c.drawRect(x0, top, x1, bottom, fill);
+            }
+            bar(c, b.kind, x.of(b.from), x.of(b.to), left, right, bottom, big, b.on ? 1 : 0);
+        }
+        for (StretchCards.Making m : making) {
+            long[] t = m.in(a) ? StretchEdit.heard(a, m.from, m.to) : null;
+            if (t != null) bar(c, StretchCards.CLEAN, x.of(t[0]), x.of(t[1]), left, right, bottom, big, m.done);
+        }
+    }
+
+    /** One bar, lit as far as {@code lit}. Clean has a row of its own: it can stand with either of the others. */
+    private void bar(@NonNull Canvas c, @NonNull String kind, float x0, float x1, float left, float right, float bottom, boolean big, float lit) {
+        if (x1 < left || x0 > right) return;
+        boolean cleans = StretchCards.CLEAN.equals(kind);
+        float h = (big ? 17 : 4) * d, y1 = bottom - (big ? 3 : 2) * d - (cleans ? 0 : h + (big ? 2 : 1.5f) * d), round = Math.min(h / 2, (x1 - x0) / 2);
+        r.set(x0, y1 - h, Math.max(x1, x0 + 3 * d), y1);
+        fill.setColor(Studio.INK_OFF);
+        c.drawRoundRect(r, round, round, fill);
+        if (lit > 0) {
+            c.save();
+            c.clipRect(r.left, r.top, r.left + r.width() * Math.min(1, lit), r.bottom);
+            fill.setColor(Studio.INK);
+            c.drawRoundRect(r, round, round, fill);
+            c.restore();
+        }
+        if (!big) return;
+        float from = Math.max(left, r.left), to = Math.min(right, r.right), room = to - from;   // the name stays on the screen
+        if (room < 20 * d) return;
+        String name = cleans ? clean : StretchCards.QUIET.equals(kind) ? quiet : bleep;
+        words.setTextSize(11 * d);
+        float w = words.measureText(name), all = 17 * d + w;
+        boolean both = room > all + 12 * d;
+        float at = (from + to) / 2 - (both ? all / 2 - 7 * d : 0), base = r.centerY();
+        glyphs.setTextSize(14 * d);
+        glyphs.setColor(Studio.ON_GO);
+        c.drawText(cleans ? "auto_fix_high" : StretchCards.QUIET.equals(kind) ? "volume_off" : "graphic_eq", at, base + 7 * d, glyphs);
+        if (!both) return;
+        words.setColor(Studio.ON_GO);
+        c.drawText(name, at + 10 * d + w / 2, base + 4 * d, words);
     }
 
     public void marks(@NonNull Canvas c, @NonNull SoundFocus f, @NonNull X x, float left, float right, float top, float bottom,

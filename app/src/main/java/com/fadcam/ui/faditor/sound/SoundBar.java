@@ -30,7 +30,8 @@ final class SoundBar extends LinearLayout {
     }
 
     private final TextView length;
-    private final View clean, quiet, bleep, fix;
+    private final LinearLayout clean, quiet, bleep;
+    private final View fix;
 
     SoundBar(@NonNull Context c, @NonNull Actions a) {
         super(c);
@@ -52,7 +53,7 @@ final class SoundBar extends LinearLayout {
     }
 
     @NonNull
-    private View button(@NonNull String glyph, int colour, int what, @NonNull Runnable go) {
+    private LinearLayout button(@NonNull String glyph, int colour, int what, @NonNull Runnable go) {
         Context c = getContext();
         LinearLayout b = new LinearLayout(c);
         b.setOrientation(VERTICAL);
@@ -81,12 +82,31 @@ final class SoundBar extends LinearLayout {
         return b;
     }
 
-    void show(@NonNull SoundFocus f, @NonNull java.util.function.Predicate<String> can, boolean word) {
+    void show(@NonNull SoundFocus f, @NonNull java.util.function.Predicate<String> can,
+              @NonNull java.util.function.Predicate<String> lit, float cleaning, boolean word) {
         length.setText(getContext().getString(R.string.sound_seconds, String.format(Locale.getDefault(), "%.1f", (f.to() - f.from()) / 1000f)));
         clean.setVisibility(can.test(StretchCards.CLEAN) ? VISIBLE : GONE);
         quiet.setVisibility(can.test(StretchCards.QUIET) ? VISIBLE : GONE);
         bleep.setVisibility(can.test(StretchCards.BLEEP) ? VISIBLE : GONE);
+        light(clean, lit.test(StretchCards.CLEAN));
+        light(quiet, lit.test(StretchCards.QUIET));
+        light(bleep, lit.test(StretchCards.BLEEP));
+        ((TextView) clean.getChildAt(1)).setText(cleaning < 0 ? getContext().getString(R.string.sound_clean)
+                : getContext().getString(R.string.aud1_value_pct, Math.round(cleaning * 100)));
         fix.setVisibility(word ? VISIBLE : GONE);
+    }
+
+    /** A card that is on: its button is filled, and takes it off. */
+    private static void light(@NonNull LinearLayout b, boolean on) {
+        if (on == b.isSelected() && b.getTag() != null) return;
+        b.setTag(on);
+        b.setSelected(on);
+        ((TextView) b.getChildAt(0)).setTextColor(on ? Studio.ON_GO : Studio.INK);
+        ((TextView) b.getChildAt(1)).setTextColor(on ? Studio.ON_GO : Studio.INK_DIM);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setCornerRadius(SheetKit.dp(b.getContext(), 14));
+        g.setColor(Studio.ARMED);
+        b.setBackground(on ? g : null);
     }
 
     /** A touch between the buttons is the bar's, never the tool's behind it. */

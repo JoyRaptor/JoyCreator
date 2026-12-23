@@ -4,6 +4,7 @@ import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.sound.Seams;
 import com.fadcam.ui.faditor.sound.StretchCut;
+import com.fadcam.ui.faditor.sound.StretchEdit;
 import com.fadcam.ui.faditor.transcript.NamedTranscript;
 import com.fadcam.ui.faditor.transcript.Transcript;
 import com.fadcam.ui.faditor.transcript.TranscriptWord;
@@ -304,7 +305,7 @@ public class StretchTest {
     static void softJoins() throws Exception {
         project();
         StretchCut c = StretchCut.cut(tl, voice, spans(4000, 5000), Collections.<AudioClip>emptyList());
-        List<AudioClip> lane = Seams.lane(tl.getAudioClips(), c.next);
+        List<AudioClip> lane = Seams.whole(tl.getAudioClips(), c.next);
         List<AudioClip> run = Seams.whole(tl.getAudioClips(), c.next);
         long[] l = com.fadcam.ui.faditor.sound.SoftJoin.of(lane, run.get(0), true, true);
         long[] r = com.fadcam.ui.faditor.sound.SoftJoin.of(lane, run.get(1), true, true);
@@ -394,7 +395,58 @@ public class StretchTest {
         eq(com.fadcam.ui.faditor.sound.SoundMarks.quietEdge(2400, w, voice, null, 280), 2330, "an edge jumps to the end of the word");
     }
 
+    static String cardsOf(AudioClip a) {
+        StringBuilder b = new StringBuilder();
+        if (a.getAudioFx() != null) for (com.fadcam.ui.faditor.audio.fx.AudioFxCard c : a.getAudioFx().cards())
+            b.append(StretchEdit.kind(c)).append(' ').append(c.stretchFrom()).append('-').append(c.stretchTo()).append(' ');
+        return b.toString().trim();
+    }
+
+    static String barsOf(AudioClip a) {
+        StringBuilder b = new StringBuilder();
+        for (StretchEdit.Bar c : StretchEdit.bars(a)) b.append(c.kind).append(' ').append(c.from).append('-').append(c.to).append(' ');
+        return b.toString().trim();
+    }
+
+    /** E1: Quiet, Bleep and Clean on a stretch: joined, taken off in part, and staying with the sound through a cut. */
+    static void cards() {
+        project();
+        com.fadcam.ui.faditor.audio.fx.AudioFxStack s = voice.getOrCreateAudioFx();
+        StretchEdit.put(s, "quiet", 1000, 2000, null);
+        StretchEdit.put(s, "quiet", 1900, 3000, null);
+        check(cardsOf(voice).equals("quiet 1000-3000"), "two that touch are one: " + cardsOf(voice));
+        check(StretchEdit.on(s, "quiet", 1200, 2900) && !StretchEdit.on(s, "quiet", 1200, 3200) && !StretchEdit.on(s, "bleep", 1200, 1300), "on only where all of it is");
+        StretchEdit.take(s, "quiet", 1500, 2000);
+        check(cardsOf(voice).equals("quiet 1000-1500 quiet 2000-3000"), "taken off in the middle: " + cardsOf(voice));
+        check(s.get(0).slot != s.get(1).slot, "each with a number of its own");
+        StretchEdit.put(s, "bleep", 1400, 2100, null);
+        check(cardsOf(voice).equals("quiet 1000-1400 quiet 2100-3000 bleep 1400-2100"), "a bleep takes the quiet's place: " + cardsOf(voice));
+        StretchEdit.take(s, "bleep", 1390, 2110);
+        StretchEdit.take(s, "quiet", 0, 5000);
+        check(s.isEmpty(), "all off, nothing left");
+        StretchEdit.put(s, "clean", 4000, 5000, "/x/s3900-a.wav");
+        StretchEdit.put(s, "quiet", 4500, 4600, null);
+        check(cardsOf(voice).equals("clean 4000-5000 quiet 4500-4600"), "clean stands with the others");
+        StretchEdit.take(s, "clean", 4400, 4600);
+        check(s.get(0).file.equals(s.get(1).file) && cardsOf(voice).startsWith("clean 4000-4400 clean 4600-5000"), "both ends of a clean one keep its copy: " + cardsOf(voice));
+        StretchEdit.take(s, "clean", 0, 9000);
+        StretchEdit.take(s, "quiet", 0, 9000);
+        s.setEnabled(0, false);
+        StretchEdit.put(s, "quiet", 3000, 5000, null);
+        check(barsOf(voice).equals("quiet 4000-6000"), "its bar on the timeline: " + barsOf(voice));   // the voice starts at 1000
+
+        StretchCut c = StretchCut.cut(tl, voice, spans(4500, 5000), Collections.<AudioClip>emptyList());
+        List<AudioClip> lane = Seams.whole(tl.getAudioClips(), c.next);
+        check(lane.size() == 2 && barsOf(lane.get(0)).equals("quiet 4000-4500") && barsOf(lane.get(1)).equals("quiet 4500-5500"),
+                "a cut through it leaves each piece its part: " + barsOf(lane.get(0)) + " | " + barsOf(lane.get(1)));
+        StretchCut back = StretchCut.back(tl, Seams.of(tl.getAudioClips(), null).get(0));
+        check(Seams.whole(tl.getAudioClips(), back.next).size() == 1 && barsOf(back.next).equals("quiet 4000-6000"), "put back, it is one again: " + barsOf(back.next));
+        voice.setSpeed(2f);
+        check(barsOf(voice).equals("quiet 2500-3500"), "at double speed: " + barsOf(voice));
+    }
+
     public static void main(String[] a) throws Exception {
+        cards();
         cutAndBack();
         severalAtOnce();
         edges();

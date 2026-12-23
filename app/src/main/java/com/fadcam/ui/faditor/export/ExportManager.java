@@ -6816,6 +6816,7 @@ public class ExportManager {
             }
             // First, so the lane's envelope and FX run on sound already fitted to its span.
             fitToSpan(processors, ac.getSpeed(), seekableUriFor(ac.getSourceUri()), inMs, outMs);
+            AudioFxChainFactory.addCleanTo(processors, ac, inMs);
             if (clipSampleRate > 0 && clipSampleRate != projectSampleRate) {
                 FLog.d(TAG, "A6: audio clip " + ac.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
             }

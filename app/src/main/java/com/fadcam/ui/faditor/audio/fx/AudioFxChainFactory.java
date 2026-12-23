@@ -76,8 +76,24 @@ public final class AudioFxChainFactory {
      */
     public static void addCardsTo(@NonNull List<AudioProcessor> out, @Nullable AudioParams clip) {
         if (clip == null || clip.isMuted()) return;
-        AudioFxStack s = clip.getAudioFx();
+        AudioFxStack s = cardsOf(clip);
         if (s != null && s.hasActive()) out.add(new AudioFxCardChain(s));
+    }
+
+    /** The clip's cards as its chain needs them: a stretch (W1-P014) is kept on the recording's clock and heard on the clip's. */
+    @Nullable
+    public static AudioFxStack cardsOf(@Nullable AudioParams clip) {
+        AudioFxStack s = clip == null ? null : clip.getAudioFx();
+        return s == null ? null : s.onClip(clip.getInPointMs(), clip.soundSpeed());
+    }
+
+    /** W1-P014: the clip's Clean cards, in front of everything {@code chain} holds; {@code sourceMs} is its first sample. */
+    public static void addCleanTo(@NonNull List<AudioProcessor> chain, @NonNull AudioParams clip, long sourceMs) {
+        if (!CleanPatchProcessor.wanted(clip)) return;
+        CleanPatchProcessor p = new CleanPatchProcessor();
+        p.setClip(clip);
+        p.setStartMs(sourceMs);
+        chain.add(0, p);
     }
 
     /** EQ-1b: this piece starts part-way into the clip: its cards' keys are read from there, as its volume curve is. */
@@ -141,7 +157,7 @@ public final class AudioFxChainFactory {
      */
     @NonNull
     public static AudioFxCardChain buildPreviewCardChain(@Nullable AudioParams clip) {
-        return new AudioFxCardChain(clip == null ? null : clip.getAudioFx());
+        return new AudioFxCardChain(cardsOf(clip));
     }
 
     /**
@@ -244,6 +260,13 @@ public final class AudioFxChainFactory {
                                               boolean applyVoiceChain,
                                               boolean preview) {
         List<AudioProcessor> out = new ArrayList<>();
+        // W1-P014: cleaned stretches, before anything else hears the recording. The export adds them itself, in front of
+        // the clip's speed (addCleanTo); the preview's speed comes after this chain.
+        if (preview) {
+            CleanPatchProcessor clean = new CleanPatchProcessor();
+            clean.setClip(clip);
+            out.add(clean);
+        }
         // A6: resample to project rate when the source differs (BEFORE gain math).
         if (sourceSampleRate > 0 && projectSampleRate > 0
                 && sourceSampleRate != projectSampleRate) {
@@ -328,7 +351,8 @@ public final class AudioFxChainFactory {
         // Cards first (the volume branch below returns): new knob values are tuned in place,
         // an added/removed/moved card rebuilds the card chain on the audio thread.
         for (AudioProcessor p : chain) {
-            if (p instanceof AudioFxCardChain) ((AudioFxCardChain) p).setStack(clip.getAudioFx());
+            if (p instanceof AudioFxCardChain) ((AudioFxCardChain) p).setStack(cardsOf(clip));
+            else if (p instanceof CleanPatchProcessor) ((CleanPatchProcessor) p).setClip(clip);
         }
         for (AudioProcessor p : chain) {
             if (p instanceof com.fadcam.ui.faditor.export.VolumeAudioProcessor) {

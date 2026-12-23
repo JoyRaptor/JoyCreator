@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 304 points**
+**Total open: 307 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 42 |
+| Studio | 45 |
 | JoyBrush | 73 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -35,17 +35,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **304** |
+| **Total** | **307** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 136.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (42)
+## Studio (45)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| W1-P115 | Studio: early menus brought up to the newer drawers. Loop and Move drawers done; picture-list dialogs, the version menu, stock pop-up menus and three unpictured drawers left. Add media, Canvas and Snapping wait for the owner's pick from the options picture. | 3 | [W1-P115](jobs/W1-P115_studio_menus.md) | open |
 | W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows). **12-11:** STU-1o Note 9 1027 PASS (00:03 -> 00:04 on Remove, back on Undo); STU-1n Note 9 1032 PASS (export process ended mid-encode: 'The export stopped before it finished' + Retry). **Tablet queue 1036 (7cb151881): the Library pill reads 'Export did not finish. Tap to try again' after the export process ended** (03_lobby_pill.png). Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -1059,3 +1060,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 Studio's export screen (orchestrator's ask, no row was open): the percentage once, one readable line with the time left, no clip count, MB or "0s" (`export_time_left.sh`), and looked at on the Note 9 with the Rendering animation (1370): 0
 - 2026-12-23 First minutes in MusicScape and TitleScreen: no row was open, points unchanged. Typing takes the sample's place (it gave TITANHELLO), another look keeps your words without asking, a song keeps its name in Studio, one door in an empty lobby. Sprite Lab's sheet can't be lost and a tap while playing adds nothing. Five design picks wait for the owner (TEXT-1 card): 0
 - 2026-12-23 UX-GRP-d, f and g closed on the Note 9 (queue 1370, 16 of 16). Net -3. Found and fixed on the way: the icons of the picked set's buttons swallowed the tap (88fd02442; no row was open)
+- 2026-12-23 W1-P115 (orchestrator: the other early Studio menus): new row, Loop and Move drawers landed the same day: +3

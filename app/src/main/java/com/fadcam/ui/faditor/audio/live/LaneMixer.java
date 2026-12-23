@@ -18,6 +18,8 @@ public final class LaneMixer {
     public static final int RATE = 48_000;
     /** How far ahead a piece is opened. */
     static final int AHEAD = RATE * 3 / 2;
+    /** How long a reader goes on for a clip that is another one now. */
+    static final int HAND_OVER = RATE * 2 / 5;
 
     private static final class Open {
         LanePiece piece;
@@ -137,36 +139,60 @@ public final class LaneMixer {
     }
 
     /**
-     * The new list, with what is being read kept: a piece cut shorter goes on to its new end, and of one made longer only the
-     * rest is read, so a lane does not fall silent because of an edit further on.
+     * The new list, with what is being read kept: a piece cut shorter goes on to its new end, of one made longer only the rest
+     * is read. What sounds right now and belongs to another clip since a moment ago (it was cut at the playhead) is carried on
+     * by the reader it has for {@link #HAND_OVER}, while the new one is opened: no lane falls silent because of an edit.
      */
     private void take(List<LanePiece> now) {
-        Map<LanePiece, Open> had = new HashMap<>(open);
+        List<Open> had = new ArrayList<>(open.values());
         open.clear();
         pieces = new ArrayList<>();
-        for (LanePiece p : now) {
-            List<Open> mine = new ArrayList<>();
-            for (Open o : had.values()) if (o.piece.key.equals(p.key) && o.piece.start - o.piece.from == p.start && o.piece.start < p.end() && o.piece.end() > at) mine.add(o);
-            if (mine.isEmpty()) { pieces.add(p); continue; }
-            Collections.sort(mine, (a, b) -> Long.compare(a.piece.start, b.piece.start));
-            long done = p.start;
-            for (Open o : mine) {
-                had.remove(o.piece);
-                if (o.piece.start > done && o.piece.start > at) pieces.add(part(p, done, o.piece.start));
-                LanePiece q = part(p, o.piece.start, Math.min(p.end(), o.piece.end()));
-                o.piece = q;
-                o.sound.belongsTo(q);
-                open.put(q, o);
-                pieces.add(q);
-                done = q.end();
+        Map<LanePiece, List<LanePiece>> covered = new HashMap<>();
+        for (LanePiece p : now) covered.put(p, new ArrayList<>());
+        for (Open o : new ArrayList<>(had)) {
+            LanePiece p = o.piece, owner = null;
+            long to = p.start;
+            if (p.start <= at) {
+                long limit = Long.MAX_VALUE;
+                for (long x = at; ; ) {   // along the recording that sounds now
+                    LanePiece w = null;
+                    for (LanePiece c : now) if (c.start <= x && c.end() > x && (c.sameAs(p) || c.line.equals(p.line)) && (w == null || c.sameAs(p))) w = c;
+                    if (w == null) break;
+                    boolean own = w.sameAs(p);
+                    if (!own && limit == Long.MAX_VALUE) limit = x + HAND_OVER;
+                    long next = Math.min(Math.min(p.end(), w.end()), limit);
+                    if (own) owner = w;
+                    covered.get(w).add(w.part(Math.max(w.start, p.start), Math.max(next, x)));
+                    to = Math.max(x, next);
+                    if (next <= x || next < w.end()) break;
+                    x = next;
+                }
+                if (to <= at) continue;
+            } else {
+                for (LanePiece c : now) if (c.sameAs(p) && c.end() > p.start && c.start <= p.start) owner = c;
+                if (owner == null) continue;
+                to = Math.min(p.end(), owner.end());
+                covered.get(owner).add(owner.part(p.start, to));
             }
-            if (done < p.end()) pieces.add(part(p, done, p.end()));
+            LanePiece q = (owner == null ? p : new LanePiece(p.key, p.line, p.start, p.length, owner.what, p.from)).part(p.start, to);
+            if (open.containsKey(q)) continue;
+            had.remove(o);
+            o.piece = q;
+            o.sound.belongsTo(q);
+            open.put(q, o);
+            pieces.add(q);
         }
-        for (Open o : had.values()) o.sound.close();
-    }
-
-    private static LanePiece part(LanePiece p, long from, long to) {
-        return new LanePiece(p.key, from, to - from, p.what, from - p.start);
+        for (LanePiece p : now) {   // what nobody reads yet
+            List<LanePiece> c = covered.get(p);
+            Collections.sort(c, (x, y) -> Long.compare(x.start, y.start));
+            long done = p.start;
+            for (LanePiece q : c) {
+                if (q.start > done && q.start > at) pieces.add(p.part(done, q.start));
+                done = Math.max(done, q.end());
+            }
+            if (done < p.end()) pieces.add(c.isEmpty() ? p : p.part(done, p.end()));
+        }
+        for (Open o : had) o.sound.close();
     }
 
     /** Pieces shared out so that those in one list never overlap; as many lists as sounds at once. */

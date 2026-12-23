@@ -117,6 +117,9 @@ public final class LiveLanesTest {
         return h;
     }
 
+    /** The sources here all start with the film, so a lane's line is its name. */
+    static LanePiece piece(String key, long start, long length, Object what) { return new LanePiece(key, key.replaceAll("p.*", ""), start, length, what); }
+
     static List<LanePiece> lanes(int lanes, int each, double seconds, boolean together, int seed) {
         List<LanePiece> all = new ArrayList<>();
         Random r = new Random(seed);
@@ -126,7 +129,7 @@ public final class LiveLanesTest {
             double at = 0;
             for (int i = 0; i < each; i++) {
                 long a = Math.round(at * seconds * SR), b = Math.round((at += w[i]) * seconds * SR);
-                all.add(new LanePiece("l" + l + "p" + i, a, b - a, null));
+                all.add(piece("l" + l + "p" + i, a, b - a, null));
             }
         }
         return all;
@@ -177,15 +180,31 @@ public final class LiveLanesTest {
             long cut = Math.round((s + 0.8) * SR);
             for (LanePiece p : new ArrayList<>(now)) if (p.key.startsWith("l0") && p.start < cut && p.end() > cut) {
                 now.remove(p);
-                now.add(new LanePiece(p.key, p.start, cut - p.start, null));
-                now.add(new LanePiece(p.key + "b" + cuts[0], cut, p.end() - cut, null));
+                now.add(piece(p.key, p.start, cut - p.start, null));
+                now.add(piece(p.key + "b" + cuts[0], cut, p.end() - cut, null));
             }
             m.setPieces(now);
         }, 9, 60);
         check(h.within(20) > 99 && h.silent == 0, "twelve cuts made while it plays, not a moment of silence: " + say(h));
         check(h.opened <= 18 + 12 * 2 + 2, "  only what was cut is read again (" + h.opened + " pieces opened)");
+        // cut right at the playhead, as the editor does it: two new clips for the one that sounds, the second must go on at once
+        List<LanePiece> two = new ArrayList<>(lanes(2, 2, 30, false, 11));
+        int[] at = {0};
+        ph = new Phone(120, 90, 500);
+        h = play(new ArrayList<>(two), 2, late(0, 0.06), 20, ph, (s, m) -> {
+            if (at[0] >= 8 || s < 1.5 + at[0] * 2) return;
+            at[0]++;
+            long cut = Math.round((s + 0.03) * SR);
+            for (LanePiece p : new ArrayList<>(two)) if (p.start < cut && p.end() > cut && p.key.startsWith("l0")) {
+                two.remove(p);
+                two.add(piece("l0pleft" + at[0], p.start, cut - p.start, "left"));
+                two.add(piece("l0pright" + at[0], cut, p.end() - cut, "right"));
+            }
+            m.setPieces(two);
+        }, 11, 60);
+        check(h.within(20) == 100 && h.silent == 0, "cut at the playhead eight times while it plays, on a slow phone: " + say(h));
         // a piece that is sounding is trimmed longer, then shorter, then Undo and Undo
-        List<LanePiece> shorter = List.of(new LanePiece("x", 0, 6L * SR, "short"), new LanePiece("y", 0, 20L * SR, null)), longer = List.of(new LanePiece("x", 0, 9L * SR, "long"), new LanePiece("y", 0, 20L * SR, null));
+        List<LanePiece> shorter = List.of(piece("x", 0, 6L * SR, "short"), piece("y", 0, 20L * SR, null)), longer = List.of(piece("x", 0, 9L * SR, "long"), piece("y", 0, 20L * SR, null));
         int[] step2 = {0};
         ph = new Phone(60, 40, 500);
         h = play(shorter, 1, late(0, 0.06), 8, ph, (s, m) -> {
@@ -201,7 +220,7 @@ public final class LiveLanesTest {
             @Override public boolean reading() { return false; }
             @Override public void close() { }
         } : new Phone(0, 1, 500).new Sound(p, skip) { @Override void run() { read = p.length; decoder = false; } });
-        m.setPieces(List.of(new LanePiece("bad", 0, SR, null), new LanePiece("good", 0, SR, null)));
+        m.setPieces(List.of(piece("bad", 0, SR, null), piece("good", 0, SR, null)));
         float[] out = new float[960];
         m.mix(out, 480);
         check(Math.abs(out[401] / (UNIT * 1000) - 1) < 1e-3 && m.missed() == 0, "a sound that cannot be read leaves the others playing");

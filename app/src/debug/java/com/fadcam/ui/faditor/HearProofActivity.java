@@ -45,7 +45,9 @@ import java.nio.ByteOrder;
  * <p>Android's "start capturing?" is not tapped: the test first runs {@code adb shell appops set com.fadcam.beta PROJECT_MEDIA allow}
  * and {@code pm grant ... RECORD_AUDIO}, and takes the first back afterwards.
  *
- * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.HearProofActivity -e project_id ID --el ms 13000 [--ez one_mix true|false]</pre>
+ * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.HearProofActivity -e project_id ID --el ms 13000 [--ez one_mix true|false] [-e do cuts|scrub]</pre>
+ * {@code do cuts}: sounds are cut at the playhead while it plays, by the editor's own cut; nothing may be heard of it. {@code do
+ * scrub}: it plays a little, is paused and moved to 5 s, and is recorded from the Play after that.
  * {@code one_mix} plays the sound lanes that way for this run only; the setting is put back when it ends.
  * logcat HEARPROOF; the sound lands in the app's external files, hearproof/ID.pcm (48 kHz, 16 bit, mono).
  */
@@ -62,7 +64,7 @@ public final class HearProofActivity extends Activity {
     @Override protected void onActivityResult(int request, int result, @Nullable Intent data) {
         if (result != RESULT_OK || data == null) { Log.e(TAG, "FAIL Android did not allow the capture"); finish(); return; }
         startForegroundService(new Intent(this, Ear.class).putExtra("yes", data).putExtra("project_id", getIntent().getStringExtra("project_id"))
-                .putExtra("ms", getIntent().getLongExtra("ms", 13_000)).putExtra("one_mix", getIntent().hasExtra("one_mix") ? getIntent().getBooleanExtra("one_mix", false) ? 1 : 0 : -1));
+                .putExtra("ms", getIntent().getLongExtra("ms", 13_000)).putExtra("do", getIntent().getStringExtra("do")).putExtra("one_mix", getIntent().hasExtra("one_mix") ? getIntent().getBooleanExtra("one_mix", false) ? 1 : 0 : -1));
         finish();
     }
 
@@ -71,7 +73,8 @@ public final class HearProofActivity extends Activity {
         private final Handler main = new Handler(Looper.getMainLooper());
         private MediaProjection projection;
         private AudioRecord record;
-        private volatile boolean on;
+        private volatile boolean on, keep = true;
+        private String what = "";
         private boolean begun;
         private String id;
         private long ms;
@@ -85,6 +88,7 @@ public final class HearProofActivity extends Activity {
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
             id = i.getStringExtra("project_id");
             ms = i.getLongExtra("ms", 13_000);
+            what = String.valueOf(i.getStringExtra("do"));
             int mix = i.getIntExtra("one_mix", -1);
             if (mix >= 0) {
                 was = com.fadcam.ui.faditor.audio.live.LiveLanesSetting.oneMix(this);
@@ -121,6 +125,7 @@ public final class HearProofActivity extends Activity {
             try (OutputStream out = new BufferedOutputStream(new FileOutputStream(new File(dir, id + ".pcm")), 1 << 20)) {
                 while (on) {
                     int n = record.read(x, 0, x.length);
+                    if (!keep) continue;
                     if (n < 0) { Log.e(TAG, "FAIL the capture stopped: " + n); break; }
                     b.clear();
                     b.asShortBuffer().put(x, 0, n);
@@ -134,7 +139,14 @@ public final class HearProofActivity extends Activity {
             if (begun || !(a instanceof FaditorEditorActivity)) return;
             begun = true;
             View play = a.findViewById(R.id.btn_play_pause);
-            main.postDelayed(() -> { Log.i(TAG, "PLAY"); play.performClick(); }, 8_000);
+            if (what.equals("scrub")) {
+                keep = false;
+                main.postDelayed(play::performClick, 3_000);
+                main.postDelayed(play::performClick, 5_500);
+                for (int k = 0; k <= 10; k++) { final long to = 9_000 - k * 400; main.postDelayed(() -> move(a, to), 6_000 + k * 60L); }
+            }
+            main.postDelayed(() -> { keep = true; Log.i(TAG, "PLAY"); play.performClick(); }, 8_000);
+            if (what.equals("cuts")) for (int k = 0; k < 8; k++) { final int lane = k; main.postDelayed(() -> cut(a, lane), 9_500 + k * 1_100L); }
             main.postDelayed(() -> {
                 play.performClick();
                 on = false;
@@ -142,6 +154,33 @@ public final class HearProofActivity extends Activity {
                 Log.i(TAG, "LANES " + (live instanceof com.fadcam.ui.faditor.audio.live.LiveLanes ? "one mix: " + ((com.fadcam.ui.faditor.audio.live.LiveLanes) live).report() : "a player for each piece"));
             }, 8_000 + ms);
             main.postDelayed(() -> { a.finish(); stopSelf(); }, 10_000 + ms);
+        }
+
+        /** The editor's own seek, as a finger on the ruler ends in. */
+        private static void move(Object editor, long ms) {
+            try {
+                Object line = field(editor, "editorTimeline");
+                line.getClass().getMethod("seekToTimelineMs", long.class).invoke(line, ms);
+            } catch (ReflectiveOperationException e) { Log.e(TAG, "FAIL could not move: " + e); }
+        }
+
+        /** The editor's own cut, on one of the sounds under the playhead. */
+        private static void cut(Object editor, int which) {
+            try {
+                com.fadcam.ui.faditor.model.Timeline t = ((com.fadcam.ui.faditor.model.FaditorProject) field(editor, "project")).getTimeline();
+                Object line = field(editor, "editorTimeline");
+                long at = (Long) line.getClass().getMethod("getPlayheadPositionMs").invoke(line);
+                java.util.List<Integer> here = new java.util.ArrayList<>();
+                for (int i = 0; i < t.getAudioClips().size(); i++) {
+                    com.fadcam.ui.faditor.model.AudioClip c = t.getAudioClip(i);
+                    if (at > c.getOffsetMs() + 500 && at < c.getEndOnTimelineMs() - 500) here.add(i);
+                }
+                if (here.isEmpty()) { Log.i(TAG, "no sound to cut at " + at); return; }
+                java.lang.reflect.Method m = FaditorEditorActivity.class.getDeclaredMethod("splitAudioAtPlayhead", int.class);
+                m.setAccessible(true);
+                m.invoke(editor, here.get(which % here.size()));
+                Log.i(TAG, "CUT at " + at);
+            } catch (ReflectiveOperationException e) { Log.e(TAG, "FAIL could not cut: " + e); }
         }
 
         @Nullable private static Object field(Object of, String name) {

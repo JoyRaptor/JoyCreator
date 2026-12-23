@@ -93,6 +93,8 @@ public class AIToolExecutor {
         if (com.fadcam.ui.faditor.ai.actions.AppActions.registry().has(toolName)) {
             return com.fadcam.ui.faditor.ai.actions.AppActions.execute(context, projectId, toolName, args);
         }
+        String odd = notANumber(args);
+        if (odd != null) return "Error: the number for " + odd + " isn't a real number, so nothing was changed.";
         // The older tools change things too: a locked object (or row) stays as it is, as in the
         // editor (audit 2026-10-18 J12).
         if (projectId != null && !com.fadcam.ui.faditor.ai.actions.AgentTools.isRead(toolName)) {
@@ -177,6 +179,18 @@ public class AIToolExecutor {
             FLog.e(TAG, "Tool execution failed: " + toolName, e);
             return "Error: " + e.getMessage();
         }
+    }
+
+    /** The first argument that is "NaN" or endless, or null: a clip was really given the speed NaN (BOT2-m). */
+    @Nullable
+    static String notANumber(@NonNull JSONObject args) {
+        for (java.util.Iterator<String> it = args.keys(); it.hasNext(); ) {
+            String k = it.next();
+            Object v = args.opt(k);
+            if (v instanceof Number ? Double.isNaN(((Number) v).doubleValue()) || Double.isInfinite(((Number) v).doubleValue())
+                    : v instanceof String && ((String) v).trim().matches("[+-]?(NaN|Infinity)")) return k;
+        }
+        return null;
     }
 
     private void notifyProgress(@NonNull String task, int percent) {
@@ -3224,10 +3238,13 @@ public class AIToolExecutor {
         if (proj == null) return "Error: project not found";
         Clip clip = findClip(proj, clipId);
         if (clip == null) return "Error: clip not found: " + clipId;
-        clip.setSpeedMultiplier(Math.max(0.25f, Math.min(4f, speed)));
+        float asked = speed;
+        speed = Math.max(0.25f, Math.min(4f, speed));
+        clip.setSpeedMultiplier(speed);
         storage.save(proj);
         AIChatState.signalModified(projectId);
-        return "Speed set to " + speed + "x for clip " + clipId;
+        return "Speed set to " + speed + "x for clip " + clipId
+                + (asked == speed ? "" : " (" + asked + "x was asked for; the fastest is 4x and the slowest 0.25x. Tell the person.)");
     }
 
     private String toolSetClipMuted(@NonNull JSONObject args) {

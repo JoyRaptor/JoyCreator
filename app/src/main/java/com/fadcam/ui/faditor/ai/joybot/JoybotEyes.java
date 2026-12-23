@@ -105,7 +105,7 @@ public final class JoybotEyes {
             return null;
         } catch (Throwable t) {
             FLog.w(TAG, "look failed for " + id, t);
-            lastProblem = "I couldn't open that picture: " + t.getMessage();
+            lastProblem = PlainTrouble.because("I couldn't open that picture", t);
             return null;
         }
     }

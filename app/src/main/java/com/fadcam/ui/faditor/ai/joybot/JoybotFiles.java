@@ -64,7 +64,7 @@ public final class JoybotFiles {
         } catch (JoybotPictures.Problem p) {
             throw p;
         } catch (Exception e) {
-            throw new JoybotPictures.Problem("I couldn't save the " + what + ": " + e.getMessage());
+            throw new JoybotPictures.Problem(PlainTrouble.because("I couldn't save the " + what, e));
         }
     }
 
@@ -177,7 +177,7 @@ public final class JoybotFiles {
             }
             return new Sheet(sheet, dur, count);
         } catch (RuntimeException e) {
-            throw new java.io.IOException(e.getMessage() == null ? "that video can't be read" : e.getMessage());
+            throw new java.io.IOException(PlainTrouble.why(e, "That video can't be read."));
         } finally {
             try { r.release(); } catch (Exception ignored) { }
         }

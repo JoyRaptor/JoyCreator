@@ -77,7 +77,7 @@ final class CreateActions {
         } catch (ActionError e) {
             throw e;
         } catch (Exception e) {
-            throw new ActionError("the new project's first card couldn't be made: " + e.getMessage());
+            throw new ActionError(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("The new project's first card couldn't be made", e));
         }
         // Draw the card now, before the Studio opens: a project whose only clip isn't drawn yet opened
         // with no picture at all (Note 9, 11-15), and only showed one when reopened. A failure here is

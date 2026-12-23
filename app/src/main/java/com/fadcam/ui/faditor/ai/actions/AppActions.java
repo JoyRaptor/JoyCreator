@@ -85,7 +85,7 @@ public final class AppActions {
         } catch (ActionError e) {
             return "Error: " + e.getMessage();
         } catch (Exception e) {
-            return "Error: " + tool + " failed: " + e.getMessage();
+            return "Error: " + com.fadcam.ui.faditor.ai.joybot.PlainTrouble.why(e, com.fadcam.ui.faditor.ai.joybot.PlainTrouble.STEP_FAILED);
         }
     }
 

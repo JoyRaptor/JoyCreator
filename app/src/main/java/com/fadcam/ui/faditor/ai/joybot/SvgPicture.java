@@ -152,7 +152,7 @@ public final class SvgPicture {
         } catch (Problem e) {
             throw e;
         } catch (Exception e) {
-            throw new Problem("The SVG couldn't be read: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+            throw new Problem(PlainTrouble.because("The SVG couldn't be read", e));
         }
     }
 
@@ -200,7 +200,7 @@ public final class SvgPicture {
                 try {
                     subs = cc.joycreator.joybrush.android.JoybotPaths.INSTANCE.svg(d);
                 } catch (IllegalArgumentException e) {
-                    throw new Problem("A path couldn't be read: " + e.getMessage());
+                    throw new Problem(PlainTrouble.because("A path couldn't be read", e));
                 }
                 for (List<Pair<Float, Float>> sub : subs) {
                     if (sub.isEmpty()) continue;

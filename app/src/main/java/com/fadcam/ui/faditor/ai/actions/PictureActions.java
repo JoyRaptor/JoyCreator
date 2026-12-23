@@ -181,7 +181,7 @@ final class PictureActions {
         } catch (ActionError e) {
             throw e;
         } catch (Exception e) {
-            throw new ActionError("I couldn't open that picture: " + e.getMessage());
+            throw new ActionError(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("I couldn't open that picture", e));
         }
     }
 }

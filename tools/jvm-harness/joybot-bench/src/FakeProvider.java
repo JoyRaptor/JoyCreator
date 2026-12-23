@@ -23,7 +23,9 @@ import java.util.concurrent.Executors;
  * <p>A turn (JSON): {@code text}, {@code calls: [{name, args | rawArgs}]}, {@code finish}
  * ("stop" | "tool_calls" | "length" | "none" = no finish_reason), {@code done} (false = no
  * [DONE] line), {@code chunkDelayMs}, {@code delayMs}, {@code stream} (false = one JSON body),
- * {@code status} + {@code errorBody} (refuse the request with that HTTP error).</p>
+ * {@code status} + {@code errorBody} (refuse the request with that HTTP error), {@code raw} + {@code type} (a 200 with
+ * exactly this body), {@code streamError} (an error message sent in the stream after the words), {@code drop} (the line
+ * goes dead after the last piece, with no proper ending).</p>
  */
 final class FakeProvider {
 
@@ -119,6 +121,11 @@ final class FakeProvider {
                 ex.getResponseHeaders().add("Content-Type", "application/json");
                 ex.sendResponseHeaders(turn.get("status").getAsInt(), err.length);
                 ex.getResponseBody().write(err);
+            } else if (turn.has("raw")) {
+                byte[] b = turn.get("raw").getAsString().getBytes(StandardCharsets.UTF_8);
+                ex.getResponseHeaders().add("Content-Type", str(turn, "type"));
+                ex.sendResponseHeaders(200, b.length);
+                ex.getResponseBody().write(b);
             } else if (stream) outChars = sendStream(ex, n, turn, raw.length());
             else outChars = sendWhole(ex, turn, raw.length());
         } catch (IOException cut) {
@@ -164,7 +171,9 @@ final class FakeProvider {
 
     private int sendStream(HttpExchange ex, int n, JsonObject turn, int promptChars) throws IOException {
         ex.getResponseHeaders().add("Content-Type", "text/event-stream");
-        ex.sendResponseHeaders(200, 0);
+        boolean drop = turn.has("drop") && turn.get("drop").getAsBoolean();
+        // A dropped line promises more than it sends, so the reader sees the connection die, not a clean end.
+        ex.sendResponseHeaders(200, drop ? 10_000_000 : 0);
         OutputStream os = ex.getResponseBody();
         long gap = turn.has("chunkDelayMs") ? turn.get("chunkDelayMs").getAsLong() : 0;
         List<JsonObject> chunks = new ArrayList<>();
@@ -206,7 +215,7 @@ final class FakeProvider {
                 chunks.add(choice(toolDelta(more), null));
             }
         }
-        String finish = turn.has("finish") ? turn.get("finish").getAsString() : (calls.size() > 0 ? "tool_calls" : "stop");
+        String finish = drop || turn.has("streamError") ? "none" : turn.has("finish") ? turn.get("finish").getAsString() : (calls.size() > 0 ? "tool_calls" : "stop");
         if (!"none".equals(finish)) {
             JsonObject last = choice(new JsonObject(), finish);
             last.add("usage", usage(promptChars, outChars));
@@ -221,6 +230,13 @@ final class FakeProvider {
             hooks.duringAnswer(n, k);
             if (gap > 0) sleep(gap);
         }
+        if (turn.has("streamError")) {
+            JsonObject e = new JsonObject(), m = new JsonObject();
+            m.add("message", turn.get("streamError"));
+            e.add("error", m);
+            os.write(("data: " + e + "\n\n").getBytes(StandardCharsets.UTF_8));
+        }
+        if (drop) { os.flush(); return outChars; }
         if (!turn.has("done") || turn.get("done").getAsBoolean()) {
             os.write("data: [DONE]\n\n".getBytes(StandardCharsets.UTF_8));
         }

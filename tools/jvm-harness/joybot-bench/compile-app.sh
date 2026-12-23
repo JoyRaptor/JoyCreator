@@ -41,6 +41,9 @@ if [ ! -d joybrush-android/build ]; then
   done
 fi
 
+# Gradle clears its unpacked libraries now and then; a folder's own copies can stand in, first on the path (";" between jars).
+[ -n "${BENCH_EXTRA_LIBS:-}" ] && LIBS="$BENCH_EXTRA_LIBS;$LIBS"
+
 OUT=tools/jvm-harness/out-joybot-app
 BCFG=$(built "app/build/generated/source/buildConfig/default/debug")
 if [ "${BENCH_SRC:-head}" = "worktree" ]; then

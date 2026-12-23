@@ -1,22 +1,39 @@
 package com.fadcam.ui.faditor.audio.live;
 
-import android.media.AudioAttributes;
-import android.media.AudioFormat;
-import android.media.AudioTimestamp;
-import android.media.AudioTrack;
+import android.content.Context;
 import android.os.Process;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.OptIn;
+import androidx.media3.common.C;
+import androidx.media3.common.Format;
+import androidx.media3.common.MimeTypes;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.audio.AudioSink;
+import androidx.media3.exoplayer.audio.DefaultAudioSink;
+
 import com.fadcam.FLog;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 
 /**
  * The one sound output of all the preview's lanes, and the thread that mixes for it. It is asked for once and kept, so a lane
  * never takes an output from the film. While it is warm and the film has not begun it plays silence; what is mixed is always
  * the moment of the film that is heard when the sound comes out.
+ *
+ * <p>It is Media3's own output, the film player's kind: both then say in the same way what is heard now. With an output of our
+ * own the lanes were a steady 44 ms behind (Note 9, 12-23).
  */
+@OptIn(markerClass = UnstableApi.class)
 final class LaneOutput extends Thread {
     private static final String TAG = "LaneOutput";
     private static final int BLOCK = LaneMixer.RATE / 100;
+    /** How much is mixed ahead: what a knob takes to be heard. */
+    private static final int AHEAD_MS = 80;
 
+    private final Context context;
     private final LaneMixer mixer;
     private final LaneFollower follower;
     private final FilmClock clock;
@@ -24,17 +41,13 @@ final class LaneOutput extends Thread {
 
     private volatile boolean quit, playing, ready, timed;
     private volatile long seekTo = -1;
-    /** What the sound path adds after the output has taken a frame, learnt from its own times. */
-    private volatile long pathNs = 40_000_000L;
-    private AudioTrack track;
-    private boolean refused;
+    @Nullable private AudioSink sink;
+    private boolean refused, running;
     private long written;
-    private final AudioTimestamp stamp = new AudioTimestamp();
-    private long stampAskedNs;
-    private boolean stamped;
 
-    LaneOutput(LaneMixer mixer, FilmClock clock, Runnable noOutput) {
+    LaneOutput(@NonNull Context context, @NonNull LaneMixer mixer, @NonNull FilmClock clock, @NonNull Runnable noOutput) {
         super("lane-mixer");
+        this.context = context;
         this.mixer = mixer;
         this.clock = clock;
         this.noOutput = noOutput;
@@ -75,6 +88,7 @@ final class LaneOutput extends Thread {
     @Override public void run() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
         float[] block = new float[BLOCK * 2];
+        ByteBuffer pcm = ByteBuffer.allocateDirect(BLOCK * 4).order(ByteOrder.nativeOrder());
         try {
             while (!quit) {
                 long to = seekTo;
@@ -92,9 +106,18 @@ final class LaneOutput extends Thread {
                 }
                 if (!begin()) { Thread.sleep(20); continue; }
                 follower.next(block, BLOCK, clock.at(heardNs()));
-                int n = track.write(block, 0, block.length, AudioTrack.WRITE_BLOCKING);
-                if (n < 0) { FLog.w(TAG, "the output is gone: " + n); drop(); continue; }
-                written += n / 2;
+                pcm.clear();
+                for (float v : block) pcm.putShort((short) Math.max(-32768, Math.min(32767, Math.round(v * 32768f))));
+                pcm.flip();
+                long us = written * 1_000_000 / LaneMixer.RATE;
+                try {
+                    while (!quit && playing && !sink.handleBuffer(pcm, us, 1)) Thread.sleep(3);
+                } catch (AudioSink.InitializationException | AudioSink.WriteException e) {
+                    if (e instanceof AudioSink.InitializationException) refuse(e);
+                    else { FLog.w(TAG, "the output is gone, asked for again", e); drop(); }
+                    continue;
+                }
+                written += BLOCK;
             }
         } catch (InterruptedException ignored) {
         } finally {
@@ -103,62 +126,58 @@ final class LaneOutput extends Thread {
         }
     }
 
+    private void refuse(Exception why) {
+        FLog.e(TAG, "the phone gives no sound output for the lanes", why);
+        drop();
+        refused = true;
+        noOutput.run();
+    }
+
     private boolean begin() {
         if (refused) return false;
-        if (track == null) {
+        if (sink == null) {
             try {
-                int min = AudioTrack.getMinBufferSize(LaneMixer.RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT);
-                track = new AudioTrack.Builder()
-                        .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build())
-                        .setAudioFormat(new AudioFormat.Builder().setSampleRate(LaneMixer.RATE).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).build())
-                        .setBufferSizeInBytes(Math.max(min, LaneMixer.RATE * 8 * 6 / 100)).build();
-                if (track.getState() != AudioTrack.STATE_INITIALIZED) throw new IllegalStateException("not initialised");
-            } catch (RuntimeException e) {
-                FLog.e(TAG, "the phone gives no sound output for the lanes", e);
-                drop();
-                refused = true;
-                noOutput.run();
+                sink = new DefaultAudioSink.Builder(context).setEnableAudioTrackPlaybackParams(false)
+                        .setAudioTrackBufferSizeProvider((min, encoding, mode, frame, rate, bitrate, speed) -> Math.max(min, rate * frame / 1000 * AHEAD_MS)).build();
+                sink.configure(new Format.Builder().setSampleMimeType(MimeTypes.AUDIO_RAW).setPcmEncoding(C.ENCODING_PCM_16BIT)
+                        .setSampleRate(LaneMixer.RATE).setChannelCount(2).build(), 0, null);
+            } catch (AudioSink.ConfigurationException | RuntimeException e) {
+                refuse(e);
                 return false;
             }
+            running = false;
         }
-        if (track.getPlayState() != AudioTrack.PLAYSTATE_PLAYING) {
+        if (!running) {
             written = 0;
-            stamped = false;
-            stampAskedNs = 0;
-            track.play();
+            running = true;
+            sink.play();
         }
         return true;
     }
 
     /** Stops at once and forgets what was still to come. The output itself is kept. */
     private void rest() {
-        if (track == null || track.getPlayState() != AudioTrack.PLAYSTATE_PLAYING) return;
-        track.pause();
-        track.flush();
+        if (sink == null || !running) return;
+        running = false;
+        sink.pause();
+        sink.flush();
         written = 0;
-        stamped = false;
     }
 
     private void drop() {
-        if (track != null) try { track.release(); } catch (RuntimeException ignored) { }
-        track = null;
+        if (sink != null) try {
+            sink.reset();
+            sink.release();
+        } catch (RuntimeException ignored) { }
+        sink = null;
+        running = false;
     }
 
     /** When the next frame written will be heard. */
     private long heardNs() {
-        long now = System.nanoTime();
-        if (now - stampAskedNs > (stamped ? 200_000_000L : 10_000_000L)) {
-            stampAskedNs = now;
-            if (track.getTimestamp(stamp) && stamp.framePosition > 0 && now - stamp.nanoTime < 1_000_000_000L) {
-                long head = track.getPlaybackHeadPosition() & 0xFFFFFFFFL;
-                long path = stamp.nanoTime + frames(head - stamp.framePosition) - now;
-                if (path > 0 && path < 500_000_000L) pathNs = stamped ? (pathNs * 7 + path) / 8 : path;
-                stamped = timed = true;
-            }
-        }
-        if (stamped) return stamp.nanoTime + frames(written - stamp.framePosition);
-        return now + frames(written - (track.getPlaybackHeadPosition() & 0xFFFFFFFFL)) + pathNs;
+        long now = System.nanoTime(), us = written * 1_000_000 / LaneMixer.RATE, heard = sink.getCurrentPositionUs(false);
+        if (heard == AudioSink.CURRENT_POSITION_NOT_SET) return now + (us + 40_000) * 1000;
+        if (heard > 20_000) timed = true;
+        return now + (us - heard) * 1000;
     }
-
-    private static long frames(long n) { return n * 1_000_000_000L / LaneMixer.RATE; }
 }

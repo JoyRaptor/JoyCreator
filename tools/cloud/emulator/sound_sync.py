@@ -452,16 +452,16 @@ def hear(pcmfile, planfile, quiet=False, x=None, data=None):
     first = loud[0] + 24_000
     d, sure = place(want["film"][:12 * SR], got["film"][first:first + SR], 0)
     begin = (first - d) / 48
-    times = np.arange(0, plan["ms"] - W_, 40)
+    times = np.arange(0, len(x) / 48 - begin - W_, 40)   # a film that stops takes longer than the project
     times = times[begin + times >= loud[0] / 48 + 20]   # it may have been started further on
 
     def track(kind, off):
         """The moment of the project heard at each instant (NaN: not found), and whether there should be something and is nothing."""
         now, loudness_ = np.full(len(times), np.nan), np.full(len(times), np.nan)
         whole = np.sqrt(np.mean(want[kind] ** 2))
-        gains = []
+        gains, near = [], 0
         for i, t in enumerate(times):
-            o = off[i] if off is not None else 0
+            o = off[i] if off is not None else near   # the film stops for a moment at its cuts: it is looked for where it was last
             a = int((begin + t) * 48)
             g = got[kind][max(0, a):a + W_ * 48]
             c = int((t + o) * 48)
@@ -478,6 +478,7 @@ def hear(pcmfile, planfile, quiet=False, x=None, data=None):
                 size = np.sqrt(np.mean(want[kind][lo + d:lo + d + len(g)] ** 2))
                 if s > 0.6 and size > 0.3 * whole:   # between two bursts almost anything looks alike
                     now[i] = (lo + d) / 48
+                    near = now[i] - t
                     gains.append(level / size)
                     loudness_[i] = level / size
         # silence, 10 ms at a time, by the lane's own time: a lane that is late but whole is not called silent
@@ -485,7 +486,7 @@ def hear(pcmfile, planfile, quiet=False, x=None, data=None):
             n = len(y) // 480
             return np.sqrt((y[:n * 480].reshape(n, 480) ** 2).mean(axis=1))
         o = now - times
-        t10 = np.arange(times[0] + 5, plan["ms"] - W_, 10)
+        t10 = np.arange(times[0] + 5, times[-1], 10)
         o = np.interp(t10, times[~np.isnan(o)], o[~np.isnan(o)]) if (~np.isnan(o)).any() else np.zeros(len(t10))
         should, is_ = level10(want[kind]), level10(got[kind])
         mute = 0
@@ -506,7 +507,7 @@ def hear(pcmfile, planfile, quiet=False, x=None, data=None):
             print("\n".join(said))
         return 1, said
     off = np.interp(times, times[seen_], film[seen_] - times[seen_])   # how far the film's own clock is from the recording's
-    said.append(f"INFO {plan['name']} preview film: heard in {seen_.mean() * 100:.0f}% of the places, silent for {hush} ms; it ran {off.min():+.0f} to {off.max():+.0f} ms against the clock")
+    said.append(f"INFO {plan['name']} preview film: heard in {seen_.mean() * 100:.0f}% of the places, silent for {hush} ms; it ran {off.min():+.0f} to {off.max():+.0f} ms against the clock, and fell {off[0] - off[-1]:.0f} ms behind")
     for kind in want:
         if kind == "film":
             continue

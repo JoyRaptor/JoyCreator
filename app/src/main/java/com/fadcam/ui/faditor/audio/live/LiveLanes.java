@@ -87,7 +87,7 @@ public final class LiveLanes implements LaneSync {
 
             @Override public int takes() { return Math.round(readers.opensInMs() * LaneMixer.RATE / 1000); }
         });
-        output = new LaneOutput(mixer, clock, () -> main.post(() -> say(true)));
+        output = new LaneOutput(app, mixer, clock, () -> main.post(() -> say(true)));
         output.start();
     }
 

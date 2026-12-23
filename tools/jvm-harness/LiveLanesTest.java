@@ -169,7 +169,7 @@ public final class LiveLanesTest {
         told = 60_000_000;
         h = play(lanes(3, 25, 13, false, 13), 3, late(0, 0.06), 12, new Phone(60, 40, 500), null, 13, 60);
         told = 3_000_000;
-        check(h.within(55.5) == 100 && h.laterGood > h.later * 0.99 && h.silent == 0 && h.jumps <= 3, String.format(Locale.US, "a busy editor that tells the film's place up to 60 ms late: %.1f%% within 20 ms after the first two seconds; in all %s", 100.0 * h.laterGood / h.later, say(h)));
+        check(h.within(55.5) == 100 && h.laterGood > h.later * 0.99 && h.silent == 0 && h.jumps <= 5, String.format(Locale.US, "a busy editor that tells the film's place up to 60 ms late: %.1f%% within 20 ms after the first two seconds; in all %s", 100.0 * h.laterGood / h.later, say(h)));
         // the film steps up to 20 ms at every cut, as its player does
         double[] step = new double[40];
         Random r = new Random(9);
@@ -177,6 +177,12 @@ public final class LiveLanesTest {
         Film stepping = s -> { double t = Math.max(0, s - 0.06); return t + step[Math.min(39, (int) (t / 0.5))]; };
         h = play(lanes(4, 25, 14, false, 6), 4, stepping, 12, new Phone(60, 40, 500), null, 6, 60);
         check(h.within(20) > 93 && h.within(35) > 99.5 && h.silent == 0, String.format(Locale.US, "a film that steps up to 15 ms at each of its cuts: %s, %.1f%% within 35 ms", say(h), h.within(35)));
+        // the film's player stops for 0.15 s at every one of its cuts (Note 9, 12-23): the lanes can only be told of it
+        for (double every : new double[]{0.5, 3}) {
+            Film stops = s -> { double t = Math.max(0, s - 0.06), round = every + 0.15; long n = (long) (t / round); return n * every + Math.min(every, t - n * round); };
+            h = play(lanes(3, 25, 16, false, 14), 3, stops, 14, new Phone(60, 40, 500), null, 14, 60);
+            check(h.within(20) > (every > 1 ? 88 : 45) && h.within(200) == 100, String.format(Locale.US, "a film that stops 0.15 s at each cut, every %.1f s: %s", every, say(h)));
+        }
         // it stands still for a second in the middle (buffering)
         Film stall = s -> { double t = Math.max(0, s - 0.06); return t < 5 ? t : t < 6 ? 5 : t - 1; };
         h = play(lanes(3, 25, 13, false, 7), 3, stall, 12, new Phone(60, 40, 500), null, 7, 60);

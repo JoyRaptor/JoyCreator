@@ -115,3 +115,5 @@ Agreed with player-toolkit (12-23): our cards plug in at `sound/StretchCards` (`
 Undo), registered with `SoundDesk.setCards(...)`; a clip that is cut keeps its cards and each piece shows and plays only its own
 part. Its export puts an 8 ms fade at cut seams (`sound/SoftJoin`, `JoinFadeProcessor`): the preview's mix must do the same, from
 the same numbers, when both are on joy-creator (ours to wire).
+For E1: `AudioFxCard.equals` must take in both ends of the stretch, because `StretchCut.joined` makes two pieces one clip again only
+when their cards are equal. H2's Send goes in `SoundDesk`'s row beside Tidy (one `small(row, ...)` line; theirs or ours to add).

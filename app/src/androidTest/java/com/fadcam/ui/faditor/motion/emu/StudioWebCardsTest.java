@@ -146,6 +146,8 @@ public final class StudioWebCardsTest {
             Thread.sleep(2500);
             shot("8-didnt-load");
             Thread.sleep(12000);
+            shot("9-after-refresh");
+            fits(a);
             assertEquals("the old copy stays in the film", Color.MAGENTA, drawn(a) | 0xff000000);
             assertTrue(SlideWeb.missingFrom(folder, now(a)).isEmpty());
         } finally {
@@ -172,6 +174,29 @@ public final class StudioWebCardsTest {
         p.getTimeline().addClip(c);
         p.setCanvasPreset("9_16");
         return p;
+    }
+
+    /** The card in the preview is ready, whole and with its picture, after it was loaded again. */
+    private static void fits(FaditorEditorActivity a) throws Exception {
+        AtomicReference<com.fadcam.ui.faditor.slides.GeneratedSlideView> card = new AtomicReference<>();
+        onMain(() -> look(a.getWindow().getDecorView(), card));
+        assertTrue("a card is in the preview", card.get() != null);
+        AtomicReference<String> said = new AtomicReference<>();
+        java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        onMain(() -> card.get().evaluateJavascript("(function(){var r=document.getElementById('stage').getBoundingClientRect(),i=document.images[0];"
+                + "return Math.round(100*r.width/innerWidth)+' '+(i?i.naturalWidth:0)})()", v -> { said.set(v); done.countDown(); }));
+        assertTrue("the page answers", done.await(10, java.util.concurrent.TimeUnit.SECONDS));
+        MotionEmu.log("preview: ready " + card.get().isReady() + ", stage % of the view and picture width " + said.get());
+        assertTrue("the preview is ready", card.get().isReady());
+        assertEquals("the card fits the preview, with its picture", "\"100 64\"", said.get());
+    }
+
+    private static void look(android.view.View v, AtomicReference<com.fadcam.ui.faditor.slides.GeneratedSlideView> into) {
+        if (v instanceof com.fadcam.ui.faditor.slides.GeneratedSlideView && v.isShown()) {
+            into.set((com.fadcam.ui.faditor.slides.GeneratedSlideView) v);
+        } else if (v instanceof android.view.ViewGroup) {
+            for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) look(((android.view.ViewGroup) v).getChildAt(i), into);
+        }
     }
 
     private static FaditorProject now(FaditorEditorActivity a) { return (FaditorProject) field(a, "project"); }

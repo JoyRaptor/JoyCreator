@@ -3,7 +3,17 @@
 . "$HERE_LIB/lib_edge_studio.sh"
 says() { python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -qi "$1"; }
 D() { echo "files/faditor/projects/$1"; }
-open_it() { adb shell am force-stop $PKG; settle 1; open_studio "$1"; settle 6; }
+# not open_studio: it presses "Got it", and the notices looked for here have that button
+open_it() {
+    adb shell am force-stop $PKG; settle 2
+    adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room studio -e project_id "$1" >/dev/null; settle 22
+}
+# press Export now until its sheet has gone (a busy tablet shows it a while after the dump)
+start_export() {   # <name>
+    local i; tap_text btn_export >/dev/null 2>&1; settle 6; shot "$1_export_sheet"
+    for i in 1 2 3 4 5; do tap_text "Export now" >/dev/null 2>&1; settle 4; dump >/dev/null; says "Keep screen on" || break; done
+    see "$1_export_going"
+}
 shut() { adb shell am force-stop $PKG; settle 1; }
 name_is() { adb shell "run-as $PKG cat $(D "$1")/project.json" | grep -o '"name": *"[^"]*"' | head -1; }
 
@@ -39,7 +49,7 @@ adb shell "run-as $PKG ls -lR $(D TEST-dead)"; calm dead
 echo "######## the first film is there but empty (a copy that never finished)"
 proj TEST-empty '{"clips":[c("film",3000),c("pip",5000,1)]}'
 adb shell "run-as $PKG sh -c ': > $(D TEST-empty)/film.mp4'"
-open_it TEST-empty; see empty; says "Opening project" && say "FAIL an empty film: the project never opens" || say "PASS an empty film: the project opens"
+open_it TEST-empty; settle 5; see empty; says "Opening project" && say "FAIL an empty film: the project never opens" || say "PASS an empty film: the project opens"
 calm empty
 
 echo "######## a film on a layer is gone"
@@ -51,7 +61,7 @@ open_it TEST-pip; see pip_open
 says "missing" && say "PASS a layer's film is gone: told at opening" || say "FAIL a layer's film is gone: not told at opening"
 says "holiday" && say "PASS a layer's film is gone: it is named" || say "FAIL a layer's film is gone: not named"
 key 4; settle 2; dump >/dev/null; tap_text "=OK" >/dev/null 2>&1; settle 2
-export_now pip 90
+start_export pip
 says "missing\|repaired" && say "PASS a layer's film is gone: Export stops and says so" || say "FAIL a layer's film is gone: Export went on without it"
 calm pip
 
@@ -67,7 +77,7 @@ proj TEST-pic "{'clips':[c('film',8000)],'textOverlays':[dict(t(1,'',0.5,endMs=8
 open_it TEST-pic; see pic_open
 says "missing\|repaired" && say "PASS a picture is gone: told at opening" || say "FAIL a picture is gone: not told at opening"
 key 4; settle 2; dump >/dev/null; tap_text "=OK" >/dev/null 2>&1; settle 2
-export_now pic 90
+start_export pic
 says "missing\|repaired" && say "PASS a picture is gone: Export stops and says so" || say "FAIL a picture is gone: Export went on without it"
 calm pic; shut
 cat "$RES"

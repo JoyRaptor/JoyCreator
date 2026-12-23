@@ -1154,7 +1154,6 @@ public class ScreenRecordingPipeline {
                     bufferInfo.size = 0;
                 }
 
-
                 if (bufferInfo.size > 0 && !recordingClock.isPaused()) {
                     // Normalize timestamp
                     long presentationTimeUs = recordingClock.videoPtsUs(bufferInfo.presentationTimeUs);

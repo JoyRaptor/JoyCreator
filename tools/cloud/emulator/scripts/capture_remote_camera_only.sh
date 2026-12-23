@@ -2,7 +2,7 @@
 # chosen (the case that would lose it): the browser must get nothing, and the recording must be on the phone. Then a camera
 # take, which the browser must get: proof that this check can see a picture when there is one.
 # The screen-capture consent is allowed with appops: fine on this throwaway emulator, never on a real phone.
-# On an app from before 12-23 the first two checks FAIL. Named capture_* so the emulated camera is on.
+# Run it on phone33: the Android 10 emulator has no encoder for the screen. On an app from before 12-23 checks 2 and 3 FAIL. Named capture_* so the emulated camera is on.
 . "$HERE_LIB/lib_app.sh"
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 for p in POST_NOTIFICATIONS CAMERA RECORD_AUDIO WRITE_EXTERNAL_STORAGE READ_EXTERNAL_STORAGE; do
@@ -40,7 +40,7 @@ adb forward tcp:18080 tcp:8080 >/dev/null
 BASE=http://127.0.0.1:18080; JAR="$OUT/way.jar"; JSON='Content-Type: application/json'
 in=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -c "$JAR" -X POST -H "$JSON" -d "{\"password\":\"$CODE\",\"mode\":\"code\"}" "$BASE/auth/login")
 [ "$in" = 200 ] && say "PASS the browser signs in" || say "FAIL the browser does not sign in ($in)"
-pieces() { curl -s -m 20 -b "$JAR" "$BASE/live.m3u8" | tee "$OUT/list_$1.txt" | grep -c "^seg-"; }
+pieces() { curl -s -m 20 -b "$JAR" "$BASE/live.m3u8" | tee "$OUT/list_$1.txt" | grep -c "seg-"; }
 
 # 1. The screen
 adb shell "touch /data/local/tmp/rc_mark"

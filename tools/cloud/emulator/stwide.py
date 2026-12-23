@@ -451,12 +451,14 @@ def puppet(side):
             break
     d = box("ObjectDrawer")
     n = None
-    for _ in range(4):          # upright the row of tabs is longer than the screen
+    for _ in range(4):          # upright the tabs share a line with the item's own buttons, and slide in its left half
         row = pills(d) if d else []
         n = next((n for n in row if "uppet" in n.desc and n.b[2] - n.b[0] > 30 * j.DENSITY), None)
-        if n or len(row) < 2:
+        say("INFO", "tabs: %s" % [(n.desc, n.b[0]) for n in row])
+        mine = [k for k in row if k.cx < (d[0] + d[2]) / 2]
+        if n or len(mine) < 2:
             break
-        j.swipe(row[-1].cx, row[-1].cy, row[0].cx, row[0].cy, 500)
+        j.swipe(mine[-1].cx, mine[-1].cy, mine[0].cx, mine[0].cy, 500)
         time.sleep(1.5)
     if not check(bool(n), "the Puppet tab is there"):
         shot("no_puppet_tab")

@@ -1045,9 +1045,6 @@ class JoyBrushActivity : Activity() {
     }
 
     override fun onPause() {
-        // First: closing the panels below puts the tool down, and Android then cancels the touch; either one throws the
-        // stroke away. Kept here, the save further down has it.
-        if (::canvas.isInitialized) canvas.liftInterruptedStroke()
         if (drewThisVisit && !benchMode) { drewThisVisit = false; JoyBrushEvents.drew() }   // BOT5-d: the app counts a first drawing
         if (chatMade) roomChat?.onPause()
         activeBench?.screen("paused")
@@ -3983,22 +3980,12 @@ class JoyBrushActivity : Activity() {
             JbArchive.save(temp, contents)
             val out = contentResolver.openOutputStream(uri, "wt")
                 ?: throw JbArchiveException("the file you chose could not be opened for writing")
-            try {
-                out.use { stream -> temp.inputStream().use { source -> source.copyTo(stream) } }
-            } catch (e: Exception) {
-                removeCutOff(uri)   // a half-written copy would look like a finished one
-                throw e
-            }
+            out.use { stream -> temp.inputStream().use { source -> source.copyTo(stream) } }
         } finally {
             // Whatever happened, the temporary is not left lying around: it is a whole drawing
             // sitting in a cache directory, and the next copy would overwrite it anyway.
             temp.delete()
         }
-    }
-
-    private fun removeCutOff(uri: Uri) {
-        val gone = try { android.provider.DocumentsContract.deleteDocument(contentResolver, uri) } catch (_: Exception) { false }
-        if (!gone) try { contentResolver.delete(uri, null, null) } catch (_: Exception) { }
     }
 
     /**
@@ -4753,14 +4740,9 @@ class JoyBrushActivity : Activity() {
         // written to a staged file as the save screen's file would be, and filed into the folder when it is done.
         if ((request == REQUEST_EXPORT_PNG || request == REQUEST_BOARD_EXPORT) && intent.action == Intent.ACTION_CREATE_DOCUMENT &&
             cc.joycreator.joybrush.android.board.FolderExport.on(this, prefs.getBoolean(PREF_EXPORT_TO_FOLDER, true))) {
-            // A folder taken away (card out, renamed, permission gone) would take the finished export with it: ask where.
-            if (!com.fadcam.joyfolder.android.JoyFolderHome.isReachable(this)) {
-                toast("Your Joy Creator folder can't be reached just now, so choose where to save this one. Your drawing is safe.")
-            } else {
             val staged = cc.joycreator.joybrush.android.board.FolderExport.stage(cacheDir, intent.getStringExtra(Intent.EXTRA_TITLE) ?: "JoyBrush export")
             onActivityResult(request, Activity.RESULT_OK, Intent().setData(Uri.fromFile(staged)))
             return
-            }
         }
         try {
             startActivityForResult(intent, request)
@@ -4839,9 +4821,8 @@ class JoyBrushActivity : Activity() {
      */
     private fun importPictures(uris: List<Uri>, waited: Int = 0) {
         if (uris.isEmpty() || destroyed) return
-        // JBO-3: a brand-new drawing has no page size until the canvas has been laid out; wait for it. A screen Android
-        // built again for the picker's answer is still opening its drawing: wait for that too (30 s at most).
-        if ((canvas.pageWidth <= 0 || loadingDrawing) && waited < 300) { ui.postDelayed({ importPictures(uris, waited + 1) }, 100L); return }
+        // JBO-3: a brand-new drawing has no page size until the canvas has been laid out; wait for it (5 s at most).
+        if (canvas.pageWidth <= 0 && waited < 50) { ui.postDelayed({ importPictures(uris, waited + 1) }, 100L); return }
         if (!joybotEnv.ready() || canvas.pageWidth <= 0) { toast("The drawing is still opening; try again in a moment."); return }
         val area = pictureArea()
         if (uris.size > 1) toast("Bringing in ${minOf(uris.size, cc.joycreator.joybrush.android.picture.PictureImport.MOST)} pictures…")

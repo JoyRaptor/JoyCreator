@@ -101,6 +101,7 @@ public class AvatarEdgeTest {
             room("12 and with a scene in it", this::cameBackToAScene);
             room("12 and with a scene that had no file yet", this::cameBackToANewScene);
             room("13 leaving a scene right after a change", this::sceneSavedOnLeaving);
+            room("14 Export tapped twice while the file is being written", this::exportTwice);
         } finally {
             JoyFolderHome.debugAway = false;
             log.append(count - failed.size()).append(" of ").append(count).append(" passed\n");
@@ -196,6 +197,26 @@ public class AvatarEdgeTest {
         Emu.sleep(1500);
         check(!wiz.isAttachedToWindow(), "Back leaves the wizard");
         check(!a.isFinishing() && !a.isDestroyed(), "and the room stays");
+    }
+
+    private void exportTwice(ActivityScenario<AvatarRoomActivity> sc, AvatarRoomActivity a) throws Exception {
+        stage(a, character(fresh("Twice")), null, true);
+        CountDownLatch busy = busyFolder();
+        try {
+            ui(a::exportNow);
+            ui(a::exportNow);
+        } finally {
+            busy.countDown();
+        }
+        settle(a);
+        check(until(() -> !a.hasWindowFocus(), 60_000), "the sheet opens");
+        Emu.sleep(4000);
+        Emu.ins().getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+        check(until(a::hasWindowFocus, 20_000), "one Back closes the one sheet (a second one stands under it)");
+        ui(a::exportNow);
+        check(until(() -> !a.hasWindowFocus(), 60_000), "and Export opens it again");
+        Emu.ins().getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+        until(a::hasWindowFocus, 20_000);
     }
 
     private void wizardClosed(ActivityScenario<AvatarRoomActivity> sc, AvatarRoomActivity a) throws Exception {

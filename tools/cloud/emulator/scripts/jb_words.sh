@@ -1,19 +1,25 @@
-# Words and shapes (WordsBench): long, emoji, Arabic, Hebrew, mixed, several lines, tiny and huge; turned, sized, duplicated,
-# another font, undo, redo, copied to another drawing; shapes from a dot to the page. The files it exports come back in
-# exports/ and tools/svg_matches_png.py compares each SVG (drawn by a browser) with its PNG on the PC.
-adb logcat -G 4M
-adb logcat -c
-adb shell am start -W -n "$PKG/com.fadcam.joybrush.JoyBrushBenchActivity" --es jb_bench words --el jb_start_ms 8000 >/dev/null
-for i in $(seq 1 240); do
-    sleep 3
-    [ "$i" = 14 ] && shot during
-    if adb logcat -d -s JoyBrushPerf:I | grep -q "words TOTAL"; then break; fi
-done
-shot bench_end
-adb logcat -d -s JoyBrushPerf:I > "$OUT/bench_log.txt"
-adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -30 | tee "$OUT/crash.txt"
-mkdir -p "$OUT/exports"
-adb exec-out run-as "$PKG" tar -C cache/words-bench -cf - . > "$OUT/exports.tar" && tar -xf "$OUT/exports.tar" -C "$OUT/exports" && rm "$OUT/exports.tar"
-ls -l "$OUT/exports" | head -80
-grep '"words"' "$OUT/bench_log.txt"
-grep -q "words TOTAL failed=0" "$OUT/bench_log.txt"
+# JoyBrush Words (W1-P037): the Text tool on the tool strip: type words, pick a TextLab look, they land on a new layer as paint.
+# Starts JoyBrush directly (rooted shell; the activity is not exported). Dialog labels (read from the first runs): field
+# "Your words", look chips "Dark Steel" / "Chrome '84" / "Gold Crown" / "Neon Bar", buttons "Cancel" and "Place".
+list() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-40}; }
+adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null
+settle 10
+echo "== Text tool"
+tap_text "Text: type words" >/dev/null 2>&1 || tap 43 951
+settle 3; shot words
+adb shell input text "Joy"; settle 2
+echo "== choose a look"
+tap_text "Gold Crown" >/dev/null 2>&1 || echo "no Gold Crown chip"
+settle 3; shot look_chosen; list look_chosen 14
+echo "== Place"
+tap_text "Place" >/dev/null 2>&1 || echo "no Place"
+settle 6; shot after_place_text; list after_place_text 6
+echo "== Place again by position (button at 864..1029 x 1375..1458 with the keyboard up)"
+tap 946 1418; settle 8; shot after_place; list after_place 20
+adb logcat -d | grep -i -E "JoyBrush.*(text|words|place)|JbText|TextTool" | tail -8
+echo "== tap the canvas in case the words wait for a drop"
+tap 540 1000; settle 6; shot after_drop
+echo "== Undo state and layers"
+tap 950 51; settle 3; shot layers_after; list layers_after 30
+adb logcat -d | grep -E "FATAL EXCEPTION" | head -5
+echo "script done"

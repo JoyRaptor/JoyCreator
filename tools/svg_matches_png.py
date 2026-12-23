@@ -1,6 +1,6 @@
 """Does each exported SVG look like the PNG of the same drawing?  python -B tools/svg_matches_png.py <folder> [out folder]
 
-Every NAME.svg with a NAME.png beside it (jb_words.sh leaves them in exports/) is drawn by headless Edge or Chrome and
+Every NAME.svg with a NAME.png beside it (jb_words_bench.sh leaves them in exports/) is drawn by headless Edge or Chrome and
 compared pixel by pixel. An outline's edge is smoothed a little differently by every renderer, so a pixel counts as wrong
 only when nothing like it is within one pixel. Side-by-side pictures of what differs go to the out folder.
 Needs Pillow and numpy.

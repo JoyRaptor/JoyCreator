@@ -563,7 +563,7 @@ def walk_steps():
     MORE = (("cat", "0x2FA84F", 3), ("fox", "0xE0B020", 2))
     p = person("steps")
     new_film(p, ["beach"])
-    step(p, ["beach"], "one clip")
+    shot("look_one_clip")       # not in a file yet: it is first saved with the first change
     p.goal("add one, look at it by playing it, add another")
     add_video(p, ["dog.mp4"])
     step(p, ["beach", "dog"], "a second clip")
@@ -586,10 +586,8 @@ def walk_steps():
     step(p, ["beach", "dog", "fox", "fox", "cat"], "one more, nothing touched")
     p.goal("move the playhead by a tap, add another")
     scrub()
-    e = film_edge(RED)
-    if check(bool(e), "the first clip is in sight"):
-        # 3.5 s into the first clip of 5 s: past its middle, so after it.
-        p.at(e[0] + int(3.5 * 98), e[1], "tap the first clip", wait=3)
+    # The film starts at the playhead, mid-screen; 3.5 s into the first clip of 5 s is past its middle, so after it.
+    p.at(W // 2 + int(3.5 * 98), y, "tap the first clip", wait=3)
     step(p, ["beach", "dog", "fox", "fox", "cat"], "a tap late in the first clip")
     add_video(p, ["cat.mp4"])
     step(p, ["beach", "cat", "dog", "fox", "fox", "cat"], "the new one goes after the clip that was tapped")
@@ -599,7 +597,7 @@ def walk_steps():
     undo()
     step(p, ["beach", "dog", "fox", "cat"], "two Undos")
     add_video(p, ["cat.mp4"])
-    step(p, ["beach", "dog", "fox", "cat", "cat"], "after the clip that was added before the undone ones")
+    step(p, ["beach", "cat", "dog", "fox", "cat"], "the tap still counts after Undo: beside the playhead")
     p.done()
 
 

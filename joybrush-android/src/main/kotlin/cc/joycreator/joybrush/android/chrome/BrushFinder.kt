@@ -7,7 +7,7 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
- * JBR-1: finding a brush in the drawer. [find] answers its Find field; [sets] puts the brushes a person brought in back
+ * BRA-1: finding a brush in the drawer. [find] answers its Find field; [sets] puts the brushes a person brought in back
  * under the sets they came with. Pure, so both are tested without a screen.
  */
 object BrushFinder {

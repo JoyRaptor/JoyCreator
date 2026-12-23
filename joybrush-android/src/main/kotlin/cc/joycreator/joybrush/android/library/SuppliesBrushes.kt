@@ -200,7 +200,7 @@ object SuppliesBrushes {
             val rel = Placement.join(dir, cand)
             if (cand.lowercase(Locale.ROOT) !in taken) return false
             if (rel in justWritten) continue
-            // JBR-1: when it came in, and under which set's name, does not make it another brush ("Inks.abr", "Inks (1).abr").
+            // BRA-1: when it came in, and under which set's name, does not make it another brush ("Inks.abr", "Inks (1).abr").
             val had = try { BrushFile.read(jf.readAll(rel).decodeToString()) } catch (t: Throwable) { continue }
             if (BrushFile.write(ImportNotes.bare(had.preset), had.images) == BrushFile.write(ImportNotes.bare(named(b.preset, cand)), b.images)) return true
         }

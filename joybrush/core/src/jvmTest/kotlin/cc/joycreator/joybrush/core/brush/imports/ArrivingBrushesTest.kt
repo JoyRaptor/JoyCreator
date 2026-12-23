@@ -22,7 +22,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * JBR-1: does a brush someone brings along draw what its own program drew? The files are ours
+ * BRA-1: does a brush someone brings along draw what its own program drew? The files are ours
  * (`tools/make_arrival_brushes.py`), one ask to a brush, in the layouts Photoshop, Procreate and Krita write.
  */
 class ArrivingBrushesTest {

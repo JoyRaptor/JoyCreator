@@ -5,7 +5,7 @@ import android.widget.TextView
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.imports.ImportNotes
 
-/** JBR-1: at the top of a brush's settings, where it came from and what could not come along. Words to read, never a button. */
+/** BRA-1: at the top of a brush's settings, where it came from and what could not come along. Words to read, never a button. */
 object BroughtInLine {
     const val TAG = "brush-brought-in"
 

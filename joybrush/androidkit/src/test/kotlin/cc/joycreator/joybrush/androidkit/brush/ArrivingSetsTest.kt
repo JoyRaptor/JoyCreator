@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** JBR-1: whole brush sets, as someone arriving brings them, through the door the app uses, and the sentence they read. */
+/** BRA-1: whole brush sets, as someone arriving brings them, through the door the app uses, and the sentence they read. */
 class ArrivingSetsTest {
     private fun file(name: String) = generateSequence(File("").absoluteFile) { it.parentFile }
         .map { File(it, "joybrush/core/src/jvmTest/resources/arrivals/$name") }.first { it.exists() }.readBytes()

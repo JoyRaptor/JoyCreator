@@ -23,7 +23,7 @@ probe() {   # <name>
 # home: send the room to the back so it saves, keep a copy of the drawing, come back
 home() {
     adb shell input keyevent 3; settle 8
-    adb exec-out run-as "$PKG" sh -c 'f=$(find files -name "current.joybrush" | head -1); cat "$f"' > "$OUT/drawing_$SHOTN.joybrush"
+    adb exec-out "run-as $PKG sh -c 'cat \$(find files -name current.joybrush | head -1)'" > "$OUT/drawing_$SHOTN.joybrush"
     say "SAVED drawing_$SHOTN.joybrush $(stat -c %s "$OUT/drawing_$SHOTN.joybrush") bytes, $(adb logcat -d | grep -c 'no saved look') refusals"
     adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null; settle 8
 }

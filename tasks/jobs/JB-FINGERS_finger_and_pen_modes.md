@@ -8,13 +8,13 @@ page to stay put. One tap, or one word to Joybot, changes the whole set, and eac
 
 ## Done when
 - [ ] Three modes come with it (Draw, Present, Kids), plus any number of the person's own: save, rename, copy, delete, back to default.
-- [ ] Changing a setting changes the mode you are in and is remembered; switching loses nothing of another mode.
+- [x] Changing a setting changes the mode you are in and is remembered; switching loses nothing of another mode.
 - [ ] A mode is switched from settings, from Joybot (asked or tapped) and by a gesture; the new mode's name shows for a moment.
 - [ ] Each finger gesture's job can be chosen; a drag shows its value while it runs; no two gestures can claim the same move (tested).
-- [ ] Kids: every finger paints at once, one Undo for the lot, and it takes a two-second hold to leave.
-- [ ] Two-finger zoom and turn, quick taps and palm rejection keep working in every mode (tested).
-- [ ] The modes file is plain text in the person's own folder and survives a reinstall.
-- [ ] STATE.md row.
+- [x] Kids: every finger paints at once, one Undo for the lot, and it takes a two-second hold to leave.
+- [x] Two-finger zoom and turn, quick taps and palm rejection keep working in every mode (tested).
+- [x] The modes file is plain text in the person's own folder and survives a reinstall.
+- [x] STATE.md row.
 
 ## Where it stands: what existed before (2026-12-23, `8be3f7b4f`)
 | Gesture or setting | What it did | Where |
@@ -46,13 +46,18 @@ drag that changes a value or walks through history. Those two are ours.
 
 ## What is left
 - [x] Inventory, Concepts study, working page ([page](../joybrush/design/finger_modes_page.html))
-- [ ] JBF-m1 (3): modes, their file and the rules above in core, with tests; Draw default
-- [ ] JBF-m2 (3): the canvas obeys the mode: jobs, locks, live values, pen range, hold times
-- [ ] JBF-m3 (3): Kids: several strokes at once, one Undo
+- [x] JBF-m1 (3): modes, their file and the rules above in core, with tests; Draw default
+- [x] JBF-m2 (3): the canvas obeys the mode: jobs, locks, live values, pen range, hold times
+- [x] JBF-m3 (3): Kids: several strokes at once, one Undo
 - [ ] JBF-m4 (3): the settings screen in Joybot's place, after the owner's look at the page
-- [ ] JBF-m5 (2): Joybot does it when told, without a key; Present offered once at a recording (left out if it nags)
+- [ ] JBF-m5 (1 left of 2): JoyBrush's side is built (`JoybotHands.fingers`, `fingersUndo`, `fingerModes`, `openFingerSettings`); Joybot's side is left. Present offered once at a recording (left out if it nags)
 
 ## Files and traps
 - `androidkit/CanvasGestures.kt`, `JbCanvasView.kt` (jb-paint and jb-lines also work here), `JoyBrushActivity.kt`.
 - Joybot's words and buttons are joybot-closeout's; JoyBrush offers the calls through `JoybotEnv`.
 - The canvas engine holds one stroke at a time: Kids must not start a second engine stroke.
+- A finger beside the first in Kids is a lane of the same stroke (`FingerPens.kt`, `MediaCanvas.addFinger`); fill, smudge and
+  push cannot share one, so theirs are laid when the last finger lifts and joined into the same Undo.
+- A finger's stroke older than eight seconds ends when the next finger lands, so a hand that never leaves the glass still saves.
+- Emulator walks: `jbfinger` and `jbfinger_kids` (`tools/cloud/emulator/jbfinger.py`). The emulator's picture of the buttons can
+  stand still while the page goes on (seen 12-22 too, `jbout.py walk_frozen`): trust the checks, not a missing banner.

@@ -3697,7 +3697,7 @@ public class EditorTimelineView extends View {
         // decided AGAINST per-frame absolute pinning partly because eyeballing against the
         // tape already serves music timing — this is what makes that eye exact.
         drawSequenceResizeReadout(canvas, w, tTop, tBot);
-        drawLengthPill(canvas, w, tTop);
+        drawLengthPill(canvas);
 
         // Frame-accurate trim-edge preview bubble (screen space, on top of all).
         // (Trim-edge preview now happens in the main video, not as a finger-blocking
@@ -3723,10 +3723,6 @@ public class EditorTimelineView extends View {
         if (layerGestureController == null) return;
         String text = layerGestureController.sequenceResizeReadout();
         if (text == null || text.isEmpty()) return;
-        drawReadoutPill(canvas, text, viewW, trackTop);
-    }
-
-    private void drawReadoutPill(@NonNull Canvas canvas, @NonNull String text, int viewW, float trackTop) {
         seqReadoutTextPaint.setColor(Studio.INK);
         seqReadoutTextPaint.setTextSize(13f * density);
         seqReadoutTextPaint.setTypeface(Typeface.MONOSPACE);
@@ -8926,12 +8922,21 @@ if (sd.clip.hasVolumeKeyframes()) {
     private long lengthPillUntilMs;
     private static final long LENGTH_PILL_STAYS_MS = 1200;
 
-    private void drawLengthPill(@NonNull Canvas canvas, int viewW, float trackTop) {
+    private void drawLengthPill(@NonNull Canvas canvas) {
         boolean live = readLength();
         long left = lengthPillUntilMs - android.os.SystemClock.uptimeMillis();
         if (!live && (loopReadoutActive || left <= 0)) lengthPill = null;
         if (lengthPill == null) return;
-        drawReadoutPill(canvas, lengthPill, viewW, trackTop);
+        // On the ruler, beside the playhead's time: over the lanes it lay on the very thing being trimmed.
+        seqReadoutTextPaint.setColor(Studio.INK);
+        seqReadoutTextPaint.setTextSize(11f * density);
+        seqReadoutTextPaint.setTypeface(Typeface.MONOSPACE);
+        seqReadoutBgPaint.setColor(Studio.LANE_B);
+        float bw = seqReadoutTextPaint.measureText(lengthPill) + 12f * density;
+        float x = Math.max(2f * density, chipRect.left - 5f * density - bw);
+        Paint.FontMetrics fm = seqReadoutTextPaint.getFontMetrics();
+        canvas.drawRoundRect(x, chipRect.top, x + bw, chipRect.bottom, 5f * density, 5f * density, seqReadoutBgPaint);
+        canvas.drawText(lengthPill, x + 6f * density, chipRect.centerY() - (fm.ascent + fm.descent) / 2f, seqReadoutTextPaint);
         if (!live) postInvalidateDelayed(left + 5);
     }
 

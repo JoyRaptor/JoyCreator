@@ -14,6 +14,8 @@ clean() {   # clean <name>: no code, key, exception or tool name in anything he 
     ! grep -aqE "$INSIDES" "$OUT/heard_$1.txt"
     ok $? "$1: no code, key or insides shown" "$(grep -aoE ".{0,20}($INSIDES).{0,20}" "$OUT/heard_$1.txt" | head -2)"
 }
+shows() { vdump; [ "$(grep -o "text=\"[^\"]*$1" /tmp/ui.xml | wc -l)" -ge 1 ]; }   # the whole text; says() reads a short one
+leave() { local i; for i in 1 2 3; do key KEYCODE_BACK; settle 2; in_front "faditor.ai" || return 0; done; }
 PLAIN="[1.0, 1.0, 1.0]"; FAST="[2.0, 1.0, 1.0]"
 undone() { press "Undo"; until_speed "$PLAIN" 15; ok $? "$1: one Undo put it back" "$(speed)"; }
 CHANGE='{"calls": [{"name": "set_clip_speed", "args": {"clipId": "doit-a", "speed": 2}}]}'
@@ -51,22 +53,22 @@ clean stopped; undone stopped
 fresh; serve closed <<J
 [$CHANGE, {"holdFor": "go", "text": "The first clip is twice as fast now."}]
 J
-film "make the first clip twice as fast"; wait_file "$W/go.waiting" 60; settle 2; key KEYCODE_BACK; settle 2; touch "$W/go"; settle 6
+film "make the first clip twice as fast"; wait_file "$W/go.waiting" 60; settle 2; leave; touch "$W/go"; settle 6
 adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room joybot-chat --es chat_room LOBBY >/dev/null; settle 6; shot closed_lobby
-[ "$(says "twice as fast now")" = 0 ]; ok $? "closed: the lobby's chat doesn't get the film's answer"
-key KEYCODE_BACK; settle 2; open_film; shot closed_back
-[ "$(says "While you were away I finished")" != 0 ] && [ "$(says "twice as fast now")" != 0 ]; ok $? "closed: the answer was waiting in the film's chat"
+! shows "twice as fast now"; ok $? "closed: the lobby's chat doesn't get the film's answer"
+leave; open_film; shot closed_back
+shows "While you were away I finished" && shows "twice as fast now"; ok $? "closed: the answer was waiting in the film's chat"
 [ "$(says "Thinking…")" = 0 ]; ok $? "closed: no empty Thinking left behind"; undone closed
 
 # 5. The phone turned, and then the whole screen made anew (light to dark), while he answers
 fresh; serve turned <<J
-[$CHANGE, {"holdFor": "go", "text": "The first clip is twice as fast now."}]
+[$CHANGE, {"holdFor": "go", "text": "The first clip plays at double speed."}]
 J
 film "make the first clip twice as fast"; wait_file "$W/go.waiting" 60; settle 2
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; settle 5; shot turned_sideways
 adb shell settings put system user_rotation 0; settle 4; adb shell cmd uimode night no >/dev/null; settle 3; adb shell cmd uimode night yes >/dev/null; settle 5
 shot turned_waiting; touch "$W/go"; settle 7; shot turned_done
-[ "$(says "twice as fast now")" = 1 ]; ok $? "turned: the answer is there once" "$(says "twice as fast now")"
+shows "plays at double speed" && [ "$(grep -o "text=\"[^\"]*plays at double speed" /tmp/ui.xml | wc -l)" = 1 ]; ok $? "turned: the answer is there once"
 [ "$(says "Thinking…")" = 0 ] && [ "$(says "Still working on")" = 0 ]; ok $? "turned: nothing still says he is working"
 undone turned
 
@@ -82,7 +84,7 @@ adb shell am force-stop "$PKG"; settle 2; touch "$W/go"; open_film; shot killed_
 fresh; serve two <<J
 [{"holdFor": "go", "text": "The film is three clips long."}, {"text": "Hello from the lobby."}]
 J
-film "describe my film"; wait_file "$W/go.waiting" 60; settle 1; key KEYCODE_BACK; settle 2
+film "describe my film"; wait_file "$W/go.waiting" 60; settle 1; leave
 ask "tell me something nice about rain" LOBBY; settle 6; shot two_waiting
 [ "$(says "finishing")" != 0 ]; ok $? "two: the second is told what comes first"
 touch "$W/go"; T="$(said 40)"; settle 3; shot two_done
@@ -90,7 +92,7 @@ touch "$W/go"; T="$(said 40)"; settle 3; shot two_done
 open_film; [ "$(says "three clips long")" != 0 ]; ok $? "two: the first answer waited in its own chat"
 
 # 8. No internet at all, asked for a change
-point_at "https://openrouter.ai/api/v1"; fresh; adb shell svc wifi disable; adb shell svc data disable; settle 6
+point_at "https://ai.example.com/v1"; fresh; adb shell svc wifi disable; adb shell svc data disable; settle 6
 film "make the first clip twice as fast please my friend"; T="$(said 25)"; settle 2; shot offline
 T="$T $(heard | tail -3)"; echo "$T" | grep -qi "online\|internet" && echo "$T" | grep -qi "nothing was changed"; ok $? "offline: says so, and that nothing was changed" "$T"
 [ "$(speed)" = "$PLAIN" ]; ok $? "offline: the film is as it was"; clean offline

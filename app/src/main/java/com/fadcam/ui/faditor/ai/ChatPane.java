@@ -428,6 +428,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         }
         showFinishedWhileAway();
         offerCarryOn();
+        offerLastUndo();
         offerBringIn();
         offerCarried();
         // A plan still waiting for Go ahead: its card isn't in the saved words, so show it again.
@@ -441,6 +442,19 @@ public final class ChatPane extends android.content.ContextWrapper {
         }
         showBridgeTrails();
         refreshIdeas(true);
+    }
+
+    /** A chat opened again, or made anew by the phone, shows its old words but not its cards: the newest change's Undo comes back. */
+    private void offerLastUndo() {
+        if (projectId == null || AIChatState.peekStep(projectId) == null) return;
+        final String pid = projectId;
+        aiExecutor.execute(() -> {
+            AIChatState.Step step = JoybotAgent.standingStep(this, pid);
+            runOnUiThread(() -> {
+                if (step == null || isFinishing() || isDestroyed() || cardForStep.containsKey(step) || AIChatState.peekStep(pid) != step) return;
+                addUndoRow(step);
+            });
+        });
     }
 
     private void restoreMessages() {
@@ -1963,7 +1977,8 @@ public final class ChatPane extends android.content.ContextWrapper {
             if (isFinishing() || isDestroyed()) return;
             currentOffer = offer;
             if (offer == null) { hideChips(); return; }
-            if (speak && offer.opener != null
+            // Not while he is on something: "I noticed…" landed under "Thinking…", and his answer was then written over it.
+            if (speak && !busy && offer.opener != null
                     && (fromPulse || !offer.opener.equals(LAST_OPENER.get(projectId)))) {
                 LAST_OPENER.put(projectId, offer.opener);
                 addBotMessage(offer.opener);

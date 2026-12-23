@@ -784,7 +784,7 @@ public final class JoybotAgent {
         @NonNull
         String stands(@NonNull String words) {
             String s = standing();
-            return s.isEmpty() || !changedSomething() && words.toLowerCase(Locale.US).contains("nothing changed") ? words : words + " " + s;
+            return s.isEmpty() || !changedSomething() && words.toLowerCase(Locale.US).matches("(?s).*nothing (was )?changed.*") ? words : words + " " + s;
         }
 
         /** What the current model can take (BOT-3): unlimited unless its window is known to be small. */
@@ -1234,7 +1234,11 @@ public final class JoybotAgent {
                     if (step != null) post(ask.key(), l -> l.onStep(step));
                 }
             }
-            if (pid != null && wrote && !bridged) JobFile.keepStep(app, ask, token, wholeBefore, fingerprint(liveSnapshot(app, pid)));
+            if (pid != null && wrote && !bridged) {
+                String now = fingerprint(liveSnapshot(app, pid));
+                if (out.step != null) out.step.after = now;
+                JobFile.keepStep(app, ask, token, wholeBefore, now);
+            }
             if (track && trackBefore != null && wrote && !DirectRunner.isFailure(result)) {
                 String after = liveSnapshot(app, pid);
                 lastAfter = after;
@@ -2197,7 +2201,7 @@ public final class JoybotAgent {
     private static final java.util.regex.Pattern SAVE_STAMP = java.util.regex.Pattern.compile("\"lastModified\"\\s*:\\s*\\d+\\s*,?");
 
     @Nullable
-    private static String fingerprint(@Nullable String json) {
+    static String fingerprint(@Nullable String json) {
         if (json == null) return null;
         String s = SAVE_STAMP.matcher(json).replaceAll("");
         return s.length() + ":" + s.hashCode();
@@ -2279,6 +2283,16 @@ public final class JoybotAgent {
     @Nullable
     public static JobFile.Interrupted interrupted(@NonNull Context context) {
         return !LIVE.isEmpty() ? null : JobFile.find(context.getApplicationContext());
+    }
+
+    /**
+     * This project's newest Joybot step, while the project is still as that step left it: what a chat opened again offers to
+     * undo (the cards are not in the saved words, BOT2-m). Null when there is none or something changed since. Off the main thread.
+     */
+    @Nullable
+    public static AIChatState.Step standingStep(@NonNull Context context, @NonNull String projectId) {
+        AIChatState.Step s = AIChatState.peekStep(projectId);
+        return s != null && s.after != null && s.after.equals(fingerprint(liveSnapshot(context.getApplicationContext(), projectId))) ? s : null;
     }
 
     /**

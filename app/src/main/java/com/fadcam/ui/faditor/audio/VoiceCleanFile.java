@@ -28,14 +28,17 @@ public final class VoiceCleanFile {
     /**
      * @param input FFmpeg's name for the source (a path, or a {@code saf:} link)
      * @param out   where the cleaned sound goes (AAC in MP4)
+     * @return calls it off ({@code done} still comes, with an error)
      */
-    public static void clean(@NonNull Context app, @NonNull Uri source, @NonNull String input, long durationMs,
+    @NonNull
+    public static Runnable clean(@NonNull Context app, @NonNull Uri source, @NonNull String input, long durationMs,
                              @NonNull File out, @Nullable BakedAudioCache.ProgressListener progress,
                              @NonNull Done done) {
         BakedAudioCache.Request r = new BakedAudioCache.Request(source, 0L, Math.max(1L, durationMs), VoiceCleanChains.ALL);
-        VoiceCleanBake.start(app.getApplicationContext(), input, r, out, progress, (error, found, levelled, workMs) -> {
+        VoiceCleanBake.Job job = VoiceCleanBake.start(app.getApplicationContext(), input, r, out, progress, (error, found, levelled, workMs) -> {
             if (error == null && !levelled) done.notLevelled();
             done.finished(error);
         });
+        return job::cancel;
     }
 }

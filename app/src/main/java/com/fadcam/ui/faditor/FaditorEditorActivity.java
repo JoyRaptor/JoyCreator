@@ -41608,7 +41608,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (puppetTransportRolling()) return false;
         if (btnPlayPause == null) return false;
         btnPlayPause.performClick();
-        return puppetTransportRolling();
+        return puppetRollingOrStarting();
+    }
+
+    /** With sound in the film play starts a moment after the tap; that counts, or the take would never be stopped. */
+    private boolean puppetRollingOrStarting() {
+        return puppetTransportRolling() || playIntent.isArming(android.os.SystemClock.uptimeMillis());
     }
 
     /** Anything that edits the pose outside a gesture must drop the cache. */
@@ -41752,7 +41757,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (puppetHelper != null) puppetHelper.setFaded(false);
         if (puppetRolledForTake) {
             puppetRolledForTake = false;
-            if (puppetTransportRolling() && btnPlayPause != null) btnPlayPause.performClick();
+            if (puppetRollingOrStarting() && btnPlayPause != null) btnPlayPause.performClick();
         }
     }
 
@@ -41799,7 +41804,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // because a pin happened to be dragged would be worse than leaving it.
         if (puppetRolledForTake) {
             puppetRolledForTake = false;
-            if (puppetTransportRolling() && btnPlayPause != null) btnPlayPause.performClick();
+            if (puppetRollingOrStarting() && btnPlayPause != null) btnPlayPause.performClick();
         }
 
         if (spec == null || before == null) return;
@@ -44197,7 +44202,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             @Override
             public void pause() {
-                if (puppetTransportRolling() && btnPlayPause != null) btnPlayPause.performClick();
+                if (puppetRollingOrStarting() && btnPlayPause != null) btnPlayPause.performClick();
             }
 
             @Override

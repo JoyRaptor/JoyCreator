@@ -121,14 +121,8 @@ object InkErase {
      * of 0.4 doc px on a line sampled every 0.1 doc px holds five samples and passes this one, and
      * is dropped by the arc-length rule before this file ever sees it.
      *
-     * WHY IT LOOKS UNREACHABLE, AND THE PROOF. [survivorSamples] takes the first sample at or
-     * before the piece's start and the last at or after its end, over a non-decreasing array of
-     * sample arc lengths. Call them `i0` and `i1`, and the two lengths `L0 < L1`. By construction
-     * `sampleArc[i0] <= L0 < L1 <= sampleArc[i1]`, so `i0 < i1` and every survivor holds at least
-     * two samples. The floor is therefore a guard on a property the bracketing already guarantees,
-     * not dead weight to be removed: it is what says so in code, and it is what would keep the
-     * promise if the bracketing were ever changed. `InkEraseTest` pins the guarantee itself, so a
-     * bracketing change that could produce a one-sample survivor is caught there.
+     * [LineCutPlace.between] gives two samples or none, so this is the promise written down rather than a filter that
+     * is expected to catch anything; `InkEraseTest` pins it.
      */
     private const val MIN_SURVIVOR_SAMPLES = 2
 
@@ -241,9 +235,10 @@ object InkErase {
                 continue
             }
             var made = 0
+            val place = LineCutPlace(record.samples, candidate.sampleArc, line, candidate.lineArc)
             val mine = ArrayList<StrokeRecord>(pieces.size)
             for (piece in pieces) {
-                val samples = survivorSamples(record, candidate.lineArc, candidate.sampleArc, piece)
+                val samples = survivorSamples(place, piece)
                 if (samples.size < MIN_SURVIVOR_SAMPLES) continue
                 made++
                 // The first survivor keeps the id, so an undo, a re-render and a timelapse all still
@@ -380,35 +375,15 @@ object InkErase {
     /**
      * The samples a surviving piece is, and the heart of the whole file.
      *
-     * A [Piece] names fractional indices along the replayed line — a list of DABS, many more points
-     * than the recording has, at the brush's own spacing. So the piece's endpoints are turned into
-     * positions along that line (arc length from its own first point), and the recording's samples
-     * are taken from the **first sample at or before** the start to the **last sample at or
-     * after** the end, walking the samples in order. Both tests are inclusive on purpose: a
-     * survivor that dropped the sample just outside the cut would come back visibly short of where
-     * the ink stops, and the ink stops at the cut.
-     *
-     * The result is a contiguous sublist of the ORIGINAL samples — the same [PenSample] values, not
-     * coordinates rebuilt from a curve — which is what keeps a half-erased line re-brushable
-     * (LEAD_RULINGS R20). A cut that lands where the line doubles back on itself still gives one
-     * contiguous run per piece, because the search is over arc length along the line and the two
-     * arms of a doubling-back line are at different arc lengths.
+     * A [Piece] names fractional indices along the replayed line, a list of DABS at the brush's own spacing.
+     * [LineCutPlace] finds the same places in the recording, and the piece is the recording's own samples from the
+     * one at or before its start to the one at or after its end: the same [PenSample] values, not coordinates rebuilt
+     * from a curve, which is what keeps a half-erased line re-brushable (LEAD_RULINGS R20). Only where the hand was so
+     * fast that the next sample is well past the cut is one made at the cut (12-23: rubbing the middle of a fast line
+     * used to leave all of it, twice).
      */
-    private fun survivorSamples(
-        record: StrokeRecord,
-        lineArc: DoubleArray,
-        sampleArc: DoubleArray,
-        piece: Piece,
-    ): List<PenSample> {
-        val n = sampleArc.size
-        if (n == 0 || lineArc.isEmpty()) return emptyList()
-        val from = arcAt(lineArc, piece.from)
-        val to = arcAt(lineArc, piece.to)
-        val first = lastIndexAtOrBefore(sampleArc, from)
-        val last = firstIndexAtOrAfter(sampleArc, to)
-        if (last < first || last >= n) return emptyList()
-        return record.samples.subList(first, last + 1).toList()
-    }
+    private fun survivorSamples(place: LineCutPlace, piece: Piece): List<PenSample> =
+        place.between(place.at(piece.from), place.at(piece.to))
 
     /**
      * Arc length at fractional point index [param], interpolated inside the segment it falls in and
@@ -431,20 +406,6 @@ object InkErase {
         while (lo < hi) {
             val mid = (lo + hi + 1) / 2
             if (arc[mid] <= value) lo = mid else hi = mid - 1
-        }
-        return lo
-    }
-
-    /** The smallest index whose arc length is at or after [value]; the last index when there is none. */
-    internal fun firstIndexAtOrAfter(arc: DoubleArray, value: Double): Int {
-        if (value <= arc[0]) return 0
-        val last = arc.size - 1
-        if (value > arc[last]) return last
-        var lo = 0
-        var hi = last
-        while (lo < hi) {
-            val mid = (lo + hi) / 2
-            if (arc[mid] >= value) hi = mid else lo = mid + 1
         }
         return lo
     }

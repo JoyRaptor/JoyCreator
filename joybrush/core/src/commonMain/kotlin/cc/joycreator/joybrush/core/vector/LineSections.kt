@@ -3,6 +3,8 @@ package cc.joycreator.joybrush.core.vector
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.SampledTipSet
 import cc.joycreator.joybrush.core.stroke.StrokeRecord
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * DRG-d (JB-5.20e K25 and D24): a line cut into the sections something touched, every section still a recording.
@@ -46,6 +48,7 @@ object LineSections {
             val n = c.record.samples.size
             val last = (c.line!!.xs.size - 1).toDouble()
             // What the smudge reached: the gaps between the pieces that survive (specks the eraser drops join the gaps).
+            val place = LineCutPlace(c.record.samples, c.sampleArc, c.line, c.lineArc)
             val touched = ArrayList<Pair<Double, Double>>()
             var at = 0.0
             for (p in survivors.sortedBy { it.from }) {
@@ -58,13 +61,12 @@ object LineSections {
             // sample lies inside it, and merged when the untouched piece between two would hold fewer than two samples.
             val ranges = ArrayList<IntArray>()
             for ((from, to) in touched) {
-                val a = InkErase.arcAt(c.lineArc, from)
-                val b = InkErase.arcAt(c.lineArc, to)
-                var s0 = if (from <= 0.0) 0 else InkErase.firstIndexAtOrAfter(c.sampleArc, a)
-                var s1 = if (to >= last) n - 1 else InkErase.lastIndexAtOrBefore(c.sampleArc, b)
+                val a = place.at(from); val b = place.at(to)
+                var s0 = if (from <= 0.0) 0 else ceil(a).toInt()
+                var s1 = if (to >= last) n - 1 else floor(b).toInt()
                 if (s1 <= s0) {
-                    s0 = minOf(s0, InkErase.lastIndexAtOrBefore(c.sampleArc, a))
-                    s1 = maxOf(s1, InkErase.firstIndexAtOrAfter(c.sampleArc, b))
+                    s0 = minOf(s0, floor(a).toInt())
+                    s1 = maxOf(s1, ceil(b).toInt())
                 }
                 if (s1 <= s0) { s0 = maxOf(0, s0 - 1); s1 = minOf(n - 1, s0 + 1) }
                 val prev = ranges.lastOrNull()
@@ -114,22 +116,22 @@ object LineSections {
         for (c in measured(records, sampledLookup, geometryOf, brushOf)) {
             val line = c.line!!
             val n = c.record.samples.size
-            val cuts = HashSet<Int>()
+            val cuts = HashSet<Double>()
+            val place = LineCutPlace(c.record.samples, c.sampleArc, line, c.lineArc)
             for (i in 0 until line.xs.size - 1) for (j in 0 until m - 1) {
                 val k = segmentIntersections(line.xs[i], line.ys[i], line.xs[i + 1], line.ys[i + 1],
                     xs[j], ys[j], xs[j + 1], ys[j + 1], hit)
                 for (q in 0 until k) {
-                    val arc = InkErase.arcAt(c.lineArc, i + hit[q * 2])
-                    val s = nearestSample(c.sampleArc, arc)
-                    if (s in 1..n - 2) cuts += s
+                    val s = place.nearest(place.at(i + hit[q * 2]))
+                    if (s > 0.0 && s < n - 1) cuts += s
                 }
             }
             if (cuts.isEmpty()) continue
             val pieces = ArrayList<StrokeRecord>()
-            var from = 0
-            for (s in cuts.sorted() + (n - 1)) {
+            var from = 0.0
+            for (s in cuts.sorted() + (n - 1.0)) {
                 val id = if (pieces.isEmpty()) c.record.id else "${c.record.id}~${pieces.size + 1}"
-                pieces += c.record.copy(id = id, samples = c.record.samples.subList(from, s + 1).toList())
+                pieces += c.record.copy(id = id, samples = place.between(from, s))
                 from = s
             }
             out[c.record.id] = pieces
@@ -144,12 +146,5 @@ object LineSections {
         if (r.samples.size < 2) return@mapNotNull null
         val c = try { InkErase.classify(r, sampledLookup, geometryOf, brushOf) } catch (e: InkReplayException) { return@mapNotNull null }
         c.takeIf { it.line != null && it.line.xs.size >= 2 && it.sampleArc.size == r.samples.size }
-    }
-
-    /** The sample whose arc length is nearest [value] (the earlier on a tie). */
-    private fun nearestSample(arc: DoubleArray, value: Double): Int {
-        val before = InkErase.lastIndexAtOrBefore(arc, value)
-        val after = InkErase.firstIndexAtOrAfter(arc, value)
-        return if (value - arc[before] <= arc[after] - value) before else after
     }
 }

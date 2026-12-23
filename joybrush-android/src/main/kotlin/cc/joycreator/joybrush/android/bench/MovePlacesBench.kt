@@ -152,7 +152,7 @@ class MovePlacesBench(private val canvas: JbCanvasView, private val screen: Word
             } else later(50) { wait(left - 1) }
         }
         // software graphics can be a long time over one frame: this waits for the paste, the time is in the log
-        wait(1200)
+        wait(3600)   // a wide brush on a tablet drawn in software took over a minute
     }
     private fun said() = (heard + listOfNotNull(select.lastNote)).joinToString(" | ")
     private fun newLayer(): String { check(canvas.addLayer()) { "no new layer" }; return canvas.activeLayerId }

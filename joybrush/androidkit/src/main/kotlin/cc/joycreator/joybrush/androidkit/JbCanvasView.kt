@@ -2424,6 +2424,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 requestUnbufferedDispatch(ev)   // the MotionEvent form exists since API 21 (the Note 9 is 29: it was skipped)
                 if (eraserEndRests(ev, 0)) return true
                 pointerId = ev.getPointerId(0)
+                strokeLands(ev, 0)
                 startStroke(eraser = erases(ev, 0))
                 feed(ev)
                 watchForHold(ev, 0)
@@ -2433,13 +2434,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 // After the first pen a finger has the job its mode gives it; before it, one finger draws.
                 if (fingersDraw) {
                     pointerId = ev.getPointerId(0)
+                    strokeLands(ev, 0)
                     startStroke(eraser = false)
                     feed(ev)
                     watchForHold(ev, 0)
                 }
             }
         } else if (action == MotionEvent.ACTION_MOVE) {
-            if (drawing) feed(ev)
+            if (drawing) { strokeGoes(ev); feed(ev) }
         } else if (action == MotionEvent.ACTION_UP) {
             if (drawing) {
                 feed(ev)
@@ -2447,35 +2449,68 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             }
             if (MotionEventSamples.tool(ev, 0) != Tool.FINGER) penUpAt = SystemClock.uptimeMillis()
         } else if (action == MotionEvent.ACTION_CANCEL) {
-            if (drawing) cancelStroke()
+            if (drawing) strokeTaken()
         } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
             val i = ev.actionIndex
             if (isPenAt(ev, i)) {
                 // A pen always draws, even when it lands while a finger is already down.
                 penSeen = true
                 gestures.reset()
-                if (drawing) cancelStroke()
+                if (drawing) strokeTaken()
                 stopHoldWatch()
                 if (eraserEndRests(ev, i)) return true
                 pointerId = ev.getPointerId(i)
+                strokeLands(ev, i)
                 startStroke(eraser = erases(ev, i))
                 feed(ev)
+            } else if (drawing && strokeByPen) {
+                return true   // a palm or a resting finger beside the pen: the line goes on
             } else if (drawing) {
-                cancelStroke() // a second finger during a finger stroke: that is a view gesture
+                strokeTaken() // a second finger during a finger stroke: that is a view gesture
                 gestures.handOver() // …which the gesture machine never saw start (JB-2.02 review)
             }
         } else if (action == MotionEvent.ACTION_POINTER_UP) {
             val i = ev.actionIndex
             if (drawing && ev.getPointerId(i) == pointerId) {
-                feed(ev)
-                finishStroke()
+                // Android 13 on: a finger the phone found to be a palm lifts "cancelled", and what it painted was no stroke.
+                if (Build.VERSION.SDK_INT >= 33 && !strokeByPen && (ev.flags and MotionEvent.FLAG_CANCELED) != 0) cancelStroke()
+                else { feed(ev); finishStroke() }
                 if (isPenAt(ev, i)) penUpAt = SystemClock.uptimeMillis()
             }
         }
         if (!drawing && fingerSettings.everyFingerPaints) return true   // no finger moves the page while they all paint
-        if (drawing && Build.VERSION.SDK_INT >= 33 && (ev.flags and MotionEvent.FLAG_CANCELED) != 0) cancelStroke()
         if (!drawing) gestures.onEvent(ev)
         return true
+    }
+
+    // ── a stroke cut short (12-23) ──
+
+    private var strokeByPen = false
+    private var strokeLandedAt = 0L
+    private var strokeX0 = 0f
+    private var strokeY0 = 0f
+    private var strokeWent = false
+
+    private fun strokeLands(ev: MotionEvent, i: Int) {
+        strokeByPen = isPenAt(ev, i)
+        strokeLandedAt = SystemClock.uptimeMillis()
+        strokeX0 = ev.getX(i); strokeY0 = ev.getY(i)
+        strokeWent = false
+    }
+
+    private fun strokeGoes(ev: MotionEvent) {
+        val i = ev.findPointerIndex(pointerId)
+        if (strokeWent || i < 0) return
+        strokeWent = kotlin.math.hypot(ev.getX(i) - strokeX0, ev.getY(i) - strokeY0) > CanvasGestures.TAP_SLOP_PX
+    }
+
+    /**
+     * The touch was taken from the stroke under way: by the phone (a swipe from the edge, the notification shade) or by a
+     * second finger. A pen's line is always work and stays, as if the pen had lifted. A finger's is work once it has gone
+     * somewhere for a while; before that it was the start of a pinch or of the phone's own swipe, and leaves no mark.
+     */
+    private fun strokeTaken() {
+        if (strokeByPen || strokeWent && SystemClock.uptimeMillis() - strokeLandedAt > WORK_MS) finishStroke() else cancelStroke()
     }
 
     // ── fingers with jobs (JB-FINGERS) ──
@@ -6444,6 +6479,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         const val PREVIEW_SHEET_LONG_CELLS =512
         /** Fingers are ignored for this long after the pen lifts (palm rejection). */
         const val PALM_GRACE_MS = 400L
+        /** A finger on the page this long, and moving, is drawing. */
+        private const val WORK_MS = 400L
         /** Kids mode: a finger landing on a stroke older than this starts the next one, ms. */
         const val FINGERS_STROKE_MS = 8000L
         private const val PEN_PREFS = "joybrush.canvas"

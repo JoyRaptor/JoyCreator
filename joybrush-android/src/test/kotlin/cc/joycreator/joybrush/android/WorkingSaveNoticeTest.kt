@@ -27,6 +27,17 @@ class WorkingSaveNoticeTest {
         assertTrue(words, words.contains("Keep this drawing open"))
     }
 
+    /** JBF-5: a slow phone said "The autosave did not work: the drawing did not answer in time" to someone on their first drawing. */
+    @Test fun aSlowOrUnknownFailureSaysTheDrawingIsHereAndThatItTriesAgain() {
+        val slow = WorkingSaveNotice().failed("the drawing did not answer in time", 0)!!
+        assertEquals("Saving is taking longer than usual. Your drawing is still here: keep it open, and it tries again by itself.", slow)
+        val odd = WorkingSaveNotice().failed("java.io.IOException: rename failed /data/x.tmp", 0)!!
+        assertEquals("Your latest marks aren't saved yet. Your drawing is still here: keep it open, and it tries again by itself.", odd)
+        // the watchdog's own words are what the notice looks for
+        val screen = java.io.File("src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt").readText()
+        assertTrue(screen.contains("answer(WorkingSaveNotice.TOO_SLOW)"))
+    }
+
     @Test fun theSameFailureIsNotRepeatedEveryRetry() {
         val notice = WorkingSaveNotice()
         assertNotNull(notice.failed(full, 0))

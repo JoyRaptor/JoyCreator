@@ -122,8 +122,12 @@ def kids_brushes():
         time.sleep(4)
         a = pixels()
         four_lines(late=5)
-        time.sleep(5)
         b = pixels()
+        for _ in range(20):         # wet paint takes a slow emulator a while to lay
+            time.sleep(4)
+            b, last = pixels(), b
+            if same(b, last):
+                break
         shot("kids_" + name.lower().replace(" ", "_"))
         each = lines_painted(a, b)
         check(all(e > .002 for e in each), "%s: four fingers, four lines (%s)" % (name, " ".join("%.1f%%" % (100 * e) for e in each)))

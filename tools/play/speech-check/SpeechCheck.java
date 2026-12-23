@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
  * SH1-b: does offline speech-to-text work in the shrunk Play build? Runs in the installed app's own process and calls its
  * TranscriptionEngine (Fast timing), the code behind Studio's Transcript. No screen, no taps, no project is made.
  * The app's classes are reached by name, so the app under test is the Play APK exactly as built.
+ * Other speech models: am instrument -e models ACCURATE,WHISPER_BASE_EN (names of TranscriptionEngine.ModelType).
  * Control: a silent clip must give none of the words, otherwise a pass means nothing.
  */
 public class SpeechCheck extends Instrumentation {
@@ -27,20 +28,22 @@ public class SpeechCheck extends Instrumentation {
     private static final String[] WORDS = {"purple", "elephant", "garden", "record", "voice", "movie", "paint"};
     private final StringBuilder out = new StringBuilder();
     private boolean failed;
+    private String model = "FAST", models = "FAST";
 
-    @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
+    @Override public void onCreate(Bundle args) { super.onCreate(args); if (args != null && args.getString("models") != null) models = args.getString("models"); start(); }
 
     @Override public void onStart() {
         super.onStart();
-        try {
+        for (String m : models.split(",")) try {
+            model = m;
             String said = transcribe("TEST_speech.mp4", 7500, 12);
             int n = found(said);
-            say(n >= 3, "speech: " + n + " of 7 spoken words found; heard: \"" + said + "\"");
+            say(n >= 3, "speech, " + m + ": " + n + " of 7 spoken words found; heard: \"" + said + "\"");
             String quiet = transcribe("TEST_silence.mp4", 4000, 3);
             int q = found(quiet);
-            say(q == 0, "control: the silent clip gave " + q + " of the words; heard: \"" + quiet + "\"");
+            say(q == 0, "control, " + m + ": the silent clip gave " + q + " of the words; heard: \"" + quiet + "\"");
         } catch (Throwable e) {
-            say(false, "speech: " + e);
+            say(false, "speech, " + m + ": " + e);
         }
         Bundle b = new Bundle();
         b.putString(REPORT_KEY_STREAMRESULT, "\n" + out + (failed ? "RESULT FAIL\n" : "RESULT PASS\n"));
@@ -74,7 +77,7 @@ public class SpeechCheck extends Instrumentation {
         Object engine = engineClass.getConstructor(Context.class).newInstance(app);
         Method run = engineClass.getMethod("transcribe", Uri.class, long.class, long.class, typeClass, callbackClass);
         try {
-            run.invoke(engine, Uri.fromFile(clip), 0L, lengthMs, typeClass.getField("FAST").get(null), callback);
+            run.invoke(engine, Uri.fromFile(clip), 0L, lengthMs, typeClass.getField(model).get(null), callback);
             if (!done.await(minutes, TimeUnit.MINUTES)) throw new Exception(asset + ": no answer in " + minutes + " min");
         } finally {
             engineClass.getMethod("shutdown").invoke(engine);

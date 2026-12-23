@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the speech check and signs it AND a copy of the Play test APK with the project's debug key (never the upload key).
-# Usage: bash tools/play/speech-check/build.sh <unsigned playReleaseApk> <out folder>
+# Usage: bash tools/play/speech-check/build.sh <unsigned playReleaseApk, or none for the check alone> <out folder>
 set -euo pipefail
 here="$(cygpath -m "$(cd "$(dirname "$0")" && pwd)")"; play="$(cygpath -m "$1")"; mkdir -p "$2"; o="$(cygpath -m "$(cd "$2" && pwd)")"
 sdk="$(cygpath -m "$LOCALAPPDATA")/Android/Sdk"; bt="$sdk/build-tools/36.0.0"; jar="$sdk/platforms/android-36/android.jar"
@@ -20,5 +20,5 @@ sign() {
     java -jar "$bt/lib/apksigner.jar" verify --print-certs "$2" | grep "certificate DN"
 }
 sign "$w/check.apk" "$o/speech-check.apk"
-sign "$play" "$o/play-test-debugkey.apk"
+[ "$1" = none ] || sign "$play" "$o/play-test-debugkey.apk"
 ls -l "$o"

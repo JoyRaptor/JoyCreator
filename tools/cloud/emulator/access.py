@@ -145,6 +145,9 @@ def studio(what, size):
     import stwide
     real = stwide.sh
     stwide.sh = lambda c, *a: real(c.replace("font_scale 1.3", "font_scale " + size), *a)     # stwide's own "big" is 1.3
+    if what == "filter":                                    # the long walk's swipes often pass it by: go there alone, in short ones
+        what, stwide.TOOLS, drag = "tools", ["tool_filter"], stwide.drag
+        stwide.drag = lambda x0, y0, x1, y1, ms: drag(x0, y0, x0 + (x1 - x0) * .5, y1, 900)
     sys.argv = ["stwide.py", what, "up", "big"]
     stwide.main()
 

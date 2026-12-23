@@ -270,3 +270,117 @@ index 310f6c3..3950617 100644
        int supportedEncodingLevel =
            EncoderUtil.findHighestSupportedEncodingLevel(
                encoderInfo, mimeType, expectedEncodingProfile);
+diff --git a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
+index 0d32e28..de6f4dd 100644
+--- a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
++++ b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
+@@ -22,6 +22,7 @@ import android.media.metrics.LogSessionId;
+ import androidx.annotation.Nullable;
+ import androidx.media3.common.C;
+ import androidx.media3.common.Format;
++import androidx.media3.common.util.Util;
+ import androidx.media3.decoder.DecoderInputBuffer;
+ import java.nio.ByteBuffer;
+ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
+@@ -61,16 +62,36 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
+       return false;
+     }
+ 
+-    inputBuffer.timeUs -= streamStartPositionUs;
+-    // Drop samples with negative timestamp in the transcoding case, to prevent encoder failures.
+-    if (decoder != null && inputBuffer.timeUs < 0) {
+-      inputBuffer.clear();
+-      return true;
++    // FadCam patch: when transcoding, samples before the start are decoded too, and the decoded audio is trimmed to
++    // the start (see trimToStart). Dropping them here made every clipped item start on the next packet, up to 21 ms
++    // (AAC), 26 ms (MP3) or 100 ms (WAV) after its start position, and gave AAC a first packet without its overlap.
++    if (decoder == null) {
++      inputBuffer.timeUs -= streamStartPositionUs;
+     }
+ 
+     return false;
+   }
+ 
++  /**
++   * FadCam patch: moves the position of decoded audio with presentation time {@code timeUs} (relative to the start,
++   * may be negative) past everything before the start.
++   *
++   * @return The time of what remains, never negative.
++   */
++  @RequiresNonNull("decoder")
++  private long trimToStart(ByteBuffer audio, long timeUs) throws ExportException {
++    if (timeUs >= 0) {
++      return timeUs;
++    }
++    Format format = checkNotNull(decoder.getOutputFormat());
++    int bytesPerFrame = Util.getPcmFrameSize(format.pcmEncoding, format.channelCount);
++    long framesBefore = Util.durationUsToSampleCount(-timeUs, format.sampleRate);
++    int framesHeld = audio.remaining() / bytesPerFrame;
++    int framesSkipped = (int) Math.min(framesBefore, framesHeld);
++    audio.position(audio.position() + framesSkipped * bytesPerFrame);
++    return Math.max(0, timeUs + Util.sampleCountToDurationUs(framesSkipped, format.sampleRate));
++  }
++
+   /**
+    * Attempts to get decoded audio data and pass it to the sample consumer.
+    *
+@@ -98,10 +119,17 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
+         return false;
+       }
+ 
+-      sampleConsumerInputBuffer.ensureSpaceForWrite(decoderOutputBuffer.limit());
+-      sampleConsumerInputBuffer.data.put(decoderOutputBuffer).flip();
+       MediaCodec.BufferInfo bufferInfo = checkNotNull(decoder.getOutputBufferInfo());
+-      sampleConsumerInputBuffer.timeUs = bufferInfo.presentationTimeUs;
++      long timeUs =
++          trimToStart(decoderOutputBuffer, bufferInfo.presentationTimeUs - streamStartPositionUs);
++      if (!decoderOutputBuffer.hasRemaining()) {
++        // All of it lies before the start.
++        decoder.releaseOutputBuffer(/* render= */ false);
++        return true;
++      }
++      sampleConsumerInputBuffer.ensureSpaceForWrite(decoderOutputBuffer.remaining());
++      sampleConsumerInputBuffer.data.put(decoderOutputBuffer).flip();
++      sampleConsumerInputBuffer.timeUs = timeUs;
+       sampleConsumerInputBuffer.setFlags(bufferInfo.flags);
+       decoder.releaseOutputBuffer(/* render= */ false);
+       hasPendingConsumerInput = true;
+diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
+index 912d394..a6a00cc 100644
+--- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
++++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
+@@ -316,6 +316,13 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+ 
+     private boolean sentEos;
+ 
++    /**
++     * FadCam patch: how far the samples' times are behind their audio, in microseconds. A file whose encoder delay is
++     * given as gapless metadata keeps its original sample times; that metadata is only applied when playing from the
++     * very start, so audio clipped from the middle of such a file was late by the encoder delay.
++     */
++    private long encoderDelayUs;
++
+     public ClippingSampleStream(SampleStream childStream) {
+       this.childStream = childStream;
+     }
+@@ -352,6 +359,10 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+           // Clear gapless playback metadata if the start/end points don't match the media.
+           int encoderDelay = startUs != 0 ? 0 : format.encoderDelay;
+           int encoderPadding = endUs != C.TIME_END_OF_SOURCE ? 0 : format.encoderPadding;
++          encoderDelayUs =
++              startUs != 0 && format.sampleRate > 0
++                  ? format.encoderDelay * C.MICROS_PER_SECOND / format.sampleRate
++                  : 0;
+           formatHolder.format =
+               format
+                   .buildUpon()
+@@ -361,6 +372,9 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+         }
+         return C.RESULT_FORMAT_READ;
+       }
++      if (result == C.RESULT_BUFFER_READ && !buffer.isEndOfStream()) {
++        buffer.timeUs -= encoderDelayUs;
++      }
+       if (endUs != C.TIME_END_OF_SOURCE
+           && ((result == C.RESULT_BUFFER_READ && buffer.timeUs >= endUs)
+               || (result == C.RESULT_NOTHING_READ

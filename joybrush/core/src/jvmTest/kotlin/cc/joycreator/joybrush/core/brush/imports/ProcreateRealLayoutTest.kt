@@ -37,7 +37,7 @@ class ProcreateRealLayoutTest {
         assertEquals(emptyList(), BrushValidate.validate(p))
         // The pressure-size curve is an NSArray of "{x, y}" strings: three points came through.
         val curve = p.size.inputs.firstOrNull { it.input == cc.joycreator.joybrush.core.brush.BrushInput.pressure }
-        assertEquals(listOf(listOf(0f, 0f), listOf(0.5f, 0.35f), listOf(1f, 1f)), curve?.curve, "the NSArray curve: ${p.size.inputs}")
+        assertEquals(listOf(listOf(0f, 0.5f), listOf(0.5f, 0.675f), listOf(1f, 1f)), curve?.curve, "the NSArray curve at its slider's half: ${p.size.inputs}")
     }
 
     @Test

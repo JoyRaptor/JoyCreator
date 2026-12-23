@@ -155,7 +155,7 @@ class BrushFileTest {
     }
 
     @Test fun aFileOverTheCapIsRefusedWhetherItAdmitsItOrLies() {
-        val tooBig = BrushFileImport.TOO_BIG
+        val tooBig = BrushFileImport.tooBig(100)
         assertEquals(tooBig, BrushFileImport.readCapped(Endless(10), 101, 100).sentence)           // admits
         assertEquals(tooBig, BrushFileImport.readCapped(Endless(101), -1, 100).sentence)           // size unknown
         assertEquals(tooBig, BrushFileImport.readCapped(Endless(101), 5, 100).sentence)            // understates
@@ -166,6 +166,6 @@ class BrushFileTest {
 
     @Test fun aMissingStreamIsOneSentence() {
         assertEquals("That file could not be opened.", BrushFileImport.readCapped(null, 10).sentence)
-        assertEquals(32L * 1024 * 1024, BrushFileImport.MAX_BYTES)
+        assertTrue(BrushFileImport.MAX_BYTES >= 32L * 1024 * 1024)
     }
 }

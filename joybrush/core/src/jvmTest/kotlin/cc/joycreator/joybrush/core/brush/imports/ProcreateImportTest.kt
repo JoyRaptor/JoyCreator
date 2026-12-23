@@ -13,6 +13,7 @@ import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -150,14 +151,15 @@ class ProcreateImportTest {
 
         val size = assertNotNull(preset.size.inputs.firstOrNull { it.input == BrushInput.pressure })
         assertEquals(3, size.curve.size, "three points in, three points out")
-        // The parsed points are exactly the archive's "{x, y}" strings, in order.
-        assertEquals(listOf(0.0f, 0.25f), size.curve[0].map { it })
-        assertEquals(listOf(0.5f, 0.75f), size.curve[1].map { it })
+        // The archive's "{x, y}" strings, in order, at the strength its slider gives them: at a half, a curve's
+        // 0.25 takes away half of the 0.75 it would.
+        assertEquals(listOf(0.0f, 0.625f), size.curve[0].map { it })
+        assertEquals(listOf(0.5f, 0.875f), size.curve[1].map { it })
         assertEquals(listOf(1.0f, 1.0f), size.curve[2].map { it })
 
         val opacity = assertNotNull(preset.opacity.inputs.firstOrNull { it.input == BrushInput.pressure })
         assertEquals(2, opacity.curve.size)
-        assertEquals(listOf(0.0f, 0.1f), opacity.curve[0].map { it })
+        assertEquals(0.64f, opacity.curve[0][1], 1e-5f) // 1 − 0.4 × (1 − 0.1)
         assertEquals(emptyList(), BrushValidate.validate(preset))
     }
 
@@ -174,7 +176,7 @@ class ProcreateImportTest {
         )
         val preset = ProcreateImport.convertBrush(bytes, "pack").brushes[0].preset
         val tilt = assertNotNull(preset.size.inputs.firstOrNull { it.input == BrushInput.tilt })
-        assertEquals(listOf(1.0f, 0.5f), tilt.curve[1].map { it })
+        assertEquals(listOf(1.0f, 0.85f), tilt.curve[1].map { it }) // 1 − 0.3 × (1 − 0.5)
         assertEquals(emptyList(), BrushValidate.validate(preset))
     }
 
@@ -197,10 +199,9 @@ class ProcreateImportTest {
             withGrainResult.brushes[0].warnings.any { it.contains(TEXTURE_NOT_DRAWN) },
             "a brush that stored a grain must say it",
         )
-        // Decision 8: the refusal for a built-in carries the sentence too, so one grep finds both.
-        val refused = ProcreateImport.convertBrushSet(builtIn, "pack").refused
-        assertEquals(1, refused.size)
-        assertTrue(refused[0].reason.contains(TEXTURE_NOT_DRAWN), refused[0].reason)
+        // A built-in grain says it too, and the brush still comes in: no grain picture is drawn, its own or not.
+        val kept = ProcreateImport.convertBrushSet(builtIn, "pack").brushes.single()
+        assertTrue(kept.warnings.any { it.contains(TEXTURE_NOT_DRAWN) }, "${kept.warnings}")
     }
 
     @Test
@@ -374,7 +375,7 @@ class ProcreateImportTest {
         assertEquals(0.5f, p.color.value, "0.5 is not 0.005")
         assertTrue(p.color.value != 0.005f, "the blind /100 failure is back")
         assertEquals("0.5", p.extensions["procreate.dynamicsJitterLightness"], "the raw must survive")
-        assertTrue(p.color.perStroke)
+        assertFalse(p.color.perStroke, "a new colour for every stamp")
         // Named in the one per-pack sentence.
         val sentence = assertNotNull(
             result.brushes[0].warnings.firstOrNull { it.contains(SCALE_WARNING_MARKER) }
@@ -454,15 +455,15 @@ class ProcreateImportTest {
     }
 
     @Test
-    fun aBuiltInGrainIsRefusedTheSameWayAndCarriesTheR40Sentence() {
+    fun aBuiltInGrainStaysBehindAndItsBrushComesInSayingSo() {
         val bytes = brushSet(
             "aaa" to linkedMapOf("name" to "Wants A Built-in", "bundledGrainPath" to "BrushStudio/Grain 1"),
         )
-        val refused = ProcreateImport.convertBrushSet(bytes, "pack").refused
-        assertEquals(1, refused.size)
-        assertTrue(refused[0].reason.contains("built-in"), refused[0].reason)
-        assertTrue(refused[0].reason.contains("BrushStudio/Grain 1"), refused[0].reason)
-        assertTrue(refused[0].reason.contains(TEXTURE_NOT_DRAWN), refused[0].reason)
+        val library = ProcreateImport.convertBrushSet(bytes, "pack")
+        assertEquals(emptyList(), library.refused)
+        val result = library.brushes.single()
+        assertTrue(result.warnings.any { it.contains("BrushStudio/Grain 1") && it.contains(TEXTURE_NOT_DRAWN) }, "${result.warnings}")
+        assertTrue(ImportNotes.lostOf(result.preset).any { it.contains("grain") }, "${ImportNotes.lostOf(result.preset)}")
     }
 
     // ---- 18. the taper family is LOSSY, not refused (Decision 9) --------------------------------------

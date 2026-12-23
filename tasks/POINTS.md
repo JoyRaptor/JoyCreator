@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 292 points**
+**Total open: 296 points**
 
 | Wing | Points |
 |---|---|
@@ -27,18 +27,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
-| Joybot | 23 |
-| Lobby/first-run | 17 |
+| Joybot | 24 |
+| Lobby/first-run | 20 |
 | FadCam freedom | 34 |
 | Library/files/safety | 13 |
 | App-wide UI | 18 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 32 |
-| **Total** | **292** |
+| **Total** | **296** |
 
-**Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 125.
+**Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 128.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -163,7 +163,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (23)
+## Joybot (24)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -186,7 +186,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
 | PTK-o | Owner tries the player toolkit on his own recordings | 1 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | owner |
 
-## Lobby/first-run (17)
+## Lobby/first-run (20)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -195,6 +195,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR2-c | Device rest: VisLab look card with a real folder. **Emulator done 12-11** (`dr2c_vislab_look_card`, real Joy Creator folder: VISLAB LOOK card with a picture; the tap opened Sound City for minutes on a fresh folder, fixed by reading the tapped file ahead, 6/0, old build FAIL at 20 s). **Phone done 12-11** (Note 9, queue dr2c-vislab-look-card-fix, portable): the TEST look's card (VISLAB LOOK) in the lobby, its tap opened VisLab with the look's name in the top bar | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-d | Device rest: Fold grey hero box seen gone on the Fold itself (a picture-only project in the lobby). **Cover width done 12-11:** the wordmark reserve never took effect (set mid-layout, dropped); fixed (posted), emulator `dr2d_cover_width` at 904x2316/352 (411dp) 5/0, fail-first 4 FAIL with no reserve; the cover cannot be checked on the test Fold (never folded) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-e | Nav spec rest: AI and transcribe live-strip pills seen running; palette and fan on a real phone (touch, hover labels, Frost); wide (tablet) lobby. **12-11 Frost half proven on the API 33 emulator (`phone33`, Frost turned ON; default is OFF):** the lobby behind the fan goes from sharp to blurred (Laplacian variance 298 -> 0.7) and behind the palette likewise (run 48757382090 vs 48755586675; shots in tasks/screens/dr2e-frost-20261211). **Wide lobby seen 12-11 on the tablet emulator (new `tablet33` profile, 2560x1800, API 33; runs 48758715084 Frost ON, 48758736547 OFF, 48758757976 API 29):** the fan opens and arcs correctly at width and Frost blurs the whole lobby behind it; the palette ran edge to edge across the full 2560 px; centred 640 dp column since 12-11 (TAB-e). **12-22 Note 9:** the AI pill shows and ends, a swipe opens the palette, holding Bits fans out and a slide opens Torch. Left: "Reading the words" caught on a phone (the test clip was read in 2 s; its "Finished" was seen), typing in the palette there, and the owner's S Pen hover look | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
+| LF-a | Owner picks what the front page shows before anything is made: an example in every room, six big doors, or Joybot asking ([three pictures](screens/lobby-first-five-20261223/empty_lobby_options.png); none is built) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | owner |
+| LF-b | MusicScape looks have no picture in the Library: under Supplies and presets they are 46 grey cards with the same star, told apart only by name. Give each a still of itself | 2 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR3-a | S5: the intro text | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DR3-c | Hands-on fresh install on a real phone: the real folder chooser and how the first two minutes feel (steps in the card). The flow and layout are proven on the emulator (12-22, `first_run_play` 13/13) | 1 | [DOOR-3](jobs/DOOR-3_first_run.md) | owner |
 | DR3-d | Joybot first-run guide and tours (the owner's own job) | 2 | [BOT-5](jobs/BOT-5_joybot_character.md) | owner |
@@ -1012,3 +1014,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 Remote side of FadCam freedom landed (67d6c6470): own server, strict Trust, several phones, angles in Studio. REM-trust 5 -> 1, REM-fleet 5 -> 1, FLD-e 8 -> 2, FR1-f 6 -> 4: -16. What is left needs real phones
 - 2026-12-23 jb-tools: AVF-1 follow-up, points unchanged: a double tap on the lobby's Character button opened two Avatar rooms on a first visit (reported by rooms-closeout, seen on the emulator by `avfirst_twice`); one room now
 - 2026-12-23 words lane: privacy, data safety, permissions and Joybot's help read again from the code after the Remote rebuild; owner questions 14 to 17 added (SH2-a and SH2-b, points unchanged). Joybot's Remote answer named buttons that are gone; four new help answers (trust, several phones, earlier versions, share a drawing), checked by HelpQuestionsTest (23 failed before): 0
+- 2026-12-23 front door + files: the Lobby's and Library's first five minutes walked on a fresh install as an artist, a pro and a toddler (`lobfirst_*`). Found and closed the same day, no row was open: the app's 46 looks counted as yours, "My look 2" left behind, two buttons for one door, a dead magnifier, Enter that did not rename, a photo without its name. Opened: LF-a (owner pick, +1), LF-b (+2). HYG5-b: seven more "~" rows proven on the emulator (waveforms, dangle, proposal cards, vision, b-roll, background AI jobs, and Vosk from the Note 9); three faults fixed on the way (a new order with a part left out was refused, "move later" landed one short, Dangle was not baked after a drag): +3

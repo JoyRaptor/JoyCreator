@@ -187,3 +187,25 @@ lobby. Owner's taste on the children chosen per floor word and on the palette's 
 
 ## 12-09 late (project lead)
 Chip labels: half-the-lean padding and an 8sp step-down; Recording clears its slant (emulator 48452486064). Tablet lobby with a project seen (emulator 48457327930): picture hero, Recent card, six chips, floor under the row. Look nit owed: the tablet Recent card cuts 'just now' to 'just no'. The earlier tablet run that stayed in the editor was a one-off (Close & Save worked on the re-run).
+
+## 2026-12-23: the first five minutes of the Lobby and the Library (front door + files)
+
+Fresh install, cloud emulator, touches counted (`tools/cloud/emulator/lobfirst.py`; before 51249964775 and 51261060165, after 51269073974).
+
+| Who | Wants | Touches |
+|---|---|---|
+| everyone | from the icon to the lobby | 8, of which 6 are the folder step |
+| artist | start a drawing, a character, a music visual, a video, a recording | 1 each |
+| artist | back to the drawing | 1 |
+| pro | open the Library; look at a film, photo, song, note | 1, then 1 each |
+| pro | rename / throw away / take it back | 2 / 3 / 1 |
+| pro | search, sort, choose two | 1, 1, 3 |
+| toddler | 40 taps in each | nothing in the folder lost, no crash |
+
+Moments of doubt, closed: the Library said 50 items to someone who had made two (the app's own looks); "My look" and "My look 2" with nothing in them; New beside Start one, the same door twice;
+the magnifier did nothing; Enter on a real keyboard did not rename; the photo viewer said "Photo viewer", not the photo's name; Character opened an empty project list (closed by jb-tools as AVF-1).
+
+Still there:
+- The empty lobby: a grey sentence in an empty box, a faint demo line, nothing in the lower third. Owner's pick: `tasks/screens/lobby-first-five-20261223/empty_lobby_options.png` (LF-a).
+- MusicScape looks are grey cards with no picture (LF-b).
+- Looking into JoyBrush and leaving keeps a blank "Drawing 1" in the row. Left alone: whether a blank page is kept is JoyBrush's to say.

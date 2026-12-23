@@ -113,3 +113,9 @@ Still open: the whole-product pass, inherited "~" rows, and the many "Help: pend
 **2026-12-22 (front door + files):**
 - [x] Library: Undo after a project goes to Trash (was missing for projects; fixed, `edges_undo` 4/4 on 51188086594).
 - [x] "~" rows seen on the cloud emulator (`hyg5b_rows`): QR scanner from a picture, clock widget (stood still; fixed), slide prompt and paste-back, dope sheet opens. 16 "~" rows are left.
+
+**2026-12-23 (front door + files):**
+- [x] Seven more "~" rows settled: waveforms, puppet dangle (`hyg5b_looks` 51257216022), proposal cards, vision, b-roll, background AI jobs (`hyg5b_ai` 51264362632, 13 of 13), Vosk small (Note 9, 12-22). The auto-hide row now says what is true (the webcam bubble's controls only).
+- Faults fixed on the way, each with a check that fails without the fix: a new order with a part left out was refused (`ClipOrderOps`), "move this clip later" landed one place short, Dangle was not baked after a drag and an old swing could mix into a take.
+- Known gap: a clip made longer does not swing on through the added time until the next puppet edit.
+- [ ] Left: the large speech models (Note 9, queue 1310), generated slides (queue 1311), avatar rigs and the puppet tape (owner's feel), the bake row, point-at-video (needs a real face), the bubble's fade.

@@ -48,7 +48,7 @@ public class NoFilmTest {
             InstrumentationRegistry.getInstrumentation().getUiAutomation()
                     .grantRuntimePermission(app.getPackageName(), "android.permission." + p);
         }
-        ContextCompat.registerReceiver(app, ear, new IntentFilter(Constants.BROADCAST_ON_RECORDING_STOPPED), ContextCompat.RECEIVER_EXPORTED);
+        ContextCompat.registerReceiver(app, ear, new IntentFilter(Constants.ACTION_RECORDING_COMPLETE), ContextCompat.RECEIVER_EXPORTED);
         before = videos();
     }
 

@@ -29,7 +29,9 @@ for one; the push tab and After; hold the picture for the pile; a stitch between
   (`Timeline.carryLinks`; checked for film and sound cuts, the same call for titles, sprites, picture-in-picture and
   adjustment layers is not). Known limits: moving a group on the picture moves only the members showing at the playhead;
   a link for opacity alone can no longer be made, and the ones a project already has keep working. The Note 9 run is owed.
-- [ ] f. Drop one thing on another to join. Nothing moves.
+- [x] f. Drop one thing on another to join. Nothing moves. Landed 18f3f8d4d (12-23): rest it there half a second, it glows
+  yellow and says what letting go does; Studio suite 423 passed, emulator walk `ux_grp_drop.sh` 13 of 13 (run 51310730015),
+  [pictures](../screens/ux-grp-drop-20261223/after_drop_to_join.png). The Note 9 run is owed.
 - [ ] g. The stitch between a sound and its film clip.
 - [ ] Then one Note 9 run with 40+ objects: pick, move, group, Undo, speed, never black.
 

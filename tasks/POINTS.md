@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 306 points**
+**Total open: 304 points**
 
 | Wing | Points |
 |---|---|
@@ -31,13 +31,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 36 |
 | Library/files/safety | 13 |
-| App-wide UI | 27 |
+| App-wide UI | 25 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **306** |
+| **Total** | **304** |
 
-**Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 138.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -255,14 +255,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (27)
+## App-wide UI (25)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
 | UX-GRP-d | Hold to pick, sweep to add, a box, After, the pile on a hold: landed 3b7a2fd78 (12-23, emulator); the Note 9 run with 40+ things is left | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | UX-GRP-e | Together: landed 3677e29ee (12-23, emulator); the Note 9 run with 40+ things is left | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
-| UX-GRP-f | Drop one thing on another to keep them together; joining never moves anything | 3 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
+| UX-GRP-f | Drop to join: landed 18f3f8d4d (12-23, emulator); a try on the Note 9 is left | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | UX-GRP-g | The stitch between a sound and its film clip, tied by default when added under one | 5 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | STF-a | Owner picks two things in a first film: what a song longer than the film does, and where a second clip goes with the playhead at the start ([one picture](screens/studio-first-five-20261222/two_choices.png); none is built) | 1 | [STF-1](jobs/STF-1_first_five_minutes.md) | owner |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
@@ -1045,3 +1045,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 STU-1tl found and closed the same day: a film in pieces from ffmpeg or OBS was cut short, and saved so, as Studio opened it (34 s of a 35-minute film on the Note 9). The index reads each piece's own start and frame length now. Emulator `studio_fmp4_length.sh`: 75 s stays 75 s (51309131916), the build before saves 60 s (51309191130): 0
 - 2026-12-23 JB-exp-gone opened: a JoyBrush export is thrown away if the Joy Creator folder vanishes between the check and the copy: +1
 - 2026-12-23 W1-P114 (owner's ask: revamp the dropping-bookmarks menu, a dot of the colour on the mini-map): +3; built, emulator walk 6 of 6, only the owner's try left: -2. Net +1
+- 2026-12-23 UX-GRP-f built and landed (18f3f8d4d; Studio suite 423 passed, emulator walk 13 of 13, pictures looked at): 3 -> 1. Net -2

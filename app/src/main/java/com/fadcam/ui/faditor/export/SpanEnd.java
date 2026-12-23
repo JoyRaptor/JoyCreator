@@ -11,6 +11,9 @@ import java.nio.ByteBuffer;
  * WAV) and a cut takes the last one whole; Media3 lays pieces end to end by what they really hold, so everything after the
  * cut came later, a little more with each. For AAC the leftover was squeezed in by speeding the whole piece up, and its claps
  * ran up to 21 ms ahead of the picture (AUD-late, 12-22). A piece that is short is filled with silence by Media3 already.
+ *
+ * <p>The other half is in our media3 patch (tools/cloud/media3-fadcam.patch, ExoAssetLoaderAudioRenderer): a piece starts to
+ * the sample too. Both or neither: with only this one, a clip split in two would skip a little at the split.</p>
  */
 final class SpanEnd extends BaseAudioProcessor {
     private final long spanUs;

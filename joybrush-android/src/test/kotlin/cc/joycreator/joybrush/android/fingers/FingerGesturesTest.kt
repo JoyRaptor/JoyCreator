@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
  * the two-finger zoom and turn, the quick taps and the locks checked under every setting they could be broken by.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [28])
 class FingerGesturesTest {
     private val log = mutableListOf<String>()
     private val view = ViewTransform()

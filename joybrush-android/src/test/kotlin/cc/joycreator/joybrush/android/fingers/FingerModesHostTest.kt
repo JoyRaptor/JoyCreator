@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 
 /** JB-FINGERS: the modes of the open drawing screen: kept, one step back, the drag jobs, and the copy in the person's folder. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [28])
 class FingerModesHostTest {
     @get:Rule val tmp = TemporaryFolder()
 

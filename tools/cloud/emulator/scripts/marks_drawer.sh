@@ -29,7 +29,7 @@ adb shell "run-as $PKG cp /data/local/tmp/marks.json files/faditor/projects/$PID
 editor; shot studio_upright
 open_marks; shot menu_upright; dump menu_upright
 tap_text "Regions" >/dev/null 2>&1; settle 3; shot regions_upright; dump regions_upright
-key 4; settle 3
+key 4; settle 3; shot after_back; dump after_back
 
 # --- the new drawer's jobs (skipped on a build that still has the old popup) ---
 marks() { adb shell "run-as $PKG cat files/faditor/projects/$PID/timeline-marks.json" 2>/dev/null | tr -d '\r'; }
@@ -40,7 +40,7 @@ for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
     if n.get('resource-id','').endswith('/time_current'): print(n.get('text')); break
 PY
 }
-open_marks
+open_marks; shot reopened; dump reopened
 if dump >/dev/null && python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Drop a bookmark" | grep -qv '^0$'; then
     tap_text "Bookmarks" >/dev/null 2>&1; settle 2
     N=$(count)
@@ -87,7 +87,7 @@ PY
         [ "$T" = "$L" ] && res "PASS a tap beside the dot lands on the bookmark ($T)" || res "FAIL dot tap: at $T, bookmark is $L"
     else res "NOTE film too short or no timeline bounds for the dot tap"; fi
     open_marks
-else res "NOTE old menu: no new jobs run"; key 4; settle 2; fi
+else res "NOTE old menu or wrong tab: no new jobs run"; fi
 key 4; settle 3
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; settle 8
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done

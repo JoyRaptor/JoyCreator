@@ -31,7 +31,18 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
     var onSheetMoved: (() -> Unit)? = null
 
     /** The open bottom sheet's top edge in the host (px), or null with none open, not laid out yet, or standing beside the strip. */
-    fun sheetTopPx(): Int? = sheet?.takeIf { it.isLaidOut && !sheetBesideStrip }?.top
+    fun sheetTopPx(): Int? = sheet?.takeIf { it.isLaidOut && !sheetBesideStrip && !sheetAtTop }?.top
+
+    /**
+     * JBR-1: the open bottom sheet stands along the TOP of the screen while its Find field is typed in, so the phone's keyboard
+     * covers none of what was found (a size of keyboard need not be known, which older Androids do not tell).
+     */
+    fun sheetToTop(on: Boolean) {
+        if (sheet == null || sheetAtTop == on) return
+        sheetAtTop = on
+        refit?.invoke()
+    }
+    private var sheetAtTop = false
 
     /**
      * JBO-7: the width of the tool strip on the side a sheet opens from (px). With the phone sideways there is no height to
@@ -128,9 +139,7 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         val lp = FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT)
         fitSheet(frame, lp, maxWidthDp, alignEnd)
         frame.apply {
-            val r = kit.dp(16f)
             // A full-width drawer is square at its sides as well; a narrower one (a tablet) keeps its top corners only.
-            kit.surface(this, floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f))
             // The soft lift is the panel's own, drawn outside it (GlassPanel): an elevation shadow would show through the glass.
             elevation = 0f
             isClickable = true
@@ -156,12 +165,14 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         // JBW-3: its glass goes down to the screen's own edge; what is on it stays above the phone's bar.
         val under = host.paddingBottom
         frame.setPadding(kit.dpi(6f), kit.dpi(6f), kit.dpi(6f), kit.dpi(2f) + under)
+        val r = kit.dp(16f)
+        kit.surface(frame, if (sheetAtTop) floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r) else floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f))
         lp.apply {
             width = w
-            gravity = android.view.Gravity.BOTTOM or (if (alignEnd) android.view.Gravity.END else android.view.Gravity.START)
+            gravity = (if (sheetAtTop) android.view.Gravity.TOP else android.view.Gravity.BOTTOM) or (if (alignEnd) android.view.Gravity.END else android.view.Gravity.START)
             val side = if (full) 0 else kit.dpi(6f)
             val stripSide = if (beside) strip + kit.dpi(6f) else side
-            setMargins(if (alignEnd) side else stripSide, kit.dpi(6f), if (alignEnd) stripSide else side, -under)
+            setMargins(if (alignEnd) side else stripSide, kit.dpi(6f), if (alignEnd) stripSide else side, if (sheetAtTop) 0 else -under)
         }
     }
 
@@ -172,6 +183,7 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         catcher = null
         card = null
         refit = null
+        sheetAtTop = false
         if (sheet != null) { sheet = null; onSheetMoved?.invoke() }
         if (had) {
             val done = onClosed

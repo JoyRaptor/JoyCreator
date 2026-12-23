@@ -532,6 +532,25 @@ public class AIToolExecutor {
         return buildProjectSummary(proj);
     }
 
+    /**
+     * The model a transcription runs with: the engine asked for when it is on the phone, else any that is, so nobody waits
+     * for a download to get words. {@code only}: this engine or nothing. Comparing two engines is no comparison when the
+     * second quietly runs the first again.
+     *
+     * <p>With nothing suitable on the phone the engine fetches its model on first use (with progress), so one is picked
+     * and it is let: the small fast one, unless Whisper was asked for by name.</p>
+     */
+    @NonNull
+    public static TranscriptionEngine.ModelType modelFor(@NonNull String engine, boolean only,
+            @NonNull java.util.function.Predicate<TranscriptionEngine.ModelType> ready) {
+        for (TranscriptionEngine.ModelType mt : TranscriptionEngine.ModelType.values()) {
+            if (mt.engine.name().equalsIgnoreCase(engine) && ready.test(mt)) return mt;
+        }
+        if (!only) for (TranscriptionEngine.ModelType mt : TranscriptionEngine.ModelType.values()) if (ready.test(mt)) return mt;
+        return "whisper".equalsIgnoreCase(engine)
+                ? TranscriptionEngine.ModelType.WHISPER_BASE_EN : TranscriptionEngine.ModelType.FAST;
+    }
+
     private String toolGenerateTranscript(@NonNull JSONObject args) {
         String clipId = args.optString("clipId", "");
         String engine = args.optString("engine", "vosk");
@@ -541,26 +560,8 @@ public class AIToolExecutor {
         if (clip == null) return "Error: clip not found: " + clipId;
 
         TranscriptionEngine te = new TranscriptionEngine(context);
-        TranscriptionEngine.ModelType modelType = null;
-        for (TranscriptionEngine.ModelType mt : TranscriptionEngine.ModelType.values()) {
-            if (mt.engine.name().equalsIgnoreCase(engine) && te.isModelReady(mt)) {
-                modelType = mt;
-                break;
-            }
-        }
-        if (modelType == null) {
-            modelType = te.anyReadyModel();
-        }
-        if (modelType == null) {
-            // Nothing downloaded yet. The engine fetches its model on first use (with progress),
-            // so pick one and let it: refusing here sent people to find the Transcript tool for a
-            // download the engine would have done itself. The small fast model, unless Whisper was
-            // asked for by name.
-            modelType = "whisper".equalsIgnoreCase(engine)
-                    ? TranscriptionEngine.ModelType.WHISPER_BASE_EN
-                    : TranscriptionEngine.ModelType.FAST;
-        }
-        final TranscriptionEngine.ModelType finalModelType = modelType;
+        final TranscriptionEngine.ModelType finalModelType =
+                modelFor(engine, args.optBoolean("thisEngineOnly", false), te::isModelReady);
         // A fixed two minutes failed every clip longer than a few minutes. Allow for a one-time model
         // download plus roughly twice real time, up to 45 minutes.
         final long timeoutMs = Math.min(45 * 60_000L,
@@ -3998,6 +3999,8 @@ public class AIToolExecutor {
         }
 
         int completedActions = 0;
+        int compared = 0;
+        String snag = null;
         for (int i = 0; i < tl.getClipCount(); i++) {
             Clip clip = tl.getClip(i);
             if (clip.isImageClip()) continue;
@@ -4016,6 +4019,7 @@ public class AIToolExecutor {
                 try {
                     tArgs.put("clipId", clip.getId());
                     tArgs.put("engine", "vosk");
+                    tArgs.put("thisEngineOnly", true);
                 } catch (Exception ignored) { }
                 notifyProgress("AI Enhance: Generating Vosk transcript", completedActions * 100 / totalActions);
                 String result = toolGenerateTranscript(tArgs);
@@ -4023,6 +4027,7 @@ public class AIToolExecutor {
                 completedActions++;
                 notifyProgress("AI Enhance", completedActions * 100 / totalActions);
                 hasVosk = result.contains("successfully");
+                if (!hasVosk) snag = result;
             }
 
             if (!hasWhisper) {
@@ -4031,6 +4036,7 @@ public class AIToolExecutor {
                 try {
                     tArgs.put("clipId", clip.getId());
                     tArgs.put("engine", "whisper");
+                    tArgs.put("thisEngineOnly", true);
                 } catch (Exception ignored) { }
                 notifyProgress("AI Enhance: Generating Whisper transcript", completedActions * 100 / totalActions);
                 String result = toolGenerateTranscript(tArgs);
@@ -4038,6 +4044,7 @@ public class AIToolExecutor {
                 completedActions++;
                 notifyProgress("AI Enhance", completedActions * 100 / totalActions);
                 hasWhisper = result.contains("successfully");
+                if (!hasWhisper) snag = result;
             }
 
             summary.append("  ⏳ Detecting silence...\n");
@@ -4062,6 +4069,7 @@ public class AIToolExecutor {
                 } catch (Exception ignored) { }
                 notifyProgress("AI Enhance: Synthesizing transcripts", completedActions * 100 / totalActions);
                 String synResult = toolSynthesizeTranscript(synArgs);
+                if (synResult.startsWith("Synthesis failed")) snag = synResult; else compared++;
                 summary.append("  ").append(synResult).append("\n");
                 completedActions++;
                 notifyProgress("AI Enhance", completedActions * 100 / totalActions);
@@ -4079,6 +4087,10 @@ public class AIToolExecutor {
             }
         }
 
+        if (compared == 0 && snag != null) {
+            return "Error: I couldn't listen to it a second time, and hidden ums only show up by comparing two listens. ("
+                    + snag.replaceFirst("^(Error transcribing|Error|Synthesis failed): *", "") + ")";
+        }
         summary.append("\n✅ Enhancement complete! ").append(totalActions)
                 .append(" actions performed. Close this chat to see the results in the editor.");
         notifyProgress("AI Enhance complete", 100);

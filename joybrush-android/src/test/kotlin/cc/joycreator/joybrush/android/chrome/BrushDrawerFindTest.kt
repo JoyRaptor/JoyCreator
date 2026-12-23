@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** JBR-1: finding a brush. The Find field, the sets brought in, and what a brought-in brush's settings say it lost. */
+/** BRA-1: finding a brush. The Find field, the sets brought in, and what a brought-in brush's settings say it lost. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "mdpi")
 class BrushDrawerFindTest {

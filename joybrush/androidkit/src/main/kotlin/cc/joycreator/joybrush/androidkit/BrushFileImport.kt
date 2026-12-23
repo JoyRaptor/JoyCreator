@@ -25,7 +25,7 @@ object BrushFileImport {
         val reasons: List<String>,
         /** The sentence for the toast. Never technical, never empty. */
         val sentence: String,
-        /** JBR-1: what the set is called on the Imported shelf: the file's name. */
+        /** BRA-1: what the set is called on the Imported shelf: the file's name. */
         val set: String = "",
     )
 
@@ -164,7 +164,7 @@ object BrushFileImport {
         return Outcome(brushes, leftOut, reasons, added + ImportNotes.summary(brushes.map { it.preset }) + missing + why(reasons), title)
     }
 
-    /** JBR-1: why some stayed behind, where a person can know it; a damaged brush only has its name said. */
+    /** BRA-1: why some stayed behind, where a person can know it; a damaged brush only has its name said. */
     private fun why(reasons: List<String>): String =
         WHY.filter { (mark, _) -> reasons.any { mark in it } }.map { it.second }.distinct().joinToString("") { " $it" }
 

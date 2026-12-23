@@ -3,7 +3,7 @@ package cc.joycreator.joybrush.core.brush.imports
 import cc.joycreator.joybrush.core.brush.BrushException
 
 /**
- * JBR-1: the picture of a GIMP brush (`.gbr`, or the first of a `.gih` set), which many Krita presets stamp with. Big
+ * BRA-1: the picture of a GIMP brush (`.gbr`, or the first of a `.gih` set), which many Krita presets stamp with. Big
  * endian: header length, version, width, height, bytes a pixel, then from version 2 "GIMP" and a spacing, the name to
  * the header's end, the pixels. One byte a pixel is how much paint; four are a colour, whose see-through is.
  */

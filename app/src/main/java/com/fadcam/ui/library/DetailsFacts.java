@@ -121,6 +121,12 @@ public final class DetailsFacts {
         return d == null || d.getTime() < 946684800000L ? 0 : d.getTime();
     }
 
+    /** The same from Android's own reader, which writes it "20261223T140211.000Z". */
+    static long whenShort(String s) {
+        if (s == null || !s.matches("\\d{8}T\\d{6}.*")) return 0;
+        return when(s.substring(0, 4) + "-" + s.substring(4, 6) + "-" + s.substring(6, 11) + ":" + s.substring(11, 13) + ":" + s.substring(13, 15));
+    }
+
     // ── how it is written ───────────────────────────────────────────────────────────────
 
     /** "1080p", "4K"; for a photo "12 MP". "" when the size is not known. */
@@ -166,12 +172,19 @@ public final class DetailsFacts {
         return name <= 0 ? home : home + " › " + rest.substring(0, name).replace("/", " › ");
     }
 
-    private static String codec(String c) {
+    /** The name people know for FFmpeg's or Android's own word ("h264", "mp4a-latm"). */
+    static String codec(String c) {
         String s = c.toLowerCase(Locale.ROOT);
         switch (s) {
             case "h264": case "avc": return "H.264";
             case "hevc": case "h265": return "HEVC";
-            case "mpeg4": return "MPEG-4";
+            case "mp4a-latm": return "AAC";
+            case "mpeg": return "MP3";
+            case "raw": return "PCM";
+            case "x-vnd.on2.vp8": return "VP8";
+            case "x-vnd.on2.vp9": return "VP9";
+            case "av01": return "AV1";
+            case "mpeg4": case "mp4v-es": return "MPEG-4";
             case "opus": return "Opus";
             case "vorbis": return "Vorbis";
             default: return s.startsWith("pcm_") ? "PCM" : s.toUpperCase(Locale.ROOT);

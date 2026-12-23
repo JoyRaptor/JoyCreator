@@ -55,6 +55,8 @@ final class DetailsSheet {
     private final TextView[] big = new TextView[3];
     private final Map<Integer, TextView> lines = new LinkedHashMap<>();
     @Nullable private TextView map;
+    /** "Taken" and "Made" are said only of a date the file itself carries; else it is the day it was saved. */
+    private TextView whenLabel;
     private boolean gone;
 
     private DetailsSheet(Context c, LibraryItem it) {
@@ -183,6 +185,7 @@ final class DetailsSheet {
         TextView what = LibraryViews.line(c, 12f, Studio.INK_FAINT, false, Type.REGULAR);
         what.setText(label);
         row.addView(what, new LinearLayout.LayoutParams(dp(84), WRAP));
+        if (label == R.string.details_taken || label == R.string.details_made) whenLabel = what;
         TextView v = LibraryViews.line(c, 13f, Studio.INK, false, Type.REGULAR);
         v.setSingleLine(false);
         v.setEllipsize(null);
@@ -240,7 +243,9 @@ final class DetailsSheet {
     }
 
     private void fill(long[] file, @Nullable DetailsFacts f) {
-        long made = f != null && f.filmedMs > 0 ? f.filmedMs : file[1];
+        boolean known = f != null && f.filmedMs > 0;
+        long made = known ? f.filmedMs : file[1];
+        if (!known) whenLabel.setText(R.string.details_saved);
         String when = made <= 0 ? null : LibraryFormat.date(c, made) + "\n" + LibraryFormat.ago(c, made);
         // a copy keeps the day it was filmed; the day it was put here is worth saying when it is another one
         if (when != null && file[1] - made > DateUtils.DAY_IN_MILLIS) {
@@ -310,7 +315,8 @@ final class DetailsSheet {
             String said = label == R.string.details_kept ? StudioMirror.usageKey(it.uri)
                     : e.getValue().getText().toString().replace("\n", ", ");
             if (label == R.string.details_picture && it.isVideo()) said = join(said, big[2].getText().toString());
-            b.append(c.getString(label)).append(": ").append(said).append('\n');
+            boolean date = label == R.string.details_taken || label == R.string.details_made;
+            b.append(date ? whenLabel.getText() : c.getString(label)).append(": ").append(said).append('\n');
             if (label == R.string.details_name && !it.isImage()) {
                 b.append(c.getString(R.string.details_big_length)).append(": ").append(big[0].getText()).append('\n');
             }

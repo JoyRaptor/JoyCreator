@@ -4,6 +4,7 @@
     <string name="details_name">Name</string>
     <string name="details_made">Made</string>
     <string name="details_taken">Taken</string>
+    <string name="details_saved">Saved</string>
     <string name="details_size">Size</string>
     <string name="details_kept">Kept in</string>
     <string name="details_picture">Picture</string>

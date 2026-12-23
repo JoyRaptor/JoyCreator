@@ -5,6 +5,8 @@ import android.database.Cursor;
 import android.graphics.BitmapFactory;
 import android.location.Address;
 import android.location.Geocoder;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.provider.DocumentsContract;
@@ -75,26 +77,90 @@ final class DetailsReader {
         }
     }
 
+    /** FFprobe's answer; Android's own reader where FFmpeg cannot run on this phone or cannot read the file. */
     @Nullable
     private static DetailsFacts film(Context c, Uri u) {
+        DetailsFacts f = null;
+        try {
+            f = probe(c, u);
+        } catch (VirtualMachineError e) {
+            throw e;
+        } catch (Throwable e) {   // FFmpegKit throws a bare Error when its library is not there for this processor
+            FLog.w(TAG, "FFprobe did not answer", e);
+        }
+        if (f == null) f = extract(c, u);
+        if (f != null && (!f.hasPlace || f.bitrate == 0 || f.filmedMs == 0)) askAndroid(c, u, f);
+        return f;
+    }
+
+    @Nullable
+    private static DetailsFacts probe(Context c, Uri u) {
         String in = isPlain(u) ? u.getPath() : FFmpegKitConfig.getSafParameterForRead(c, u);
         MediaInformationSession s = FFprobeKit.getMediaInformation(in);
         MediaInformation info = s == null ? null : s.getMediaInformation();
         DetailsFacts f = info == null || info.getAllProperties() == null ? null
                 : DetailsFacts.ofProbe(info.getAllProperties().toString());
-        if (f == null || (!f.hasPicture && !f.hasSound)) return null;
-        if (!f.hasPlace) {   // some phones keep the place where only Android's own reader looks
-            MediaMetadataRetriever r = new MediaMetadataRetriever();
-            try {
-                if (isPlain(u)) r.setDataSource(u.getPath()); else r.setDataSource(c, u);
-                f.place(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION));
-            } catch (RuntimeException ignored) {
-                // no place, then
-            } finally {
-                try { r.release(); } catch (Exception ignored) { }
+        return f == null || (!f.hasPicture && !f.hasSound) ? null : f;
+    }
+
+    /** The tracks as Android itself reads them; null when it cannot open the file. */
+    @Nullable
+    private static DetailsFacts extract(Context c, Uri u) {
+        MediaExtractor x = new MediaExtractor();
+        try {
+            if (isPlain(u)) x.setDataSource(String.valueOf(u.getPath())); else x.setDataSource(c, u, null);
+            DetailsFacts f = new DetailsFacts();
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                MediaFormat m = x.getTrackFormat(i);
+                String mime = m.getString(MediaFormat.KEY_MIME);
+                if (mime == null) continue;
+                String codec = DetailsFacts.codec(mime.substring(mime.indexOf('/') + 1));
+                if (m.containsKey(MediaFormat.KEY_DURATION)) f.durationMs = Math.max(f.durationMs, m.getLong(MediaFormat.KEY_DURATION) / 1000);
+                if (mime.startsWith("video/") && !f.hasPicture) {
+                    f.hasPicture = true;
+                    f.picture = codec;
+                    boolean sideways = whole(m, MediaFormat.KEY_ROTATION) % 180 == 90;
+                    f.width = whole(m, sideways ? MediaFormat.KEY_HEIGHT : MediaFormat.KEY_WIDTH);
+                    f.height = whole(m, sideways ? MediaFormat.KEY_WIDTH : MediaFormat.KEY_HEIGHT);
+                    f.fps = whole(m, MediaFormat.KEY_FRAME_RATE);
+                } else if (mime.startsWith("audio/") && !f.hasSound) {
+                    f.hasSound = true;
+                    f.sound = codec;
+                    f.channels = whole(m, MediaFormat.KEY_CHANNEL_COUNT);
+                    f.sampleRate = whole(m, MediaFormat.KEY_SAMPLE_RATE);
+                }
             }
+            return f.hasPicture || f.hasSound ? f : null;
+        } catch (Exception e) {
+            FLog.d(TAG, "Android cannot open it either");
+            return null;
+        } finally {
+            x.release();
         }
-        return f;
+    }
+
+    private static int whole(MediaFormat m, String key) {
+        try {
+            return m.containsKey(key) ? m.getInteger(key) : 0;
+        } catch (ClassCastException fraction) {
+            return Math.round(m.getFloat(key));
+        }
+    }
+
+    /** What is still missing, from the notes only Android's own reader finds on some phones: place, date, rate. */
+    private static void askAndroid(Context c, Uri u, DetailsFacts f) {
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            if (isPlain(u)) r.setDataSource(u.getPath()); else r.setDataSource(c, u);
+            if (!f.hasPlace) f.place(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION));
+            if (f.filmedMs == 0) f.filmedMs = DetailsFacts.whenShort(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE));
+            String rate = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE);
+            if (f.bitrate == 0 && rate != null) f.bitrate = Long.parseLong(rate);
+        } catch (RuntimeException ignored) {
+            // they stay unknown
+        } finally {
+            try { r.release(); } catch (Exception ignored) { }
+        }
     }
 
     @Nullable

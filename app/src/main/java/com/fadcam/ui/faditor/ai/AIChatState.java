@@ -74,6 +74,8 @@ public class AIChatState {
          * rest of it lands in the editor live under the same token, and merges into this step.
          */
         public final String request;
+        /** The project's shape as this step left it ({@code JoybotAgent.standingStep}); null while unknown. */
+        public volatile String after;
 
         Step(String projectId, String label, String before, String request) {
             this.projectId = projectId;

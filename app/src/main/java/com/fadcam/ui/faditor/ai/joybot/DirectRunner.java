@@ -168,6 +168,7 @@ public final class DirectRunner {
                 if (!parked) AIChatState.pushStep(projectId, undoLabel, before, request);
                 AIChatState.signalModified(projectId, undoLabel);
                 r.step = AIChatState.peekStep(projectId);
+                if (r.step != null) r.step.after = JoybotAgent.fingerprint(storage.toJson(p1));
             }
             java.util.Set<String> was = itemIds(p0);
             for (String id : itemIds(p1)) if (!was.contains(id)) { r.newItemId = id; break; }

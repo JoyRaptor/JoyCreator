@@ -150,6 +150,8 @@ public final class JobFile {
             if (newest != null && newest.request.equals(request)) return request;   // already back
             if (now == null || !now.equals(o.optString("after"))) return null;
             com.fadcam.ui.faditor.ai.AIChatState.pushStep(projectId, o.optString("label", "Joybot"), o.getString("before"), request);
+            com.fadcam.ui.faditor.ai.AIChatState.Step back = com.fadcam.ui.faditor.ai.AIChatState.peekStep(projectId);
+            if (back != null) back.after = now;
             return request;
         } catch (Exception e) {
             FLog.w(TAG, "unreadable undo step, dropped: " + e.getMessage());

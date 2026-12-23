@@ -1,6 +1,6 @@
 """JoyBrush made a mess of on purpose: selections, editable lines and layers, with Undo, Home and a kill in the middle.
 
-  python3 jbmess.py <walk> [<walk> ...]    walks: select, lines, layers, kill. Several share one emulator run.
+  python3 jbmess.py <walk> [<walk> ...]    walks: select, lines, layers, clips, kill. Several share one emulator run.
 
 Built on jbout.py (its step(), checks and result file). The rule each check asks: what a person drew is still there, one
 press takes back one thing, and a refusal says why.
@@ -445,6 +445,80 @@ def walk_layers():
     time.sleep(2)
     check(changed(a, pixels()) > .0003, "there is still a layer to paint on")
     j.crashes("deleting layers")
+
+
+def walk_clips():
+    """A layer held over a clip and let go in it, its note and the note's Undo; merging a layer that cuts through the paper."""
+    import threading
+    j.new_drawing()
+    stroke(.1, .3, .9, .32)
+    open_layers()
+    for y in (.45, .6):
+        tap("Add a layer above")
+        stroke(.1, y, .9, y + .02)
+        time.sleep(1)
+
+    def cell(name, n=None):
+        return find(name + " \u2014 ", n or ui())
+
+    def menu(name):
+        tap(name + " \u2014 ")
+        n = ui()
+        if not find("Delete layer", n):
+            tap(name + " \u2014 ", n)
+            n = ui()
+        return n
+
+    def cells():
+        n = sorted((x for x in ui() if " \u2014 tap to" in x.desc or " \u2014 tap again" in x.desc), key=lambda x: x.cy)
+        return [x.desc.split(" \u2014 ")[0] for x in n]
+
+    check(menu_row("Clip to layer below", menu("Layer 2")), "Layer 2 can be clipped to Layer 1")
+    back() if find("Delete layer") else None
+    n = step("Layer 2 is clipped to Layer 1", look=True)
+    before = cells()
+    top, mid = cell("Layer 3", n), cell("Layer 2", n)
+    if not check(top and mid and mid.cy > top.cy, "three layers in the column: %s" % before):
+        return
+    dy = mid.cy - top.cy
+    hold_it = "; ".join(["input motionevent DOWN %d %d" % (top.cx, top.cy), "sleep 1.5"]
+                        + ["input motionevent MOVE %d %d" % (top.cx, top.cy + dy * k / 6) for k in range(1, 7)]
+                        + ["sleep 6", "input motionevent UP %d %d" % (top.cx, top.cy + dy)])
+    t = threading.Thread(target=lambda: sh(hold_it, 90))
+    t.start()
+    time.sleep(6)
+    shot("held_over_the_clip")
+    t.join()
+    shot("let_go_in_the_clip")
+    n = ui()
+    say("INFO", "words: " + j.note_words(n))
+    check(cells() == [before[1], before[0], before[2]], "Layer 3 went under Layer 2: %s" % cells())
+    if check(tap("Undo", n, True, 2.5), "the note has an Undo"):
+        step("the note's Undo", look=True)
+        check(cells() == before, "it put the layer back: %s" % cells())
+
+    check(menu_row("Blend: Normal  \u203a", menu("Layer 3")), "Layer 3 has a blend mode")
+    check(menu_row("Erase below"), "Erase below can be picked")
+    back() if find("Erase below") else None
+    page = pixels()
+    for words, keeps in (("Keep the layers", True), ("Merge anyway", False)):
+        menu_row("Merge down", menu("Layer 3"))
+        time.sleep(1.5)
+        n = step("merging a cut asks", look=True)
+        check(find("This would change your picture", n) is not None, "merging a layer that cuts through the paper asks first")
+        check(tap(words, n, True, 2.5), words + " is a button")
+        got = cells()
+        if keeps:
+            check(got == before, "the layers are kept: %s" % got)
+            same(page, pixels(), "and the picture too")
+        else:
+            check(len(got) == 2, "merged: %s" % got)
+            step("merged anyway", look=True)
+            h = Hist()
+            h.undo()
+            check(cells() == before, "one Undo brings the layer back")
+            same(page, pixels(), "and the picture")
+    j.crashes("clips and cuts")
 
 
 def walk_kill():

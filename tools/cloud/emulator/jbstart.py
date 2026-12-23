@@ -90,7 +90,11 @@ def walk():
 
     # a real phone has its file picker (the harness switches it off to skip the folder step)
     j.sh("pm enable com.android.documentsui; pm enable com.google.android.documentsui")
-    time.sleep(3)
+    for _ in range(20):             # it takes a while to be found again after being off
+        time.sleep(3)
+        got = j.sh("cmd package query-activities --brief -a android.intent.action.OPEN_DOCUMENT -c android.intent.category.OPENABLE -t 'image/*'")
+        if "documentsui" in str(got): break
+    print("  INFO file picker: %s" % str(got).strip().replace("\n", " ")[:200])
     a = pixels()
     j.tap_xy(n.cx, n.cy)            # down and up at once; the finger player above can take half a second on a slow emulator
     time.sleep(6)

@@ -809,6 +809,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         TooltipCompat.setTooltipText(export, getString(R.string.avatar_hover_export));
         export.setContentDescription(getString(R.string.avatar_hover_export));
         export.setOnClickListener(v -> openExport());
+        exportButton = export;
         LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(px(40), px(40));
         el.leftMargin = px(6);
         bar.addView(export, el);
@@ -1079,14 +1080,23 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     /** The export sheet (slice 2's RoomExportSheet): the character is saved first, so the file it works from is current. */
+    /** Export was tapped and the character's file is on its way: the icon rests dimmed, and further taps wait with it. */
+    private boolean exportWaits;
+    private View exportButton;
+
     private void openExport() {
         if (sceneRoom != null && sceneRoom.isOpen()) {                       // a scene in hand exports as a scene
             sceneRoom.exportSheet();
             return;
         }
         if (character == null) return;
+        if (exportWaits) return;                                // (its file is still being written: a second tap would open a second sheet)
+        exportWaits = true;
+        if (exportButton != null) exportButton.setAlpha(0.45f);
         final java.util.Map<String, Object> sig = lastSignals;
         saveCurrent(rel -> {
+            exportWaits = false;
+            if (exportButton != null) exportButton.setAlpha(1f);
             if (isFinishing()) return;
             if (rel == null) {
                 JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();

@@ -43,10 +43,10 @@ step() {
 run() {   # <project> <name> <how many drags> <how far each>
     open_it "$1" || return; park "$3" "$4"; REF="$1_0"; shot "$REF"; set -- "$1" "$2" $(film "$REF" "$REF") "$(pieces "$1")"; BLACK0=$4
     [ "$BLACK0" -lt 60 ] || { say "FAIL $2: black before anything was done"; return; }
-    step "$1_1cut" "$2, cut" "=Split" 0 $(($5 + 1))
+    step "$1_1cut" "$2, cut" tool_split 0 $(($5 + 1))
     step "$1_2undo" "$2, Undo the cut" btn_undo 0 $5
     step "$1_3redo" "$2, Redo the cut" btn_redo 0 $(($5 + 1))
-    step "$1_4delete" "$2, delete the piece" "=Delete" 1 $5
+    step "$1_4delete" "$2, delete the piece" tool_delete 1 $5
     step "$1_5undo" "$2, Undo the delete" btn_undo 0 $(($5 + 1))
     step "$1_6undo" "$2, Undo the cut again" btn_undo 0 $5
     calm "$2"; key KEYCODE_BACK; settle 3; adb shell am force-stop $PKG; settle 1

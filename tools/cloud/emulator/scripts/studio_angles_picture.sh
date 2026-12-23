@@ -47,6 +47,18 @@ done
 angles() {
     proj TEST-angles "{'clips':[c('angle_a',40000,takeId='TEST-take',audioMuted=True)],'overlayClips':[c('angle_a',40000,1,takeId='TEST-take',audioMuted=True,objHidden=True,objLocked=True,layerId='TEST-la',overlayStartMs=0),c('angle_b',40000,2,takeId='TEST-take',audioMuted=True,objHidden=True,objLocked=True,layerId='TEST-lb',overlayStartMs=0)],'audioClips':[{'id':'TEST-s','sourceUri':'project://angle_a.mp4','inPointMs':0,'outPointMs':40000,'sourceDurationMs':40000,'offsetMs':0,'layerId':'audio','label':'Take sound'}],'layers':{'trackDefs':[{'id':'TEST-la','kind':'VIDEO','name':'Phone A'},{'id':'TEST-lb','kind':'VIDEO','name':'Phone B'}]}}"
 }
+if [ -n "$ROUNDS" ]; then   # studio_open_picture.sh: only open it, many times
+    BAD=0; angles
+    for i in $(seq 1 $(nproc)); do ( while :; do :; done ) & BUSY="$BUSY $!"; done
+    for n in $(seq 1 $ROUNDS); do
+        adb logcat -c; open_studio TEST-angles; tap_text "Got it" >/dev/null 2>&1; settle 8; shot "open_$n"; L=$(light "open_$n")
+        echo "  opening $n: brightness $L; first frames $(adb logcat -d | grep -c renderedFirstFrame), $(adb logcat -d | grep -o 'first frame check: .*' | tr '\n' ' ')"
+        [ "$L" -ge 40 ] || BAD=$((BAD + 1))
+    done
+    kill $BUSY 2>/dev/null; calm openings
+    [ $BAD = 0 ] && say "PASS all $ROUNDS openings show the picture" || say "FAIL $BAD of $ROUNDS openings stayed black"
+    grep -q "^F" "$RES" && echo "SOME FAILED" || echo "ALL PASS"; exit 0
+fi
 angles; round q1 "quiet"
 angles; round q2 "quiet again"
 for i in $(seq 1 $(nproc)); do ( while :; do :; done ) & BUSY="$BUSY $!"; done

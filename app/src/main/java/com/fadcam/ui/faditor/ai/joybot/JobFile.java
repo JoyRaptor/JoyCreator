@@ -115,7 +115,51 @@ public final class JobFile {
         if (saved == null || saved.equals(key)) clear(app);
     }
 
+    // ── Undo after the phone closed the app (BOT2-m) ──
+    // The undo steps live in memory, so a job killed after its first change left that change with no way back in the chat.
+
+    @NonNull
+    private static File stepFile(@NonNull Context app) { return new File(jobFile(app).getParentFile(), "job_step.json"); }
+
+    /** Keeps what a job's Undo needs: the project before its first change, and its shape ({@code after}) as it now stands. */
+    static void keepStep(@NonNull Context app, @NonNull JoybotAgent.Ask ask, @NonNull String token, @Nullable String before,
+                         @Nullable String after) {
+        if (before == null || after == null || ask.projectId == null) return;
+        try {
+            write(stepFile(app), new JSONObject().put("projectId", ask.projectId).put("label", ask.undoLabel)
+                    .put("request", token).put("before", before).put("after", after).toString());
+        } catch (Exception e) {
+            FLog.w(TAG, "could not keep the undo step: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Puts a killed job's undo step back, once, and only while the project is still as the job left it ({@code now}): the
+     * step's own name for {@link JoybotAgent.Ask#resumes}, or null when there is none to put back.
+     */
+    @Nullable
+    static String reviveStep(@NonNull Context app, @NonNull String projectId, @Nullable String now) {
+        File f = stepFile(app);
+        String s = read(f);
+        if (s == null) return null;
+        try {
+            JSONObject o = new JSONObject(s);
+            if (!projectId.equals(o.optString("projectId"))) return null;
+            String request = o.getString("request");
+            com.fadcam.ui.faditor.ai.AIChatState.Step newest = com.fadcam.ui.faditor.ai.AIChatState.peekStep(projectId);
+            if (newest != null && newest.request.equals(request)) return request;   // already back
+            if (now == null || !now.equals(o.optString("after"))) return null;
+            com.fadcam.ui.faditor.ai.AIChatState.pushStep(projectId, o.optString("label", "Joybot"), o.getString("before"), request);
+            return request;
+        } catch (Exception e) {
+            FLog.w(TAG, "unreadable undo step, dropped: " + e.getMessage());
+            return null;
+        }
+    }
+
     static void clear(@NonNull Context app) {
+        File step = stepFile(app);
+        if (step.isFile() && !step.delete()) FLog.w(TAG, "could not delete " + step);
         File f = jobFile(app);
         if (f.isFile() && !f.delete()) FLog.w(TAG, "could not delete " + f);
     }

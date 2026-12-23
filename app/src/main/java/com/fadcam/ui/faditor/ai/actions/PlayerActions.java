@@ -198,7 +198,7 @@ final class PlayerActions {
         CountDownLatch latch = new CountDownLatch(1);
         MAIN.post(() -> {
             try { out.set(f.go()); } catch (ActionError e) { err.set(e); } catch (RuntimeException e) {
-                err.set(new ActionError("That didn't work on the player: " + e.getMessage()));
+                err.set(new ActionError(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("That didn't work on the player", e)));
             } finally { latch.countDown(); }
         });
         await(latch, 5);

@@ -481,6 +481,10 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             // savenow: the working save, asked for as the autosave asks (so the next step can meet it half written).
             "savenow" -> life?.invoke("savenow") ?: Log.w(TAG, "then: savenow needs jb_bench_life")
             "recreate" -> { if (life != null) { life.invoke("recreate"); return } else Log.w(TAG, "then: recreate needs jb_bench_life") }
+            // "limits <parts> <nearly>" then "openroom": the drawing room in this process, with the file bounds in reach.
+            "limits" -> arg.split(' ').let { cc.joycreator.joybrush.androidkit.io.JbArchive.benchLimits(it[0].toInt(), it[1].toDouble()) }
+            "openroom" -> canvas.context.startActivity(android.content.Intent(canvas.context, cc.joycreator.joybrush.android.JoyBrushActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             "savefile" -> benchSaveFile()
             "linecheck" -> { benchLineCheck(arg) { ui.postDelayed({ runThen(ops, onEnd) }, 1_000) }; return }
             "lineopen" -> { benchLineOpen(arg) { ui.postDelayed({ runThen(ops, onEnd) }, 1_000) }; return }

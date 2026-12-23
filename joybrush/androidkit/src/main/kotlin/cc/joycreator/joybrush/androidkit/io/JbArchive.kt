@@ -275,7 +275,10 @@ object JbArchive {
     @Volatile internal var beforeCommit: ((File) -> Unit)? = null
 
     /** The last save was close to the most one file can hold ([ArchiveLimits]); said while it still saves. */
-    val nearlyFull: Boolean get() = ArchiveLimits.fill > 0.9
+    val nearlyFull: Boolean get() = ArchiveLimits.fill > ArchiveLimits.nearly
+
+    /** Bench only: bring the bounds within reach of a small drawing, so the warning and the refusal can be seen. */
+    fun benchLimits(entries: Int, nearly: Double) { ArchiveLimits.entries = entries; ArchiveLimits.nearly = nearly }
 
     private fun atomicWrite(file: File, writeBytes: (FileOutputStream) -> Unit) {
         val tmp = File(file.path + ".tmp")

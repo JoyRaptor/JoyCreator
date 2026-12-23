@@ -208,8 +208,8 @@ public final class HelpBook {
                             + "picture to place it, pull a corner to resize it. I can also make a picture for you.",
                     "studio", "picture", "sticker"),
             new Topic("add", "add a clip|add video|add audio|voiceover|voice over|black clip|import",
-                    "Tap Add in the tool strip: Video clip, Add image, Black clip, Solid colour, Video overlay "
-                            + "(PiP), Audio, Record voiceover, AI slide and more. From another app, Share → Joy Creator saves "
+                    "Tap Add in the tool strip: Video clip, Add image, Black clip, Solid colour, Video overlay (PiP), "
+                            + "Music or sound, Record voiceover, AI slide and more, all on one screen. From another app, Share → Joy Creator saves "
                             + "the file in your Joy Creator folder and offers to add it to the open project.",
                     "studio", null, "add_asset"),
             new Topic("transitions", "transition|crossfade|wipe",
@@ -232,6 +232,13 @@ public final class HelpBook {
                     "Filter is in the tool strip. Adjust opens the effects for whatever is selected. For a layer "
                             + "that grades everything below it, tap Add, then FX adjustment layer.",
                     "studio", null, "filter"),
+            new Topic("snapping", "snapping|snap setting|snaps|magnet|gentle|strong pull|stop snapping|won't line up",
+                    "Hold the magnet by the play button for Snapping. Snap is the magnet itself. Timeline edges: moving "
+                            + "or trimming catches the playhead and other items' edges. Beats: edges catch the beats in "
+                            + "your music. Canvas centre and edges: dragged objects catch them, with a guide line. Other "
+                            + "objects: they line up with each other. Rotation: turning catches whole angles. Gentle, "
+                            + "Normal and Strong set how hard each one pulls.",
+                    "studio", null),
             new Topic("beats", "beat|rhythm|on the beat",
                     "Select a music or sound clip and tap Beats in the tool row (swipe up on the row to see every "
                             + "tool). It finds the beat of the music.", "studio", null, "beats"),

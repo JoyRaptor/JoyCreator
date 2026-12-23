@@ -184,102 +184,46 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
         root.addView(SheetKit.header(requireContext(),
                 getString(R.string.faditor_add_asset_title), null).view);
 
-        // Video row -- primary spine addition (video is still a spine clip; image-as-clip
-        // is the rare case and is demoted to the bottom section -- see bottom of sheet).
-        root.addView(createOptionRow(
-                getString(R.string.faditor_add_asset_video), "videocam",
+        // Every choice in view as a tile: its glyph over a short name, the full words on hover (W1-P115, owner 12-23).
+        java.util.List<View> tiles = new java.util.ArrayList<>();
+        tiles.add(tile(getString(R.string.add_tile_video), getString(R.string.faditor_add_asset_video), "videocam",
                 () -> { if (callback != null) callback.onAssetTypeSelected(false); }));
-
-        // Add image -- one door (owner 09-24): Generate, Paste, Files. Each lands on a new floating layer.
-        root.addView(createOptionRow(
-                getString(R.string.studio_addimage_row), "add_photo_alternate",
-                () -> { if (callback != null) callback.onAddImageSelected(); },
-                getString(R.string.studio_addimage_row_hover)));
-
-        // Black clip -- a spine still with no picture (title card / pause). Kept here
-        // because it IS a spine segment, same machinery as image-as-clip, but it is its
-        // own concept (JoyRaptor: "having it be part of image").
-        root.addView(createOptionRow(
-                getString(R.string.studio_sheet_add_black_clip), "crop_din",
+        // Add image: one door (owner 09-24): Generate, Paste, Files. Each lands on a new floating layer.
+        tiles.add(tile(getString(R.string.add_tile_image), full(R.string.studio_addimage_row, R.string.studio_addimage_row_hover), "add_photo_alternate",
+                () -> { if (callback != null) callback.onAddImageSelected(); }));
+        tiles.add(tile(getString(R.string.add_tile_black), getString(R.string.studio_sheet_add_black_clip), "crop_din",
                 () -> { if (callback != null) callback.onBlankClipSelected(); }));
-
-        // Solid colour -- the same kind of spine still in any colour (a key colour to remove later, a backdrop).
-        root.addView(createOptionRow(
-                getString(R.string.ava_studio_solid_row), "palette",
-                () -> { if (callback != null) callback.onSolidColourSelected(); },
-                getString(R.string.ava_studio_solid_row_hover)));
-
-        // Overlay video (PiP) row — feature-flagged with M-COMP-2.
+        tiles.add(tile(getString(R.string.add_tile_colour), full(R.string.ava_studio_solid_row, R.string.ava_studio_solid_row_hover), "palette",
+                () -> { if (callback != null) callback.onSolidColourSelected(); }));
+        // Overlay video (PiP): feature-flagged with M-COMP-2.
         if (com.fadcam.ui.faditor.compositor.OverlayVideoPreviewView.LIVE_PIP) {
-            root.addView(createOptionRow(
-                    getString(R.string.faditor_add_asset_pip), "picture_in_picture",
+            tiles.add(tile(getString(R.string.add_tile_overlay), getString(R.string.faditor_add_asset_pip), "picture_in_picture",
                     () -> { if (callback != null) callback.onOverlayVideoSelected(); }));
         }
-
-        // Sprite row -- the owner looked here for sprites and thought they were lost. Same door as
-        // the Sprites tool (the palette); nothing new is built behind it.
-        root.addView(createOptionRow(
-                getString(R.string.studio_addasset_sprite), "directions_run",
-                () -> { if (callback != null) callback.onSpriteSelected(); },
-                getString(R.string.studio_addasset_sprite_hover)));
-
-        // A character from Avatar Studio (the new room's format): its standing picture, its take, its voice.
-        root.addView(createOptionRow(
-                getString(R.string.ava_studio_character_row), "face",
-                () -> { if (callback != null) callback.onCharacterSelected(); },
-                getString(R.string.ava_studio_character_row_hover)));
-
-        // Audio row
-        root.addView(createOptionRow(
-                getString(R.string.studio_add_music), "music_note",
+        tiles.add(tile(getString(R.string.add_tile_sprite), full(R.string.studio_addasset_sprite, R.string.studio_addasset_sprite_hover), "directions_run",
+                () -> { if (callback != null) callback.onSpriteSelected(); }));
+        tiles.add(tile(getString(R.string.add_tile_character), full(R.string.ava_studio_character_row, R.string.ava_studio_character_row_hover), "face",
+                () -> { if (callback != null) callback.onCharacterSelected(); }));
+        tiles.add(tile(getString(R.string.add_tile_music), getString(R.string.studio_add_music), "music_note",
                 () -> { if (callback != null) callback.onAudioSelected(); }));
-
-        // GEN-1: a sound the app makes itself, beside picking one
-        root.addView(createOptionRow(
-                getString(R.string.gen1_add_row), "show_chart",
-                () -> { if (callback != null) callback.onToneSelected(); },
-                getString(R.string.gen1_add_hover)));
-
-        // B5.U — record voiceover against playback (punch-in). Add is where
-        // people go to add things; NO new carousel tool (27 already too many).
-        root.addView(createOptionRow(
-                getString(R.string.studio_sheet_add_voiceover), "mic",
+        tiles.add(tile(getString(R.string.add_tile_tone), full(R.string.gen1_add_row, R.string.gen1_add_hover), "show_chart",
+                () -> { if (callback != null) callback.onToneSelected(); }));
+        tiles.add(tile(getString(R.string.add_tile_record), getString(R.string.studio_sheet_add_voiceover), "mic",
                 () -> { if (callback != null) callback.onVoiceoverRecordSelected(); }));
-
-        // P073: voiceover from typed words, beside recording one
-        root.addView(createOptionRow(
-                getString(R.string.voiceover_text_row), "record_voice_over",
+        tiles.add(tile(getString(R.string.add_tile_text_voice), getString(R.string.voiceover_text_row), "record_voice_over",
                 () -> { if (callback != null) callback.onVoiceoverFromTextSelected(); }));
-
-        // DOC-1j: a document from the folder on the video, its scroll keyed.
-        root.addView(createOptionRow(
-                getString(R.string.doc_studio_add_row), "description",
-                () -> { if (callback != null) callback.onDocumentSelected(); },
-                getString(R.string.doc_studio_add_row_hover)));
-
-        // AI slide row — copy-a-prompt / paste-HTML animated slide flow.
-        root.addView(createOptionRow(
-                getString(R.string.studio_addasset_ai_slide), "auto_awesome",
+        tiles.add(tile(getString(R.string.add_tile_document), full(R.string.doc_studio_add_row, R.string.doc_studio_add_row_hover), "description",
+                () -> { if (callback != null) callback.onDocumentSelected(); }));
+        tiles.add(tile(getString(R.string.add_tile_slide), getString(R.string.studio_addasset_ai_slide), "auto_awesome",
                 () -> { if (callback != null) callback.onGeneratedSlideSelected(); }));
-
-        // FX adjustment layer — an empty container that grades everything beneath it.
-        root.addView(createOptionRow(
-                getString(R.string.studio_addasset_fx_layer), "auto_fix_high",
+        tiles.add(tile(getString(R.string.add_tile_fx), getString(R.string.studio_addasset_fx_layer), "auto_fix_high",
                 () -> { if (callback != null) callback.onAdjustmentLayerSelected(); }));
-
-        // -- Demoted: Image as clip (spine segment) -- SPEC_20260829_QUICK_WINS S1 --
-        // The RARE path: inserting a picture as its own segment of the spine. Promoted
-        // Image (overlay) lives in the toolbox (<=2 taps, beside Add); this stays reachable
-        // but is deliberately last and visually de-emphasized. Long-press on the toolbox
-        // Image button will also offer this same callback (same code path, no duplicate).
-        root.addView(SheetKit.divider(requireContext()));
-        root.addView(SheetKit.sectionLabel(requireContext(), getString(R.string.studio_sheet_add_more_segments), 0));
-
-        root.addView(createOptionRow(
-                getString(R.string.studio_sheet_add_image_as_clip,
-                        getString(R.string.faditor_add_asset_image)),
-                "image",
+        // The rare path, last: a picture as its own segment of the film (SPEC_20260829_QUICK_WINS S1).
+        tiles.add(tile(getString(R.string.add_tile_image_clip),
+                getString(R.string.studio_sheet_add_image_as_clip, getString(R.string.faditor_add_asset_image)), "image",
                 () -> { if (callback != null) callback.onImageAsClipSelected(); }));
+        root.addView(SheetTiles.grid(requireContext(), tiles,
+                getResources().getConfiguration().screenWidthDp >= 600 ? 5 : 3));
 
         NestedScrollView scroll = new NestedScrollView(requireContext());
         scroll.setFillViewport(true);
@@ -287,20 +231,16 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
         return SheetKit.fitNavBar(scroll);
     }
 
-    /**
-     * An option row: glyph, label, chevron. Tapping runs {@code onClick} then closes the sheet.
-     */
-    private View createOptionRow(String label, String icon, @NonNull Runnable onClick) {
-        return createOptionRow(label, icon, onClick, label);
+    /** A tile's hover words: the choice's full name, then what it does. */
+    private String full(int name, int what) {
+        return getString(name) + ". " + getString(what);
     }
 
-    /** As above, with its own hover label (tooltip and spoken description) when the row's words are not enough. */
-    private View createOptionRow(String label, String icon, @NonNull Runnable onClick, String hover) {
-        View row = SheetKit.row(requireContext(), icon, label, false, SheetKit.Trail.CHEVRON, v -> {
+    /** One choice: tapping runs {@code onClick} then closes the sheet. */
+    private View tile(String name, String full, String icon, @NonNull Runnable onClick) {
+        return SheetTiles.tile(requireContext(), SheetTiles.glyph(requireContext(), icon, false), name, full, false, () -> {
             onClick.run();
             dismiss();
-        }).view;
-        SheetKit.label(row, hover);
-        return row;
+        });
     }
 }

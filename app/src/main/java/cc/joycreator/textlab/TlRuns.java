@@ -133,6 +133,39 @@ final class TlRuns {
         return out;
     }
 
+    /**
+     * A joined line with emoji among its letters, drawn in {@code black} and again in {@code white} ink, {@code w} wide:
+     * the letters (which changed) solid, each emoji (which did not) as {@link #emojiCoverage} has it when it is alone.
+     */
+    @NonNull
+    static int[] lineCoverage(@NonNull int[] black, @NonNull int[] white, int w) {
+        int h = black.length / w;
+        int[] out = new int[black.length];
+        boolean[] picture = new boolean[w];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = black[i] >>> 24;
+            if (out[i] >= 200 && black[i] == white[i]) picture[i % w] = true;
+        }
+        for (int x0 = 0; x0 < w; x0++) {
+            if (!picture[x0]) continue;
+            int x1 = x0;
+            while (x1 < w && picture[x1]) x1++;
+            int n = x1 - x0;
+            int[] one = new int[n * h];
+            for (int i = 0; i < one.length; i++) {
+                int at = i / n * w + x0 + i % n;
+                if (black[at] == white[at]) one[i] = black[at];
+            }
+            one = emojiCoverage(one);
+            for (int i = 0; i < one.length; i++) {
+                int at = i / n * w + x0 + i % n;
+                if (black[at] == white[at]) out[at] = one[i];
+            }
+            x0 = x1;
+        }
+        return out;
+    }
+
     private static int light(int c) {
         return (int) Math.round(0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255));
     }

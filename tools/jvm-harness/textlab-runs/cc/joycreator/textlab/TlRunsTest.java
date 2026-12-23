@@ -59,6 +59,13 @@ public final class TlRunsTest {
         check(dark[1] == 255 && dark[3] == 255, "a black emoji is solid, not a blank");
         check(TlRuns.emojiCoverage(new int[]{0, 0}).length == 2, "nothing drawn: nothing");
 
+        // a letter, a gap, a face, a dark face with a light rim, in black ink and in white
+        int ink = 0xFF000000, v = 0xFFFFFFFF, d = 0xFF202020;
+        int[] line = TlRuns.lineCoverage(new int[]{ink, 0, y, k, y, y, 0, d, d, d}, new int[]{v, 0, y, k, y, y, 0, d, d, d}, 10);
+        check(line[0] == 255 && line[1] == 0, "among letters: a letter is solid, a gap clear");
+        check(line[2] == 255 && line[3] == 0 && line[4] == 255, "among letters: an emoji keeps its face");
+        check(line[7] == 255 && line[8] == 255, "among letters: each emoji is judged by itself");
+
         Random r = new Random(5);
         List<double[]> breaks = new ArrayList<>();
         for (int i = 0; i < 40; i++) breaks.add(new double[]{r.nextDouble() * 9, r.nextDouble()});

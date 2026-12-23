@@ -335,6 +335,7 @@ public class TitleScreenEdgeTest extends EdgeChecks {
         drawn("hebrew", HEBREW, false, 0.75);
         drawn("arabic", ARABIC, false, 0.75);
         drawn("emoji", EMOJI, false, 0.6);
+        drawn("emoji-among-hebrew", "\u05E9\u05DC\u05D9 " + EMOJI + " \u05DC\u05D9", false, 0.6);   // (letters with no holes of their own)
         drawn("hebrew-and-latin", "TV " + HEBREW, false, 0.7);
         StringBuilder many = new StringBuilder();
         while (many.length() < 300) many.append("JOYCREATOR");
@@ -430,10 +431,40 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             shot("9-" + name);
             double like = alike(both[0], both[1]);
             check(like >= least, "9: " + name + " is drawn as Android writes it (" + Math.round(like * 100) + "% the same, " + size[0] + " pieces)");
+            if (words.contains(EMOJI)) {
+                int n = holes(both[0]);
+                check(n >= 3, "9: " + name + ": the face has its eyes and mouth (" + n + " openings)");
+            }
             check(size[1] <= 2048, "6: " + name + ": no piece is larger than a phone's graphics take (" + size[1] + ")");
             check(!a.isFinishing(), "6: " + name + ": the room goes on");
             leave(a);
         });
+    }
+
+    /** How many openings a shape has: empty patches shut in by it. */
+    private static int holes(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight(), n = 0;
+        int[] px = new int[w * h], todo = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        for (int s = 0; s < px.length; s++) {
+            if (px[s] != 0) continue;
+            int end = 0;
+            boolean out = false;
+            todo[end++] = s;
+            px[s] = 1;
+            for (int i = 0; i < end; i++) {
+                int x = todo[i] % w, y = todo[i] / w;
+                if (x == 0 || y == 0 || x == w - 1 || y == h - 1) out = true;
+                for (int k = 0; k < 4; k++) {
+                    int x1 = x + (k == 0 ? 1 : k == 1 ? -1 : 0), y1 = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                    if (x1 < 0 || y1 < 0 || x1 >= w || y1 >= h || px[y1 * w + x1] != 0) continue;
+                    px[y1 * w + x1] = 1;
+                    todo[end++] = y1 * w + x1;
+                }
+            }
+            if (!out && end > 4) n++;
+        }
+        return n;
     }
 
     private static Object fontOf(JSONObject look) throws Exception {

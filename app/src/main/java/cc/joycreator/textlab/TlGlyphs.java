@@ -268,16 +268,26 @@ final class TlGlyphs {
         // path instead of text was tried and gives the same pixels. Effect: faint speckle in fine bevel detail
         // on straight horizontal edges (dark-steel mean 0.62 of 255), nothing else.
         Paint pen = paint(font);
-        if (em != GLYPH_EM) {
+        if (em != GLYPH_EM || emoji) {
             pen = new Paint(pen);
             pen.setTextSize((float) px);
+            if (emoji) pen.setColor(android.graphics.Color.BLACK);
         }
         cv.drawText(ch, ox, by, pen);
         int[] alpha = new int[w * h];
         if (emoji) {
             bmp.getPixels(alpha, 0, w, 0, 0, w, h);
             if (alone) alpha = TlRuns.emojiCoverage(alpha);
-            else for (int i = 0; i < alpha.length; i++) alpha[i] >>>= 24;
+            else {
+                // the same line again in the other colour: what stays the same is an emoji, whatever its colours
+                int[] white = new int[w * h];
+                pen = new Paint(pen);
+                pen.setColor(android.graphics.Color.WHITE);
+                bmp.eraseColor(0);
+                cv.drawText(ch, ox, by, pen);
+                bmp.getPixels(white, 0, w, 0, 0, w, h);
+                alpha = TlRuns.lineCoverage(alpha, white, w);
+            }
             boolean any = false;
             for (int i = 0; i < alpha.length && !any; i++) any = alpha[i] > 127;
             if (!any) {

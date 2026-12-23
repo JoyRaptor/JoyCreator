@@ -108,8 +108,14 @@ public final class SoundMarks {
         for (int i : in.ums) if (in.words.get(i).plays()) out.add(over(in, i, i, Kind.UM));
         List<SoundWords.Word> play = new ArrayList<>();
         for (SoundWords.Word w : in.words) if (w.plays() && !in.ums.contains(w.index)) play.add(w);
+        String[] said = new String[play.size()];
+        boolean[] ends = new boolean[said.length];
+        for (int i = 0; i < said.length; i++) {
+            said[i] = SoundWords.norm(play.get(i).text);
+            ends[i] = SENTENCE_END.matcher(play.get(i).text).matches();
+        }
         for (int i = 0; i < play.size(); i++) {
-            int n = twice(play, i);
+            int n = twice(play, said, ends, i);
             if (n == 0) continue;
             out.add(over(in, play.get(i).index, play.get(i + n - 1).index, Kind.TWICE));
             i += n - 1;
@@ -118,16 +124,16 @@ public final class SoundMarks {
         return out;
     }
 
+    private static final java.util.regex.Pattern SENTENCE_END = java.util.regex.Pattern.compile(".*[.!?]\\W*$");
+
     /** How many words from {@code i} on are said again straight after (the first time goes, the second stays); 0 = none. */
-    private static int twice(@NonNull List<SoundWords.Word> w, int i) {
+    private static int twice(@NonNull List<SoundWords.Word> w, @NonNull String[] said, @NonNull boolean[] ends, int i) {
         for (int n = 4; n >= 1; n--) {
             if (i + 2 * n > w.size()) continue;
             boolean same = w.get(i + n).from - w.get(i + n - 1).to < 1500;
             for (int k = 0; k < n && same; k++) {
-                String a = SoundWords.norm(w.get(i + k).text);
-                same = !a.isEmpty() && a.equals(SoundWords.norm(w.get(i + n + k).text));
                 // A sentence that ends and starts again the same way is meant.
-                if (w.get(i + k).text.matches(".*[.!?]\\W*$")) same = false;
+                same = !said[i + k].isEmpty() && said[i + k].equals(said[i + n + k]) && !ends[i + k];
             }
             if (same) return n;
         }

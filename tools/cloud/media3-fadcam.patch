@@ -271,13 +271,19 @@ index 310f6c3..3950617 100644
            EncoderUtil.findHighestSupportedEncodingLevel(
                encoderInfo, mimeType, expectedEncodingProfile);
 diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
-index 912d394..a6a00cc 100644
+index 912d394..753f3ce 100644
 --- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
 +++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
-@@ -316,6 +316,13 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+@@ -316,6 +316,19 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
  
      private boolean sentEos;
  
++    /**
++     * FadCam patch: every MP3 decoder gives a frame's audio this much late. Decoders drop it at the start of a file, so
++     * it is not in the encoder delay, but audio clipped from the middle was 11 ms late by it.
++     */
++    private static final int MP3_DECODER_DELAY_SAMPLES = 529;
++
 +    /**
 +     * FadCam patch: how far the samples' times are behind their audio, in microseconds. A file whose encoder delay is
 +     * given as gapless metadata keeps its original sample times; that metadata is only applied when playing from the
@@ -288,18 +294,23 @@ index 912d394..a6a00cc 100644
      public ClippingSampleStream(SampleStream childStream) {
        this.childStream = childStream;
      }
-@@ -352,6 +359,10 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+@@ -352,6 +365,15 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
            // Clear gapless playback metadata if the start/end points don't match the media.
            int encoderDelay = startUs != 0 ? 0 : format.encoderDelay;
            int encoderPadding = endUs != C.TIME_END_OF_SOURCE ? 0 : format.encoderPadding;
 +          encoderDelayUs =
 +              startUs != 0 && format.sampleRate > 0
-+                  ? format.encoderDelay * C.MICROS_PER_SECOND / format.sampleRate
++                  ? (format.encoderDelay
++                          + (MimeTypes.AUDIO_MPEG.equals(format.sampleMimeType)
++                              ? MP3_DECODER_DELAY_SAMPLES
++                              : 0))
++                      * C.MICROS_PER_SECOND
++                      / format.sampleRate
 +                  : 0;
            formatHolder.format =
                format
                    .buildUpon()
-@@ -361,6 +372,9 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+@@ -361,6 +383,9 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
          }
          return C.RESULT_FORMAT_READ;
        }
@@ -425,7 +436,7 @@ index b1e0488..2e8187b 100644
     * Returns the index of the synchronization sample before or at {@code timeUs}, or the index of
     * the first synchronization sample if located after {@code timeUs}, or {@link C#INDEX_UNSET} if
 diff --git a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
-index 0d32e28..137ea6a 100644
+index 0d32e28..b02c056 100644
 --- a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
 +++ b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
 @@ -22,6 +22,7 @@ import android.media.metrics.LogSessionId;
@@ -436,7 +447,7 @@ index 0d32e28..137ea6a 100644
  import androidx.media3.decoder.DecoderInputBuffer;
  import java.nio.ByteBuffer;
  import org.checkerframework.checker.nullness.qual.RequiresNonNull;
-@@ -61,16 +62,37 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
+@@ -61,16 +62,39 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
        return false;
      }
  
@@ -473,13 +484,15 @@ index 0d32e28..137ea6a 100644
 +    int framesHeld = audio.remaining() / bytesPerFrame;
 +    int framesSkipped = (int) Math.min(framesBefore, framesHeld);
 +    audio.position(audio.position() + framesSkipped * bytesPerFrame);
-+    return Math.max(0, timeUs + Util.sampleCountToDurationUs(framesSkipped, format.sampleRate));
++    long startUs = timeUs + Util.sampleCountToDurationUs(framesSkipped, format.sampleRate);
++    // Less than a sample from the start is at the start; anything else would add a sample of silence.
++    return startUs * format.sampleRate < C.MICROS_PER_SECOND ? 0 : startUs;
 +  }
 +
    /**
     * Attempts to get decoded audio data and pass it to the sample consumer.
     *
-@@ -98,10 +120,19 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
+@@ -98,10 +122,19 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
          return false;
        }
  

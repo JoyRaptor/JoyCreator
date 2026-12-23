@@ -43,6 +43,6 @@ printf -- '-cp "%s;%s"\n' "$OUT" "$CP" > "$RUNARGS"
 
 FIRST=""
 if [ -n "${MEDIA3_PATCHED:-}" ]; then FIRST="$MEDIA3_PATCHED/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java"; fi
-javac @"$ARGS" $(find tools/jvm-harness/stubs-ontimeaudio tools/jvm-harness/stubs-soundcuts -name '*.java') $FIRST app/src/main/java/com/fadcam/ui/faditor/export/SpanEnd.java tools/jvm-harness/SoundCutsTest.java || exit 1
+javac @"$ARGS" $(find tools/jvm-harness/stubs-ontimeaudio tools/jvm-harness/stubs-soundcuts -name '*.java') $FIRST app/src/main/java/com/fadcam/ui/faditor/export/SpanEnd.java app/src/main/java/com/fadcam/ui/faditor/audio/fx/TailAudioProcessor.java app/src/main/java/com/fadcam/ui/faditor/export/ResamplingAudioProcessor.java tools/jvm-harness/SoundCutsTest.java || exit 1
 [ -f "$OUT/androidx/media3/transformer/SoundCutsTest.class" ] || { echo "no SoundCutsTest class - compile did not run"; exit 1; }
 java @"$RUNARGS" androidx.media3.transformer.SoundCutsTest || exit 1

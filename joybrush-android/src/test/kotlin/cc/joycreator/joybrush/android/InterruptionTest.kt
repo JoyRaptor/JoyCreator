@@ -54,8 +54,16 @@ class InterruptionTest {
         JbCanvasView::class.java.declaredMethods.single { it.name == "startStroke" && it.parameterCount == 2 }
             .also { it.isAccessible = true }.invoke(view, false, null)
         assertTrue(view.strokeInProgress)
+        var finished = 0
+        view.onStrokeEnded = {
+            finished++
+            // Both a kept and a thrown-away stroke end here; only a kept one comes through finishStroke.
+            assertTrue("the stroke was thrown away, not kept",
+                Thread.currentThread().stackTrace.any { it.methodName == "finishStroke" })
+        }
         controller.pause()
         assertFalse("the stroke was left for Android to cancel", view.strokeInProgress)
+        assertEquals(1, finished)
     }
 
     private class Destination : ContentProvider() {
@@ -116,7 +124,8 @@ class InterruptionTest {
         shadowOf(Looper.getMainLooper()).idle()
         field("loadingDrawing").setBoolean(activity, false)
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
-        val io = field("referenceIo").get(activity) as java.util.concurrent.ExecutorService
+        val io = Class.forName("cc.joycreator.joybrush.android.JoyBrushActivityKt").getDeclaredField("referenceIo")
+            .also { it.isAccessible = true }.get(null) as java.util.concurrent.ExecutorService
         io.submit {}.get(5, java.util.concurrent.TimeUnit.SECONDS)
         assertTrue("the picked picture was thrown away", opens > 0)
     }

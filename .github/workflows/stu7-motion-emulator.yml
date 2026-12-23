@@ -252,6 +252,7 @@ jobs:
             editbracket) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioEditBracketTest ;;
             relink) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioRelinkTest ;;
             stripaside) CLASSES=com.fadcam.ui.faditor.motion.emu.FilmstripStepsAsideTest ;;
+            cliplast) CLASSES=com.fadcam.ui.faditor.motion.emu.ClipLastFramesTest ;;
             soundonly) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest ;;
             sounddesk) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundDeskTest ;;
             holds) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioHoldsTogetherTest ;;

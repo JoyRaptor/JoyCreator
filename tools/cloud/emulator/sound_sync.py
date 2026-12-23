@@ -444,19 +444,19 @@ def hear(pcmfile, planfile, quiet=False, x=None):
                 if s > 0.6 and size > 0.3 * whole:   # between two bursts almost anything looks alike
                     now[i] = (lo + d) / 48
                     gains.append(level / size)
-        # silence, 10 ms at a time: only where the project is loud for 40 ms either side, so a lane that is a little late is not called silent
+        # silence, 10 ms at a time, by the lane's own time: a lane that is late but whole is not called silent
         def level10(y):
             n = len(y) // 480
             return np.sqrt((y[:n * 480].reshape(n, 480) ** 2).mean(axis=1))
-        o = off if off is not None else now - times
+        o = now - times
         t10 = np.arange(5, plan["ms"] - W_, 10)
         o = np.interp(t10, times[~np.isnan(o)], o[~np.isnan(o)]) if (~np.isnan(o)).any() else np.zeros(len(t10))
         should, is_ = level10(want[kind]), level10(got[kind])
         mute = 0
         for t, d in zip(t10, o):
             c, a = int((t + d) / 10), int((begin + t) / 10)
-            near = should[max(0, c - 4):c + 5]
-            if gains and len(near) and a < len(is_) and near.min() > 0.4 * whole and is_[a] < 0.18 * np.median(gains) * near.min():
+            near = should[max(0, c - 1):c + 2]
+            if gains and len(near) and a < len(is_) and near.min() > 0.5 * whole and is_[a] < 0.18 * np.median(gains) * near.min():
                 mute += 10
         return now, mute
 

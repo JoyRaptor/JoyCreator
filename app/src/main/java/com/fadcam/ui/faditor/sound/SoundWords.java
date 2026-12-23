@@ -43,6 +43,9 @@ public final class SoundWords {
         public boolean plays() { return !gone && !struck; }
     }
 
+    /** No words. */
+    static final SoundWords NONE = new SoundWords(new ArrayList<>(), new ArrayList<>());
+
     /** Every word of the recording, in order. */
     @NonNull public final List<Word> words;
     /** The hesitations by index ({@link Transcript#findFillers} without the words said twice). */

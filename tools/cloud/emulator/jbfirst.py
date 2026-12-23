@@ -199,8 +199,9 @@ def fingers_ready():
     return bool(DEV)
 
 
-def fingers(frames):
-    """frames: a list of {finger: (x, y, pressure 0..1)}, about 10 ms each; a finger missing from a frame is up."""
+def fingers(frames, tool=0):
+    """frames: a list of {finger: (x, y, pressure 0..1)}, about 10 ms each; a finger missing from a frame is up.
+    tool 1 is a pen."""
     dev, r = DEV
     w, h = j.size_now
     pmax = r.get("ABS_MT_PRESSURE", 0)
@@ -215,7 +216,7 @@ def fingers(frames):
         for k, (x, y, p) in sorted(f.items()):
             b += ev(3, 0x2f, k)
             if k not in down:
-                b += ev(3, 0x39, 100 + k)
+                b += ev(3, 0x39, 100 + k) + ev(3, 0x37, tool)
             b += ev(3, 0x35, int(x * r["ABS_MT_POSITION_X"] / w)) + ev(3, 0x36, int(y * r["ABS_MT_POSITION_Y"] / h))
             if pmax:
                 b += ev(3, 0x3a, max(1, int(p * pmax)))
@@ -327,7 +328,7 @@ def walk_artist():
     seen("joybot menu")
     p.tap("Files")
     seen("files rows")
-    p.tap("Bring in pictures")
+    p.tap("Bring in pictures\u2026")
     seen("the picture picker")
     if not in_jb():
         back()
@@ -335,9 +336,9 @@ def walk_artist():
         j.reopen(False)
     p.goal("share it")
     p.tap("ask it to add layers", call="Joybot")
-    if not find("Share a picture"):
+    if not find("Share a picture\u2026"):     # the menu opens on the group used last
         p.tap("Files")
-    got = p.tap("Share a picture", wait=6)
+    got = p.tap("Share a picture\u2026", wait=6)
     seen("share sheet")
     check(got and not in_jb(), "artist: the drawing goes to Android's share sheet (front: %s)" % front())
     if not got:
@@ -362,14 +363,15 @@ def walk_pro():
         p.count("hold New")
         swipe(n.cx, n.cy, n.cx, n.cy, 1100)
         time.sleep(2)
-        seen("hold New")
+        hold = seen("hold New")
         back()
+        check(bool(find("From a photo", hold)), "pro: holding New asks the page size")
     else:
         p.doubt("nothing in the lobby says New drawing")
     to_page(p)
     p.goal("pressure")
     if fingers_ready():
-        fingers(wave(.35, press=lambda t: .05 + .95 * math.sin(t * 3.1416)))
+        fingers(wave(.35, press=lambda t: .05 + .95 * math.sin(t * 3.1416)), tool=1)
         time.sleep(3)
         seen("pressure line")
     p.goal("a new layer")
@@ -379,6 +381,11 @@ def walk_pro():
     p.goal("a favourite brush")
     p.tap("tap again for the brushes")
     n = seen("brush drawer")
+    if find("Star Pencil", n):
+        p.tap("Star Pencil", n)
+        p.tap("Your starred brushes")
+        n = seen("Mine")
+        check(bool(find("Pencil. Hold", n)), "pro: a starred brush is kept in Mine")
     if not find("star", n) and not find("favourite", n):
         p.doubt("nothing in the drawer says how to keep a favourite brush")
     b = find("Pencil. Hold", n)

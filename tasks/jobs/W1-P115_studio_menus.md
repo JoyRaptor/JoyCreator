@@ -31,7 +31,8 @@ Fine as they are: opacity, speed, flip, crop, filters, colour picker, history, j
 strip, Add image (the kit's sheet or glass parts already), and everything already on ObjectDrawer.
 
 ## What is left
-- [x] Rows 5 and 9-11 landed 12-23 (ad1621a4c6, 744bde7f43). Emulator upright, suites green; phone look queued.
+- [x] Rows 5 and 9-11 landed 12-23 (ad1621a4c6, 744bde7f43). Emulator upright, suites green. Phone look not done: the Note 9 run (queue 1420) opened the
+  TEST project but could not read the screen for 60 s in the editor, so it took no pictures.
 - [x] Rows 6-8 built and landed 12-23 (emulator upright: run 51366074239, walk `studio_three`; suites green; not on a phone, not pictured sideways).
 - [x] 12-23, outside Studio: the shared picker sheet, typed-confirm and rename boxes, settings backup and the custom
   notification editor have round-ended rows and fields; the PIN box sits on the studio card (walk `outside_dialogs`).

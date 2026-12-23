@@ -18,6 +18,10 @@ class SelectRouterTest {
         override var nudging = false
         override var penSeen = true
         override var fingerSelects = false
+        override var fingerNudges = false
+        override var fingerTapSelects = false
+        override var fingerHoldSelects = false
+        var lineUnder = false
         override var crosshair = true
         override var addArmed = false
         var tipAt: Pair<Float, Float>? = null
@@ -26,7 +30,8 @@ class SelectRouterTest {
 
     private class Log : SelectRouter.Sink {
         val events = ArrayList<String>()
-        override fun tap(x: Float, y: Float, adding: Boolean) { events += "tap ${x.toInt()},${y.toInt()}${if (adding) " +" else ""}" }
+        var onTap: () -> Unit = {}
+        override fun tap(x: Float, y: Float, adding: Boolean) { onTap(); events += "tap ${x.toInt()},${y.toInt()}${if (adding) " +" else ""}" }
         override fun lassoMoved(points: FloatArray) { if (events.lastOrNull() != "loop…") events += "loop…" }
         override fun lassoEnded(points: FloatArray, adding: Boolean) { events += "loop ${points.size / 2}${if (adding) " +" else ""}" }
         override fun crosshairMoved(x: Float, y: Float) { events += "cross ${x.toInt()},${y.toInt()}" }
@@ -156,6 +161,49 @@ class SelectRouterTest {
         env.nudging = false; env.tipAt = 50f to 60f; log.events.clear()
         r.down(3, 50f, 60f, Kind.FINGER, false); r.move(3, 55f, 60f); r.up(3, 55f, 60f)
         assertEquals(listOf("tip START", "tip MOVE", "tip END"), log.events)
+    }
+
+    /** JB-FINGERS, a brush in hand and a pen seen: what a finger's drag, tap and hold do beside it. */
+    private fun fingerBesideABrush() { env.selectToolInHand = false; log.onTap = { env.selection = if (env.lineUnder) Selection.LINES else Selection.NONE } }
+
+    @Test
+    fun aFingerThatNudgesPicksTheLineItStartsOnAndPushesIt() {
+        fingerBesideABrush(); env.fingerNudges = true; env.lineUnder = true
+        assertTrue(r.down(1, 10f, 10f, Kind.FINGER, false))
+        drag(1, 10f to 10f, 60f to 10f); r.up(1, 60f, 10f)
+        assertEquals(listOf("tap 10,10", "nudge START", "nudge MOVE"), log.events.take(3))
+        assertEquals("nudge END", log.events.last())
+    }
+
+    @Test
+    fun aFingerThatNudgesNothingLetsTheTouchGo() {
+        fingerBesideABrush(); env.fingerNudges = true
+        r.down(1, 10f, 10f, Kind.FINGER, false)
+        assertFalse(r.move(1, 60f, 10f))
+        assertFalse(r.busy)
+        assertFalse(log.events.any { it.startsWith("nudge") })
+    }
+
+    @Test
+    fun aTapPicksOnlyWhenThatIsItsJobAndADragStillGoes() {
+        fingerBesideABrush()
+        assertFalse(r.down(1, 10f, 10f, Kind.FINGER, false), "no job, nothing selected: the page's")
+        env.fingerTapSelects = true
+        r.down(2, 10f, 10f, Kind.FINGER, false); r.up(2, 10f, 10f)
+        assertEquals(listOf("tap 10,10"), log.events)
+        r.down(3, 10f, 10f, Kind.FINGER, false)
+        assertFalse(r.move(3, 90f, 10f), "a drag is the page's")
+    }
+
+    @Test
+    fun aHoldLiftsTheCrosshairOnlyWhenThatIsItsJob() {
+        fingerBesideABrush(); env.fingerTapSelects = true
+        r.down(1, 10f, 10f, Kind.FINGER, false); now = 2000; r.tick()
+        assertFalse(log.events.any { it.startsWith("cross") })
+        r.up(1, 10f, 10f); log.events.clear()
+        env.fingerTapSelects = false; env.fingerHoldSelects = true; env.selection = Selection.NONE
+        r.down(2, 10f, 10f, Kind.FINGER, false); now = 5000; r.tick(); r.up(2, 10f, 10f)
+        assertTrue(log.events.any { it.startsWith("cross-pick") }, "${log.events}")
     }
 
     @Test

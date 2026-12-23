@@ -100,7 +100,7 @@ final class QuickEditShapes {
         if (src == null) { b.check(false, name + " reads"); return; }
         double at = Math.min(5, src.seconds() / 2);
         if (src.seconds() > 60) at = 100;
-        double off0 = src.hasAudio ? drift(MediaProbe.input(b, uri)) : 0;
+        double off0 = src.hasAudio ? drift(() -> MediaProbe.input(b, uri), BLACK_LEVEL) : 0;
         if (src.hasAudio) b.check(Math.abs(off0) < 0.06, String.format(Locale.ROOT, "%s: the clip itself has its sound on its picture (%.0f ms)", name, off0 * 1000));
         int n = 0;
         for (QuickEdit e : QuickEdits.forFile(true, src.hasAudio)) {
@@ -127,7 +127,8 @@ final class QuickEditShapes {
                     : file == null ? null : b.facts(Uri.fromFile(file), file.getName());
             String wrong = wrong(e, f, src, at);
             if (wrong == null && f != null && f.hasAudio && file != null && inStep(e.id)) {
-                double off = drift(file.getPath());
+                final String made = file.getPath();
+                double off = drift(() -> made, QuickEdits.LOOK_FADED.equals(e.id) ? 0.35 : BLACK_LEVEL);   // Faded turns black to grey
                 took += String.format(Locale.ROOT, ", sound off the picture by %.0f ms at the most", off * 1000);
                 if (Double.isNaN(off) || Math.abs(off) > 0.1) wrong = "the sound slid off the picture";
             }
@@ -194,10 +195,12 @@ final class QuickEditShapes {
 
     private static final Pattern BLACK = Pattern.compile("black_end:\\s*([0-9.]+)"), QUIET = Pattern.compile("silence_end:\\s*([0-9.]+)");
 
+    private static final double BLACK_LEVEL = 0.12;
+
     /** Seconds the sound comes back after the picture does, where it is worst; NaN when the two don't pair up. */
-    private double drift(String input) {
-        List<Double> pic = ends(input, BLACK, "-map", "0:v:0", "-vf", "scale=160:-2,blackdetect=d=0.05:pic_th=0.98:pix_th=0.12"),
-                snd = ends(input, QUIET, "-map", "0:a:0", "-af", "silencedetect=n=-35dB:d=0.05");
+    private double drift(java.util.function.Supplier<String> input, double level) {   // a content:// input opens once only
+        List<Double> pic = ends(input.get(), BLACK, "-map", "0:v:0", "-vf", "scale=160:-2,blackdetect=d=0.05:pic_th=0.98:pix_th=" + level),
+                snd = ends(input.get(), QUIET, "-map", "0:a:0", "-af", "silencedetect=n=-35dB:d=0.05");
         double worst = 0;
         int paired = 0;
         for (double p : pic) {

@@ -231,7 +231,7 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
 
         // Audio row
         root.addView(createOptionRow(
-                getString(R.string.faditor_add_asset_audio), "music_note",
+                getString(R.string.studio_add_music), "music_note",
                 () -> { if (callback != null) callback.onAudioSelected(); }));
 
         // GEN-1: a sound the app makes itself, beside picking one

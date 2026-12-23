@@ -5,7 +5,6 @@
     <string name="studio_ui_rename_project">Ganti nama proyek</string>
     <string name="studio_ui_make_project_self_contained">Jadikan proyek mandiri?</string>
     <string name="studio_ui_consolidate">Gabungkan</string>
-    <string name="studio_ui_analyze_audio_waveforms">Analisis gelombang audio</string>
     <string name="studio_ui_export_failed">Ekspor gagal</string>
     <string name="studio_ui_export_error_details">Detail kesalahan ekspor</string>
     <string name="studio_ui_link_objects">Tautkan objek</string>
@@ -57,7 +56,6 @@
     <string name="studio_ui_running_fix_audio_chain">Menjalankan Perbaiki rantai audio…</string>
     <string name="studio_ui_rename">Ganti nama</string>
     <string name="studio_ui_copy_files">Salin file</string>
-    <string name="studio_ui_eagerly">Segera</string>
     <string name="studio_ui_retry">Coba lagi</string>
     <string name="studio_ui_copy">Salin</string>
     <string name="studio_ui_delete">Hapus</string>
@@ -79,7 +77,6 @@
     <string name="studio_ui_delete_both">Hapus keduanya</string>
     <string name="studio_ui_later">Nanti</string>
     <string name="studio_ui_cancel">Batal</string>
-    <string name="studio_ui_lazily">Nanti saja</string>
     <string name="studio_ui_close">Tutup</string>
     <string name="studio_ui_export_anyway">Tetap ekspor</string>
     <string name="studio_ui_open_last_backup">Buka cadangan terakhir</string>

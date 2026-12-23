@@ -5,7 +5,6 @@
     <string name="studio_integrity_one_file_missing">1 file is missing</string>
     <string name="studio_integrity_n_files_missing">%1$d files are missing</string>
     <string name="studio_integrity_missing_message">These will play black and will not export correctly:\n\n%1$s\n\nIf they are on an SD card or in cloud storage, reconnect it and reopen the project — nothing has been changed or removed.</string>
-    <string name="studio_waveform_analyze_message">When should the detailed audio waveform be analysed?\n\n• Right away — as soon as you add audio (more work up front)\n• When opened — only when a clip is first opened</string>
     <string name="studio_marquee_delete_title">Delete %1$d selected objects?</string>
     <string name="studio_link_unlink_title">Unlink %1$s</string>
     <string name="studio_link_unlink_this_object_only">This object only</string>

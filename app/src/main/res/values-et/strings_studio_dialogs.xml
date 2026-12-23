@@ -5,7 +5,6 @@
     <string name="studio_ui_rename_project">Nimeta projekt ümber</string>
     <string name="studio_ui_make_project_self_contained">Kas teha projekt iseseisvaks?</string>
     <string name="studio_ui_consolidate">Koonda</string>
-    <string name="studio_ui_analyze_audio_waveforms">Analüüsi heli lainekujud</string>
     <string name="studio_ui_export_failed">Eksport nurjus</string>
     <string name="studio_ui_export_error_details">Ekspordi vea üksikasjad</string>
     <string name="studio_ui_link_objects">Seo objektid</string>
@@ -57,7 +56,6 @@
     <string name="studio_ui_running_fix_audio_chain">Käivitan heliahela parandamise…</string>
     <string name="studio_ui_rename">Nimeta ümber</string>
     <string name="studio_ui_copy_files">Kopeeri failid</string>
-    <string name="studio_ui_eagerly">Kohe</string>
     <string name="studio_ui_retry">Proovi uuesti</string>
     <string name="studio_ui_copy">Kopeeri</string>
     <string name="studio_ui_delete">Kustuta</string>
@@ -79,7 +77,6 @@
     <string name="studio_ui_delete_both">Kustuta mõlemad</string>
     <string name="studio_ui_later">Hiljem</string>
     <string name="studio_ui_cancel">Tühista</string>
-    <string name="studio_ui_lazily">Vajaduse korral</string>
     <string name="studio_ui_close">Sulge</string>
     <string name="studio_ui_export_anyway">Ekspordi ikkagi</string>
     <string name="studio_ui_open_last_backup">Ava viimane varukoopia</string>

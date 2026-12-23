@@ -43,7 +43,7 @@ tap_text "Blank audio project" >/dev/null 2>&1 || { shot no_blank; echo "VERDICT
 settle 10
 adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1 || true
 tap_text "=Add" >/dev/null 2>&1; settle 3
-tap_text "Audio" >/dev/null 2>&1; settle 5
+tap_text "Music or sound" >/dev/null 2>&1; settle 5
 dump picker
 if ! python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "aud1_tone" | grep -qv '^0$'; then
     tap_text "Show roots" >/dev/null 2>&1; settle 2

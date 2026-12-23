@@ -5,7 +5,6 @@
     <string name="studio_integrity_one_file_missing">1 Datei fehlt</string>
     <string name="studio_integrity_n_files_missing">%1$d Dateien fehlen</string>
     <string name="studio_integrity_missing_message">Diese werden schwarz abgespielt und lassen sich nicht richtig exportieren:\n\n%1$s\n\nWenn sie auf einer SD-Karte oder im Cloud-Speicher liegen, verbinde sie wieder und öffne das Projekt neu. Es wurde nichts verändert oder entfernt.</string>
-    <string name="studio_waveform_analyze_message">Wann soll die detaillierte Audio-Wellenform analysiert werden?\n\n• Sofort: gleich beim Hinzufügen von Audio (mehr Arbeit am Anfang)\n• Bei Bedarf: erst wenn ein Clip zum ersten Mal geöffnet wird</string>
     <string name="studio_marquee_delete_title">%1$d ausgewählte Objekte löschen?</string>
     <string name="studio_link_unlink_title">%1$s trennen</string>
     <string name="studio_link_unlink_this_object_only">Nur dieses Objekt</string>

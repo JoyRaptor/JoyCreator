@@ -2793,8 +2793,9 @@ public class EditorTimelineView extends View {
     public void scrollToSegment(int index) {
         if (index < 0 || index >= segments.size()) return;
         long cumulMs = segments.get(index).startMs;
-        // Land slightly inside the segment so it is unambiguously selected
-        playheadPositionMs = cumulMs + Math.min(100, segments.get(index).effectiveMs / 2);
+        // Land slightly inside the segment so it is unambiguously selected. The first one has nothing before it: the film's
+        // very start, or the title and the song added next would come in a tenth of a second late (12-22).
+        playheadPositionMs = index == 0 ? cumulMs : cumulMs + Math.min(100, segments.get(index).effectiveMs / 2);
         centerPlayhead();
         invalidate();
     }

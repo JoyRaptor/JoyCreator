@@ -2480,7 +2480,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                     .undo(undo);
             for (Idea.Step s : recipe.steps) b.step(s);
             addUserMessage("Run my recipe “" + recipe.name + "”");
-            runDirect(b.build());
+            runDirect(b.build(), null);
         } else {
             sendFollowUp("Run my recipe “" + recipe.name + "”.", recipe.request, "Joybot: " + undo,
                     true, JoybotAgent.DIRECTOR_STEPS);

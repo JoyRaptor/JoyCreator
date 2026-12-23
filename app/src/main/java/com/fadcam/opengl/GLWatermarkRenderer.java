@@ -2999,6 +2999,19 @@ public class GLWatermarkRenderer {
     }
 
     /**
+     * The drawing thread's last act: it lets go of the context, so whoever destroys it next is the only one doing so.
+     * A thread that ended with the context still its own freed it a second time and took the app with it.
+     */
+    void letGoOfThread() {
+        synchronized (renderLock) {
+            if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
+                EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+            }
+            EGL14.eglReleaseThread();
+        }
+    }
+
+    /**
      * Helper method to safely release EGL resources
      */
     private void releaseEGLResources() {

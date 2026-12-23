@@ -2103,14 +2103,7 @@ public class GLRecordingPipeline {
         // NOW stop render thread after encoders are fully drained
         // No more video frames will be encoded after this
         if (renderThread != null) {
-            try {
-                renderThread.quitSafely();
-                renderThread.join(300); // Wait for render thread to exit
-            } catch (InterruptedException e) {
-                FLog.w(TAG, "Interrupted while waiting for render thread to exit", e);
-                Thread.currentThread().interrupt();
-            }
-            renderThread = null;
+            endRenderThread();
         }
 
         // Now stop and release the video encoder
@@ -2250,15 +2243,34 @@ public class GLRecordingPipeline {
         recordingStartSystemTimeNanos = -1;
     }
 
+    /** One slow frame may still be drawing: destroying its context meanwhile is what must never happen. */
+    private static final long LAST_FRAME_MS = 2500L;
+
+    /** Ends the drawing thread, after it has let go of the context. Usually a few milliseconds. */
+    private void endRenderThread() {
+        final GLWatermarkRenderer r = glRenderer;
+        if (r != null) {
+            new Handler(renderThread.getLooper()).post(() -> {
+                try {
+                    r.letGoOfThread();
+                } catch (Exception e) {
+                    FLog.w(TAG, "drawing thread: " + e.getMessage());
+                }
+            });
+        }
+        renderThread.quitSafely();
+        try {
+            renderThread.join(LAST_FRAME_MS);
+            if (renderThread.isAlive()) FLog.w(TAG, "the drawing thread is still busy after " + LAST_FRAME_MS + " ms");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        renderThread = null;
+    }
+
     private void quickReleaseForPreviewOnly() {
         if (renderThread != null) {
-            try {
-                renderThread.quitSafely();
-                renderThread.join(250);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            renderThread = null;
+            endRenderThread();
         }
 
         if (videoEncoder != null) {

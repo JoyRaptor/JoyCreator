@@ -54501,21 +54501,24 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 swapSounds(timeline, java.util.Collections.singletonList(e.getKey()), e.getValue());
             }
         };
-        for (List<AudioClip> made : plan.cuts.values()) inPlace.addAll(made);
+        for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : plan.cuts.entrySet()) {
+            inPlace.addAll(e.getValue());
+            for (AudioClip made : e.getValue()) timeline.carryLinks(e.getKey().getId(), made.getId());
+        }
         swapIn.run();
         final com.fadcam.ui.faditor.model.RippleAnswer.Outcome layers =
                 com.fadcam.ui.faditor.model.SoundCutRipple.close(timeline, original, pieces, inPlace);
         final long changeMs = pieces.get(pieces.size() - 1).getEndOnTimelineMs() - original.getEndOnTimelineMs();
         final Runnable cut = () -> {
             swapIn.run();   // the first run: they are in already, and nothing happens
-            com.fadcam.ui.faditor.model.RippleAnswer.restore(timeline, layers.asDone);
+            com.fadcam.ui.faditor.model.RippleAnswer.place(timeline, layers.asDone);
             afterAudioClipsReplaced(pieces.get(0).getId());
         };
         final Runnable uncut = () -> {
             for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : plan.cuts.entrySet()) {
                 swapSounds(timeline, e.getValue(), java.util.Collections.singletonList(e.getKey()));
             }
-            com.fadcam.ui.faditor.model.RippleAnswer.restore(timeline, before);
+            com.fadcam.ui.faditor.model.RippleAnswer.place(timeline, before);
             afterAudioClipsReplaced(original.getId());
         };
         undoManager.recordAction(new EditActions.LambdaAction(
@@ -55281,7 +55284,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final com.fadcam.ui.faditor.model.FilmGapCut film =
                 new com.fadcam.ui.faditor.model.FilmGapCut(timeline, index, standIn, plan.cuts.get(standIn));
         final List<AudioClip> inPlace = new java.util.ArrayList<>();
-        for (List<AudioClip> made : sounds.values()) inPlace.addAll(made);
+        for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : sounds.entrySet()) {
+            inPlace.addAll(e.getValue());
+            for (AudioClip made : e.getValue()) timeline.carryLinks(e.getKey().getId(), made.getId());
+        }
         final Runnable swapIn = () -> {
             film.swapIn();
             for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : sounds.entrySet()) {
@@ -55292,13 +55298,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final com.fadcam.ui.faditor.model.RippleAnswer.Outcome layers = film.close(inPlace);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.faditor_tool_silence), () -> {
             swapIn.run();
-            com.fadcam.ui.faditor.model.RippleAnswer.restore(timeline, layers.asDone);
+            com.fadcam.ui.faditor.model.RippleAnswer.place(timeline, layers.asDone);
         }, () -> {
             film.swapOut();
             for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : sounds.entrySet()) {
                 swapSounds(timeline, e.getValue(), java.util.Collections.singletonList(e.getKey()));
             }
-            com.fadcam.ui.faditor.model.RippleAnswer.restore(timeline, before);
+            com.fadcam.ui.faditor.model.RippleAnswer.place(timeline, before);
         }));
         editorTimeline.setTransitions(timeline.getTransitions());
         editorTimeline.setAudioClips(timeline.getAudioClips());

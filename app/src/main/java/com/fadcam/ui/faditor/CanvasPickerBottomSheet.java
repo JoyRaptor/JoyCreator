@@ -162,7 +162,8 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
                 getString(R.string.faditor_canvas_title), null).view);
 
         // Presets
-        int previewSize = (int) (40 * dp);
+        int previewSize = (int) (44 * dp);
+        java.util.List<View> tiles = new java.util.ArrayList<>();
         for (String[] preset : CANVAS_PRESETS) {
             String key = preset[0];
             String label = getString(Integer.parseInt(preset[1]));
@@ -170,25 +171,17 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
             int ratioH = Integer.parseInt(preset[3]);
             boolean selected = key.equals(currentPreset);
 
-            SheetKit.Row row = SheetKit.row(requireContext(), null, label, selected,
-                    SheetKit.Trail.CHECK, v -> {
-                        if (callback != null) {
-                            callback.onCanvasSelected(key);
-                        }
-                        dismiss();
-                    });
-
-            // Aspect ratio visual preview, leading the row where a glyph would sit.
-            FrameLayout previewContainer = new FrameLayout(requireContext());
-            LinearLayout.LayoutParams previewLp = new LinearLayout.LayoutParams(
-                    previewSize, previewSize);
-            previewLp.setMarginEnd((int) (14 * dp));
-            previewContainer.setLayoutParams(previewLp);
-            previewContainer.addView(createAspectPreview(ratioW, ratioH, previewSize, selected, dp));
-            row.view.addView(previewContainer, 0);
-
-            root.addView(row.view);
+            FrameLayout shape = new FrameLayout(requireContext());
+            shape.setLayoutParams(new LinearLayout.LayoutParams(previewSize, previewSize));
+            shape.addView(createAspectPreview(ratioW, ratioH, previewSize, selected, dp));
+            tiles.add(SheetTiles.tile(requireContext(), shape, label.replace("  ", "\n"), label, selected, () -> {
+                if (callback != null) {
+                    callback.onCanvasSelected(key);
+                }
+                dismiss();
+            }));
         }
+        root.addView(SheetTiles.grid(requireContext(), tiles, 4));
 
         // Custom W×H row (road_map "canvas custom-resolution input"). Mirrors the
         // crop toolbar's Custom-ratio chip pattern (numeric-entry AlertDialog).
@@ -303,10 +296,10 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
             {
                 borderPaint.setStyle(Paint.Style.STROKE);
                 borderPaint.setStrokeWidth(1.5f * dp);
-                borderPaint.setColor(selected ? Studio.ARMED : Studio.INK_OFF);
+                borderPaint.setColor(selected ? Studio.ON_GO : Studio.INK_DIM);
 
                 fillPaint.setStyle(Paint.Style.FILL);
-                fillPaint.setColor(selected ? Studio.alpha(Studio.ARMED, 0x33) : Studio.alpha(Studio.INK, 0x22));
+                fillPaint.setColor(selected ? Studio.alpha(Studio.ON_GO, 0x33) : Studio.alpha(Studio.INK, 0x22));
             }
 
             @Override

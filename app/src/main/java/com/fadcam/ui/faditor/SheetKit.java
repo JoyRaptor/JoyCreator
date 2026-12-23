@@ -648,6 +648,12 @@ public final class SheetKit {
         return ripple(focusable(c, Studio.RAISED, dp(c, ROW_RADIUS_DP)), c, false);
     }
 
+    /** A chosen tile: the same shape, filled cyan. */
+    @NonNull
+    public static Drawable litBackground(@NonNull Context c) {
+        return ripple(focusable(c, Studio.ARMED, dp(c, ROW_RADIUS_DP)), c, false);
+    }
+
     /** The same shape without press feedback, for a card that is not itself a button. */
     @NonNull
     public static Drawable cardBackground(@NonNull Context c) {

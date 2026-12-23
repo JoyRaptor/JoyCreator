@@ -81,8 +81,7 @@ public class SnapSettingsSheet extends BottomSheetDialogFragment {
             SnapSettings.setMaster(ctx, on);
             for (View r : kindRows) r.setAlpha(on ? 1f : 0.45f);
         });
-        content.addView(SheetKit.detailRow(ctx, null, 0, getString(R.string.snap_master),
-                getString(R.string.snap_master_desc), master, false));
+        content.addView(line(ctx, R.string.snap_master, R.string.snap_master_desc, null, master));
 
         for (SnapSettings.Kind k : SHOWN) {
             View row = kindRow(ctx, k);
@@ -90,57 +89,53 @@ public class SnapSettingsSheet extends BottomSheetDialogFragment {
             kindRows.add(row);
             content.addView(row);
         }
+        TextView hint = SheetKit.subtitle(ctx, getString(R.string.snap_hold_hint));
+        content.addView(hint);
         return SheetKit.fitNavBar(root);
     }
 
-    /** Title + description + switch, then Gentle / Normal / Strong (and the angle for rotation). */
+    /**
+     * One line: the name (hold it for what it does), Gentle / Normal / Strong where the surface reads a strength, and
+     * the tick. Rotation has its angle steps on a second line.
+     */
     @NonNull
     private View kindRow(@NonNull Context ctx, @NonNull SnapSettings.Kind k) {
-        LinearLayout block = new LinearLayout(ctx);
-        block.setOrientation(LinearLayout.VERTICAL);
         com.google.android.material.checkbox.MaterialCheckBox sw = SheetKit.tickBox(ctx);
         sw.setChecked(SnapSettings.kindOn(ctx, k));
         SheetKit.label(sw, getString(titleOf(k)));
-        block.addView(SheetKit.detailRow(ctx, null, 0, getString(titleOf(k)),
-                getString(descOf(k)), sw, false));
 
-        LinearLayout chips = new LinearLayout(ctx);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
-        chips.setGravity(Gravity.CENTER_VERTICAL);
-        int side = SheetKit.dp(ctx, 20);
-        chips.setPadding(side, 0, side, SheetKit.dp(ctx, 10));
-        final int[] labels = {R.string.snap_gentle, R.string.snap_normal, R.string.snap_strong};
-        final TextView[] strength = new TextView[labels.length];
-        for (int i = 0; i < labels.length; i++) {
-            final int s = i;
-            TextView c = SheetKit.chip(ctx, getString(labels[i]));
-            SheetKit.label(c, getString(R.string.snap_strength_desc, getString(labels[i])));
-            c.setOnClickListener(v -> {
-                SnapSettings.setStrength(ctx, k, s);
-                for (int j = 0; j < strength.length; j++) SheetKit.setChipSelected(strength[j], j == s);
-            });
-            SheetKit.setChipSelected(c, SnapSettings.strength(ctx, k) == s);
-            strength[i] = c;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMarginEnd(SheetKit.dp(ctx, 6));
-            chips.addView(c, lp);
-        }
         // Strength only where the surface reads it (SnapSettings.reach); elsewhere the chips
         // would be controls that change nothing.
-        if (SnapSettings.hasStrength(k)) block.addView(chips);
+        LinearLayout chips = null;
+        if (SnapSettings.hasStrength(k)) {
+            chips = new LinearLayout(ctx);
+            chips.setOrientation(LinearLayout.HORIZONTAL);
+            final int[] labels = {R.string.snap_gentle, R.string.snap_normal, R.string.snap_strong};
+            final TextView[] strength = new TextView[labels.length];
+            for (int i = 0; i < labels.length; i++) {
+                final int s = i;
+                TextView c = smallChip(ctx, getString(labels[i]), getString(R.string.snap_strength_desc, getString(labels[i])));
+                c.setOnClickListener(v -> {
+                    SnapSettings.setStrength(ctx, k, s);
+                    for (int j = 0; j < strength.length; j++) SheetKit.setChipSelected(strength[j], j == s);
+                });
+                SheetKit.setChipSelected(c, SnapSettings.strength(ctx, k) == s);
+                strength[i] = c;
+                chips.addView(c);
+            }
+        }
 
+        LinearLayout block = line(ctx, titleOf(k), descOf(k), chips, sw);
         LinearLayout steps = null;
         if (k == SnapSettings.Kind.ROTATION) {
             steps = new LinearLayout(ctx);
             steps.setOrientation(LinearLayout.HORIZONTAL);
-            steps.setPadding(side, 0, side, SheetKit.dp(ctx, 10));
+            steps.setGravity(Gravity.END);
             final TextView[] stepChips = new TextView[SnapSettings.ROTATION_STEPS.length];
             for (int i = 0; i < stepChips.length; i++) {
                 final int deg = SnapSettings.ROTATION_STEPS[i];
                 final int idx = i;
-                TextView c = SheetKit.chip(ctx, deg + "°");
-                SheetKit.label(c, getString(R.string.snap_rotation_step_desc, deg));
+                TextView c = smallChip(ctx, deg + "°", getString(R.string.snap_rotation_step_desc, deg));
                 c.setOnClickListener(v -> {
                     SnapSettings.setRotationStepDeg(ctx, deg);
                     for (int j = 0; j < stepChips.length; j++) {
@@ -149,24 +144,65 @@ public class SnapSettingsSheet extends BottomSheetDialogFragment {
                 });
                 SheetKit.setChipSelected(c, SnapSettings.rotationStepDeg(ctx) == deg);
                 stepChips[i] = c;
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp.setMarginEnd(SheetKit.dp(ctx, 6));
-                steps.addView(c, lp);
+                steps.addView(c);
             }
-            block.addView(steps);
+            block.addView(steps, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
-        // Every chip row under the switch dims with it, the Rotation step chips included: they
-        // stayed at full strength while the strength chips beside them dimmed, which read as
-        // "these still apply" (drawer audit 2026-09-24, S1).
-        final View[] chipRows = steps != null ? new View[]{chips, steps} : new View[]{chips};
-        for (View r : chipRows) r.setAlpha(sw.isChecked() ? 1f : 0.45f);
+        // The chips dim with their tick.
+        final View[] chipRows = {chips, steps};
+        for (View r : chipRows) if (r != null) r.setAlpha(sw.isChecked() ? 1f : 0.45f);
         sw.setOnCheckedChangeListener((b, on) -> {
             SnapSettings.setKindOn(ctx, k, on);
-            for (View r : chipRows) r.setAlpha(on ? 1f : 0.45f);
+            for (View r : chipRows) if (r != null) r.setAlpha(on ? 1f : 0.45f);
         });
         return block;
+    }
+
+    /** A card with one line: name, the choices if any, the tick. A second line may be added under it. */
+    @NonNull
+    private LinearLayout line(@NonNull Context ctx, int title, int desc, @Nullable View choices, @NonNull View tick) {
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(SheetKit.cardBackground(ctx));
+        card.setPadding(SheetKit.dp(ctx, 12), SheetKit.dp(ctx, 6), SheetKit.dp(ctx, 8), SheetKit.dp(ctx, 6));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(SheetKit.dp(ctx, 12), SheetKit.dp(ctx, 3), SheetKit.dp(ctx, 12), SheetKit.dp(ctx, 3));
+        card.setLayoutParams(lp);
+
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(SheetKit.dp(ctx, 40));
+        TextView name = new TextView(ctx);
+        name.setText(title);
+        name.setTextColor(Studio.INK);
+        name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
+        name.setMaxLines(2);
+        name.setMinHeight(SheetKit.dp(ctx, 40));
+        name.setGravity(Gravity.CENTER_VERTICAL);
+        SheetKit.label(name, getString(desc));
+        name.setLongClickable(true);
+        row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (choices != null) row.addView(choices);
+        row.addView(tick);
+        card.addView(row);
+        return card;
+    }
+
+    @NonNull
+    private static TextView smallChip(@NonNull Context ctx, @NonNull String text, @NonNull String hover) {
+        TextView c = SheetKit.chip(ctx, text);
+        c.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        c.setPadding(SheetKit.dp(ctx, 8), SheetKit.dp(ctx, 4), SheetKit.dp(ctx, 8), SheetKit.dp(ctx, 4));
+        SheetKit.label(c, hover);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(SheetKit.dp(ctx, 4));
+        c.setLayoutParams(lp);
+        return c;
     }
 
     private static int titleOf(@NonNull SnapSettings.Kind k) {

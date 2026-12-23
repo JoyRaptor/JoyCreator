@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- W1-P115: the short names on Add media's tiles (the full words are each tile's hover label). -->
+    <string name="add_tile_video">Video clip</string>
+    <string name="add_tile_image">Add image</string>
+    <string name="add_tile_black">Black clip</string>
+    <string name="add_tile_colour">Solid colour</string>
+    <string name="add_tile_overlay">Video overlay</string>
+    <string name="add_tile_sprite">Sprite</string>
+    <string name="add_tile_character">Character</string>
+    <string name="add_tile_music">Music or sound</string>
+    <string name="add_tile_tone">Tone or noise</string>
+    <string name="add_tile_record">Record voiceover</string>
+    <string name="add_tile_text_voice">Voice from text</string>
+    <string name="add_tile_document">Document</string>
+    <string name="add_tile_slide">AI slide</string>
+    <string name="add_tile_fx">FX adjustment layer</string>
+    <string name="add_tile_image_clip">Image as clip</string>
+    <string name="snap_hold_hint">Hold a name to see what it does, or ask Joybot.</string>
+</resources>

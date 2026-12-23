@@ -54,6 +54,8 @@ class SelectController(
         fun brushIcon(brushId: String): JbIcon
         /** ART-c: the name of ART-1's icon for this brush's kind (`ic_jb_cat_<kind>`), or null for the path icon. */
         fun brushArt(brushId: String): String? = null
+        /** A copied text layer's words put down on a text layer of their own (ONE undo press), selected. False = they can't be. */
+        fun placeWords(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): Boolean = false
         /** A fresh line id (Duplicate). */
         fun newLineId(): String
         /** Copy selected lines and their frozen brushes into the in-app session clipboard. */
@@ -455,7 +457,7 @@ class SelectController(
             popovers.show(seek, anchor, Popovers.Side.BELOW, widthDp = 220f)
         }
         override fun nudge() { tool.nudging = true; refresh() }
-        override fun duplicate() { tool.duplicate { app.newLineId() }; refresh() }
+        override fun duplicate() { duplicateWords { tool.duplicate { app.newLineId() }; refresh() } }
         override fun delete() { tool.deleteSelection(); refresh() }
         override fun flip(horizontal: Boolean) { tool.flip(horizontal); refresh() }
         override fun more(anchor: View) = showMore(anchor)
@@ -582,13 +584,45 @@ class SelectController(
         }
     }
 
-    /** G9: the copied paint onto the active layer, 16 dp right and down of where it was copied, ONE step; it is then the selection. */
+    /**
+     * Duplicate on a text layer picked whole: the copy is a text layer too. On the same layer the two shared one set of
+     * words, and changing them took one copy away (edge hunt 12-23). [otherwise]: anything else is duplicated as before.
+     */
+    private fun duplicateWords(otherwise: () -> Unit) {
+        val lift = (host as? CanvasSelectionHost)?.activePaint
+        if (lift == null || canvas.layerText(lift.layerId) == null) { otherwise(); return }
+        val picked = tool.selection
+        lift.copy { clip ->
+            if (tool.selection !== picked) return@copy
+            val copy = clip?.takeIf { it.words != null }?.moved(nudged())
+            if (copy == null || !app.placeWords(copy)) otherwise() else refresh()
+        }
+    }
+
+    /** 16 dp right and down, on whole pixels. */
+    private fun nudged(): cc.joycreator.joybrush.core.select.Homography {
+        val o = (kit.dp(16f) / canvas.view.zoom).toDouble()
+        return cc.joycreator.joybrush.core.select.Homography.translate(o, o).wholePixels()
+    }
+
+    /**
+     * Where a paste goes: 16 dp right and down of where it was copied; when that is out of sight (another drawing, a page of
+     * another size, the canvas moved since), the middle of what is on screen, or it seemed not to have been pasted at all.
+     */
+    private fun pasteMove(b: cc.joycreator.joybrush.core.doc.RectPx): cc.joycreator.joybrush.core.select.Homography =
+        cc.joycreator.joybrush.android.select.PastePlace.move(b, nudged(), canvas.view, canvas.width, canvas.height)
+
+    /** G9: the copied paint onto the active layer ([pasteMove]), ONE step; it is then the selection. A text layer's words go on their own. */
     fun pastePaint() {
         val h = host as? CanvasSelectionHost ?: return
         val loop = PaintClipboard.loop() ?: return
+        val copied = PaintClipboard.clip ?: return
         tool.updateView(canvas.view)
-        val o = (kit.dp(16f) / canvas.view.zoom).toDouble()
-        val move = cc.joycreator.joybrush.core.select.Homography.translate(o, o)
+        val move = pasteMove(copied.cover.bounds() ?: return)
+        if (copied.words != null) {
+            val words = copied.moved(move)
+            if (words != null && app.placeWords(words)) { refresh(); return }
+        }
         val lift = h.pastePaint(move) ?: return
         tool.adoptPastedPaint(loop.map(move::apply), lift)
         refresh()

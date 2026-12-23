@@ -148,6 +148,11 @@ internal class FakePaintGl : cc.joycreator.joybrush.androidkit.select.PaintLiftG
     }
     override fun historyTop(): Any? = top
     override fun historyChanged() {}
+    /** The words of layer L, kept in the paint's own step. */
+    var text: cc.joycreator.joybrush.core.text.TextRecipe? = null
+    override fun words(layerId: String) = text.takeIf { layerId == "L" }
+    override fun tileKeys(layerId: String): Collection<Long> = of(layerId).keys.toList()
+    override fun keepWords(layerId: String, words: cc.joycreator.joybrush.core.text.TextRecipe) { text = words; top = Any() }
 
     /** Paints an opaque [argb] rectangle (no undo step: the drawing as it was). */
     fun rect(x0: Int, y0: Int, w: Int, h: Int, argb: Int, layerId: String = "L") {

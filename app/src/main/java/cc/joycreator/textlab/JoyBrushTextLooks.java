@@ -24,6 +24,7 @@ import java.util.concurrent.Executors;
 import cc.joycreator.joybrush.android.text.JbTextLooks;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
+import kotlin.jvm.functions.Function2;
 
 /**
  * JB-TEXT (W1-P037): the app's side of JoyBrush's Text tool. Nothing new is drawn here: the looks come from
@@ -91,11 +92,12 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
 
     @Override
     public void render(@NonNull Context context, @NonNull String lookKey, @NonNull String words, double letterPx,
-                       @NonNull Function1<? super Bitmap, Unit> done) {
+                       @NonNull Function2<? super Bitmap, ? super Double, Unit> done) {
         TextLookShelf.Item item = offered.get(lookKey);
         Context app = context.getApplicationContext();
         worker.execute(() -> {
             Bitmap picture = null;
+            double em = letterPx;
             try {
                 JSONObject look = item != null ? item.look : TextLookShelf.load(app, lookKey);
                 if (look != null) {
@@ -103,14 +105,18 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
                     t.light = TitleLook.STILL;
                     StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking(RENDER_KEY, t, words,
                             Math.round(LookExport.PICTURE_AT * 1000), letterPx, PICTURE_WAIT_MS);
-                    if (f != null) picture = f.bitmap;
+                    if (f != null) {
+                        picture = f.bitmap;
+                        em = f.em;
+                    }
                 }
             } catch (Exception | OutOfMemoryError e) {
                 Log.w(TAG, "JoyBrush text not drawn", e);
                 picture = null;
             }
             Bitmap result = picture;
-            main.post(() -> done.invoke(result));
+            double drawnEm = em > 0 ? em : letterPx;
+            main.post(() -> done.invoke(result, drawnEm));
         });
     }
 

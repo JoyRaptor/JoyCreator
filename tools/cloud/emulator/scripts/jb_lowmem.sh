@@ -28,7 +28,7 @@ adb shell mkdir -p "$FILES"; for f in p12.png p48.png big.psd t0.png t1.png t2.p
 ten=t0.png,t1.png,t2.png,t3.png,t4.png,t5.png,t6.png,t7.png,t8.png,t9.png
 pid() { adb shell pidof $PKG | tr -d '\r'; }
 layers() { dump "$1"; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Add a layer above" | grep -qv '^0$' || { tap_text "=Layers" >/dev/null; settle 3; dump "$1"; }; grep -o 'tap to paint on it' /tmp/ui.xml | wc -l | tr -d ' '; }
-exports() { adb shell 'find /storage/emulated/0/ -name "*.psd" ! -path "*/files/big.psd" -exec stat -c "%n %y %s" {} \; 2>/dev/null' | tr -d '\r'; }
+exports() { adb shell 'find /storage/emulated/0/ -name "*psd*" -type f ! -path "*/files/big.psd" -exec stat -c "%n %y %s" {} \; 2>/dev/null' | tr -d '\r'; }
 psd() { tap_text "Joybot"; settle 3; tap_text "Files:" || tap_text "Files"; settle 2; tap_text "Export…"; settle 3; tap_text "This board"; settle 2; tap_text "Export as Photoshop (PSD)"; settle 6; tap_text "=SAVE" || tap_text "=Save" || tap_text "SAVE"; settle 25; }
 adb shell pm enable com.android.documentsui >/dev/null 2>&1
 # What a person does next with it: a mark, a layer, undo, export; the app must be the same one, still running.
@@ -56,3 +56,4 @@ fresh 12mp p12.png 30
 fresh 48mp p48.png 40
 fresh psd big.psd 25
 adb logcat -d -v time | grep -E "JoyBrush|FATAL|AndroidRuntime|OutOfMemory|lowmemory" | tail -400 > "$OUT/logcat-jb.txt"
+echo "-- files written:"; exports | sed "s/^/   /"

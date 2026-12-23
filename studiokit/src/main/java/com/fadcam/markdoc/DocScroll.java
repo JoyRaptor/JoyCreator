@@ -35,7 +35,8 @@ public final class DocScroll {
     /** Scroll position that puts heading {@code i} (as listed in {@link DocLayout#headings}) at the top, clamped. */
     public static float toHeading(DocLayout d, float viewH, int i) {
         if (i < 0 || i >= d.headings.size()) return clamp(d, viewH, 0);
-        return clamp(d, viewH, d.headings.get(i).y);
+        float y = d.headings.get(i).y;
+        return clamp(d, viewH, !d.lines.isEmpty() && y <= d.lines.get(0).y ? 0 : y);     // the title: the page's very top
     }
 
     /** The heading a reader at scroll {@code y} is under (the last one at or above the window top), or -1 before the first. */

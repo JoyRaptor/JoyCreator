@@ -316,16 +316,18 @@ class MovePlacesBench(private val canvas: JbCanvasView, private val screen: Word
         val was = line.geometry
         LineSelectionClipboard.clearForTests()
         select.copyForBench(cut = true)
-        once({ LineSelectionClipboard.hasLines }) {
+        val board = canvas.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        // every step waits for the drawing thread (a page read): software graphics can be seconds behind
+        once({ LineSelectionClipboard.hasLines && board.primaryClipDescription?.label?.toString() == "Joy Brush lines" }, 150) { page { _ ->
             check(tool.benchActiveLines().isEmpty()) { "the cut line is still there" }
             otherApps("lines", (was.xs.max() - was.xs.min()).toFloat())
             val second = newLayer()
-            later { select.pasteCopiedLines(); later(1300) {
+            page { _ -> select.pasteCopiedLines(); page { _ ->
                 val there = tool.benchActiveLines()
-                check(there.size == 1 && canvas.activeLayerId == second) { "${there.size} lines on the other layer" }
+                check(there.size == 1 && canvas.activeLayerId == second) { "${there.size} lines on the other layer: ${said()}" }
                 check(there.singleOrNull()?.geometry?.let { it.xs.contentEquals(was.xs) && it.ys.contentEquals(was.ys) } == true) { "the line moved" }
                 select.pasteCopiedLines()
-                later(1300) {
+                page { _ ->
                     val two = tool.benchActiveLines()
                     val d = two.firstOrNull { it.address != there.firstOrNull()?.address }?.geometry?.let { (it.xs[0] - was.xs[0]).toFloat() } ?: 0f
                     check(two.size == 2 && d >= 1f && abs(d - Math.round(d)) < .01f) { "the second copy is ${d} px on, ${two.size} lines" }
@@ -336,7 +338,7 @@ class MovePlacesBench(private val canvas: JbCanvasView, private val screen: Word
                     } }
                 }
             } }
-        }
+        } }
     } }
 
     /** What another app would paste now: a picture of [what], about [wide] document px across. */

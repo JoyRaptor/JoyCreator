@@ -194,6 +194,10 @@ def add_clip(p, name):
     if len(got) == 2 and name in got[0]:
         p.doubt("the second clip went in FRONT of the first")
     seen("two clips")
+    w, h, d = pixels()
+    o = (int(h * .55) * w + w // 5) * 4       # beside the running square; the playhead is on the new clip
+    c = tuple(d[o:o + 3])
+    check(sum(abs(c[k] - BLUE[k]) for k in range(3)) < 120, "%s: the picture shows the clip under the playhead (colour %s)" % (p.who, c))
 
 
 def trim(p, rgb):

@@ -1895,6 +1895,9 @@ class JoyBrushActivity : Activity() {
             prefs.edit().putString(PREF_MENU_GROUP, g.id).apply()
             popovers.close(); moreMenu(anchor)
         }, LinearLayout.LayoutParams(MATCH, WRAP))
+        if (!lockedSketch && workingFile()?.let { cc.joycreator.joybrush.android.library.EarlierVersions.any(it) } == true) {
+            box.addView(menuRow("Earlier versions…", "Go back to how this drawing looked earlier; what is on the page now is kept too") { earlierVersions(anchor) })
+        }
         heading(open.title)
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.BRUSH) {
             // Every brush's advanced settings (also: hold the brush in the drawer).
@@ -2075,7 +2078,6 @@ class JoyBrushActivity : Activity() {
             box.addView(menuRow("New at size…", "Start a new drawing at a size you pick: a photo's size, a square post, a video frame or A4") {
                 popovers.close(); startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.atSize(this))
             })
-            box.addView(menuRow("Recent drawings…", "Recover one of the last drawings kept before Open") { recentDrawings(anchor) })
             box.addView(menuRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
             // EVD-i: a lecture: the screen records with the person's voice while they draw; the pill under the top bar stops it.
             if (JbScreenRecorder.installed()) {
@@ -3843,6 +3845,7 @@ class JoyBrushActivity : Activity() {
                                 "${file.length() shr 10} KB in ${android.os.SystemClock.elapsedRealtime() - began} ms")
                             val saved = android.os.SystemClock.elapsedRealtime()
                             recovery.rememberWorking(file)
+                            if (benchLifeFile == null) cc.joycreator.joybrush.androidkit.io.DrawingVersions.keep(file)
                             val kept = android.os.SystemClock.elapsedRealtime()
                             // Thumbnail and the Joy Creator folder copy; never fails the save.
                             if (benchLifeFile == null) cc.joycreator.joybrush.android.library.DrawingLibrary.onSaved(this, file, contents, whole = given.whole && !given.streamed, leaving = leaving, view = shownView)
@@ -4067,6 +4070,9 @@ class JoyBrushActivity : Activity() {
             val read = try {
                 DrawingHistory.readWorking(file).also {
                     if (it != null) recovery.rememberWorking(if (it.recoveredBackup) File(file.path + ".bak") else file)
+                    // The next two saves would write over a newer file that only would not open this time: set it aside.
+                    if (it != null && !benchMode) cc.joycreator.joybrush.androidkit.io.DrawingVersions.keep(
+                        file, if (it.recoveredBackup) 0L else cc.joycreator.joybrush.androidkit.io.DrawingVersions.GAP_MS)
                 }
             } catch (e: Throwable) {
                 // THROWABLE, not Exception. A working file too large for the heap raises
@@ -4207,8 +4213,8 @@ class JoyBrushActivity : Activity() {
         }
     }
 
-    private fun historyDirectory(): File = File(
-        workingFile()?.parentFile ?: throw JbArchiveException("this device has no drawing folder"), "recent",
+    private fun historyDirectory(): File = cc.joycreator.joybrush.androidkit.io.DrawingVersions.directory(
+        workingFile() ?: throw JbArchiveException("this device has no drawing folder"),
     )
 
     /** "Save a copy…": queued behind anything already running, never dropped (JB-2.15). */
@@ -4420,33 +4426,33 @@ class JoyBrushActivity : Activity() {
         })
     }
 
-    private fun recentDrawings(anchor: View) {
+    private fun earlierVersions(anchor: View) {
+        val drawing = workingFile() ?: return
         fileIo.execute {
-            val files = try { DrawingHistory.list(historyDirectory()) } catch (_: Exception) { emptyList() }
+            val versions = try { cc.joycreator.joybrush.android.library.EarlierVersions.of(drawing) } catch (_: Exception) { emptyList() }
             ui.post {
                 if (destroyed) return@post
-                if (files.isEmpty()) { toast("Drawings kept before Open will appear here"); return@post }
+                if (versions.isEmpty()) { toast("Earlier versions of this drawing will appear here as you work"); return@post }
                 val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                for (file in files) {
-                    val whenSaved = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(file.lastModified()))
-                    box.addView(menuRow("Before Open · $whenSaved", "Open the drawing kept on $whenSaved") {
+                for (version in versions) {
+                    val whenWords = cc.joycreator.joybrush.android.library.EarlierVersions.words(version.time)
+                    val row = menuRow(whenWords, "Go back to the drawing as it was $whenWords") {
+                        popovers.close()
                         fileIo.execute {
                             try {
-                                val selection = file.inputStream().use { StagedDrawing.stage(cacheDir, it) }
+                                val selection = version.file.inputStream().use { StagedDrawing.stage(cacheDir, it) }
                                 ui.post { requestOpen(selection) }
-                            } catch (e: Exception) { ui.post { if (!destroyed) toast("That recent drawing could not be opened: ${e.message}") } }
+                            } catch (e: Exception) { ui.post { if (!destroyed) toast("That version could not be opened. The drawing is as it was.") } }
                         }
-                    })
+                    } as android.widget.TextView
+                    cc.joycreator.joybrush.android.library.EarlierVersions.picture(row, version, dp(56))
+                    box.addView(row)
                 }
                 popovers.show(box, anchor, Popovers.Side.BELOW, widthDp = 260f)
             }
         }
     }
 
-    /**
-     * Export (LAYER_OPS §6, the owner's "click it, swap easy"): this board or the whole drawing, a flat picture or a
-     * layered file, with or without the paper. Each choice is remembered, so the next export is one tap.
-     */
     private fun exportMenu(anchor: View) {
         val doc = canvas.boardDocument
         if (doc == null) { canvas.ensureBoardDocument { exportMenu(anchor) }; return }

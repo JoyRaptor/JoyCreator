@@ -5,7 +5,7 @@ import java.util.UUID
 
 /** Complete safety copies made BEFORE Open replaces the drawing, separate from autosave's backup. */
 object DrawingHistory {
-    const val KEEP = 5
+    const val KEEP = 8
 
     fun list(directory: File): List<File> = directory.listFiles()?.filter {
         it.isFile && it.name.endsWith(".joybrush")

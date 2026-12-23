@@ -25,6 +25,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.fadcam.joyfolder.SheetName;
 import com.fadcam.ui.library.SheetDrawable;
 
+import org.json.JSONObject;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,9 +52,22 @@ public final class LookChipRow extends RecyclerView {
         @Nullable File sheet;
         /** An icon above the name on a chip with no picture ("Plain"), or 0. */
         int icon;
+        /** The look this chip shows and the words it wears; null = a chip with no picture to make. */
+        @Nullable JSONObject look;
+        @NonNull String words = "TEXT";
+        /** This phone could not draw it: its name stays, and it is not asked for again. */
+        boolean failed;
 
         public Chip(@NonNull String name) {
             this.name = name;
+        }
+
+        /** The row makes this look's picture itself, while it is on screen. */
+        @NonNull
+        public Chip showing(@NonNull JSONObject look) {
+            this.look = look;
+            words = look.optString("sample", "TEXT");
+            return this;
         }
 
         @NonNull
@@ -94,11 +109,69 @@ public final class LookChipRow extends RecyclerView {
         onPick = pick;
     }
 
-    /** A chip's sheet is ready (main thread). */
-    public void setSheet(int i, @Nullable File sheet) {
-        if (i < 0 || i >= chips.size()) return;
-        chips.get(i).sheet = sheet;
-        getAdapter().notifyItemChanged(i);
+    // ---- making the pictures ------------------------------------------------------------------------
+
+    /** Someone can see this row now. Read on the GL thread between the frames of a picture being made. */
+    private volatile boolean onScreen;
+    /** One picture is being made; the next is asked for when it is done. */
+    private boolean making;
+    private final Runnable makeNext = this::makeNext;
+
+    @Override
+    public void onVisibilityAggregated(boolean visible) {
+        super.onVisibilityAggregated(visible);
+        onScreen = visible;
+        if (visible) askSoon();
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        askSoon();
+    }
+
+    private void askSoon() {
+        if (main == null) return;   // RecyclerView's own constructor
+        main.removeCallbacks(makeNext);
+        main.post(makeNext);
+    }
+
+    /**
+     * The missing pictures, one at a time: the chips in view first, then the rest, and only while the row is on
+     * screen. All of them used to be queued at once and went on being drawn after the drawer had closed: about 40
+     * moving pictures, which held up Undo and every other thing on screen until they were done (12-22).
+     */
+    private void makeNext() {
+        while (onScreen && !making) {
+            Chip c = nextWithoutPicture();
+            if (c == null || c.look == null) return;
+            making = true;
+            TextLabPreviews.get(getContext()).chip(c.look, c.words, () -> onScreen, f -> {
+                making = false;
+                if (f != null) {
+                    c.sheet = f;
+                    int at = chips.indexOf(c);
+                    if (at >= 0) getAdapter().notifyItemChanged(at);
+                } else if (onScreen) {
+                    c.failed = true;
+                }
+                askSoon();
+            });
+        }
+    }
+
+    @Nullable
+    private Chip nextWithoutPicture() {
+        LinearLayoutManager lm = (LinearLayoutManager) getLayoutManager();
+        int from = lm != null ? lm.findFirstVisibleItemPosition() : NO_POSITION;
+        int to = lm != null ? lm.findLastVisibleItemPosition() : NO_POSITION;
+        if (from >= 0) for (int i = from; i <= to && i < chips.size(); i++) if (missing(chips.get(i))) return chips.get(i);
+        for (Chip c : chips) if (missing(c)) return c;
+        return null;
+    }
+
+    private static boolean missing(@NonNull Chip c) {
+        return c.look != null && c.sheet == null && !c.failed;
     }
 
     public void choose(int i) {
@@ -248,6 +321,8 @@ public final class LookChipRow extends RecyclerView {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        onScreen = false;
+        main.removeCallbacks(makeNext);
         decode.shutdownNow();
     }
 }

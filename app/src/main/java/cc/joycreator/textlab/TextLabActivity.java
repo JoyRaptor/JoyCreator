@@ -584,13 +584,8 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     private void showChips() {
         List<LookChipRow.Chip> list = new ArrayList<>();
-        for (TextLookShelf.Item it : shelf) list.add(new LookChipRow.Chip(it.name));
+        for (TextLookShelf.Item it : shelf) list.add(new LookChipRow.Chip(it.name).showing(it.look));
         chips.setChips(list);
-        for (int i = 0; i < shelf.size(); i++) {
-            final int at = i;
-            JSONObject l = shelf.get(i).look;
-            TextLabPreviews.get(this).chip(l, l.optString("sample", "TEXT"), f -> chips.setSheet(at, f));
-        }
         int i = editing != null ? indexOf(editing.key) : -1;
         if (i >= 0) chips.choose(i);
     }

@@ -78,17 +78,11 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
                       @NonNull Function1<? super String, Unit> onPick) {
         List<LookChipRow.Chip> chips = new ArrayList<>();
         for (TextLookShelf.Item it : shelf) {
-            chips.add(new LookChipRow.Chip(it.name));
+            chips.add(new LookChipRow.Chip(it.name).showing(it.look));
             offered.put(it.key, it);
         }
         row.setChips(chips);
         row.setOnPick(i -> onPick.invoke(i >= 0 && i < shelf.size() ? shelf.get(i).key : null));
-        // the look's own sample words, as the TextLab room asks: the same cached pictures, not one sheet per typing
-        for (int i = 0; i < shelf.size(); i++) {
-            final int at = i;
-            JSONObject l = shelf.get(i).look;
-            TextLabPreviews.get(context).chip(l, l.optString("sample", "TEXT"), f -> row.setSheet(at, f));
-        }
         if (row.chosen() < 0 && !shelf.isEmpty()) {
             row.choose(0);
             onPick.invoke(shelf.get(0).key);

@@ -56,9 +56,9 @@
     <string name="livepage_back_hint">Back</string>
     <string name="livepage_ask_joybot">Ask Joybot about %1$s</string>
     <string name="camera_page_title">Camera and video</string>
-    <string name="camera_page_size">%1$d MB a minute</string>
+    <string name="camera_page_size">%1$d MB\na minute</string>
     <string name="camera_page_size_hint">How big a take gets with these choices</string>
-    <string name="camera_page_left">%1$s left</string>
+    <string name="camera_page_left">%1$s\nleft</string>
     <string name="camera_page_left_hint">How long you can film before this phone is full</string>
     <string name="camera_page_turn">Turn the phone on its side for the whole picture</string>
     <string name="camera_page_file">File %1$d · %2$s</string>
@@ -133,7 +133,7 @@
     <string name="camera_page_old">The old page</string>
 
     <string name="sound_page_title">Sound</string>
-    <string name="sound_page_size">%1$.1f MB a minute</string>
+    <string name="sound_page_size">%1$.1f MB\na minute</string>
     <string name="sound_page_size_hint">How much the sound adds to a take</string>
     <string name="sound_page_hear">Hear the last %1$d seconds</string>
     <string name="sound_page_stop">Stop</string>

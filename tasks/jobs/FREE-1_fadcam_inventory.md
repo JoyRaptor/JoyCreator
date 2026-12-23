@@ -226,11 +226,36 @@ Touches, the buttons showing.
 **Cut:** dragging a zoomed picture about and its little map. They made up for the enlarged picture; ours shows exactly what is filmed.
 **Left:** a real phone.
 
-## 12-23 Recorder settings pages: waits for the owner's pick
-Every choice on FadCam's pages opens a sheet: two touches, three and typing for the bitrate.
-Three looks beside today's page: `tasks/screens/recorder-settings-20261223/options.png`.
-A: everything on the page, one touch each. B: the live camera on top, three big tiles, the rest under More. C: a short list that opens in place.
-Recommended: A. No code until the owner picks. The sound and screen recording pages follow the same pick.
+## 12-23 Recorder settings pages (FR1-f): "See it while you set it"
+The owner picked B: the live camera on top, so both cameras, the shape and the way up are seen at a glance, "so long as it actually saves
+the way it shows". Four pages in one family: Camera and video, Sound, Watermark, Screen recording. FadCam's four stay one touch away, at the foot of each.
+**What FadCam's did well:** every choice in one place, each with its value on the row. All kept.
+**Clumsy:** each choice opened a sheet; the bitrate was typed; nothing showed what it would do; sizes the phone cannot film were offered.
+**The picture is the film:** the same frames, shape, zoom and way up that are saved. A choice the phone cannot film is not offered.
+**Found on the way, all FadCam's, mended:** a sideways film was squashed; the starting zoom was forgotten; noise suppression was never
+switched on; the place's accuracy, and speed, height and weather, needed the place itself ticked to work; the old watermark preview
+showed the place on screen recordings, which never have it.
+**Limits:** two cameras at once never start a new file and film 30 pictures a second; both pages say so.
+
+### Scoreboard: recorder settings
+Touches from the open page.
+
+| Job | FadCam | Ours |
+|---|---|---|
+| See what your next film will look like | not there | 0 |
+| See both cameras before a take | not there | 0 |
+| Quality, pictures a second, camera | 2 | 2, and the picture changes as you tap |
+| The same row again, to compare | 2 | 1 |
+| Detail (bitrate) | 3 and typing | 2 |
+| Shape: wide, 4:3, square, full screen | mixed into the sizes | 2 |
+| Way up | 2 | 2 |
+| Start a new file at a size | 3 | 2, and it says how many minutes that is |
+| Hear whether the microphone works | not there | 0, a moving level |
+| Hear the last 5 seconds | not there | 1 |
+| Quieten noise | 1, and it did nothing | 1, and it works |
+| See the watermark on a real picture | a drawing | 0, on the live camera |
+| See the size and shape of a screen recording | not there | 0 |
+| Ask Joybot | not there | 1 |
 
 ## 12-23 The Library's Details sheet (FR1-f)
 Ours: `ui/library/DetailsSheet` (what it looks like), `DetailsReader` (reads the file), `DetailsFacts` (how it is written; pure, `run-detailsfacts.sh`

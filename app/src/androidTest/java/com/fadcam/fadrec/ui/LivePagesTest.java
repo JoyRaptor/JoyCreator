@@ -217,7 +217,7 @@ public class LivePagesTest extends CameraRoomCase {
         for (int y = 0; y < b.getHeight(); y++) {
             for (int x = 0; x < b.getWidth(); x++) {
                 int c = b.getPixel(x, y);
-                if ((c >> 16 & 255) + (c >> 8 & 255) + (c & 255) < 450) n++;
+                if ((c >> 16 & 255) + (c >> 8 & 255) + (c & 255) < 690) n++;
             }
         }
         return n;

@@ -54,6 +54,7 @@ public class ScreenPageTest extends HoverCase {
         prefs.sharedPreferences.edit().putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, true)
                 .putBoolean(Constants.COMPLETED_ONBOARDING_KEY, true).commit();
         plain();
+        CameraRoomCase.picker(false);       // no folder question over the page
     }
 
     private void plain() {
@@ -70,6 +71,7 @@ public class ScreenPageTest extends HoverCase {
         plain();
         prefs.sharedPreferences.edit().putString(Constants.PREF_WATERMARK_OPTION, "no_watermark").commit();
         for (File f : mine()) f.delete();
+        CameraRoomCase.picker(true);
     }
 
     @Test public void whatIsShownIsSaved() throws Exception {

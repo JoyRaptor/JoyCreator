@@ -161,7 +161,7 @@ public class StampPageFragment extends BaseFragment implements FilmStage.Host {
                 .cannot(() -> compass() ? null : getString(R.string.stamp_page_no_compass)));
         page.row(Choice.tick("graphic_eq", getString(R.string.stamp_page_noise), "", prefs::isNoiseEnabled,
                 on -> with(on, Manifest.permission.RECORD_AUDIO, () -> set(prefs::setNoiseEnabled, on))));
-        page.row(Choice.tick("partly_cloudy_day", getString(R.string.stamp_page_weather), "", prefs::isWeatherEnabled, this::weather));
+        page.row(Choice.tick("wb_cloudy", getString(R.string.stamp_page_weather), "", prefs::isWeatherEnabled, this::weather));
         page.foot(SheetKit.pillButton(c, getString(R.string.camera_page_old), false,
                 v -> OverlayNavUtil.show(requireActivity(), new WatermarkSettingsFragment(), "WatermarkSettingsFragment")));
         page.open(style);

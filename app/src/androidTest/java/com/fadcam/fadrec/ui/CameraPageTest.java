@@ -136,7 +136,9 @@ public class CameraPageTest extends CameraRoomCase {
         tap(byId(R.id.capture_record));
         until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
         sleep(3000);
-        assertEquals("one film, still upright", "9:16", shape(only()));
+        File one = only();
+        assertEquals("one film, still upright", "9:16", shape(one));
+        one.delete();
     }
 
     /** Without the camera permission it asks, and everything can still be set. */
@@ -264,6 +266,7 @@ public class CameraPageTest extends CameraRoomCase {
         record();
         File f = only();
         Bitmap saved = frame(f);
+        f.delete();             // the Library would read it with FFmpeg, which the x86 emulator cannot run
         save(rig.app.getFilesDir(), what + "_shown", seen);
         save(rig.app.getFilesDir(), what + "_saved", saved);
         same(what, saved, seen);

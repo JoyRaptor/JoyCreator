@@ -219,6 +219,7 @@ public class SoundPageFragment extends BaseFragment implements MicListener.Host 
         if (microphone) mic.again();
         float mb = prefs.isRecordAudioEnabled() ? prefs.getAudioBitrate() * 60f / 8f / 1_000_000f : 0f;
         size.setText(getString(R.string.sound_page_size, mb));
+        size.setVisibility(mb > 0 ? View.VISIBLE : View.GONE);
         sync();
         page.refresh();
     }
@@ -242,7 +243,7 @@ public class SoundPageFragment extends BaseFragment implements MicListener.Host 
             prefs.setRecordAudioEnabled(on);
             changed(false);
         }).id(R.id.sound_page_record));
-        page.row(Choice.tick("noise_control_off", getString(R.string.sound_page_calm), getString(R.string.sound_page_calm_hint),
+        page.row(Choice.tick("noise_aware", getString(R.string.sound_page_calm), getString(R.string.sound_page_calm_hint),
                 prefs::isNoiseSuppressionEnabled, on -> {
                     prefs.setNoiseSuppressionEnabled(on);
                     changed(true);

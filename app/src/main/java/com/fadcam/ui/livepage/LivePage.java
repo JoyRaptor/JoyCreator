@@ -225,7 +225,7 @@ public final class LivePage extends LinearLayout {
         t.setPadding(SheetKit.dp(c, 10), SheetKit.dp(c, 6), SheetKit.dp(c, 10), SheetKit.dp(c, 6));
         GradientDrawable g = new GradientDrawable();
         g.setColor(0x99000000);
-        g.setCornerRadius(SheetKit.dp(c, 99));
+        g.setCornerRadius(SheetKit.dp(c, 16));
         t.setBackground(g);
         t.setGravity(Gravity.CENTER);
         return t;

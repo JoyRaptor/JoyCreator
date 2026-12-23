@@ -486,6 +486,8 @@ studio_ripple_line	Leave them	app/src/main/res/values/strings_studio_ripple.xml	
 studio_ripple_line	Move them	app/src/main/res/values/strings_studio_ripple.xml	<string name="studio_ripple_move">Move them<
 studio_ripple_line	Layers after a length change	app/src/main/res/values/strings_studio_ripple.xml	<string name="studio_settings_ripple_title">Layers after a length change<
 studio_blank_auto	Blank (auto)	app/src/main/java/com/fadcam/ui/faditor/model/SpineTail.java	AUTO_BLANK_NAME = "Blank (auto)"
+studio_clip_place	Move it to the end	app/src/main/res/values/strings_studio_toasts.xml	>Move it to the end<
+studio_song_longer	End it with the film	app/src/main/res/values/strings_studio_toasts.xml	>End it with the film<
 studio_look_missing	Look not found	app/src/main/res/values/strings_vis_fallback.xml	<string name="vis_look_missing_note">Look not found,
 studio_look_missing	Style	app/src/main/res/values/strings_studio_polish.xml	<string name="caption_tab_style">Style<
 studio_layer_order	True layer order	app/src/main/res/values/strings_studio_motion.xml	<string name="studio_true_layer_order">True layer order<

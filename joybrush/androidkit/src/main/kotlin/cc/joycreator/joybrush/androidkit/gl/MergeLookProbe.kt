@@ -31,6 +31,7 @@ internal object MergeLookProbe {
     private const val H = 256
     /** Rounding: each layer is kept in 8 bits, so a few 1/255 are not a difference anyone can see. */
     private const val TOLERANCE = 4
+    private const val MAX_TIES = 8
     private const val PAPER = 0xFFE0B070.toInt()
     private val ink = BrushPreset(id = "merge-probe-ink", name = "Probe Ink", size = Param(26f), opacity = Param(1f), flow = Param(1f), smoothing = 0f)
 
@@ -51,12 +52,17 @@ internal object MergeLookProbe {
             check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "the picture could not be read back" }
             return ByteArray(W * H * 4).also { buf.rewind(); buf.get(it) }
         }
+        // Darker and Lighter Color show whichever colour is darker or lighter as a whole. Where the two are equally
+        // bright the last bit of rounding picks, so a few such pixels may show the other one; nothing else may.
+        var ties = false
+        fun light(x: ByteArray, p: Int) = 0.3 * (x[p].toInt() and 255) + 0.59 * (x[p + 1].toInt() and 255) + 0.11 * (x[p + 2].toInt() and 255)
         fun same(a: ByteArray, b: ByteArray, what: String) {
             if (a.contentEquals(b)) return
-            var worst = 0; var at = 0; var off = 0
+            var worst = 0; var at = 0; var off = 0; var tied = 0
             for (i in a.indices step 4) {
                 var d = 0
                 for (c in 0..3) d = maxOf(d, abs((a[i + c].toInt() and 255) - (b[i + c].toInt() and 255)))
+                if (ties && d > TOLERANCE && a[i + 3] == b[i + 3] && abs(light(a, i) - light(b, i)) < 1.0 && ++tied <= MAX_TIES) continue
                 if (d > TOLERANCE) off++
                 if (d > worst) { worst = d; at = i / 4 }
             }
@@ -118,6 +124,7 @@ internal object MergeLookProbe {
             GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, names[0], 0)
             check(GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) == GLES30.GL_FRAMEBUFFER_COMPLETE) { "no picture to draw into" }
             for (mode in BlendMode.entries) {
+                ties = mode == BlendMode.DARKER_COLOR || mode == BlendMode.LIGHTER_COLOR
                 fun blended(s: LayerStack) = s.withBlend("upper", mode)
                 if (mode != BlendMode.ERASE_BELOW) {   // a hole through the paper: no merged layer can show it, so the app asks
                     row("merge $mode") { val s = load(::blended); unchanged { merge(s) } }

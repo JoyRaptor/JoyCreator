@@ -91,15 +91,18 @@ class StartLine(context: Context, ink: Int, ground: Int, onPhoto: () -> Unit) : 
     /** True when a touch at [x], [y] (this view's parent's px) is on the line: it can be seen, and nothing lies over it there. */
     fun takesTouchAt(x: Float, y: Float): Boolean {
         val host = parent as? ViewGroup ?: return false
-        if (!showing || alpha < 0.5f || !hits(this, x, y)) return false
+        if (!hits(this, x, y)) return false
+        if (!showing || alpha < 0.5f) { said("not to be seen yet ($showing, $alpha)"); return false }
         for (i in host.indexOfChild(this) + 1 until host.childCount) {
             val v = host.getChildAt(i)
             if (v.visibility != View.VISIBLE || v.alpha == 0f || !hits(v, x, y)) continue
             // The see-through full-screen layers (the drag readout) take no touches.
-            if (v.isClickable || v.width < host.width || v.height < host.height) return false
+            if (v.isClickable || v.width < host.width || v.height < host.height) { said("under ${v.javaClass.simpleName} ${v.width}x${v.height}"); return false }
         }
         return true
     }
+
+    private fun said(why: String) { android.util.Log.i("JoyBrushPage", "a touch on the empty page's words goes to the page: $why") }
 
     private fun hits(v: View, x: Float, y: Float) = x >= v.x && x < v.x + v.width && y >= v.y && y < v.y + v.height
 
@@ -122,7 +125,7 @@ class StartTouch(
     private val fingerSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private val penSlop = 3f * context.resources.displayMetrics.density
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
-    private val tooLong = Runnable { give() }
+    private val tooLong = Runnable { said("held too long"); give() }
 
     /** True: the event is held, or was the tap. False: it goes to the page as always, after anything held before it. */
     fun seen(e: MotionEvent): Boolean {
@@ -142,9 +145,12 @@ class StartTouch(
                     return true
                 }
         }
+        said("moved or slow: ${e.eventTime - first.eventTime} ms, ${e.x - first.x}, ${e.y - first.y}, action ${e.actionMasked}")
         give()
         return false
     }
+
+    private fun said(why: String) { android.util.Log.i("JoyBrushPage", "a touch on the empty page's words is a stroke: $why") }
 
     private fun moved(first: MotionEvent, e: MotionEvent): Boolean {
         val slop = if (first.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) fingerSlop else penSlop

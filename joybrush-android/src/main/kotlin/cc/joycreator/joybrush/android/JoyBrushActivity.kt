@@ -994,7 +994,7 @@ class JoyBrushActivity : Activity() {
             private val startTouch = cc.joycreator.joybrush.android.picture.StartTouch(context, { e ->
                 overlays.getLocationInWindow(overlaysAt); getLocationInWindow(rootAt)
                 // The pen's button, and a palm by a hovering pen, have their own meanings.
-                (e.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY) == 0 && !(penNear && e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) &&
+                (e.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY) == 0 && !(penNear && e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER).also { if (it && e.actionMasked == MotionEvent.ACTION_DOWN) android.util.Log.i("JoyBrushPage", "a finger while the pen is near: the page's") } &&
                     line.takesTouchAt(e.x + rootAt[0] - overlaysAt[0], e.y + rootAt[1] - overlaysAt[1])
             }, { e -> super.dispatchTouchEvent(e) }, { android.util.Log.i("JoyBrushPage", "photos asked for from the empty page"); askForPictures() })
             // No stroke or layer edit can race startup restore or preservation-before-Open.

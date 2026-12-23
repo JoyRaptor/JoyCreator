@@ -1781,8 +1781,7 @@ class JoyBrushActivity : Activity() {
         }
         cc.joycreator.joybrush.android.chrome.JbPopups.ask(this, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.WARN)
             .title("Your newest marks aren't saved")
-            .message("The drawing can't be saved just now. If you leave, those marks are lost. " +
-                "Stay, free some room or close other apps, and it saves by itself.")
+            .message("The drawing can't be saved just now. If you leave, those marks are lost. " + workingSaveNotice.remedy)
             .positive("Stay")
             .negative("Leave anyway") { finish() }
             .show()

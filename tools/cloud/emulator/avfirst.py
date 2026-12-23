@@ -53,6 +53,12 @@ seen, Person = f.seen, f.Person
 def room(): return "AvatarRoomActivity" in front()
 
 
+def fresh():
+    """As just installed, and with no character left in the folder by the walk before this one."""
+    sh("rm -r /sdcard/Documents/JoyCreatorTest; mkdir -p /sdcard/Documents/JoyCreatorTest")
+    f.fresh()
+
+
 def until(words, limit=90):
     """Waits for words; returns the screen and how long it took (None: never)."""
     t = time.time()
@@ -100,7 +106,7 @@ def drag_figure(p, ms=900):
 
 def walk_artist():
     p = Person("artist")
-    f.fresh()
+    fresh()
     f.to_lobby(p)
     p.goal("lobby to a character that moves, by the Character button")
     if p.tap("New character", wait=8) or p.tap("Character", exact=True, wait=8):
@@ -108,13 +114,15 @@ def walk_artist():
         check(room(), "artist: the Character button opens the Avatar room (front: %s)" % front())
         if not find("Make one of your own", n) and not find("walk you through", n):
             p.doubt("the Character button opens the room with none of the three ways to start, and no walk-through")
-        for _ in range(4):
-            if not room():
-                break
-            back()
-            time.sleep(2)
-        seen("after leaving the empty character")
-    by_the_tab(p)
+        if find("walk you through", n):
+            check(True, "artist: the Character button shows the ways to start")
+        else:                            # back to the lobby, and in by the room's name
+            for _ in range(4):
+                if find("AVATAR", exact=True):
+                    break
+                back()
+                time.sleep(2)
+            by_the_tab(p)
     p.goal("a character of my own with Joybot")
     p.tap("walk you through", wait=4)
     n = seen("walk body")
@@ -187,7 +195,7 @@ def walk_artist():
 
 def walk_toddler():
     p = Person("toddler")
-    f.fresh()
+    fresh()
     f.to_lobby(p)
     n = by_the_tab(p)
     p.goal("play")
@@ -229,7 +237,7 @@ def walk_toddler():
 
 def walk_pro():
     p = Person("pro")
-    f.fresh()
+    fresh()
     f.to_lobby(p)
     n = by_the_tab(p)
     p.goal("bring my own art")

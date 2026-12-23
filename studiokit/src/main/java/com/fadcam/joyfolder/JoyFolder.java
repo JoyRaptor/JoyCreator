@@ -30,6 +30,8 @@ public final class JoyFolder {
 
     public static final String HIDDEN = ".joycreator";
     public static final String TRASH = HIDDEN + "/Trash";
+    /** The earlier versions of what is in Trash, a folder for each by its name there: they come back with it. */
+    static final String TRASH_VERSIONS = HIDDEN + "/Trash versions";
     static final String ROLES_FILE = HIDDEN + "/folders.json";
     static final String INDEX_FILE = HIDDEN + "/index.json";
     static final String TRASH_FILE = HIDDEN + "/trash.json";
@@ -421,6 +423,7 @@ public final class JoyFolder {
     private void follow(String from, String to) throws IOException {
         FolderIndex.Item had = index.get(from);
         index.remove(from);
+        Versions.follow(this, from, to);
         JoyFs.Entry e = fs.stat(to);
         if (e != null) {
             index.put(to, e.size, e.modified, had != null ? had.fingerprint : Fingerprint.of(fs, to),
@@ -546,6 +549,8 @@ public final class JoyFolder {
         entry.addProperty("name", trashName);
         entry.addProperty("from", rel);
         entry.addProperty("at", now);
+        long versions = Versions.toTrash(this, rel, trashName);
+        if (versions > 0) entry.addProperty("versions", versions);
         log.getAsJsonArray("items").add(entry);
         writeJson(TRASH_FILE, log);
         index.remove(rel);
@@ -587,6 +592,7 @@ public final class JoyFolder {
             if (!fs.rename(Placement.join(dir, trashName), name)) throw new IOException("Could not rename " + trashName);
             items.remove(i);
             writeJson(TRASH_FILE, log);
+            Versions.fromTrash(this, trashName, Placement.join(dir, name));
             return Placement.join(dir, name);
         }
         throw new IOException("Not in Trash: " + trashName);
@@ -633,7 +639,7 @@ public final class JoyFolder {
         JsonArray items = log.getAsJsonArray("items");
         for (int i = 0; i < items.size(); i++) {
             if (!trashName.equals(items.get(i).getAsJsonObject().get("name").getAsString())) continue;
-            fs.delete(Placement.join(TRASH, trashName));
+            deleteTrashed(trashName);
             items.remove(i);
             writeJson(TRASH_FILE, log);
             return true;
@@ -654,7 +660,21 @@ public final class JoyFolder {
     public java.util.Map<String, Long> trashSizes() throws IOException {
         java.util.Map<String, Long> out = new java.util.HashMap<>();
         for (JoyFs.Entry e : fs.list(TRASH)) out.put(e.name, e.size);
+        // An item's earlier versions count with it: their size was noted when it was trashed, so nothing more is listed.
+        for (JsonElement el : trashLog().getAsJsonArray("items")) {
+            JsonObject e = el.getAsJsonObject();
+            if (e.has("versions")) {
+                out.computeIfPresent(e.get("name").getAsString(), (k, size) -> size + e.get("versions").getAsLong());
+            }
+        }
         return out;
+    }
+
+    /** For good: the item, and the earlier versions that went to Trash with it. */
+    private void deleteTrashed(String trashName) throws IOException {
+        fs.delete(Placement.join(TRASH, trashName));
+        String versions = Placement.join(TRASH_VERSIONS, trashName);
+        if (fs.stat(versions) != null) fs.delete(versions);
     }
 
     /** Remove everything in Trash for good. Returns how many items went. */
@@ -662,7 +682,7 @@ public final class JoyFolder {
         JsonObject log = trashLog();
         int n = 0;
         for (JsonElement el : log.getAsJsonArray("items")) {
-            fs.delete(Placement.join(TRASH, el.getAsJsonObject().get("name").getAsString()));
+            deleteTrashed(el.getAsJsonObject().get("name").getAsString());
             n++;
         }
         log.add("items", new JsonArray());
@@ -685,7 +705,7 @@ public final class JoyFolder {
             JsonObject e = el.getAsJsonObject();
             long at = e.get("at").getAsLong();
             if (now - at > maxAgeMillis) {
-                fs.delete(Placement.join(TRASH, e.get("name").getAsString()));
+                deleteTrashed(e.get("name").getAsString());
                 removed++;
             } else {
                 keep.add(e);

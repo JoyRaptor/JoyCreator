@@ -142,8 +142,13 @@ public final class FolderBackup {
         if (name.endsWith(JoyFolder.TMP_SUFFIX) || name.endsWith(JoyFolder.OLD_SUFFIX)) return false;
         if (rel.equals(MANIFEST)) return false;
         if (rel.equals(JoyFolder.INDEX_FILE) || rel.equals(JoyFolder.TRASH_FILE)) return false;
-        if (under(rel, JoyFolder.TRASH) || under(rel, JoyFolder.WRITING)) return false;
+        if (leftOut(rel)) return false;
         return true;
+    }
+
+    /** Trash, what waits there with it, and files still being written. */
+    private static boolean leftOut(String rel) {
+        return under(rel, JoyFolder.TRASH) || under(rel, JoyFolder.TRASH_VERSIONS) || under(rel, JoyFolder.WRITING);
     }
 
     private static boolean under(String rel, String dir) {
@@ -177,7 +182,7 @@ public final class FolderBackup {
         for (JoyFs.Entry e : kids) {
             String rel = Placement.join(dir, e.name);
             if (e.dir) {
-                if (under(rel, JoyFolder.TRASH) || under(rel, JoyFolder.WRITING)) continue;
+                if (leftOut(rel)) continue;
                 walk(fs, rel, out);
             } else if (backsUp(rel)) {
                 String fp;

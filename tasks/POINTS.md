@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 296 points**
+**Total open: 295 points**
 
 | Wing | Points |
 |---|---|
@@ -27,7 +27,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
-| Joybot | 24 |
+| Joybot | 23 |
 | Lobby/first-run | 20 |
 | FadCam freedom | 34 |
 | Library/files/safety | 13 |
@@ -171,7 +171,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT1-b | S14: an OpenRouter key on the PC (or about $10 credit) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT2-f | Mouse / S Pen hover look: hold the S Pen over a few buttons (Studio's Joybot, JoyBrush's tools) and see each hover label. A phone shell cannot hover (sendevent is refused on the Note 9, `input` has no hover), so it is an owner look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | owner |
-| BOT2-k | "Do it for me" on a real phone for what the emulator cannot run: finding hidden ums on two spoken clips, and one player edit taken back with its card's Undo (Note 9 queue `1298-bot2k-ums-player-r2-note9`; transcribe and captions passed there) | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model. Needs a live OpenRouter key on the phone (the free router is enough). Everything a stand-in model can show is proven on the bench (honest-claim ledger, Director review, size budget, Kill and Carry on); Studio guard and request sizes live 12-17 | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | owner |
 | BOT4-d | Placed reference pictures: the open drawing goes to the picture model, result on its own layer (built 12-10); a live-model check owed. Needs an OpenRouter key with a picture model (may be paid: the owner's yes); the size cap, kept pictures and wording are proven (PictureRefsTest 34, emulator joybot_jb_hands) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | owner |
@@ -1015,3 +1014,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 jb-tools: AVF-1 follow-up, points unchanged: a double tap on the lobby's Character button opened two Avatar rooms on a first visit (reported by rooms-closeout, seen on the emulator by `avfirst_twice`); one room now
 - 2026-12-23 words lane: privacy, data safety, permissions and Joybot's help read again from the code after the Remote rebuild; owner questions 14 to 17 added (SH2-a and SH2-b, points unchanged). Joybot's Remote answer named buttons that are gone; four new help answers (trust, several phones, earlier versions, share a drawing), checked by HelpQuestionsTest (23 failed before): 0
 - 2026-12-23 front door + files: the Lobby's and Library's first five minutes walked on a fresh install as an artist, a pro and a toddler (`lobfirst_*`). Found and closed the same day, no row was open: the app's 46 looks counted as yours, "My look 2" left behind, two buttons for one door, a dead magnifier, Enter that did not rename, a photo without its name. Opened: LF-a (owner pick, +1), LF-b (+2). HYG5-b: seven more "~" rows proven on the emulator (waveforms, dangle, proposal cards, vision, b-roll, background AI jobs, and Vosk from the Note 9); three faults fixed on the way (a new order with a part left out was refused, "move later" landed one short, Dangle was not baked after a drag): +3
+- 2026-12-23 capture-edges: BOT2-k closed on the Note 9 (`1298-bot2k-ums-r7-note9`; the player card's Undo in `1298-bot2k-ums-player-r2-note9`): "Find the ums" could never find one. Without Whisper on the phone it compared the fast engine with itself, and the pauses it needs were never passed on. Rebuilt (`TwoListens`): six of six ums cut on two test clips, one Undo: -1

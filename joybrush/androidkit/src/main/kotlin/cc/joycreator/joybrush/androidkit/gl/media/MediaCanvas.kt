@@ -1398,6 +1398,10 @@ class MediaCanvas(
         }
         // Bench only: split the frame's media cost into the simulation (dabs, steps, water) and the write-back (look
         // render, tile copies), each finished on the GPU so the split is real time, not command submission.
+        if (MediaLayerEngine.stepCostWanted) {
+            MediaLayerEngine.stepCostWanted = false
+            android.util.Log.i("JoyBrushPerf", "step cost: " + runCatching { PasteCostProbe.measure().toString() }.getOrElse { "failed $it" })
+        }
         val timing = stats?.takeIf { it.recording }
         if (timing != null) android.opengl.GLES30.glFinish()
         val t0 = System.nanoTime()
@@ -1411,8 +1415,14 @@ class MediaCanvas(
         if (st.thin) e.wetFrame(thin, paper, DOC_PX_PER_MM, wq, maxWetSeconds = wetSeconds)
         if (steps != null && steps.isNotEmpty()) {
             mediaTrace("JB.media.paste.frame") {
+                val h0 = System.nanoTime(); val scissored = e.scissoredPx
                 try { for (step in steps) e.pasteStep(step, st.brush!!, paper, DOC_PX_PER_MM, st.seed) }
                 finally { e.pasteSettle() }   // an unpaired last step's box back into the canvas everything else reads
+                // How much of the steps' time is the processor handing them over, and how much atlas their passes load and store.
+                MediaPhases.timer?.let {
+                    it("paste.hand over", (System.nanoTime() - h0) / 1e6)
+                    if (e.scissoredPx >= scissored) it("paste.scissor px a step (count)", (e.scissoredPx - scissored).toDouble() / steps.size)
+                }
             }
             MediaPhases.timer?.invoke("paste.steps (count)", steps.size.toDouble())
             MediaPhases.timer?.invoke("paste.nbr us (count)", e.pasteNbrNs / 1000.0)

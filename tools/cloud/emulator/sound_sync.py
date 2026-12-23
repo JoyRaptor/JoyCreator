@@ -500,6 +500,11 @@ def hear(pcmfile, planfile, quiet=False, x=None, data=None):
 
     film, hush = track("film", None)
     seen_ = ~np.isnan(film)
+    if seen_.sum() < 3:
+        said.append(f"FAIL {plan['name']} preview: what the lanes are measured by is hardly heard ({int(seen_.sum())} places)")
+        if not quiet:
+            print("\n".join(said))
+        return 1, said
     off = np.interp(times, times[seen_], film[seen_] - times[seen_])   # how far the film's own clock is from the recording's
     said.append(f"INFO {plan['name']} preview film: heard in {seen_.mean() * 100:.0f}% of the places, silent for {hush} ms; it ran {off.min():+.0f} to {off.max():+.0f} ms against the clock")
     for kind in want:

@@ -48,6 +48,7 @@ public final class LiveLanes implements LaneSync {
     private final HandlerThread open = new HandlerThread("lane-open"), read = new HandlerThread("lane-read", Process.THREAD_PRIORITY_AUDIO), index = new HandlerThread("lane-index", Process.THREAD_PRIORITY_BACKGROUND);
     private final Handler indexer;
     private final FilmClock clock = new FilmClock();
+    private final SourceReaders readers;
     private final LaneMixer mixer;
     private final LaneOutput output;
     private final Map<String, Float> gates = new ConcurrentHashMap<>();
@@ -73,14 +74,18 @@ public final class LiveLanes implements LaneSync {
         read.start();
         index.start();
         indexer = new Handler(index.getLooper());
-        FilePieceSound.Tools tools = new FilePieceSound.Tools(app, new DefaultMediaSourceFactory(app, CleanSoundSource.exactExtractors()),
-                new Handler(open.getLooper()), read.getLooper(), c -> { Float g = gates.get(c.getId()); return g == null ? 1f : g; }, this::cannotPlay);
-        mixer = new LaneMixer((piece, skip) -> {
-            FilePieceSound s = new FilePieceSound(tools, piece, skip) {
-                @Override public void close() { super.close(); sounding.remove(this); }
-            };
-            sounding.add(s);
-            return s;
+        readers = new SourceReaders(app, new DefaultMediaSourceFactory(app, CleanSoundSource.exactExtractors()), new Handler(open.getLooper()), new Handler(read.getLooper()));
+        FilePieceSound.Tools tools = new FilePieceSound.Tools(readers, c -> { Float g = gates.get(c.getId()); return g == null ? 1f : g; }, this::cannotPlay);
+        mixer = new LaneMixer(new PieceSound.Opener() {
+            @Override public PieceSound open(LanePiece piece, long skip) {
+                FilePieceSound s = new FilePieceSound(tools, piece, skip) {
+                    @Override public void close() { super.close(); sounding.remove(this); }
+                };
+                sounding.add(s);
+                return s;
+            }
+
+            @Override public int takes() { return Math.round(readers.opensInMs() * LaneMixer.RATE / 1000); }
         });
         output = new LaneOutput(mixer, clock, () -> main.post(() -> say(true)));
         output.start();
@@ -217,7 +222,7 @@ public final class LiveLanes implements LaneSync {
     /** For the debug checks: what the mix has been through. */
     @NonNull
     public String report() {
-        return "pieces " + pieces.size() + ", reading " + mixer.reading() + ", missed " + mixer.missed() * 1000 / LaneMixer.RATE + " ms, put right at once " + output.jumps() + " times, film starts after " + Math.round(startsAfterMs) + " ms";
+        return "pieces " + pieces.size() + ", opened " + readers.opened() + " times in " + Math.round(readers.opensInMs()) + " ms, decoders " + readers.count() + ", missed " + mixer.missed() * 1000 / LaneMixer.RATE + " ms, put right at once " + output.jumps() + " times, film starts after " + Math.round(startsAfterMs) + " ms";
     }
 
     public void close() {
@@ -229,9 +234,10 @@ public final class LiveLanes implements LaneSync {
         // the last pieces let go of their readers first
         new Thread(() -> {
             try { output.join(2000); } catch (InterruptedException ignored) { }
-            open.quitSafely();
+            readers.close();
             index.quitSafely();
-            new Handler(read.getLooper()).postDelayed(read::quitSafely, 1000);
+            new Handler(read.getLooper()).postDelayed(open::quitSafely, 500);
+            new Handler(read.getLooper()).postDelayed(read::quitSafely, 2500);
         }, "lane-close").start();
     }
 

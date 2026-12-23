@@ -60,7 +60,8 @@ public final class LiveLanesTest {
     interface Film { double at(double s); }   // where the film is heard at a time, in seconds; NaN: not playing
 
     static final class Heard {
-        double worst, worstLate;
+        double worst, worstLate, lastGap;
+        final StringBuilder gaps = new StringBuilder();
         long silent, wrong, blocks;
         int jumps, most, opened;
         long missed;
@@ -72,14 +73,18 @@ public final class LiveLanesTest {
 
     /** Plays {@code pieces} under {@code film} for {@code seconds}; {@code lanes} sounds are always due. */
     static Heard play(List<LanePiece> pieces, int lanes, Film film, double seconds, Phone ph, Edit edit, int seed, double guessMs) {
-        LaneMixer m = new LaneMixer((p, skip) -> ph.new Sound(p, skip));
+        LaneMixer m = new LaneMixer(new PieceSound.Opener() {
+            @Override public PieceSound open(LanePiece p, long skip) { return ph.new Sound(p, skip); }
+            @Override public int takes() { return (int) (ph.startNs * SR / 1_000_000_000L); }
+        });
         LaneFollower f = new LaneFollower(m);
         FilmClock clock = new FilmClock();
         Heard h = new Heard();
         Random r = new Random(seed);
         m.setPieces(pieces);
-        // Play is pressed: read the first pieces, then start the film
+        // the playhead has rested here for a second, as in an editor that is looked at; then Play is pressed
         m.seek(Math.round(film.at(0) * SR));
+        for (int i = 0; i < 50; i++) { m.ready(SR / 5); ph.now += 20_000_000; }
         long wait = 0;
         while (!m.ready(SR / 5) && wait < 400) { ph.now += 5_000_000; wait += 5; }
         long t0 = ph.now, latency = 90_000_000;
@@ -103,7 +108,7 @@ public final class LiveLanesTest {
                 double n = out[i * 2 + 1] / (UNIT * 1000);
                 if (b == 0) continue;   // the sound comes in over 5 ms
                 h.blocks++;
-                if (n < lanes - 0.5) { if (n < 0.05 || n < lanes - 0.99) h.silent++; continue; }
+                if (n < lanes - 0.5) { if (n < 0.05 || n < lanes - 0.99) { h.silent++; if (h.gaps.length() < 200 && (h.gaps.length() == 0 || s - h.lastGap > 0.05)) h.gaps.append(String.format(Locale.US, " %.2f", s)); h.lastGap = s; } continue; }
                 double mine = out[i * 2] / UNIT / n / SR, off = (mine - at) * 1000;
                 h.off.add(off);
                 if (Math.abs(off) > Math.abs(h.worst)) { h.worst = off; h.worstLate = s; }
@@ -136,7 +141,7 @@ public final class LiveLanesTest {
     }
 
     static String say(Heard h) {
-        return String.format(Locale.US, "%.1f%% within 20 ms, worst %+.1f at %.1f s, silent %d of %d places, %d put right at once, %d decoders at most", h.within(20), h.worst, h.worstLate, h.silent, h.blocks, h.jumps, h.most);
+        return String.format(Locale.US, "%.1f%% within 20 ms, worst %+.1f at %.1f s, silent %d of %d places%s, %d put right at once, %d decoders at most", h.within(20), h.worst, h.worstLate, h.silent, h.blocks, h.silent > 0 ? " (from" + h.gaps + " s)" : "", h.jumps, h.most);
     }
 
     static boolean good(Heard h, double silentPart) { return h.within(20) > 99.5 && h.silent <= h.blocks * silentPart; }
@@ -147,11 +152,14 @@ public final class LiveLanesTest {
         Heard h = play(lanes(2, 1, 60, true, 1), 2, late(0, 0.06), 50, new Phone(60, 40, 500), null, 1, 60);
         check(good(h, 0) && h.jumps == 0, "two whole lanes: " + say(h));
         h = play(lanes(4, 25, 13, true, 2), 4, late(0, 0.06), 12, new Phone(60, 40, 500), null, 2, 60);
-        check(good(h, 0) && h.most <= 4, "25 pieces on each of four lanes, all cut at the same places: " + say(h));
+        check(good(h, 0) && h.most <= 8, "25 pieces on each of four lanes, all cut at the same places: " + say(h));
         h = play(lanes(4, 25, 13, false, 3), 4, late(0, 0.06), 12, new Phone(60, 40, 500), null, 3, 60);
-        check(good(h, 0) && h.most <= 4, "25 pieces on each of four lanes, cut anywhere: " + say(h));
+        check(good(h, 0) && h.most <= 8, "25 pieces on each of four lanes, cut anywhere: " + say(h));
         h = play(lanes(6, 200, 130, false, 4), 6, late(0, 0.06), 120, new Phone(120, 90, 500), null, 4, 60);
-        check(good(h, 0.001) && h.most <= 6, "200 pieces on each of six lanes, on a slow phone: " + say(h));
+        check(good(h, 0.001) && h.most <= 8, "200 pieces on each of six lanes, on a slow phone: " + say(h));
+        // a phone that needs half a second to open a file, and pieces hardly longer: two at once, and nothing is lost
+        h = play(lanes(3, 25, 13, false, 12), 3, late(0, 0.06), 12, new Phone(450, 60, 500), null, 12, 60);
+        check(h.within(20) > 99 && h.silent < h.blocks * 0.02 && h.most <= LaneMixer.AT_ONCE, "a very slow phone, 25 pieces from all over on each of three lanes: " + say(h));
         h = play(lanes(3, 25, 13, false, 5), 3, late(0, 0.21), 12, new Phone(60, 40, 500), null, 5, 60);
         check(h.within(20) > 97 && h.silent < h.blocks * 0.03, "a film that starts 150 ms later than ever before: " + say(h));
         // the film steps up to 20 ms at every cut, as its player does

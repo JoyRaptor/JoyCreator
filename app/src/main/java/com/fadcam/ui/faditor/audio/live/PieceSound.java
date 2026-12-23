@@ -20,5 +20,10 @@ public interface PieceSound {
     void close();
 
     /** Opens the sound of what a piece is made of, from {@code skip} frames in. Must not wait. */
-    interface Opener { PieceSound open(LanePiece piece, long skip); }
+    interface Opener {
+        PieceSound open(LanePiece piece, long skip);
+
+        /** Frames that go by from opening a sound to hearing it, as it has been lately. */
+        default int takes() { return 0; }
+    }
 }

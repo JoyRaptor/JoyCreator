@@ -158,3 +158,12 @@ Select, symmetry, Send to Studio. Hover labels: ~220 controls done 10-15; the ch
   the 12-11 set. **BOT2-d** closed: the lobby dumps now (Joybot found by label, queue 1102/1110).
 - [ ] **BOT2-f** moved to the owner: a phone shell cannot hover (the Note 9 refuses sendevent on its input devices; `input` has
   no hover event). Owner: hold the S Pen over Studio's Joybot and JoyBrush's tools and see the labels.
+- [x] 2026-12-22 **BOT2-i a new person's first questions:** every one of the 256 help answers read against the code (30 wrong, 87 with
+  a wrong word), 118 rewritten, about 75 added in beginners' words. The room now counts ("undo" in JoyBrush is JoyBrush's), a question
+  with no AI is answered and never runs a change ("why is it paused" used to cut the silences), and "Do it for me" shows whenever the
+  project allows it, not only when it is one of the three ideas on show. **Test:** `HelpQuestionsTest` (`run-helppick.sh`, in the joybot
+  suite) reads `help_questions.txt` (question, room, topic) and `help_labels.txt` (the button names each answer uses and where the app
+  writes them): rename a button and it fails, naming the answer. On the old book 91 of the 111 questions fail (47 had no answer, 44 went to another topic). It caught its first one the day it landed: the plain-words batch renamed
+  17 buttons, and 34 checks named the answers to fix. **A new feature adds its rows
+  to both files.** Emulator walk `help_doit`: captions and cutting the ums, done from the answer and taken back whole by Undo. 26 old
+  translations of the wrong answers were dropped; those answers read in English until they are translated again.

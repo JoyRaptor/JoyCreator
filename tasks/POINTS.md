@@ -965,3 +965,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - EDGE-undo-freeze closed: Note 9 queue 1296 added a title, closed its drawer and pressed Undo; the title went, Play moved the playhead to the end, the app's threads were idle 40 s later, no ANR (pictures). The emulator's stuck screen is its graphics driver: -1
 - 2026-12-22 BIG-1 (a 40-layer painted drawing with lines could not be saved on leaving) added and closed: saved twice and reopened the same on the Note 9 (jb-checks): net 0
 - 2026-12-22 BIG-2 added (a saved file over the reader limits would not open): +3
+- 2026-12-22 capture-edges: BOT2-i (orchestrator's ask, opened and closed the same day): Joybot's help read against the code, 30 wrong answers and 87 wrong words fixed, 75 beginner questions added, and a test that fails when a button is renamed. Net 0

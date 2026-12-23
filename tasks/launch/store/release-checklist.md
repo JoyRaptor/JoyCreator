@@ -57,7 +57,7 @@ Legend: **O** = owner's hands (his account, his money, his signature), **W** = a
 |---|---|---|
 | Category | Utility, productivity, communication or other (not a game) | Creation tools |
 | Violence, blood, sexual content, nudity, crude humour, profanity, drugs, alcohol, tobacco, gambling, horror | **No** to each | The app ships brushes, papers, looks, fonts, a demo song and sprite tools; no story or mature content (`app/src/main/assets/`) |
-| Can users interact or exchange content with each other in the app? | **No** | No accounts, feeds or chat between people. Remote and the computer link join the person's own devices; Android's share menu hands a file to another app |
+| Can users interact or exchange content with each other in the app? | **No** | No accounts, feeds or chat between people. Remote, several phones and the computer link join devices on one Wi-Fi, each let in by hand (a code, or a yes on that phone); Android's share menu hands a file to another app |
 | Shares the user's location with other users? | **No** | Location only labels the person's own recordings, off by default |
 | Digital purchases? | **No** today | No billing code; revisit when paid packs come |
 | Unrestricted internet or a browser? | **No** | The app's web views show its own pages |

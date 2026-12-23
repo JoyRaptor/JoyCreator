@@ -120,3 +120,12 @@ how do I move everything after this	STUDIO	studio_push_tab
 how do I tap something that is behind another picture	STUDIO	studio_pile
 where are the picking settings	STUDIO	studio_pick_settings
 what does holding select do	STUDIO	studio_pick_settings
+# Remote, several phones, a drawing's versions and sharing it (12-23)
+how do I watch my phone camera on my computer	LOBBY	remote_lan
+is remote private	LOBBY	remote_lan
+what does trust this wi-fi do	LOBBY	remote_trust
+how do I film with two phones	LOBBY	remote_phones
+use my old phone as a camera	LOBBY	remote_phones
+how do I go back to an earlier version of my drawing	JOYBRUSH	earlier_versions
+earlier versions	LOBBY	earlier_versions
+how do I send my drawing to a friend	JOYBRUSH	joybrush_share

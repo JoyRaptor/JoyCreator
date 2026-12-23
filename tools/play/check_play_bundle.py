@@ -24,6 +24,8 @@ MUST_BE_ABSENT = [
     "BLUETOOTH_SCAN",
     "WRITE_MEDIA_VIDEO",
     "HIGH_SAMPLING_RATE_SENSORS",
+    # The only thing that would start the voice clean-up library's telemetry (tasks/launch/store/data-safety.md).
+    "TelemetryInitializer",
 ]
 
 # SH2-d: the first Play release is 1.0.0 (FadCam's 4.x numbering stays on the side-loaded build).

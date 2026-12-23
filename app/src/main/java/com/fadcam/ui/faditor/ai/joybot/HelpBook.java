@@ -295,10 +295,11 @@ public final class HelpBook {
                     + "|import a picture into joybrush|more menu|three dots menu|rename a drawing"
                     + "|joybrush menu|menu in joybrush|where did the menu go|three dots gone"
                     + "|joybot menu in joybrush|joybot panel|where is smoothing|stabilizer|clear drawing"
-                    + "|save a copy of my drawing|recent drawings",
+                    + "|save a copy of my drawing",
                     "In JoyBrush the menu is under Joybot, top right (there is no ⋯ button now). Tiles: Brush, Pen, "
-                            + "Tilt, Paint physics, Files, Layers, Screen and Look, with Ask Joybot… below. Files has Save a "
-                            + "copy…, Open… (comes in as a new drawing), Recent drawings… and Export…. Smoothing is under Pen.", "joybrush", null),
+                            + "Tilt, Paint physics, Files, Layers, Screen and Look, with Ask Joybot… below. Files has Share a "
+                            + "picture…, Save a copy…, Open… (comes in as a new drawing) and Export…. Smoothing is under Pen. "
+                            + "Once a drawing has some, Earlier versions… sits under the tiles.", "joybrush", null),
             new Topic("joybrush_tablet", "joybrush on a tablet|pull out the layer column|layer column on a tablet"
                     + "|star a brush|starred brushes|brush panel|paper beside panels",
                     "On a screen 600 dp or wider, pull JoyBrush's layer column out by the grip on its left edge to "
@@ -922,14 +923,42 @@ public final class HelpBook {
                     "setup", null),
             new Topic("remote_lan", "remote control|remote camera|watch my phone camera|control the phone camera|lan remote"
                     + "|remote streaming|stream to my computer|stream to a browser|server room|remote studio"
-                    + "|pairing code|remote code|unlock remote|remote password|remote is locked|sign in to remote",
-                    "Remote Studio (Remote on the lobby floor, or Settings › Labs › Remote Studio) lets you watch and "
-                            + "control the phone's camera from a browser on the same Wi-Fi. Turn on Stream Server and "
-                            + "open the Server URL in the browser. It's locked: type the six-digit pairing code shown "
-                            + "under Access (or your own password, if you set one). Tapping the code makes a new one "
-                            + "and signs every browser out. It works on your own network only; the viewer's computer "
-                            + "needs internet for the page to look right.",
+                    + "|pairing code|remote code|unlock remote|remote password|remote is locked|sign in to remote|is remote private|is remote safe",
+                    "Remote (on the lobby floor, or Settings › Labs › Remote Studio) lets a browser on the same Wi-Fi "
+                            + "watch and control this phone. Tap the ring (Turn Remote on), open the address it shows in the "
+                            + "browser, and type the six-digit Pairing code. Picture and sound come through while the phone "
+                            + "records, its camera or its screen. New code signs every browser out. Nothing goes over the "
+                            + "internet, but the page isn't encrypted, so use a Wi-Fi you trust and turn Remote off after.",
                     "remote", null),
+            new Topic("remote_trust", "trust this wi-fi|trust this wifi|trust the wi-fi|trust my wifi|trusted wifi"
+                    + "|remote without a code|why does remote need my location",
+                    "Trust this Wi-Fi, on the Remote screen, lets anyone on that Wi-Fi watch and control this phone "
+                            + "without a code. It is off until you turn it on, only this phone can turn it on, and it goes off "
+                            + "by itself on another network. A Wi-Fi with no password can't be trusted. Android asks for "
+                            + "location because that is how an app reads the Wi-Fi's name; the name stays on the phone.",
+                    "remote", null),
+            new Topic("remote_phones", "two phones|several phones|more phones|other phone as a camera|old phone as a camera"
+                    + "|another phone as a camera|second phone|phone as a camera|join as a camera|add a phone|multicam|multi camera"
+                    + "|cut between angles|camera angles",
+                    "Film with up to four phones on the same Wi-Fi. On the other phone open Remote and tap Join as a "
+                            + "camera; here, open Remote and tap Add a phone. Both show a number: if it is the same, tap Let it "
+                            + "in on the other phone. Tick who films and press record. After you stop, each phone sends its "
+                            + "recording here, locked so only your two phones can read it. Then tap Cut the angles in Studio. "
+                            + "Keep Join as a camera open: leaving it stops the take.",
+                    "remote", null),
+            new Topic("earlier_versions", "earlier version|earlier versions|older version|old version|previous version"
+                    + "|version history|how it looked before|recent drawings|go back to how my drawing",
+                    "In JoyBrush, tap Joybot, then Earlier versions… to see how the drawing looked before, up to eight "
+                            + "of them; pick one to go back. The app keeps these itself, so they go when you delete the drawing "
+                            + "or remove the app. In the Library, a project, drawing or look in your Joy Creator folder has "
+                            + "Earlier versions too: up to twenty, kept in that folder, and one comes back as a copy.",
+                    "library", null),
+            new Topic("joybrush_share", "share my drawing|share a drawing|send my drawing to a friend|send a drawing to a friend"
+                    + "|send my drawing to someone|email my drawing|share a picture of my drawing|text my drawing",
+                    "In JoyBrush, tap Joybot, then Files, then Share a picture…. Pick the app to send it with, such as "
+                            + "messages or email. It sends a picture (PNG) of the board you chose, or of the page; paint outside "
+                            + "it is left out.",
+                    "joybrush", null),
             // ── Capture and Settings (BOT-A6, 11-15; labels checked in the strings and layouts) ──
             new Topic("capture_modes", "camera or screen|switch to screen recording|switch to camera recording|switch to screen|switch to camera|camera mode"
                     + "|home recorder|recording mode|the recorder|start recording|pause recording|switch camera"
@@ -1792,7 +1821,8 @@ public final class HelpBook {
             new Topic("privacy_app", "private|privacy|stuff+private|do you spy|collect my data|my data|tracking|who can see|"
                     + "see my videos|need an account",
                     "Your work stays on your phone, in the folder you chose. There is no account, no ads and no "
-                            + "tracking. If you connect an AI, what you ask me goes to that AI service. Videos can hold where "
+                            + "tracking. If you connect an AI, what you ask me goes to that AI service. Remote shows this phone to "
+                            + "browsers on your Wi-Fi only while you turn it on. Videos can hold where "
                             + "you filmed them, but only if you switch on Settings › Recording › Location in video files. "
                             + "Settings › Privacy can lock the app.",
                     null, null),

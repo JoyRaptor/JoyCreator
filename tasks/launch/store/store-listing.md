@@ -28,7 +28,7 @@ Paint & Video` (25) fits. Play discourages keyword lists in titles, so the plain
 Paint, animate, edit video, perform characters. No ads, no watermark.
 ```
 
-## Full description (3,070 of 4,000)
+## Full description (3,060 of 4,000)
 
 ```
 Joy Creator is a whole creative studio on your phone. No ads. No subscription. No watermark. No account. I made it because I wanted one place to paint, animate, cut video, make music visuals and bring characters to life without paying a monthly fee for each.
@@ -65,7 +65,7 @@ Joybot: an AI helper who knows the whole app
 Ask it how to do something, no key needed. To have it do the job for you, connect your own key from the AI service you like. Nothing else in the app needs one. What it changes in your project, you can undo.
 
 PRIVATE BY DESIGN
-There are no analytics and no tracking, and I never receive your work. Something leaves your phone only when you choose a feature that needs the internet, such as asking Joybot with your own key. The privacy policy lists every case.
+There are no analytics and no tracking, and I never receive your work. Something leaves your phone only when you choose a feature that sends it, such as asking Joybot with your own key. The privacy policy lists every case.
 
 THIS IS A BETA
 Some parts are newer than others and are still being tried on real phones. If something confuses you or breaks, I want to hear about it.
@@ -82,6 +82,9 @@ still owed, so the owner decides whether it stays in).
 Claims softened on 12-22 after a check against the app: "removing the app never deletes", "entirely on your phone"
 (there is a one-time download of the speech file), "feel like the real thing", "in one tap", "only in steps you can undo",
 and Joybot doing jobs without a key. The Play folder text is now this same text.
+
+**12-23:** several phones filming together, sharing a drawing and a drawing's earlier versions are **left out** of the
+store text: they were tried on emulators only. Voice clean-up is proven on a phone and could be added.
 
 ## What's new (first release, 343 of 500)
 

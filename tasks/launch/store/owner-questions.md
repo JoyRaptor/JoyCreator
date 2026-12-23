@@ -23,7 +23,7 @@ public until these are answered and the drafts are approved.
    Suggestion: 13 and over.
 
 7. **Data safety: declare the optional features?** The form will say Joy Creator sends things only when the person
-   uses Joybot, location labels or sends a crash report, all optional. Declaring them is the safe side. Suggestion: yes.
+   uses Joybot, location labels or Remote, or sends a crash report, all optional. Declaring them is the safe side. Suggestion: yes.
 
 8. **Make the source code public at launch?** The app is built on FadCam, which is GPL: anyone who installs it may ask
    for the source, so the repository goes public (after the one-time history clean) or we offer the source on request.
@@ -42,3 +42,22 @@ public until these are answered and the drafts are approved.
 
 13. **Support link.** A Ko-fi, GitHub Sponsors, Liberapay or Patreon address for the quiet "Support" button on About,
     or none at launch? Suggestion: none at launch is fine.
+
+## Added 12-23, after Remote was rebuilt
+
+14. **Google asks: "Is everything the app sends encrypted?"** Almost everything is. Two things are not: Remote's browser
+    page and the computer link to Joybot. Both stay on your own Wi-Fi. Google's rule is all or nothing, so we can (a) answer
+    No, and the store page will say data isn't encrypted; (b) answer Yes, reasoning that your own Wi-Fi doesn't count,
+    which Google might not accept; or (c) leave those two out of the first Play version and answer Yes. Suggestion: (a).
+    It is true, and nothing has to be removed.
+
+15. **Remote also shows a screen recording.** If Remote is on and you record your screen, a signed-in browser sees your
+    screen, not only the camera (from reading the code; not tried). The Remote screen on the phone doesn't say so. Keep it
+    and say so on the phone, or show the camera only? Suggestion: camera only, unless you want it to show your screen.
+
+16. **Your phone's name on the Wi-Fi.** While "Join as a camera" is open, everyone on that Wi-Fi can see the phone's
+    name, which is often a person's own name. Keep it, or show only the model ("Galaxy Note 20")? Suggestion: the model.
+
+17. **Older copies after a delete.** When you delete a project or drawing, its earlier versions stay hidden in your
+    folder. Good for rescue, but a deleted thing isn't quite gone. Leave them, or send them to Trash with it? Suggestion:
+    send them to Trash with it, so they can still be rescued for 30 days.

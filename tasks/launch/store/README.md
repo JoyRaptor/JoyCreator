@@ -10,13 +10,16 @@ submitted, posted or sent.** Read against `joy-creator` at `df73aef74`; each cla
 | [store-listing.md](store-listing.md) | Title, short and full description, what's new, category, tags, pictures needed |
 | [permissions.md](permissions.md) | Why each sensitive permission and foreground service; what the Play build removes |
 | [release-checklist.md](release-checklist.md) | Signing, size, target SDK, Play Console forms, content rating, closed test, going public |
-| [owner-questions.md](owner-questions.md) | Thirteen short questions only the owner can answer |
+| [owner-questions.md](owner-questions.md) | Seventeen short questions only the owner can answer (14 to 17 new 12-23) |
 
 These supersede the 11-14 drafts in `tasks/store/` and `tasks/SHOW2_play_declarations.md` (kept as history). Counted
 in `tasks/POINTS.md` section "Store and legal" (rows SH2-a to SH2-n).
 
+**Read again 12-23 at `83db4419b`** (Remote rebuilt, several phones, sharing a drawing, earlier versions, voice
+clean-up): privacy policy, data safety, permissions, questions 14 to 17. Each file says at its top what changed.
+
 **Corrections to the 11-14 drafts found while re-reading the code:**
 - The old privacy policy says "no crash reporting": there is now an opt-in crash report (CRASH-1, share sheet only).
 - Remote is in the Play build again (pairing-code lock, 11-15); the update check and online release notes are not.
-- What's New no longer loads an icon file from cdnjs; Remote's page uses its own video script (jsdelivr only as fallback).
+- What's New no longer loads an icon file from cdnjs; Remote's page loads nothing from the internet (12-22 rebuild).
 - `HIGH_SAMPLING_RATE_SENSORS` was declared but unused; the Play build drops it since 12-22 (SH2-d).

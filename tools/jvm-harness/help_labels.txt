@@ -307,9 +307,6 @@ settings_tips	Trash	app/src/main/res/values/strings_settings_hub.xml	<string nam
 settings_tips	TitleScreen	app/src/main/res/values/strings.xml	<string name="lobby_room_textlab">TitleScreen<
 settings_tips	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
 settings_tips	Library	app/src/main/res/values/strings.xml	<string name="lobby_library">Library<
-remote_lan	Stream Server	app/src/main/res/values/strings.xml	<string name="stream_start_server">Stream Server<
-remote_lan	Access	app/src/main/res/values/strings.xml	<string name="remote_security_title">Access<
-remote_lan	Remote Studio	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_remote">Remote Studio<
 capture_modes	Audio	app/src/main/res/values/strings_capture.xml	<string name="capture_mode_audio">Audio<
 capture_modes	Switch camera	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_flip">Switch camera<
 capture_photo	Take a photo	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_photo">Take a photo<
@@ -837,3 +834,17 @@ studio_pick_settings	Above it	app/src/main/res/values/strings_studio_pick.xml	na
 studio_pick_settings	By the thumb	app/src/main/res/values/strings_studio_pick.xml	name="pick_bar_thumb">By the thumb
 studio_pick_settings	All it touches	app/src/main/res/values/strings_studio_pick.xml	name="pick_box_touch">All it touches
 studio_pick_settings	Only what is fully inside	app/src/main/res/values/strings_studio_pick.xml	name="pick_box_full">Only what is fully inside
+remote_lan	Turn Remote on	app/src/main/res/values/strings_remote_card.xml	<string name="remote_card_ring_on">Turn Remote on<
+remote_lan	Pairing code	app/src/main/res/values/strings_remote_card.xml	<string name="remote_card_code_label">Pairing code<
+remote_lan	New code	app/src/main/res/values/strings_remote_card.xml	<string name="remote_card_new_code">New code<
+remote_lan	Remote Studio	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_remote">Remote Studio<
+remote_trust	Trust this Wi-Fi	app/src/main/res/values/strings_remote_card.xml	<string name="remote_card_trust">Trust this Wi-Fi<
+remote_phones	Join as a camera	app/src/main/res/values/strings_fleet.xml	<string name="fleet_join">Join as a camera<
+remote_phones	Add a phone	app/src/main/res/values/strings_fleet.xml	<string name="fleet_add">Add a phone<
+remote_phones	Let it in	app/src/main/res/values/strings_fleet.xml	<string name="fleet_ask_yes">Let it in<
+remote_phones	Cut the angles in Studio	app/src/main/res/values/strings_fleet.xml	<string name="fleet_studio">Cut the angles in Studio<
+earlier_versions	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Earlier versions…"
+earlier_versions	Earlier versions	app/src/main/res/values/strings_versions.xml	<string name="versions_row">Earlier versions<
+joybrush_share	Share a picture…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Share a picture…"
+joybrush_menu_open	Share a picture…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Share a picture…"
+joybrush_menu_open	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Earlier versions…"

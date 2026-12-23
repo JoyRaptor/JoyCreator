@@ -80,7 +80,9 @@ async function main() {
         await send('Input.insertText', { text: code });
         await js("document.querySelector('#loginform').requestSubmit()");
         const inside = await until(() => js("document.querySelector('#login').hidden && document.querySelector('#band').textContent.length > 0"), 15000);
-        say(!!inside, 'the code from the phone signs the browser in');
+        say(!!inside, 'the code from the phone signs the browser in', inside ? '' : await js(`fetch('/auth/check').then((r) => r.text()).then((t) =>
+            'code box ' + (document.querySelector('#login').hidden ? 'gone' : 'still there') + ', it says "' + document.querySelector('#loginmsg').textContent
+            + '", the page is at ' + location.pathname + location.search + ', the phone says ' + t)`));
         if (!inside) return;
         if ((await status()).isRecording) { say(false, 'setup: a recording was already running, nothing pressed'); return; }
 

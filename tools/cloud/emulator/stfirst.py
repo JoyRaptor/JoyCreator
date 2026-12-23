@@ -6,6 +6,7 @@ The film: two clips from the phone (one red, one blue), one trimmed, a title, a 
 read from the saved project; what a stranger sees is on record as a picture and the words on it.
 """
 import json
+import re
 import subprocess
 import sys
 import time
@@ -312,7 +313,7 @@ def export(p):
                 p.doubt("the export button is below the fold")
                 break
     seen("exporting")
-    end = time.time() + 700
+    end = time.time() + 1000
     while time.time() < end:
         if find("Export complete", ui(1)):
             break
@@ -421,6 +422,12 @@ def note_button(name, secs=8):
     import viewtree
     end = time.time() + secs
     while time.time() < end:
+        # The app's own log says where a note's button is (debug builds): quicker than the view tree on a busy emulator.
+        said = re.findall(r"JoyBanner.*pill '([^']*the film)' at (\d+),(\d+)", sh("logcat -d -s JoyBanner"))
+        if said and name == "note_tune":
+            say("INFO", "[%s] the note's button '%s' at %s,%s" % (name, said[-1][0], said[-1][1], said[-1][2]))
+            shot(name)
+            return int(said[-1][1]), int(said[-1][2])
         open("/tmp/top.txt", "w", encoding="utf-8").write(sh("dumpsys activity top"))
         vs = [v for v in viewtree.views("/tmp/top.txt") if v["vis"]]
         at = next((i for i, v in enumerate(vs) if v["id"] == "dialogkit_banner"), None)

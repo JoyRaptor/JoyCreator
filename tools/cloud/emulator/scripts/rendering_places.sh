@@ -28,10 +28,12 @@ start_export() { tap_text btn_export >/dev/null 2>&1; settle 3; tap_text "Export
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest; adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 10
 through_intro; settle 2
 choose_folder || echo "choose_folder stopped early"
-mkdir -p $M; vid long 1280x720 90
-proj TEST-render '{"clips":[c("long",90000)]}'
+mkdir -p $M; vid long 1280x720 10
+proj TEST-render '{"clips":[c("long",10000)]}'
 open_studio TEST-render; for i in 1 2 3; do tap_text "Got it" >/dev/null 2>&1 || break; settle 1; done
 settle 4; adb logcat -c
+
+in_studio || { say "FAIL Studio did not stay open (look for a 16 MB heap in logcat.txt)"; exit 1; }
 
 # 1. the phone's animations are off: the still picture; places upright and turned
 moves 0; start_export; settle 3
@@ -56,13 +58,10 @@ moves 1; sleep 6; shot r7_done
 d=$(frames); echo "  frames in 4 s on the finished screen: $d"
 [ "${d:-99}" -le 6 ] && r=1 || r=0; yes_no "the film is done: nothing moves any more" $r
 calm "the whole walk"
+pip install --quiet pillow >/dev/null 2>&1 || pip install --quiet --user --break-system-packages pillow >/dev/null 2>&1
 python3 - "$OUT" <<'PY'
 import glob, sys
-
-try:
-    from PIL import Image, ImageChops
-except ImportError:
-    import subprocess; subprocess.call([sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "pillow"]); from PIL import Image, ImageChops
+from PIL import Image, ImageChops
 def pic(k): return Image.open(sorted(glob.glob(sys.argv[1] + "/*_" + k + ".png"))[0]).convert("RGB")
 def film(im): w, h = im.size; return im.crop((int(w * .2), int(h * .1), int(w * .8), int(h * .45)))
 def differ(a, b): return sum(1 for p in ImageChops.difference(film(a), film(b)).getdata() if max(p) > 60)

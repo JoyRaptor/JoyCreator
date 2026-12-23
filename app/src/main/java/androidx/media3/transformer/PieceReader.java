@@ -48,6 +48,7 @@ public final class PieceReader implements AssetLoader.Listener {
     private final ExoPlayer player;
     private final DecoderInputBuffer buffer = new DecoderInputBuffer(DecoderInputBuffer.BUFFER_REPLACEMENT_MODE_DIRECT);
     private volatile boolean ended;
+    private boolean known, asleep;   // opening looper
 
     /** @param open the looper this is made and released on; {@code read} the one it reads on (any number may share it) */
     public PieceReader(@NonNull Context context, @NonNull MediaItem piece, @NonNull MediaSource.Factory sources,
@@ -67,7 +68,10 @@ public final class PieceReader implements AssetLoader.Listener {
                 .build();
         player.addListener(new Player.Listener() {
             @Override public void onTracksChanged(@NonNull Tracks tracks) {
-                if (tracks.isTypeSelected(C.TRACK_TYPE_AUDIO)) player.play();
+                if (tracks.isTypeSelected(C.TRACK_TYPE_AUDIO)) {
+                    known = true;
+                    player.setPlayWhenReady(!asleep);
+                }
                 else if (!tracks.isEmpty()) finish(new IllegalStateException("no sound in it"));
             }
 
@@ -75,6 +79,12 @@ public final class PieceReader implements AssetLoader.Listener {
         });
         player.setMediaItem(piece);
         player.prepare();
+    }
+
+    /** Asleep it takes no time from the phone; awake it goes on where it was. On the opening looper. */
+    public void sleep(boolean now) {
+        asleep = now;
+        if (known && !ended) player.setPlayWhenReady(!now);
     }
 
     /** On the opening looper. */

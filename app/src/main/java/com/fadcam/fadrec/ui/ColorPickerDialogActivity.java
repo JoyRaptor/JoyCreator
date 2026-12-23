@@ -86,7 +86,8 @@ public class ColorPickerDialogActivity extends Activity {
             colorGrid.addView(colorSwatch);
         }
         
-        scrollView.addView(colorGrid);
+        scrollView.addView(colorGrid, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER_HORIZONTAL));
         
         // Create Material dialog
         MaterialAlertDialogBuilder builder = com.fadcam.ui.faditor.StudioDialog.builder(OverlayBox.theme(this));

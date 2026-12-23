@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 316 points**
+**Total open: 309 points**
 
 | Wing | Points |
 |---|---|
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 20 |
 | FadCam freedom | 36 |
 | Library/files/safety | 14 |
-| App-wide UI | 34 |
+| App-wide UI | 27 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **316** |
+| **Total** | **309** |
 
 **Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 154.
@@ -257,13 +257,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (34)
+## App-wide UI (27)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
 | UX-GRP-d | Hold to pick, sweep to add, a box, After, the pile on a hold: landed 3b7a2fd78 (12-23, emulator); the Note 9 run with 40+ things is left | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
-| UX-GRP-e | Together: things move as one in time and on the picture, a coloured tie, tap the group then tap again for one; old links open unchanged | 8 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
+| UX-GRP-e | Together: landed 3677e29ee (12-23, emulator); the Note 9 run with 40+ things is left | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | UX-GRP-f | Drop one thing on another to keep them together; joining never moves anything | 3 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | UX-GRP-g | The stitch between a sound and its film clip, tied by default when added under one | 5 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | STF-a | Owner picks two things in a first film: what a song longer than the film does, and where a second clip goes with the playhead at the start ([one picture](screens/studio-first-five-20261222/two_choices.png); none is built) | 1 | [STF-1](jobs/STF-1_first_five_minutes.md) | owner |
@@ -1038,3 +1038,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 Sprite Lab first minutes + Avatar Export: no row was open, points unchanged. Three walkers could not get a sheet into Sprite Lab at all; now 9 touches from the lobby to a sprite playing in Studio. Fixed the same day: grids that cut feet, a sprite on a square film shown as one flat colour, Avatar Share without a folder. Export and Share open on Video. Double tap on New proven. Four design picks wait for the owner (ANI-1 card): 0
 - 2026-12-23 STF-1: the finished film's Watch, Share and Show in Library never came when news of the film was over 2 seconds late; fixed (40e1e0c47). Opened and closed the same day: 0
 - 2026-12-23 UX-GRP-d built and landed (3b7a2fd78; Studio suite 423 passed, emulator walk 21 of 21, pictures looked at): 6 -> 1, the Note 9 run is left. Net -5
+- 2026-12-23 UX-GRP-e built and landed (3677e29ee; Studio suite 423 passed, move checks 8,672, emulator walk 25 of 25, pictures looked at): 8 -> 1, the Note 9 run is left. Net -7

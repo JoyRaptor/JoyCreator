@@ -1,8 +1,10 @@
 """JB-FINGERS: the finger and pen modes on a real touch screen, several fingers at once (jbfirst.fingers), never `input tap`.
 
+  python3 jbfinger.py kids   Kids with a brush of every kind of engine
   python3 jbfinger.py        Draw before and after a pen, the four-finger jobs, Present's locks, Kids and its way out.
 """
 import math
+import sys
 import threading
 import time
 
@@ -63,8 +65,8 @@ def mode(name, hold=False):
     """Picks a mode in Joybot's panel."""
     tap("ask it to add layers")
     n = ui()
-    if not find("Fingers and pen", n):
-        tap("Pen: ")
+    if not any(m.text == "Kids" or m.text.startswith("Kids ") for m in n):
+        tap("Fingers and pen: ")
         n = ui()
     row = next((m for m in n if m.text.replace("✓", "").strip() == name), None)
     if not check(bool(row), "%s is in Joybot's panel" % name):
@@ -77,6 +79,54 @@ def mode(name, hold=False):
     else:
         j.tap_xy(row.cx, row.cy)
     time.sleep(1)
+
+
+ROWS = [(.3, 0), (.42, 1), (.54, 2), (.66, 3)]
+
+
+def four_lines(late=0):
+    """Four fingers paint a wavy line each, at once; each lands [late] steps after the one before."""
+    w, h = j.size_now
+    n = 40 + 3 * late
+    f.fingers([{k: (w * (.2 + .55 * (i - late * k) / 40), h * (y + .03 * math.sin((i - late * k) / 6 + k)), .5)
+                for y, k in ROWS if 0 <= i - late * k <= 40} for i in range(n + 1)])
+
+
+def lines_painted(a, b):
+    w, h = j.size_now
+    return [j.changed(a, b, box=(int(w * .15), int(h * (y - .05)), int(w * .8), int(h * (y + .05)))) for y, _ in ROWS]
+
+
+def undo(): return tap("Undo", exact=True) or tap("Undo (or tap")
+
+
+def kids_brushes():
+    """Kids with one brush of every kind of engine: four fingers, four lines, one Undo."""
+    j.new_drawing()
+    j.size_now = j.size()
+    if not check(f.fingers_ready(), "the touch screen takes several fingers"):
+        j.finish()
+    drag(1, .5, 0)                  # the page is somebody's now
+    mode("Kids")
+    for name, shelf in (("Sable", "All"), ("Marker", "All"), ("Pencil", "All"), ("Round", "Watercolour"), ("Oil flat", "Oils"), ("Smudge", "All")):
+        if not j.pick_brush(name, shelf):
+            say("INFO", "no brush called %s" % name)
+            continue
+        time.sleep(4)
+        a = pixels()
+        four_lines(late=5)
+        time.sleep(5)
+        b = pixels()
+        shot("kids_" + name.lower().replace(" ", "_"))
+        each = lines_painted(a, b)
+        if name == "Smudge":
+            continue                # only what is under it moves: for the eye
+        check(all(e > .002 for e in each), "%s: four fingers, four lines (%s)" % (name, " ".join("%.1f%%" % (100 * e) for e in each)))
+        undo()
+        time.sleep(3)
+        check(same(a, pixels(), .004), "%s: one Undo takes them all (%s left)" % (name, ink(a, pixels())))
+    j.crashes("kids")
+    j.finish()
 
 
 def walk():
@@ -140,14 +190,13 @@ def walk():
     time.sleep(6)
     shot("kids")
     a = pixels()
-    rows = [(.3, 0), (.42, 1), (.54, 2), (.66, 3)]
-    f.fingers([{k: (w * (.2 + .55 * i / 40), h * (y + .03 * math.sin(i / 6 + k)), .5) for y, k in rows} for i in range(41)])
+    four_lines()
     time.sleep(3)
     b = pixels()
     shot("four_fingers_painting")
-    each = [j.changed(a, b, box=(int(w * .15), int(h * (y - .05)), int(w * .8), int(h * (y + .05)))) for y, _ in rows]
+    each = lines_painted(a, b)
     check(all(e > .002 for e in each), "Kids: four fingers paint four lines at once (%s)" % " ".join("%.1f%%" % (100 * e) for e in each))
-    tap("Undo (or tap")
+    undo()
     time.sleep(2)
     check(same(a, pixels(), .002), "one Undo takes them all (%s left)" % ink(a, pixels()))
     tap("Every finger paints. Hold")
@@ -166,4 +215,4 @@ def walk():
 
 
 if __name__ == "__main__":
-    walk()
+    kids_brushes() if "kids" in sys.argv else walk()

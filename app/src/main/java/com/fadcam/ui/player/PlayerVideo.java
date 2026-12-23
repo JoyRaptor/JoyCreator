@@ -226,6 +226,8 @@ final class PlayerVideo implements PlayerHands.Video {
 
     @Override public boolean hasPicture() { return !a.item.isAudio(); }
 
+    @Override public boolean hasSound() { return a.hasSound(); }
+
     @Override public boolean edited() { return a.edited(); }
 
     @Override public void saveAsNew(@NonNull PlayerHands.Then then) { a.edits().saveAsNew(then); }

@@ -13446,12 +13446,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return sb.toString();
     }
 
+    /** The film the finished screen is about. */
+    @Nullable private String finishedFilm;
+
     /**
      * Watch, Share and Show in Library under the finished film, for as long as the screen is up: the notice that
-     * offered Watch goes by itself, and Share was only in the Library (first five minutes, 12-22). Hidden when the file cannot be found.
+     * offered Watch goes by itself, and Share was only in the Library (first five minutes, 12-22). They come as soon as the app
+     * knows where the file is, however long that takes.
      */
     private void offerFinishedFilm(@Nullable String outputPath) {
+        finishedFilm = outputPath;
         com.fadcam.ui.library.ExportNotice.whenFound(this, outputPath, card -> {
+            if (!java.util.Objects.equals(finishedFilm, outputPath)) return;   // a later film is on the screen
             View row = findViewById(R.id.export_finished_row);
             TextView watch = findViewById(R.id.export_btn_watch);
             TextView share = findViewById(R.id.export_btn_share);

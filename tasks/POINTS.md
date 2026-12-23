@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 307 points**
+**Total open: 308 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 21 |
 | Play build | 7 |
 | Store and legal | 23 |
-| Wave 1 | 36 |
-| **Total** | **307** |
+| Wave 1 | 37 |
+| **Total** | **308** |
 
 **Owner (needs the owner): 163 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 144.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 145.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -296,7 +296,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (36)
+## Wave 1 (37)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -312,6 +312,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P014 | Studio: A serious audio editor. Start from sound alone, audio lanes in their own colour on the mini-map, tools for audio-first people. **Design done 12-22, waiting on the owner's picks:** try the page (`tasks/design/UI-Sound-editor-options.html`, https://claude.ai/artifact/BLL1Xa1T5wNaatsHdf4Us1), then send the picks line; recommended `A4 B4 C1 D2 E1 F3 G1 H1 I1`. No app code yet; the picks become build rows (28 for the whole mix, 12 for the first four steps) | 13 | [design notes](design/W1-P014_audio_editor_research_and_design_20261222.md) | owner |
 | W1-P015 | Studio: Picture-in-picture sound fixes. **Done in code 12-11:** every PiP on screen with its sound on is heard in the preview, not just two (sound-only players, PipSoundTierTest 22/22, Studio 354/354); PiPs have no loop setting so loops need nothing. Left: a real listen on a phone with three overlapping PiPs **Owner:** play three overlapping picture-in-pictures with sound on and listen that all three are heard. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | owner |
 | W1-P004 | Studio: Live-performance polish. Built 12-09 (118e62c9c: takes follow the picture, no old frames left by a slow frame, a pass ends when Studio stops, voice lands where the Mic began, a puppet take closes on leaving), cloud-tested; Note 9 check owed (feel). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P004 | worker |
+| EDGE-undo-freeze | Studio stays stuck after adding a title, closing its drawer and pressing Undo (one core busy over a minute, seen on the emulator by the Studio bugs session; the emulator also stops drawing after a title drawer is dragged open, its graphics driver). Note 9 drag + Play kept drawing (queue 1330); Undo not yet tried on a phone (queued 1296) | 1 | - | worker |
 | W1-P019 | Studio: True surround sound export. Export 5.1 surround sound, not just stereo. (emulator proof done 12-10; Note 9 listen left, queue 67) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P019 | worker |
 | W1-P020 | Studio: Sound mixer: effects per object, routing, stems. Built: stems, groups engine, per-clip effect cards (AUD-1 Effects tab), groups UI (GROUP section on the Sound tab, 12-10); Note 9 check left | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P020 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
@@ -959,3 +960,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 jb-lines: selections, lines and layers pushed to their edges: thirteen faults found and fixed fail-first (JBL-1 to 13 in the JoyBrush roadmap; landed 7c82fe216, engine, kit and app suites green). No row was open and none is left by them: 0
 - 2026-12-22 REC-start closed (-2): a slow start gets ten seconds instead of losing the take; a camera that will not open, a Start pressed too soon and a Start that crosses the end of the last take all end with "stopped", no empty file, no crash and no stuck button. Each test failed on the recorder before it (emulator 51186330609, 7/7 on the landing version). The floating recorder's list and its 44 emulator tests are in; four things broken on purpose were all caught. New rows: REC-head +1, HOV-fix +3
 - 2026-12-22 words lane: every visible word in every room checked (about 620 English lines, store text and What's New included; words cut off on a small phone fixed). It had no row and leaves none: 0. Found on the way and passed on: Studio's go-to-time box, Trash saying Restored when nothing came back, words through Avatar's Make one of your own card, Joybot's flag icon on his last word
+- 2026-12-22 Studio title-then-Undo freeze put on the open list until Undo is tried on a phone: +1

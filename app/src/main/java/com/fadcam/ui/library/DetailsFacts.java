@@ -1,0 +1,231 @@
+package com.fadcam.ui.library;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * What the Details sheet knows about one film, picture or sound, and how it is written. The film and sound half is read
+ * from FFprobe's own answer (JSON); a value that was not in the file stays 0 or "", and the sheet then says so rather than
+ * showing a guess. Pure, tested on the PC ({@code tools/jvm-harness/run-detailsfacts.sh}).
+ */
+public final class DetailsFacts {
+
+    public long durationMs;
+    /** As it shows, with the phone's rotation applied. */
+    public int width, height;
+    public double fps;
+    /** Bits a second for the whole file. */
+    public long bitrate;
+    /** "H.264", "HEVC"… or "". */
+    public String picture = "";
+    /** "AAC"… or "". */
+    public String sound = "";
+    public int channels, sampleRate;
+    public boolean hasPicture, hasSound;
+    /** When it was filmed, from the file itself; 0 when it does not say. */
+    public long filmedMs;
+    /** The camera that took a photo; "" for the rest. */
+    public String camera = "";
+    public boolean hasPlace;
+    public double lat, lon;
+
+    /** Reads FFprobe's JSON; null when it is not an answer about a file at all. */
+    public static DetailsFacts ofProbe(String json) {
+        JsonObject root;
+        try {
+            root = JsonParser.parseString(json).getAsJsonObject();
+        } catch (RuntimeException e) {
+            return null;
+        }
+        JsonObject format = object(root, "format");
+        JsonArray streams = root.get("streams") instanceof JsonArray ? root.getAsJsonArray("streams") : new JsonArray();
+        if (format == null && streams.size() == 0) return null;
+        DetailsFacts f = new DetailsFacts();
+        if (format != null) {
+            f.durationMs = Math.max(0, Math.round(number(format, "duration") * 1000));
+            f.bitrate = Math.max(0, (long) number(format, "bit_rate"));
+            f.tags(object(format, "tags"));
+        }
+        for (JsonElement e : streams) {
+            if (!e.isJsonObject()) continue;
+            JsonObject s = e.getAsJsonObject();
+            String type = text(s, "codec_type");
+            if ("video".equals(type) && !f.hasPicture && !isCover(s)) {
+                f.hasPicture = true;
+                f.picture = codec(text(s, "codec_name"));
+                f.width = (int) number(s, "width");
+                f.height = (int) number(s, "height");
+                if (Math.abs(rotation(s)) % 180 == 90) {
+                    int t = f.width;
+                    f.width = f.height;
+                    f.height = t;
+                }
+                f.fps = rate(text(s, "avg_frame_rate"));
+                if (f.fps <= 0) f.fps = rate(text(s, "r_frame_rate"));
+                if (f.durationMs == 0) f.durationMs = Math.max(0, Math.round(number(s, "duration") * 1000));
+            } else if ("audio".equals(type) && !f.hasSound) {
+                f.hasSound = true;
+                f.sound = codec(text(s, "codec_name"));
+                f.channels = (int) number(s, "channels");
+                f.sampleRate = (int) number(s, "sample_rate");
+            }
+            f.tags(object(s, "tags"));
+        }
+        return f;
+    }
+
+    /** The date and place written in the file, wherever it keeps them; the first one found counts. */
+    private void tags(JsonObject tags) {
+        if (tags == null) return;
+        if (filmedMs == 0) filmedMs = when(text(tags, "creation_time"));
+        if (hasPlace) return;
+        for (String k : new String[] {"location", "com.apple.quicktime.location.ISO6709", "location-eng"}) {
+            if (place(text(tags, k))) return;
+        }
+    }
+
+    private static final Pattern ISO6709 = Pattern.compile("^([+-]\\d+(?:\\.\\d+)?)([+-]\\d+(?:\\.\\d+)?)");
+
+    /** Takes a place written "+37.4419-122.1430/"; false (and nothing changed) when it is not one. */
+    public boolean place(String iso) {
+        Matcher m = ISO6709.matcher(iso == null ? "" : iso.trim());
+        if (!m.find()) return false;
+        return place(Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2)));
+    }
+
+    /** 0,0 is what cameras write when they did not know: it is no place. */
+    public boolean place(double la, double lo) {
+        if (Math.abs(la) > 90 || Math.abs(lo) > 180 || (la == 0 && lo == 0)) return false;
+        lat = la;
+        lon = lo;
+        hasPlace = true;
+        return true;
+    }
+
+    /** "2026-12-23T14:02:11.000000Z" as a time; 0 for nothing or for the 1904 and 1970 some cameras write. */
+    static long when(String iso) {
+        if (iso == null || iso.length() < 19) return 0;
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+        f.setTimeZone(TimeZone.getTimeZone("UTC"));
+        Date d = f.parse(iso.substring(0, 19).replace(' ', 'T'), new ParsePosition(0));
+        return d == null || d.getTime() < 946684800000L ? 0 : d.getTime();
+    }
+
+    // ── how it is written ───────────────────────────────────────────────────────────────
+
+    /** "1080p", "4K"; for a photo "12 MP". "" when the size is not known. */
+    public String sizeName(boolean photo) {
+        if (width <= 0 || height <= 0) return "";
+        if (photo) {
+            double mp = width * (double) height / 1e6;
+            return mp < 1 ? trim(mp, 2) + " MP" : Math.round(mp) + " MP";
+        }
+        int s = Math.min(width, height);
+        return s >= 4320 ? "8K" : s >= 2160 ? "4K" : s + "p";
+    }
+
+    /** "1080 × 1920", or "". */
+    public String pixels() { return width > 0 && height > 0 ? width + " × " + height : ""; }
+
+    /** "30", "29.97", "" when not known. A phone's 29.99 is its 30. */
+    public String speed() {
+        if (fps <= 0 || fps > 1000) return "";
+        return Math.abs(fps - Math.rint(fps)) < 0.025 ? String.valueOf(Math.round(fps)) : trim(fps, 2);
+    }
+
+    /** "12.4 Mbps", "128 kbps", "" when not known. */
+    public String rate() {
+        if (bitrate <= 0) return "";
+        return bitrate >= 1_000_000 ? trim(bitrate / 1e6, 1) + " Mbps" : Math.max(1, Math.round(bitrate / 1000.0)) + " kbps";
+    }
+
+    /** "48 kHz", "44.1 kHz", "". */
+    public String pitch() { return sampleRate <= 0 ? "" : trim(sampleRate / 1000.0, 1) + " kHz"; }
+
+    /** "40.712800, -74.006000", as maps take it. */
+    public String coordinates() { return hasPlace ? String.format(Locale.US, "%.6f, %.6f", lat, lon) : ""; }
+
+    /** "/storage/emulated/0/Joy Creator/Clips/x.mp4" as folders a person knows: "Phone › Joy Creator › Clips". */
+    public static String folders(String path, String phone, String card) {
+        if (path == null || !path.startsWith("/storage/")) return "";
+        boolean inPhone = path.startsWith("/storage/emulated/");
+        int at = path.indexOf('/', (inPhone ? "/storage/emulated/" : "/storage/").length());
+        if (at < 0) return "";
+        String rest = path.substring(at + 1), home = inPhone ? phone : card;
+        int name = rest.lastIndexOf('/');
+        return name <= 0 ? home : home + " › " + rest.substring(0, name).replace("/", " › ");
+    }
+
+    private static String codec(String c) {
+        String s = c.toLowerCase(Locale.ROOT);
+        switch (s) {
+            case "h264": case "avc": return "H.264";
+            case "hevc": case "h265": return "HEVC";
+            case "mpeg4": return "MPEG-4";
+            case "opus": return "Opus";
+            case "vorbis": return "Vorbis";
+            default: return s.startsWith("pcm_") ? "PCM" : s.toUpperCase(Locale.ROOT);
+        }
+    }
+
+    /** An MP3's cover art is not a film. */
+    private static boolean isCover(JsonObject s) {
+        JsonObject d = object(s, "disposition");
+        return d != null && number(d, "attached_pic") == 1;
+    }
+
+    private static int rotation(JsonObject s) {
+        if (s.get("side_data_list") instanceof JsonArray) {
+            for (JsonElement e : s.getAsJsonArray("side_data_list")) {
+                if (e.isJsonObject() && e.getAsJsonObject().has("rotation")) {
+                    return (int) Math.round(number(e.getAsJsonObject(), "rotation"));
+                }
+            }
+        }
+        JsonObject t = object(s, "tags");
+        return t == null ? 0 : (int) number(t, "rotate");
+    }
+
+    private static double rate(String r) {
+        int slash = r.indexOf('/');
+        if (slash < 0) return parse(r);
+        double d = parse(r.substring(slash + 1));
+        return d == 0 ? 0 : parse(r.substring(0, slash)) / d;
+    }
+
+    private static String trim(double v, int places) {
+        String s = String.format(Locale.US, "%." + places + "f", v);
+        while (s.contains(".") && s.endsWith("0")) s = s.substring(0, s.length() - 1);
+        return s.endsWith(".") ? s.substring(0, s.length() - 1) : s;
+    }
+
+    private static JsonObject object(JsonObject o, String k) {
+        return o.get(k) instanceof JsonObject ? o.getAsJsonObject(k) : null;
+    }
+
+    private static String text(JsonObject o, String k) {
+        JsonElement e = o.get(k);
+        return e != null && e.isJsonPrimitive() ? e.getAsString() : "";
+    }
+
+    private static double number(JsonObject o, String k) { return parse(text(o, k)); }
+
+    private static double parse(String s) {
+        try {
+            double d = Double.parseDouble(s.trim());
+            return Double.isNaN(d) || Double.isInfinite(d) ? 0 : d;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+}

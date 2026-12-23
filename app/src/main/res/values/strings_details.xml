@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Library's Details sheet (ui/library/DetailsSheet). -->
+<resources>
+    <string name="details_name">Name</string>
+    <string name="details_made">Made</string>
+    <string name="details_taken">Taken</string>
+    <string name="details_size">Size</string>
+    <string name="details_kept">Kept in</string>
+    <string name="details_picture">Picture</string>
+    <string name="details_sound">Sound</string>
+    <string name="details_camera">Camera</string>
+    <string name="details_place">Place</string>
+    <string name="details_big_length">Length</string>
+    <string name="details_big_speed">Speed</string>
+    <string name="details_big_size">Detail</string>
+    <string name="details_big_pixels">Pixels</string>
+    <string name="details_big_kind">Kind</string>
+    <string name="details_big_channels">Channels</string>
+    <string name="details_big_rate">Rate</string>
+    <string name="details_fps">%1$s fps</string>
+    <string name="details_mono">Mono</string>
+    <string name="details_stereo">Stereo</string>
+    <string name="details_channels">%1$d channels</string>
+    <string name="details_phone">Phone</string>
+    <string name="details_card">Memory card</string>
+    <string name="details_elsewhere">Another app</string>
+    <string name="details_saved_here">Saved here %1$s</string>
+    <string name="details_unknown">Not known</string>
+    <string name="details_wont_open">This file won\'t open</string>
+    <string name="details_no_picture">No picture</string>
+    <string name="details_no_sound">No sound</string>
+    <string name="details_no_place">None saved with it</string>
+    <string name="details_map">Show on a map</string>
+    <string name="details_no_map">No map app on this phone</string>
+    <string name="details_copy">Copy all</string>
+    <string name="details_copied">Details copied</string>
+</resources>

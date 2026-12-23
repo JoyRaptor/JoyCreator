@@ -361,19 +361,9 @@
 
     <!-- Video Info Strings -->
     <string name="video_info_file_name">Nama File</string>
-    <string name="video_info_file_size">Ukuran File</string>
-    <string name="video_info_file_path">Jalur File</string>
     <string name="video_info_last_modified">Terakhir Diubah</string>
-    <string name="video_info_duration">Durasi</string>
-    <string name="video_info_resolution">Resolusi</string>
-    <string name="video_info_fps">Kecepatan Bingkai</string>
-    <string name="video_info_codec">Codec</string>
-    <string name="video_info_bitrate">Bitrate</string>
-    <string name="video_info_geotag">Lokasi</string>
     <string name="video_info_copy_clipboard">Salin ke Papan Klip</string>
     <string name="video_info_copy_subtitle">Salin informasi video</string>
-    <string name="video_info_unknown">Tidak diketahui</string>
-    <string name="video_info_no_location">Tidak ada data lokasi</string>
     <string name="video_menu_mark_viewed">Tandai sebagai Sudah Ditonton</string>
     <string name="video_menu_mark_unviewed">Tandai sebagai Belum Ditonton</string>
     <string name="video_menu_upload_youtube">Upload ke YouTube</string>
@@ -2876,7 +2866,6 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="webcam_overlay_off">Mati</string>
     <string name="webcam_overlay_notification_title">Overlay webcam aktif</string>
     <string name="fadrec_recording_flash">Merekam!</string>
-    <string name="video_info_loading">Memuat…</string>
     <string name="faditor_timeline_resize_handle">Seret untuk mengubah ukuran timeline dan pratinjau</string>
     <string name="faditor_export_preparing">Menyiapkan ekspor…</string>
     <string name="faditor_export_compositing">Menggabungkan video…</string>

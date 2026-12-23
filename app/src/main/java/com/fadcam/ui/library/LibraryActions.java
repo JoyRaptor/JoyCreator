@@ -408,22 +408,13 @@ final class LibraryActions {
         RecordsMediaActions.openInStudio(c, Collections.singletonList(Uri.parse(it.uri)));
     }
 
-    /** Details of a video: the classic Records' own info sheet (size, codec, fps, bitrate, place). */
+    /** Details of a film, a picture or a sound ({@link DetailsSheet}): length, size, format, when, where. */
     static boolean canShowDetails(@NonNull LibraryItem it) {
-        return it.uri != null && it.isVideo();
+        return it.uri != null && (it.isVideo() || it.isImage() || it.isAudio());
     }
 
     static void showDetails(@NonNull Context c, @NonNull LibraryItem it) {
-        if (!(c instanceof androidx.fragment.app.FragmentActivity)) return;
-        try {
-            com.fadcam.ui.VideoItem v = new com.fadcam.ui.VideoItem(Uri.parse(it.uri),
-                    it.fileName != null ? it.fileName : it.name, it.size, it.modified);
-            com.fadcam.ui.VideoInfoBottomSheet.newInstance(v).show(
-                    ((androidx.fragment.app.FragmentActivity) c).getSupportFragmentManager(), "video_info_bottom_sheet");
-        } catch (Exception e) {
-            FLog.w("LibraryActions", "details failed", e);
-            JoyToast.error(c, R.string.records_error_video_info, android.widget.Toast.LENGTH_SHORT).show();
-        }
+        if (canShowDetails(it)) DetailsSheet.show(c, it);
     }
 
     static void share(@NonNull Context c, @NonNull LibraryItem it) {

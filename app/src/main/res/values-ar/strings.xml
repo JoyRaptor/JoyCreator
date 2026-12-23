@@ -1053,31 +1053,21 @@
 
     <string name="video_info_file_name">اسم الملف</string>
 
-    <string name="video_info_file_size">حجم الملف</string>
 
-    <string name="video_info_file_path">مسار الملف</string>
 
     <string name="video_info_last_modified">آخر تعديل</string>
 
-    <string name="video_info_duration">المدة</string>
 
-    <string name="video_info_resolution">الدقة</string>
 
-    <string name="video_info_fps">معدل الإطارات</string>
 
-    <string name="video_info_codec">الترميز</string>
 
-    <string name="video_info_bitrate">معدل البت</string>
 
-    <string name="video_info_geotag">الموقع</string>
 
     <string name="video_info_copy_clipboard">نسخ إلى الحافظة</string>
 
     <string name="video_info_copy_subtitle">نسخ معلومات الفيديو</string>
 
-    <string name="video_info_unknown">غير معروف</string>
 
-    <string name="video_info_no_location">لا توجد بيانات موقع</string>
 
     <string name="video_menu_mark_viewed">تحديد كمُشاهَد</string>
 
@@ -4375,7 +4365,6 @@
     <string name="webcam_overlay_off">متوقفة</string>
     <string name="webcam_overlay_notification_title">طبقة كاميرا الويب تعمل</string>
     <string name="fadrec_recording_flash">جارٍ التسجيل!</string>
-    <string name="video_info_loading">جارٍ التحميل…</string>
     <string name="faditor_timeline_resize_handle">اسحب لتغيير حجم الخط الزمني والمعاينة</string>
     <string name="faditor_export_preparing">جارٍ تجهيز التصدير…</string>
     <string name="faditor_export_compositing">جارٍ دمج الفيديو…</string>

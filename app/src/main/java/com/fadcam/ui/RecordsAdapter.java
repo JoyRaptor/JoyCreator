@@ -2019,9 +2019,8 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
 
         try {
-            FragmentActivity activity = (FragmentActivity) context;
-            VideoInfoBottomSheet bottomSheet = VideoInfoBottomSheet.newInstance(videoItem);
-            bottomSheet.show(activity.getSupportFragmentManager(), "video_info_bottom_sheet");
+            com.fadcam.ui.library.LibraryVideoActions.showDetails(context,
+                    com.fadcam.ui.library.LibraryVideoActions.item(videoItem.uri, videoItem.displayName, null, null));
         } catch (Exception e) {
             FLog.e(TAG, "Error showing video info bottom sheet", e);
             JoyToast.error(context, context.getString(R.string.records_error_video_info), Toast.LENGTH_SHORT).show();

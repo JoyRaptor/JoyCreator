@@ -544,19 +544,9 @@
     <string name="video_menu_info">Bilgi</string>
     <string name="video_menu_copy_filename">Dosya Adını Kopyala</string>
     <string name="video_info_file_name">Dosya Adı</string>
-    <string name="video_info_file_size">Dosya Boyutu</string>
-    <string name="video_info_file_path">Dosya Yolu</string>
     <string name="video_info_last_modified">Son Değiştirilme</string>
-    <string name="video_info_duration">Süre</string>
-    <string name="video_info_resolution">Çözünürlük</string>
-    <string name="video_info_fps">Kare Hızı</string>
-    <string name="video_info_codec">Kodek</string>
-    <string name="video_info_bitrate">Bit Hızı</string>
-    <string name="video_info_geotag">Konum</string>
     <string name="video_info_copy_clipboard">Panoya Kopyala</string>
     <string name="video_info_copy_subtitle">Video bilgilerini kopyala</string>
-    <string name="video_info_unknown">Bilinmiyor</string>
-    <string name="video_info_no_location">Konum verisi yok</string>
     <string name="video_menu_mark_viewed">İzlenmiş Olarak İşaretle</string>
     <string name="video_menu_mark_unviewed">İzlenmemiş Olarak İşaretle</string>
     <string name="video_menu_open_with">Birlikte aç...</string>
@@ -2562,7 +2552,6 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="webcam_overlay_off">Kapalı</string>
     <string name="webcam_overlay_notification_title">Web kamerası katmanı etkin</string>
     <string name="fadrec_recording_flash">Kayıt başladı!</string>
-    <string name="video_info_loading">Yükleniyor…</string>
     <string name="faditor_timeline_resize_handle">Zaman çizelgesini ve önizlemeyi boyutlandırmak için sürükle</string>
     <string name="faditor_export_preparing">Dışa aktarma hazırlanıyor…</string>
     <string name="faditor_export_compositing">Video birleştiriliyor…</string>

@@ -322,19 +322,9 @@
     <string name="video_menu_copy_filename">Αντιγραφή Ονόματος Αρχείου</string>
     <!-- Video Info Strings -->
     <string name="video_info_file_name">Όνομα Αρχείου</string>
-    <string name="video_info_file_size">Μέγεθος Αρχείου</string>
-    <string name="video_info_file_path">Διαδρομή Αρχείου</string>
     <string name="video_info_last_modified">Τελευταία Τροποποίηση</string>
-    <string name="video_info_duration">Διάρκεια</string>
-    <string name="video_info_resolution">Ανάλυση</string>
-    <string name="video_info_fps">Ρυθμός Καρέ</string>
-    <string name="video_info_codec">Κωδικοποιητής</string>
-    <string name="video_info_bitrate">Ρυθμός Μεταφοράς</string>
-    <string name="video_info_geotag">Τοποθεσία</string>
     <string name="video_info_copy_clipboard">Αντιγραφή στο Πρόχειρο</string>
     <string name="video_info_copy_subtitle">Αντιγραφή πληροφοριών βίντεο</string>
-    <string name="video_info_unknown">Άγνωστο</string>
-    <string name="video_info_no_location">Δεν υπάρχουν δεδομένα τοποθεσίας</string>
     <string name="video_menu_mark_viewed">Σήμανση ως Θεαμένο</string>
     <string name="video_menu_mark_unviewed">Σήμανση ως Μη Θεαμένο</string>
     <string name="video_menu_upload_youtube">Μεταφόρτωση στο YouTube</string>
@@ -2731,7 +2721,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="webcam_overlay_off">Ανενεργό</string>
     <string name="webcam_overlay_notification_title">Η επικάλυψη webcam είναι ενεργή</string>
     <string name="fadrec_recording_flash">Γίνεται εγγραφή!</string>
-    <string name="video_info_loading">Φόρτωση…</string>
     <string name="faditor_timeline_resize_handle">Σύρε για αλλαγή μεγέθους χρονοδιαγράμματος και προεπισκόπησης</string>
     <string name="faditor_export_preparing">Προετοιμασία εξαγωγής…</string>
     <string name="faditor_export_compositing">Συνδυασμός βίντεο…</string>

@@ -31,6 +31,7 @@ public final class LibraryVideoActions {
         LibraryItem it = new LibraryItem("media:" + uri, LibraryKind.RECORDINGS, n != null ? n : "", 0L, -1L, false);
         it.fileKind = FileKind.VIDEO;
         it.uri = uri.toString();
+        it.thumb = it.uri;
         it.fileName = n;
         it.captureCategory = captureCategory;
         return it;

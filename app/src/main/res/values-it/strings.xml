@@ -368,19 +368,9 @@
 
     <!-- Video Info Strings -->
     <string name="video_info_file_name">Nome file</string>
-    <string name="video_info_file_size">Dimensione file</string>
-    <string name="video_info_file_path">Percorso file</string>
     <string name="video_info_last_modified">Ultima modifica</string>
-    <string name="video_info_duration">Durata</string>
-    <string name="video_info_resolution">Risoluzione</string>
-    <string name="video_info_fps">Frequenza fotogrammi</string>
-    <string name="video_info_codec">Codec</string>
-    <string name="video_info_bitrate">Bitrate</string>
-    <string name="video_info_geotag">Posizione</string>
     <string name="video_info_copy_clipboard">Copia negli appunti</string>
     <string name="video_info_copy_subtitle">Copia informazioni video</string>
-    <string name="video_info_unknown">Sconosciuto</string>
-    <string name="video_info_no_location">Nessun dato di posizione</string>
     <string name="video_menu_mark_viewed">Segna come visto</string>
     <string name="video_menu_mark_unviewed">Segna come non visto</string>
     <string name="video_menu_upload_youtube">Carica su YouTube</string>
@@ -2653,7 +2643,6 @@
     <string name="webcam_overlay_off">Disattivata</string>
     <string name="webcam_overlay_notification_title">Sovrapposizione webcam attiva</string>
     <string name="fadrec_recording_flash">Registrazione in corso!</string>
-    <string name="video_info_loading">Caricamento…</string>
     <string name="faditor_timeline_resize_handle">Trascina per ridimensionare timeline e anteprima</string>
     <string name="faditor_export_preparing">Preparazione dell\'esportazione…</string>
     <string name="faditor_export_compositing">Composizione del video…</string>

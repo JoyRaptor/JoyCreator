@@ -167,19 +167,9 @@
 
     <!-- Video Info Strings -->
     <string name="video_info_file_name">Имя файла</string>
-    <string name="video_info_file_size">Размер файла</string>
-    <string name="video_info_file_path">Путь к файлу</string>
     <string name="video_info_last_modified">Последнее изменение</string>
-    <string name="video_info_duration">Длительность</string>
-    <string name="video_info_resolution">Разрешение</string>
-    <string name="video_info_fps">Частота кадров</string>
-    <string name="video_info_codec">Кодек</string>
-    <string name="video_info_bitrate">Битрейт</string>
-    <string name="video_info_geotag">Местоположение</string>
     <string name="video_info_copy_clipboard">Копировать в буфер обмена</string>
     <string name="video_info_copy_subtitle">Копировать информацию о видео</string>
-    <string name="video_info_unknown">Неизвестно</string>
-    <string name="video_info_no_location">Нет данных о местоположении</string>
     <string name="video_menu_mark_viewed">Отметить как просмотренное</string>
     <string name="video_menu_mark_unviewed">Отметить как непросмотренное</string>
     <string name="video_menu_upload_youtube">Загрузить на YouTube</string>
@@ -3353,7 +3343,6 @@ Joy Creator использует фрагментированный формат
     <string name="webcam_overlay_off">Выкл.</string>
     <string name="webcam_overlay_notification_title">Вебкамера поверх видео включена</string>
     <string name="fadrec_recording_flash">Идёт запись!</string>
-    <string name="video_info_loading">Загрузка…</string>
     <string name="faditor_timeline_resize_handle">Потяни, чтобы изменить размер таймлайна и просмотра</string>
     <string name="faditor_export_preparing">Подготовка экспорта…</string>
     <string name="faditor_export_compositing">Сборка видео…</string>

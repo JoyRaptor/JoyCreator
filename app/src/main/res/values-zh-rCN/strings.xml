@@ -437,7 +437,6 @@
     <string name="recording_controls_title">对焦 · 曝光 · 变焦</string>
     <string name="mainpage_camera_front">前置摄像头</string>
     <string name="mainpage_camera_back">后置摄像头</string>
-    <string name="video_info_bitrate">比特率</string>
     <string name="row_bitrate_title">比特率</string>
     <string name="helper_audio_advanced">自定义比特率和采样率，以实现质量/大小平衡。</string>
     <string name="helper_audio_bitrate_detail">推荐：192000 bps 可获得高质量立体声。调低码率可减小文件，但可能影响音质。范围：64000 – 384000 bps。</string>
@@ -458,19 +457,10 @@
     <string name="video_menu_save_move">移动到图库</string>
     <string name="video_menu_save_move_desc">将文件移动到 Downloads/Joy Creator（节省存储空间）</string>
     <string name="video_menu_save_longpress_helper">长按保存到图库以选择复制或移动</string>
-    <string name="video_info_codec">编解码器</string>
     <string name="video_info_file_name">文件名</string>
-    <string name="video_info_file_size">文件大小</string>
-    <string name="video_info_file_path">文件路径</string>
     <string name="video_info_last_modified">最后修改</string>
-    <string name="video_info_fps">帧率</string>
-    <string name="video_info_duration">时长</string>
-    <string name="video_info_resolution">分辨率</string>
-    <string name="video_info_geotag">位置</string>
     <string name="video_info_copy_clipboard">复制到剪贴板</string>
     <string name="video_info_copy_subtitle">复制视频信息</string>
-    <string name="video_info_unknown">未知</string>
-    <string name="video_info_no_location">无位置数据</string>
     <string name="video_menu_mark_viewed">标记为已查看</string>
     <string name="video_menu_mark_unviewed">标记为未查看</string>
     <string name="video_menu_upload_faddrive">上传到 FadDrive</string>
@@ -4505,7 +4495,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
     <string name="webcam_overlay_off">关</string>
     <string name="webcam_overlay_notification_title">摄像头悬浮画面已开启</string>
     <string name="fadrec_recording_flash">正在录制！</string>
-    <string name="video_info_loading">加载中…</string>
     <string name="faditor_timeline_resize_handle">拖动以调整时间轴和预览的大小</string>
     <string name="faditor_export_preparing">正在准备导出…</string>
     <string name="faditor_export_compositing">正在合成视频…</string>

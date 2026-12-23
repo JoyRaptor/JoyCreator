@@ -901,19 +901,9 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
         <item quantity="other">Lösche %d Elemente im Hintergrund.</item>
     </plurals>
     <string name="video_info_file_name">Dateiname</string>
-    <string name="video_info_file_size">Dateigröße</string>
-    <string name="video_info_file_path">Dateipfad</string>
     <string name="video_info_last_modified">Zuletzt geändert</string>
-    <string name="video_info_duration">Dauer</string>
-    <string name="video_info_resolution">Auflösung</string>
-    <string name="video_info_fps">Bildrate</string>
-    <string name="video_info_codec">Codec</string>
-    <string name="video_info_bitrate">Bitrate</string>
-    <string name="video_info_geotag">Standort</string>
     <string name="video_info_copy_clipboard">In Zwischenablage kopieren</string>
     <string name="video_info_copy_subtitle">Video-Informationen kopieren</string>
-    <string name="video_info_unknown">Unbekannt</string>
-    <string name="video_info_no_location">Keine Standortdaten</string>
     <string name="video_menu_open_with">Öffnen mit …</string>
     <string name="chooser_open_with">Öffnen mit</string>
     <string name="image_viewer_title">Foto-Ansicht</string>
@@ -2607,7 +2597,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="webcam_overlay_off">Aus</string>
     <string name="webcam_overlay_notification_title">Webcam-Overlay aktiv</string>
     <string name="fadrec_recording_flash">Aufnahme läuft!</string>
-    <string name="video_info_loading">Lädt …</string>
     <string name="faditor_timeline_resize_handle">Ziehen, um Zeitleiste und Vorschau anzupassen</string>
     <string name="faditor_export_preparing">Export wird vorbereitet …</string>
     <string name="faditor_export_compositing">Video wird zusammengesetzt …</string>

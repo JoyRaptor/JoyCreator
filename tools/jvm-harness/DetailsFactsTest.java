@@ -1,0 +1,74 @@
+import com.fadcam.ui.library.DetailsFacts;
+
+/** What the Details sheet reads out of FFprobe's answer, and how it writes it (FR1-f, 12-23). */
+public class DetailsFactsTest {
+    static int ok, bad;
+
+    static void eq(String what, Object want, Object got) {
+        if (String.valueOf(want).equals(String.valueOf(got))) ok++;
+        else { bad++; System.out.println("FAIL " + what + ": want [" + want + "] got [" + got + "]"); }
+    }
+
+    static String film(String video, String formatTags) {
+        return "{\"streams\":[{\"codec_type\":\"video\",\"codec_name\":\"h264\"," + video + "},"
+                + "{\"codec_type\":\"audio\",\"codec_name\":\"aac\",\"channels\":2,\"sample_rate\":\"48000\"}],"
+                + "\"format\":{\"duration\":\"14.034\",\"bit_rate\":\"12412000\",\"tags\":{" + formatTags + "}}}";
+    }
+
+    public static void main(String[] a) {
+        // a phone held upright: the file is 1920 wide and says "turn me"; the sheet FadCam had called this 1920 x 1080
+        DetailsFacts f = DetailsFacts.ofProbe(film("\"width\":1920,\"height\":1080,\"avg_frame_rate\":\"30000/1001\","
+                + "\"side_data_list\":[{\"side_data_type\":\"Display Matrix\",\"rotation\":-90}]",
+                "\"creation_time\":\"2026-12-23T14:02:11.000000Z\",\"location\":\"+40.7128-074.0060/\""));
+        eq("upright", "1080 × 1920", f.pixels());
+        eq("size name", "1080p", f.sizeName(false));
+        eq("speed", "29.97", f.speed());
+        eq("length", 14034, f.durationMs);
+        eq("rate", "12.4 Mbps", f.rate());
+        eq("codec", "H.264", f.picture);
+        eq("sound", "AAC 2 48 kHz", f.sound + " " + f.channels + " " + f.pitch());
+        eq("filmed", 1798034531000L, f.filmedMs);
+        eq("place", "40.712800, -74.006000", f.coordinates());
+
+        f = DetailsFacts.ofProbe(film("\"width\":3840,\"height\":2160,\"avg_frame_rate\":\"0/0\",\"r_frame_rate\":\"60/1\","
+                + "\"tags\":{\"rotate\":\"180\"}", "\"creation_time\":\"1904-01-01T00:00:00.000000Z\",\"location\":\"+0.0000+0.0000/\""));
+        eq("4K", "4K", f.sizeName(false));
+        eq("upside down is not sideways", "3840 × 2160", f.pixels());
+        eq("second-best speed", "60", f.speed());
+        eq("1904 is no date", 0, f.filmedMs);
+        eq("0,0 is no place", "", f.coordinates());
+
+        f = DetailsFacts.ofProbe(film("\"width\":720,\"height\":1280,\"avg_frame_rate\":\"2999/100\"", ""));
+        eq("29.99 is 30", "30", f.speed());
+        eq("no tags", "0 false", f.filmedMs + " " + f.hasPlace);
+
+        // a song with cover art is a sound
+        f = DetailsFacts.ofProbe("{\"streams\":[{\"codec_type\":\"video\",\"codec_name\":\"mjpeg\",\"width\":600,\"height\":600,"
+                + "\"disposition\":{\"attached_pic\":1}},{\"codec_type\":\"audio\",\"codec_name\":\"mp3\",\"channels\":1,"
+                + "\"sample_rate\":\"44100\"}],\"format\":{\"duration\":\"201.5\",\"bit_rate\":\"128000\"}}");
+        eq("cover", "false true", f.hasPicture + " " + f.hasSound);
+        eq("song", "MP3 44.1 kHz 128 kbps", f.sound + " " + f.pitch() + " " + f.rate());
+        eq("no pixels", "", f.pixels());
+
+        // no sound; numbers missing or nonsense: said to be unknown, never made up
+        f = DetailsFacts.ofProbe("{\"streams\":[{\"codec_type\":\"video\",\"width\":\"N/A\"}],\"format\":{\"duration\":\"N/A\"}}");
+        eq("nothing known", "0|||||false", f.durationMs + "|" + f.pixels() + "|" + f.speed() + "|" + f.rate() + "|" + f.picture + "|" + f.hasSound);
+        eq("not JSON", null, DetailsFacts.ofProbe("oops"));
+        eq("empty", null, DetailsFacts.ofProbe("{}"));
+
+        DetailsFacts p = new DetailsFacts();
+        p.width = 4000; p.height = 3000;
+        eq("photo", "12 MP", p.sizeName(true));
+        p.width = 640; p.height = 480;
+        eq("small photo", "0.31 MP", p.sizeName(true));
+        eq("off the globe", false, p.place(91, 10));
+
+        eq("folders", "Phone › Joy Creator › Clips", DetailsFacts.folders("/storage/emulated/0/Joy Creator/Clips/x.mp4", "Phone", "Card"));
+        eq("top", "Phone", DetailsFacts.folders("/storage/emulated/0/x.mp4", "Phone", "Card"));
+        eq("card", "Card › DCIM", DetailsFacts.folders("/storage/1A2B-3C4D/DCIM/x.mp4", "Phone", "Card"));
+        eq("another app's link", "", DetailsFacts.folders("content://media/external/video/media/7", "Phone", "Card"));
+
+        System.out.println("DetailsFacts " + ok + " ok, " + bad + " failed");
+        if (bad > 0) System.exit(1);
+    }
+}

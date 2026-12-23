@@ -368,19 +368,9 @@
 
     <!-- Video Info Strings -->
     <string name="video_info_file_name">Nombre de archivo</string>
-    <string name="video_info_file_size">Tamaño de archivo</string>
-    <string name="video_info_file_path">Ruta de archivo</string>
     <string name="video_info_last_modified">Última modificación</string>
-    <string name="video_info_duration">Duración</string>
-    <string name="video_info_resolution">Resolución</string>
-    <string name="video_info_fps">Velocidad de fotogramas</string>
-    <string name="video_info_codec">Códec</string>
-    <string name="video_info_bitrate">Tasa de bits</string>
-    <string name="video_info_geotag">Ubicación</string>
     <string name="video_info_copy_clipboard">Copiar al portapapeles</string>
     <string name="video_info_copy_subtitle">Copiar información del video</string>
-    <string name="video_info_unknown">Desconocido</string>
-    <string name="video_info_no_location">Sin datos de ubicación</string>
     <string name="video_menu_mark_viewed">Marcar como visto</string>
     <string name="video_menu_mark_unviewed">Marcar como no visto</string>
     <string name="video_menu_upload_youtube">Subir a YouTube</string>
@@ -2776,7 +2766,6 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="webcam_overlay_off">Desactivada</string>
     <string name="webcam_overlay_notification_title">Superposición de webcam activa</string>
     <string name="fadrec_recording_flash">¡Grabando!</string>
-    <string name="video_info_loading">Cargando…</string>
     <string name="faditor_timeline_resize_handle">Arrastra para cambiar el tamaño de la línea de tiempo y la vista previa</string>
     <string name="faditor_export_preparing">Preparando la exportación…</string>
     <string name="faditor_export_compositing">Componiendo el video…</string>

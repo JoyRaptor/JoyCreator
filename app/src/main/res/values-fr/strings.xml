@@ -1031,31 +1031,21 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="video_info_file_name">File Name</string>
 
-<string name="video_info_file_size">File Size</string>
 
-<string name="video_info_file_path">File Path</string>
 
 <string name="video_info_last_modified">Last Modified</string>
 
-<string name="video_info_duration">Duration</string>
 
-<string name="video_info_resolution">Resolution</string>
 
-<string name="video_info_fps">Frame Rate</string>
 
-<string name="video_info_codec">Codec</string>
 
-<string name="video_info_bitrate">Bitrate</string>
 
-<string name="video_info_geotag">Location</string>
 
 <string name="video_info_copy_clipboard">Copy to Clipboard</string>
 
 <string name="video_info_copy_subtitle">Copy video information</string>
 
-<string name="video_info_unknown">Unknown</string>
 
-<string name="video_info_no_location">No location data</string>
 
 <string name="video_menu_mark_viewed">Mark as Viewed</string>
 
@@ -4305,7 +4295,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="webcam_overlay_off">Désactivée</string>
     <string name="webcam_overlay_notification_title">Incrustation webcam active</string>
     <string name="fadrec_recording_flash">Enregistrement en cours !</string>
-    <string name="video_info_loading">Chargement…</string>
     <string name="faditor_timeline_resize_handle">Fais glisser pour redimensionner la timeline et l\'aperçu</string>
     <string name="faditor_export_preparing">Préparation de l\'export…</string>
     <string name="faditor_export_compositing">Assemblage de la vidéo…</string>

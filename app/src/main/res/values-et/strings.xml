@@ -368,19 +368,9 @@
 
     <!-- Video Info Strings -->
     <string name="video_info_file_name">Failinimi</string>
-    <string name="video_info_file_size">Faili suurus</string>
-    <string name="video_info_file_path">Faili asukoht</string>
     <string name="video_info_last_modified">Viimati muudetud</string>
-    <string name="video_info_duration">Kestus</string>
-    <string name="video_info_resolution">Eraldusvõime</string>
-    <string name="video_info_fps">Kaadrisagedus</string>
-    <string name="video_info_codec">Koodek</string>
-    <string name="video_info_bitrate">Bitikiirus</string>
-    <string name="video_info_geotag">Asukoht</string>
     <string name="video_info_copy_clipboard">Kopeeri lõikelauale</string>
     <string name="video_info_copy_subtitle">Kopeeri video teave</string>
-    <string name="video_info_unknown">Tundmatu</string>
-    <string name="video_info_no_location">Asukohaandmed puuduvad</string>
     <string name="video_menu_mark_viewed">Märgi vaadatuks</string>
     <string name="video_menu_mark_unviewed">Märgi vaatamatuks</string>
     <string name="video_menu_upload_youtube">Laadi üles YouTube\'i</string>
@@ -2673,7 +2663,6 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="webcam_overlay_off">Väljas</string>
     <string name="webcam_overlay_notification_title">Veebikaamera pealiskuva on aktiivne</string>
     <string name="fadrec_recording_flash">Salvestan!</string>
-    <string name="video_info_loading">Laadin…</string>
     <string name="faditor_timeline_resize_handle">Lohista, et muuta ajatelje ja eelvaate suurust</string>
     <string name="faditor_export_preparing">Valmistan eksporti ette…</string>
     <string name="faditor_export_compositing">Panen videot kokku…</string>

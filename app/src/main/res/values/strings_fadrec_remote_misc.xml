@@ -14,7 +14,6 @@
     <string name="webcam_avatar_missing">Saved avatar missing — webcam shows</string>
     <string name="miniapp_title">Mini App</string>
     <string name="miniapp_desc">Learn more about this upcoming feature</string>
-    <string name="videoinfo_copied">Video info copied to clipboard</string>
     <string name="videoinfo_no_clipboard">Couldn\'t reach the clipboard</string>
     <string name="watch_no_video_uri">No video to play</string>
     <string name="watch_cannot_play_video">Couldn\'t play video: %1$s</string>

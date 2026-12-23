@@ -28,6 +28,7 @@ adb logcat -d -v epoch -s TextLab:* UndoManager:* | grep -E "preview|Undone" | t
 late=$(adb logcat -d -s TextLab:* | grep -c "made in"); echo "looks finished after the drawer closed: $late"
 [ "$late" = 0 ] && r=1 || r=0; yes_no "no look is drawn once the drawer is closed" $r
 # the pictures must still come while the drawer is open
+for i in 1 2 3 4; do swipe 200 2120 1000 2120 300; settle 1; done   # back to the start of the strip
 adb logcat -c; for i in 1 2 3 4; do has tool_text_icon && break; swipe 918 2120 300 2120 300; settle 2; done
 tap_text tool_text_icon >/dev/null 2>&1; settle 90; shot looks_open
 adb logcat -d -s TextLab:* | grep -E "preview" | tail -20

@@ -12,14 +12,14 @@ yes_no() { if [ "$2" = 1 ]; then say "PASS $1"; else say "FAIL $1"; fi; }
 open_studio TEST-missing; key 4; settle 2; in_studio || open_studio TEST-missing
 see missing_open
 tap_text btn_export >/dev/null 2>&1; settle 3
-for i in 1 2 3; do has "Export Now" || break; tap_text "Export Now" >/dev/null 2>&1; [ $i = 1 ] && shot missing_at_once; settle 2; done   # a tap can be lost
+for i in 1 2 3; do has "Export now" || break; tap_text "Export now" >/dev/null 2>&1; [ $i = 1 ] && shot missing_at_once; settle 2; done   # a tap can be lost
 see missing_after
 has "Media Catalog" && r=1 || r=0; yes_no "a missing file: the relink window opens and stays" $r
 calm "missing: export"
 open_studio TEST-full; tap_text btn_export >/dev/null 2>&1; settle 3
 FREE=$(adb shell df /data | tail -1 | awk '{print $4}')
 adb shell "fallocate -l $(( (FREE - 6000) * 1024 )) /data/local/tmp/TEST_fill"; adb shell "dd if=/dev/zero of=/data/local/tmp/TEST_fill2 bs=4096" 2>&1 | tail -1; adb shell df /data | tail -1
-tap_text "Export Now" >/dev/null 2>&1; settle 4; shot full_export; dump >/dev/null
+tap_text "Export now" >/dev/null 2>&1; settle 4; shot full_export; dump >/dev/null
 # the screen's own dump may not fit on a full phone: free it first, the window stays
 adb shell rm -f /data/local/tmp/TEST_fill /data/local/tmp/TEST_fill2; settle 2; see full_export_freed
 has "no space left on this phone" && r=1 || r=0; yes_no "a full phone: the message says so" $r

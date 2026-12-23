@@ -197,7 +197,7 @@ public final class StudioSoundOnlyTest {
         }
     }
 
-    /** W1-P014g: Clean fillers lists the words first; only "um" and the "like" between commas go; one Undo. */
+    /** W1-P014g: the ums are marked first; only "um" and the "like" between commas are, and they go in one Undo. */
     @Test public void umsAreShownBeforeTheyGo() throws Exception {
         FaditorProject p = new FaditorProject("p014g-ums");
         AudioClip voice = sound("voice", "v", 0, 10_000, false);
@@ -214,18 +214,27 @@ public final class StudioSoundOnlyTest {
             Thread.sleep(1500);
             shot(p, "1-shown");
             String[] gone = new String[1];
-            Runnable read = () -> gone[0] = struck(a);
+            Runnable read = () -> gone[0] = places(a, "voice");
             onMain(read);
-            assertEquals("nothing goes before it is agreed", "", gone[0]);
-            tap("Take out");
-            Thread.sleep(1500);
+            assertEquals("nothing goes before it is agreed", "0:0-10000", gone[0]);
+            // "um" is at 0 to 0.6 s, "like," at 4.9 to 5.5 s; "I like" and "very very" are not marked to go.
+            onMain(() -> {
+                com.fadcam.ui.faditor.sound.SoundFocus f = ((com.fadcam.ui.faditor.sound.SoundDesk) field(a, "soundDesk")).focus();
+                f.show(com.fadcam.ui.faditor.sound.SoundMarks.Kind.GAP, false);   // this one is about the words
+                List<long[]> going = f.going();
+                assertEquals("the um and the like between commas", 2, going.size());
+                assertTrue("the um", going.get(0)[0] == 0 && going.get(0)[1] <= 700);
+                assertTrue("the like", going.get(1)[0] >= 4800 && going.get(1)[1] <= 5600);
+            });
+            tap("Cut 2");
+            Thread.sleep(2500);
             shot(p, "2-taken-out");
             onMain(read);
-            assertEquals("the um and the like between commas", "um like, ", gone[0]);
+            assertEquals("two pieces are left: " + gone[0], 2, gone[0].split(" ").length);
             onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
             Thread.sleep(1500);
             onMain(read);
-            assertEquals("one Undo", "", gone[0]);
+            assertEquals("one Undo", "0:0-10000", gone[0]);
         }
     }
 
@@ -376,12 +385,6 @@ public final class StudioSoundOnlyTest {
         return tr;
     }
 
-    static String struck(FaditorEditorActivity a) {
-        StringBuilder b = new StringBuilder();
-        for (TranscriptWord w : clip(a, "voice").getTranscript().words) if (w.struck) b.append(w.text).append(' ');
-        return b.toString();
-    }
-
     /** Every piece of a sound as "start:in-out", in order. */
     static String places(FaditorEditorActivity a, String label) {
         StringBuilder b = new StringBuilder();
@@ -402,7 +405,7 @@ public final class StudioSoundOnlyTest {
         android.view.accessibility.AccessibilityNodeInfo root = MotionEmu.ins().getUiAutomation().getRootInActiveWindow();
         assertNotNull("a window is up", root);
         for (android.view.accessibility.AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText(text)) {
-            if (n.getText() == null || !text.contentEquals(n.getText())) continue;
+            if (n.getText() == null || !text.contentEquals(n.getText()) && !n.getText().toString().startsWith(text + ",")) continue;
             for (android.view.accessibility.AccessibilityNodeInfo c = n; c != null; c = c.getParent()) {
                 if (c.isClickable() && c.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)) return;
             }

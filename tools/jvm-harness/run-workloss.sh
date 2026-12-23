@@ -48,8 +48,14 @@ ARGS=$(mktemp); RUNARGS=$(mktemp)
   printf -- '-sourcepath "%s"\n' "$SRC"; } > "$ARGS"
 printf -- '-cp "%s;%s"\n' "$OUT" "$CP" > "$RUNARGS"
 
-javac @"$ARGS" tools/jvm-harness/WorkLossStorageTest.java tools/jvm-harness/SavedTimelineContentTest.java || exit 1
+javac @"$ARGS" tools/jvm-harness/WorkLossStorageTest.java tools/jvm-harness/SavedTimelineContentTest.java tools/jvm-harness/OldProjectsTest.java || exit 1
 # Positive control on the COMPILE itself — the run-matte lesson.
 [ -f "$OUT/WorkLossStorageTest.class" ] || { echo "no WorkLossStorageTest class — the compile did not run"; exit 1; }
 
-java @"$RUNARGS" WorkLossStorageTest && java @"$RUNARGS" SavedTimelineContentTest
+OLD="tasks/a6/project.json $(ls export/fixtures/parity/0[1-7]*.json tools/cloud/emulator/assets/*/*roject.json tools/jvm-harness/joybot-bench/fixtures/*.project.json | tr '\n' ' ')"
+# (parity 08 is made by hand and has a title without a place, which no build ever saved)
+# OLD_PROJECTS: more project files to try (read, never written)
+java @"$RUNARGS" WorkLossStorageTest; A=$?
+java @"$RUNARGS" SavedTimelineContentTest; B=$?
+java -Dfile.encoding=UTF-8 @"$RUNARGS" OldProjectsTest $OLD ${OLD_PROJECTS:-}; C=$?
+[ $((A + B + C)) = 0 ]

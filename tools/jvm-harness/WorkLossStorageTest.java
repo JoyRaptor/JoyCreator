@@ -134,8 +134,48 @@ public class WorkLossStorageTest {
             FaditorProject interrupted = storage().load(saved.getId());
             check(interrupted != null && "Recovered and edited".equals(interrupted.getName()),
                     "complete orphaned staging file recovers when committed files are unreadable");
+            Files.deleteIfExists(main.toPath());   // the load above finished that save
             Files.write(stage.toPath(), "{broken".getBytes(StandardCharsets.UTF_8));
             check(storage().load(saved.getId()) == null, "partial orphan never opens");
+        }
+
+        // ── The app stopped between the two renames of a save: project.json is away, the backup is one save old and
+        // the newest save lies whole in project.json.tmp. The newest one opens.
+        {
+            ProjectStorage first = storage();
+            FaditorProject p = video("One save ago");
+            first.save(p);
+            p.setName("The last thing I did");
+            first.save(p);
+            File dir = projectDir(p.getId());
+            Files.move(new File(dir, "project.json").toPath(), new File(dir, "project.json.tmp").toPath());
+            FaditorProject back = storage().load(p.getId());
+            check(back != null && "The last thing I did".equals(back.getName()),
+                    "stopped between the renames: the newest save opens, was " + (back == null ? null : back.getName()));
+            check(back != null && !back.isOpenedFromOlderSave(), "and nothing is said, for nothing is missing");
+            check(back != null && storage().save(back)
+                    && "The last thing I did".equals(storage().load(p.getId()).getName()), "and it saves again");
+        }
+
+        // ── A damaged project.json opens from its backup, and the person is told ────────────────
+        {
+            ProjectStorage first = storage();
+            FaditorProject p = video("Before");
+            first.save(p);
+            p.setName("After");
+            first.save(p);
+            check(!storage().load(p.getId()).isOpenedFromOlderSave(), "a healthy project says nothing");
+            File main = new File(projectDir(p.getId()), "project.json");
+            byte[] whole = Files.readAllBytes(main.toPath());
+            int silent = 0, dead = 0;
+            for (int cut = 0; cut < whole.length - 1; cut += Math.max(1, whole.length / 60)) {
+                Files.write(main.toPath(), java.util.Arrays.copyOf(whole, cut));
+                FaditorProject back = storage().load(p.getId());
+                if (back == null) dead++;
+                else if (!back.isOpenedFromOlderSave()) silent++;
+            }
+            check(dead == 0, "cut off anywhere, it still opens (" + dead + " did not)");
+            check(silent == 0, "cut off anywhere, an older save is never opened without a word (" + silent + " were)");
         }
 
         // ── 1. An audio-only project reopens as it was last saved, not one save behind ─────────

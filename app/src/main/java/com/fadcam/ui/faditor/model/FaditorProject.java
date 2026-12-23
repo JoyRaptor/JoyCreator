@@ -392,6 +392,16 @@ public class FaditorProject {
     }
 
     /**
+     * The newest save could not be read (cut off by a crash or a flat battery) and this is the one before it. The
+     * editor says so once; a transient marker of this load, never saved.
+     */
+    private transient boolean openedFromOlderSave;
+
+    public boolean isOpenedFromOlderSave() { return openedFromOlderSave; }
+
+    public void setOpenedFromOlderSave(boolean value) { openedFromOlderSave = value; }
+
+    /**
      * The on-disk {@code lastModified} value this copy last confirmed matches the
      * file (see {@link #diskLastModifiedAtLastSync}'s doc), or {@code -1} if never
      * synced (e.g. a brand-new project that has not yet been saved once).

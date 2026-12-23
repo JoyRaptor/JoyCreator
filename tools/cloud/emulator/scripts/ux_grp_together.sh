@@ -7,7 +7,7 @@ pick_assets
 place() { timeline_box; find_film; TY=$((FILM_Y - 118)); SY=$((FILM_Y + 170)); EX=$((TL + 220)); }
 # groups <project>: who is kept together, from the saved project
 groups() {
-    settle 2; project_json "$1" > /tmp/g.json
+    settle 5; project_json "$1" > /tmp/g.json   # the editor saves about 3 s after an edit
     python3 -c '
 import json
 t = json.load(open("/tmp/g.json"))["timeline"]

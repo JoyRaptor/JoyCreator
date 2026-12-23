@@ -371,6 +371,8 @@ Columns below: **What** · **Source** (file:line, date) · **Kind** · **In code
 
 ### 2.12 Decisions still owed, not in today's S-list
 
+**12-23:** already settled by what is built: D-3 (Faded Night), D-13's amber handles on a cyan box, D-14's lobby count, D-15's clock widget, D-18, D-20 (panel removed), D-22 (slide as an object on top), D-23 (clears the preset). The rest have a recommended answer each in the owner's sitting page.
+
 | # | Question | Source |
 |---|---|---|
 | D-1 | Setup hub grouping and the Capture-link pattern (nav D1) | `NAV_SPEC.md:142` |

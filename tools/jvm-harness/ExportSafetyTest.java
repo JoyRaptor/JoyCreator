@@ -46,6 +46,25 @@ public class ExportSafetyTest {
         check("negative length is safe", ExportSpace.estimateBytes(-5, "HIGH", false, false)
                 == ExportSpace.FLOOR_BYTES);
 
+        // ── 12-23: room for the picture's own size, and for what is left ─────────────────────
+        long k4 = ExportSpace.videoBitsPerSecond("HIGH", 3840, 2160, 30f);
+        check("4K at 30 is about 35 Mbit/s, as media3 asks", k4 > 34_000_000L && k4 < 36_000_000L);
+        check("4K at 60 is twice that", ExportSpace.videoBitsPerSecond("HIGH", 3840, 2160, 60f) == 2 * k4);
+        check("a small picture asks for little", ExportSpace.videoBitsPerSecond("HIGH", 320, 180, 30f) == 1_000_000L);
+        check("no size known: as before", ExportSpace.videoBitsPerSecond("LOW", 0, 0, 30f) == 4_000_000L);
+        long hour = 3_600_000L;
+        long fresh = ExportSpace.stillNeeded(hour, hour, 0, 0, k4, false);
+        long nearly = ExportSpace.stillNeeded(300_000L, hour, hour - 300_000L, 3300 * 4_350_000L, k4, true);
+        check("an hour of 4K needs its parts and the film", fresh > 34_000 * mb && fresh < 40_000 * mb);
+        check("with 55 of 60 minutes made, only the last part and the film", nearly < fresh * 0.55);
+        check("the made parts' own size is the measure",
+                ExportSpace.stillNeeded(300_000L, hour, hour - 300_000L, 3300 * 500_000L, k4, true) < nearly / 5);
+        check("a full phone is seen through the wrapping", ExportSpace.saysFull(new RuntimeException("Muxer error",
+                new java.io.IOException("write failed: ENOSPC (No space left on device)"))));
+        check("another trouble is not", !ExportSpace.saysFull(new RuntimeException("Muxer error", new java.io.IOException("EIO"))));
+        check("what stopped is found again", ExportSpace.NoRoom.in(new Exception("Part 3 of 12",
+                new ExportSpace.NoRoom(5, true, null))).neededBytes == 5);
+
         // ── E15: the refusal rule ───────────────────────────────────────────────────────────
         long need = 1000 * mb;
         check("plenty of room is not refused", !ExportSpace.shortOfSpace(need, 5000 * mb));

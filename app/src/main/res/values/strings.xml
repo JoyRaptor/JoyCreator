@@ -1130,7 +1130,7 @@
     <string name="faditor_export_note_sound">Sound</string>
     <string name="faditor_export_note_pip_sound">Picture-in-picture sound</string>
     <string name="faditor_export_needs_app_open">The next export could not start in the background. Open Joy Creator and export again; your project is safe.</string>
-    <string name="faditor_export_time_limit">Android stopped the export after its daily time limit. Open Joy Creator and export again; your project is safe.</string>
+    <string name="faditor_export_time_limit">Android stopped the export after its daily time limit. Open Joy Creator and export again: the finished parts of a long film are kept, so it carries on from there. Your project is safe.</string>
     <string name="faditor_font_picker_title">Font</string>
     <string name="faditor_font_import">Import font…</string>
     <string name="faditor_font_row_selected">%1$s (selected)</string>
@@ -1580,6 +1580,9 @@
     <string name="faditor_export_result_open_records">Tap to play · View in Library</string>
     <string name="faditor_export_cancelled">Export cancelled</string>
     <string name="faditor_export_no_room">There is not enough free space on this phone for this export. Free up about %1$s (delete old exports or videos you no longer need) and try again. Your project is safe.</string>
+    <string name="faditor_export_ran_out">There was not enough free space on this phone to finish the export. Free up about %1$s (delete old exports or videos you no longer need) and try again. Your project is safe.</string>
+    <string name="faditor_export_ran_out_kept">There was not enough free space on this phone to finish the export. Free up about %1$s (delete old exports or videos you no longer need) and try again: the parts already made are kept, so it carries on from there. Your project is safe.</string>
+    <string name="faditor_export_stopped">The export stopped before it finished. Tap to open the project and try again. The finished parts of a long film are kept, so it carries on from there. Your project is safe.</string>
     <string name="faditor_export_prepare_failed">The export could not get ready, most likely because the phone ran short of memory or space. Close other apps, free up some space and try again. Your project is safe.</string>
     <string name="faditor_export_snapshot_unreadable">The export could not start because it could not read your project. Please try again. Your project is safe.</string>
     <string name="faditor_export_snapshot_interrupted">The export was interrupted when the app was closed. Your project is safe. Please start it again.</string>

@@ -28,7 +28,7 @@ for n, b in ns:
 PY
 )
         [ -n "$xy" ] && { echo "$xy"; return 0; }
-        adb shell input swipe 950 2095 250 2095 500; settle 1
+        adb shell input swipe 950 2112 250 2112 600; settle 1
     done
     return 1
 }
@@ -46,15 +46,13 @@ PID=$(adb shell "run-as $PKG ls -t files/faditor/projects" | head -1 | tr -d '\r
 echo "project: $PID"; [ -n "$PID" ] || { res "FAIL no demo project"; exit 1; }
 
 editor; shot editor; dump editor
-tool add_media tool_add_asset
-if tap_text "Add image" >/dev/null 2>&1; then settle 3; shot add_image; res "SHOT add_image"; else res "MISS add_image"; fi
-tool add_media2 tool_add_asset && { tap_text "Solid" >/dev/null 2>&1 && { settle 4; shot colour_picker; res "SHOT colour_picker"; } || res "MISS colour_picker"; }
 tool speed tool_speed
 tool flip tool_flip
 tool canvas tool_canvas
 tool filters tool_filter
 tool settings tool_settings
 tap_text "Visualizer settings" >/dev/null 2>&1 && { settle 3; shot visualizer_settings; res "SHOT visualizer_settings"; }
+tool rotate tool_rotate
 tool opacity tool_opacity
 tool move tool_move
 tool loop tool_loop
@@ -63,9 +61,9 @@ tool transitions tool_transitions
 tool transcript tool_transcript
 tool sprites tool_sprites
 tool captions tool_captions
-
+tool adjustment tool_adjustment
 editor
-adb shell input swipe 540 2095 540 1200 250; settle 4; shot all_tools; res "SHOT all_tools"
+adb shell input swipe 540 2112 540 1200 250; settle 4; shot all_tools; res "SHOT all_tools"
 editor
 dump >/dev/null
 XY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "btn_soft_snap")

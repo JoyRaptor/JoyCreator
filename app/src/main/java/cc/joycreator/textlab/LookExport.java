@@ -145,6 +145,7 @@ public final class LookExport {
     static String baseName(@NonNull String words, @NonNull JSONObject look) {
         String w = ReadableNames.shortened(ReadableNames.sanitize(words.replace('\n', ' ')).trim(), 40, 100);
         String l = ReadableNames.shortened(ReadableNames.sanitize(look.optString("name", look.optString("id", ""))).trim(), 60, 100);
+        if (w.equals("Untitled")) w = "";                  // "." or "?": no name, so the look's alone
         String b = w.isEmpty() ? l : l.isEmpty() ? w : w + " - " + l;
         return b.isEmpty() ? "Text look" : b;
     }

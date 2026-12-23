@@ -99,6 +99,7 @@ final class LookExportDialog {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(rounded(PANEL, 16));
         android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+        scroll.setFocusable(false);                       // (with a keyboard the whole list lit up grey)
         scroll.addView(body);
         card.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         card.addView(foot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

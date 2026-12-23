@@ -97,16 +97,27 @@ public class AwkwardWordsTest extends EdgeChecks {
         Emu.sleep(4000);
     }
 
-    /** The thing saying {@code s} is on the screen, whole. */
-    private boolean whole(int s) {
-        android.view.accessibility.AccessibilityNodeInfo n = Emu.find("=" + app.getString(s), 4000);
-        if (n == null) return false;
-        Rect r = new Rect();
-        n.getBoundsInScreen(r);
-        android.graphics.Point p = new android.graphics.Point();
-        ((android.view.WindowManager) app.getSystemService(android.content.Context.WINDOW_SERVICE)).getDefaultDisplay().getRealSize(p);
-        log.append("INFO  ").append(app.getString(s)).append(' ').append(r.toShortString()).append(" on ").append(p.x).append('x').append(p.y).append('\n');
-        return r.width() > 20 && r.height() > 20 && r.top >= 0 && r.bottom <= p.y && r.right <= p.x;
+    /** The button with this hover label, in any of the app's windows; null when there is none. */
+    private android.view.View button(int s) {
+        String want = app.getString(s);
+        android.view.View[] v = new android.view.View[1];
+        Emu.ins().runOnMainSync(() -> {
+            for (android.view.View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) if (v[0] == null) v[0] = byDesc(w, want::equals);
+        });
+        return v[0];
+    }
+
+    /** It is on the screen, whole. */
+    private boolean whole(int s) throws Exception {
+        if (!until(30_000, () -> button(s) != null)) return false;
+        Emu.sleep(1500);
+        android.view.View v = button(s);
+        return v != null && ui(() -> {
+            Rect r = new Rect();
+            boolean seen = v.getGlobalVisibleRect(r);
+            log.append("INFO  ").append(app.getString(s)).append(": ").append(v.getWidth()).append('x').append(v.getHeight()).append(", seen ").append(r.toShortString()).append('\n');
+            return seen && v.getHeight() > 20 && r.height() >= v.getHeight() && r.width() >= v.getWidth();
+        });
     }
 
     private List<String> exports() throws Exception {
@@ -149,16 +160,15 @@ public class AwkwardWordsTest extends EdgeChecks {
                 List<String> before = exports();
                 JSONObject look = ui(() -> new JSONObject(get(a, "look").toString()));
                 ui(() -> { LookExport.ask(a, look, "TEST turned"); return null; });
-                Emu.sleep(2500);
+                check(whole(R.string.textlab_export_go_hover), "3: on its side, the Export button is on the screen");
                 shot("3-side");
-                check(whole(R.string.textlab_export_go_hover) || scrolled(R.string.textlab_export_go_hover), "3: on its side, the Export button can be reached");
-                Emu.clickText("=" + app.getString(R.string.textlab_export_go_hover), 5000);
-                Emu.sleep(700);
+                android.view.View go = button(R.string.textlab_export_go_hover);
+                ui(go::performClick);
                 check(whole(R.string.textlab_export_stop_hover), "3: while it works, Stop is on the screen");
                 turn(Surface.ROTATION_0);
                 shot("3-turned");
                 turn(Surface.ROTATION_90);
-                check(until(240_000, () -> Emu.find("=" + app.getString(R.string.textlab_export_stop_hover), 200) == null), "3: turned twice, it finishes");
+                check(until(240_000, () -> button(R.string.textlab_export_stop_hover) == null), "3: turned twice, it finishes");
                 Emu.sleep(2500);
                 List<String> made = exports();
                 made.removeAll(before);
@@ -183,15 +193,5 @@ public class AwkwardWordsTest extends EdgeChecks {
             if (b != null) check(drawn(b) > 0.0005, w[1] + ": there is something on it (" + Math.round(drawn(b) * 10000) / 100.0 + "%)");
         });
         Assert.assertFalse(log.toString(), log.toString().contains("FAIL"));
-    }
-
-    /** Dragged up, the button comes. */
-    private boolean scrolled(int s) throws Exception {
-        android.graphics.Point p = new android.graphics.Point();
-        ((android.view.WindowManager) app.getSystemService(android.content.Context.WINDOW_SERVICE)).getDefaultDisplay().getRealSize(p);
-        for (int i = 0; i < 3; i++) Emu.drag(p.x / 2f, p.y * 0.75f, p.x / 2f, p.y * 0.25f, 300, 50);
-        Emu.sleep(800);
-        shot("3-side-scrolled");
-        return whole(s);
     }
 }

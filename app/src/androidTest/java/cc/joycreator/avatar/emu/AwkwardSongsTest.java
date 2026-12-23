@@ -215,9 +215,17 @@ public class AwkwardSongsTest extends EdgeChecks {
             AudioClip c = p.getTimeline().getAudioClips().isEmpty() ? null : p.getTimeline().getAudioClips().get(0);
             check(c != null && Math.abs(c.getOutPointMs() - c.getInPointMs() - ms) < 1500,
                     what + " is the project's music, whole (" + (c == null ? "none" : c.getOutPointMs() - c.getInPointMs() + " ms") + ")");
+            if (c != null && what.contains("MIDI")) check(starts(c.getSourceUri(), "RIFF"), what + ": as a recording (Studio's player reads no notes)");
             if (c != null) check(decodes(c.getSourceUri()), what + ": and Studio can read it as sound");
         } finally {
             store.delete(p.getId());
+        }
+    }
+
+    private boolean starts(Uri u, String s) throws Exception {
+        try (java.io.InputStream in = app.getContentResolver().openInputStream(u)) {
+            for (int i = 0; i < s.length(); i++) if (in.read() != s.charAt(i)) return false;
+            return true;
         }
     }
 

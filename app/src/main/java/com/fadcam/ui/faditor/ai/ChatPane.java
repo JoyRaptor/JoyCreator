@@ -1543,6 +1543,8 @@ public final class ChatPane extends android.content.ContextWrapper {
         }
         // JBF-m5: "switch to present", "lock turning": JoyBrush does it itself, at once, with or without an AI.
         if (room == IdeaEngine.Room.JOYBRUSH && fingerOrder(text)) return;
+        // "turn the safe zone off", "drawers more see-through": an Editor setting, changed at once with its Undo.
+        if (room == IdeaEngine.Room.STUDIO && settingOrder(text)) return;
         boolean online = AiService.ready(this, apiKey);
         // A sentence that IS one of the buttons runs it directly (free, instant, offline). Online,
         // only an exact match does — anything with more to it deserves the model's reading.
@@ -1584,6 +1586,37 @@ public final class ChatPane extends android.content.ContextWrapper {
         } else {
             handleAiQuery(text);
         }
+    }
+
+    // ── Editor settings, by words ───────────────────────────────────
+
+    /** An order about one of the 13 Editor settings: done, with its Undo. False: not about that. */
+    private boolean settingOrder(@NonNull String text) {
+        com.fadcam.ui.faditor.ai.joybot.StudioSettingsTalk.Ask ask =
+                com.fadcam.ui.faditor.ai.joybot.StudioSettingsTalk.read(text);
+        if (ask == null) return false;
+        final SettingsOrder.Done done = SettingsOrder.apply(this, ask, projectId != null);
+        final JoybotChatViews.Card card = JoybotChatViews.resultCard(this, done.said, null);
+        if (done.undo != null) {
+            final Runnable undo = () -> {
+                lastLive = null;
+                done.undo.run();
+                AIChatState.openSetting = done.editor;
+                card.retire("Undone.");
+                if (done.editor != null && host.inRoom()) host.afterStep();
+            };
+            lastLive = undo;
+            card.buttons.addView(JoybotChatViews.cardButton(this, "Undo", "Put the setting back the way it was", v -> undo.run()));
+        } else {
+            card.root.removeView(card.buttons);
+        }
+        messagesContainer.addView(card.root);
+        scrollToBottom();
+        if (done.editor == null) return true;
+        AIChatState.openSetting = done.editor;
+        if (done.undo == null) messagesContainer.postDelayed(() -> { if (!isFinishing()) handToRoom(); }, 900L);
+        else if (host.inRoom()) host.afterStep();
+        return true;
     }
 
     // ── Fingers and pen, in JoyBrush (JBF-m5) ──────────────────────

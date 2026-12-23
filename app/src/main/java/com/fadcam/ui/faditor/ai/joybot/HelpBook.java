@@ -73,7 +73,7 @@ public final class HelpBook {
             new Topic("transcribe_ask", "stop asking to transcribe|stop asking+transcribe|asks to transcribe|ask to transcribe|asking+transcribe|transcribe+every time",
                     "Each time you add a video, the Studio asks whether to transcribe it. Tick a way of listening and tap Transcribe, "
                             + "or tick none and tap Not now. To stop the question, tick Don't ask me again there, or tap Settings in "
-                            + "the tool strip and turn off Ask to transcribe when adding videos.",
+                            + "the tool strip and turn off Ask to transcribe new videos.",
                     "studio", null),
             new Topic("transcribe", "words people say|words+as text|speech+writing|written copy|text of what|write+what i say|talking+text|"
                     + "words i said|words+i said|what i said|what they say+text|into text|everything said|words out of my video|write down+said|"
@@ -341,9 +341,13 @@ public final class HelpBook {
                     + "|drawer beside the picture|left hand drawers|left-hand drawers|second drawer",
                     "On a screen 600 dp or wider, an object's drawer can stand beside the picture instead of "
                             + "covering it. The drawer's header has one button: tap it to cycle drop-down, beside the picture, "
-                            + "or a tall column. In the Studio's Settings, Drawers on a wide screen, Tall column, Left-hand "
-                            + "drawers and Second drawer on the other side set it for good. A phone held upright keeps the old "
-                            + "drawer.", "studio", null),
+                            + "or a tall column. In the Studio's Settings, Drawers on wide screens, Tall column, Left-hand "
+                            + "drawers and Second drawer other side set it for good, or tell me, \u201cdrawers beside\u201d or "
+                            + "\u201cleft-handed drawers\u201d. A phone held upright keeps the old drawer.", "studio", null),
+            new Topic("studio_editor_settings", "editor settings|studio settings|what is in editor settings",
+                    "Settings, on the Studio's tool strip, is one line per setting; hold a line, or rest a pen on it, to "
+                            + "read what it does. You can also just tell me, \u201cturn the safe zone off\u201d or "
+                            + "\u201cdrawers more see-through\u201d, and Undo is on my answer.", "studio", null),
             new Topic("undo", "undo|go back|mistake|redo|history|undo a mistake|undo+mistake|go back a step|made a mistake",
                     "In the Studio, the Undo arrow is just left of the Play button; Redo is on its right. Hold Undo "
                             + "to see the history and jump back several steps. Everything I do is one undo step, or just tell "

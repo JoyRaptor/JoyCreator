@@ -89,7 +89,7 @@ detect_marks	Moments Detect found	app/src/main/res/values/strings_timeline_marks
 detect_marks	Detect	app/src/main/res/values/strings.xml	<string name="lobby_floor_finder">Detect<
 studio_strike_words	Transcript	app/src/main/res/values/strings.xml	<string name="faditor_transcript">Transcript<
 studio_strike_words	Detect	app/src/main/res/values/strings.xml	<string name="lobby_floor_finder">Detect<
-studio_tablet_drawers	Drawers on a wide screen	app/src/main/res/values/strings_tab1.xml	<string name="tab1_settings_place_title">Drawers on a wide screen<
+studio_tablet_drawers	Drawers on wide screens	app/src/main/res/values/strings_settings_rows.xml	<string name="settings_row_wide">Drawers on wide screens<
 studio_tablet_drawers	Left-hand drawers	app/src/main/res/values/strings_tab1.xml	<string name="tab1_settings_left_title">Left-hand drawers<
 undo	Undo	app/src/main/res/values/strings.xml	<string name="faditor_undo">Undo<
 sprites	Sprites	app/src/main/res/values/strings.xml	<string name="faditor_tool_sprites">Sprites<
@@ -862,6 +862,6 @@ export_finished	Show in Library	app/src/main/res/values/strings_library.xml	<str
 transcribe_ask	Transcribe	app/src/main/res/values/strings.xml	<string name="studio_transcribe_yes">Transcribe<
 transcribe_ask	Not now	app/src/main/res/values/strings.xml	<string name="studio_transcribe_no">Not now<
 transcribe_ask	Don't ask me again	app/src/main/res/values/strings.xml	<string name="faditor_transcribe_prompt_dont_ask">Don\'t ask me again<
-transcribe_ask	Ask to transcribe when adding videos	app/src/main/res/values/strings.xml	<string name="faditor_settings_ask_transcribe_title">Ask to transcribe when adding videos<
+transcribe_ask	Ask to transcribe new videos	app/src/main/res/values/strings_settings_rows.xml	<string name="settings_row_transcribe">Ask to transcribe new videos<
 ums	Take out	app/src/main/res/values/strings_studio_leftovers.xml	<string name="filler_list_go">Take out<
 joybrush_fingers	Fingers and pen	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	PEN("pen", "Fingers and pen"

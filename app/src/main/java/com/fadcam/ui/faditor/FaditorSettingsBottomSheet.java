@@ -25,15 +25,8 @@ import com.fadcam.ui.dialogkit.DialogKind;
 /**
  * "Editor settings" bottom sheet for Faditor Mini.
  *
- * <p>Currently exposes a single switch that controls whether the editor
- * offers to transcribe a newly-added video clip (see
- * {@link SharedPreferencesManager#isFaditorAskToTranscribeEnabled()}). The
- * content is built as a simple vertical stack of "settings rows" inside a
- * {@link NestedScrollView} so this sheet stays scrollable and future rows are
- * trivial to add — just call {@link #addSwitchRow} again.</p>
- *
- * <p>Uses the same dark gradient bottom-sheet styling and programmatic-view
- * convention as {@link FaditorInfoBottomSheet}.</p>
+ * <p>Three groups, one line each ({@link SettingsRows}); what a setting does is its hover and hold. Joybot sits in the
+ * corner ({@link SettingsJoybot}).</p>
  */
 public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
 
@@ -126,6 +119,8 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
         // ── Header (title + close button) ───────────────────────
         SheetKit.Header header = SheetKit.header(requireContext(),
                 getString(R.string.faditor_settings_title), null);
+        joybotSeat = SettingsJoybot.seat(requireContext(), this::askJoybot);
+        header.addTrailing(joybotSeat);
         header.addTrailing(SheetKit.closeButton(requireContext(), this::dismiss));
         root.addView(header.view);
 
@@ -141,90 +136,63 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
         scrollView.addView(content);
         root.addView(scrollView);
 
-        // ── Settings rows ────────────────────────────────────────
-        // Future rows: just call addSwitchRow(...) (or a new row helper) again.
-        // AUD-1 (F1): A/V Sync is this phone's sound delay, not a clip's, so it lives here now
-        // (it was a tab on every sound clip's drawer). The Move tab links back to it.
+        // ── Three groups, one line each (owner's pick A, 12-23) ──
+        final android.content.Context ctx = requireContext();
+        content.addView(SheetKit.sectionLabel(ctx, getString(R.string.settings_group_screen), 0));
+        addSeeThroughRow(content);
+        addPlaceRows(content);
+        addTick(content, getString(R.string.faditor_settings_safe_zone_title),
+                getString(R.string.faditor_settings_safe_zone_desc),
+                prefs.isFaditorSafeZoneOverlayEnabled(),
+                on -> {
+                    prefs.setFaditorSafeZoneOverlayEnabled(on);
+                    if (callback != null) callback.onSafeZoneOverlayToggled(on);
+                });
+        // Shown only when a project is open behind the sheet; from the Settings hub a row that does nothing is worse than none.
+        if (onOpenWaveformVisualizer != null) addOpen(content,
+                getString(R.string.studio_sheet_settings_waveform_title),
+                getString(R.string.studio_sheet_settings_waveform_desc), "",
+                v -> {
+                    if (onOpenWaveformVisualizer != null) onOpenWaveformVisualizer.run();
+                    dismiss();
+                });
+
+        content.addView(SheetKit.sectionLabel(ctx, getString(R.string.settings_group_editing), 0));
+        // STU-5 ripple check: the standing answer for layers after a length change, and the way back to "ask".
+        addOpen(content, getString(R.string.studio_settings_ripple_title),
+                getString(R.string.studio_settings_ripple_desc, ripplePolicyLabel(prefs.getStudioRippleCheckChoice())),
+                rippleShort(prefs.getStudioRippleCheckChoice()), v -> showRipplePolicyChooser(prefs, (TextView) v));
+        // §4A: what happens to layer objects anchored to a clip you delete.
+        addOpen(content, getString(R.string.faditor_settings_orphan_title),
+                getString(R.string.faditor_settings_orphan_desc, orphanPolicyLabel(prefs.getFaditorOrphanAnchorPolicy())),
+                orphanShort(prefs.getFaditorOrphanAnchorPolicy()), v -> showOrphanPolicyChooser(prefs, (TextView) v));
+        // STU-5 choice A: the older clock (clips end to end) stays selectable, per project. Project-only.
+        if (onOverlapSwitch != null) addTick(content, getString(R.string.studio_settings_overlap_title),
+                getString(R.string.studio_settings_overlap_desc), overlapNow,
+                on -> {
+                    overlapNow = on;
+                    if (onOverlapSwitch != null) onOverlapSwitch.set(on);
+                });
+        addTick(content, getString(R.string.settings_row_transcribe),
+                getString(R.string.faditor_settings_ask_transcribe_desc),
+                prefs.isFaditorAskToTranscribeEnabled(),
+                on -> prefs.setFaditorAskToTranscribeEnabled(on));
+
+        content.addView(SheetKit.sectionLabel(ctx, getString(R.string.settings_group_phone), 0));
+        // AUD-1 (F1): A/V Sync is this phone's sound delay, not a clip's, so it lives here.
         if (getActivity() instanceof FaditorEditorActivity) {
-            addButtonRow(content, dp,
-                    getString(R.string.aud1_avsync_title),
-                    getString(R.string.aud1_avsync_desc),
-                    () -> {
+            addOpen(content, getString(R.string.aud1_avsync_title), getString(R.string.aud1_avsync_desc), "",
+                    v -> {
                         FaditorEditorActivity a = (FaditorEditorActivity) getActivity();
                         dismiss();
                         if (a != null) a.showAvSyncSheet();
                     });
         }
-        addSwitchRow(content, dp,
-                getString(R.string.faditor_settings_ask_transcribe_title),
-                getString(R.string.faditor_settings_ask_transcribe_desc),
-                prefs.isFaditorAskToTranscribeEnabled(),
-                (isChecked) -> prefs.setFaditorAskToTranscribeEnabled(isChecked));
-
-        addSwitchRow(content, dp,
-                getString(R.string.faditor_settings_safe_zone_title),
-                getString(R.string.faditor_settings_safe_zone_desc),
-                prefs.isFaditorSafeZoneOverlayEnabled(),
-                (isChecked) -> {
-                    prefs.setFaditorSafeZoneOverlayEnabled(isChecked);
-                    if (callback != null) callback.onSafeZoneOverlayToggled(isChecked);
-                });
-
-        // How see-through every Studio drawer is (JoyRaptor, 2026-09-24): legibility of the
-        // controls against seeing the video behind them is a balance only the person working
-        // can strike. Drawers repaint live as the slider moves.
-        addSeeThroughRow(content);
-
-        // TAB-1 §K (the owner's 11-15 picks): where drawers open on a wide screen. Only rows
-        // here; the drawer's own header carries the same choice as a one-touch switch.
-        addPlaceRows(content, dp);
-
-        // AV4: opens the quad-band tape "Waveform visualizer" settings sheet (crossovers,
-        // per-band colors/lanes, shaping, FX, and eager/lazy analysis timing). Inline literals
-        // because strings.xml is owned by another lane.
-        // Shown only when a project is open behind the sheet (the editor wires it); opened from the
-        // Settings hub there is no project, and a row that does nothing is worse than no row.
-        if (onOpenWaveformVisualizer != null) addButtonRow(content, dp,
-                getString(R.string.studio_sheet_settings_waveform_title),
-                getString(R.string.studio_sheet_settings_waveform_desc),
-                () -> {
-                    if (onOpenWaveformVisualizer != null) onOpenWaveformVisualizer.run();
-                    dismiss();
-                });
-
-        // §4A: what happens to layer objects anchored to a clip you delete. A BUTTON row opening a
-        // three-choice dialog rather than a new tri-state widget — addButtonRow already exists,
-        // and a bespoke control for one preference is bloat.
-        addButtonRow(content, dp,
-                getString(R.string.faditor_settings_orphan_title),
-                getString(R.string.faditor_settings_orphan_desc,
-                        orphanPolicyLabel(prefs.getFaditorOrphanAnchorPolicy())),
-                () -> showOrphanPolicyChooser(prefs));
-
-        // STU-5 ripple check: the standing answer for layers after a length change, and the way back to "ask".
-        addButtonRow(content, dp,
-                getString(R.string.studio_settings_ripple_title),
-                getString(R.string.studio_settings_ripple_desc, ripplePolicyLabel(prefs.getStudioRippleCheckChoice())),
-                () -> showRipplePolicyChooser(prefs));
-
-        // STU-5 choice A: the older clock (clips end to end) stays selectable, per project. Project-only.
-        if (onOverlapSwitch != null) addSwitchRow(content, dp,
-                getString(R.string.studio_settings_overlap_title),
-                getString(R.string.studio_settings_overlap_desc),
-                overlapNow,
-                (isChecked) -> {
-                    overlapNow = isChecked;
-                    if (onOverlapSwitch != null) onOverlapSwitch.set(isChecked);
-                });
-
-        // 3.4: copy every referenced file INTO the project so it stops depending on media it does
-        // not own. A BUTTON row, not a switch — it is an action with a cost (disk, time), not a
-        // preference, and doing it automatically on open would copy gigabytes nobody asked for.
-        // Project-only, like the visualizer row: hidden when no project is open (the Settings hub).
-        if (onConsolidateProject != null) addButtonRow(content, dp,
+        // 3.4: copy every referenced file INTO the project. An action with a cost (disk, time), so it is never automatic.
+        if (onConsolidateProject != null) addOpen(content,
                 getString(R.string.studio_sheet_settings_selfcontained_title),
-                getString(R.string.studio_sheet_settings_selfcontained_desc),
-                () -> {
+                getString(R.string.studio_sheet_settings_selfcontained_desc), "",
+                v -> {
                     if (onConsolidateProject != null) onConsolidateProject.run();
                     dismiss();
                 });
@@ -247,7 +215,7 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
         }
     }
 
-    private void showRipplePolicyChooser(@NonNull com.fadcam.SharedPreferencesManager prefs) {
+    private void showRipplePolicyChooser(@NonNull com.fadcam.SharedPreferencesManager prefs, @NonNull TextView now) {
         final String[] values = {"ASK", "MOVE", "LEAVE"};
         String[] labels = new String[values.length];
         int current = 0;
@@ -261,7 +229,7 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
                 .setSingleChoiceItems(labels, current, (d, which) -> {
                     prefs.setStudioRippleCheckChoice(values[which]);
                     d.dismiss();
-                    dismiss();   // reopen shows the updated summary line
+                    now.setText(rippleShort(values[which]) + "  ›");
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
@@ -282,7 +250,7 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
      * remembered choice can be UNDONE — a "remember my preference" checkbox that cannot be
      * un-remembered is a trap, which is the whole reason this row exists.
      */
-    private void showOrphanPolicyChooser(@NonNull com.fadcam.SharedPreferencesManager prefs) {
+    private void showOrphanPolicyChooser(@NonNull com.fadcam.SharedPreferencesManager prefs, @NonNull TextView now) {
         final String[] values = {"ask", "reanchor", "delete"};
         String[] labels = new String[values.length];
         int current = 0;
@@ -296,134 +264,160 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
                 .setSingleChoiceItems(labels, current, (d, which) -> {
                     prefs.setFaditorOrphanAnchorPolicy(values[which]);
                     d.dismiss();
-                    dismiss();   // reopen shows the updated summary line
+                    now.setText(orphanShort(values[which]) + "  ›");
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    /** Settings row: title, the live percentage, and a slider under them. */
+    @Nullable private android.widget.FrameLayout joybotSeat;
+
+    @NonNull
+    private String rippleShort(@NonNull String choice) {
+        return getString("MOVE".equals(choice) ? R.string.settings_policy_move
+                : "LEAVE".equals(choice) ? R.string.settings_policy_leave : R.string.settings_policy_ask);
+    }
+
+    @NonNull
+    private String orphanShort(@NonNull String policy) {
+        return getString("reanchor".equals(policy) ? R.string.settings_policy_keep
+                : "delete".equals(policy) ? R.string.settings_policy_delete : R.string.settings_policy_ask);
+    }
+
+    /** A tick row: the whole row is the thumb's target. */
+    private void addTick(@NonNull LinearLayout parent, @NonNull String name, @NonNull String what,
+                         boolean on, @NonNull OnToggle onToggle) {
+        com.google.android.material.checkbox.MaterialCheckBox box = SheetKit.tickBox(requireContext());
+        box.setChecked(on);
+        SheetKit.label(box, name);
+        box.setOnCheckedChangeListener((b, checked) -> onToggle.onToggle(checked));
+        parent.addView(SettingsRows.row(requireContext(), name, what, box, box::toggle));
+    }
+
+    /** A row that opens or turns something; {@code onTap} is handed the word at its end. */
+    private TextView addOpen(@NonNull LinearLayout parent, @NonNull String name, @NonNull String what,
+                             @NonNull String now, @NonNull View.OnClickListener onTap) {
+        TextView value = SettingsRows.value(requireContext(), now);
+        parent.addView(SettingsRows.row(requireContext(), name, what, value, () -> onTap.onClick(value)));
+        return value;
+    }
+
+    /** Settings row: name, slider, percentage. While it is dragged the sheet itself turns see-through over the picture. */
     private void addSeeThroughRow(@NonNull LinearLayout parent) {
         final android.content.Context ctx = requireContext();
-        final com.google.android.material.slider.Slider slider =
-                new com.google.android.material.slider.Slider(ctx);
-        final int min = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.SEE_THROUGH_MIN;
-        final int max = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.SEE_THROUGH_MAX;
-        slider.setValueFrom(min);
-        slider.setValueTo(max);
+        final com.google.android.material.slider.Slider slider = new com.google.android.material.slider.Slider(ctx);
+        slider.setValueFrom(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.SEE_THROUGH_MIN);
+        slider.setValueTo(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.SEE_THROUGH_MAX);
         slider.setStepSize(5f);
         int cur = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.seeThroughPct(ctx);
         slider.setValue(Math.round(cur / 5f) * 5f);
+        slider.setLabelBehavior(com.google.android.material.slider.LabelFormatter.LABEL_GONE);
+        slider.setTickVisible(false);
         SheetKit.label(slider, getString(R.string.settings_drawer_see_through));
-        LinearLayout row = SheetKit.detailRow(ctx, null, 0,
-                getString(R.string.settings_drawer_see_through),
-                getString(R.string.settings_drawer_see_through_desc, cur), null, false);
-        final TextView desc = findDescription(row, getString(R.string.settings_drawer_see_through_desc, cur));
+        final TextView pct = new TextView(ctx);
+        pct.setText(cur + "%");
+        pct.setTextColor(Studio.INK_DIM);
+        pct.setTextSize(12f);
+        pct.setPadding(0, 0, SheetKit.dp(ctx, 6), 0);
+        LinearLayout end = new LinearLayout(ctx);
+        end.setGravity(Gravity.CENTER_VERTICAL);
+        end.addView(slider, new LinearLayout.LayoutParams(SheetKit.dp(ctx, 150), SheetKit.dp(ctx, SettingsRows.ROW_DP)));
+        end.addView(pct);
         slider.addOnChangeListener((s, value, fromUser) -> {
             if (!fromUser) return;
             com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.setSeeThroughPct(ctx, Math.round(value));
-            if (desc != null) {
-                desc.setText(getString(R.string.settings_drawer_see_through_desc, Math.round(value)));
+            pct.setText(Math.round(value) + "%");
+            if (preview != null) preview.setColor(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.drawerFill(ctx));
+        });
+        slider.addOnSliderTouchListener(new com.google.android.material.slider.Slider.OnSliderTouchListener() {
+            @Override public void onStartTrackingTouch(@NonNull com.google.android.material.slider.Slider s) { showThrough(parent, true); }
+            @Override public void onStopTrackingTouch(@NonNull com.google.android.material.slider.Slider s) {
+                s.postDelayed(() -> showThrough(parent, false), 700L);
             }
         });
-        parent.addView(row);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        int side = SheetKit.dp(ctx, 16);
-        lp.setMargins(side, 0, side, SheetKit.dp(ctx, 8));
-        parent.addView(slider, lp);
+        parent.addView(SettingsRows.row(ctx, getString(R.string.settings_drawer_see_through),
+                getString(R.string.settings_drawer_see_through_desc, cur), end, null));
     }
 
-    /**
-     * TAB-1: drawers on a wide screen. The first row cycles Automatic, Drop down, Beside on a tap
-     * (its description says which is on); the switches pick the side layout and the hand.
-     */
-    private void addPlaceRows(@NonNull LinearLayout parent, float dp) {
+    @Nullable private android.graphics.drawable.GradientDrawable preview;
+    @Nullable private android.graphics.drawable.Drawable wall;
+
+    /** The sheet wears the drawers' own fill over the real picture, undimmed, so the number can be judged by eye. */
+    private void showThrough(@NonNull LinearLayout rows, boolean on) {
+        Dialog dialog = getDialog();
+        if (dialog == null || dialog.getWindow() == null) return;
+        View sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheet == null) return;
+        if (on && preview == null) {
+            wall = sheet.getBackground();
+            preview = new android.graphics.drawable.GradientDrawable();
+            float r = SheetKit.dp(requireContext(), 20);
+            preview.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+            preview.setColor(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.drawerFill(requireContext()));
+            sheet.setBackground(preview);
+            dialog.getWindow().setDimAmount(0f);
+        } else if (!on && preview != null) {
+            sheet.setBackground(wall);
+            preview = null;
+            dialog.getWindow().setDimAmount(0.6f);
+        }
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            android.graphics.drawable.Drawable bg = rows.getChildAt(i).getBackground();
+            if (bg != null) bg.mutate().setAlpha(on ? 60 : 255);
+        }
+    }
+
+    /** TAB-1: drawers on a wide screen. The first row turns Automatic, Drop down, Beside on a tap. */
+    private void addPlaceRows(@NonNull LinearLayout parent) {
         final android.content.Context ctx = requireContext();
         final String[] modes = {com.fadcam.ui.faditor.tools.DrawerPlace.AUTO,
                 com.fadcam.ui.faditor.tools.DrawerPlace.DROP,
                 com.fadcam.ui.faditor.tools.DrawerPlace.BESIDE};
         final int[] words = {R.string.tab1_settings_place_auto, R.string.tab1_settings_place_drop,
                 R.string.tab1_settings_place_beside};
+        final int[] shorts = {R.string.settings_wide_auto, R.string.settings_wide_drop, R.string.settings_wide_beside};
         String cur = com.fadcam.ui.faditor.tools.DrawerPlace.mode(ctx);
-        int at = 0;
-        for (int i = 0; i < modes.length; i++) if (modes[i].equals(cur)) at = i;
-        final int[] now = {at};
-        final String first = getString(words[at]);
-        LinearLayout row = SheetKit.detailRow(ctx, null, 0,
-                getString(R.string.tab1_settings_place_title), first,
-                SheetKit.chevron(ctx), true);
-        final TextView desc = findDescription(row, first);
-        row.setOnClickListener(v -> {
+        final int[] now = {0};
+        for (int i = 0; i < modes.length; i++) if (modes[i].equals(cur)) now[0] = i;
+        addOpen(parent, getString(R.string.settings_row_wide), getString(words[now[0]]), getString(shorts[now[0]]), v -> {
             now[0] = (now[0] + 1) % modes.length;
             com.fadcam.ui.faditor.tools.DrawerPlace.setMode(ctx, modes[now[0]]);
-            if (desc != null) desc.setText(words[now[0]]);
+            ((TextView) v).setText(getString(shorts[now[0]]) + "  ›");
         });
-        parent.addView(row);
-        addSwitchRow(parent, dp, getString(R.string.tab1_settings_column_title), getString(R.string.tab1_settings_column),
+        addTick(parent, getString(R.string.tab1_settings_column_title), getString(R.string.tab1_settings_column),
                 com.fadcam.ui.faditor.tools.DrawerPlace.column(ctx),
                 on -> com.fadcam.ui.faditor.tools.DrawerPlace.setColumn(ctx, on));
-        addSwitchRow(parent, dp, getString(R.string.tab1_settings_left_title), getString(R.string.tab1_settings_left),
+        addTick(parent, getString(R.string.tab1_settings_left_title), getString(R.string.tab1_settings_left),
                 com.fadcam.ui.faditor.tools.DrawerPlace.left(ctx),
                 on -> com.fadcam.ui.faditor.tools.DrawerPlace.setLeft(ctx, on));
-        addSwitchRow(parent, dp, getString(R.string.tab1_settings_split_title), getString(R.string.tab1_settings_split),
+        addTick(parent, getString(R.string.settings_row_second), getString(R.string.tab1_settings_split),
                 com.fadcam.ui.faditor.tools.DrawerPlace.split(ctx),
                 on -> com.fadcam.ui.faditor.tools.DrawerPlace.setSplit(ctx, on));
     }
 
-    /** The TextView in {@code root} showing {@code text}, or null. */
-    @Nullable
-    private static TextView findDescription(@NonNull View root, @NonNull String text) {
-        if (root instanceof TextView && text.contentEquals(((TextView) root).getText())) {
-            return (TextView) root;
+    /** His chat, on these settings. */
+    private void askJoybot() {
+        android.app.Activity a = getActivity();
+        dismiss();
+        if (a instanceof FaditorEditorActivity) ((FaditorEditorActivity) a).askJoybotAboutSettings();
+        else if (a != null) a.startActivity(new android.content.Intent(a, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class));
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        Dialog dialog = getDialog();
+        if (dialog == null) return;
+        if (dialog instanceof BottomSheetDialog) {   // all of it in view, not a peek
+            com.google.android.material.bottomsheet.BottomSheetBehavior<?> b = ((BottomSheetDialog) dialog).getBehavior();
+            b.setSkipCollapsed(true);
+            b.setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
         }
-        if (root instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) root;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                TextView t = findDescription(g.getChildAt(i), text);
-                if (t != null) return t;
-            }
-        }
-        return null;
+        if (joybotSeat != null) SettingsJoybot.flyHome(dialog, joybotSeat, SettingsJoybot.homeButton(getActivity()), this::askJoybot);
     }
 
     /** Simple callback for a row's switch toggling. */
     private interface OnToggle {
         void onToggle(boolean isChecked);
-    }
-
-    // ── Helper: add a titled row with a trailing switch ───────────────
-
-    /**
-     * Adds a settings row: title + description on the left, a tick box on the
-     * right. Only the switch toggles; the row is a card, not a button.
-     */
-    private void addSwitchRow(@NonNull LinearLayout parent,
-                              float dp,
-                              @NonNull String title,
-                              @NonNull String description,
-                              boolean initialChecked,
-                              @NonNull OnToggle onToggle) {
-        com.google.android.material.checkbox.MaterialCheckBox toggle = SheetKit.tickBox(requireContext());
-        toggle.setChecked(initialChecked);
-        SheetKit.label(toggle, title);
-        toggle.setOnCheckedChangeListener((buttonView, isChecked) -> onToggle.onToggle(isChecked));
-        parent.addView(SheetKit.detailRow(requireContext(), null, 0,
-                title, description, toggle, false));
-    }
-
-    /**
-     * AV4: a titled settings row that acts as a button — title + description on the left, a
-     * trailing chevron, whole row tappable. Same card as {@link #addSwitchRow}.
-     */
-    private void addButtonRow(@NonNull LinearLayout parent,
-                              float dp,
-                              @NonNull String title,
-                              @NonNull String description,
-                              @NonNull Runnable onClick) {
-        LinearLayout row = SheetKit.detailRow(requireContext(), null, 0,
-                title, description, SheetKit.chevron(requireContext()), true);
-        row.setOnClickListener(v -> onClick.run());
-        parent.addView(row);
     }
 }

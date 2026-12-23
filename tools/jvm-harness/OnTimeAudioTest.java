@@ -32,6 +32,8 @@ public final class OnTimeAudioTest {
         final ArrayDeque<Long> times = new ArrayDeque<>();
         ByteBuffer lent;
         boolean in, done;
+        /** Media3's DefaultCodec: a packet is taken from the phone by the first question about it, and its bytes come only if that question was for them. */
+        boolean taken, bytes;
         long given;
         final MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
 
@@ -65,15 +67,27 @@ public final class OnTimeAudioTest {
                 times.add(given++ * 1024 * 1_000_000L / 48000);
             }
         }
-        @Override public ByteBuffer getOutputBuffer() { return out.peek(); }
+        private boolean take(boolean withBytes) {
+            if (taken) return true;
+            if (out.isEmpty()) { done = in; return false; }
+            taken = true;
+            bytes = withBytes;
+            return true;
+        }
+        @Override public ByteBuffer getOutputBuffer() { return take(true) && bytes ? out.peek() : null; }
         @Override public MediaCodec.BufferInfo getOutputBufferInfo() {
-            if (out.isEmpty()) { done = in; return null; }
+            if (!take(false)) return null;
             info.set(0, out.peek().remaining(), times.peek(), 1);
             return info;
         }
-        @Override public void releaseOutputBuffer(boolean r) { out.remove(); times.remove(); }
+        @Override public void releaseOutputBuffer(boolean r) {
+            if (!taken) throw new IllegalStateException("nothing to give back");
+            taken = false;
+            out.remove();
+            times.remove();
+        }
         @Override public void releaseOutputBuffer(long r) { releaseOutputBuffer(true); }
-        @Override public boolean isEnded() { return done && out.isEmpty(); }
+        @Override public boolean isEnded() { return done && !taken; }
         @Override public Format getConfigurationFormat() { return null; }
         @Override public String getName() { return "stand-in"; }
         @Override public Surface getInputSurface() { return null; }
@@ -91,7 +105,8 @@ public final class OnTimeAudioTest {
         long want = -1;
         boolean said = false;
         even[0] = true;
-        for (int turn = 0; turn < 5_000_000 && !c.isEnded(); turn++) {
+        for (int turn = 0; !c.isEnded(); turn++) {
+            if (turn > 2_000_000) throw new IllegalStateException("the export hangs: no packet comes out");
             if (c.maybeDequeueInputBuffer(b)) {
                 if (said) throw new IllegalStateException("asked for more after the end");
                 b.timeUs = at / ch * 1_000_000L / 48000;
@@ -109,6 +124,7 @@ public final class OnTimeAudioTest {
             }
             ByteBuffer o = c.getOutputBuffer();
             if (o == null) continue;
+            if (turn % 3 == 0) continue;   // the muxer waits for the picture to catch up: the same packet is asked for again
             long t = c.getOutputBufferInfo().presentationTimeUs;
             if (want < 0) first[0] = t; else if (Math.abs(t - want) > 1) even[0] = false;
             want = first[0] + (heard.size() / 2 / ch + 1024) * 1_000_000L / 48000;

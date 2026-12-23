@@ -47,7 +47,7 @@ function Drop-Project([string]$n) { & $ph shell-write "am start -n $pkg/com.fadc
 
 
 function Heat { ((& $adb -s $ser shell "dumpsys battery") | Where-Object { $_ -match 'temperature' }) -replace '\D', '' }
-function Memory { $m = (& $adb -s $ser shell "dumpsys meminfo $pkg") -join "`n"; $m | Out-File (Join-Path $Out "meminfo.txt") -Append -Encoding utf8; $j = if ($m -match 'Java Heap:\s+(\d+)') { [int]($Matches[1] / 1024) }; $nat = if ($m -match 'Native Heap:\s+(\d+)') { [int]($Matches[1] / 1024) }; $t = if ($m -match 'TOTAL( PSS)?:?\s+(\d+)') { [int]($Matches[2] / 1024) }; "java $j MB, native $nat MB, all $t MB" }
+function Memory { $m = (& $adb -s $ser shell "dumpsys meminfo `$(pidof $pkg)") -join "`n"; $m | Out-File (Join-Path $Out "meminfo.txt") -Append -Encoding utf8; $j = if ($m -match 'Java Heap:\s+(\d+)') { [int]($Matches[1] / 1024) }; $nat = if ($m -match 'Native Heap:\s+(\d+)') { [int]($Matches[1] / 1024) }; $t = if ($m -match 'TOTAL( PSS)?:?\s+(\d+)') { [int]($Matches[2] / 1024) }; "java $j MB, native $nat MB, all $t MB" }
 
 $exported = @{}
 function Export-Project([string]$n) {
@@ -94,6 +94,7 @@ function Hear-Project([string]$n, [string]$way, [string]$scene, [int]$ms) {
     & $ph key 3 | Out-Null
     foreach ($l in ($log | Where-Object { $_ -match "HEARPROOF *: (LANES|FAIL|CUT)" })) { Add-Result ("INFO " + ($l -replace '^.*?HEARPROOF *: ', '')) }
     Add-Result "INFO while it played: $mem; outputs refused $(@($log | Where-Object { $_ -match 'no more tracks available' }).Count) times"
+    foreach ($l in ($log | Where-Object { $_ -match "FATAL EXCEPTION" } | Select-Object -First 1)) { Add-Result "FAIL ${label}: the app crashed ($(($log | Select-String 'FATAL EXCEPTION' -Context 0,2 | Select-Object -First 1).Context.PostContext[1] -replace '^.*AndroidRuntime: ', ''))" }
     if (Test-Path $got) { return $got }
     Add-Result "FAIL preview ${label}: nothing was recorded ($end)"; return $null
 }

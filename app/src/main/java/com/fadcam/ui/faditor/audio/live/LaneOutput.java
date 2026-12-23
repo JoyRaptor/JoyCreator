@@ -1,6 +1,8 @@
 package com.fadcam.ui.faditor.audio.live;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Process;
 
 import androidx.annotation.NonNull;
@@ -24,10 +26,11 @@ import java.nio.ByteOrder;
  * the moment of the film that is heard when the sound comes out.
  *
  * <p>It is Media3's own output, the film player's kind: both then say in the same way what is heard now. With an output of our
- * own the lanes were a steady 44 ms behind (Note 9, 12-23).
+ * own the lanes were a steady 44 ms behind (Note 9, 12-23). It wants a thread with a message queue, so every step is a message.
+ * Whatever goes wrong in a step, the lanes fall silent and the editor says so; the film and the editor go on.
  */
 @OptIn(markerClass = UnstableApi.class)
-final class LaneOutput extends Thread {
+final class LaneOutput extends HandlerThread {
     private static final String TAG = "LaneOutput";
     private static final int BLOCK = LaneMixer.RATE / 100;
     /** How much is mixed ahead: what a knob takes to be heard. */
@@ -43,15 +46,22 @@ final class LaneOutput extends Thread {
     private volatile long seekTo = -1;
     @Nullable private AudioSink sink;
     private boolean refused, running;
-    private long written;
+    private long written, blockUs;
+    private final Handler handler;
+    private final Runnable step = this::step;
+    private final float[] block = new float[BLOCK * 2];
+    private final ByteBuffer pcm = ByteBuffer.allocateDirect(BLOCK * 4).order(ByteOrder.nativeOrder());
 
     LaneOutput(@NonNull Context context, @NonNull LaneMixer mixer, @NonNull FilmClock clock, @NonNull Runnable noOutput) {
-        super("lane-mixer");
+        super("lane-mixer", Process.THREAD_PRIORITY_AUDIO);
         this.context = context;
         this.mixer = mixer;
         this.clock = clock;
         this.noOutput = noOutput;
         follower = new LaneFollower(mixer);
+        start();
+        handler = new Handler(getLooper());
+        handler.post(step);
     }
 
     /** Read what is heard from {@code frame} on; nothing is played. */
@@ -80,50 +90,77 @@ final class LaneOutput extends Thread {
 
     int jumps() { return follower.jumps(); }
 
-    void quit() { quit = true; poke(); }
+    /** Lets go of everything and ends the thread. */
+    void end() { quit = true; poke(); }
 
     /** Something changed: look again. */
-    void poke() { synchronized (this) { notifyAll(); } }
+    void poke() {
+        handler.removeCallbacks(step);
+        handler.post(step);
+    }
 
-    @Override public void run() {
-        Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
-        float[] block = new float[BLOCK * 2];
-        ByteBuffer pcm = ByteBuffer.allocateDirect(BLOCK * 4).order(ByteOrder.nativeOrder());
-        try {
-            while (!quit) {
-                long to = seekTo;
-                if (to >= 0) {
-                    seekTo = -1;
-                    follower.reset();
-                    mixer.seek(to);
-                }
-                ready = mixer.ready(BLOCK * 20);
-                if (!playing) {
-                    rest();
-                    boolean settled = mixer.settled();   // the pieces after the first ones too, so that Play has a start
-                    synchronized (this) { if (!playing && seekTo < 0 && !quit) wait(ready && settled ? 1000 : 15); }
-                    continue;
-                }
-                if (!begin()) { Thread.sleep(20); continue; }
-                follower.next(block, BLOCK, clock.at(heardNs()));
-                pcm.clear();
-                for (float v : block) pcm.putShort((short) Math.max(-32768, Math.min(32767, Math.round(v * 32768f))));
-                pcm.flip();
-                long us = written * 1_000_000 / LaneMixer.RATE;
-                try {
-                    while (!quit && playing && !sink.handleBuffer(pcm, us, 1)) Thread.sleep(3);
-                } catch (AudioSink.InitializationException | AudioSink.WriteException e) {
-                    if (e instanceof AudioSink.InitializationException) refuse(e);
-                    else { FLog.w(TAG, "the output is gone, asked for again", e); drop(); }
-                    continue;
-                }
-                written += BLOCK;
-            }
-        } catch (InterruptedException ignored) {
-        } finally {
+    private void step() {
+        if (quit) {
             drop();
             mixer.close();
+            quitSafely();
+            return;
         }
+        long again;
+        try {
+            again = playing && !refused ? play() : rests();
+        } catch (RuntimeException e) {
+            refuse(e);
+            again = 1000;
+        }
+        handler.removeCallbacks(step);
+        handler.postDelayed(step, again);
+    }
+
+    /** A new place, if one was given. */
+    private void place() {
+        long to = seekTo;
+        if (to < 0) return;
+        seekTo = -1;
+        pcm.limit(0);
+        follower.reset();
+        mixer.seek(to);
+    }
+
+    /** Nothing plays: read ahead. @return when to look again, in ms */
+    private long rests() {
+        rest();
+        place();
+        ready = mixer.ready(BLOCK * 20);
+        boolean settled = mixer.settled();   // the pieces after the first ones too, so that Play has a start
+        return ready && settled ? 1000 : 15;
+    }
+
+    /** Mixes until the output is full. @return when it has room again, in ms */
+    private long play() {
+        place();
+        ready = mixer.ready(BLOCK * 20);
+        if (!begin()) return 20;
+        try {
+            for (int i = 0; i < 20; i++) {
+                if (!pcm.hasRemaining()) {
+                    follower.next(block, BLOCK, clock.at(heardNs()));
+                    pcm.clear();
+                    for (float v : block) pcm.putShort((short) Math.max(-32768, Math.min(32767, Math.round(v * 32768f))));
+                    pcm.flip();
+                    blockUs = written * 1_000_000 / LaneMixer.RATE;
+                    written += BLOCK;
+                }
+                if (!sink.handleBuffer(pcm, blockUs, 1)) return 4;
+                pcm.limit(0);
+            }
+        } catch (AudioSink.InitializationException e) {
+            refuse(e);
+        } catch (AudioSink.WriteException e) {
+            FLog.w(TAG, "the output is gone, asked for again", e);
+            drop();
+        }
+        return 0;
     }
 
     private void refuse(Exception why) {
@@ -149,6 +186,7 @@ final class LaneOutput extends Thread {
         }
         if (!running) {
             written = 0;
+            pcm.limit(0);
             running = true;
             sink.play();
         }

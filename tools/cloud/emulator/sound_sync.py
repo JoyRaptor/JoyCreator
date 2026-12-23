@@ -438,6 +438,11 @@ def hear(pcmfile, planfile, quiet=False, x=None, data=None):
     if not os.path.isdir(plan["folder"]):
         plan["folder"] = os.path.dirname(os.path.abspath(planfile))
     x = np.fromfile(pcmfile, "<i2").astype("f4") / 32768 if x is None else x
+    if len(x) < SR:
+        said = [f"NOT MEASURED {plan['name']} preview: nothing was recorded"]
+        if not quiet:
+            print(said[0])
+        return 1, said
     got, want, said, bad = split(x), score(plan), [], 0
     if "film" not in want:   # a still picture: the first lane stands for it, and is checked against the recording's own clock
         want["film"], got["film"] = want.pop("wav"), got["wav"]

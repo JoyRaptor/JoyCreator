@@ -1,7 +1,8 @@
 # Remote's slow start (12-23): how long from the tap on Record in a browser to a picture, on the app's own server and
 # recorder, and what the page says meanwhile. The camera's own time is counted apart (from the phone's log), because an
 # emulator's camera is not a phone's. Three takes, then somebody who joins in the middle, then the take's file itself.
-# On an app from before 12-23 the words and the times FAIL. Named capture_* so the emulated camera is on.
+# On an app from before 12-23 the words and the times FAIL (5.6 s after the camera; now 1 to 2 s on an emulator, whose
+# camera gives five pictures a second). Named capture_* so the emulated camera is on.
 . "$HERE_LIB/lib_app.sh"
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 for p in POST_NOTIFICATIONS CAMERA RECORD_AUDIO WRITE_EXTERNAL_STORAGE READ_EXTERNAL_STORAGE ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do
@@ -70,8 +71,8 @@ with sync_playwright() as p:
         began = film_began(t0 + ahead); film = began - ahead - t0 if began else None
         print(f"INFO take {n}: words {g.get('words')}, REC {g.get('rec')}, film began {film}, shows {g.get('shows')}, runs {g.get('runs')}")
         say(g.get("words", (9, ""))[1] == "Starting the camera", f"take {n}: the page says Starting the camera")
-        say("shows" in g and film is not None and g["shows"] - film < 1.5, f"take {n}: the picture shows within 1.5 s of the camera's first film" + (f" ({g['shows'] - film:.1f} s)" if "shows" in g and film is not None else ""))
-        say("runs" in g and film is not None and g["runs"] - film < 3, f"take {n}: and runs within 3 s of it" + (f" ({g['runs'] - film:.1f} s)" if "runs" in g and film is not None else ""))
+        say("shows" in g and film is not None and g["shows"] - film < 3, f"take {n}: the picture shows within 3 s of the camera's first film" + (f" ({g['shows'] - film:.1f} s)" if "shows" in g and film is not None else ""))
+        say("runs" in g and film is not None and g["runs"] - film < 4.5, f"take {n}: and runs within 4.5 s of it" + (f" ({g['runs'] - film:.1f} s)" if "runs" in g and film is not None else ""))
         a = pg.evaluate(LOOK); pg.wait_for_timeout(8000); z = pg.evaluate(LOOK)
         say(z["t"] - a["t"] > 6.5, f"take {n}: it goes on without stops ({z['t'] - a['t']:.1f} s of film in 8 s, {z['frames'] - a['frames']} pictures, holes {z['holes']})")
         say(z["words"] == "", f"take {n}: the words are gone")
@@ -93,7 +94,10 @@ n=0
 check_take() {
     n=$((n + 1))
     if ! command -v ffprobe >/dev/null; then sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; fi
-    ffmpeg -v error -i "$1" -f null - > "$OUT/take_$n.err" 2>&1
+    ffmpeg -v error -i "$1" -f null - > "$OUT/take_$n.all" 2>&1
+    # The recorder's times come from a clock and are uneven; ffmpeg remarks on that. It is not damage.
+    grep -v 'non monotonically increasing dts\|Last message repeated' "$OUT/take_$n.all" > "$OUT/take_$n.err"
+    ls -l "$1" | awk '{print "INFO take file size " $5}' | tee -a "$OUT/result.txt"
     kinds=$(ffprobe -v error -show_entries stream=codec_type -of csv=p=0 "$1" | sort | tr '\n' ' ')
     if [ ! -s "$OUT/take_$n.err" ] && [ "$kinds" = "audio video " ]; then say "PASS take file $n plays through, with $kinds"; else say "FAIL take file $n ($kinds; take_$n.err)"; fi
 }

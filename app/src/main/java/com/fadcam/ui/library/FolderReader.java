@@ -76,6 +76,7 @@ public final class FolderReader {
         List<String> paths = new ArrayList<>(all.size());
         for (FolderIndex.Item fi : all) paths.add(fi.path);
         Set<String> pieces = com.fadcam.ui.capture.voice.VoiceParts.hiddenInLibrary(paths);
+        Set<String> builtIn = com.fadcam.vislab.room.BuiltInFiles.read(c);
         for (FolderIndex.Item fi : all) {
             try {
                 if (pieces.contains(fi.path)) continue;
@@ -90,7 +91,9 @@ public final class FolderReader {
                     continue;
                 }
                 LibraryItem it = toItem(jf, saf, fi, projectIdsInApp);
-                if (it != null) out.add(it);
+                if (it == null) continue;
+                it.builtIn = com.fadcam.vislab.room.BuiltInFiles.has(builtIn, fi.path, fi.size);
+                out.add(it);
             } catch (Exception e) {
                 FLog.w(TAG, "skipping " + fi.path, e);
             }

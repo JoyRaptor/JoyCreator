@@ -67,7 +67,7 @@ public final class LibraryGlance {
 
     public void load(@NonNull Listener listener) {
         source.load((items, complete, folder) -> listener.onGlance(new Glance(
-                complete ? LibraryFilter.allCount(new LibraryFilter().counts(items)) : -1,
+                complete ? new LibraryFilter().allCount(items) : -1,
                 newest(items, LibraryKind.SPRITE_SHEETS),
                 newest(items, LibraryKind.AVATARS),
                 recentParts(items))));
@@ -77,6 +77,7 @@ public final class LibraryGlance {
     private static List<LibraryItem> recentParts(@NonNull List<LibraryItem> items) {
         List<LibraryItem> parts = new java.util.ArrayList<>();
         for (LibraryItem it : items) {
+            if (it.builtIn) continue;   // not something the person touched
             if (it.kind == LibraryKind.SPRITE_SHEETS || it.kind == LibraryKind.AVATARS || isVisLabLook(it) || isTextLabLook(it)) {
                 parts.add(it);
             }

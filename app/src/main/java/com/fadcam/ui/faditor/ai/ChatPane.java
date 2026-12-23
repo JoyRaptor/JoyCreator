@@ -21,7 +21,6 @@ import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -827,10 +826,10 @@ public final class ChatPane extends android.content.ContextWrapper {
     private void showAttachChooser() {
         final boolean frame = projectId != null && !projectId.isEmpty();
         java.util.List<String> rows = new java.util.ArrayList<>();
-        if (frame) rows.add("🎞  This frame (at the playhead)");
-        rows.add("🖼  Pick an image…");
-        rows.add("🎬  A video…");
-        rows.add("🔊  A sound or a file…");
+        if (frame) rows.add("This frame (at the playhead)");
+        rows.add("Pick an image…");
+        rows.add("A video…");
+        rows.add("A sound or a file…");
         StudioDialog.builder(this).kind(DialogKind.MENU)
                 .setTitle(com.fadcam.R.string.chat_show_assistant_title)
                 .setItems(rows.toArray(new String[0]), (d, which) -> {
@@ -3051,7 +3050,9 @@ public final class ChatPane extends android.content.ContextWrapper {
     /** Joybot's tool vocabulary turned into something a person would say. */
     @NonNull
     private static String plainError(@NonNull String raw) {
-        String t = raw.replaceFirst("^(Error|Apply failed|Validation failed|Synthesis failed|Fix failed):?\\s*", "").trim();
+        String t = raw.replaceFirst("^(Error|Apply failed|Validation failed|Synthesis failed|Fix failed):?\\s*", "")
+                .replaceFirst("^(Op \\d+ \\([A-Z_]+\\)|Failed applying op \\d+ \\([A-Z_]+\\))( would fail)?:?\\s*", "").trim();
+        if (t.contains("newOrder")) return "That didn't fit the film as it is now, so nothing was changed. Ask me again and I'll take a fresh look.";
         if (t.toLowerCase(java.util.Locale.US).contains("timed out")) {
             return "That took longer than I can wait. Try a shorter clip, or run it from the editor's tools.";
         }
@@ -5151,8 +5152,8 @@ public final class ChatPane extends android.content.ContextWrapper {
         rows.sort((a, b) -> Long.compare(a.optLong("startMs"), b.optLong("startMs")));
 
         LinearLayout card = newCardContainer();
-        addCardTitle(card, "✂️ Narrative proposal");
-        addCardSubtitle(card, "Uncheck a segment to drop it, then Apply.");
+        addCardTitle(card, "A new order for this recording");
+        addCardSubtitle(card, "Untick a part to leave it out, then Apply.");
 
         final List<CheckBox> boxes = new ArrayList<>();
         final List<JSONObject> rowData = new ArrayList<>();
@@ -5193,8 +5194,8 @@ public final class ChatPane extends android.content.ContextWrapper {
     private void buildBrollCard(@NonNull JSONObject payload) throws Exception {
         JSONArray cutaways = payload.getJSONArray("cutaways");
         LinearLayout card = newCardContainer();
-        addCardTitle(card, "🎬 B-roll suggestions");
-        addCardSubtitle(card, "Uncheck any you don't want, then Apply.");
+        addCardTitle(card, "Pictures to cut away to");
+        addCardSubtitle(card, "Untick any you don't want, then Apply.");
 
         final List<CheckBox> boxes = new ArrayList<>();
         final List<JSONObject> rowData = new ArrayList<>();
@@ -5246,7 +5247,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                 ? rig.optJSONArray("domains").length() : 0);
 
         LinearLayout card = newCardContainer();
-        addCardTitle(card, "🎭 Avatar rig");
+        addCardTitle(card, "A new avatar");
         addCardSubtitle(card, "Create \"" + name + "\" — " + partCount + " parts, "
                 + domainCount + " pose domains. Apply, then tune the extremes in Avatar Studio.");
 
@@ -5310,8 +5311,8 @@ public final class ChatPane extends android.content.ContextWrapper {
         rowView.setPadding(0, dp(8), 0, 0);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        Button notNow = new Button(this);
-        notNow.setText(com.fadcam.R.string.chat_not_now);
+        blp.setMarginEnd(dp(8));
+        TextView notNow = JoybotChatViews.pill(this, getString(com.fadcam.R.string.chat_not_now), false);
         notNow.setLayoutParams(blp);
         notNow.setContentDescription(getString(com.fadcam.R.string.chat_not_now_description));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(notNow, "Don't export now");
@@ -5320,9 +5321,8 @@ public final class ChatPane extends android.content.ContextWrapper {
             if (sub instanceof TextView) ((TextView) sub).setText(com.fadcam.R.string.chat_not_exported);
             setCardEnabled(card, false);
         });
-        Button go = new Button(this);
-        go.setText(com.fadcam.R.string.chat_export_now);
-        go.setLayoutParams(blp);
+        TextView go = JoybotChatViews.pill(this, getString(com.fadcam.R.string.chat_export_now), true);
+        go.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         go.setContentDescription(getString(com.fadcam.R.string.chat_export_now_description));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(go, "Start the export with these settings");
         go.setOnClickListener(v -> { setCardEnabled(card, false); exportNow.onClick(v); });
@@ -5403,7 +5403,7 @@ public final class ChatPane extends android.content.ContextWrapper {
     }
 
     private void applyProposal(@NonNull String tool, @NonNull JSONObject args) {
-        addBotMessage("⏳ Applying…");
+        addBotMessage("Making the change…");
         // Applying a card is its own request: its own undo step.
         requestLabel = "Joybot: " + friendlyToolName(tool).toLowerCase(java.util.Locale.US)
                 .replace("apply ", "apply the ");
@@ -5454,17 +5454,16 @@ public final class ChatPane extends android.content.ContextWrapper {
         rowView.setPadding(0, dp(8), 0, 0);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        Button discard = new Button(this);
-        discard.setText(com.fadcam.R.string.chat_discard);
+        blp.setMarginEnd(dp(8));
+        TextView discard = JoybotChatViews.pill(this, getString(com.fadcam.R.string.chat_discard), false);
         discard.setLayoutParams(blp);
         discard.setOnClickListener(v -> {
             View sub = card.getChildAt(1);
             if (sub instanceof TextView) ((TextView) sub).setText(com.fadcam.R.string.chat_discarded);
             setCardEnabled(card, false);
         });
-        Button applyBtn = new Button(this);
-        applyBtn.setText(com.fadcam.R.string.chat_apply);
-        applyBtn.setLayoutParams(blp);
+        TextView applyBtn = JoybotChatViews.pill(this, getString(com.fadcam.R.string.chat_apply), true);
+        applyBtn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         applyBtn.setOnClickListener(v -> { setCardEnabled(card, false); apply.onClick(v); });
         androidx.appcompat.widget.TooltipCompat.setTooltipText(discard, "Don't make this change");
         androidx.appcompat.widget.TooltipCompat.setTooltipText(applyBtn, "Make this change (one Undo puts it back)");
@@ -5479,7 +5478,10 @@ public final class ChatPane extends android.content.ContextWrapper {
             v.setEnabled(enabled);
             if (v instanceof LinearLayout) {
                 LinearLayout r = (LinearLayout) v;
-                for (int j = 0; j < r.getChildCount(); j++) r.getChildAt(j).setEnabled(enabled);
+                for (int j = 0; j < r.getChildCount(); j++) {
+                    r.getChildAt(j).setEnabled(enabled);
+                    r.getChildAt(j).setAlpha(enabled ? 1f : 0.4f);   // (a pill has no greyed look of its own)
+                }
             }
         }
     }

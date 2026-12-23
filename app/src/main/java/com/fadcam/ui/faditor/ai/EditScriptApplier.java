@@ -200,6 +200,7 @@ public class EditScriptApplier {
             if (op.type == EditScript.OpType.REMOVE_SPAN
                     || op.type == EditScript.OpType.SPLIT_CLIP_AT_TIME
                     || op.type == EditScript.OpType.REORDER_CLIPS
+                    || op.type == EditScript.OpType.DELETE_CLIP
                     || op.type == EditScript.OpType.INSERT_BROLL_CUTAWAY) {
                 return true;
             }
@@ -249,6 +250,7 @@ public class EditScriptApplier {
             case REGENERATE_SLIDE: return validateRegenerateSlide(project, op);
             case SPLIT_CLIP_AT_TIME: return validateSplitClipAtTime(project, op);
             case REORDER_CLIPS: return validateReorderClips(project, op);
+            case DELETE_CLIP: return validateDeleteClip(project, op);
             case INSERT_BROLL_CUTAWAY: return validateInsertBrollCutaway(project, op);
             case ADD_VISUALIZER: return validateAddVisualizer(op);
             case RECUT_AUDIO_CLIP: return validateRecutAudioClip(project, op);
@@ -330,6 +332,7 @@ public class EditScriptApplier {
             case REGENERATE_SLIDE: applyRegenerateSlide(project, op); break;
             case SPLIT_CLIP_AT_TIME: applySplitClipAtTime(project, op); break;
             case REORDER_CLIPS: applyReorderClips(project, op); break;
+            case DELETE_CLIP: applyDeleteClip(project, op); break;
             case INSERT_BROLL_CUTAWAY: applyInsertBrollCutaway(project, op); break;
             case ADD_VISUALIZER: applyAddVisualizer(project, op); break;
             case RECUT_AUDIO_CLIP: applyRecutAudioClip(project, op); break;
@@ -866,6 +869,22 @@ public class EditScriptApplier {
                 if (before != keepBefore) it.remove();
             }
         }
+    }
+
+    @Nullable
+    private String validateDeleteClip(@NonNull FaditorProject project,
+                                      @NonNull EditScript.EditOp op) {
+        if (findClip(project, op) == null) return "clip not found: " + getParamString(op, "clipId");
+        if (project.getTimeline().getClipCount() < 2) return "that is the only clip left, so it stays";
+        return null;
+    }
+
+    private void applyDeleteClip(@NonNull FaditorProject project, @NonNull EditScript.EditOp op) {
+        Timeline tl = project.getTimeline();
+        int index = indexOfClip(tl, getParamString(op, "clipId"));
+        if (index < 0) return;
+        tl.removeClip(index);
+        tl.removeTransitionsForDeletedClip(index);
     }
 
     @Nullable

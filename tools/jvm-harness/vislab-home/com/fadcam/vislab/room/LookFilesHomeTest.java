@@ -145,6 +145,21 @@ public class LookFilesHomeTest {
             check(read(new File(folderDir, back)).equals(mine), "Put back from Trash brings the look back, word for word");
         }
 
+        // 12-23: what is nobody's own work is remembered, so the Library does not count it as the person's.
+        com.fadcam.vislab.model.VisScene blank = new com.fadcam.vislab.model.VisScene(BlankLook.make("my-look", "My look"));
+        check(BlankLook.is(blank.json()) && BlankLook.is(blank.toJson()), "a new empty look is empty, in memory and as saved");
+        com.google.gson.JsonObject named = BlankLook.make("my-look", "Rain on tin");
+        check(!BlankLook.is(named), "naming it makes it the person's");
+        com.google.gson.JsonObject coloured = BlankLook.make("my-look", "My look");
+        coloured.addProperty("background", "#102030");
+        check(!BlankLook.is(coloured), "so does a colour");
+        Set<String> known = new HashSet<>();
+        BuiltInFiles.note(known, "Supplies/Looks/Outrun.vis.json", builtIn, builtIn);
+        check(BuiltInFiles.has(known, "Supplies/Looks/Outrun.vis.json", builtIn.length()), "an untouched copy is known");
+        check(!BuiltInFiles.has(known, "Supplies/Looks/Outrun.vis.json", builtIn.length() + 3), "not once its file has changed");
+        BuiltInFiles.note(known, "Supplies/Looks/Outrun.vis.json", builtIn + " ", builtIn);
+        check(known.isEmpty(), "and a changed look is the person's");
+
         System.out.println("LookFilesHomeTest: " + passes + " passed, " + fails + " failed");
         System.exit(fails > 0 ? 1 : 0);
     }

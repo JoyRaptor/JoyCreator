@@ -18,13 +18,13 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 306 points**
+**Total open: 305 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 45 |
 | JoyBrush | 72 |
-| VisLab | 6 |
+| VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
@@ -35,9 +35,9 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **306** |
+| **Total** | **305** |
 
-**Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 138.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -138,13 +138,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | GOTO-d | Owner try: editable words (T button, Plain + a font or a TextLab look, "Keep the words editable"; T again on that layer changes them; layer menu > Flatten text). Built and emulator-proven 12-17 (jb_text_edit run 50210690637) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-e | Owner try: clone, heal and spot heal on a photo (the stamp button; long-press the source, brush; hold the button for Heal / Spot heal). Built and emulator-proven 12-17 (jb_clone run 50203528241) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 
-## VisLab (6)
+## VisLab (5)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
 | VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). **Owner's hands (12-17):** R1 needs Android's 'Start now' screen-capture consent, which agents never tap; R2 needs a real finger (adb input passes obscured-touch filtering). Ava close-out lane. | owner |
-| VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
 ## TextLab (3)
 
@@ -275,7 +274,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HOV-a | Long-press labels in Library and Settings on the Note 9 (12-18 note9 1170: lobby, Capture, JoyBrush, Studio, Avatar, TextLab and VisLab each showed the label window while held, pictures in [screens/hov-a-note9-20261218](screens/hov-a-note9-20261218/); the script could not reach a Library or Settings button, 1171); real mouse hover **12-22: Library header buttons and the Settings back arrow showed their label window while held on the Note 9 (queue 1300, 1301; pictures looked at). Owner:** plug a mouse into a phone or tablet and rest the pointer on a button; a label should appear. | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | owner |
 | HOV-b | Owner try: hold the S Pen just above a Select box corner, a guide end or the clone cross in JoyBrush (or a pin on the Avatar stage) and its label shows. 12-18 landed 84a97e468: painted canvas parts are labelled (Select box handles, ring, Bend/Done pills, text-layer words, guide ends, reference picture, puppet pins, clone source, Avatar stage pins and box handles; one shared `HoverSpots`); tests fail on the old code. Pen hover cannot be sent by a script, so a real pen is the proof | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | owner |
 | PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) 12-11: Studio's VisLab Style tab chips now show look stills too (69bf80fa6, emulator 48834967641 10/10; one earlier run drew none, cause unknown, now checked); the Note 9 look covers them too. **12-11 seen on the Note 9 (queue 1036) and the Tab S8 (prv-a-previews-look2-any):** VisLab strip stills, text-lane letters in each title's font (serif yellow, mono dark on a light square), Style-tab chips with look stills (48 / 46 drawn, 0 failed). Left: the Unibrush tips (JoyBrush lane) and the owner's call on the strip's extra height | worker |
-| OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
+| OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12). Two are answered: the Bits gadgets are built (12-09) and the audio editor is now (picked 12-23) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): DONE 12-11. Pixel gates (Note 9 79/80) and the real-view frame time (DocViewFrameProbe, frame metrics on a hardware view, queues 1022-1031): strips are painted and handed to the GPU on a worker, so a scroll never paints or uploads inside a frame (one 24-27 ms in-frame strip knocked every later frame to a full refresh). Note 9 1031: painted ahead 2.66-4.03 ms median, 3-8 slow frames of 452 in 4 of 6 runs (in-frame painting: 56-123 every run); the phone itself sometimes slips into that slow state (the no-drawer baseline did once) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): DONE 12-11 (five looks seen on the Note 9, check 79; a modern community-theme layout read: hsl(var()) + calc() bases, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
@@ -1065,3 +1064,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 capture-edges: JBF-m5 closed (-1): in JoyBrush "switch to present", "lock turning" or "four fingers sideways do undo" to Joybot is done at once with no AI, with Undo and the other modes as buttons; a question or a complaint changes nothing. Offering Present when a recording starts is left out: it would ask on every recording. Totals re-counted by script.
 - 2026-12-23 A real person's mess in the Library (orchestrator's ask, no row was open): 1,996 files, 4-hour films, broken copies, files gone behind its back, a full phone, access taken away, the card pulled. Eight faults fixed, each failing first; nothing is left out without a word now (FILE-1 card, emulator 51341530922 (many 35/35), 51345945190 (behind 17/17, card 12/12), 51350457902 (denied 9/9), 51354530724 (full 9/9)). Emulator only: 0
 - 2026-12-23 jb-lines: work moved between places in JoyBrush: a paste lands exactly where it was copied, hidden, masked and clipped layers are named, looping long ink no longer freezes (31 s to 0.12 s on the Note 9), large drawings can be picked whole (JBMV-1 to 8 in the JoyBrush roadmap; 7 of the first 8 checks failed before, all pass now). No row was open and none is left by them: 0
+- 2026-12-23 VL-h closed: the question is answered by the build. A look's pictures are kept beside it in Supplies/Looks and come back after a reinstall (W1-P086, 12-09; `look_pictures_reinstall` 6/6 on the emulator, 12-10): -1
+- 2026-12-23 OWN-24 text: 2 of the 24 are answered (Bits gadgets, audio editor); 22 left, points unchanged: 0

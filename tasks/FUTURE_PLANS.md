@@ -374,7 +374,7 @@ Columns below: **What** · **Source** (file:line, date) · **Kind** · **In code
 | # | Question | Source |
 |---|---|---|
 | D-1 | Setup hub grouping and the Capture-link pattern (nav D1) | `NAV_SPEC.md:142` |
-| D-2 | The 9 Bits stubs and FadMic: cut or commit (nav D2) | `NAV_SPEC.md:142` |
+| D-2 | The 9 Bits stubs and FadMic: cut or commit (nav D2). **Answered:** the gadgets are built (12-09) | `NAV_SPEC.md:142` |
 | D-3 | Theme prune: which dark alternative survives (nav D7) | `NAV_SPEC.md:143` |
 | D-4 | `support_url` is empty and onboarding reads it (nav D6) | `NAV_SPEC.md:143`, row 38 |
 | D-5 | Masks on images invisible while editing unless a blend or effect is on: fix A (recommended) or B | `RULINGS_NEEDED.md:8-23` (08-21) |
@@ -383,7 +383,7 @@ Columns below: **What** · **Source** (file:line, date) · **Kind** · **In code
 | D-8 | Objects past the end always pull black in behind them (recommended: yes) | `RULINGS_NEEDED.md:51-59` |
 | D-9 | A black clip inserts after the selected clip (recommended) or at the playhead | `RULINGS_NEEDED.md:75-83` |
 | D-10 | Stills can stretch to one hour: right ceiling? | `RULINGS_NEEDED.md:87-92` |
-| D-11 | Audio-editor direction: next, or after launch? | `RULINGS_NEEDED.md:113-121` |
+| D-11 | Audio-editor direction: next, or after launch? **Answered 12-23:** now | `RULINGS_NEEDED.md:113-121` |
 | D-12 | Checkered-flag Start/Span/End icons: sign-off | `RULINGS_NEEDED.md:136-141` |
 | D-13 | The contextual tool row; the ~50 places where green means "modified"; amber transform handles; pink-not-red voiceover recording | `STATE.md` §7.5 "Open rulings" |
 | D-14 | Library: keep a "Clips" kind? empty chips faded or hidden? voiceovers in a project view? the lobby recording card opens the recording? the lobby "N ITEMS" count | `todo.md:51` |

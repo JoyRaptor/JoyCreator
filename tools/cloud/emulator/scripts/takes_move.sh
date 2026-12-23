@@ -146,6 +146,7 @@ case "$got" in "shown 5:"*) say "VERDICT PASS library: each film shows once" ;; 
 adb shell am start -n "$PKG/com.fadcam.joyfolder.studio.SpaceActivity" >/dev/null; settle 10; shot space_waiting; listing space_waiting 40
 
 # the day
+echo "INFO recorder services: $(adb shell "dumpsys activity services $PKG" | grep -E "ServiceRecord|isForeground" | tr -d '\r' | tr '\n' ' ')"
 got=$(takes run); echo "$got" | tail -2
 echo "$got" | grep -q "trashed 0 .*waiting 4" && say "VERDICT PASS day: nothing goes before its day" || say "VERDICT FAIL day"
 got=$(takes run --el ahead_h 25); echo "$got" | tail -2

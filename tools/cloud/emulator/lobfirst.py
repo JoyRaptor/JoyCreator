@@ -177,7 +177,8 @@ def walk_pro():
     restart()
     look("lobby with my things")
     goal(p, "open the Library", "Open the library", wait=6)
-    look("library with my things")
+    n = look("library with my things")
+    check(not find("Neon Bars", n) and not find("My look", n), "pro: All holds my own things, not the app's looks")
     for name, thing in (("film", "Beach day"), ("photo", "Kitten"), ("song", "Lullaby"), ("note", "Song ideas")):
         library()
         goal(p, "look at my " + name, thing, wait=5)
@@ -201,7 +202,9 @@ def walk_pro():
     goal(p, "find it by name", "=Search")
     sh("input text beach")
     time.sleep(3)
-    look("searching")
+    n = look("searching")
+    check(bool(find("Beach day", n)) and not find("Lullaby.", n), "pro: a tap on the lens starts a search")
+    sh("input keyevent KEYCODE_MOVE_END; input keyevent " + "KEYCODE_DEL " * 5)
     back()
     library()
     goal(p, "sort by name", "Sorted newest first")
@@ -212,6 +215,11 @@ def walk_pro():
     library()
     goal(p, "the other options", "Sort, view and more")
     look("library options")
+    back()
+    goal(p, "the app's looks", "Supplies and presets") or swipe(900, 1972, 100, 1972, 300)
+    goal(p, "the app's looks, further along", "Supplies and presets")
+    check(bool(find("Neon Bars") or find("SUPPLY") or find("Outrun")), "pro: the app's looks are under Supplies and presets")
+    look("supplies")
 
 
 def walk_toddler():

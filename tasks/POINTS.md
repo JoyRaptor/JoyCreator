@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 308 points**
+**Total open: 292 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 17 |
-| FadCam freedom | 50 |
+| FadCam freedom | 34 |
 | Library/files/safety | 13 |
 | App-wide UI | 18 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 32 |
-| **Total** | **308** |
+| **Total** | **292** |
 
 **Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 141.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 125.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -203,12 +203,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (50)
+## FadCam freedom (34)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
-| FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE; REB-TRASH store rewritten 12-10; Capture and the player landed 12-10; Note 9 looks owed; left: REB-REMOTE, engine split) | 6 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE; REB-TRASH store rewritten 12-10; Capture and the player landed 12-10; Note 9 looks owed; REB-REMOTE landed 12-23; left: engine split) | 4 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
@@ -224,10 +224,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-c | On sound learns the room (built 12-09, 27/27 host checks): Note 9 check that it pauses in a quiet room and starts on talk | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d | Story Board: build to the owner's picks (locked 12-10: L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2). **Built 12-10**: board screen (named boards, numbered cards, hold-to-drag, tags, search, note cards, story strip, Send to Studio with notes as marks, Library door; emulator storyboard_screen 19/19) and the Detect pass (Detect's Story Board button opens its own board; Pin to Story Board in Detect's batch sheet, Detect's labels as tags; snapshot cards with picture and name; Send sends each moment's recording with a mark at the moment; emulator storyboard_detect 13/13). **Phone run done 12-11** (tablet, queue 352b-p, portable): the debug door put 3 TEST moments in Detect, pinned them to its board through the batch sheet's own call, Detect's door opened the board with the 3 cards, cleanup PASS; pictures 80_detect_gallery.png / 83_detect_board.png in the result | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d2 | Story Board top bar: **built 12-10** no ⋮; Search, Send to Studio, Joybot rightmost holding the old menu as buttons plus What is this? (emulator storyboard_screen) | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-e | Multi-camera (a remote phone as a second camera): design page and build **Owner picks locked 12-11: A3 B3 C2 D1 E3 F1 G4** (see the card; build not scheduled) | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| REM-fleet | Remote fleet view (owner 12-10, REB-REMOTE): several phones beside the one ring on the Remote screen (extra units pop up beside it, 2, 3, 4), each with its own battery/storage/memory arcs and camera row. NEW work, not built; shares the design with FLD-e (a remote phone as a second camera) **Owner picks locked 12-11: A3 B3 C2 D1 E3 F1 G4** (see the card; build not scheduled) | 5 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FLD-e](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-e | A remote phone as a second camera, angles in Studio: built and landed 12-23 (67d6c6470), proven with two emulators. Owed: two real phones, and lining up by sound with a real sound | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| REM-fleet | Several phones on the Remote screen: built and landed 12-23 (67d6c6470), proven with two emulators. Owed: two real phones on one Wi-Fi | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | REM-overlay | Screen-recorder floating helper overlay (fadrec `AnnotationService` bar and its webcam bubble; `FloatingControlsService` is never started) in the new style: camera-icons row for its webcam bubble and the shared record button (owner 12-10, REB-REMOTE). Built 12-10; seen on a cloud emulator and, 12-11, on the Note 9 (helper bar open: shared round record button idle, Webcam overlay row; entry 340); recording-state look and a real take (screen-capture consent, owner) owed | 2 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
-| REM-trust | Remote: "Trust this Wi-Fi" opt-in, settable on the PHONE ONLY (a browser can only see it; the server refuses /trust/* for browsers): OFF by default, tied to the network name (+ gateway when readable), plain-words warning that anyone on that Wi-Fi can watch, turns itself off on any other network; location permission asked only when it is switched on. Decision logic + browser refusal JVM-proven; the phone switch and permission ask are built (12-10, branch claude/reb-remote-phone, emulator-checked only); the phone + browser check is owed | 5 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
+| REM-trust | Trust this Wi-Fi: built and landed 12-23 (67d6c6470). Owed: one try on a real phone and a browser on a secured Wi-Fi (an emulator cannot prove that trusting works there, only that it refuses) | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
 | FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -1009,3 +1009,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 AUD-late closed: exported sound is in step with its picture (Note 9: 0.0 ms at every place of a twenty-minute film in 200 pieces; 120 shuffled pieces of three kinds of film with music under them; before, up to 0.8 s off after 25 cuts): -2. Found on the way and opened: AUD-live +5, AUD-slow +2, AUD-rec +2
 - 2026-12-23 jb-tools: JBF-4b (Ink's own starting size 14 px), JBF-5 (calmer words for a slow autosave) and AVF-1 (the lobby's Character button makes a character; it opened an empty project list) found and closed the same day, no row was open. JBF-b opened (+1): the owner picks what a whole hand does. Totals re-counted by script
 - 2026-12-23 Avatar, after jb-tools' first-five-minutes walk (points unchanged, no row was open): Perform kept the old character's buttons and head pad after the guided path until the next Undo; now they are the new character's after every pick, a drawing sent back from JoyBrush and an art update (AvatarStartersTest, failed first at every pick). Export tapped twice while the file is written opens one sheet, its icon dimmed meanwhile (AvatarEdgeTest 14): 0
+- 2026-12-23 Remote side of FadCam freedom landed (67d6c6470): own server, strict Trust, several phones, angles in Studio. REM-trust 5 -> 1, REM-fleet 5 -> 1, FLD-e 8 -> 2, FR1-f 6 -> 4: -16. What is left needs real phones

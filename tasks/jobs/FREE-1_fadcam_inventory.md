@@ -139,3 +139,18 @@ Removed `VideoPlayerSettingsBottomSheetFragment`, `ViewPagerAdapter`, `AdvancedS
   Look at current pictures of those rooms first, and build from their own parts.
 - The hover widget has its own promise: [HOVER_WIDGET_CONTRACT.md](../HOVER_WIDGET_CONTRACT.md).
 - Its new look (12-22): three working designs, Rail, Fan and Card, wait for the owner's pick: https://claude.ai/artifact/MCqF1MuZ1A3FQ42erJqPsz (source `tasks/design/hover-widget/index.html`). Nine everyday jobs take 26 touches today, 19 in the rail and the card, 10 in the fan. No code until he picks; then it is built beside today's with a switch.
+
+## 12-23 Scoreboard: Remote (landed 67d6c6470)
+Touches for the main jobs, old against new. The full table, what the old one did well, and what was cut and why, are on
+the [REB-REMOTE card](REB-REMOTE_remote_rebuild_smaller.md).
+
+| Screen | Job | Old | New |
+|---|---|---|---|
+| Remote card | Turn on, read the address and the code | 1 tap and a scroll | 1 tap |
+| Remote card | See who is watching | 1 tap, strangers counted too | 0, a line on the card |
+| Remote notice | Turn it off from another app | open the app, find Remote, tap | 1 tap in the notice |
+| Browser page | Start filming | 2 | 1 |
+| Browser page | Change camera | 3 | 1 |
+| Several phones | Film on two phones at once | not possible | let it join, tick, record |
+
+**Cut:** focus, exposure and mirror in the browser (owner's picks, 12-10), "watch only", the auto-lock timer, the alarm's sounds.

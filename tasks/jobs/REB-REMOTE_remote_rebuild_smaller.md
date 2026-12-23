@@ -181,3 +181,9 @@ showed no picture; the lock could be switched off for good.
 storage warnings. **Cut by the owner's picks (12-10):** focus, exposure and mirror in the browser, endpoint and segment
 sheets. **Also gone, because they were unsafe or no page used them:** a browser choosing "watch only" (the take was then
 not saved), the auto-lock timer, the alarm's sound files.
+
+## 12-23 Landed (67d6c6470)
+- Two phones and angles: emulator run 51258046062 (35/35). Attacks and live picture: 51248214515 (51/51). Card and browser page: 51208052106 (12 and 19). Takes with Remote off: 51235176161 and 51235176349 (one FAIL: the check gave up before the recorder had stopped on a full phone). Suites: 51242849543. All ran before the last merges; the landed code itself was built, not run again.
+- A take whose microphone gave nothing left the browser waiting for ever (run 51242848106); fixed, proven with that take's own pieces in a browser. Sound that comes back in the middle is proven by unit test only.
+- Owed: a real phone with a real browser; Trust on a secured Wi-Fi; two real phones; lining up by sound.
+- Remote is plain HTTP: someone who can listen in on the Wi-Fi could read what is sent.

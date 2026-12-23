@@ -145,7 +145,7 @@ The player's pin-by-link (`StoryBoardPins`) stays as free1-screens uses it.
 ## 12-11 More phones: owner's picks, LOCKED (FLD-e + REM-fleet)
 Picks line: `More phones picks: mixed · A3 B3 C2 D1 E3 F1 G2` with G changed by his own mock-up to **G4** (G2 + whole
 tracks). Design page: [UI-Remote-fleet-and-second-camera-options](../design/UI-Remote-fleet-and-second-camera-options.html)
-(opens on "Your picks", L4). No app code until the build is scheduled.
+(opens on "Your picks", L4). **Built and landed 12-23 (67d6c6470)**; two emulators, run 51258046062. Real phones and lining up by sound are owed.
 - **A3, join: found nearby, you say yes.** Phones on the same Wi-Fi with "Join as a camera" open show up by name; tap
   Let it join. His words: "automatically finding nearby phones is the best". (Joining still needs this phone's OK.)
 - **B3 + C2, the fleet: every phone as its live picture tile** on the Remote screen.

@@ -46,10 +46,29 @@ public class GaplessEligibilityTest {
         two.addClip(clip(5_000));
         check(GaplessEligibility.eligible(two, baked), "two plain clips: as before");
 
+        Timeline film = new Timeline();
+        for (int i = 0; i < 4; i++) film.addClip(clip(3_000));
+        check(GaplessEligibility.runsOn(film), "a film whose clips sound alike runs on through its cuts");
+        film.getClip(2).setSpeedMultiplier(2f);
+        check(!GaplessEligibility.runsOn(film), "one clip at another speed: played out at each cut, or the new speed comes late (12.2 s of film in 10 s, Note 9, 12-23)");
+        for (int i = 0; i < 4; i++) film.getClip(i).setSpeedMultiplier(2f);
+        check(GaplessEligibility.runsOn(film), "all at one speed: it runs on");
+        film.getClip(1).setPan(-0.5f);
+        check(!GaplessEligibility.runsOn(film), "one clip to one side: played out");
+        film.getClip(1).setPan(0f);
+        film.getClip(3).setChannelMode(1);
+        check(!GaplessEligibility.runsOn(film), "one clip with another channel choice: played out");
+        film.getClip(3).setChannelMode(0);
+        film.getClip(0).getOrCreateAudioFx();
+        check(GaplessEligibility.runsOn(film), "an empty card stack is no card");
+        film.getClip(0).setPanKeys(new java.util.TreeMap<>(java.util.Collections.singletonMap(500L, 0.5f)));
+        check(!GaplessEligibility.runsOn(film), "pan keys: played out");
+
         try {
             String src = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
                     "app/src/main/java/com/fadcam/ui/faditor/compositor/MasterPlaybackEngine.java")), "UTF-8");
             check(src.contains("GaplessEligibility.eligible("), "the engine decides by this rule");
+            check(src.contains("GaplessEligibility.runsOn(timeline)"), "and by the second one whether it runs on through the cuts");
             String act = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
                     "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java")), "UTF-8");
             int ext = act.indexOf("private void extendLoop(long deltaMs)");

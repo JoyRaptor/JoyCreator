@@ -800,10 +800,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** A9: audio-clip preview players - one ExoPlayer-backed player per clip, routed through
  *  the SAME processor chain export builds (volume/envelope/pan + FX), replacing the
  *  legacy MediaPlayer fleet whose preview ignored pan and approximated fades. */
- private final List<com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer> audioPlayers = new ArrayList<>();
+ private final List<com.fadcam.ui.faditor.audio.live.LanePlayer> audioPlayers = new ArrayList<>();
     // SPEC_20260829_AUDIO_SYNC_TRUTH: owns pre-roll, coalesced start, drift lock, debounce.
-    private final com.fadcam.ui.faditor.audio.AudioLayerSync audioLayerSync =
+    private com.fadcam.ui.faditor.audio.live.LaneSync audioLayerSync =
             new com.fadcam.ui.faditor.audio.AudioLayerSync();
+    /** AUD-live: the sound lanes as one mix, when the setting says so; null = a player for each piece, as before. */
+    @Nullable private com.fadcam.ui.faditor.audio.live.LiveLanes liveLanes;
     // WAS: a parallel List<Boolean> audioPlayersReady, mirroring each player's readiness.
     // Nothing ever set an entry to true. It was written `add(false)` on create and `clear()`
     // on release, and every playback path guarded on it, so EVERY audio clip was skipped
@@ -940,6 +942,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     // ~500ms. REMOVE once the root cause is fixed.
     private int phDiagTick = 0;
 
+    /** When the playhead's place was last read from what plays: the drawing between that and the sound lanes takes its time. */
+    private long playheadReadNs;
+
     private final Runnable playheadUpdater = new Runnable() {
         @Override
         public void run() {
@@ -947,6 +952,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             boolean markersWerePlaying = markerPlaybackRequested || markerMediaPlaying();
             try {
                 updateMarkerAudioOnlyClock();
+                playheadReadNs = System.nanoTime();
                 updatePlayheadPosition();
                 maybeLoopMarkerRegion(markersWerePlaying);
                 syncAudioPlayerWithPlayhead();
@@ -3453,6 +3459,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (what.equals("safezone")) setSafeZoneOverlayEnabled(prefsManager.isFaditorSafeZoneOverlayEnabled());
         else if (what.equals("waveform")) openWaveformVisualizerSheet();
         else if (what.equals("avsync")) showAvSyncSheet();
+        else if (what.equals("instep")) laneSettingChanged();
         else if (what.equals("selfcontained")) consolidateProjectMedia();
         else if (what.startsWith("overlap:") && com.fadcam.ui.faditor.model.OverlapMigration.ENABLED) {
             boolean on = what.endsWith("true");
@@ -3785,6 +3792,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         if (waveformExtractor != null) waveformExtractor.shutdown();
         releaseAudioPlayer();
+        if (liveLanes != null) liveLanes.close();
+        liveLanes = null;
         releaseTransitionRetriever();
         releaseGlTransitionNextPlayer();
         // M-COMP-2: free the overlay-video decoder.
@@ -9464,6 +9473,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     else if (!pausedInSoundTail) restOnPicture();   // STU-8c: the playhead goes to the frame that is on screen
                 } else {
                     playTapped(tapAt);
+                    lookAtPreviewWay();
                     long playheadMs = editorTimeline.getPlayheadPositionMs();
                     long videoEndMs = totalEffectiveMs();
                     long timelineEndMs = editorTimeline.getTimelineEndMs();
@@ -9922,7 +9932,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             long clipMs = editorTimeline.getPlayheadPositionMs() - ac.getOffsetMs();
                             ac.addOrUpdateFinalGainKeyframe(clipMs, volume);
                             // Live: apply this gain immediately so the user hears it.
-                            com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer livePlayer =
+                            com.fadcam.ui.faditor.audio.live.LanePlayer livePlayer =
                                     readyAudioPlayer(audioIdx);
                             if (livePlayer != null) livePlayer.setVolume(volume, volume);
                             editorTimeline.invalidate();
@@ -9939,7 +9949,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                         ac.setVolumeLevel(volume);
                         ac.setMuted(muted);
-                        com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer sheetPlayer =
+                        com.fadcam.ui.faditor.audio.live.LanePlayer sheetPlayer =
                                 readyAudioPlayer(audioIdx);
                         if (sheetPlayer != null) {
                             float vol = muted ? 0f : volume;
@@ -10136,7 +10146,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     ac.setVolumeLevel(volume);
                     if (volume > 0f) ac.setMuted(false);
                 }
-                com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer volPlayer =
+                com.fadcam.ui.faditor.audio.live.LanePlayer volPlayer =
                         readyAudioPlayer(audioIdx);
                 if (volPlayer != null) volPlayer.setVolume(volume, volume);
                 updateVolumeUI(ac.getVolumeLevel(), ac.isMuted());
@@ -10245,7 +10255,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     AudioClip ac = project.getTimeline().getAudioClip(audioIdx);
                     if (ac != null) {
                         ac.setMuted(!ac.isMuted());
-                        com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mutePlayer =
+                        com.fadcam.ui.faditor.audio.live.LanePlayer mutePlayer =
                                 readyAudioPlayer(audioIdx);
                         if (mutePlayer != null) {
                             float g = com.fadcam.ui.faditor.compositor.LayerPreviewController
@@ -13442,17 +13452,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * flag. JoyRaptor could see his mp3 and never hear it.</p>
      */
     @Nullable
-    private com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer readyAudioPlayer(int index) {
+    private com.fadcam.ui.faditor.audio.live.LanePlayer readyAudioPlayer(int index) {
         if (index < 0 || index >= audioPlayers.size()) return null;
-        com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer p = audioPlayers.get(index);
+        com.fadcam.ui.faditor.audio.live.LanePlayer p = audioPlayers.get(index);
         return (p != null && p.isReady()) ? p : null;
     }
 
     private void prepareAudioPlayer() {
         releaseAudioPlayer();
         if (project == null || !project.getTimeline().hasAudioClips()) return;
+        pickLaneSync();
+        playheadHandler.post(this::lookAtPreviewWay);   // many more sounds than before may want the other way
 
         List<AudioClip> clips = project.getTimeline().getAudioClips();
+        if (liveLanes != null) {   // one mix: it compares the lanes with what it has, and plays on
+            audioPlayers.addAll(liveLanes.players(clips));
+            liveLanes.bind(project.getTimeline(), clips, audioPlayers);
+            if (editorTimeline != null) liveLanes.onPlayheadScrubbed(editorTimeline.getPlayheadPositionMs());
+            return;
+        }
         for (int i = 0; i < clips.size(); i++) {
             AudioClip ac = clips.get(i);
             if (ac == null) continue;
@@ -13500,7 +13518,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         for (int i = 0; i < clips.size() && i < audioPlayers.size(); i++) {
             if (readyAudioPlayer(i) == null) continue;
             AudioClip ac = clips.get(i);
-            com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp = audioPlayers.get(i);
+            com.fadcam.ui.faditor.audio.live.LanePlayer mp = audioPlayers.get(i);
             if (ac == null || mp == null) continue;
 
             long audioStartMs = ac.getOffsetMs();
@@ -13540,7 +13558,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 || imagePlaybackActive || audioTailActive;
         long playheadMs = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L;
         // Delegate all drift/park/trim logic to AudioLayerSync (single source of truth).
-        audioLayerSync.tick(playheadMs, playing);
+        audioLayerSync.tick(playheadMs, playing, playheadReadNs != 0 ? playheadReadNs : System.nanoTime());
     }
 
     /**
@@ -13555,7 +13573,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         for (int i = 0; i < clips.size() && i < audioPlayers.size(); i++) {
             if (readyAudioPlayer(i) == null) continue;
             AudioClip ac = clips.get(i);
-            com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp = audioPlayers.get(i);
+            com.fadcam.ui.faditor.audio.live.LanePlayer mp = audioPlayers.get(i);
             if (ac == null || mp == null || !ac.hasVolumeKeyframes()) continue;
             try {
                 if (!mp.isPlaying()) continue;
@@ -13576,7 +13594,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         for (int i = 0; i < audioPlayers.size(); i++) {
             if (readyAudioPlayer(i) == null) continue;
             try {
-            com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp = audioPlayers.get(i);
+            com.fadcam.ui.faditor.audio.live.LanePlayer mp = audioPlayers.get(i);
                 if (mp != null && mp.isPlaying()) mp.pause();
             } catch (Exception ignored) {}
         }
@@ -13585,6 +13603,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             long ph = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L;
             audioLayerSync.parkOnPause(ph);
         } catch (Exception ignored) {}
+        playheadHandler.post(this::lookAtPreviewWay);
     }
 
     /**
@@ -13678,7 +13697,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         for (int i = 0; i < clips.size() && i < audioPlayers.size(); i++) {
             if (readyAudioPlayer(i) == null) continue;
             AudioClip ac = clips.get(i);
-            com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp = audioPlayers.get(i);
+            com.fadcam.ui.faditor.audio.live.LanePlayer mp = audioPlayers.get(i);
             if (ac == null || mp == null) continue;
             long audioStartMs = ac.getOffsetMs();
             long audioEndMs = ac.getEndOnTimelineMs();
@@ -13710,12 +13729,50 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Releases all audio player resources.
      */
     private void releaseAudioPlayer() {
-        for (com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp : audioPlayers) {
+        for (com.fadcam.ui.faditor.audio.live.LanePlayer mp : audioPlayers) {
             if (mp != null) {
                 try { mp.release(); } catch (Exception ignored) {}
             }
         }
         audioPlayers.clear();
+        // the last sound was taken away: the mix has nothing more to play
+        if (liveLanes != null && (project == null || !project.getTimeline().hasAudioClips())) liveLanes.bind(project == null ? null : project.getTimeline(), null, null);
+    }
+
+    /** One mix or a player for each piece, as the setting says now; the other one is let go. */
+    private void pickLaneSync() {
+        boolean one = com.fadcam.ui.faditor.audio.live.LiveLanesSetting.oneMix(this, project.getTimeline());
+        if (one == (liveLanes != null)) return;
+        if (one) {
+            audioLayerSync.bind(null, null, null);
+            liveLanes = new com.fadcam.ui.faditor.audio.live.LiveLanes(this, noOutput -> {
+                if (noOutput) com.fadcam.ui.faditor.audio.live.LiveLanesSetting.failed();   // as it was, from the next Play on
+                if (!isFinishing() && !isDestroyed()) JoyToast.makeText(this, noOutput ? R.string.studio_lanes_no_output : R.string.studio_lanes_one_silent, android.widget.Toast.LENGTH_LONG).show();
+            });
+            audioLayerSync = liveLanes;
+        } else {
+            liveLanes.close();
+            liveLanes = null;
+            audioLayerSync = new com.fadcam.ui.faditor.audio.AudioLayerSync();
+        }
+    }
+
+    /** The setting was changed: carry on the other way at once. */
+    void laneSettingChanged() {
+        if (project == null) return;
+        if (playerManager != null && playerManager.isPlaying()) playerManager.pause();
+        lookAtPreviewWay();
+    }
+
+    /** Nothing plays: is the way the preview plays this project still the right one (Preview in step)? */
+    private void lookAtPreviewWay() {
+        if (project == null || isDestroyed() || audioTailActive || imagePlaybackActive || transitionPlaybackActive
+                || playerManager != null && (playerManager.isPlaying() || playerManager.getPlayWhenReady() && !playerManager.isEnded())) return;
+        if (!com.fadcam.ui.faditor.audio.live.LiveLanesSetting.choose(this, project.getTimeline())) return;
+        if (playerManager != null) {
+            if (playerManager.isGapless()) playerManager.rebuildGaplessTimeline();   // the film's player has a new way too
+        }
+        prepareAudioPlayer();
     }
 
     // ── Live Preview Transforms ──────────────────────────────────────
@@ -36047,7 +36104,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Push the effective gain at the playhead to the live audio player (if ready). */
     private void applyAudioLivePlayerGain(@NonNull com.fadcam.ui.faditor.model.AudioClip ac) {
         int idx = project.getTimeline().getAudioClips().indexOf(ac);
-        com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp = readyAudioPlayer(idx);
+        com.fadcam.ui.faditor.audio.live.LanePlayer mp = readyAudioPlayer(idx);
         if (mp == null) return;
         float g = ac.isMuted() ? 0f : ac.gainAtClipMs(lastPlayheadAbsoluteMs - ac.getOffsetMs());
         mp.setVolume(g, g);
@@ -36983,7 +37040,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (project == null) return;
         Timeline tl = project.getTimeline();
         for (int i = 0; i < tl.getAudioClips().size(); i++) {
-            com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp = readyAudioPlayer(i);
+            com.fadcam.ui.faditor.audio.live.LanePlayer mp = readyAudioPlayer(i);
             if (mp == null) continue;
             float g = com.fadcam.ui.faditor.compositor.LayerPreviewController
                     .effectivePreviewVolume(tl, tl.getAudioClips().get(i));
@@ -38792,7 +38849,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // AUD-1 (E1): pan, channel choice and pan keys reach the live player at once (cheap
                 // in-place refresh of its chain; no rebuild when the player is not ready yet).
                 if (project != null) {
-                    com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer lp =
+                    com.fadcam.ui.faditor.audio.live.LanePlayer lp =
                             readyAudioPlayer(project.getTimeline().getAudioClips().indexOf(ac));
                     if (lp != null) lp.refresh();
                 }
@@ -38896,7 +38953,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void refreshAudioClipCards(@NonNull AudioClip ac) {
         if (project == null) return;
         int idx = project.getTimeline().getAudioClips().indexOf(ac);
-        com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer p = readyAudioPlayer(idx);
+        com.fadcam.ui.faditor.audio.live.LanePlayer p = readyAudioPlayer(idx);
         if (p != null) p.refresh(); else prepareAudioPlayer();
     }
 
@@ -57820,8 +57877,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!voiceoverKeepAudible) {
             // Mute live players
             if (playerManager != null) playerManager.setVolume(0f);
+            if (liveLanes != null) liveLanes.silence();
             for (int i = 0; i < audioPlayers.size(); i++) {
-                com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp = readyAudioPlayer(i);
+                com.fadcam.ui.faditor.audio.live.LanePlayer mp = readyAudioPlayer(i);
                 if (mp != null) {
                     try { mp.setVolume(0f, 0f); } catch (Exception ignored) {}
                 }
@@ -57847,7 +57905,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Re-mute after syncAndPlayAudioPlayer restores volumes
                 if (playerManager != null) playerManager.setVolume(0f);
                 for (int i = 0; i < audioPlayers.size(); i++) {
-                    com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp =
+                    com.fadcam.ui.faditor.audio.live.LanePlayer mp =
                             readyAudioPlayer(i);
                     if (mp != null) {
                         try { mp.setVolume(0f, 0f); } catch (Exception ignored) {}

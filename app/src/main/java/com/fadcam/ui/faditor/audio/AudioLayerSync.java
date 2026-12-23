@@ -20,7 +20,7 @@ import java.util.List;
  *
  * <p>All timing logic lives here. {@code FaditorEditorActivity} delegates via 4 tiny sites.
  */
-public final class AudioLayerSync {
+public final class AudioLayerSync implements com.fadcam.ui.faditor.audio.live.LaneSync {
 
     private static final String TAG = "AudioLayerSync";
 
@@ -128,13 +128,15 @@ public final class AudioLayerSync {
     }
 
     /** Bind the live lists (called from prepareAudioPlayer / after timeline changes). */
+    @SuppressWarnings("unchecked")   // the editor binds this only to lane players of its own (LiveLanes has no use for it)
+    @Override
     public void bind(@Nullable Timeline tl,
                      @Nullable List<AudioClip> clips,
-                     @Nullable List<AudioClipPreviewPlayer> players) {
+                     @Nullable List<com.fadcam.ui.faditor.audio.live.LanePlayer> players) {
         transportGeneration++;
         this.timeline = tl;
         this.clipsRef = clips;
-        this.playersRef = players;
+        this.playersRef = (List<AudioClipPreviewPlayer>) (List<?>) players;
     }
 
     // ── Public entry points called from activity ───────────────────────

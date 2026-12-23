@@ -412,10 +412,14 @@ public class MasterPlaybackEngine {
             }
         }
 
+        final boolean inStep = com.fadcam.ui.faditor.audio.live.LiveLanesSetting.oneMix(context, timeline);
         // AUD-1c: a clip's clean-up copy plays in place of its file's sound (CleanSoundSource; the export uses the same)
-        ExoPlayer p = new ExoPlayer.Builder(context, fxChainRenderersFactory(anyVoiceFx))
+        ExoPlayer p = new ExoPlayer.Builder(context, fxChainRenderersFactory(anyVoiceFx,
+                inStep && GaplessEligibility.runsOn(timeline)))
                 .setMediaSourceFactory(com.fadcam.ui.faditor.audio.CleanSoundSource.create(context))
-                .build();        p.setRepeatMode(Player.REPEAT_MODE_OFF);
+                .build();
+        com.fadcam.ui.faditor.audio.live.LiveLanesSetting.watch(p);
+        p.setRepeatMode(Player.REPEAT_MODE_OFF);
         // NOTE (2026-07-28): playlist preloading was TRIED HERE AND DID NOT HELP — do not
         // re-add it without new evidence. media3's PreloadConfiguration.DEFAULT disables
         // preloading, so setting a 2s target looked like the obvious fix for the per-seam
@@ -651,8 +655,16 @@ public class MasterPlaybackEngine {
      */
     @NonNull
     private androidx.media3.exoplayer.DefaultRenderersFactory fxChainRenderersFactory(
-            boolean mountVoiceChain) {
+            boolean mountVoiceChain, boolean runsOn) {
         return new androidx.media3.exoplayer.DefaultRenderersFactory(context) {
+            /**
+             * AUD-live, with the sound lanes in one mix (the same setting): a second video decoder is warmed up with the next
+             * clip, so the film does not stop at a cut between two key frames. Without it Media3 plays a clip out, shuts its
+             * decoders and opens them again, 150 to 330 ms at every cut (Note 9).
+             * Only for a film whose clips sound alike (GaplessEligibility.runsOn).
+             */
+            { if (runsOn) experimentalSetEnableMediaCodecVideoRendererPrewarming(true); }
+
             @Override
             @Nullable
             protected AudioSink buildAudioSink(android.content.Context context,
@@ -676,7 +688,7 @@ public class MasterPlaybackEngine {
                 return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                        .setAudioProcessors(processors)
+                        .setAudioProcessors(runsOn ? com.fadcam.ui.faditor.audio.live.OneFormat.after(processors) : processors)
                         .build();
             }
         };

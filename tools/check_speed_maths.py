@@ -55,6 +55,7 @@ PLAY_OWNER = {
     F + "player/FaditorPlayerManager.java": "the film's player manager (PlayIntent)",
     F + "compositor/MasterPlaybackEngine.java": "the gapless engine the manager drives",
     F + "compositor/AudioClipPreviewPlayer.java": "the sound lanes' player",
+    F + "audio/live/LaneOutput.java": "the sound lanes' one output (AUD-live), which follows the film",
     F + "compositor/PipSoundTier.java": "a picture-in-picture's sound player",
     F + "compositor/OverlayVideoPreviewView.java": "a picture-in-picture's picture player",
     F + "audio/ScrubEngine.java": "the scrub sound's own AudioTrack",

@@ -847,6 +847,8 @@ class MediaCanvas(
             // The stroke is over: the window follows the pen again.
             (w as? MediaWindow)?.unpin()
         }
+        // Programs the idle moments have not got to yet ([prewarmStep]): one more after each oil stroke, which painted as passes meanwhile.
+        if (st.brush != null) e.compilePasteSteps()
     }
 
     /**

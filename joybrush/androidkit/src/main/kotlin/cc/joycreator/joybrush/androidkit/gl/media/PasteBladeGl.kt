@@ -18,8 +18,6 @@ internal class PasteBladeGl(shaders: ShaderLibrary) : PasteComputeGl(shaders, "b
     private var bank = 0
     override val builds = listOf(
         { buildLoad(emptyList()) },
-        { paint = Compute(shaders, "jb_paste_blade.comp",
-            if (limit(GLES31.GL_MAX_COMPUTE_WORK_GROUP_INVOCATIONS) >= 1024) listOf("JB_PASTE_STEPS", "JB_GROUP_1024") else listOf("JB_PASTE_STEPS"), "media paste blade steps") },
         { buildStore() },
         { buildCells("JB_STORE_CELLS") },
         { take = part("JB_PART_TAKE") },
@@ -41,7 +39,9 @@ internal class PasteBladeGl(shaders: ShaderLibrary) : PasteComputeGl(shaders, "b
     fun paint(r: PasteBatch.Run, steps: FloatArray, at: Int, b0: Int, b1: Int, half: Boolean, constants: (UniformBank) -> Unit) {
         val n = upload(r, steps, at)
         bank = 0
-        val u = paint!!.use()
+        // The way before [paintWide], kept for comparing the two: built when a bench first asks for it, never ahead.
+        val u = (paint ?: Compute(shaders, "jb_paste_blade.comp",
+            if (limit(GLES31.GL_MAX_COMPUTE_WORK_GROUP_INVOCATIONS) >= 1024) listOf("JB_PASTE_STEPS", "JB_GROUP_1024") else listOf("JB_PASTE_STEPS"), "media paste blade steps").also { paint = it }).use()
         constants(u)
         u.tex("u_brush0", b0); u.tex("u_brush1", b1); u.f1("u_half", if (half) 1 else 0)
         u.i4("u_work", r.work[0], r.work[1], r.work[2], r.work[3]); u.f1("u_steps", n)

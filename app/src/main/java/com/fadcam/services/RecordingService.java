@@ -1942,7 +1942,16 @@ public class RecordingService extends Service {
                     }
                 }
 
-                final boolean kept = !ending.removeIfEmpty(this, safRecordingPfd) && began;
+                final boolean kept = !ending.removeIfEmpty(this) && began;
+                final int fullMessage = storageStopMessage;
+                storageStopMessage = 0;
+                if (fullMessage != 0) {
+                    final Context say = getApplicationContext();
+                    mainHandler.post(() -> {
+                        if (kept) JoyToast.makeText(say, say.getString(fullMessage), Toast.LENGTH_LONG).show();
+                        else JoyToast.error(say, say.getString(R.string.record_stopped_nothing_kept), Toast.LENGTH_LONG).show();
+                    });
+                }
 
                 // Delete temporary file if in STREAM_ONLY mode
                 if (currentSegmentFile != null && currentSegmentFile.exists()) {
@@ -6716,14 +6725,13 @@ public class RecordingService extends Service {
         mainHandler.removeCallbacks(storageWatch);
     }
 
+    private volatile int storageStopMessage;
+
     /** Stop the recording because the storage is (nearly) full or cannot be written; the file is kept. */
     private void stopForStorage(int messageRes) {
         if (recordingState == RecordingState.NONE || isStopping) return;
         FLog.w(TAG, "Stopping the recording: no room to go on");
-        try {
-            JoyToast.makeText(this, getString(messageRes), Toast.LENGTH_LONG).show();
-        } catch (Throwable ignored) {
-        }
+        storageStopMessage = messageRes;    // said when the file is closed: only then is it known whether any film is in it
         stopRecording();
     }
 
@@ -6894,7 +6902,7 @@ public class RecordingService extends Service {
                 currentSegmentPath = safUri.toString();
                 currentSegmentFile = null;
                 emptyTake = new EmptyTake();
-                emptyTake.made(null, safUri);
+                emptyTake.made(this, null, safUri);
                 com.fadcam.ActiveRecordingStats.setActiveSegment(null, safUri.toString());
                 // Track SAF URI for STREAM_ONLY cleanup (0-byte files created but no data written)
                 boolean isStreamOnlySaf = isStreamingActive
@@ -6972,7 +6980,7 @@ public class RecordingService extends Service {
 
                 // Track initial segment file for streaming
                 emptyTake = new EmptyTake();
-                emptyTake.made(outputFile, null);
+                emptyTake.made(this, outputFile, null);
                 currentSegmentFile = outputFile;
                 currentSegmentPath = outputFile.getAbsolutePath();
                 currentSegmentUriString = Uri.fromFile(outputFile).toString();

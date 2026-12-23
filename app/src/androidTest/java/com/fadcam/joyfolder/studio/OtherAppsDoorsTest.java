@@ -59,7 +59,7 @@ public class OtherAppsDoorsTest {
         String[] names = {
                 "file://" + secret.getCanonicalPath(),
                 "file:///data/data/" + pkg + "/files/TEST_private.png",
-                "file:///sdcard/../../data/data/" + pkg + "/files/TEST_private.png",
+                "file:///sdcard/../../../data/data/" + pkg + "/files/TEST_private.png",
                 "file:///sdcard/Android/data/" + pkg + "/files/TEST_private.png",
                 "content://" + pkg + ".provider/internal_files/TEST_private.png",
                 "content://0@" + pkg + ".provider/internal_files/TEST_private.png",

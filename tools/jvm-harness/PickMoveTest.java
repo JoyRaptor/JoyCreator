@@ -218,6 +218,29 @@ public class PickMoveTest {
         p.replaceAll(new ArrayList<>());
         eq(told[0], 4, "no change, nothing told");
 
+        // no mode to leave (12-23): a tap on an empty spot, or on the last one picked, ends it
+        p.startWith("one");
+        p.tap("two");
+        check(p.size() == 2, "a tap picks one more");
+        p.addAll(java.util.Arrays.asList("two", "three"));
+        check(p.size() == 3 && p.contains("two"), "a sweep adds, and never lets go of one");
+        p.tap("two"); p.tap("three");
+        check(p.isPicking() && p.size() == 1, "taps let go one by one");
+        p.tap("one");
+        check(!p.isPicking(), "letting go of the last one ends picking");
+        p.startWith("one"); p.tap(null);
+        check(!p.isPicking() && p.isEmpty(), "a tap on an empty spot ends picking");
+        p.setStays(true);
+        p.startWith("one"); p.tap(null);
+        check(p.isPicking() && p.isEmpty(), "with hold opening the drawer, picking stays on until Done");
+        p.setStays(false); p.setPicking(false);
+
+        // After picks what the push tab moves
+        project();
+        java.util.Set<String> aft = PushMove.idsFrom(tl, tl.getClipStartMs(1));
+        check(aft.contains(tl.getClip(1).getId()) && !aft.contains(tl.getClip(0).getId()), "After: film clips from the playhead on");
+        check(PushMove.idsFrom(tl, tl.getTotalDurationMs() + 60_000L).isEmpty(), "After: nothing past the end");
+
         // ── a set of layers only: as today ─────────────────────────────────────────────────────────────────────
         project();
         String was = all();

@@ -1411,6 +1411,7 @@
     <!-- G7 coach-marks: one-time hint teaching the invisible per-item gestures the first
          time an item is selected on the timeline (hold + double-tap are undiscoverable). -->
     <string name="faditor_coachmark_gestures_title">Editing an item</string>
+    <string name="faditor_coachmark_gestures_pick">Double-tap to edit  ·  Hold to pick several  ·  Drag to move</string>
     <string name="faditor_coachmark_gestures_body">Double-tap to edit  ·  Hold for its menu  ·  Drag to move</string>
     <string name="faditor_coachmark_got_it">Got it</string>
     <!-- Transitions drawer: pull-down-for-more-rows affordance (reveals the GL-effects row). -->

@@ -18,16 +18,16 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 301 points**
+**Total open: 307 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 34 |
+| Studio | 41 |
 | JoyBrush | 62 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
-| Joybot | 24 |
+| Joybot | 23 |
 | Lobby/first-run | 17 |
 | FadCam freedom | 50 |
 | Library/files/safety | 13 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 32 |
-| **Total** | **300** |
+| **Total** | **307** |
 
 **Owner (needs the owner): 166 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 134.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 141.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (34)
+## Studio (41)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -74,7 +74,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-3d | Run time before Apply, from the preview's own speed: **built 12-22** (PreviewTapeTest). Left: check the estimate against a real long run on a phone | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | VOX-3f | Final icons for the sound cards and the Before / After switch. **Owner picked 12-22; the 16 drawables are in studiokit** (`ic_fx_noise`, `ic_fx_wind`, `ic_fx_room_echo`, `ic_fx_hum`, `ic_fx_mic_polish`, `ic_fx_do_it_all`, `ic_fx_loudness`, `ic_fx_eq`, `ic_fx_tone`, `ic_fx_echo`, `ic_fx_reverb`, `ic_fx_bleep`, `ic_fx_speed`, `ic_fx_fade`, `ic_fx_before_after`, `ic_fx_rendering`); Bleep and Before / After are redraws from his notes (picture `tasks/design/icons-sound-setup/redraws-20261222.png`), not yet seen by him. `ic_fx_rendering` is now cut from his own sketch of 12-22 (the earlier moving `ic_fx_rendering_anim` is gone). **The Rendering animation traced from that sketch: he picked Lively 12-22** ("put it in once those rough spots are fixed"). Fixed: every piece stays where he drew it and flies into the mouth, a new one grows in its place, each sprocket hole rides its row whole (`film/check.py` measures every step: nothing cut by the edge, nothing on anything else). One shared view, `RenderingFilmView` in studiokit (landed 12d20d35d): about 20 frames a second, the still when the phone's animations are off, stops when hidden. Seen moving on the emulator's look screen (51194692924) and on Studio's real export screen (51198643758, pictures `film/preview/export_screen_emulator.png`, `export_done_emulator.png`); Studio suite 406/0 with it in. **The commit that puts it on the screens** (Studio export, which MusicScape and Avatar exports use; the player's quick edits; TextLab's video export) **waits on branch `claude/vox3f-rendering-places-2` for the Studio landing line** (studio-edges is still changing the export screen). Not seen on a device: the player and TextLab placements. **Note 9 export cost** (queue 1346, a 60 s 1080p film, four exports of each): with it 20.78 s, without 20.66 s, +0.6%, under the 2% limit and well inside the 5% that like runs differ by; it stays at 20 frames a second asked (about 15 drawn). Left on the Note 9 by these checks, because the delete guard refuses them: six empty `TEST-vox3f-N` Studio projects and `/data/local/tmp/vox3f_clip.mp4` (91 MB). **Left:** the studio-voice lane swaps them in for the placeholder glyphs in the sound drawer (told 12-22), then a Note 9 look **Wired 12-22 (0ed8e9919)** at 20 dp: picker, cards, preview, Before / After, Bleep; the still Rendering icon until he has seen the moving one. Speed and Fade have no card to wear theirs. Left: a phone look | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| AUD-late | Exported sound sits 43 ms behind the picture: exactly the 2048 samples the phone's sound encoder puts in front, with nothing in the file telling a player to skip them (measured 12-22 on the Note 9: every second of the export of queue 1260, against the original recording). Not yet compared on other phones or an export from before the sound work | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| AUD-live | The PREVIEW is out of step where the export now is not (recorded from the Note 9's own mixer 12-22, `HearProofActivity`): two whole lanes play 17 to 41 ms ahead of the film; with 25 pieces on each of three lanes about 2 s of the film's sound go missing and lanes wander up to 0.7 s. Likely cause: every sound piece has a player of its own, started when the playhead has passed its start, and whatever lateness it has then is kept as normal (`AudioLayerSync`). Aim: as the export, within 10 ms | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| AUD-slow | A slowed clip's PICTURE is up to one frame early in an export: 33 ms at half speed, up to 100 ms at quarter speed, steady, never growing (Media3 slows it from its first frame, not from the cut; measured on the Note 9 12-22). Its sound is in place | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| AUD-rec | Our own recorders stamp each block of sound with the time it was read, not when it was heard, and leave their encoder's run-up in: new recordings may carry their sound a little late. Read from the code only; needs a clap in front of a camera to measure. Old recordings must not shift | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | STU-1ta | The paused film slips one frame at every add, Undo and Redo of a title (Note 9). The first Undo's stall is fixed (it waited for the copy into the Joy Creator folder). The slip's fix is on `claude/studio-surface-1222`: Undo and Redo keep the frame on the Note 9 (12981, 12982); the very first title added still slips | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
@@ -1003,3 +1005,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 three Studio faults opened and closed (emulator 51236174032, 7 of 7, pictures looked at): a saved look now keeps the title's text look; Captions with nothing captioned says how to start; the Media Catalog counts only the files it found. Net 0
 - 2026-12-22 Avatar, Happy's eyes (points unchanged, no row was open): the lower lid at 0.55, the owner's pick between 0.80 and middle, and the risk he named closed: Happy stacked with Sleepy or with a laugh on the camera shut every character's eyes completely; two lids now leave about 45% of the eye open, a blink and a wink still close (`run-avatar-lidlimit.sh`, failed first; the pilot page matches): 0
 - 2026-12-22 capture-edges: BOT2-j (orchestrator's ask, opened and closed the same day): every "Do it for me" walked on the emulator with its Undo and the awkward presses; seven faults fixed (only the first clip done, a second press doubled the change, a stale button failed, twin buttons, no Undo beside an open Studio, one job as two undo steps, Rename and Move closing the chat on their refusal). Transcribe and captions passed on the Note 9. BOT2-k new, hidden ums and the player card's Undo on a real phone: +1
+- 2026-12-22 AUD-late closed: exported sound is in step with its picture (Note 9: 0.0 ms at every place of a twenty-minute film in 200 pieces; 120 shuffled pieces of three kinds of film with music under them; before, up to 0.8 s off after 25 cuts): -2. Found on the way and opened: AUD-live +5, AUD-slow +2, AUD-rec +2

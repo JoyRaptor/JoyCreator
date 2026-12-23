@@ -1462,3 +1462,9 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
   also checks the order the app calls it in. (2) A `FAIL` on the old code is not proof either: the emulator was dying. Look at
   the picture before writing "fails first". (3) `git pull --rebase ...; git push` pushed from a stopped rebase again (only
   proven commits went, by luck). Every step is joined with &&, the push too.
+- 2026-12-22 (AUD-late, sound in step): (1) Touching cuts passed while pieces from all over the film were still a second off: test
+  the messy project (gaps, mixed sample rates, three kinds of film, a long film in parts), not only the tidy one. (2) A new
+  harness suite is not in the full suite until its line in `run-studio-all.sh` is there: grep for it. (3) Media3 announces the
+  end of a sound while the last output may be unread, and `replaceOutputBuffer` hands out that same memory: write a tail with
+  `TailAudioProcessor.endBuffer`. (4) An empty export or a silent recording is a broken test, not a result: Git Bash rewrites
+  `/sdcard/...` in arguments (`MSYS_NO_PATHCONV=1`).

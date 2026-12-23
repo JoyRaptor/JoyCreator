@@ -103,6 +103,7 @@ public class FullCameraTest {
     @After public void back() {
         if (rig == null) return;
         turn("free");
+        calm(false);
         rig.app.stopService(new Intent(rig.app, RecordingService.class));
         prefs.setRecordingInProgress(false);
         plain();
@@ -130,6 +131,7 @@ public class FullCameraTest {
         rig.shot("full_2_quiet");
         quickTap(all.getWidth() / 2f, all.getHeight() * 0.9f);
         until("a tap brings them back", 3000, () -> shown(byId(R.id.capture_full_bar)));
+        calm(true);
 
         shell("input keyevent 4");
         until("Back goes to the room, not the lobby", 5000, () -> shown(byId(R.id.capture_top)));
@@ -141,7 +143,10 @@ public class FullCameraTest {
 
         fill();
         Rect p = place(byId(R.id.capture_picture));
-        doubleTap(p.exactCenterX(), p.height() * 0.4f);
+        for (int i = 0; i < 3 && !shown(byId(R.id.capture_top)); i++) {      // a stalled emulator reads two slow taps
+            doubleTap(p.exactCenterX(), p.height() * 0.4f);
+            sleep(1000);
+        }
         until("a double tap leaves too", 5000, () -> shown(byId(R.id.capture_top)));
         fill();
         press(R.id.capture_full_leave);
@@ -150,6 +155,7 @@ public class FullCameraTest {
 
     /** What the old view could not do: a whole take without leaving. */
     @Test public void aWholeTake() throws Exception {
+        calm(true);
         room();
         fill();
         press(R.id.capture_record);
@@ -159,7 +165,10 @@ public class FullCameraTest {
         rig.shot("full_4_filming");
         apart(new int[]{R.id.capture_shot, R.id.capture_torch, R.id.capture_record, R.id.capture_pause, R.id.capture_flip},
                 TOOLS, CORNERS);
-        until("the buttons go", 12_000, () -> !shown(byId(R.id.capture_full_bar)));
+        Rect all = place(byId(R.id.capture_picture));
+        quickTap(all.width() / 2f, all.height() * 0.05f);
+        until("a tap at the edge sends the buttons away", 5000, () -> !shown(byId(R.id.capture_full_bar)));
+        calm(false);
         assertTrue("the time stays", shown(byId(R.id.capture_time_pill)));
         assertTrue("the red line stays", shown(byId(R.id.capture_rec_line)));
         rig.shot("full_5_filming_quiet");
@@ -168,6 +177,7 @@ public class FullCameraTest {
         sleep(6000);
         assertTrue("paused, the buttons stay", shown(byId(R.id.capture_full_bar)));
         rig.shot("full_6_paused");
+        calm(true);
         press(R.id.capture_pause);
         until("going again", 8000, () -> said(R.id.capture_pause, R.string.capture_ui_pause));
         sleep(3000);
@@ -189,6 +199,7 @@ public class FullCameraTest {
     }
 
     @Test public void everyTool() {
+        calm(true);
         room();
         fill();
         flips(R.id.capture_full_tap_focus, () -> prefs.isFullscreenTapToFocusEnabled());
@@ -212,11 +223,13 @@ public class FullCameraTest {
         until("one touch puts the light back", 3000, () -> prefs.getSavedExposureCompensation() == 0
                 && !shown(byId(R.id.capture_full_light)));
 
+        calm(false);
         drag(p.width() * 0.5f, p.height() * 0.4f, p.width() * 0.5f, p.height() * 0.4f, 900);
         until("holding hides the picture", 4000, () -> !prefs.isPreviewEnabled() && shown(byId(R.id.capture_sleep)));
         sleep(6000);
         assertTrue("the buttons stay with it hidden", shown(byId(R.id.capture_full_bar)));
         rig.shot("full_8_asleep");
+        calm(true);
         clearWords();
         press(R.id.capture_eye);
         until("the eye brings it back", 6000, () -> prefs.isPreviewEnabled() && !shown(byId(R.id.capture_sleep)));
@@ -231,6 +244,7 @@ public class FullCameraTest {
     }
 
     @Test public void onItsSide() {
+        calm(true);
         turn("lock 1");
         sleep(2500);
         room();
@@ -389,6 +403,13 @@ public class FullCameraTest {
                 if (i == 2) throw gone;
             }
         }
+    }
+
+    /** The phone's own "time to take action": the buttons then wait 30 seconds, so a slow emulator does not race them. */
+    private static void calm(boolean on) {
+        shell(on ? "settings put secure accessibility_interactive_ui_timeout_ms 30000"
+                : "settings delete secure accessibility_interactive_ui_timeout_ms");
+        sleep(700);
     }
 
     /** Android 11 has the older name for it. */

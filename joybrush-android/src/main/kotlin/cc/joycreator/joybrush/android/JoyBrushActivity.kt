@@ -3911,8 +3911,8 @@ class JoyBrushActivity : Activity() {
 
     /**
      * Save thread. On a full phone the room kept aside is given back and the same picture written again, here and not
-     * by asking for another save: after Home there is no view left to read a second picture from. The space of a
-     * deleted file is not there at once, so it is tried again after a moment.
+     * by asking for another save: after Home there is no view left to read a second picture from. Tried again a few
+     * times, as a phone this full is also clearing its own caches and more room can turn up.
      */
     private fun writeIntoReserveIfFull(drawing: File, write: () -> Unit) {
         try {

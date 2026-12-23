@@ -5,8 +5,6 @@
     <string name="studio_label_separate_overlapping_objects">分开重叠的对象</string>
     <string name="studio_label_add_transition">添加转场</string>
     <string name="studio_label_remove_visualizer">移除可视化效果</string>
-    <string name="studio_label_link_objects">链接对象</string>
-    <string name="studio_label_link_clips">链接片段</string>
     <string name="studio_label_unlink_clips">取消链接片段</string>
     <string name="studio_label_duck_under_voice">人声下压低音量</string>
     <string name="studio_label_beat_reactive_link">节拍联动</string>

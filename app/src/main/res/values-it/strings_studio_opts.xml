@@ -11,8 +11,6 @@
     <string name="studio_opt_volume_keyframes_off">Fotogrammi chiave del volume DISATTIVATI</string>
     <string name="studio_opt_opacity_keyframes_on_adjust_opacity">Fotogrammi chiave dell\'opacità ATTIVI: regola l\'opacità in ogni punto per creare le dissolvenze</string>
     <string name="studio_opt_opacity_keyframes_off">Fotogrammi chiave dell\'opacità DISATTIVATI</string>
-    <string name="studio_opt_not_enough_linkable_objects">Non ci sono abbastanza oggetti collegabili</string>
-    <string name="studio_opt_select_at_least_2_linkable">Seleziona almeno 2 oggetti collegabili</string>
     <string name="studio_opt_show_object">Mostra oggetto</string>
     <string name="studio_opt_hide_object">Nascondi oggetto</string>
     <string name="studio_opt_unlock_object">Sblocca oggetto</string>
@@ -132,6 +130,5 @@
     <string name="studio_opt_everything_selected_is_locked">Tutto ciò che hai selezionato è bloccato</string>
     <string name="studio_opt_nothing_in_the_selection_can">Nulla nella selezione si può duplicare</string>
     <string name="studio_opt_delete_selected">Elimina selezionati</string>
-    <string name="studio_opt_link_objects">Collega oggetti…</string>
     <string name="studio_opt_unlink_clips">Scollega clip</string>
 </resources>

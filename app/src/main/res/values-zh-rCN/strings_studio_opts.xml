@@ -11,8 +11,6 @@
     <string name="studio_opt_volume_keyframes_off">音量关键帧已关</string>
     <string name="studio_opt_opacity_keyframes_on_adjust_opacity">不透明度关键帧已开：在每个点调整不透明度即可设置淡入淡出</string>
     <string name="studio_opt_opacity_keyframes_off">不透明度关键帧已关</string>
-    <string name="studio_opt_not_enough_linkable_objects">可链接的对象不够</string>
-    <string name="studio_opt_select_at_least_2_linkable">请至少选择 2 个可链接的对象</string>
     <string name="studio_opt_show_object">显示对象</string>
     <string name="studio_opt_hide_object">隐藏对象</string>
     <string name="studio_opt_unlock_object">解锁对象</string>
@@ -132,6 +130,5 @@
     <string name="studio_opt_everything_selected_is_locked">选中的全都被锁定了</string>
     <string name="studio_opt_nothing_in_the_selection_can">选中的内容里没有可以复制的</string>
     <string name="studio_opt_delete_selected">删除所选</string>
-    <string name="studio_opt_link_objects">链接对象…</string>
     <string name="studio_opt_unlink_clips">取消链接片段</string>
 </resources>

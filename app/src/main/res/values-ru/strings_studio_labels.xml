@@ -5,8 +5,6 @@
     <string name="studio_label_separate_overlapping_objects">Разделить пересекающиеся объекты</string>
     <string name="studio_label_add_transition">Добавить переход</string>
     <string name="studio_label_remove_visualizer">Убрать визуализатор</string>
-    <string name="studio_label_link_objects">Связать объекты</string>
-    <string name="studio_label_link_clips">Связать клипы</string>
     <string name="studio_label_unlink_clips">Разделить клипы</string>
     <string name="studio_label_duck_under_voice">Приглушать под голос</string>
     <string name="studio_label_beat_reactive_link">Связь с ритмом</string>

@@ -87,14 +87,6 @@
     <string name="studio_marquee_deleted">%1$d dihapus</string>
     <string name="studio_marquee_locked_kept">\" · %1$d terkunci, dipertahankan\"</string>
     <string name="studio_marquee_skipped">\" · %1$d dilewati\"</string>
-    <string name="studio_link_axis_timing_option">Waktu (bergerak bersama)</string>
-    <string name="studio_link_axis_opacity_option">Opasitas (memudar bersama — teks &amp; sprite)</string>
-    <string name="studio_link_dropped_timing_linked">waktu (sudah tertaut)</string>
-    <string name="studio_link_dropped_opacity_linked">opasitas (sudah tertaut)</string>
-    <string name="studio_link_dropped_opacity_unsupported">opasitas (jenis tidak didukung)</string>
-    <string name="studio_link_nothing_to_link">Tidak ada yang bisa ditautkan — %1$s</string>
-    <string name="studio_link_objects_linked">%1$d objek tertaut (%2$s)</string>
-    <string name="studio_link_objects_linked_dropped">%1$d objek tertaut (%2$s) — dilewati: %3$s</string>
     <string name="studio_link_axes_timing_opacity">waktu + opasitas</string>
     <string name="studio_link_axes_opacity">opasitas</string>
     <string name="studio_link_axes_timing">waktu</string>

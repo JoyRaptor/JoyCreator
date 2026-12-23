@@ -5,8 +5,6 @@
     <string name="studio_label_separate_overlapping_objects">فصل العناصر المتداخلة</string>
     <string name="studio_label_add_transition">إضافة انتقال</string>
     <string name="studio_label_remove_visualizer">إزالة المرئي</string>
-    <string name="studio_label_link_objects">ربط العناصر</string>
-    <string name="studio_label_link_clips">ربط المقاطع</string>
     <string name="studio_label_unlink_clips">فك ربط المقاطع</string>
     <string name="studio_label_duck_under_voice">خفض الصوت تحت الصوت البشري</string>
     <string name="studio_label_beat_reactive_link">ربط متفاعل مع الإيقاع</string>

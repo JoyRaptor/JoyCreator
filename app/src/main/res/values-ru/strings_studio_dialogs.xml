@@ -7,7 +7,6 @@
     <string name="studio_ui_consolidate">Собрать вместе</string>
     <string name="studio_ui_export_failed">Экспорт не удался</string>
     <string name="studio_ui_export_error_details">Подробности ошибки экспорта</string>
-    <string name="studio_ui_link_objects">Связать объекты</string>
     <string name="studio_ui_duck_under_which_lane">Приглушать под какой дорожкой?</string>
     <string name="studio_ui_react_to_which_band">На какую полосу реагировать?</string>
     <string name="studio_ui_drive_which_property">Каким свойством управлять?</string>
@@ -59,7 +58,6 @@
     <string name="studio_ui_retry">Повторить</string>
     <string name="studio_ui_copy">Копировать</string>
     <string name="studio_ui_delete">Удалить</string>
-    <string name="studio_ui_link">Связать</string>
     <string name="studio_ui_remove">Убрать</string>
     <string name="studio_ui_save">Сохранить</string>
     <string name="studio_ui_set">Задать</string>

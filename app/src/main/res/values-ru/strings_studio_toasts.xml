@@ -21,7 +21,6 @@
     <string name="studio_toast_exporting_in_background_edits_won_t">Экспорт идёт в фоне — правки на него не повлияют</string>
     <string name="studio_toast_visualizer_removed">Визуализатор убран</string>
     <string name="studio_toast_nothing_deletable_in_the_selection">В выбранном нечего удалять</string>
-    <string name="studio_toast_clips_linked_edits_mirror_across_both">Клипы связаны — правки повторяются на обоих</string>
     <string name="studio_toast_clip_unlinked">Клип разъединён</string>
     <string name="studio_toast_clips_unlinked">Клипы разъединены</string>
     <string name="studio_toast_nothing_to_duck_under_no_speech">Нечего приглушать — на этой дорожке нет речи</string>

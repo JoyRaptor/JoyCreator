@@ -87,14 +87,6 @@
     <string name="studio_marquee_deleted">%1$d kustutatud</string>
     <string name="studio_marquee_locked_kept">\" · %1$d lukus, jäeti alles\"</string>
     <string name="studio_marquee_skipped">\" · %1$d vahele jäetud\"</string>
-    <string name="studio_link_axis_timing_option">Ajastus (liiguvad koos)</string>
-    <string name="studio_link_axis_opacity_option">Läbipaistmatus (hajuvad koos – tekst ja spraidid)</string>
-    <string name="studio_link_dropped_timing_linked">ajastus (juba seotud)</string>
-    <string name="studio_link_dropped_opacity_linked">läbipaistmatus (juba seotud)</string>
-    <string name="studio_link_dropped_opacity_unsupported">läbipaistmatus (toetamata tüüp)</string>
-    <string name="studio_link_nothing_to_link">Pole midagi siduda – %1$s</string>
-    <string name="studio_link_objects_linked">%1$d objekti seotud (%2$s)</string>
-    <string name="studio_link_objects_linked_dropped">%1$d objekti seotud (%2$s) – välja jäetud: %3$s</string>
     <string name="studio_link_axes_timing_opacity">ajastus + läbipaistmatus</string>
     <string name="studio_link_axes_opacity">läbipaistmatus</string>
     <string name="studio_link_axes_timing">ajastus</string>

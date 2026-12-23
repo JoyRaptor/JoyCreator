@@ -7,7 +7,6 @@
     <string name="studio_ui_consolidate">Koonda</string>
     <string name="studio_ui_export_failed">Eksport nurjus</string>
     <string name="studio_ui_export_error_details">Ekspordi vea üksikasjad</string>
-    <string name="studio_ui_link_objects">Seo objektid</string>
     <string name="studio_ui_duck_under_which_lane">Mis raja all vaigistada?</string>
     <string name="studio_ui_react_to_which_band">Millisele sagedusribale reageerida?</string>
     <string name="studio_ui_drive_which_property">Millist omadust juhtida?</string>
@@ -59,7 +58,6 @@
     <string name="studio_ui_retry">Proovi uuesti</string>
     <string name="studio_ui_copy">Kopeeri</string>
     <string name="studio_ui_delete">Kustuta</string>
-    <string name="studio_ui_link">Seo</string>
     <string name="studio_ui_remove">Eemalda</string>
     <string name="studio_ui_save">Salvesta</string>
     <string name="studio_ui_set">Määra</string>

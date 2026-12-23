@@ -17,16 +17,19 @@ import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 
 /**
- * The buttons for what is picked: how many, After, More, Delete, Done. Built once; the controller decides where it
+ * The buttons for what is picked: how many, After, Together, More, Delete, Done. Built once; the controller decides where it
  * sits. By the thumb there is room for their names; above a selection they are marks only.
  */
 @SuppressLint("ViewConstructor")
 final class PickBar extends LinearLayout {
 
-    interface Actions { void after(); void delete(); void more(); void done(); }
+    interface Actions { void after(); void together(); void delete(); void more(); void done(); }
+
+    /** What the Together button does for what is picked now. */
+    enum Tie { NOTHING, JOIN, FREE, TAKE_OUT }
 
     private final TextView count;
-    private final View after, delete, more;
+    private final View after, together, delete, more;
     private final java.util.List<TextView> names = new java.util.ArrayList<>();
 
     PickBar(@NonNull Context c, @NonNull Actions a) {
@@ -41,6 +44,7 @@ final class PickBar extends LinearLayout {
         count.setEllipsize(TextUtils.TruncateAt.END);
         addView(count, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         after = button("start", Studio.INK, R.string.pick_name_after, R.string.pick_after, a::after);
+        together = button("link", Studio.INK, R.string.pick_name_together, R.string.pick_together, a::together);
         more = button("tune", Studio.INK, R.string.pick_name_more, R.string.pick_more, a::more);
         delete = button("delete", Studio.DANGER, R.string.pick_name_delete, R.string.pick_delete, a::delete);
         button("check", Studio.ARMED, R.string.pick_name_done, R.string.pick_done, a::done);
@@ -90,6 +94,22 @@ final class PickBar extends LinearLayout {
         }
     }
 
+    /** Lit while all of what is picked is kept together: a tap frees it. */
+    void tie(@NonNull Tie t) {
+        boolean lit = t == Tie.FREE, out = t == Tie.TAKE_OUT;
+        Context c = getContext();
+        ViewGroup cell = (ViewGroup) together;
+        TextView mark = (TextView) cell.getChildAt(0), name = (TextView) cell.getChildAt(1);
+        mark.setText(out ? "link_off" : "link");
+        mark.setTextColor(lit ? Studio.GROUND : Studio.INK);
+        name.setText(out ? R.string.pick_name_take_out : R.string.pick_name_together);
+        name.setTextColor(lit ? Studio.GROUND : Studio.INK_DIM);
+        cell.setBackground(lit ? SheetKit.pillBackground(c, Studio.ARMED) : SheetKit.rowBackground(c));
+        SheetKit.label(cell, c.getString(lit ? R.string.pick_apart : out ? R.string.pick_take_out : R.string.pick_together));
+        cell.setEnabled(t != Tie.NOTHING);
+        cell.setAlpha(t == Tie.NOTHING ? 0.35f : 1f);
+    }
+
     /** Is there anything after the playhead to pick? The button fades, it does not jump away. */
     void canAfter(boolean on) {
         after.setEnabled(on);
@@ -101,6 +121,7 @@ final class PickBar extends LinearLayout {
                 : getContext().getString(R.string.pick_count, n));
         delete.setVisibility(n == 0 ? GONE : VISIBLE);
         more.setVisibility(n == 0 ? GONE : VISIBLE);
+        together.setVisibility(n == 0 ? GONE : VISIBLE);
     }
 
     /** A touch between the buttons is the bar's, never the picture's behind it. */

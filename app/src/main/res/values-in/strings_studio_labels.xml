@@ -5,8 +5,6 @@
     <string name="studio_label_separate_overlapping_objects">Pisahkan objek yang bertumpuk</string>
     <string name="studio_label_add_transition">Tambah transisi</string>
     <string name="studio_label_remove_visualizer">Buang visualizer</string>
-    <string name="studio_label_link_objects">Tautkan objek</string>
-    <string name="studio_label_link_clips">Tautkan klip</string>
     <string name="studio_label_unlink_clips">Lepas tautan klip</string>
     <string name="studio_label_duck_under_voice">Turunkan volume saat ada suara</string>
     <string name="studio_label_beat_reactive_link">Tautan peka beat</string>

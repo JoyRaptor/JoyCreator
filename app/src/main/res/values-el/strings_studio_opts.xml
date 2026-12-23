@@ -11,8 +11,6 @@
     <string name="studio_opt_volume_keyframes_off">Καρέ-κλειδιά έντασης ΑΝΕΝΕΡΓΑ</string>
     <string name="studio_opt_opacity_keyframes_on_adjust_opacity">Καρέ-κλειδιά αδιαφάνειας ΕΝΕΡΓΑ — ρύθμισε την αδιαφάνεια σε κάθε σημείο για να φτιάξεις ξεθωριάσματα</string>
     <string name="studio_opt_opacity_keyframes_off">Καρέ-κλειδιά αδιαφάνειας ΑΝΕΝΕΡΓΑ</string>
-    <string name="studio_opt_not_enough_linkable_objects">Δεν υπάρχουν αρκετά αντικείμενα για σύνδεση</string>
-    <string name="studio_opt_select_at_least_2_linkable">Επίλεξε τουλάχιστον 2 αντικείμενα για σύνδεση</string>
     <string name="studio_opt_show_object">Εμφάνιση αντικειμένου</string>
     <string name="studio_opt_hide_object">Απόκρυψη αντικειμένου</string>
     <string name="studio_opt_unlock_object">Ξεκλείδωμα αντικειμένου</string>
@@ -132,6 +130,5 @@
     <string name="studio_opt_everything_selected_is_locked">Όλα τα επιλεγμένα είναι κλειδωμένα</string>
     <string name="studio_opt_nothing_in_the_selection_can">Τίποτα στην επιλογή δεν μπορεί να διπλασιαστεί</string>
     <string name="studio_opt_delete_selected">Διαγραφή επιλεγμένων</string>
-    <string name="studio_opt_link_objects">Σύνδεση αντικειμένων…</string>
     <string name="studio_opt_unlink_clips">Αποσύνδεση κλιπ</string>
 </resources>

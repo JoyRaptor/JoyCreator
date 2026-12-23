@@ -130,6 +130,9 @@ public final class LayerGestureController {
          */
         default void onItemDoubleTapped(@NonNull TimedItem item) {}
 
+        /** A clean tap, before anything else is made of it. True: it is dealt with (a group was picked, UX-GRP E1). */
+        default boolean onItemTapped(@NonNull TimedItem item) { return false; }
+
         /**
          * A clean single tap on an item that was ALREADY selected before the tap. Selecting is
          * what a tap does, so on an already-selected item a tap had nothing left to do, and
@@ -2848,7 +2851,9 @@ public final class LayerGestureController {
             // tap on the SAME item within the window is the express lane to that object's
             // type editor — reported via onItemDoubleTapped; the single tap fires nothing.
             long now = android.os.SystemClock.uptimeMillis();
-            if (item.getId().equals(lastTapItemId) && now - lastTapUpMs <= DOUBLE_TAP_WINDOW_MS) {
+            if (callback.onItemTapped(item)) {
+                lastTapItemId = null;
+            } else if (item.getId().equals(lastTapItemId) && now - lastTapUpMs <= DOUBLE_TAP_WINDOW_MS) {
                 lastTapItemId = null;
                 callback.onItemDoubleTapped(item);
             } else {

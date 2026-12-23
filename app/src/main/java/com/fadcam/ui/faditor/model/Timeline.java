@@ -2598,7 +2598,17 @@ public class Timeline {
             return new AnchorShiftResult();       // nested; the outermost bracket owns the shift
         }
         structuralOwner = null;
-        return applyAnchorShift(beforeStarts);
+        AnchorShiftResult shift = applyAnchorShift(beforeStarts);
+        if (!captureClipStarts().equals(beforeStarts)) {
+            // The shift went by what each layer lies over; kept together with a film clip it goes by that clip.
+            for (com.fadcam.ui.faditor.layers.LinkGroup g : linkGroups) {
+                if (g.getHost() == null
+                        && g.properties.contains(com.fadcam.ui.faditor.layers.LinkedProperty.TIME)) {
+                    resyncAroundFilm(g, true);
+                }
+            }
+        }
+        return shift;
     }
 
     @NonNull
@@ -3436,7 +3446,6 @@ public class Timeline {
      * G9's one write-point, same call contract as {@link #resyncAttachedVisualizers()} (run after
      * every mutation via syncTimelineOverlays, at load, and before export):
      * <ul>
-     *   <li>prunes dead membership;</li>
      *   <li>HOST/RIDER groups with TIME linked: re-derives each rider's absolute start from the
      *       host's CURRENT start + the rider's captured {@code hostOffsetMs} (pull — the exact
      *       G5 resync pattern generalized onto {@link com.fadcam.ui.faditor.layers.LinkMember});</li>
@@ -3454,12 +3463,20 @@ public class Timeline {
      */
     @NonNull
     public java.util.LinkedHashSet<String> expandWithTimeLinks(@NonNull java.util.Collection<String> ids) {
+        return expandWithTimeLinks(ids, true);
+    }
+
+    /** {@code together} false: only what FOLLOWS one of them comes along, not what is merely kept together with it. */
+    @NonNull
+    public java.util.LinkedHashSet<String> expandWithTimeLinks(@NonNull java.util.Collection<String> ids,
+                                                               boolean together) {
         java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>(ids);
         boolean grew = true;
         while (grew) {
             grew = false;
             for (com.fadcam.ui.faditor.layers.LinkGroup g : linkGroups) {
                 if (!g.properties.contains(com.fadcam.ui.faditor.layers.LinkedProperty.TIME)) continue;
+                if (!together && g.getHost() == null) continue;
                 boolean touches = false;
                 for (com.fadcam.ui.faditor.layers.LinkMember m : g.members) {
                     if (out.contains(m.id)) { touches = true; break; }
@@ -3497,7 +3514,8 @@ public class Timeline {
     }
 
     public void resyncLinkGroups() {
-        pruneLinkGroups();
+        // Nothing is taken out here: what was deleted comes back with Undo, and is then still in its group. A member
+        // that is gone is skipped, and is not saved (ProjectStorage).
         for (com.fadcam.ui.faditor.layers.LinkGroup g : linkGroups) {
             // P1 multi-axis: peer groups resync EVERY axis they carry, independently —
             // an item can ride TIME in group A and OPACITY in group B simultaneously.
@@ -3555,6 +3573,16 @@ public class Timeline {
      */
     private void resyncPeerTimeGroup(@NonNull com.fadcam.ui.faditor.layers.LinkGroup g) {
         final long UNSET = com.fadcam.ui.faditor.layers.LinkMember.UNSET;
+        if (g.id.equals(openLinkGroupId)) {
+            acceptPeerStarts(g);      // one thing inside is being worked on by itself
+            return;
+        }
+        for (com.fadcam.ui.faditor.layers.LinkMember m : g.members) {
+            if (indexOfMasterClipId(m.id) >= 0) {
+                resyncAroundFilm(g, false);
+                return;
+            }
+        }
         int moverIdx = -1;
         int movedCount = 0;
         long delta = 0;
@@ -3605,7 +3633,77 @@ public class Timeline {
             }
             if (m.virtualStartMs == UNSET) continue;
             m.virtualStartMs += delta; // unclamped virtual — drift-free through t=0
-            applyLinkStartMs(m.kind, m.id, Math.max(0, m.virtualStartMs));
+            long to = Math.max(0, m.virtualStartMs);
+            if (resolveLinkStartMs(m.kind, m.id) == to) continue;
+            applyLinkStartMs(m.kind, m.id, to);
+            dropRiderOffCollision(m.kind, m.id);
+        }
+    }
+
+    /** The group one of whose things is being worked on by itself (tapped again, UX-GRP E1); not saved. */
+    @Nullable private transient String openLinkGroupId;
+
+    /** While a group is open, moving one of its things moves only that one, and its new place is kept. */
+    public void setOpenLinkGroup(@Nullable String groupId) { openLinkGroupId = groupId; }
+
+    @Nullable public String getOpenLinkGroup() { return openLinkGroupId; }
+
+    private void acceptPeerStarts(@NonNull com.fadcam.ui.faditor.layers.LinkGroup g) {
+        for (com.fadcam.ui.faditor.layers.LinkMember m : g.members) {
+            long s = resolveLinkStartMs(m.kind, m.id);
+            if (s == Long.MIN_VALUE) continue;
+            m.virtualStartMs = s;
+            m.lastKnownDurMs = resolveLinkDurationMs(m.kind, m.id);
+        }
+    }
+
+    /**
+     * Things kept together with a film clip. Nothing can push a film clip along the film, so it leads: when an edit
+     * before it moves it, the others go exactly as far; one of them moved by itself keeps its new place. With several
+     * film clips each thing goes with the one it sits on.
+     *
+     * @param filmEdit the film was just edited: whatever moved the others, it was not the user
+     */
+    private void resyncAroundFilm(@NonNull com.fadcam.ui.faditor.layers.LinkGroup g, boolean filmEdit) {
+        final long UNSET = com.fadcam.ui.faditor.layers.LinkMember.UNSET;
+        List<com.fadcam.ui.faditor.layers.LinkMember> film = new ArrayList<>();
+        for (com.fadcam.ui.faditor.layers.LinkMember m : g.members) {
+            if (indexOfMasterClipId(m.id) < 0) continue;
+            if (m.virtualStartMs == UNSET) {
+                acceptPeerStarts(g);
+                return;
+            }
+            film.add(m);
+        }
+        if (film.isEmpty()) return;
+        for (com.fadcam.ui.faditor.layers.LinkMember m : g.members) {
+            if (film.contains(m)) continue;
+            long s = resolveLinkStartMs(m.kind, m.id);
+            if (s == Long.MIN_VALUE) continue;
+            com.fadcam.ui.faditor.layers.LinkMember lead = null, soonest = film.get(0);
+            for (com.fadcam.ui.faditor.layers.LinkMember f : film) {
+                if (f.virtualStartMs < soonest.virtualStartMs) soonest = f;
+                if (f.virtualStartMs <= m.virtualStartMs
+                        && (lead == null || f.virtualStartMs > lead.virtualStartMs)) lead = f;
+            }
+            if (lead == null) lead = soonest;
+            long went = resolveLinkStartMs(lead.kind, lead.id) - lead.virtualStartMs;
+            if ((went == 0 && !filmEdit) || m.virtualStartMs == UNSET) {
+                m.virtualStartMs = s;
+            } else {
+                m.virtualStartMs += went;
+                long to = Math.max(0, m.virtualStartMs);
+                if (s != to) {
+                    if ("textOverlay".equals(m.kind)) moveStartMs(m.kind, m.id, to);
+                    else applyLinkStartMs(m.kind, m.id, to);
+                    dropRiderOffCollision(m.kind, m.id);
+                }
+            }
+            m.lastKnownDurMs = resolveLinkDurationMs(m.kind, m.id);
+        }
+        for (com.fadcam.ui.faditor.layers.LinkMember f : film) {
+            f.virtualStartMs = resolveLinkStartMs(f.kind, f.id);
+            f.lastKnownDurMs = resolveLinkDurationMs(f.kind, f.id);
         }
     }
 

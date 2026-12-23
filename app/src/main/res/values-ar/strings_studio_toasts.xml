@@ -21,7 +21,6 @@
     <string name="studio_toast_exporting_in_background_edits_won_t">يجري التصدير في الخلفية — تعديلاتك لن تؤثر على هذا التصدير</string>
     <string name="studio_toast_visualizer_removed">تمت إزالة المرئي</string>
     <string name="studio_toast_nothing_deletable_in_the_selection">لا شيء قابل للحذف في التحديد</string>
-    <string name="studio_toast_clips_linked_edits_mirror_across_both">تم ربط المقاطع — التعديلات تنعكس على الاثنين</string>
     <string name="studio_toast_clip_unlinked">تم فك ربط المقطع</string>
     <string name="studio_toast_clips_unlinked">تم فك ربط المقاطع</string>
     <string name="studio_toast_nothing_to_duck_under_no_speech">لا شيء لخفض الصوت تحته — لا كلام في ذلك المسار</string>

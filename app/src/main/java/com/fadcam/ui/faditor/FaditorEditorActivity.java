@@ -19543,7 +19543,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // them one pass stale relative to the above surfaces.
             syncBelowVideoOverlays(tl);
             java.util.HashSet<String> linkedIds = new java.util.HashSet<>();
+            boolean tiesHidden = com.fadcam.ui.faditor.pick.Ties.crowded(tl);
             for (com.fadcam.ui.faditor.layers.LinkGroup lg : tl.getAllLinkGroupsView()) {
+                // Kept together has its tie; on a crowded timeline that shows only for what is picked, so the badge says it.
+                if (!tiesHidden && com.fadcam.ui.faditor.pick.Together.is(lg)) continue;
                 for (com.fadcam.ui.faditor.layers.LinkMember lm : lg.members) {
                     linkedIds.add(lm.id);
                 }
@@ -20005,12 +20008,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
             @Override public void more(@NonNull java.util.List<
                     com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) { showMarqueeBatchMenu(items); }
+            @Override public void together(@NonNull com.fadcam.ui.faditor.pick.Together.Step step, int said) {
+                recordTogether(step, said);
+            }
             @Override public void pickingChanged(boolean on) { onPickingChanged(on); }
             @Nullable @Override public String selectedId() {
                 com.fadcam.ui.faditor.layers.LayerGestureController g = editorTimelineGestureController();
                 return g == null ? null : g.getSelectedItemId();
             }
-            @Override public void select(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) { selectPicked(item); }
+            @Override public void select(@Nullable com.fadcam.ui.faditor.layers.TimedItem item) {
+                if (item == null) {
+                    editorTimeline.selectLayerItemById(null);
+                    return;
+                }
+                // Chosen by itself, out of the pile or by a second tap: its group is open while it is selected.
+                com.fadcam.ui.faditor.layers.LinkGroup g = project == null ? null
+                        : com.fadcam.ui.faditor.pick.Together.of(project.getTimeline(), item.getId());
+                if (project != null) project.getTimeline().setOpenLinkGroup(null);
+                selectPicked(item);
+                if (g != null) project.getTimeline().setOpenLinkGroup(g.id);
+            }
             @NonNull @Override public String name(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
                 String n = moveName(item);
                 // Our own words for a kind are written for the middle of a sentence; here the name stands alone.
@@ -20056,6 +20073,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         String id = editorTimeline.getSelectedLayerItemId();
         if (id == null) return;
+        if (pickController != null && pickController.closedGroup(id)) {
+            editorTimeline.selectLayerItemById(null);      // its handles would move it out of its group
+            return;
+        }
         for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : editorTimeline.getLayerRowRenderer()
                 .collectItemsByIds(java.util.Collections.singleton(id))) updatePreviewHandlesForSelection(h.item);
     }
@@ -20137,8 +20158,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         handlers.add(() -> showBatchFadeDialog(items));
         labels.add(getString(R.string.studio_opt_trim_selected));
         handlers.add(() -> showBatchTrimDialog(items));
-        labels.add(getString(R.string.studio_opt_link_objects));
-        handlers.add(() -> showLinkCreationDialog(items));
         // STU-8v (owner 12-18): several selected line up with EACH OTHER, the first staying put; one undo step.
         if (items.size() >= 2) {
             labels.add(getString(R.string.move_batch_starts));
@@ -20148,15 +20167,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             labels.add(getString(R.string.move_batch_ends));
             handlers.add(() -> moveLineUpEachOther(items, MovePlan.Edge.END));
         }
-        // Dual-stream Phase 4 (manual entry point B): a master clip + an overlay video
-        // clip can be linked as a synced pair; any selection touching a linked clip can
-        // be unlinked. These are the master↔overlay `linkedClipId` mechanism, distinct
-        // from the G9 peer link-timing groups above.
-        Clip[] pair = eligibleDualStreamLinkPair(items);
-        if (pair != null) {
-            labels.add(getString(R.string.studio_tail_link_clips_pair));
-            handlers.add(() -> linkDualStreamPair(pair[0], pair[1]));
-        }
+        // A recorded screen + webcam pair (`linkedClipId`: a cut in one is made in both) can be parted here.
         Clip linkedInSel = firstLinkedClipInSelection(items);
         if (linkedInSel != null) {
             labels.add(getString(R.string.studio_opt_unlink_clips));
@@ -20494,109 +20505,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
 
-    /**
-     * P1 (multi-axis membership) — axis-choice dialog for link creation. Checked axes
-     * become ONE peer group; per JoyRaptor's model an item may simultaneously belong to
-     * DIFFERENT groups on DIFFERENT axes, so conflicts are enforced per (item, axis).
-     */
-    private void showLinkCreationDialog(@NonNull java.util.List<
-            com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) {
-        final boolean[] checked = {true, false}; // Timing on by default
-        StudioDialog.builder(this).kind(DialogKind.PICK)
-                .setTitle(R.string.studio_ui_link_objects)
-                .setMultiChoiceItems(new CharSequence[]{
-                        getString(R.string.studio_link_axis_timing_option),
-                        getString(R.string.studio_link_axis_opacity_option)},
-                        checked, (d, w, isChecked) -> checked[w] = isChecked)
-                .setNegativeButton(R.string.studio_ui_cancel, null)
-                .setPositiveButton(R.string.studio_ui_link, (d, w) -> {
-                    if (checked[0] || checked[1]) {
-                        createLinkGroup(items, checked[0], checked[1]);
-                    }
-                })
-                .show();
-    }
-
-    /**
-     * G9d/P1 — create a peer link group over the chosen axes. JoyRaptor's re-scope
-     * (2026-07-19 #3): each (item, axis) must be uniquely owned. STRICT axis rule: a
-     * chosen axis survives only if EVERY member supports it AND has it free — otherwise
-     * that axis is dropped with a note (members are never silently split per axis, so
-     * the group's meaning stays legible). ONE undo step; the SAME group object
-     * round-trips undo/redo (id stable).
-     */
-    private void createLinkGroup(@NonNull java.util.List<
-            com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items,
-            boolean linkTime, boolean linkOpacity) {
-        if (project == null) return;
-        final Timeline timeline = project.getTimeline();
-        final com.fadcam.ui.faditor.layers.LinkGroup g =
-                new com.fadcam.ui.faditor.layers.LinkGroup(
-                        java.util.UUID.randomUUID().toString());
-        int stripped = 0;
-        java.util.HashSet<String> seen = new java.util.HashSet<>();
-        java.util.List<com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> members =
-                new java.util.ArrayList<>();
-        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : items) {
-            String kind = h.item.payloadKind();
-            if (!seen.add(h.item.getId())) continue;
-            boolean linkable = "textOverlay".equals(kind) || "sprite".equals(kind)
-                    || "audioClip".equals(kind) || "waveform".equals(kind)
-                    || ("clip".equals(kind) && h.item.getClip() != null
-                        && h.item.getClip().isOverlayClip());
-            if (linkable) members.add(h); else stripped++;
-        }
-        // STRICT per-axis survival: every member must support + be free on the axis.
-        boolean timeOk = linkTime;
-        boolean opacityOk = linkOpacity;
-        java.util.List<String> droppedAxes = new java.util.ArrayList<>();
-        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : members) {
-            String kind = h.item.payloadKind();
-            String id = h.item.getId();
-            if (timeOk && timeline.axisOwner(id,
-                    com.fadcam.ui.faditor.layers.LinkedProperty.TIME) != null) {
-                timeOk = false;
-                droppedAxes.add(getString(R.string.studio_link_dropped_timing_linked));
-            }
-            if (opacityOk) {
-                boolean supports = "textOverlay".equals(kind) || "sprite".equals(kind);
-                if (!supports || timeline.axisOwner(id,
-                        com.fadcam.ui.faditor.layers.LinkedProperty.OPACITY) != null) {
-                    opacityOk = false;
-                    droppedAxes.add(supports
-                            ? getString(R.string.studio_link_dropped_opacity_linked)
-                            : getString(R.string.studio_link_dropped_opacity_unsupported));
-                }
-            }
-        }
-        if (timeOk) g.properties.add(com.fadcam.ui.faditor.layers.LinkedProperty.TIME);
-        if (opacityOk) g.properties.add(com.fadcam.ui.faditor.layers.LinkedProperty.OPACITY);
-        if (g.properties.isEmpty() || members.size() < 2) {
-            String why = members.size() < 2
-                    ? (stripped > 0 ? getString(R.string.studio_opt_not_enough_linkable_objects) : getString(R.string.studio_opt_select_at_least_2_linkable))
-                    : getString(R.string.studio_link_nothing_to_link, android.text.TextUtils.join(", ", droppedAxes));
-            JoyToast.warn(this, why, Toast.LENGTH_LONG).show();
-            return;
-        }
-        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : members) {
-            g.members.add(new com.fadcam.ui.faditor.layers.LinkMember(
-                    h.item.payloadKind(), h.item.getId(), false));
-        }
-        timeline.addLinkGroup(g);
-        syncTimelineOverlays(); // baselines the group's tracking + shows badges
-        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_link_objects),
-                () -> { timeline.addLinkGroup(g); syncTimelineOverlays(); },
-                () -> { timeline.removeLinkGroup(g.id); syncTimelineOverlays(); }));
-        scheduleAutoSave();
-        if (editorTimeline != null) editorTimeline.clearMarqueeSelection();
-        String axesLabel = describeLinkAxes(g);
-        JoyToast.done(this, droppedAxes.isEmpty()
-                ? getString(R.string.studio_link_objects_linked, g.members.size(), axesLabel)
-                : getString(R.string.studio_link_objects_linked_dropped, g.members.size(), axesLabel,
-                        android.text.TextUtils.join(", ", droppedAxes)),
-                Toast.LENGTH_LONG).show();
-    }
-
     /** Human label for a group's axes ("timing", "opacity", "timing + opacity"). */
     @NonNull
     private String describeLinkAxes(@NonNull com.fadcam.ui.faditor.layers.LinkGroup g) {
@@ -20605,31 +20513,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (t && o) return getString(R.string.studio_link_axes_timing_opacity);
         if (o) return getString(R.string.studio_link_axes_opacity);
         return getString(R.string.studio_link_axes_timing);
-    }
-
-    /**
-     * Dual-stream Phase 4 (manual entry point B): the selection is eligible for a
-     * screen+webcam link iff it is EXACTLY one master clip + one overlay video clip,
-     * and NEITHER is already linked. Returns {@code {master, overlay}} or null.
-     */
-    @Nullable
-    private Clip[] eligibleDualStreamLinkPair(@NonNull java.util.List<
-            com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) {
-        Clip master = null, overlay = null;
-        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : items) {
-            Clip c = h.item.getClip();
-            if (c == null) return null; // a non-clip payload in the selection → not a pair
-            if (c.isOverlayClip()) {
-                if (overlay != null) return null;
-                overlay = c;
-            } else {
-                if (master != null) return null;
-                master = c;
-            }
-        }
-        if (master == null || overlay == null) return null;
-        if (master.isLinked() || overlay.isLinked()) return null;
-        return new Clip[]{master, overlay};
     }
 
     /** First already-linked clip in a marquee selection, or null. */
@@ -20641,20 +20524,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (c != null && c.isLinked()) return c;
         }
         return null;
-    }
-
-    /** Link a master + overlay clip as a dual-stream pair (one undo step, toast). */
-    private void linkDualStreamPair(@NonNull Clip master, @NonNull Clip overlay) {
-        if (project == null) return;
-        Timeline.linkClips(master, overlay);
-        syncTimelineOverlays();
-        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_link_clips),
-                () -> { Timeline.linkClips(master, overlay); syncTimelineOverlays(); },
-                () -> { master.setLinkedClipId(null); overlay.setLinkedClipId(null);
-                        syncTimelineOverlays(); }));
-        scheduleAutoSave();
-        if (editorTimeline != null) editorTimeline.clearMarqueeSelection();
-        JoyToast.done(this, R.string.studio_toast_clips_linked_edits_mirror_across_both, Toast.LENGTH_SHORT).show();
     }
 
     /** Break a dual-stream link on both sides (one undo step, toast). */
@@ -20690,9 +20559,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (project == null) return;
         // P1 multi-axis membership: an item may sit in SEVERAL ad-hoc groups (one per
         // axis) — one unlink action per group, labeled by that group's axes.
+        if (com.fadcam.ui.faditor.pick.Together.of(project.getTimeline(), itemId) != null) {
+            actions.add(new ObjectMenuSheet.Action(getString(R.string.pick_take_out), false, () -> {
+                com.fadcam.ui.faditor.pick.Together.Step out = com.fadcam.ui.faditor.pick.Together.takeOut(
+                        project.getTimeline(), java.util.Collections.singleton(itemId));
+                if (out != null) recordTogether(out, R.string.pick_said_out);
+            }));
+        }
         for (com.fadcam.ui.faditor.layers.LinkGroup owner
                 : project.getTimeline().getLinkGroups()) {
-            if (owner.findMember(itemId) == null) continue;
+            if (owner.findMember(itemId) == null || com.fadcam.ui.faditor.pick.Together.is(owner)) continue;
             final com.fadcam.ui.faditor.layers.LinkGroup g = owner;
             final String axes = describeLinkAxes(g);
             actions.add(new ObjectMenuSheet.Action(getString(R.string.studio_label_unlink) + axes + "…", false, () ->
@@ -20758,6 +20634,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     wasLocked ? getString(R.string.studio_opt_unlock_object) : getString(R.string.studio_opt_lock_object), apply, revert));
             if (objectMenuSheet != null) objectMenuSheet.hide();
         }));
+    }
+
+    /** Who is kept together changed (UX-GRP-e): one Undo. */
+    private void recordTogether(@NonNull com.fadcam.ui.faditor.pick.Together.Step step, int said) {
+        syncTimelineOverlays();
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.pick_name_together),
+                () -> { step.redo(); syncTimelineOverlays(); },
+                () -> { step.undo(); syncTimelineOverlays(); }));
+        scheduleAutoSave();
+        JoyToast.done(this, said, Toast.LENGTH_SHORT).show();
     }
 
     /** G9c unlink with ONE snapshot undo step; dissolves a group left under 2 members. */
@@ -22387,6 +22273,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
 
             @Override
+            public boolean onItemTapped(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
+                if (isWordSyncActive() || (linkTool != null && linkTool.isArmed())) return false;
+                return pickController != null && pickController.tapped(item.getId());
+            }
+
+            @Override
             public void onSelectedItemTapped(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
                 if (isWordSyncActive()) return;
                 boolean wasShowing = objectDrawer != null && objectDrawer.isShowing();
@@ -22501,6 +22393,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     @Nullable com.fadcam.ui.faditor.layers.TimedItem item) {
                 if (isWordSyncActive()) return; // §3.1 lockout — selecting other objects is locked out
                 lastLayerSelectionChangeAt = android.os.SystemClock.uptimeMillis();
+                if (pickController != null) pickController.selected(item == null ? null : item.getId());
                 // ARMED LINK: this tap is the choice of what to follow (SPEC_20260924_LINKING).
                 if (linkTool != null && linkTool.isArmed() && item != null
                         && !item.getId().equals(linkTool.armedSource())) {
@@ -33388,6 +33281,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (!pick.getId().equals(linkTool.armedSource())) handleLinkPick(pick.getId());
                     return true;
                 }
+                if (pickController != null && pickController.tapped(pick.getId())) return true;
                 selectLayerItemById(pick.getId());
                 // Either surface having taken the object counts as a hit. An image now lands on
                 // the transform overlay and leaves this one targetless by design, so asking only
@@ -33420,6 +33314,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
              */
             @Override
             public boolean handoffGesture(@NonNull MotionEvent e) {
+                if (isPicking()) {          // the touch picked a whole group: a drag moves all of it
+                    pickController.adoptTouch(e);
+                    return true;
+                }
                 com.fadcam.ui.faditor.transform.TransformOverlayView v = transformOverlay;
                 // SPEC J — PiP and SPINE clips also live on the transform surface (their ids are
                 // transformPipClipId / transformSpineClipId), so a mid-gesture selection of one

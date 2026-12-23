@@ -60,6 +60,8 @@ public final class PicturePickLayer extends View {
     private final Matrix turn = new Matrix();
     private Mode mode = Mode.NONE;
     private boolean down;
+    /** This touch began before the layer was there: its lift is not a tap. */
+    private boolean adopted;
     private float downX, downY;
     @Nullable private String downId;
     private final Set<String> boxBase = new LinkedHashSet<>();
@@ -122,6 +124,8 @@ public final class PicturePickLayer extends View {
         return null;
     }
 
+    void adopt() { adopted = true; }
+
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(@NonNull MotionEvent e) {
@@ -148,13 +152,13 @@ public final class PicturePickLayer extends View {
                 } else if (mode == Mode.BOX) {
                     ropeBox.set(Math.min(downX, x), Math.min(downY, y), Math.max(downX, x), Math.max(downY, y));
                     Set<String> now = new LinkedHashSet<>(boxBase);
-                    now.addAll(inBox());
+                    now.addAll(picked.whole(inBox()));
                     picked.replaceAll(now);
                     invalidate();
                 }
                 return true;
             case MotionEvent.ACTION_UP:
-                if (down && mode == Mode.NONE) {
+                if (down && mode == Mode.NONE && !adopted) {
                     String id = downId != null ? downId : source.filmAt(x, y);
                     picked.tap(id);
                 }
@@ -177,7 +181,7 @@ public final class PicturePickLayer extends View {
         } else {
             mode = Mode.MOVE;
             source.beginMove(picked.contains(downId) ? new LinkedHashSet<>(picked.ids())
-                    : Collections.singleton(downId));
+                    : picked.whole(Collections.singleton(downId)));
         }
         onMoving.moving(true);
     }
@@ -186,7 +190,7 @@ public final class PicturePickLayer extends View {
     private void finish() {
         Mode was = mode;
         mode = Mode.NONE;
-        down = false;
+        down = adopted = false;
         if (was == Mode.MOVE) source.endMove();
         if (was != Mode.NONE) onMoving.moving(false);
         invalidate();

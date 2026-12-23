@@ -21,7 +21,6 @@
     <string name="studio_toast_exporting_in_background_edits_won_t">په شاتني ډول صادرېږي — سمونونه پر دې صادرول اغېز نه کوي</string>
     <string name="studio_toast_visualizer_removed">ویژوالایزر لرې شو</string>
     <string name="studio_toast_nothing_deletable_in_the_selection">په غوره شویو کې د ړنګولو وړ هېڅ نشته</string>
-    <string name="studio_toast_clips_linked_edits_mirror_across_both">کلیپونه وتړل شول — سمونونه پر دواړو تکرارېږي</string>
     <string name="studio_toast_clip_unlinked">کلیپ خلاص شو</string>
     <string name="studio_toast_clips_unlinked">کلیپونه خلاص شول</string>
     <string name="studio_toast_nothing_to_duck_under_no_speech">د ټیتولو لپاره هېڅ نشته — په هغه لاره کې خبرې ونه موندل شوې</string>

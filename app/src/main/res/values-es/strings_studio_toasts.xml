@@ -21,7 +21,6 @@
     <string name="studio_toast_exporting_in_background_edits_won_t">Exportando en segundo plano — los cambios no afectarán esta exportación</string>
     <string name="studio_toast_visualizer_removed">Visualizador quitado</string>
     <string name="studio_toast_nothing_deletable_in_the_selection">No hay nada que se pueda eliminar en la selección</string>
-    <string name="studio_toast_clips_linked_edits_mirror_across_both">Clips vinculados — los cambios se reflejan en ambos</string>
     <string name="studio_toast_clip_unlinked">Clip desvinculado</string>
     <string name="studio_toast_clips_unlinked">Clips desvinculados</string>
     <string name="studio_toast_nothing_to_duck_under_no_speech">Nada para bajar el volumen — no hay voz en ese carril</string>

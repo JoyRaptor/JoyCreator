@@ -7,7 +7,6 @@
     <string name="studio_ui_consolidate">Regrouper</string>
     <string name="studio_ui_export_failed">Échec de l\'export</string>
     <string name="studio_ui_export_error_details">Détails de l\'erreur d\'export</string>
-    <string name="studio_ui_link_objects">Lier des objets</string>
     <string name="studio_ui_duck_under_which_lane">Baisser sous quelle piste ?</string>
     <string name="studio_ui_react_to_which_band">Réagir à quelle bande ?</string>
     <string name="studio_ui_drive_which_property">Piloter quelle propriété ?</string>
@@ -59,7 +58,6 @@
     <string name="studio_ui_retry">Réessayer</string>
     <string name="studio_ui_copy">Copier</string>
     <string name="studio_ui_delete">Supprimer</string>
-    <string name="studio_ui_link">Lier</string>
     <string name="studio_ui_remove">Retirer</string>
     <string name="studio_ui_save">Enregistrer</string>
     <string name="studio_ui_set">Définir</string>

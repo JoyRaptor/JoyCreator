@@ -3606,6 +3606,7 @@ public class EditorTimelineView extends View {
                     drawnSpanMs(), this::timeToX);
             drawPickedFilm(canvas);
         }
+        ties.draw(canvas, picked.ids(), this::barOf);
         drawMarqueeBox(canvas);
 
         canvas.restore();
@@ -8537,6 +8538,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         // touches are OWNED by the marquee (drag paints a selection box; tap toggles an
         // item), except on the ruler, where a drag still scrubs. Placed AFTER the pinch
         // handling so two fingers still zoom.
+        if (tapsTie(e)) return true;
         if (picked.isPicking() && handleMarqueeTouch(e)) {
             return true;
         }
@@ -8688,6 +8690,8 @@ if (sd.clip.hasVolumeKeyframes()) {
         default void onGroupMoveStart(@NonNull java.util.Set<String> ids) {}
         default void onGroupMoveDelta(long deltaMs) {}
         default void onGroupMoveEnd(boolean commit) {}
+        /** An ordinary tap on a film clip. True: it was one of several kept together, and they are picked now. */
+        default boolean onThingTapped(@NonNull String id) { return false; }
     }
 
     /** What is picked, film clips included: the one set the picture and the buttons read too (UX-GRP). */
@@ -8824,14 +8828,19 @@ if (sd.clip.hasVolumeKeyframes()) {
     /** What is picked, resolved to live items: row items first, then the film clips. */
     @NonNull
     public java.util.List<com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit>
-            getMarqueeSelectedItems() {
+            getMarqueeSelectedItems() { return itemsByIds(picked.ids()); }
+
+    /** Live items by id: row items first, then the film clips. */
+    @NonNull
+    public java.util.List<com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit>
+            itemsByIds(@NonNull java.util.Set<String> ids) {
         java.util.List<com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> out =
-                layerRowRenderer.collectItemsByIds(picked.ids());
+                layerRowRenderer.collectItemsByIds(ids);
         if (liveTimeline == null) return out;
         com.fadcam.ui.faditor.layers.Track film = null;
         for (int i = 0; i < liveTimeline.getClipCount(); i++) {
             Clip c = liveTimeline.getClip(i);
-            if (!picked.contains(c.getId())) continue;
+            if (!ids.contains(c.getId())) continue;
             if (film == null) film = liveTimeline.getMasterTrack();
             out.add(new com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit(film,
                     com.fadcam.ui.faditor.layers.TimedItem.ofClip(c, liveTimeline.getClipStartMs(i)),
@@ -8841,6 +8850,53 @@ if (sd.clip.hasVolumeKeyframes()) {
     }
 
     public void clearMarqueeSelection() { picked.tap(null); }
+
+    // ── the ties between things kept together (UX-GRP D1) ──
+    private final com.fadcam.ui.faditor.pick.Ties ties =
+            new com.fadcam.ui.faditor.pick.Ties(getResources().getDisplayMetrics().density);
+    /** The group whose dot this touch began on. */
+    @Nullable private java.util.Set<String> tieDown;
+    private float tieDownX, tieDownY;
+
+    public void tiesChanged() {
+        if (liveTimeline != null) ties.read(liveTimeline);
+        invalidate();
+    }
+
+    /** A thing's bar in scrolled pixels, film clip or row item; null when it is out of sight. */
+    @Nullable
+    private RectF barOf(@NonNull String id) {
+        if (liveTimeline != null && !isSpineCollapsed()) {
+            int n = Math.min(segRects.size(), liveTimeline.getClipCount());
+            for (int i = 0; i < n; i++) if (id.equals(liveTimeline.getClip(i).getId())) return segRects.get(i);
+        }
+        return layerRowRenderer.itemBodyRect(id, getM6RowsTopPx(), drawnSpanMs(), this::timeToX);
+    }
+
+    /** A quick tap on a tie's dot picks the whole group; anything longer or farther is the timeline's own touch. */
+    private boolean tapsTie(@NonNull MotionEvent e) {
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            tieDown = ties.dotAt(e.getX() + scrollOffsetPx, e.getY());
+            tieDownX = e.getX();
+            tieDownY = e.getY();
+            return false;
+        }
+        java.util.Set<String> group = tieDown;
+        if (group == null) return false;
+        if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_CANCEL
+                || Math.hypot(e.getX() - tieDownX, e.getY() - tieDownY) > pickSlopPx) tieDown = null;
+        if (action != MotionEvent.ACTION_UP || tieDown == null) return false;
+        tieDown = null;
+        if (e.getEventTime() - e.getDownTime() >= ITEM_PICKUP_MS) return false;
+        MotionEvent stop = MotionEvent.obtain(e);
+        stop.setAction(MotionEvent.ACTION_CANCEL);
+        onTouchEvent(stop);
+        stop.recycle();
+        picked.setPicking(true);
+        picked.addAll(group);
+        return true;
+    }
 
     /** Draw where a dragged set is and where it lands ({@code seamMs} on the film, -1 = no line). */
     public void showPickGhost(long deltaMs, long seamMs) {
@@ -8966,8 +9022,8 @@ if (sd.clip.hasVolumeKeyframes()) {
                             startMarqueeEdgeScroll();
                             return true;
                         }
-                        // Held first: it alone is picked now, and it moves.
-                        picked.replaceAll(java.util.Collections.singleton(pickDownThing));
+                        // Held first: it is picked now instead, with what is kept together with it, and it moves.
+                        picked.replaceAll(picked.whole(java.util.Collections.singleton(pickDownThing)));
                         pickDownId = pickDownThing;
                     }
                     if (pickDownId != null && marqueeListener != null
@@ -9071,9 +9127,11 @@ if (sd.clip.hasVolumeKeyframes()) {
         java.util.List<com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> hits =
                 layerRowRenderer.collectItemsInRect(marqueeContentRect, totalEffectiveMs,
                         this::timeToX, pickBoxFullOnly);
+        java.util.LinkedHashSet<String> in = new java.util.LinkedHashSet<>();
+        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : hits) in.add(h.item.getId());
+        addFilmInBox(in);
         java.util.LinkedHashSet<String> now = new java.util.LinkedHashSet<>(boxBase);
-        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : hits) now.add(h.item.getId());
-        addFilmInBox(now);
+        now.addAll(picked.whole(in));
         picked.replaceAll(now);
         invalidate();
     }
@@ -10793,6 +10851,9 @@ if (sd.clip.hasVolumeKeyframes()) {
                             listener.onMasterAudioShelfToggled(doubleTapSegIndex, shelfOpening);
                         }
                         invalidate();
+                    } else if (marqueeListener != null && tappedSd != null && tappedSd.clipId != null
+                            && marqueeListener.onThingTapped(tappedSd.clipId)) {
+                        lastMasterTapClipId = null;     // kept together with others: they are all picked
                     } else if (layerItemSelected()) {
                         // Under a layer selection (a song, a text...) the film clip was only
                         // the fallback, never drawn as chosen: a tap CHOOSES it, and the layer

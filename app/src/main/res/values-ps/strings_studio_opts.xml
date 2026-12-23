@@ -11,8 +11,6 @@
     <string name="studio_opt_volume_keyframes_off">د غږ کیفریمونه بند</string>
     <string name="studio_opt_opacity_keyframes_on_adjust_opacity">د شفافیت کیفریمونه چالان — د فیډ ټاکلو لپاره په هر ټکي کې شفافیت سم کړئ</string>
     <string name="studio_opt_opacity_keyframes_off">د شفافیت کیفریمونه بند</string>
-    <string name="studio_opt_not_enough_linkable_objects">د نښلولو وړ شیان بس نه دي</string>
-    <string name="studio_opt_select_at_least_2_linkable">لږ تر لږه ۲ د نښلولو وړ شیان غوره کړئ</string>
     <string name="studio_opt_show_object">شی ښکاره کړئ</string>
     <string name="studio_opt_hide_object">شی پټ کړئ</string>
     <string name="studio_opt_unlock_object">د شي قفل خلاص کړئ</string>
@@ -132,6 +130,5 @@
     <string name="studio_opt_everything_selected_is_locked">هر غوره شوی شی قفل دی</string>
     <string name="studio_opt_nothing_in_the_selection_can">په غوره شویو کې هېڅ شی دوه چنده نه شي کېدای</string>
     <string name="studio_opt_delete_selected">غوره شوي ړنګ کړئ</string>
-    <string name="studio_opt_link_objects">شیان ونښلوئ…</string>
     <string name="studio_opt_unlink_clips">کلیپونه خلاص کړئ</string>
 </resources>

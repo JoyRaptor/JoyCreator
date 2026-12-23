@@ -36,7 +36,7 @@ final class Pile {
     interface Host {
         /** The chosen object, when one is. */
         @Nullable String selectedId();
-        void select(@NonNull TimedItem item);
+        void select(@Nullable TimedItem item);
         @NonNull String name(@NonNull TimedItem item);
         /** The object's own small picture. */
         void thumb(@NonNull Canvas canvas, @NonNull TimedItem item, float w, float h);

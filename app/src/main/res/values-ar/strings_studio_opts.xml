@@ -11,8 +11,6 @@
     <string name="studio_opt_volume_keyframes_off">الإطارات المفتاحية للصوت متوقفة</string>
     <string name="studio_opt_opacity_keyframes_on_adjust_opacity">الإطارات المفتاحية للشفافية قيد التشغيل — اضبط الشفافية عند كل نقطة لتحديد التلاشي</string>
     <string name="studio_opt_opacity_keyframes_off">الإطارات المفتاحية للشفافية متوقفة</string>
-    <string name="studio_opt_not_enough_linkable_objects">لا توجد عناصر قابلة للربط تكفي</string>
-    <string name="studio_opt_select_at_least_2_linkable">حدّد عنصرين قابلين للربط على الأقل</string>
     <string name="studio_opt_show_object">إظهار العنصر</string>
     <string name="studio_opt_hide_object">إخفاء العنصر</string>
     <string name="studio_opt_unlock_object">فتح قفل العنصر</string>
@@ -132,6 +130,5 @@
     <string name="studio_opt_everything_selected_is_locked">كل ما حددته مقفل</string>
     <string name="studio_opt_nothing_in_the_selection_can">لا شيء في التحديد يمكن تكراره</string>
     <string name="studio_opt_delete_selected">حذف المحدد</string>
-    <string name="studio_opt_link_objects">ربط العناصر…</string>
     <string name="studio_opt_unlink_clips">فك ربط المقاطع</string>
 </resources>

@@ -12,6 +12,7 @@ import com.fadcam.ui.faditor.pick.MoveStep;
 import com.fadcam.ui.faditor.pick.PickedSet;
 import com.fadcam.ui.faditor.pick.PushMove;
 import com.fadcam.ui.faditor.pick.SetMove;
+import com.fadcam.ui.faditor.pick.Together;
 import com.fadcam.ui.faditor.undo.EditActions;
 import com.fadcam.ui.faditor.undo.UndoManager;
 
@@ -202,7 +203,142 @@ public class PickMoveTest {
         check(FilmRemoval.leavesFilm(tl, ids(a, b, c)), "one left is a film");
     }
 
+    static java.util.Set<String> these(String... ids) { return new java.util.LinkedHashSet<>(Arrays.asList(ids)); }
+
+    static void record(Together.Step s) {
+        um.recordAction(new EditActions.LambdaAction("together", s::redo, s::undo));
+        um.resetBaseline();
+    }
+
+    /** UX-GRP-e: kept together. */
+    static void together() {
+        // joining: nothing moves, one Undo, and a thing is in one group at most
+        project();
+        String was = all();
+        Together.Step j = Together.join(tl, these(onA.getId(), song.getId()));
+        check(j != null && j.count == 2 && all().equals(was), "together: joining moves nothing");
+        record(j);
+        eq(tl.getLinkGroups().size(), 1, "one group");
+        check(Together.join(tl, these(onA.getId(), song.getId())) == null, "joining them again is nothing to do");
+        Together.Step k = Together.join(tl, these(onA.getId(), onB.getId()));
+        record(k);
+        eq(k.count, 3, "joining one of a group with another brings the whole group");
+        eq(tl.getLinkGroups().size(), 1, "and there is still one group");
+        undo();
+        check(Together.whole(tl, these(onA.getId())).equals(these(onA.getId(), song.getId())) && all().equals(was), "undo: the first pair again");
+        redo();
+        eq(Together.whole(tl, these(song.getId())).size(), 3, "redo: the three");
+
+        // one of them moved by its own card in time takes the others along, and nothing drifts
+        tl.resyncLinkGroups();
+        long s0 = song.getOffsetMs(), b0 = onB.getStartMs();
+        tl.moveStartMs("textOverlay", onA.getId(), onA.getStartMs() + 700);
+        tl.resyncLinkGroups();
+        check(song.getOffsetMs() == s0 + 700 && onB.getStartMs() == b0 + 700, "one moves, all move");
+
+        // picked alone out of the group it moves alone, while it is dragged and after
+        um.resetBaseline();
+        SetMove m = new SetMove(tl, these(onA.getId()), GAPS);
+        m.preview(400); tl.resyncLinkGroups();
+        eq(song.getOffsetMs(), s0 + 700, "one picked out of the group: the others stay while it is dragged");
+        record(m.commit(400)); tl.resyncLinkGroups();
+        check(song.getOffsetMs() == s0 + 700 && onA.getStartMs() == 2_100, "and when it is dropped");
+        undo(); tl.resyncLinkGroups();
+        check(song.getOffsetMs() == s0 + 700 && onA.getStartMs() == 1_700, "undo puts only it back");
+
+        // open (tapped again to work on it): its drawer moves only it
+        tl.setOpenLinkGroup(Together.of(tl, onA.getId()).id);
+        tl.moveStartMs("textOverlay", onA.getId(), 1_000); tl.resyncLinkGroups();
+        eq(song.getOffsetMs(), s0 + 700, "an opened thing moves alone");
+        tl.setOpenLinkGroup(null); tl.resyncLinkGroups();
+        eq(song.getOffsetMs(), s0 + 700, "and stepping out moves nothing");
+
+        // taking out and freeing
+        um.resetBaseline();
+        was = all();
+        Together.Step out = Together.takeOut(tl, these(onB.getId()));
+        record(out);
+        check(Together.of(tl, onB.getId()) == null && Together.of(tl, onA.getId()) != null && all().equals(was), "take out: one goes, nothing moves");
+        record(Together.apart(tl, Together.of(tl, onA.getId())));
+        check(tl.getLinkGroups().isEmpty() && all().equals(was), "apart: free, nothing moves");
+        undo();
+        eq(Together.whole(tl, these(onA.getId())).size(), 2, "undo: together again");
+        undo();
+        eq(Together.whole(tl, these(onA.getId())).size(), 3, "undo: and the one taken out");
+
+        // deleted and brought back: still in its group
+        tl.removeTextOverlay(onB); tl.resyncLinkGroups();
+        eq(Together.whole(tl, these(onA.getId())).size(), 2, "a deleted thing is not in the group");
+        tl.addTextOverlay(onB); tl.resyncLinkGroups();
+        eq(Together.whole(tl, these(onA.getId())).size(), 3, "Undo of the delete: it is back in it");
+
+        // with a film clip: the sound over C kept with A goes with A, not with C
+        project();
+        record(Together.join(tl, these(a.getId(), song.getId())));
+        tl.resyncLinkGroups();
+        long gap = song.getOffsetMs() - tl.getClipStartMs(tl.indexOfClip(a));
+        Map<String, Long> x = tl.beginStructural();
+        tl.addClip(0, clip("Z", 2_500));
+        tl.endStructural(x); tl.resyncLinkGroups();
+        eq(song.getOffsetMs() - tl.getClipStartMs(tl.indexOfClip(a)), gap, "an insert before the film clip: the sound goes exactly as far");
+        tl.resyncLinkGroups(); tl.resyncLinkGroups();
+        eq(song.getOffsetMs() - tl.getClipStartMs(tl.indexOfClip(a)), gap, "and stays there");
+        long start = tl.getClipStartMs(tl.indexOfClip(a));
+        x = tl.beginStructural();
+        tl.addClip(2, clip("Y", 1_000));                       // after A, before C
+        tl.endStructural(x); tl.resyncLinkGroups();
+        eq(song.getOffsetMs(), start + gap, "an insert after it: neither moves");
+
+        // the push tab: a film clip decides for its group
+        project();
+        record(Together.join(tl, these(a.getId(), song.getId())));
+        was = all();
+        PushMove p = new PushMove(tl, tl.getClipStartMs(1), GAPS);
+        record(p.commit(2_000));
+        eq(song.getOffsetMs(), 8_500, "push after A: what is kept with A stays with A");
+        undo(); check(all().equals(was), "push: one Undo");
+        project();
+        record(Together.join(tl, these(c.getId(), onA.getId())));
+        record(new PushMove(tl, tl.getClipStartMs(1), GAPS).commit(2_000));
+        eq(onA.getStartMs(), 3_000, "push: what is kept with C goes with C");
+
+        // an old project's timing link is the same thing; a "follow" link is not
+        project();
+        com.fadcam.ui.faditor.layers.LinkGroup old = new com.fadcam.ui.faditor.layers.LinkGroup("old");
+        old.properties.add(com.fadcam.ui.faditor.layers.LinkedProperty.TIME);
+        com.fadcam.ui.faditor.layers.LinkMember m1 =
+                new com.fadcam.ui.faditor.layers.LinkMember("textOverlay", onA.getId(), false);
+        old.members.add(m1);
+        old.members.add(new com.fadcam.ui.faditor.layers.LinkMember("audioClip", song.getId(), false));
+        tl.addLinkGroup(old);
+        check(Together.of(tl, song.getId()) == old, "an old timing link opens as Together");
+        m1.isHost = true;
+        check(Together.of(tl, song.getId()) == null, "a follow link stays a follow link");
+
+        // the taps
+        PickedSet q = new PickedSet();
+        String[] opened = {null};
+        java.util.Set<String> pair = these("t", "s");
+        q.keepTogether(id -> pair.contains(id) ? pair : java.util.Collections.singleton(id), id -> opened[0] = id);
+        q.startWith("t");
+        check(q.size() == 2, "a hold on one of a group picks the group");
+        q.tap("t");
+        check(q.size() == 1 && q.contains("t"), "tap again: that one");
+        q.tap("s"); check(q.size() == 2, "a tap on another adds it");
+        q.tap("s"); q.tap("s");
+        check(!q.isPicking() && "s".equals(opened[0]), "tapped once more, the one is opened");
+        q.startWith("x"); q.tap("t");
+        check(q.size() == 3, "beside something else a tap takes the whole group");
+        q.tap("s");
+        check(q.size() == 1 && q.contains("x"), "and a second lets the whole group go");
+        q.addAll(these("s"));
+        check(q.size() == 3, "a sweep over one takes the group");
+        q.tap(null);
+        check(!q.isPicking(), "an empty spot steps out");
+    }
+
     public static void main(String[] args) {
+        together();
         seamLine();
         removal();
         // ── the set itself ─────────────────────────────────────────────────────────────────────────────────────
@@ -446,6 +582,14 @@ public class PickMoveTest {
                 tl.addTextOverlay(t);
                 if (r.nextBoolean()) tl.attachOverlayToHostUnderStart(t);
             }
+            for (int i = 0; round >= 20 && i < 4; i++) {      // some of them kept together, film clips too
+                List<TextOverlayItem> ts = tl.getTextOverlays();
+                java.util.Set<String> some = new java.util.LinkedHashSet<>();
+                if (r.nextBoolean()) some.add(tl.getClip(r.nextInt(tl.getClipCount())).getId());
+                for (int k = 0; k < 3; k++) some.add(ts.get(r.nextInt(ts.size())).getId());
+                Together.join(tl, some);
+            }
+            tl.resyncLinkGroups();
             manager();
             for (int i = 0; i < 50; i++) {
                 String b4 = all();
@@ -461,7 +605,7 @@ public class PickMoveTest {
                     s = q.commit(dd);
                     check((s == null) == (want == 0), "push does what it said");
                 } else {
-                    SetMove q = new SetMove(tl, ids, GAPS);
+                    SetMove q = new SetMove(tl, r.nextInt(3) == 0 ? ids : Together.whole(tl, ids), GAPS);
                     s = q.commit(dd);
                 }
                 check(realFilmMs() == filmBefore, "no film clip was cut or lost");
@@ -469,8 +613,12 @@ public class PickMoveTest {
                 moved++;
                 record(s);
                 String aft = all();
+                tl.resyncLinkGroups();
+                check(aft.equals(all()), "random " + round + "/" + i + ": the editor's tidy-up after it moves nothing more");
                 undo();
                 check(b4.equals(all()), "random " + round + "/" + i + ": undo\n   was " + b4 + "\n   now " + all());
+                tl.resyncLinkGroups();
+                check(b4.equals(all()), "random " + round + "/" + i + ": nor after the undo");
                 redo();
                 check(aft.equals(all()), "random " + round + "/" + i + ": redo");
             }

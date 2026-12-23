@@ -5,8 +5,6 @@
     <string name="studio_label_separate_overlapping_objects">Überlappende Objekte trennen</string>
     <string name="studio_label_add_transition">Übergang hinzufügen</string>
     <string name="studio_label_remove_visualizer">Visualizer entfernen</string>
-    <string name="studio_label_link_objects">Objekte verknüpfen</string>
-    <string name="studio_label_link_clips">Clips verknüpfen</string>
     <string name="studio_label_unlink_clips">Clips trennen</string>
     <string name="studio_label_duck_under_voice">Unter Stimme absenken</string>
     <string name="studio_label_beat_reactive_link">Beat-Verknüpfung</string>

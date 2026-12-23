@@ -5,8 +5,6 @@
     <string name="studio_label_separate_overlapping_objects">Eralda kattuvad objektid</string>
     <string name="studio_label_add_transition">Lisa üleminek</string>
     <string name="studio_label_remove_visualizer">Eemalda visualiseerija</string>
-    <string name="studio_label_link_objects">Seo objektid</string>
-    <string name="studio_label_link_clips">Seo klipid</string>
     <string name="studio_label_unlink_clips">Eralda klipid</string>
     <string name="studio_label_duck_under_voice">Vaiksemaks hääle ajal</string>
     <string name="studio_label_beat_reactive_link">Taktile reageeriv seos</string>

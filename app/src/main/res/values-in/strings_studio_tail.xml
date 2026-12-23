@@ -8,5 +8,4 @@
     <string name="studio_tail_split_linked_pair">Pisahkan pasangan tertaut</string>
     <string name="studio_tail_delete_linked_pair">Hapus pasangan tertaut</string>
     <string name="studio_tail_duplicate">Gandakan</string>
-    <string name="studio_tail_link_clips_pair">Tautkan klip (layar + webcam)</string>
 </resources>

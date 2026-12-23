@@ -21,7 +21,6 @@
     <string name="studio_toast_exporting_in_background_edits_won_t">Export en arrière-plan : tes modifications n\'y changeront rien</string>
     <string name="studio_toast_visualizer_removed">Visualiseur retiré</string>
     <string name="studio_toast_nothing_deletable_in_the_selection">Rien à supprimer dans la sélection</string>
-    <string name="studio_toast_clips_linked_edits_mirror_across_both">Clips liés : les modifications se répercutent sur les deux</string>
     <string name="studio_toast_clip_unlinked">Clip délié</string>
     <string name="studio_toast_clips_unlinked">Clips déliés</string>
     <string name="studio_toast_nothing_to_duck_under_no_speech">Rien sous quoi baisser : aucune voix trouvée sur cette piste</string>

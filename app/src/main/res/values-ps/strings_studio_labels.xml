@@ -5,8 +5,6 @@
     <string name="studio_label_separate_overlapping_objects">یو پر بل پراته شیان جلا کړئ</string>
     <string name="studio_label_add_transition">ټرانزیشن زیات کړئ</string>
     <string name="studio_label_remove_visualizer">ویژوالایزر لرې کړئ</string>
-    <string name="studio_label_link_objects">شیان ونښلوئ</string>
-    <string name="studio_label_link_clips">کلیپونه ونښلوئ</string>
     <string name="studio_label_unlink_clips">کلیپونه خلاص کړئ</string>
     <string name="studio_label_duck_under_voice">د غږ لاندې ټیټ شئ</string>
     <string name="studio_label_beat_reactive_link">د بیټ سره غبرګون لرونکی نښلول</string>

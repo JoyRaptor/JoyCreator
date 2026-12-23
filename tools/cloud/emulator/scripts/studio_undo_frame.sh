@@ -12,9 +12,11 @@ for i in 1 2 3 4; do has tool_text_icon && break; swipe 918 2120 300 2120 300; s
 tap_text tool_text_icon >/dev/null 2>&1; settle 5; key 4; settle 2; tap 1033 38; settle 30   # the looks' pictures may still be drawn on an old build
 shot f_added
 for k in 1 2 3; do
-    adb shell input tap 452 1661; settle 12; shot f_undo_$k
-    adb shell input tap 628 1661; settle 12; shot f_redo_$k
+    tap_text btn_undo >/dev/null 2>&1; settle 12; shot f_undo_$k
+    tap_text btn_redo >/dev/null 2>&1; settle 12; shot f_redo_$k
 done
+adb logcat -d -s UndoManager:* | grep -cE 'Undone|Redone' | sed 's/^/steps that ran: /'
+pip install --quiet pillow >/dev/null 2>&1 || pip install --quiet --user --break-system-packages pillow >/dev/null 2>&1
 python3 - "$OUT" <<'PY' | tee /tmp/frame.txt
 # the film's own burned-in clock, top left of the picture: the same frame = the same pixels there
 import glob, sys

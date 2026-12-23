@@ -299,7 +299,7 @@ def walk_many():
     time.sleep(15)
     back()
     time.sleep(6)
-    own = [x for x in sh("find %s -name 'TEST copied*.joyproject'" % F).splitlines() if x.strip()]
+    own = [x for x in sh("find %s -name 'TEST copied*.joyproject' -type f -not -path '*/.joycreator/*'" % F).splitlines() if x.strip()]
     say("INFO", "the project's file: %s" % own)
     if own:
         shut()
@@ -323,7 +323,8 @@ def walk_behind():
         w = listen()
         app_log(what)
         shot(what)
-        still = bool(find(name))
+        # the search box still says the name: the list itself says when nothing of that name is left
+        still = not any("Nothing called" in x.text for x in ui())
         check(not still, "behind: %s: the card of a file that is gone leaves the list (said: %s)" % (what, w[:300]))
         alive(what)
 
@@ -356,7 +357,7 @@ def walk_behind():
             row("Tap again")
         else:
             sh("rm '%s/Clips/%s.jpg'; logcat -c" % (F, name))
-            row("Share")
+            row("=Share")
             time.sleep(3)
             check("MainActivity" in front(), "behind: a file that is gone is not offered to other apps (front %s)" % front())
             if "MainActivity" not in front():
@@ -623,7 +624,13 @@ def walk_card():
         check(n == 8, "card: all eight are back with the card (%s)" % n)
         # out in the middle of binning several
         j.tap("Choose several", wait=2)
-        j.tap("Choose all", wait=2)
+        if not (find("Choose all") and j.tap("Choose all", wait=2)):
+            for y in (420, 900, 1380, 1860):
+                for x in (270, 800):
+                    tap_xy(x, y)
+                    time.sleep(.5)
+        shot("all on the card chosen")
+        check("0 chosen" not in " ".join(x.text for x in ui()), "card: the cards are chosen before it is pulled")
         j.tap("Trash", exact=True, wait=1)
         if find("Tap again"):
             tap_xy(find("Tap again").cx, find("Tap again").cy)

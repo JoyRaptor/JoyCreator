@@ -1,9 +1,9 @@
-﻿param([string]$Out)
+param([string]$Out)
 # DEVICE: note9 (it holds takes from before 12-11 in the app's old folder, files/FadCam)
 # FR2-d step 1: are takes left in the app's old folder, files/FadCam, listed in the Library? Looks only: nothing is made,
 # moved or deleted, and nothing is opened. The entry of 12-11 failed on a clip it had just pushed in; the Library reads a
 # saved list, so that proved little. That clip (FR2d-old-take) and the older takes have been there since.
-# For five old files at most: search the Library by name and see whether it lists it. Names go to result.txt, no pictures.
+# For five old files at most: search the Library by name and read whether it lists it. Names go to result.txt, no pictures.
 $ErrorActionPreference = "Continue"
 $tree = "C:\+Projects\JoyCreator\.claude\worktrees\friendly-curie-e8c566"
 $ph = "$tree\tools\phone.ps1"
@@ -30,23 +30,22 @@ try {
     $old = @(Invoke-Sh "find /sdcard/Android/data/$pkgName/files/FadCam -name '*.mp4' -size +0 2>/dev/null" | ForEach-Object { "$_".Trim() } | Where-Object { $_ -like "/*.mp4" })
     Add-Result "INFO $($old.Count) films in files/FadCam"
     if ($old.Count -eq 0) { throw "VOID nothing in the old folder to look for" }
-    & $ph start $pkgName | Out-Null; Start-Sleep 10
-    [void](Tap-Label "^Got it"); Start-Sleep 1
-    $lib = Find-Node "Open the library"
-    if (-not $lib) { Save-Labels "labels_lobby" | Out-Null; throw "no door to the Library" }
-    & $ph tap $lib.X $lib.Y | Out-Null; Start-Sleep 8
     $pick = @($old | Where-Object { $_ -match "FR2d-old-take" }) + @($old | Where-Object { $_ -notmatch "FR2d-old-take" } | Select-Object -First 4)
     foreach ($f in $pick) {
         $base = [IO.Path]::GetFileNameWithoutExtension(($f -split "/")[-1])
         $word = if ($base -match "(\d{8}_\d{6})") { $Matches[1] } else { ($base -split " ")[-1] }
-        $box = Find-Node "\|Search$|^Search\|"
-        if (-not $box) { Save-Labels "labels_library" | Out-Null; throw "no search box in the Library" }
-        & $ph tap $box.X $box.Y | Out-Null; Start-Sleep 1
-        & $ph key 123 | Out-Null
-        for ($k = 0; $k -lt 26; $k++) { & $ph key 67 | Out-Null }
-        & $ph text $word | Out-Null; Start-Sleep 4
-        $hit = Get-UiNodes | Where-Object { $_.Label -match [regex]::Escape($word) -and $_.Y -lt 1850 -and $_.Label -notmatch "Nothing called" } | Select-Object -First 1
-        if ($hit) { Add-Result "PASS listed: $base" } else { Save-Labels "labels_$word" | Out-Null; Add-Result "FAIL not listed: $base (searched '$word')" }
+        # the debug door opens the Library with every kind on and this word searched, and logs what it lists. Try 1 (12-23)
+        # looked for the search box by its label, matched the lobby's own, and never got into the Library: void.
+        & $ph adb logcat -c | Out-Null
+        & $ph shell-write am start -W -n $door -e room library --ez all true -e q $word | Out-Null
+        $shown = $null   # a full Library (2400 items on 12-23) takes a while to load: up to a minute, "shown 0" is not final before that
+        for ($t = 0; $t -lt 12 -and "$shown" -notmatch "shown [1-9]"; $t++) {
+            Start-Sleep 5
+            $shown = @(& $ph adb logcat -d -s LibraryDoor:I | Where-Object { "$_" -match "shown \d+:" }) | Select-Object -Last 1
+        }
+        if (-not $shown) { Add-Result "VOID the Library did not say what it lists for '$word'" }
+        elseif ("$shown" -match [regex]::Escape($word)) { Add-Result "PASS listed: $base" }
+        else { Add-Result "FAIL not listed: $base (searched '$word'; $(("$shown" -replace '^.*?shown', 'shown') -replace '^(.{0,200}).*', '$1'))" }
     }
 }
 catch { Add-Result ("FAIL run: " + $_.Exception.Message) }

@@ -269,7 +269,8 @@ public final class HelpBook {
                     "studio", null),
             new Topic("slides", "slide|title card|intro card|chapter card|credits|end card",
                     "I can make an animated slide: title, chapter, quote, list or credits, in five moods. "
-                            + "Or use Add → AI slide.", "studio", "slide"),
+                            + "Or use Add → AI slide. A slide can use a picture from the web if you ask for one; save a copy and it works without internet.",
+                    "studio", "slide"),
             new Topic("export", "mp4|editing+save it|editing+save|done editing|"
                     + "export+video|save+movie|save+film|save+finished|make the file|get the video out|render+out|export quality|export+resolution|"
                     + "export|save the video|render|share the video|post|upload|finished video|save my video|"

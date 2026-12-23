@@ -165,7 +165,7 @@ def furnish(into=F, only=None, skip=None):
 
 # ── what is there ──
 
-MINE = re.compile(r"^\.joycreator/|\.joytmp$|\.joyold$")
+MINE = re.compile(r"^\.joycreator/|\.joytmp$|\.joyold$|\.\d+x\d+\.sprite\.webp$")     # the last: a look's own preview, made when it is shown
 
 
 def folder(place=None):
@@ -235,7 +235,7 @@ def where_is(link, here):
     if link.startswith("content:") and "externalstorage" in link:
         doc = unquote(link.rsplit("/document/", 1)[-1])
         vol, _, path = doc.partition(":")
-        full = ("/sdcard/" if vol == "primary" else "/storage/%s/" % vol) + path
+        full = {"primary": "/sdcard/", "home": "/sdcard/Documents/"}.get(vol, "/storage/%s/" % vol) + path
         if full.startswith(ME["place"] + "/"):
             return here.get(full[len(ME["place"]) + 1:])
         got = sh("sha1sum '%s' 2>/dev/null" % full.replace("'", "'\\''")).split()
@@ -261,6 +261,7 @@ def settled(least=0, most=150):
 def rooms_shown():
     """How many the Library shows of each kind, as the person sees it."""
     out = {}
+    lobby()
     for k in ("projects", "drawings", "characters", "documents", "supplies"):
         sh("logcat -c")
         door("-e room library-new -e kind " + k)
@@ -416,7 +417,7 @@ def walk_backup():
     total = len([k for k in was["folder"] if not MINE.search(k)])
     check(0 < n < total, "cut off: the app was closed with %d of %d files back" % (n, total))
     launch(12)
-    carry = until("Carry on", 20)
+    carry = find("Carry on", ui(), True) if until("stopped part-way", 20) else None
     check(bool(carry), "cut off: opening the app again says so, with the rest a tap away")
     shot("carry on")
     if carry:
@@ -429,7 +430,7 @@ def walk_backup():
     check(bool(until("Restored", 240)), "cut off: the second go finishes")
     same("a restore cut off half-way", was, look_at("carried on", ALL))
     launch(10)
-    check(not find("Carry on", ui()), "cut off: once done it is not asked again")
+    check(not find("stopped part-way", ui()), "cut off: once done it is not asked again")
 
     # newer work here than in the backup: a project and a drawing worked on, one renamed, one made since, a film moved
     pid = str(uuid.UUID(int=1))
@@ -544,13 +545,12 @@ def choose(*steps):
             time.sleep(3)
     else:
         for _ in range(6):                       # up to the top of the phone's storage
-            if find(steps[0], ui(), True):
+            if until(steps[0], 6):
                 break
             crumb = [x for x in ui() if x.b[1] < 420 and x.click and x.text and x.b[0] < 500]
             if tap("Show roots", 4):
                 r = find("Android SDK", ui()) or find("AOSP", ui()) or find("sdk", ui())
-                if r:
-                    tap_xy(r.cx, r.cy)
+                tap_xy(r.cx, r.cy) if r else back()
             elif crumb:
                 tap_xy(crumb[0].cx, crumb[0].cy)
             time.sleep(3)
@@ -702,11 +702,23 @@ def walk_two():
 
     # painted on both: real strokes, through the real screen
     n0 = len(a["drawings"])
+    keep = "/data/local/tmp/rex"
+    sh("cp '%s/Rex.joybrush' %s.before" % (F, keep))
     paint("X")
+    sh("am force-stop " + j.PKG)
+    sh("cp '%s/Rex.joybrush' %s.x; cat %s.before > '%s/Rex.joybrush'" % (F, keep, keep, F))   # the sync app has not brought it over yet
     phone_quiet("Y")
     paint("Y")
+    sh("am force-stop " + j.PKG)
+    theirs, ours = sh("sha1sum %s.x" % keep).split()[0], sh("sha1sum '%s/Rex.joybrush'" % F).split()[0]
+    check(theirs != ours, "two: painted on both: two different Rexes")
+    sh("cat %s.x > '%s/Rex.joybrush'" % (keep, F))                      # now it has, straight over Y's
+    launch(25)
     one = settled(1, 90)
-    check(len(one["drawings"]) >= n0 + 1, "two: painted on both: both are drawings (%d, was %d)" % (len(one["drawings"]), n0))
+    kept = sorted(d["name"] for d in one["drawings"].values() if d["says"] in (theirs, ours))
+    earlier = [k for k, v in folder().items() if v in (theirs, ours) and MINE.search(k)]
+    check(len(kept) == 2 or len(kept) == 1 and earlier, "two: painted on both: neither is lost (on the list %s, earlier versions %s)" % (kept, earlier))
+    say("INFO", "two: %d drawings, were %d" % (len(one["drawings"]), n0))
     phone("X")
     two = settled(1, 90)
     says = lambda a: sorted(d["says"] or "" for d in a["drawings"].values())

@@ -27,7 +27,8 @@ PY
     [ -n "$IX" ] || { fail "no button called $1 on the screen"; return; }
     echo "icon $1 at $IX,$IY"; tap "$IX" "$IY"; settle 2
 }
-yes_no() { if has "$1"; then echo yes; else echo no; fi; }
+# asked up to three times: while Joybot flies in, the screen cannot be read and the dump is the old one
+yes_no() { local i; for i in 1 2 3; do if has "$1"; then echo yes; return; fi; sleep 2; done; echo no; }
 timeline_box; find_film
 hold "$X_B" $((FILM_Y - 118)) 700; settle 1; shot picked; check "a hold picks one" "$(picked)" "1 picked"
 icon "Delete what is picked"; shot delete; check "the bin asks" "$(yes_no "Delete 1 picked")" yes

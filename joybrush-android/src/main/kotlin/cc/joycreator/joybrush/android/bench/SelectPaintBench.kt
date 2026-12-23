@@ -292,6 +292,7 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                                                         waitFor(500, 3000, { false }) { undoDepth { d1 ->
                                                             val said = clipRefusals.drop(heardBefore).any { it == cc.joycreator.joybrush.androidkit.select.PaintClipRule.MEDIA_REFUSAL }
                                                             val sameBox = box0 != null && tool?.boxDoc?.contentEquals(box0) == true
+                                                            android.util.Log.i(BenchRunner.TAG, "clipPaint pencil: steps ${d1 - d0}, refused $said, same box $sameBox, now ${tool?.boxDoc?.toList()}")
                                                             finish(!said && d1 == d0 + 1 && sameBox, if (!said && d1 == d0 + 1) 1 else 0)
                                                         } }
                                                     }

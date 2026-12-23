@@ -135,6 +135,23 @@ public final class DocObject {
         keys.getOrCreate(key).put(Math.max(0L, localMs), clamp(key, v), Easing.EASE_IN_OUT);
     }
 
+    /** How long a glide to a heading takes when nothing else says. */
+    public static final long GLIDE_MS = 1000L;
+
+    /**
+     * The page glides to {@code progress}, arriving at {@code localMs}: it stays where it was until a second before. With
+     * a Scroll key later on (a glide already under way), or at the very start, only the place there is set.
+     */
+    public void glideTo(long localMs, float progress) {
+        long from = Math.max(0L, localMs - GLIDE_MS);
+        KeyframeTrack tr = keys.get(PROGRESS);
+        boolean hold = localMs >= GLIDE_MS / 4;
+        if (tr != null) for (Keyframe k : tr.keyframes) if (k.timeMs >= from) hold = false;
+        float was = at(PROGRESS, from);
+        if (hold) keyAt(PROGRESS, from, was);
+        keyAt(PROGRESS, localMs, progress);
+    }
+
     /**
      * How far down {@code l} the window's top is at {@code localMs}, in document px, for a window {@code viewH} tall. The
      * file edited since, or its text made bigger, a key still stands at the words it was put on.

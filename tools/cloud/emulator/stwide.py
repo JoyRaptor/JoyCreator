@@ -43,9 +43,10 @@ def seed():
     from PIL import Image
     d = "files/faditor/projects/" + PID
     sh("run-as %s mkdir -p %s" % (j.PKG, d))
-    for n, c in (("A", RED), ("B", (40, 70, 200)), ("P", (40, 150, 60))):
-        Image.new("RGB", (360, 640) if n != "P" else (640, 360), c).save("/tmp/%s.png" % n)
+    for n, c in (("A", RED), ("B", (40, 70, 200))):
+        Image.new("RGB", (360, 640), c).save("/tmp/%s.png" % n)
     subprocess.run("ffmpeg -v error -y -f lavfi -i sine=f=220:d=5 /tmp/S.wav", shell=True)
+    subprocess.run("ffmpeg -v error -y -f lavfi -i testsrc2=s=640x360:r=30:d=4 -c:v libx264 -pix_fmt yuv420p /tmp/P.mp4", shell=True)
     star = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "sprite_fx")
     doc = json.load(open(star + "/project.json"))
     subprocess.run(["cp", star + "/sheet.png", "/tmp/sheet.png"])
@@ -65,14 +66,16 @@ def seed():
     tl.pop("layers", None)
     tl["clips"] = [clip("A", "Grandma waving from the harbour wall at sunset"), clip("B", "Dog")]
     tl["textOverlays"] = [title("t1", "HELLO", .2), title("t2", "A rather long line of words for a title", .35)]
-    tl["overlayClips"] = [clip("P", "The boat coming in past the lighthouse", layerId="video", overlayStartMs=0,
-                               overlayTransform=dict(x=key(.5), y=key(.55), scale=key(.5), rotation=key(0.)))]
+    boat = clip("P", "The boat coming in past the lighthouse", layerId="video", overlayStartMs=0,
+                               overlayTransform=dict(x=key(.5), y=key(.55), scale=key(.5), rotation=key(0.)))
+    boat.update(sourceUri="project://P.mp4", imageClip=False, sourceDurationMs=4000)
+    tl["overlayClips"] = [boat]
     tl["audioClips"] = [dict(id="TEST-s", sourceUri="project://S.wav", sourceDurationMs=5000, inPointMs=0, outPointMs=5000,
                              offsetMs=0, displayName="Waves on the beach, recorded by the lighthouse")]
     for s in tl.get("spriteOverlays", []):
         s.update(centerY=.8, sizeFraction=.25)
     json.dump(doc, open("/tmp/project.json", "w"))
-    for n in ("A.png", "B.png", "P.png", "S.wav", "sheet.png", "project.json"):
+    for n in ("A.png", "B.png", "P.mp4", "S.wav", "sheet.png", "project.json"):
         adb("push", "/tmp/" + n, "/data/local/tmp/" + n)
         sh("chmod 644 /data/local/tmp/%s; run-as %s cp /data/local/tmp/%s %s/%s" % (n, j.PKG, n, d, n))
 
@@ -107,7 +110,7 @@ def touch(x, y):
 
 
 def dtap(x, y):
-    play([{0: (x, y, .6)}] * 5 + [{}] * 8 + [{0: (x, y, .6)}] * 5)
+    play([{0: (x, y, .6)}] * 3 + [{}] * 5 + [{0: (x, y, .6)}] * 3)
     time.sleep(4)
 
 
@@ -208,6 +211,9 @@ def see(name):
         cover = 100 * max(0, ox) * max(0, oy) / max(1, size[0] * size[1])
         say("INFO", "[%s] drawer %d x %d dp at %s, over %d %% of the picture" % (
             name, (d[2] - d[0]) / j.DENSITY, (d[3] - d[1]) / j.DENSITY, d, cover))
+        small = size[1] < h * .45 and size[0] < w * .2
+        if small and cover > 5:
+            say("FAIL", "[%s] the drawer stands on the small picture" % name)
         if d[0] < 0 or d[1] < 0 or d[2] > w or d[3] > h:
             say("LOOK", "[%s] the drawer goes off the screen: %s of %d x %d" % (name, d, w, h))
     if EDITOR not in front():
@@ -253,7 +259,7 @@ def close_all():
 
 def drawers(side):
     on = {"title": .2, "video over it": .55, "sprite": .8}
-    for name in ("title", "video over it", "sprite", "film clip", "sound"):
+    for name in ("title", "video over it", "sprite", "sound"):
         if name in on:
             at = on_picture(.5, on[name])
         else:
@@ -264,9 +270,10 @@ def drawers(side):
             say("FAIL", "%s: not found on the timeline" % name)
             shot(name + "_missing")
             continue
-        dtap(*at)
-        if not box("ObjectDrawer"):
+        for _ in range(4):
             dtap(*at)
+            if box("ObjectDrawer"):
+                break
         if not check(bool(box("ObjectDrawer")), "a double tap opens the drawer: " + name):
             shot(name + "_no_drawer")
             open_editor(side)

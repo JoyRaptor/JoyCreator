@@ -42,7 +42,9 @@ else fail "P012 no select button or timeline"; fi
 
 seed_project TEST-p017 "TEST p017" "$three_titles"
 open_studio TEST-p017
-listing p017_start 120; tap_text tool_text >/dev/null 2>&1; settle 4; shot p017_text; listing p017_text 80
+listing p017_start 120
+# a title first: with the film picked, Text is too far along the row to see
+adb shell input tap 540 1040; settle 2; tap_text tool_text >/dev/null 2>&1; settle 4; shot p017_text; listing p017_text 80
 has "Saved looks" || { swipe 540 1900 540 1100 400; settle 2; }
 shot p017_looks
 if has "Saved looks"; then

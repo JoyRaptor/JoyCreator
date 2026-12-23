@@ -146,6 +146,9 @@ public class PreviewPipController {
                 + editorRoot.indexOfChild(playerContainer) + " of editor_root)");
     }
 
+    /** The small floating window the picture stands in, or null while the picture is in its own place. */
+    @Nullable public View floatingWindow() { return promoted ? pipShell : null; }
+
     public boolean isPromoted() {
         return promoted;
     }

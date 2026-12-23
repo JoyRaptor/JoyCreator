@@ -106,454 +106,6 @@
             android:contentDescription="@string/lx_activity_faditor_editor_ai_assistant" />
     </LinearLayout>
 
-    <!-- Transitions panel -->
-    <LinearLayout
-        android:id="@+id/transition_panel"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top"
-        android:orientation="vertical"
-        android:background="@color/s_scrim_80"
-        android:elevation="14dp"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:id="@+id/transition_panel_header"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingStart="12dp"
-            android:paddingEnd="8dp"
-            android:background="@color/s_panel">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/faditor_transitions"
-                android:textColor="@color/s_ink"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/transition_panel_captions"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:paddingTop="6dp"
-                android:paddingBottom="6dp"
-                android:textColor="@color/s_ink_60"
-                android:textSize="12sp"
-                android:background="?attr/selectableItemBackground"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/transition_panel_close"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:gravity="center"
-                android:fontFamily="@font/materialicons"
-                android:text="close"
-                android:textColor="@color/s_ink"
-                android:textSize="22sp"
-                android:background="?attr/selectableItemBackgroundBorderless" />
-        </LinearLayout>
-
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:scrollbars="none"
-            android:padding="10dp">
-
-            <LinearLayout
-                android:id="@+id/transition_card_row"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:id="@+id/transition_cross_dissolve"
-                    android:layout_width="96dp"
-                    android:layout_height="118dp"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="8dp"
-                    android:background="@color/s_line_20"
-                    android:layout_marginEnd="8dp">
-                    <TextView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:gravity="center"
-                        android:text="A↔B"
-                        android:textColor="@color/s_ink"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:background="@drawable/transition_preview_crossfade_bg" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:maxLines="2"
-                        app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="7sp"
-                        app:autoSizeMaxTextSize="11sp"
-                        app:autoSizeStepGranularity="0.5sp"
-                        android:text="@string/faditor_transition_crossfade"
-                        android:textColor="@color/s_ink"
-                        android:textSize="11sp"
-                        android:layout_marginTop="4dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/transition_fade_black"
-                    android:layout_width="96dp"
-                    android:layout_height="118dp"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="8dp"
-                    android:background="@color/s_line_20"
-                    android:layout_marginEnd="8dp">
-                    <TextView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:gravity="center"
-                        android:text="▰"
-                        android:textColor="@color/s_ink"
-                        android:textSize="28sp"
-                        android:background="@drawable/transition_preview_black_bg" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:maxLines="2"
-                        app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="7sp"
-                        app:autoSizeMaxTextSize="11sp"
-                        app:autoSizeStepGranularity="0.5sp"
-                        android:text="@string/faditor_transition_black"
-                        android:textColor="@color/s_ink"
-                        android:textSize="11sp"
-                        android:layout_marginTop="4dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/transition_fade_white"
-                    android:layout_width="96dp"
-                    android:layout_height="118dp"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="8dp"
-                    android:background="@color/s_line_20"
-                    android:layout_marginEnd="8dp">
-                    <TextView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:gravity="center"
-                        android:text="▱"
-                        android:textColor="@color/s_surface"
-                        android:textSize="28sp"
-                        android:background="@drawable/transition_preview_white_bg" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:maxLines="2"
-                        app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="7sp"
-                        app:autoSizeMaxTextSize="11sp"
-                        app:autoSizeStepGranularity="0.5sp"
-                        android:text="@string/faditor_transition_white"
-                        android:textColor="@color/s_ink"
-                        android:textSize="11sp"
-                        android:layout_marginTop="4dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/transition_wipe"
-                    android:layout_width="96dp"
-                    android:layout_height="118dp"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="8dp"
-                    android:background="@color/s_line_20"
-                    android:layout_marginEnd="8dp">
-                    <TextView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:gravity="center"
-                        android:text="➜"
-                        android:textColor="@color/s_ink"
-                        android:textSize="28sp"
-                        android:background="@drawable/transition_preview_wipe_bg" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:maxLines="2"
-                        app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="7sp"
-                        app:autoSizeMaxTextSize="11sp"
-                        app:autoSizeStepGranularity="0.5sp"
-                        android:text="@string/faditor_transition_wipe"
-                        android:textColor="@color/s_ink"
-                        android:textSize="11sp"
-                        android:layout_marginTop="4dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/transition_radial"
-                    android:layout_width="96dp"
-                    android:layout_height="118dp"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="8dp"
-                    android:background="@color/s_line_20"
-                    android:layout_marginEnd="8dp">
-                    <TextView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:gravity="center"
-                        android:text="◎"
-                        android:textColor="@color/s_ink"
-                        android:textSize="28sp"
-                        android:background="@drawable/transition_preview_radial_bg" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:maxLines="2"
-                        app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="7sp"
-                        app:autoSizeMaxTextSize="11sp"
-                        app:autoSizeStepGranularity="0.5sp"
-                        android:text="@string/faditor_transition_radial"
-                        android:textColor="@color/s_ink"
-                        android:textSize="11sp"
-                        android:layout_marginTop="4dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/transition_linear_mirror"
-                    android:layout_width="96dp"
-                    android:layout_height="118dp"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="8dp"
-                    android:background="@color/s_line_20"
-                    android:layout_marginEnd="8dp">
-                    <TextView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:gravity="center"
-                        android:text="⇆"
-                        android:textColor="@color/s_ink"
-                        android:textSize="28sp"
-                        android:background="@drawable/transition_preview_mirror_bg" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:maxLines="2"
-                        app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="7sp"
-                        app:autoSizeMaxTextSize="11sp"
-                        app:autoSizeStepGranularity="0.5sp"
-                        android:text="@string/faditor_transition_mirror"
-                        android:textColor="@color/s_ink"
-                        android:textSize="11sp"
-                        android:layout_marginTop="4dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/transition_push"
-                    android:layout_width="96dp"
-                    android:layout_height="118dp"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="8dp"
-                    android:background="@color/s_line_20"
-                    android:layout_marginEnd="8dp">
-                    <TextView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:gravity="center"
-                        android:text="◀"
-                        android:textColor="@color/s_ink"
-                        android:textSize="28sp"
-                        android:background="@drawable/transition_preview_push_bg" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:maxLines="2"
-                        app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="7sp"
-                        app:autoSizeMaxTextSize="11sp"
-                        app:autoSizeStepGranularity="0.5sp"
-                        android:text="@string/faditor_transition_push"
-                        android:textColor="@color/s_ink"
-                        android:textSize="11sp"
-                        android:layout_marginTop="4dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/transition_glitch"
-                    android:layout_width="96dp"
-                    android:layout_height="118dp"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="8dp"
-                    android:background="@color/s_line_20"
-                    android:layout_marginEnd="8dp">
-                    <TextView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:gravity="center"
-                        android:text="RGB"
-                        android:textColor="@color/s_armed"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:background="@drawable/transition_preview_glitch_bg" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:maxLines="2"
-                        app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="7sp"
-                        app:autoSizeMaxTextSize="11sp"
-                        app:autoSizeStepGranularity="0.5sp"
-                        android:text="@string/faditor_transition_glitch"
-                        android:textColor="@color/s_ink"
-                        android:textSize="11sp"
-                        android:layout_marginTop="4dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/transition_tv_channel"
-                    android:layout_width="96dp"
-                    android:layout_height="118dp"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="8dp"
-                    android:background="@color/s_line_20"
-                    android:layout_marginEnd="8dp">
-                    <TextView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:gravity="center"
-                        android:text="TV"
-                        android:textColor="@color/s_ink"
-                        android:textSize="24sp"
-                        android:textStyle="bold"
-                        android:background="@drawable/transition_preview_tv_bg" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:maxLines="2"
-                        app:autoSizeTextType="uniform"
-                        app:autoSizeMinTextSize="7sp"
-                        app:autoSizeMaxTextSize="11sp"
-                        app:autoSizeStepGranularity="0.5sp"
-                        android:text="@string/faditor_transition_tv_channel"
-                        android:textColor="@color/s_ink"
-                        android:textSize="11sp"
-                        android:layout_marginTop="4dp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/transition_gl_shader"
-                    android:layout_width="96dp"
-                    android:layout_height="118dp"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="8dp"
-                    android:background="@color/s_line_20"
-                    android:layout_marginEnd="8dp">
-                    <TextView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:gravity="center"
-                        android:text="GL"
-                        android:textColor="@color/s_armed"
-                        android:textSize="22sp"
-                        android:textStyle="bold"
-                        android:background="@drawable/transition_preview_glitch_bg" />
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/lx_activity_faditor_editor_gl_shader"
-                        android:textColor="@color/s_ink"
-                        android:textSize="11sp"
-                        android:layout_marginTop="6dp" />
-                </LinearLayout>
-            </LinearLayout>
-        </HorizontalScrollView>
-    <LinearLayout
-        android:id="@+id/transition_inspector"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp"
-        android:background="@color/s_lane_b_88"
-        android:elevation="12dp"
-        android:visibility="gone">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/lx_activity_faditor_editor_transition"
-            android:textColor="@color/s_ink"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/transition_inspector_type"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/s_ink_60"
-            android:textSize="12sp"
-            android:layout_marginEnd="8dp" />
-
-        <TextView
-            android:id="@+id/transition_inspector_motion"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/s_ink_60"
-            android:textSize="12sp"
-            android:layout_marginEnd="8dp"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/transition_inspector_duration"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/s_ink_60"
-            android:textSize="12sp"
-            android:layout_marginEnd="8dp" />
-
-        <TextView
-            android:id="@+id/btn_transition_delete"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="@string/faditor_transition_remove"
-            android:textColor="@color/s_ink"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:paddingTop="6dp"
-            android:paddingBottom="6dp"
-            android:background="@drawable/btn_remove_pill_bg" />
-    </LinearLayout>
-    </LinearLayout>
 
     <!-- Every angle of a take from several phones (FLD-e): gone unless the project holds one. -->
     <cc.joycreator.angles.AngleStrip
@@ -2089,6 +1641,457 @@
                 android:textSize="30sp"
                 android:textStyle="bold" />
         </LinearLayout>
+    </LinearLayout>
+
+    <!-- Over the picture like the other top drawers, never in the column with it: it used to push the picture
+         smaller. -->
+    <!-- Transitions panel -->
+    <LinearLayout
+        android:id="@+id/transition_panel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:orientation="vertical"
+        android:background="@color/s_scrim_80"
+        android:elevation="14dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/transition_panel_header"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="8dp"
+            android:background="@color/s_panel">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/faditor_transitions"
+                android:textColor="@color/s_ink"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/transition_panel_captions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:textColor="@color/s_ink_60"
+                android:textSize="12sp"
+                android:background="?attr/selectableItemBackground"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/transition_panel_close"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:gravity="center"
+                android:fontFamily="@font/materialicons"
+                android:text="close"
+                android:textColor="@color/s_ink"
+                android:textSize="22sp"
+                android:background="?attr/selectableItemBackgroundBorderless" />
+        </LinearLayout>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none"
+            android:padding="10dp">
+
+            <LinearLayout
+                android:id="@+id/transition_card_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/transition_cross_dissolve"
+                    android:layout_width="96dp"
+                    android:layout_height="118dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:background="@color/s_line_20"
+                    android:layout_marginEnd="8dp">
+                    <TextView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:gravity="center"
+                        android:text="A↔B"
+                        android:textColor="@color/s_ink"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/transition_preview_crossfade_bg" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="7sp"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        android:text="@string/faditor_transition_crossfade"
+                        android:textColor="@color/s_ink"
+                        android:textSize="11sp"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/transition_fade_black"
+                    android:layout_width="96dp"
+                    android:layout_height="118dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:background="@color/s_line_20"
+                    android:layout_marginEnd="8dp">
+                    <TextView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:gravity="center"
+                        android:text="▰"
+                        android:textColor="@color/s_ink"
+                        android:textSize="28sp"
+                        android:background="@drawable/transition_preview_black_bg" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="7sp"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        android:text="@string/faditor_transition_black"
+                        android:textColor="@color/s_ink"
+                        android:textSize="11sp"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/transition_fade_white"
+                    android:layout_width="96dp"
+                    android:layout_height="118dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:background="@color/s_line_20"
+                    android:layout_marginEnd="8dp">
+                    <TextView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:gravity="center"
+                        android:text="▱"
+                        android:textColor="@color/s_surface"
+                        android:textSize="28sp"
+                        android:background="@drawable/transition_preview_white_bg" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="7sp"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        android:text="@string/faditor_transition_white"
+                        android:textColor="@color/s_ink"
+                        android:textSize="11sp"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/transition_wipe"
+                    android:layout_width="96dp"
+                    android:layout_height="118dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:background="@color/s_line_20"
+                    android:layout_marginEnd="8dp">
+                    <TextView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:gravity="center"
+                        android:text="➜"
+                        android:textColor="@color/s_ink"
+                        android:textSize="28sp"
+                        android:background="@drawable/transition_preview_wipe_bg" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="7sp"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        android:text="@string/faditor_transition_wipe"
+                        android:textColor="@color/s_ink"
+                        android:textSize="11sp"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/transition_radial"
+                    android:layout_width="96dp"
+                    android:layout_height="118dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:background="@color/s_line_20"
+                    android:layout_marginEnd="8dp">
+                    <TextView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:gravity="center"
+                        android:text="◎"
+                        android:textColor="@color/s_ink"
+                        android:textSize="28sp"
+                        android:background="@drawable/transition_preview_radial_bg" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="7sp"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        android:text="@string/faditor_transition_radial"
+                        android:textColor="@color/s_ink"
+                        android:textSize="11sp"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/transition_linear_mirror"
+                    android:layout_width="96dp"
+                    android:layout_height="118dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:background="@color/s_line_20"
+                    android:layout_marginEnd="8dp">
+                    <TextView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:gravity="center"
+                        android:text="⇆"
+                        android:textColor="@color/s_ink"
+                        android:textSize="28sp"
+                        android:background="@drawable/transition_preview_mirror_bg" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="7sp"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        android:text="@string/faditor_transition_mirror"
+                        android:textColor="@color/s_ink"
+                        android:textSize="11sp"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/transition_push"
+                    android:layout_width="96dp"
+                    android:layout_height="118dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:background="@color/s_line_20"
+                    android:layout_marginEnd="8dp">
+                    <TextView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:gravity="center"
+                        android:text="◀"
+                        android:textColor="@color/s_ink"
+                        android:textSize="28sp"
+                        android:background="@drawable/transition_preview_push_bg" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="7sp"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        android:text="@string/faditor_transition_push"
+                        android:textColor="@color/s_ink"
+                        android:textSize="11sp"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/transition_glitch"
+                    android:layout_width="96dp"
+                    android:layout_height="118dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:background="@color/s_line_20"
+                    android:layout_marginEnd="8dp">
+                    <TextView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:gravity="center"
+                        android:text="RGB"
+                        android:textColor="@color/s_armed"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/transition_preview_glitch_bg" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="7sp"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        android:text="@string/faditor_transition_glitch"
+                        android:textColor="@color/s_ink"
+                        android:textSize="11sp"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/transition_tv_channel"
+                    android:layout_width="96dp"
+                    android:layout_height="118dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:background="@color/s_line_20"
+                    android:layout_marginEnd="8dp">
+                    <TextView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:gravity="center"
+                        android:text="TV"
+                        android:textColor="@color/s_ink"
+                        android:textSize="24sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/transition_preview_tv_bg" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="32dp"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="7sp"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        android:text="@string/faditor_transition_tv_channel"
+                        android:textColor="@color/s_ink"
+                        android:textSize="11sp"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/transition_gl_shader"
+                    android:layout_width="96dp"
+                    android:layout_height="118dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:background="@color/s_line_20"
+                    android:layout_marginEnd="8dp">
+                    <TextView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:gravity="center"
+                        android:text="GL"
+                        android:textColor="@color/s_armed"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/transition_preview_glitch_bg" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/lx_activity_faditor_editor_gl_shader"
+                        android:textColor="@color/s_ink"
+                        android:textSize="11sp"
+                        android:layout_marginTop="6dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </HorizontalScrollView>
+    <LinearLayout
+        android:id="@+id/transition_inspector"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="8dp"
+        android:background="@color/s_lane_b_88"
+        android:elevation="12dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/lx_activity_faditor_editor_transition"
+            android:textColor="@color/s_ink"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/transition_inspector_type"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/s_ink_60"
+            android:textSize="12sp"
+            android:layout_marginEnd="8dp" />
+
+        <TextView
+            android:id="@+id/transition_inspector_motion"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/s_ink_60"
+            android:textSize="12sp"
+            android:layout_marginEnd="8dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/transition_inspector_duration"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/s_ink_60"
+            android:textSize="12sp"
+            android:layout_marginEnd="8dp" />
+
+        <TextView
+            android:id="@+id/btn_transition_delete"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/faditor_transition_remove"
+            android:textColor="@color/s_ink"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:background="@drawable/btn_remove_pill_bg" />
+    </LinearLayout>
     </LinearLayout>
 
     <!-- ─── Volume drawer (top drop-down; tap the Volume tool) ──────── -->

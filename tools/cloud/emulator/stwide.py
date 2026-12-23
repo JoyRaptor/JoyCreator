@@ -1,6 +1,6 @@
 """Studio on wide screens: a phone held sideways and a tablet both ways round, by thumb, with a pen and with big text.
 
-  python3 stwide.py <drawers|tools> <up|side|tab|tabup> [pen] [big]      Uses jbout.py's checks (labels, overlaps, crashes) and
+  python3 stwide.py <drawers|tools|puppet> <up|side|tab|tabup> [pen] [big]      Uses jbout.py's checks (labels, overlaps, crashes) and
   jbfirst.py's touch screen (a real double tap, a real pen). Needs Pillow and ffmpeg.
 
 A made-up project with long names: a film of two pictures, two titles, a video laid over it, a sprite and a sound. Every
@@ -416,6 +416,92 @@ def picking(side):
         open_editor(side)
 
 
+def pins():
+    """The saved pins of the video over the film, as {name: type}."""
+    time.sleep(5)               # it saves itself a moment after the change
+    out = {}
+
+    def walk(o):
+        if isinstance(o, dict):
+            if isinstance(o.get("pins"), list):
+                for n, p in enumerate(o["pins"]):
+                    if isinstance(p, dict):
+                        out[p.get("name") or n] = str(p.get("type"))
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    raw = sh("run-as %s cat files/faditor/projects/%s/project.json" % (j.PKG, PID))
+    try:
+        walk(json.loads(raw))
+    except ValueError:
+        say("INFO", "the project could not be read: %s" % raw[:200])
+    return out
+
+
+def puppet(side):
+    """Puppet's four buttons: off the small picture, a pin dragged out, its type changed, a pin dropped back on them."""
+    at = on_picture(.5, .55)
+    touch(*at)
+    time.sleep(2)
+    for gap in (3, 2, 4, 5, 1):
+        dtap(*at, gap=gap)
+        if box("ObjectDrawer"):
+            break
+    d = box("ObjectDrawer")
+    n = next((n for n in pills(d) if "uppet" in n.desc), None) if d else None
+    if not check(bool(n), "the Puppet tab is there"):
+        shot("no_puppet_tab")
+        return
+    touch(n.cx, n.cy)
+    time.sleep(3)
+    see("puppet")
+    dp = j.DENSITY
+
+    def strip():
+        n = find("Pin controls")
+        return n.b if n else None
+    b, pic = strip(), picture()
+    if not check(bool(b), "Puppet's four buttons are on the screen"):
+        return
+    ox, oy = min(b[2], pic[2]) - max(b[0], pic[0]), min(b[3], pic[3]) - max(b[1], pic[1])
+    say("INFO", "buttons at %s, picture %s" % (b, tuple(int(v) for v in pic)))
+    if side:
+        check(ox <= 0 or oy <= 0, "the buttons do not lie on the picture")
+    check(b[0] >= 0 and b[1] >= 0 and b[2] <= j.size_now[0] and b[3] <= j.size_now[1], "all four are on the screen")
+
+    def button(i):
+        b = strip()
+        across = 1 if b[3] - b[1] > 3 * (b[2] - b[0]) else 4 if b[2] - b[0] > 3 * (b[3] - b[1]) else 2
+        return b[0] + (29 + 51 * (i % across)) * dp, b[1] + (29 + 51 * (i // across)) * dp
+    one, two = on_picture(.42, .54), on_picture(.6, .56)
+    for k, to in enumerate((one, two)):
+        drag(*button(0), *to, ms=900)
+        time.sleep(1)
+        shot("pin_%d_dragged_out" % (k + 1))
+        got = pins()
+        check(len(got) == k + 1, "dragged from the buttons onto the picture: %d pin(s): %s" % (k + 1, got))
+    before = pins()
+    hold(*button(0))
+    shot("pin_types_shown")
+    touch(*button(1))
+    time.sleep(1)
+    shot("pin_type_picked")
+    after = pins()
+    check(before != after and sum(before[k] != after.get(k) for k in before) == 1, "hold, then one tap picks the type: %s to %s" % (before, after))
+    drag(*one, *button(3), ms=900)
+    time.sleep(1)
+    shot("pin_dropped_on_the_buttons")
+    check(len(pins()) == 1, "a pin dropped on the buttons is gone: %s" % pins())
+    n = by_id("btn_undo", ui())
+    if n:
+        touch(n.cx, n.cy)
+        check(len(pins()) == 2, "one Undo brings it back")
+    close_all("puppet")
+    see("puppet closed")
+
+
 def main():
     global pen, rest
     what, where, more = sys.argv[1], sys.argv[2], sys.argv[3:]
@@ -439,7 +525,7 @@ def main():
         see("editor")
         rest = (b[2] - b[0], b[3] - b[1])
         say("INFO", "the picture is %d x %d px, %d %% of the screen's height" % (rest + (100 * rest[1] / h,)))
-        {"drawers": drawers, "tools": tools}[what](side)
+        {"drawers": drawers, "tools": tools, "puppet": puppet}[what](side)
     finally:
         sh("settings put system font_scale 1.0; settings put system user_rotation 0")
     j.finish()

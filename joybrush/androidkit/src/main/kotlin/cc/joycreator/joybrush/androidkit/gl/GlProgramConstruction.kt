@@ -26,17 +26,25 @@ internal object GlProgramConstruction {
     fun build(
         vertex: String, fragment: String, label: String, driver: GlProgramDriver,
         store: GlProgramBinaryStore? = GlProgramBinaries.active(),
-    ): Int {
+    ): Int = build(listOf(Stage(0x8B31, "vertex", vertex), Stage(0x8B30, "fragment", fragment)), label, driver, store)
+
+    /** A compute program: one stage, owned, cached and rolled back as the others are. */
+    fun buildCompute(source: String, label: String, driver: GlProgramDriver, store: GlProgramBinaryStore? = GlProgramBinaries.active()): Int =
+        build(listOf(Stage(0x91B9, "compute", source)), label, driver, store)
+
+    private class Stage(val type: Int, val name: String, val source: String)
+
+    private fun build(stages: List<Stage>, label: String, driver: GlProgramDriver, store: GlProgramBinaryStore?): Int {
         val owned = GlInitOwnership(driver::current, { kind, name ->
             when (kind) {
                 GlInitOwnership.Kind.SHADER -> driver.deleteShader(name)
                 GlInitOwnership.Kind.PROGRAM -> driver.deleteProgram(name)
                 else -> error("Unexpected shader construction resource")
             }
-        }, programs = 1, shaders = 2)
+        }, programs = 1, shaders = stages.size)
         try {
             check(driver.current()) { "No current context for program $label" }
-            val key = store?.let { driver.binaryIdentity()?.let { id -> GlProgramBinaries.key(id, vertex, fragment) } }
+            val key = store?.let { driver.binaryIdentity()?.let { id -> GlProgramBinaries.key(id, stages[0].source, stages.getOrNull(1)?.source ?: "") } }
             val saved = key?.let { store.read(it) }
             if (saved != null) {
                 // MED-d: the driver's own binary from an earlier start; one it refuses is dropped and compiled again.
@@ -54,19 +62,19 @@ internal object GlProgramConstruction {
                 driver.deleteProgram(program)
                 store.forget(key)
             }
-            for (i in 0..1) {
-                val shader = driver.createShader(if (i == 0) 0x8B31 else 0x8B30)
+            for ((i, stage) in stages.withIndex()) {
+                val shader = driver.createShader(stage.type)
                 owned.shaderNames[i] = shader
                 check(shader != 0) { "Could not create shader ($label)" }
-                driver.compile(shader, if (i == 0) vertex else fragment)
+                driver.compile(shader, stage.source)
                 check(driver.shaderCompiled(shader)) {
-                    "compile failed ($label, ${if (i == 0) "vertex" else "fragment"}): ${driver.shaderLog(shader)}"
+                    "compile failed ($label, ${stage.name}): ${driver.shaderLog(shader)}"
                 }
             }
             val program = driver.createProgram()
             owned.programNames[0] = program
             check(program != 0) { "Could not create program ($label)" }
-            driver.attach(program, owned.shaderNames[0]); driver.attach(program, owned.shaderNames[1])
+            for (shader in owned.shaderNames) driver.attach(program, shader)
             if (key != null) driver.hintRetrievable(program)
             driver.link(program)
             check(driver.linked(program)) { "link failed ($label): ${driver.programLog(program)}" }

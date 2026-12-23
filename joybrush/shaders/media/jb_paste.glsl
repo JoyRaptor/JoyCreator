@@ -11,16 +11,36 @@
 // Depth from the tip: δ = (len − b) / lenMax, so a light touch uses only the tips and pressure brings the
 // belly down, and its paint shows.
 
+// JB_PASTE_STEPS (jb_paste_blade.comp, MED-c 12-23): one program runs many steps, so what a step sets is a variable it loads
+// from the list of steps, not a uniform; and the brush cells are its own memory, not a texture.
+#ifdef JB_PASTE_STEPS
+vec2 u_center;
+float u_pressure;
+float u_slideMm;
+vec2 u_bladeDir;
+vec2 u_travel;
+float u_bladeLen;
+float u_bladeHalfW;
+float u_bladeH0;
+float u_bladeTan;
+float u_bladePressMm;
+float u_bladeLay;
+float u_bladeDrag;
+#endif
 uniform sampler2D u_brush0;     // brush cells: K rgb (total), amount (mm of paint the cell can lay)
 uniform sampler2D u_brush1;     // brush cells: S (total), -, -, -
+#ifndef JB_PASTE_STEPS
 uniform vec2 u_center;          // pen point, doc px
+#endif
 uniform vec2 u_wDir;            // across the brush (unit, doc space)
 uniform vec2 u_lDir;            // toward the trailing tips (unit)
 uniform float u_halfW;          // mm
 uniform float u_len;            // contact length now, mm
 uniform float u_lenMax;         // full hair length that can touch, mm
 uniform float u_shape;          // 0 round, 1 flat, 2 knife (rigid), 3 cutting edge (scraper, sgraffito)
+#ifndef JB_PASTE_STEPS
 uniform float u_pressure;       // 0..1
+#endif
 uniform float u_thick;          // thickest layer a full brush leaves (mm)
 uniform float u_scrape;         // how much pressure scrapes the layer thinner
 uniform float u_hairDepth;      // groove depth of the hair runs (fraction of the layer)
@@ -28,7 +48,9 @@ uniform float u_ridge;          // paint squeezed up at the brush's sides (fract
 uniform float u_rate;           // how fast a pass reaches its target (per contact length slid)
 uniform float u_mix;            // how strongly wet paint is stirred together
 uniform float u_swap;           // hair by hair, brush paint goes down while canvas paint comes up (broken colour)
+#ifndef JB_PASTE_STEPS
 uniform float u_slideMm;        // brush travel this step
+#endif
 uniform float u_cellCap;        // a full cell's amount (mm)
 uniform float u_bow;            // paint piling ahead of the brush (fraction of the layer), left as a ridge where it lifts
 uniform float u_lump;           // thick paint is never smooth: lumps in the layer (fraction)
@@ -54,14 +76,18 @@ uniform float u_cover;
 // instead of tinting the whole load. 0 = every cell holds a full share and nothing flows but the slow wick, as before.
 uniform float u_carry;
 // Rigid blade (knife, scraper): held like the pen, so its edge lies along the pen's LEAN, not the path.
+#ifndef JB_PASTE_STEPS
 uniform vec2 u_bladeDir;        // along the edge, from the point toward the handle (unit, doc space)
 uniform vec2 u_travel;          // direction of travel (unit)
 uniform float u_bladeLen;       // mm of edge that can reach the paint
 uniform float u_bladeHalfW;     // mm: half the width of the blade's underside (knife) or edge (scraper)
 uniform float u_bladeH0;        // mm above the canvas peaks at the point (pressure lowers it)
 uniform float u_bladeTan;       // the edge's rise along its length (tilt flattens it; 0 = lying flat)
+#endif
 uniform float u_bladeBead;      // how much of what the blade carries rides ahead of it as a bead
+#ifndef JB_PASTE_STEPS
 uniform float u_bladePressMm;   // a firm blade presses into the weave (the canvas yields): peaks come bare
+#endif
 uniform float u_bladeFilm;      // mm: paint is sticky; a scraped surface keeps a thin stain
 uniform float u_bladeLoad;      // 1: pressure is the load (a light touch only catches what stands high)
 // 0..1 (the owner, 2026-11-11: a blade crossing wet paint left "hard lines ... like sticks, no glop"): 0 = the flat plate
@@ -73,8 +99,10 @@ uniform float u_bladeSoft;
 // Palette knife 3 (the owner, 2026-11-11). u_bladeLay, 0..1: how much of its paint the blade lets go this step (1 = as
 // always; pushed point first into the paint it lays none and only scrapes). u_bladeLump, 0..1: the roll of paint on the
 // blade is lumpy, so where a light touch catches and where it skips comes in clumps a few millimetres wide, not evenly.
+#ifndef JB_PASTE_STEPS
 uniform float u_bladeLay;
 uniform float u_bladeDrag;       // soft blades: the share of the blade's travel the wet paint under it goes along (0.5; Knife 3: by pressure)
+#endif
 uniform float u_bladeLump;
 float u_hairLen = 1.0;          // set per fragment before jb_pasteCover (how long this run of hair is)
 // Uneven pressure across a hair brush (owner, 2026-10-27; PasteBrush.force): 0 = every hair at u_pressure, as before.
@@ -392,13 +420,17 @@ float jb_bladeChatter(vec2 docPx) {
     return u_lump * 0.25 * (jb_pNoise2(sp, uint(u_seed) + 51u) - 0.5) * 2.0;
 }
 // The blade carries what it scrapes in cells along its edge (lane = position along the edge).
+#ifndef JB_PASTE_STEPS
+vec4 jb_lane0(int i) { return texelFetch(u_brush0, ivec2(i, 0), 0); }
+vec4 jb_lane1(int i) { return texelFetch(u_brush1, ivec2(i, 0), 0); }
+#endif
 void jb_bladeRead(float xb, out vec4 c0, out vec4 c1) {
     float lane = clamp(xb / max(u_bladeLen, 1e-3), 0.0, 1.0) * (JB_LANES - 1.0);
     int i = int(floor(lane));
     int j = min(i + 1, int(JB_LANES) - 1);
     float f = lane - float(i);
-    c0 = mix(texelFetch(u_brush0, ivec2(i, 0), 0), texelFetch(u_brush0, ivec2(j, 0), 0), f);
-    c1 = mix(texelFetch(u_brush1, ivec2(i, 0), 0), texelFetch(u_brush1, ivec2(j, 0), 0), f);
+    c0 = mix(jb_lane0(i), jb_lane0(j), f);
+    c1 = mix(jb_lane1(i), jb_lane1(j), f);
 }
 // Where the blade's paint sits: down to its underside, plus the bead it pushes ahead of it (on the side
 // facing the travel) and the paint squeezed out at the ends of the edge.

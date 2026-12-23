@@ -1,0 +1,23 @@
+#version 310 es
+// jb_paste_load.comp — the canvas around a run of blade steps into the work area jb_paste_blade.comp paints in: one part of it
+// (a tile's piece) a dispatch, from that tile's place in the atlas. A tile that is not here reads as bare paper.
+precision highp float;
+precision highp int;
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(std430, binding = 0) writeonly buffer Canvas { vec4 b_canvas[]; };
+layout(std430, binding = 2) writeonly buffer Paper { float b_paper[]; };
+uniform highp sampler2D u_p0;
+uniform highp sampler2D u_p1;
+uniform highp sampler2D u_paperBake;
+uniform ivec4 u_part;            // the part, in the work area: x, y, width, height
+uniform ivec4 u_from;            // (xy) the part's first atlas texel, x -1: not here; (z) the work area's width
+void main() {
+    ivec2 g = ivec2(gl_GlobalInvocationID.xy);
+    if (g.x >= u_part.z || g.y >= u_part.w) return;
+    int w = (u_part.y + g.y) * u_from.z + u_part.x + g.x;
+    if (u_from.x < 0) { b_canvas[2 * w] = vec4(0.0); b_canvas[2 * w + 1] = vec4(0.0); b_paper[w] = 0.0; return; }
+    ivec2 t = u_from.xy + g;
+    b_canvas[2 * w] = texelFetch(u_p0, t, 0);
+    b_canvas[2 * w + 1] = texelFetch(u_p1, t, 0);
+    b_paper[w] = texelFetch(u_paperBake, t, 0).b;
+}

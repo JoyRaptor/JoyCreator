@@ -209,6 +209,23 @@ internal class UniformBank(private val slots: Map<String, UniformSlot>, private 
         error("$label: $name is not $wanted (declared type differs)")
 }
 
+/** The bank of the linked [program]: its active uniforms, read once; samplers get texture units in declaration order. */
+internal fun uniformBankOf(program: Int, label: String): UniformBank {
+    val slots = HashMap<String, UniformSlot>()
+    val count = IntArray(1)
+    GLES30.glGetProgramiv(program, GLES30.GL_ACTIVE_UNIFORMS, count, 0)
+    var units = 0
+    val size = IntArray(1)
+    val type = IntArray(1)
+    for (i in 0 until count[0]) {
+        val name = GLES30.glGetActiveUniform(program, i, size, 0, type, 0).substringBefore('[')
+        // The atlas page table is an integer sampler: it takes a unit in the same order (the window build has none).
+        val unit = if (type[0] == GLES30.GL_SAMPLER_2D || type[0] == GLES30.GL_INT_SAMPLER_2D) units++ else -1
+        slots[name] = UniformSlot(GLES30.glGetUniformLocation(program, name), type[0], unit)
+    }
+    return UniformBank(slots, GlUniformSink, label)
+}
+
 /**
  * A media shader program. Uniforms are written by DECLARED type through a [UniformBank]: `val u = prog.use()` makes the
  * program current and hands back its bank (see [MediaUniforms] for what each pass writes). Samplers get texture units
@@ -224,25 +241,13 @@ class MediaProgram(private val shaders: ShaderLibrary, private val vert: String,
                     * SEL-i: the pass writes state or the look and has a JB_CLIP build (jb_media_clip.glsl). While [clipOn], [use]
                     * hands out that build, made the first time it is wanted: an unclipped stroke never compiles it.
                     */
-                   private val clipAware: Boolean = false) {
-    val program = GlProgram(shaders.source(vert, defines), shaders.source(frag, defines), label)
+                   private val clipAware: Boolean = false,
+                   /** The fragment shader is GLSL ES 3.10 (it reads a buffer): the vertex shader is built as the same version. */ es31: Boolean = false) {
+    val program = GlProgram(shaders.source(vert, defines).let { if (es31) it.replace("#version 300 es", "#version 310 es") else it }, shaders.source(frag, defines), label)
 
-    private val bank: UniformBank
+    private val bank: UniformBank = uniformBankOf(program.id, label)
 
     init {
-        val slots = HashMap<String, UniformSlot>()
-        val count = IntArray(1)
-        GLES30.glGetProgramiv(program.id, GLES30.GL_ACTIVE_UNIFORMS, count, 0)
-        var units = 0
-        val size = IntArray(1)
-        val type = IntArray(1)
-        for (i in 0 until count[0]) {
-            val name = GLES30.glGetActiveUniform(program.id, i, size, 0, type, 0).substringBefore('[')
-            // The atlas page table is an integer sampler: it takes a unit in the same order (the window build has none).
-            val unit = if (type[0] == GLES30.GL_SAMPLER_2D || type[0] == GLES30.GL_INT_SAMPLER_2D) units++ else -1
-            slots[name] = UniformSlot(GLES30.glGetUniformLocation(program.id, name), type[0], unit)
-        }
-        bank = UniformBank(slots, GlUniformSink, label)
         bank.self = this
         // The OWN twin is built without it (below): its insides read no neighbours, and five flat ivec4 inputs cost every
         // pixel of a big pass (Note 9 12-18: a 512 px oil step 3-5 % slower with them).

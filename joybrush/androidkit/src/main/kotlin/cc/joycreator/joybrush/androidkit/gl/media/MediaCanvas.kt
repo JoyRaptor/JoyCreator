@@ -1416,8 +1416,7 @@ class MediaCanvas(
         if (steps != null && steps.isNotEmpty()) {
             mediaTrace("JB.media.paste.frame") {
                 val h0 = System.nanoTime(); val scissored = e.scissoredPx
-                try { for (step in steps) e.pasteStep(step, st.brush!!, paper, DOC_PX_PER_MM, st.seed) }
-                finally { e.pasteSettle() }   // an unpaired last step's box back into the canvas everything else reads
+                e.pasteSteps(steps, st.brush!!, paper, DOC_PX_PER_MM, st.seed)
                 // How much of the steps' time is the processor handing them over, and how much atlas their passes load and store.
                 MediaPhases.timer?.let {
                     it("paste.hand over", (System.nanoTime() - h0) / 1e6)

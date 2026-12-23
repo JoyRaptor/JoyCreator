@@ -103,6 +103,7 @@ public final class ClipLastFramesTest {
         // The whole film first: what this device's decoder gives when nothing is cut.
         File whole = new File(app.getCacheDir(), "TEST_clip_whole.mp4");
         export(app, ImmutableList.of(MediaItem.fromUri(film)), whole);
+        boolean exact = times(whole).size() == FRAMES;   // the emulator drops the first frames of every piece, cut or not
         MotionEmu.log("exported whole: " + times(whole).size() + " frames, ends " + Collections.max(times(whole)) / 1000);
         whole.delete();
         for (int last = 40; last <= 44; last++) {
@@ -117,7 +118,11 @@ public final class ClipLastFramesTest {
                 if (gap > 50_000) gaps.append(" ").append(at.get(i - 1) / 1000).append("-").append(at.get(i) / 1000);
             }
             MotionEmu.log("exported, cut after frame " + last + ": " + at.size() + " frames, gaps (ms):" + gaps + ", ends " + at.get(at.size() - 1) / 1000);
-            if (at.size() != FRAMES || widest > 50_000) wrong.add("cut after " + last + ": " + at.size() + " frames, gap " + widest / 1000 + " ms");
+            for (int f = last - 3; f <= last; f++) {
+                long due = f * 1_000_000L / 30;
+                if (at.stream().noneMatch(t -> Math.abs(t - due) < 12_000)) wrong.add("cut after " + last + ": frame " + f + " is missing");
+            }
+            if (exact && (at.size() != FRAMES || widest > 50_000)) wrong.add("cut after " + last + ": " + at.size() + " frames, gap " + widest / 1000 + " ms");
             out.delete();
         }
         assertTrue("" + wrong, wrong.isEmpty());

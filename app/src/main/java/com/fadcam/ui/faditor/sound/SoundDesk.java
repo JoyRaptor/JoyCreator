@@ -65,6 +65,8 @@ public final class SoundDesk {
         void redrawTimeline();
         /** Whether the transcript is open. */
         boolean wordsOpen();
+        /** The transcript shows a sound's words (or no longer); {@code struck} = some are still to be taken out the old way. */
+        void wordsAreSound(boolean on, boolean struck);
         void openWords();
         /** The word's own drawer. */
         void fixWord(int index);
@@ -187,6 +189,9 @@ public final class SoundDesk {
     @NonNull public View closeUp() { return closeUp; }
 
     @NonNull public SoundFocus focus() { return focus; }
+
+    /** A sound was read in full. */
+    public void tapeCame() { if (isShown()) wave.invalidate(); }
 
     /** Cards on a stretch, once there are any. */
     public void setCards(@Nullable StretchCards c) { cards = c; }
@@ -314,7 +319,7 @@ public final class SoundDesk {
     /** Shows, hides and sizes the close-up. */
     public void placeCloseUp() {
         boolean whole = host.nothingToSee();
-        boolean on = voice != null && (whole || asked) && !(whole && host.recording());
+        boolean on = voice != null && (whole || asked) && !(whole && (host.recording() || host.wordsOpen()));
         if (!on) {
             if (closeUp.getVisibility() != View.GONE) closeUp.setVisibility(View.GONE);
             return;
@@ -499,7 +504,8 @@ public final class SoundDesk {
         }
     }
 
-    private void find() {
+    /** Marks the ums, the gaps and what was said twice. */
+    public void find() {
         search(() -> focus.find(SoundMarks.words(words())), f -> {
             if (focus.finding()) focus.find(f.marks);
         });
@@ -717,7 +723,11 @@ public final class SoundDesk {
             turning = false;
             return;
         }
-        transcript.setSoundMode(of != null && ofVoice(of) && t.words.size() == words().words.size() ? inWords : null);
+        boolean on = of != null && ofVoice(of) && t.words.size() == words().words.size();
+        transcript.setSoundMode(on ? inWords : null);
+        boolean struck = false;
+        if (on) for (SoundWords.Word k : words().words) struck |= k.struck && !k.gone;
+        host.wordsAreSound(on, struck);
     }
 
     private boolean turning;

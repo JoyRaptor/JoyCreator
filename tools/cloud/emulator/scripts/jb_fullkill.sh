@@ -6,7 +6,7 @@ layers() { dump "$1"; grep -o 'tap to paint on it' /tmp/ui.xml | wc -l | tr -d '
 crashes() { adb logcat -d -v time | grep -E "JoyBrush|FATAL|AndroidRuntime" | tail -300 > "$OUT/logcat-jb.txt"
   grep -E "Process: $PKG" "$OUT/logcat-jb.txt" && echo "RESULT FAIL crashed" || echo "no crash"; }
 fill=/data/data/$PKG/files/jb_fill_TEST.bin
-trap 'adb shell run-as $PKG rm -f $fill >/dev/null 2>&1' EXIT
+trap 'adb shell run-as $PKG rm -f $fill ${fill}2 ${fill}3 ${fill}4 >/dev/null 2>&1' EXIT
 jb=/sdcard/Android/data/$PKG/files/joybrush
 # A drawing of some size: a near-empty one is under 1 KB and fits in whatever few blocks a full phone still turns up,
 # so it would be saved with or without the reserve. Three pictures of noise, which does not pack down (one big one
@@ -37,11 +37,15 @@ echo "-- after one save"; adb shell ls -l $jb | tr -d '\r'
 # touch, so filling as the system (as this walk first did) goes further than a full phone ever does.
 ADB_TIMEOUT=600 adb shell "run-as $PKG dd if=/dev/zero of=$fill bs=1048576 2>&1 | tail -2"
 space filled
-open_room 3; add_layer; before=$(layers before); shot 1_full_drawn
+open_room 3
+# Topped up: a phone this full clears caches (about 70 MB seen here), and then it is not full any more.
+for k in 2 3 4; do settle 5; adb shell "run-as $PKG dd if=/dev/zero of=$fill$k bs=1048576 2>&1 | tail -1"; done
+space topped-up
+add_layer; before=$(layers before); shot 1_full_drawn
 space drawn
 key 3; settle 25; space after-home; adb shell ls -l $jb | tr -d '\r'; adb shell am kill $PKG; settle 3
 echo "-- after Home and the kill"; adb shell ls -l $jb | tr -d '\r'
-adb shell run-as $PKG rm -f $fill
+adb shell run-as $PKG rm -f $fill ${fill}2 ${fill}3 ${fill}4
 open_room 15; shot 2_reopened; after=$(layers after)
 echo "STEP full-home-kill layers $before -> $after"
 [ "$before" = "$after" ] && echo "RESULT PASS nothing lost" || echo "RESULT FAIL marks lost on a full phone ($before -> $after)"

@@ -310,6 +310,7 @@ public class HoverBubbleTest extends HoverCase {
         int fell = rig.fellThrough;
         tapAt(rig.w * 0.5f, rig.h * 0.75f);
         assertEquals("LOST: in full screen the app below gets the touches", fell + 1, rig.fellThrough);
+        sleep(1500);        // its window has shrunk from the controls to the dot
         visTap(R.string.vl_ov_dot);
         until("the dot brings the controls", 4000, () -> shown(says(R.string.vl_ov_box_tip)));
         visTap(R.string.vl_ov_box_tip);

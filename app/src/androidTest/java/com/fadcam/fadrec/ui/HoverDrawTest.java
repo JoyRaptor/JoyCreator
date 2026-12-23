@@ -306,6 +306,7 @@ public class HoverDrawTest extends HoverCase {
     }
 
     private void pick(AnnotationObject o) {
+        rig.closeMenu();
         if (canvas().isSelectionMode() && canvas().getSelectedObject() == o) return;
         rig.press(C.SELECT);
         rig.closeMenu();
@@ -359,6 +360,7 @@ public class HoverDrawTest extends HoverCase {
     }
 
     private void steps(String n) {
+        rig.openMenu();
         rig.open(C.UNDO);
         assertEquals("LOST: one step for one change", n, rig.words(C.UNDO_N));
     }
@@ -438,6 +440,7 @@ public class HoverDrawTest extends HoverCase {
         tap(byId(R.id.btnDelete));
         until("Delete removes the text", 6000, () -> only(TextObject.class) == null);
         sleep(800);
+        rig.openMenu();
         rig.open(C.UNDO);
         tap(rig.find(C.UNDO));
         until("LOST: undo brings deleted words back", 3000, () -> only(TextObject.class) != null);

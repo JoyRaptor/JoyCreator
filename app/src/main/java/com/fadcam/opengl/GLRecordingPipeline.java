@@ -2104,7 +2104,6 @@ public class GLRecordingPipeline {
         // and we get "Handler sending message to a dead thread" errors
         // This is the production-grade EOS-based drain that waits for actual EOS flags
         emergencyDrainEncoders();
-        keepFilmWithoutSound();
 
         // NOW stop render thread after encoders are fully drained
         // No more video frames will be encoded after this

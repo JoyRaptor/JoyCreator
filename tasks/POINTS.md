@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 319 points**
+**Total open: 321 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 20 |
-| FadCam freedom | 34 |
+| FadCam freedom | 36 |
 | Library/files/safety | 14 |
 | App-wide UI | 39 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **319** |
+| **Total** | **321** |
 
 **Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 152.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 154.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -207,12 +207,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (34)
+## FadCam freedom (36)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
 | FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE; REB-TRASH store rewritten 12-10; Capture and the player landed 12-10; Note 9 looks owed; REB-REMOTE landed 12-23; left: engine split) | 4 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| REC-rest | Safe takes and asking once, what is left: a real phone (a dead microphone, asking once, the battery cost of Stay ready), film that stalls later in a take, the voice recorder's own microphone, a test of the two-camera recorder's no-film stop | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
@@ -1032,3 +1033,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 STU-1te opened: back from Home the paused film shows another moment than the playhead (old and new build alike): +1
 - 2026-12-23 JF-gone opened: a clip removed from the folder with another app is not copied again at the next save: +1
 - 2026-12-23 jb-tools: JoyBrush on a tablet and on a phone held sideways, by finger and pen on the emulator: six faults found and fixed (JBW-1 to 6 in the JoyBrush roadmap). No row was open and none is left by them: 0
+- 2026-12-23 Safe takes +3, asking once +2, both built and closed the same day (-5); REC-rest opened (+2). A microphone that gives nothing is opened again and told about, a take that gets no film starts again by itself and says so, a stuck video encoder can no longer keep a take from stopping, Android ending the recorder mid-take no longer freezes the app, and the screen recorder films on phones that refuse its full settings. On Android 13 and older one yes now lasts for later takes; "Stay ready to record" (off until turned on) does it on every Android. Each new test failed without its repair; emulator only (Android 11, and Stay ready on 14 too), no real phone yet.

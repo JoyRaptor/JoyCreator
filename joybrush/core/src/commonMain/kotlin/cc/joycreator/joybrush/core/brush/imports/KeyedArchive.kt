@@ -807,6 +807,10 @@ private class XmlPlist(bytes: ByteArray) {
                     if (end < 0) throw BrushException("its XML has a \"<?\" that is never closed")
                     at = end + 2
                 }
+                // Apple's own plist writer puts a plain DOCTYPE line first. One with no inner subset ("[") declares nothing, so
+                // it is stepped over and never fetched; anything else with "<!" is refused as before.
+                text.startsWith("<!DOCTYPE plist", at) && text.indexOf('>', at).let { it > 0 && text.indexOf('[', at).let { b -> b < 0 || b > it } } ->
+                    at = text.indexOf('>', at) + 1
                 text.startsWith("<!", at) -> throw BrushException(
                     "its XML carries a <!…> declaration, which this build refuses: a .brush is a " +
                         "stranger's file, and a declaration is how one asks for another"

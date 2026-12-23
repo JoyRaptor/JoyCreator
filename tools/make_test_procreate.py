@@ -85,7 +85,7 @@ ROUND = {"name": "TEST Round", "authorName": "jb-tools test", "maxSize": 23.0, "
          "dynamicsPressureSizeCurve": ["{0, 0}", "{0.5, 0.35}", "{1, 1}"]}
 PASTEL = {"name": "TEST Pastel", "authorName": "jb-tools test", "maxSize": 31.0, "plotSpacing": 0.2, "grainDepth": 0.35,
           "textureScale": 4.0, "plotJitter": 0.2}
-INK = {"name": "TEST Ink", "authorName": "jb-tools test", "maxSize": 9.0, "plotSpacing": 0.05, "dynamicsPressureSize": 0.8}
+INK = {"name": "TEST Ink", "authorName": "jb-tools test", "maxSize": 0.15, "plotSpacing": 0.05, "dynamicsPressureSize": 0.8}
 
 
 def brush_zip(brush, shape=None, grain=None, folder=""):
@@ -115,4 +115,5 @@ def main(out):
     write_zip(os.path.join(out, "TEST set.brushset"), files)
 
 
-main(sys.argv[1])
+if __name__ == "__main__":
+    main(sys.argv[1])

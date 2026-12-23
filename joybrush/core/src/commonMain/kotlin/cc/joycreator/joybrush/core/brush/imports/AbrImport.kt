@@ -4,11 +4,15 @@ import cc.joycreator.joybrush.core.brush.BrushException
 import cc.joycreator.joybrush.core.brush.BrushInput
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.BrushValidate
+import cc.joycreator.joybrush.core.brush.ColorDynamicsSpec
 import cc.joycreator.joybrush.core.brush.ColorJitter
+import cc.joycreator.joybrush.core.brush.ColorMode
 import cc.joycreator.joybrush.core.brush.GrainSpec
 import cc.joycreator.joybrush.core.brush.InputCurve
+import cc.joycreator.joybrush.core.brush.PaperResponse
 import cc.joycreator.joybrush.core.brush.Param
 import cc.joycreator.joybrush.core.brush.ScatterSpec
+import cc.joycreator.joybrush.core.brush.TipAngleSource
 import cc.joycreator.joybrush.core.brush.TipSpec
 import cc.joycreator.joybrush.core.brush.imports.AbrReader.normaliseId
 
@@ -60,13 +64,13 @@ object AbrImport {
     const val MAX_STRING_BYTES = 64 * 1024
 
     /** A sampled tip's width and height, px. */
-    const val MAX_TIP_DIM = 2_048L
+    const val MAX_TIP_DIM = 5_000L
 
-    /** A sampled tip's pixel count. `MAX_TIP_DIM²`, so with the side cap it cannot fire on its own. */
-    const val MAX_TIP_PIXELS = 4_194_304L
+    /** A sampled tip's pixel count. Photoshop stops at 5000 x 5000; a big one is made smaller as it comes in. */
+    const val MAX_TIP_PIXELS = 25_000_000L
 
     /** A sampled tip's decoded size, in bytes. Bounds the one PackBits pass Decision 4 needs. */
-    const val MAX_TIP_BYTES = 16L * 1024 * 1024
+    const val MAX_TIP_BYTES = 50_000_000L
 
     // ---- the contract ------------------------------------------------------------------------------
 
@@ -190,8 +194,16 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
 
     private val warnings = ArrayList<String>()
     private val extensions = LinkedHashMap<String, String>()
+    /** What the person is told did not come along, in plain words ([ImportNotes.LOST]). */
+    private val losses = LinkedHashSet<String>()
 
     private var aspect = 0f
+    private val aspectInputs = ArrayList<InputCurve>()
+    private var angleSource: TipAngleSource? = null
+    private var blend = "normal"
+    private var paper = PaperResponse()
+    private var flipX = false
+    private var flipY = false
     private var angleBase = 0f
     private val angleInputs = ArrayList<InputCurve>()
     private var hardnessBase = 0.9f
@@ -211,7 +223,6 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
     private var bothAxes = true
 
     private var paperGrain = GrainSpec()
-    private var sizeJitter = 0f
     private var angleJitter = 0f
     private var color = ColorJitter()
     private var accumulate = "wash"
@@ -260,11 +271,16 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
     private fun computed(tip: AbrDescriptor) {
         sizeBase = diameter(tip, tip.number("Dmtr"))
         hardnessBase = percent("hardness", tip.number("Hrdn")?.div(100f))
-        angleBase = tip.number("Angl") ?: 0f
-        aspect = roundness(tip.number("Rndn"))
+        shapeOf(tip)
         spacingFrom(tip)
         flip(tip)
         unknowns(tip, TIP_KEYS, "abr.Brsh")
+    }
+
+    /** How flat the tip is and how it is turned. Photoshop's angle runs the other way round from the canvas's (y down). */
+    private fun shapeOf(tip: AbrDescriptor) {
+        aspect = roundness(tip.number("Rndn"))
+        angleBase = tip.number("Angl")?.let { if (it == 0f) 0f else -it } ?: 0f
     }
 
     /**
@@ -287,13 +303,13 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
         // check is the tip's own sentence, not one about the brush that happens to name it.
         abrTip.error?.let { throw BrushException("its sampled tip cannot be read: $it") }
 
-        sizeBase = diameter(tip, abrTip.width.toFloat())
+        // The size the brush was saved at, along the picture's longer side; the picture may be any size of its own.
+        sizeBase = diameter(tip, tip.number("Dmtr")?.takeIf { it > 0f } ?: maxOf(abrTip.width, abrTip.height).toFloat())
         val mean = file.meanAlpha(abrTip)
         // R40 accepts this stand-in uncalibrated; Decision 4 writes it down. 0.25 is the softest a
         // procedural tip can be and 0.95 the hardest, so the result is always in 0..1 with no clamp.
         hardnessBase = 0.25f + 0.7f * mean
-        aspect = roundness(tip.number("Rndn"))
-        angleBase = tip.number("Angl") ?: 0f
+        shapeOf(tip)
         spacingFrom(tip)
         flip(tip)
         unknowns(tip, TIP_KEYS, "abr.Brsh")
@@ -322,61 +338,54 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
         hardnessBase = percent("hardness", tip.number("dtipsHardness")?.div(100f))
         warn("airbrush tip: imported as a soft round dab, because the spatter, the streakiness and " +
             "the tilt cut-off have no Joy Brush equivalent yet; the rest is kept raw in extensions")
+        losses += "the airbrush's spatter"
+        shapeOf(tip)
+        spacingFrom(tip)
         keepRaw(tip, D_TIPS_KEYS, "abr.Brsh")
     }
 
     // ---- size ---------------------------------------------------------------------------------------
 
     private fun sizeDynamics(descriptor: AbrDescriptor) {
-        val szVr = descriptor.descriptor("szVr")
-        if (szVr != null) {
-            val jitter = szVr.number("jitter")
-            if (jitter != null) sizeJitter = percent("sizeJitter", jitter.div(100f))
-            // `Mnm ` is a percentage of the diameter; `minimumDiameter` is a diameter, so the second
-            // becomes a fraction of the first. Both land in the same place: the low end of the curve.
-            val minimumDiameter = descriptor.number("minimumDiameter")
-            val fromAbsolute = if (szVr.number("Mnm ") == null && minimumDiameter != null && sizeBase > 0f) {
-                (minimumDiameter / sizeBase).coerceIn(0f, 1f)
-            } else {
-                null
-            }
-            dynamics(sizeInputs, szVr, "szVr", fromAbsolute)
-        }
-        val tiltScale = descriptor.number("tiltScale")
-        if (tiltScale != null && sizeInputs.none { it.input == BrushInput.tilt }) {
-            addCurve(sizeInputs, BrushInput.tilt, percent("tiltScale", tiltScale.div(100f)))
-        }
+        // Both are percentages of the size; Photoshop writes the panel's Minimum Diameter beside the object, not in it.
+        descriptor.descriptor("szVr")?.let { dynamics(sizeInputs, it, "szVr", descriptor.number("minimumDiameter")) }
     }
 
     private fun angleDynamics(descriptor: AbrDescriptor) {
         val ad = descriptor.descriptor("angleDynamics")
         if (ad == null) return
-        val jitter = ad.number("jitter")
-        if (jitter != null) {
-            // `jitter` is a percentage; `angleJitter` is degrees, so it goes round once, not once and a
-            // bit (BrushValidate rule 11). Its range is 0..360, not 0..1, so it is clamped against
-            // *that* — clamping a full turn into 0..1 would be the one place `percent()` is wrong.
-            val raw = jitter / 100f * 360f
-            if (raw < 0f || raw > 360f) {
-                warn("angleJitter $raw clamped to ${raw.coerceIn(0f, 360f)} (it is degrees)")
-                angleJitter = raw.coerceIn(0f, 360f)
-            } else {
-                angleJitter = raw
+        // 100 % is a half turn either way, which is every angle there is.
+        ad.number("jitter")?.takeIf { it > 0f }?.let { angleJitter = (it / 100f * 180f).coerceAtMost(180f) }
+        when (val control = ad.number("bVTy")?.toInt() ?: 0) {
+            0 -> {}
+            // A turn is added to the tip's own angle: multiplied, a tip at 0 degrees never moved.
+            1 -> fadeEnd(ad)?.let { angleInputs += InputCurve(BrushInput.distance, listOf(listOf(0f, 0f), listOf(it, -360f))) }
+            2 -> angleInputs += InputCurve(BrushInput.pressure, listOf(listOf(0f, 0f), listOf(1f, -360f)))
+            3 -> angleSource = TipAngleSource.penAzimuth
+            6 -> { angleSource = TipAngleSource.stroke; notes.inferredControl("angleDynamics") }
+            8 -> { angleSource = TipAngleSource.penBarrel; notes.inferredControl("angleDynamics") }
+            else -> {
+                extensions["abr.bVTy.angleDynamics"] = control.toString()
+                notes.inferredControl("angleDynamics")
+                losses += "a tip that turns with the pen wheel or the first direction"
             }
         }
-        dynamics(angleInputs, ad, "angleDynamics", null)
     }
 
-    /**
-     * Roundness dynamics has **no home**: `TipSpec.aspect` is a bare `Float` with no `inputs` and no
-     * `base`, so a curve cannot be attached to it and writing one would not compile. The jitter
-     * percentage has nowhere to go either. Both ride in one `extensions` entry with one warning.
-     */
+    /** Where a fade of `fStp` dabs ends on the distance input (1 = 1000 px), or null when it says no length. */
+    private fun fadeEnd(dyn: AbrDescriptor): Float? {
+        val dabs = dyn.number("fStp")?.takeIf { it > 0f } ?: return null
+        return (dabs * spacing * sizeBase / 1000f).coerceIn(0.001f, 1f)
+    }
+
+    /** Roundness that changes along the stroke: added to the tip's own, never flatter than an edge. */
     private fun roundnessDynamics(descriptor: AbrDescriptor) {
         val rd = descriptor.descriptor("roundnessDynamics") ?: return
-        extensions["abr.roundnessDynamics"] = render(rd)
-        warn("roundness dynamics has no Joy Brush setting to go with it (tip.aspect takes no curve), " +
-            "so the tip is fixed at $aspect; kept raw in extensions")
+        val of = ArrayList<InputCurve>()
+        dynamics(of, rd, "roundnessDynamics", descriptor.number("minimumRoundness"))
+        val round = 1f + aspect
+        for (c in of) aspectInputs += InputCurve(c.input,
+            c.curve.map { (x, y) -> listOf(x, (round * (y - 1f)).coerceAtLeast(EDGE - round).coerceAtMost(0f)) })
     }
 
     // ---- scattering ---------------------------------------------------------------------------------
@@ -386,10 +395,18 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
             scatterAmount = 0f
         } else {
             descriptor.descriptor("scatterDynamics")?.let {
-                dynamics(scatterInputs, it, "scatterDynamics", null)
+                // Here `jitter` IS the amount (100 % = one brush width to either side), not a wobble of it.
+                scatterAmount = (it.number("jitter") ?: 0f).coerceIn(0f, 1000f) / 100f
+                control(scatterInputs, it, "scatterDynamics", null)
             }
         }
         descriptor.flag("bothAxes")?.let { bothAxes = it }
+        if (!bothAxes && scatterAmount > 0f && angleSource != TipAngleSource.stroke) {
+            // "Across the stroke" is measured from the tip's angle here. A round tip can follow the stroke unseen; any other
+            // scatters both ways, which along the line is all but invisible, and never leaves an upright line unscattered.
+            if (sampledSource == null && storedTip == null && aspect == 0f && angleSource == null) angleSource = TipAngleSource.stroke
+            else bothAxes = true
+        }
         descriptor.number("Cnt ")?.let { raw ->
             val wanted = raw.toInt()
             val clamped = wanted.coerceIn(1, 16)
@@ -427,8 +444,11 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
                 (if (id != null) "pattern \"$id\"; " else "") + render(txtr)
             warn("$TEXTURE_NOT_DRAWN; its texture is the Photoshop pattern ${id ?: "(unnamed)"}, which " +
                 "is not an image file Joy Brush can name, so paperGrain stays off; kept raw in extensions")
+            losses += "its paper texture (your own paper shows instead)"
+            val depth = descriptor.number("textureDepth")?.div(100f) ?: 0.5f
+            paper = PaperResponse(influence = depth.coerceIn(0.2f, 0.8f))
         }
-        descriptor.value("InvT")?.let {
+        if (descriptor.flag("InvT") == true) descriptor.value("InvT")?.let {
             extensions["abr.InvT"] = render(it)
             warn("texture invert has no Joy Brush setting; kept raw in extensions")
         }
@@ -484,10 +504,15 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
         val hue = colourJitter(descriptor, "H   ")
         val saturation = colourJitter(descriptor, "Strt")
         val value = colourJitter(descriptor, "Brgh")
-        // `colorDynamicsPerTip` is the flag; the field it maps to is `color.perStroke`, because
-        // ColorJitter has no `perDab` (BrushPreset.kt:57).
-        val perStroke = descriptor.flag("colorDynamicsPerTip") ?: false
+        val mix = descriptor.descriptor("clVr")?.number("jitter")?.div(100f)?.coerceIn(0f, 1f) ?: 0f
+        val perStroke = descriptor.flag("colorDynamicsPerTip") == false
+        // The first three are a record of the file; what is drawn is `dynamics`.
         color = ColorJitter(hue, saturation, value, perStroke)
+        // An older path keeps a tip's picture without drawing it, and colour that moves needs a tip that is drawn.
+        if (storedTip == null && (hue > 0f || saturation > 0f || value > 0f || mix > 0f)) color = color.copy(dynamics = ColorDynamicsSpec(
+            mode = if (perStroke) ColorMode.perStroke else ColorMode.perDab,
+            hueRangeDegrees = hue * 180f, saturationRange = saturation, valueRange = value, secondaryMix = mix))
+        if ((descriptor.number("purity") ?: 0f) != 0f) losses += "its colour purity"
         for (key in COLOUR_LOSSY) {
             descriptor.value(key)?.let {
                 extensions["abr.$key"] = render(it)
@@ -499,9 +524,10 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
     private fun colourJitter(descriptor: AbrDescriptor, key: String): Float {
         val raw = descriptor.value(key) ?: return 0f
         extensions["abr.$key"] = render(raw)          // the raw value always survives
-        val value = (raw as? AbrValue.Num)?.value?.toFloat() ?: return 0f
+        val value = (raw as? AbrValue.Num)?.value?.toFloat()?.coerceAtLeast(0f) ?: return 0f
         if (!value.isFinite() || value == 0f) return 0f
-        if (value <= 1f) {
+        // A percentage that says it is one is always divided; a bare number is judged by its size.
+        if (value <= 1f && raw.unit != "#Prc") {
             notes.unresolvedScale(key)
             return value.coerceIn(0f, 1f)
         }
@@ -517,8 +543,8 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
     // ---- transfer and toggles ------------------------------------------------------------------------
 
     private fun transfer(descriptor: AbrDescriptor) {
-        descriptor.descriptor("opVr")?.let { dynamics(opacityInputs, it, "opVr", null) }
-        descriptor.descriptor("prVr")?.let { dynamics(flowInputs, it, "prVr", null) }
+        descriptor.descriptor("opVr")?.let { dynamics(opacityInputs, it, "opVr", descriptor.number("minimumOpacity")) }
+        descriptor.descriptor("prVr")?.let { dynamics(flowInputs, it, "prVr", descriptor.number("minimumFlow")) }
         for (key in TRANSFER_LOSSY) {
             descriptor.value(key)?.let {
                 extensions["abr.$key"] = render(it)
@@ -528,15 +554,20 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
     }
 
     private fun toggles(descriptor: AbrDescriptor) {
-        descriptor.flag("Nose")?.let {
+        if (descriptor.flag("Nose") == true) {
             extensions["abr.Nose"] = render(descriptor.value("Nose")!!)
             warn("noise is on, and there is no Joy Brush noise; kept raw in extensions")
+            losses += "noise"
         }
-        descriptor.flag("Wtdg")?.let {
+        if (descriptor.flag("Wtdg") == true) {
             extensions["abr.Wtdg"] = render(descriptor.value("Wtdg")!!)
             warn("wet edges is on, and there is no Joy Brush wet edge yet; kept raw in extensions")
+            losses += "wet edges"
         }
-        if (descriptor.flag("Rpt ") == true) accumulate = "buildup"
+        if (descriptor.flag("useDualBrush") == true || descriptor.descriptor("dualBrush")?.flag("useDualBrush") == true) losses += "its second tip"
+        // Build-up reads the opacity once, at the first touch. A brush whose opacity moves would keep that first, lightest
+        // touch for the whole stroke, so it stays a wash, which reads it at every dab.
+        if (descriptor.flag("Rpt ") == true && opacityInputs.isEmpty()) accumulate = "buildup"
     }
 
     private fun toolOptions(descriptor: AbrDescriptor) {
@@ -544,43 +575,48 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
         options.number("Opct")?.let { opacityBase = percent("opacity", it.div(100f)) }
         options.number("flow")?.let { flowBase = percent("flow", it.div(100f)) }
         options.number("smoothingValue")?.let { smoothing = percent("smoothing", it.div(100f)) }
+        when (val mode = options.text("Md  ")) {
+            null, "Nrml" -> {}
+            "Mltp" -> blend = "multiply"
+            "Scrn" -> blend = "screen"
+            else -> { extensions["abr.toolOptions.Md  "] = mode; losses += "its blend mode" }
+        }
         unknowns(options, TOOL_OPTION_KEYS, "abr.toolOptions")
     }
 
     // ---- the control curve (R4 §A.2) -------------------------------------------------------------------
 
     /**
-     * One dynamics object — `{ jitter, bVTy, fStp, Mnm }` — becomes a curve on [into].
-     *
-     * **A `bVTy` control is never read as "just the base value".** That is the rule the JB-8.03
-     * review produced and it is a hard constraint here: codes 1 to 4 have a real `BrushInput`, code
-     * 5 to 8 does not, and those fall back to the fade curve — so the jitter is still bounded by
-     * `Mnm ` rather than dropped — while the control itself is recorded raw and the *inferred* codes
-     * go to the whole-file sentence once (Decision 8).
-     *
-     * The curve itself is Photoshop's own shape: the setting rises from `Mnm ` at the start of the
-     * control to its full value at the end, which is what a `fStp`-step fade means. Two points, both
-     * inside `0f..1f`, so `BrushValidate` rule 19 is satisfied by construction.
+     * One dynamics object, `{ jitter, bVTy, fStp, Mnm }`, becomes up to two curves on [into]: its control and its jitter,
+     * which only ever takes away. [minimum] is the panel's own minimum in percent, kept beside the object; the higher of
+     * the two is the floor. **A control that is off does nothing** (12-23: `fStp` is 25 in every file, control or not, and
+     * was read as a fade in from nothing).
      */
     private fun dynamics(into: MutableList<InputCurve>, dyn: AbrDescriptor, setting: String, minimum: Float?) {
-        val control = dyn.number("bVTy")?.toInt() ?: 0
-        val fadeSteps = dyn.number("fStp")?.toInt() ?: 0
-        val low = (minimum ?: dyn.number("Mnm ")?.div(100f) ?: 1f).coerceIn(0f, 1f)
-        val input = when (control) {
-            0 -> if (fadeSteps > 0) BrushInput.distance else null
-            1 -> BrushInput.distance
-            2 -> BrushInput.pressure
-            3 -> BrushInput.tilt
-            4 -> BrushInput.barrel
-            in 5..8 -> {
-                extensions["abr.bVTy.$setting"] = control.toString()
+        control(into, dyn, setting, minimum)
+        val jitter = (dyn.number("jitter") ?: 0f).div(100f).coerceIn(0f, 1f)
+        if (jitter > 0f) addCurve(into, BrushInput.random, maxOf(1f - jitter, floorOf(dyn, minimum)))
+    }
+
+    private fun floorOf(dyn: AbrDescriptor, minimum: Float?): Float =
+        maxOf(dyn.number("Mnm ") ?: 0f, minimum ?: 0f).div(100f).coerceIn(0f, 1f)
+
+    /** The control alone. Codes 5 to 7 (first direction, direction, first rotation) turn a tip; they have no size or strength here. */
+    private fun control(into: MutableList<InputCurve>, dyn: AbrDescriptor, setting: String, minimum: Float?) {
+        val low = floorOf(dyn, minimum)
+        when (val code = dyn.number("bVTy")?.toInt() ?: 0) {
+            0 -> {}
+            // A fade starts whole and is down to its floor after `fStp` dabs, where it stays.
+            1 -> fadeEnd(dyn)?.let { into += InputCurve(BrushInput.distance, listOf(listOf(0f, 1f), listOf(it, low))) }
+            2 -> addCurve(into, BrushInput.pressure, low)
+            3 -> addCurve(into, BrushInput.tilt, low)
+            4, 8 -> addCurve(into, BrushInput.barrel, low)
+            else -> {
+                extensions["abr.bVTy.$setting"] = code.toString()
                 notes.inferredControl(setting)
-                BrushInput.distance
+                losses += "a control that follows the stroke's direction"
             }
-            else -> null
         }
-        if (input == null) return
-        addCurve(into, input, low)
     }
 
     /** One curve, with both of `BrushValidate`'s curve budgets checked before the points are built. */
@@ -666,12 +702,11 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
             warn("this brush spaces its dabs by speed, and Joy Brush always spaces by distance, so " +
                 "the spacing you see is the percentage the file states; kept raw in extensions")
         }
-        for (key in FLIP_KEYS) {
-            if (tip.flag(key) == true) {
-                extensions["abr.$key"] = "true"
-                warn("the tip is flipped ($key) and Joy Brush has no flip yet, so it draws unflipped; " +
-                    "kept raw in extensions")
-            }
+        flipX = tip.flag("flipX") == true
+        flipY = tip.flag("flipY") == true
+        if (materialized == null && tip.classId == "sampledBrush") for (key in FLIP_KEYS) if (tip.flag(key) == true) {
+            extensions["abr.$key"] = "true"
+            warn("the tip is flipped ($key), and its picture is stored as the file has it; kept raw in extensions")
         }
     }
 
@@ -701,12 +736,17 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
     private fun finish(name: String, id: String): ImportResult {
         var tip = TipSpec(
             aspect = aspect,
-            angle = Param(angleBase, angleInputs),
+            angle = Param(angleBase, angleInputs, if (angleInputs.isEmpty()) "multiply" else "add"),
+            angleSource = angleSource,
+            aspectDynamics = if (aspectInputs.isEmpty()) null else Param(aspect, aspectInputs, "add"),
             hardness = Param(hardnessBase),
         )
         val materializedTip = sampledSource?.let { source ->
             val session = checkNotNull(materialized)
-            val png = session.alpha(source.width.toInt(), source.height.toInt(), file.grayBytes(source))
+            val w = source.width.toInt()
+            val gray = flipped(file.grayBytes(source), w, source.height.toInt())
+            // Four times the size it is painted at is all a stamp can show; more only sparkles, and fills the phone.
+            val png = session.alpha(w, source.height.toInt(), gray, longest = (sizeBase * 4f).toInt().coerceAtLeast(TIP_AT_LEAST))
             extensions["abr.sampledSourceWidth"] = source.width.toString()
             extensions["abr.sampledSourceHeight"] = source.height.toString()
             extensions["abr.sampledSourceDepth"] = source.depth.toString()
@@ -732,6 +772,7 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
                     "cap, so none of it is stored and the tip stays procedural")
             }
         }
+        if (losses.isNotEmpty()) extensions[ImportNotes.LOST] = ImportNotes.join(losses)
         val characters = extensionChars()
         if (characters > MAX_EXTENSION_BYTES) {
             throw BrushException(
@@ -749,8 +790,9 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
             flow = Param(flowBase, flowInputs),
             spacing = spacing,
             paperGrain = paperGrain,
+            paper = paper,
+            blend = blend,
             scatter = ScatterSpec(Param(scatterAmount, scatterInputs), scatterCount, countJitter, bothAxes),
-            sizeJitter = sizeJitter,
             angleJitter = angleJitter,
             color = color,
             accumulate = accumulate,
@@ -779,6 +821,15 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
         var total = 0
         for (v in extensions.values) total += v.length
         return total
+    }
+
+    /** The tip's picture mirrored as the file asks. */
+    private fun flipped(gray: ByteArray, w: Int, h: Int): ByteArray {
+        if (!flipX && !flipY) return gray
+        val out = ByteArray(gray.size)
+        for (y in 0 until h) for (x in 0 until w)
+            out[y * w + x] = gray[(if (flipY) h - 1 - y else y) * w + (if (flipX) w - 1 - x else x)]
+        return out
     }
 
     private fun warn(message: String) {
@@ -841,6 +892,11 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
         /** Photoshop's own default tip size, for the rare file that states no diameter. Said, not guessed. */
         private const val DEFAULT_DIAMETER_PX = 13f
 
+        /** A tip's picture is never made smaller than this, so a brush can be turned up. */
+        private const val TIP_AT_LEAST = 256
+        /** The flattest a moving roundness goes. */
+        private const val EDGE = 0.03f
+
         /** A dab below this is not a brush, and there is no lower rule in the validator. */
         private const val MIN_DIAMETER_PX = 0.01f
 
@@ -869,7 +925,8 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
         /** Keys read on the brush descriptor. Everything else is kept raw and named. */
         private val BRUSH_KEYS = setOf(
             "Nm  ", "Brsh", "Spcn",
-            "szVr", "minimumDiameter", "tiltScale", "angleDynamics", "roundnessDynamics",
+            "szVr", "minimumDiameter", "tiltScale", "angleDynamics", "roundnessDynamics", "minimumRoundness",
+            "minimumOpacity", "minimumFlow", "useDualBrush",
             "useScatter", "scatterDynamics", "bothAxes", "Cnt ", "countDynamics",
             "Txtr", "InvT", "textureScale", "textureDepth", "TxtC",
             "textureBlendMode", "textureBrightness", "textureContrast",
@@ -884,9 +941,9 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
         )
 
         /** Keys read on an erodible or airbrush tip. */
-        private val D_TIPS_KEYS = setOf("Dmtr", "Shp ", "dtipsHardness")
+        private val D_TIPS_KEYS = setOf("Dmtr", "Shp ", "dtipsHardness", "Angl", "Rndn", "Spcn")
 
-        private val TOOL_OPTION_KEYS = setOf("Opct", "flow", "smoothingValue")
+        private val TOOL_OPTION_KEYS = setOf("Opct", "flow", "smoothingValue", "Md  ")
 
         private val FLIP_KEYS = listOf("flipX", "flipY")
 

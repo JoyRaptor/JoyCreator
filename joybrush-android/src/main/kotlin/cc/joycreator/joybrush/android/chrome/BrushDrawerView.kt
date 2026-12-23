@@ -7,10 +7,16 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Outline
 import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
+import android.text.Editable
 import android.text.TextUtils
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewOutlineProvider
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -62,19 +68,26 @@ class BrushDrawerView(
     private val marks: BrushMarks? = null,
     /** TAB-1 K10: standing as a tall side panel, so the drawer takes the height it is given instead of 45% of the screen. */
     private val tall: Boolean = false,
+    /**
+     * JBR-1: the drawer's Find field was entered (true) or left (false). The phone's screen stands the sheet at the top while
+     * it is true, so the keyboard covers none of what was found.
+     */
+    private val onFinding: (Boolean) -> Unit = {},
+    /** JBR-1: open on [startKind] whatever it is (brushes just came in); false lets the tall panel open on Mine. */
+    openOnStart: Boolean = false,
 ) : LinearLayout(kit.context) {
 
     /** What the swap list draws with: the selected lines' [ink], the drawing's [paper], the brushes they [use] now. */
     class Swap(val ink: Int, val paper: Int, val use: (BrushPreset) -> Boolean, val footer: String)
 
     private val shelves = BrushShelf.shelves(library)
-    private val all = library
+    private val byId = library.associateBy { it.id }
     private val boxes = HashMap<String, View>()
 
     /** TAB-1 K10: the panel stays open after a pick, so the ring moves to the brush now in the hand. */
     fun markCurrent(id: String?) {
         currentId = id
-        for ((bid, box) in boxes) paintRow(box, all.firstOrNull { it.id == bid }, bid == id)
+        for ((bid, box) in boxes) paintRow(box, byId[bid], bid == id)
     }
 
     /**
@@ -118,6 +131,8 @@ class BrushDrawerView(
     private val kindViews = HashMap<BrushShelf.Kind, TextView>()
     private var shown: BrushShelf.Kind = shelves.firstOrNull { it.first == startKind }?.first ?: BrushShelf.Kind.ALL
     private val strokeScroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false }
+    /** JBR-1: the brought-in sets standing open on the Imported shelf (by name); null until it is first shown. */
+    private var openSets: MutableSet<String>? = null
 
     /** The look the pictures are drawn in: the drawer ink, and the eraser strip tinted with it. */
     private val previewStyle = swap?.let {
@@ -129,10 +144,16 @@ class BrushDrawerView(
 
     /** One row picture: asked for once, when it first comes near the screen. [shelf] says which showing of the shelf it belongs to. */
     private class Slot(val preset: BrushPreset, val img: ImageView, val shelf: Int) {
-        var laidOut = false
         var asked = false
     }
 
+    /**
+     * A row's place in the list. A set of hundreds of brushes keeps only the rows near the screen filled: each filled row
+     * holds a picture as wide as the drawer, so 500 of them would be about 160 MB (JBR-1).
+     */
+    private class Place(val preset: BrushPreset, val shell: FrameLayout) { var slot: Slot? = null }
+
+    private val places = ArrayList<Place>()
     private val slots = ArrayList<Slot>()
     private val asks = ArrayList<PreviewCancel>()
     private var shelfShowing = 0
@@ -142,8 +163,13 @@ class BrushDrawerView(
         val kindScroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false; addView(kinds) }
         strokeScroll.addView(strokes)
         strokeScroll.setOnScrollChangeListener { _, _, _, _, _ -> askVisible() }
+        strokeScroll.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> post { askVisible() } }
         addView(kindScroll, LayoutParams(kit.dpi(104f), LayoutParams.WRAP_CONTENT))
-        addView(strokeScroll, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = kit.dpi(6f) })
+        // JBR-1: Find and Import… stand still above the strokes. At the foot of the kinds Import… was out of sight.
+        val right = LinearLayout(context).apply { orientation = VERTICAL }
+        if (swap == null) right.addView(findRow(), LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(FIND_DP)).apply { bottomMargin = kit.dpi(4f) })
+        right.addView(strokeScroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(right, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = kit.dpi(6f) })
         if (marks != null && swap == null) {
             mineView = shelfRow(TextView(context), JbArt.category("mine"), "\u2605", 0).apply {
                 text = "Mine"
@@ -164,21 +190,10 @@ class BrushDrawerView(
             kinds.addView(t, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             kindViews[kind] = t
         }
-        // BRUSH-IMPORT: the way in sits under the shelf names, always in view whichever shelf is open (at the end of
-        // the All list it was out of reach on the tablet, behind every brush and its loading picture).
-        if (onImport != null && swap == null) {
-            kinds.addView(shelfRow(TextView(context), JbArt.category("import"), "+", 0).apply {
-                text = "Import…"
-                setTextColor(kit.p.drawerInk)
-                setSingleLine()
-                kit.label(this, "Import brushes: Photoshop, Procreate, Krita or MyPaint brushes from a file")
-                setOnClickListener { onImport.invoke() }
-            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        }
         // Tall shelves scroll rather than push the drawer off the screen.
         kindScroll.layoutParams.height = LayoutParams.WRAP_CONTENT
         // JBF-2: the phone's drawer keeps opening on the shelf of the brush in hand; Mine is one tap above it.
-        if (tall && marks != null && swap == null && marks.mine().any { id -> all.any { it.id == id } }) showMine()
+        if (tall && !openOnStart && marks != null && swap == null && marks.mine().any { it in byId }) showMine()
         else showShelf(shown)
     }
 
@@ -191,30 +206,131 @@ class BrushDrawerView(
         super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST))
     }
 
+    /** The field that finds a brush by its name, its shelf or the set it came with, and Import… beside it. */
+    private fun findRow(): View {
+        val row = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val clear = TextView(context)
+        val field = EditText(context).apply {
+            hint = "Find a brush"
+            textSize = 13f
+            setTextColor(kit.p.drawerInk)
+            setHintTextColor(kit.p.drawerDim)
+            kit.words(this)
+            setSingleLine()
+            imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            background = GradientDrawable().apply { cornerRadius = kit.dp(10f); setColor(kit.ink(0.08f)) }
+            setPadding(kit.dpi(10f), 0, kit.dpi(34f), 0)
+            kit.label(this, "Find a brush by its name, its kind or the set it came with")
+            setOnFocusChangeListener { _, on -> if (on) onFinding(true) }
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(t: Editable?) {
+                    clear.visibility = if (t.isNullOrEmpty()) GONE else VISIBLE
+                    showFound(t?.toString().orEmpty())
+                }
+            })
+            // The list is already the answer: the keyboard's own Search only puts the keyboard away.
+            setOnEditorActionListener { _, action, _ -> if (action == EditorInfo.IME_ACTION_SEARCH) { hideKeys(); true } else false }
+        }
+        clear.apply {
+            text = "\u2715"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(kit.p.drawerDim)
+            visibility = GONE
+            kit.label(this, "Clear: back to the shelf")
+            setOnClickListener { field.setText(""); hideKeys(); field.clearFocus(); onFinding(false) }
+        }
+        // Nothing takes the focus (and the keyboard) but a touch on the field itself.
+        row.isFocusableInTouchMode = true
+        val box = FrameLayout(context)
+        box.addView(field, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        box.addView(clear, FrameLayout.LayoutParams(kit.dpi(34f), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END))
+        row.addView(box, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+        if (onImport != null) row.addView(TextView(context).apply {
+            text = "Import…"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setSingleLine()
+            setTextColor(kit.p.drawerInk)
+            kit.words(this)
+            val icon = JbArt.icon(context, JbArt.category("import"), "+")
+            icon.setTint(kit.p.drawerInk)
+            icon.setBounds(0, 0, kit.dpi(18f), kit.dpi(18f))
+            setCompoundDrawablesRelative(icon, null, null, null)
+            compoundDrawablePadding = kit.dpi(4f)
+            setPadding(kit.dpi(10f), 0, kit.dpi(8f), 0)
+            kit.label(this, "Import brushes: Photoshop, Procreate, Krita or MyPaint brushes from a file")
+            setOnClickListener { hideKeys(); onImport.invoke() }
+        }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+        return row
+    }
+
+    private fun hideKeys() {
+        (context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
+            ?.hideSoftInputFromWindow(windowToken, 0)
+    }
+
+    /** What the field finds, best first; an empty field gives the shelf back. */
+    private fun showFound(query: String) {
+        if (query.isBlank()) { if (mineShowing) showMine() else showShelf(shown); return }
+        startList()
+        val found = BrushFinder.find(shelves.firstOrNull { it.first == BrushShelf.Kind.ALL }?.second.orEmpty(), query)
+        if (found.isEmpty()) quiet("No brush called \u201C${query.trim()}\u201D. A kind works too, like pencil, or the name of a set you brought in.")
+        else for (p in found) addRow(p)
+    }
+
+    /** Clears the list for another one. */
+    private fun startList() {
+        callOffAsks()
+        shelfShowing++
+        strokes.removeAllViews()
+        boxes.clear()
+        places.clear()
+        strokeScroll.scrollTo(0, 0)
+    }
+
+    private fun quiet(words: String) {
+        strokes.addView(TextView(context).apply {
+            text = words
+            textSize = 12f
+            setTextColor(kit.p.drawerDim)
+            setPadding(kit.dpi(8f), kit.dpi(10f), kit.dpi(8f), kit.dpi(10f))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+    }
+
+    /** One brush's place in the list; the first ones are filled at once, the rest of a long list as it is scrolled to. */
+    private fun addRow(p: BrushPreset) {
+        val place = Place(p, FrameLayout(context))
+        places += place
+        strokes.addView(place.shell, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(ROW_DP)).apply { bottomMargin = kit.dpi(2f) })
+        if (places.size <= FILL_AT_ONCE) fill(place)
+    }
+
+    private fun fill(place: Place) {
+        if (place.slot != null) return
+        place.shell.addView(row(place), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    }
+
+    private fun empty(place: Place) {
+        val slot = place.slot ?: return
+        place.slot = null
+        slots -= slot
+        boxes -= place.preset.id
+        place.shell.removeAllViews()
+    }
+
     /** TAB-1 K10: starred brushes always on top, then the latest picks. */
     private fun showMine() {
         val m = marks ?: return
         mineShowing = true
         for ((_, v) in kindViews) markShelf(v, false)
         markShelf(mineView, true)
-        callOffAsks()
-        shelfShowing++
-        strokes.removeAllViews()
-        boxes.clear()
-        val byId = all.associateBy { it.id }
+        startList()
         val ids = m.mine().filter { it in byId }
-        if (ids.isEmpty()) {
-            strokes.addView(TextView(context).apply {
-                text = "Star a brush to keep it here. The ones you pick show up here too, the latest first."
-                textSize = 12f
-                setTextColor(kit.p.drawerDim)
-                setPadding(kit.dpi(8f), kit.dpi(10f), kit.dpi(8f), kit.dpi(10f))
-            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-            return
-        }
-        for (id in ids) {
-            strokes.addView(row(byId.getValue(id)), LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(ROW_DP)).apply { bottomMargin = kit.dpi(2f) })
-        }
+        if (ids.isEmpty()) quiet("Star a brush to keep it here. The ones you pick show up here too, the latest first.")
+        for (id in ids) addRow(byId.getValue(id))
     }
 
     private fun showShelf(kind: BrushShelf.Kind) {
@@ -222,11 +338,9 @@ class BrushDrawerView(
         mineShowing = false
         markShelf(mineView, false)
         for ((k, v) in kindViews) markShelf(v, k == kind)
-        callOffAsks()
-        shelfShowing++
-        strokes.removeAllViews()
-        boxes.clear()
+        startList()
         val list = shelves.firstOrNull { it.first == kind }?.second ?: return
+        if (kind == BrushShelf.Kind.IMPORTED && swap == null) { showSets(list); return }
         var familyHeading = false
         for (p in list) {
             if (!familyHeading && p.engine == "stamp" && p.extensions["unibrush.family"] in setOf("builtin", "user")) {
@@ -237,7 +351,7 @@ class BrushDrawerView(
                     kit.label(this, "Unibrush modes")
                 }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             }
-            strokes.addView(row(p), LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(ROW_DP)).apply { bottomMargin = kit.dpi(2f) })
+            addRow(p)
         }
         swap?.let { s ->
             strokes.addView(TextView(context).apply {
@@ -249,19 +363,69 @@ class BrushDrawerView(
         }
     }
 
+    /**
+     * JBR-1: brushes brought in stand under the name of the set they came with, in the set's own order, the newest set
+     * first. A tap on the name folds it; the newest and the one holding the brush in hand start open.
+     */
+    private fun showSets(list: List<BrushPreset>) {
+        val sets = BrushFinder.sets(list)
+        if (sets.size == 1 && sets[0].name.isEmpty()) { for (p in list) addRow(p); return }
+        val open = openSets ?: mutableSetOf<String>().also { o ->
+            o += sets.first().name
+            sets.firstOrNull { s -> s.brushes.any { it.id == currentId } }?.let { o += it.name }
+            openSets = o
+        }
+        for (set in sets) {
+            val isOpen = set.name in open
+            val name = set.name.ifEmpty { "Other brushes" }
+            strokes.addView(TextView(context).apply {
+                text = "${if (isOpen) "\u25BE" else "\u25B8"}  $name  (${set.brushes.size})"
+                textSize = 13f
+                gravity = Gravity.CENTER_VERTICAL
+                setSingleLine(); ellipsize = TextUtils.TruncateAt.MIDDLE
+                setTextColor(kit.p.drawerInk)
+                kit.words(this)
+                setPadding(kit.dpi(8f), 0, kit.dpi(12f), 0)
+                kit.label(this, "$name, ${set.brushes.size} ${if (set.brushes.size == 1) "brush" else "brushes"}. Tap to ${if (isOpen) "fold" else "open"} the set")
+                setOnClickListener {
+                    if (!open.remove(set.name)) open += set.name
+                    val at = strokeScroll.scrollY
+                    showShelf(BrushShelf.Kind.IMPORTED)
+                    strokeScroll.post { strokeScroll.scrollTo(0, at) }
+                }
+            }, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(36f)))
+            if (isOpen) for (p in set.brushes) addRow(p)
+        }
+    }
+
     /** The pictures of the rows that are on screen (and one row beyond), asked for from the top. */
     private fun askVisible() {
-        val source = previews ?: return
         val viewport = strokeScroll.height
         if (viewport <= 0) return
         val reach = kit.dpi(ROW_DP)
+        // A long list keeps the rows of the screen, one screen above and one below; the rest are empty places.
+        if (places.size > FILL_AT_ONCE) {
+            val from = strokeScroll.scrollY - viewport
+            val to = strokeScroll.scrollY + 2 * viewport
+            for (place in places) {
+                val v = place.shell
+                if (v.height == 0) continue
+                if (v.bottom >= from && v.top <= to) fill(place) else empty(place)
+            }
+        }
+        val source = previews
         val top = strokeScroll.scrollY - reach
         val bottom = strokeScroll.scrollY + viewport + reach
         for (slot in slots) {
-            if (slot.asked || !slot.laidOut || slot.shelf != shelfShowing) continue
-            val row = slot.img.parent as? View ?: continue
+            if (slot.asked || slot.shelf != shelfShowing || slot.img.width <= 0 || slot.img.height <= 0) continue
+            val row = (slot.img.parent as? View)?.parent as? View ?: continue
             if (row.bottom < top || row.top > bottom) continue
             slot.asked = true
+            val p = slot.preset
+            if (p.engine == "stamp" && p.extensions["unibrush.family"] in setOf("builtin", "user"))
+                slot.img.setImageDrawable(null) // Waiting/refused modern previews never claim disc parity.
+            else slot.img.setImageBitmap(sample(p, slot.img.width, slot.img.height))
+            if (source == null) continue
             // A picture that cannot be asked for leaves its row as it is; a drawer row never closes the app.
             asks += try {
                 source.request(slot.preset, slot.img.width, slot.img.height, previewStyle) { bitmap ->
@@ -290,7 +454,8 @@ class BrushDrawerView(
     }
 
     /** One brush: its sample stroke, its name in the corner, the cyan ring if it is the one in the hand. */
-    private fun row(p: BrushPreset): View {
+    private fun row(place: Place): View {
+        val p = place.preset
         val box = FrameLayout(context)
         // The name is a small label above the stroke, never over it: seen on the Note 9, a name in the corner hid the
         // eraser's own stroke.
@@ -343,19 +508,13 @@ class BrushDrawerView(
             }
             box.addView(star, FrameLayout.LayoutParams(kit.dpi(32f), kit.dpi(28f), Gravity.END or Gravity.TOP))
         }
-        onSettings?.let { open -> box.setOnLongClickListener { open(p); true } }
-        // The stand-in needs the row's real width; it is drawn once the row is laid out, and the real picture is asked for.
+        // A hold takes the brush in hand as a tap does, so it counts as used too.
+        onSettings?.let { open -> box.setOnLongClickListener { marks?.noteUsed(p.id); open(p); true } }
+        // The stand-in needs the row's real width, so it and the real picture wait for the layout (askVisible).
         val slot = Slot(p, img, shelfShowing)
+        place.slot = slot
         slots += slot
-        img.doOnLayout {
-            if (img.width > 0 && img.height > 0 && !slot.laidOut) {
-                slot.laidOut = true
-                if (p.engine == "stamp" && p.extensions["unibrush.family"] in setOf("builtin", "user"))
-                    img.setImageDrawable(null) // Waiting/refused modern previews never claim disc parity.
-                else img.setImageBitmap(sample(p, img.width, img.height))
-                askVisible()
-            }
-        }
+        img.doOnLayout { askVisible() }
         return box
     }
 
@@ -401,6 +560,11 @@ class BrushDrawerView(
         const val ROW_DP = 52f
         /** On a row's picture once it is the engine's own, not the stand-in. */
         private const val ENGINE_PICTURE = "engine"
+
+        /** The Find and Import… row above the strokes. */
+        const val FIND_DP = 36f
+        /** A list no longer than this is filled whole; a longer one only near the screen. */
+        const val FILL_AT_ONCE = 60
 
         /** The name's band above the stroke. */
         const val LABEL_DP = 15f

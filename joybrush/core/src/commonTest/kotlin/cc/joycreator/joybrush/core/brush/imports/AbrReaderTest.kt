@@ -151,10 +151,10 @@ class AbrReaderTest {
         assertEquals(AbrImport.MAX_BRUSHES, AbrReader.read(file(desc = descSection(many.dropLast(1)))).brushes.size)
     }
 
-    /** A version this build does not read is a file fault, said in words (ag-psd throws on v1/v2 too). */
+    /** A version this build does not read is a file fault, said in words (1 and 2 are the old layout: [AbrOldFileTest]). */
     @Test
     fun anUnknownVersionIsRefused() {
-        for (version in listOf(1, 2, 3, 5, 11)) {
+        for (version in listOf(3, 5, 11)) {
             val thrown = assertFailsWith<BrushException>("version $version") {
                 AbrReader.read(file(version = version, desc = descSection(listOf(brush("x")))))
             }

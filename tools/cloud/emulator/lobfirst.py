@@ -313,11 +313,13 @@ def walk_looks():
     def supplies(name, waits):
         library()
         for _ in range(6):
-            if p.tap("Supplies and presets"):     # a chip cut off by the edge only slides into view: see that cards came
-                time.sleep(2)
+            chip = find("Supplies and presets")
+            if chip and p.tap("Supplies and presets"):
+                time.sleep(3)
                 if find("SUPPLY") or find("Neon Bars"):
                     break
-                continue
+                say("INFO", "%s: a tap on the chip at %d,%d opened nothing" % (name, chip.cx, chip.cy))
+                shot(name + " chip tapped at %d" % chip.cx)
             swipe(900, 1972, 200, 1972, 300)
             time.sleep(1.5)
         for w in waits:

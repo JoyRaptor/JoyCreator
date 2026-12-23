@@ -139,6 +139,8 @@ jobs:
 
       - name: Gradle (with caching)
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
 
       - name: Harness jars (kept between runs; Maven Central answered 429 on every run)
         if: inputs.variant == 'tests'

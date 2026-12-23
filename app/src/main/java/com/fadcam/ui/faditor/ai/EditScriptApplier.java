@@ -606,11 +606,13 @@ public class EditScriptApplier {
         if (clip == null) return;
 
         int count = project.getTimeline().getClipCount();
-        int index = (int) getParamLong(op, "insertAtClipIndex", count);
+        int index = (int) getParamLong(op, "insertAtClipIndex",
+                com.fadcam.ui.faditor.model.JustAdded.of(project.getId()).indexFor(project.getTimeline()));
         if (index < 0) index = 0;
         if (index > count) index = count;
         project.getTimeline().addClip(index, clip);
         project.getTimeline().shiftTransitionsAfterInsert(index);
+        com.fadcam.ui.faditor.model.JustAdded.of(project.getId()).added(clip);
         lastGeneratedClipId = clip.getId();
     }
 

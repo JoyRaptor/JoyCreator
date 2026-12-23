@@ -16,6 +16,17 @@ internal object HairBatch {
     /** Heap pushes of a step that draws none. */
     val NO_HEAP = IntArray(6)
 
+    /**
+     * Cells of a step's box up to which compute is the quicker way. Note 9 (queue 1369): with boxes of some 40 000 (160 px) a step
+     * fell from about 5.1 to 3.6 ms, at 440 px (some 200 000, a run a step) it rose from 9.5 to 10.2. The picture is the same
+     * either way, so a stroke may change over as it goes.
+     */
+    const val QUICK_CELLS = 100_000
+
+    /** Whether the steps whose boxes are [boxes] are quicker in compute than as passes. */
+    fun quicker(boxes: List<FloatArray>): Boolean =
+        boxes.sumOf { ((it[2] - it[0]) * (it[3] - it[1])).toDouble() } <= QUICK_CELLS.toDouble() * boxes.size
+
     /** Writes [st] at [at] of [out]: what [MediaUniforms.paste] and [MediaUniforms.pasteHeap] hand the passes that changes
      *  from step to step, then its [box] (layer cells: first, then size). [ofs]: a heap step's pushes, or [NO_HEAP]. */
     fun pack(st: PasteStep, b: PasteBrush, box: FloatArray, ofs: IntArray, out: FloatArray, at: Int) {

@@ -93,6 +93,7 @@ internal object MediaAtlasProbe {
             GLES30.glFinish(); parkNs += System.nanoTime() - t0; parkTiles += 9
         }
         val askedWide = MediaLayerEngine.bladeStepsWide
+        for (i in listOf(AO, WD)) { engines[i].bladeAtOnce; engines[i].hairAtOnce }   // built before the first stroke: one that finds them missing paints as passes
         val report = JSONObject().put("probe", "mediaAtlasB1").put("size", SIZE).put("renderer", GLES30.glGetString(GLES30.GL_RENDERER))
         val read = IntArray(1).also { GLES30.glGenFramebuffers(1, it, 0) }[0]
         try {

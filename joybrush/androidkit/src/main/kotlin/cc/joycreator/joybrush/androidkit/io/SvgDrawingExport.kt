@@ -7,6 +7,7 @@ import cc.joycreator.joybrush.core.doc.BlendMode
 import cc.joycreator.joybrush.core.doc.Cel
 import cc.joycreator.joybrush.core.doc.DocOps
 import cc.joycreator.joybrush.core.doc.Layer
+import cc.joycreator.joybrush.core.doc.LayerKind
 import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.doc.TILE_SIZE
 import cc.joycreator.joybrush.core.render.LayerMask
@@ -39,7 +40,7 @@ object SvgDrawingExport {
         val warnings = ArrayList<String>()
         // The picture as the PNG export has it, made only when a layer (or the paper) needs it.
         val pictures by lazy {
-            OraExport.plan(ExportPicture.asShown(contents), "", frameId, includePaper, null, { warnings.add(it) }, lookup,
+            OraExport.plan(ExportPicture.asShown(withoutUnseenLines(contents)), "", frameId, includePaper, null, { warnings.add(it) }, lookup,
                 { warnings.add(it) }, region, checkOps = false)
         }
         val items = ArrayList<SvgWriter.Item>()
@@ -74,15 +75,21 @@ object SvgDrawingExport {
             val lines = outlines(contents, index, frameId, region, lookup)
             val inside: List<SvgWriter.Item> = when {
                 lines != null && lines.exact -> lines.made.items
-                hasPixels(layer, frameId) -> {
-                    val entry = pictures.entries.firstOrNull { it.layerId == layer.id }
+                lines == null || lines.seen -> {
+                    val entry = if (hasPixels(layer, frameId)) pictures.entries.firstOrNull { it.layerId == layer.id } else null
                     listOfNotNull(entry?.let { picture("paint-" + layer.id, 0, region) { band -> it.pixels(band, frameId) } })
                         .also { if (it.isNotEmpty()) asPictures += layer.name }
                 }
-                // Lines whose look was never saved: there is no picture to fall back on, so what outlines can say, and the rest said.
-                else -> lines?.made?.items.orEmpty().also {
-                    for (s in lines?.made?.skipped.orEmpty()) warnings.add("A line on \"${layer.name}\" was left out: " + plain(s.reason))
-                    for (s in lines?.made?.approximated.orEmpty()) warnings.add("A line on \"${layer.name}\" is simplified: " + plain(s.reason))
+                // Lines whose look was never saved have no picture to fall back on: the layer's paint as one, what outlines
+                // can say over it, and the rest said.
+                else -> {
+                    val under = if (hasPixels(layer, frameId)) pictures.entries.firstOrNull { it.layerId == layer.id } else null
+                    val paint = under?.let { picture("paint-" + layer.id, Long.MIN_VALUE, region) { band -> it.pixels(band, frameId) } }
+                    if (paint != null) asPictures += layer.name
+                    listOfNotNull(paint) + lines.made.items
+                }.also {
+                    for (s in lines.made.skipped) warnings.add("A line on \"${layer.name}\" was left out: " + plain(s.reason))
+                    for (s in lines.made.approximated) warnings.add("A line on \"${layer.name}\" is simplified: " + plain(s.reason))
                 }
             }
             if (inside.isEmpty()) continue
@@ -106,8 +113,18 @@ object SvgDrawingExport {
         return encode(board, board.doc.boards.first { it.id == boardId }.rect, frameId, null, includePaper)
     }
 
-    /** A layer's lines as outlines; [exact]: together they look like the layer does. */
-    private class Outlines(val made: LineSvg.Items, val exact: Boolean)
+    /** A layer's lines as outlines; [exact]: together they look like the layer does. [seen]: the drawing holds their look. */
+    private class Outlines(val made: LineSvg.Items, val exact: Boolean, val seen: Boolean)
+
+    /** [c] without the lines whose look was never saved: a picture can't show them, and must not refuse every other layer. */
+    private fun withoutUnseenLines(c: JbContents): JbContents {
+        val unseen = c.doc.layers.filter { it.kind != LayerKind.INK }.flatMap { l ->
+            l.cels.filter { it.strokesFile != null && it.looks.isEmpty() && c.strokes[l.id to it.id]?.isEmpty() != true }.map { l.id to it.id }
+        }.toHashSet()
+        if (unseen.isEmpty()) return c
+        return c.copy(doc = c.doc.copy(layers = c.doc.layers.map { l -> l.copy(cels = l.cels.map { if (l.id to it.id in unseen) it.copy(strokesFile = null) else it }) }),
+            strokes = c.strokes.filterKeys { it !in unseen })
+    }
 
     /** The core's reasons name the stroke id; the person sees the part after the verb. */
     private fun plain(reason: String): String = reason.substringAfter("\" ", reason)
@@ -126,7 +143,7 @@ object SvgDrawingExport {
         val exact = layer.mask == null && LayerMask.clipBaseOf(index, c.doc.layers) == null && cel.tiles.isEmpty() && cel.slabs.isEmpty() &&
             made.skipped.isEmpty() && made.approximated.isEmpty() &&
             records.all { r -> lookup(r.brushId)?.let { b -> LineSvg.flatBrush(b) && looksFlat(c, layer, cel, r, b) } == true }
-        return Outlines(made, exact)
+        return Outlines(made, exact, cel.looks.isNotEmpty())
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.fadcam.ui.faditor.pick;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -20,6 +21,7 @@ public final class PickedSet {
     private final LinkedHashSet<String> ids = new LinkedHashSet<>();
     private final List<Listener> listeners = new ArrayList<>();
     private boolean picking;
+    private boolean stays;
 
     /** Whether a tap picks things now. Leaving always empties the set: nothing stays picked out of sight. */
     public boolean isPicking() { return picking; }
@@ -38,6 +40,19 @@ public final class PickedSet {
         ids.add(id);
         changed();
     }
+
+    /** Picking stays on with nothing picked, until Done or Back (how it was before the 12-23 picks). */
+    public void setStays(boolean on) { stays = on; }
+
+    /** A tap: take it or let go of it; null = an empty spot. Nothing left means picking is over. */
+    public void tap(@Nullable String id) {
+        if (!stays && (id == null || (ids.size() == 1 && ids.contains(id)))) setPicking(false);
+        else if (id == null) clear();
+        else toggle(id);
+    }
+
+    /** More, and never fewer: a finger swept over things. */
+    public void addAll(@NonNull Collection<String> more) { if (ids.addAll(more)) changed(); }
 
     public void toggle(@NonNull String id) {
         if (!ids.remove(id)) ids.add(id);

@@ -420,6 +420,11 @@ public class TransformOverlayView extends View {
     private int handleCount;
 
     @Nullable private HandleModel.Kind dragKind;
+
+    /** A finger is on a handle or a dot, not on the object itself. */
+    public boolean onHandle() {
+        return pinching || bendDragIndex >= 0 || (dragKind != null && dragKind != HandleModel.Kind.BODY);
+    }
     private int dragIndex;
     private int dragPointerId = -1;
     /** True once this corner-scale drag has broken out of uniform snap to free aspect. */

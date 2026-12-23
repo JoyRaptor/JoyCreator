@@ -60,7 +60,7 @@ public final class LayerRowRenderer {
      * retired to the object drawer and the width never followed them down, so ~58dp of every
      * lane was empty space.
      */
-    private static final float HEADER_WIDTH_DP =
+    public static final float HEADER_WIDTH_DP =
             /* caret left inset */ 2.4f + /* caret */ 12f + /* gap */ 4f + /* mute */ 12f
             + /* trailing gap */ 4f;
     private static final float ROW_HEIGHT_EXPANDED_DP = 34f;

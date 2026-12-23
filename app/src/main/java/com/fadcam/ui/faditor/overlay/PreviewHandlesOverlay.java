@@ -258,6 +258,11 @@ public final class PreviewHandlesOverlay extends View {
     private long currentTimeMs;
 
     private Mode mode = Mode.NONE;
+
+    /** A finger is on a handle or a point, not on the object itself. */
+    public boolean onHandle() {
+        return draggingPoint >= 0 || mode == Mode.SCALE || mode == Mode.ROTATE || mode == Mode.PINCH;
+    }
     private float downX, downY;
     private float startCx, startCy, startSize, startRot;
     /** Distance/angle from box center at gesture start (SCALE/ROTATE reference). */

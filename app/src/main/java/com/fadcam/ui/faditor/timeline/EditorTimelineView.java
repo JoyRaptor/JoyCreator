@@ -1472,7 +1472,7 @@ public class EditorTimelineView extends View {
     private final Runnable longPressRunnable = new Runnable() {
         @Override
         public void run() {
-            if (activeDrag == Drag.NONE && downSegIndex >= 0 && segments.size() > 1
+            if (activeDrag == Drag.NONE && downSegIndex >= 0 && (segments.size() > 1 || holdPicks)
                     && !isScaling) {
                 // §3A.5b — HOLD ARMS, VERTICAL COMMITS. Holding no longer drops you straight
                 // into reorder: it arms, shows that it armed, and waits. A vertical move then
@@ -1495,6 +1495,11 @@ public class EditorTimelineView extends View {
             int seg = clipAudioShelfLongPressSegIndex;
             clipAudioShelfLongPressSegIndex = -2;
             holdTookGesture = true;
+            if (holdPicks && liveTimeline != null && seg < liveTimeline.getClipCount()) {
+                // The clip's own sound is part of the clip: a hold takes what is under the finger.
+                beginHeldPick(liveTimeline.getClip(seg).getId());
+                return;
+            }
             listener.onClipAudioShelfLongPressed(seg);
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         } else {
@@ -2759,7 +2764,7 @@ public class EditorTimelineView extends View {
      * and the film's tools looked like they would act on the song. One selection on screen.
      */
     private boolean filmShowsSelected(int i) {
-        return i == selectedIndex && !layerItemSelected();
+        return i == selectedIndex && !layerItemSelected() && !picked.isPicking();
     }
 
     public int getSelectedAudioIndex() {
@@ -3474,7 +3479,10 @@ public class EditorTimelineView extends View {
         if (!spineCollapsed) drawDislodgeArmedLift(canvas);
 
         // Ghost trim: drawn first so neighbouring segments cover it
-        if (!spineCollapsed && selectedIndex >= 0 && selectedIndex < segRects.size()) {
+        // While several things are being picked only what is picked looks picked: the one thing that was open before keeps
+        // its place but not its handles, which no touch reaches then anyway.
+        final boolean oneOpen = !picked.isPicking();
+        if (oneOpen && !spineCollapsed && selectedIndex >= 0 && selectedIndex < segRects.size()) {
             drawTrimGhosts(canvas, selectedIndex);
         }
 
@@ -3515,13 +3523,13 @@ public class EditorTimelineView extends View {
         // shadowy triangle needs to be under the green trim handle") — same layer as the film.
         // SPEC_N §5: veils + knobs now require a DELIBERATE TAP on the segment (see
         // spineTapArmedClipId); a playhead-driven selection no longer shows them.
-        if (spineFadeControlsVisible()) {
+        if (oneOpen && spineFadeControlsVisible()) {
             drawMasterFadeVeils(canvas, segRects.get(selectedIndex));
         }
 
         // SPEC_N §3: trim handles, fade knobs and transitions are hidden while collapsed —
         // a control you cannot usefully hit is worse than no control.
-        if (!spineCollapsed && selectedIndex >= 0 && selectedIndex < segRects.size()) {
+        if (oneOpen && !spineCollapsed && selectedIndex >= 0 && selectedIndex < segRects.size()) {
             drawTrimHandles(canvas, segRects.get(selectedIndex));
             drawSlideFreezeHandles(canvas, segRects.get(selectedIndex));
         }
@@ -3553,7 +3561,7 @@ public class EditorTimelineView extends View {
                 audioBandTopPx(), w,
                 scrollOffsetPx, drawnSpanMs(), this::timeToX,
                 layerGestureController != null && layerGestureController.isMoveDragActive(),
-                layerGestureController != null ? layerGestureController.getSelectedItemId() : null);
+                oneOpen && layerGestureController != null ? layerGestureController.getSelectedItemId() : null);
 
         // STU-8t: the lane touched last wears a thin accent bar at its left edge. Drawn over the header's edge, so
         // nothing moves or resizes; the same accent as the selection ring, no new colour, no text.
@@ -3573,10 +3581,10 @@ public class EditorTimelineView extends View {
         // content-x / screen-y space as the handles below, and AFTER layout() because that is
         // what establishes the row geometry itemBodyRect reads.
         drawAudioTranscripts(canvas, drawnSpanMs());
-        drawTextAnimHandles(canvas);
+        if (oneOpen) drawTextAnimHandles(canvas);
         // Motion-range window carrots — after the amber carets so the purple window reads as
         // wrapping them (it does: the window is where the whole entrance+exit tape runs).
-        drawMotionRangeHandles(canvas);
+        if (oneOpen) drawMotionRangeHandles(canvas);
 
         // SPEC_N §4 — FADE KNOBS ON TOP OF EVERY LAYER ROW. JoyRaptor: "I add an adjustment layer,
         // and I notice that the adjustment layer is covering up the fade slider on the main
@@ -3590,7 +3598,7 @@ public class EditorTimelineView extends View {
         //   • the KNOBS stay ABOVE the transition bands — drawTransitions() runs earlier still.
         // This is the same content-space translate the knobs were drawn in before, so their
         // geometry is unchanged; only the paint order moved.
-        if (spineFadeControlsVisible()) {
+        if (oneOpen && spineFadeControlsVisible()) {
             drawMasterFadeKnobs(canvas, segRects.get(selectedIndex));
         }
 
@@ -8451,10 +8459,18 @@ if (sd.clip.hasVolumeKeyframes()) {
         // editor could outlive the finger. This flag cannot be skipped, so it is a truthful
         // answer to "is a finger still down on the timeline?" no matter which branch consumed
         // the event. See isGestureActive().
+        // A hold on an empty spot ends as soon as it is anything else: a swipe, a lift, a second finger.
+        if (e.getActionMasked() != MotionEvent.ACTION_MOVE
+                || Math.abs(e.getX() - downX) > touchSlopPx || Math.abs(e.getY() - downY) > touchSlopPx) {
+            longPressHandler.removeCallbacks(emptyHoldRunnable);
+        }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 gestureActive = true;
                 holdTookGesture = false;
+                // A pen point drifts more than a finger while it holds still.
+                pickSlopPx = (e.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS ? 14f : 8f) * density;
+                if (layerGestureController != null) layerGestureController.setMoveSlopPx(pickSlopPx);
                 playheadCatch.reset();
                 // SPEC_U §2: the finger always wins over a reveal slide in flight.
                 cancelBandRevealAnim();
@@ -8587,6 +8603,15 @@ if (sd.clip.hasVolumeKeyframes()) {
             postPinchLastX = Float.NaN;
         }
 
+        // The pen's side button draws the box at once, wherever it comes down on the lanes or the film.
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN && holdPicks && isPenButton(e)
+                && e.getY() >= rulerHeightPx) {
+            downX = e.getX();
+            downY = e.getY();
+            beginHeldBox();
+            return true;
+        }
+
         // When actively dragging a handle, audio clip, or reordering, bypass gesture detector
         // to prevent GestureDetector.onTouchEvent() returning true and blocking onMove/onUp.
         // M10 fix (pre-existing gap since M7): the M6/M7 row-gesture flags
@@ -8711,7 +8736,93 @@ if (sd.clip.hasVolumeKeyframes()) {
 
     public void setPickBoxFullOnly(boolean fullOnly) { pickBoxFullOnly = fullOnly; }
 
-    public void setHoldPicks(boolean on) { holdPicks = on; }
+    public void setHoldPicks(boolean on) {
+        holdPicks = on;
+        picked.setStays(!on);
+    }
+
+    /** How far a finger goes before it is a drag, while picking; more for a pen. */
+    private float pickSlopPx = 8f * getResources().getDisplayMetrics().density;
+    /** This touch is a box begun by a hold or the pen's button: with nothing in it, picking is over again. */
+    private boolean heldBox;
+    /** A finger is sweeping over things, taking each one it crosses; {@link #sweepFilm} when it began on the film. */
+    private boolean sweeping, sweepFilm;
+    /** What was picked before this box: a box adds. */
+    private final java.util.LinkedHashSet<String> boxBase = new java.util.LinkedHashSet<>();
+    private final Runnable emptyHoldRunnable = () -> {
+        if (isScaling || isReorderMode || picked.isPicking() || activeDrag != Drag.NONE) return;
+        // The lanes did not lift anything: a locked or folded thing is still something to pick; else a box.
+        String id = thingAt(downX, downY);
+        if (id != null) beginHeldPick(id);
+        else beginHeldBox();
+    };
+
+    private void armEmptyHold() {
+        longPressHandler.removeCallbacks(emptyHoldRunnable);
+        if (holdPicks) longPressHandler.postDelayed(emptyHoldRunnable, ITEM_PICKUP_MS);
+    }
+
+    private static boolean isPenButton(@NonNull MotionEvent e) {
+        return e.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS
+                && (e.getButtonState() & (MotionEvent.BUTTON_STYLUS_PRIMARY | MotionEvent.BUTTON_SECONDARY)) != 0;
+    }
+
+    private void beginHeldPick(@NonNull String id) {
+        if (listener != null && listener.isTimelineEditLockedOut()) return;
+        takeTouchForPicking();
+        marqueeBatchFired = true;       // the rest of this touch does nothing more
+        picked.startWith(id);
+    }
+
+    /** Hold an empty spot, then sweep: a box from where the finger is. */
+    private void beginHeldBox() {
+        if (listener != null && listener.isTimelineEditLockedOut()) return;
+        takeTouchForPicking();
+        heldBox = true;
+        marqueeDragActive = true;
+        picked.setPicking(true);
+        updateMarqueeTo(downX, downY);
+        startMarqueeEdgeScroll();
+    }
+
+    /** The touch that is down belongs to picking from here on. */
+    private void takeTouchForPicking() {
+        resetRowGestureFlags("held-pick");
+        pendingCollapsedAudioTrack = null;
+        downSegIndex = -1;
+        holdTookGesture = true;
+        pickPassThrough = false;
+        long now = android.os.SystemClock.uptimeMillis();
+        MotionEvent stop = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, downX, downY, 0);
+        gestureDetector.onTouchEvent(stop);
+        stop.recycle();
+        beginMarqueeTouch(downX, downY);
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        getParent().requestDisallowInterceptTouchEvent(true);
+    }
+
+    /** The row item or film clip under a view point, or null. */
+    @Nullable
+    private String thingAt(float viewX, float viewY) {
+        com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit hit = layerRowRenderer.hitTestItem(
+                viewX + scrollOffsetPx, viewY, getM6RowsTopPx(), totalEffectiveMs, this::timeToX, null);
+        return hit != null ? hit.item.getId() : pickableFilmAt(viewX, viewY);
+    }
+
+    /** Take everything between the finger's last place and this one. Only a sweep begun on the film takes film. */
+    private void sweepTo(float viewX, float viewY) {
+        java.util.List<String> crossed = new java.util.ArrayList<>();
+        float fromX = marqueeLastViewX, fromY = marqueeLastViewY;
+        int steps = Math.max(1, (int) Math.ceil(Math.hypot(viewX - fromX, viewY - fromY) / (6f * density)));
+        for (int i = 1; i <= steps; i++) {
+            float x = fromX + (viewX - fromX) * i / steps, y = fromY + (viewY - fromY) * i / steps;
+            String id = thingAt(x, y);
+            if (id != null && (sweepFilm || !id.equals(pickableFilmAt(x, y)))) crossed.add(id);
+        }
+        marqueeLastViewX = viewX;
+        marqueeLastViewY = viewY;
+        picked.addAll(crossed);
+    }
 
     /** What is picked, resolved to live items: row items first, then the film clips. */
     @NonNull
@@ -8732,7 +8843,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         return out;
     }
 
-    public void clearMarqueeSelection() { picked.clear(); }
+    public void clearMarqueeSelection() { picked.tap(null); }
 
     /** Draw where a dragged set is and where it lands ({@code seamMs} on the film, -1 = no line). */
     public void showPickGhost(long deltaMs, long seamMs) {
@@ -8776,13 +8887,42 @@ if (sd.clip.hasVolumeKeyframes()) {
     }
 
     private final Runnable marqueeBatchLongPressRunnable = () -> {
-        if (!marqueeTouchActive || marqueeDragActive || picked.isEmpty()) return;
-        marqueeBatchFired = true;
+        if (!marqueeTouchActive || marqueeDragActive) return;
+        // Held: now a drag moves it, and letting go in place does what a hold does (see the UP).
+        marqueeHeld = true;
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-        if (marqueeListener != null) {
-            marqueeListener.onBatchActionRequested(getMarqueeSelectedItems());
-        }
     };
+    private boolean marqueeHeld;
+    /** What this touch began on, picked or not. */
+    @Nullable private String pickDownThing;
+
+    private void beginMarqueeTouch(float x, float y) {
+        marqueeTouchActive = true;
+        marqueeDragActive = false;
+        marqueeBatchFired = false;
+        marqueeHeld = false;
+        sweeping = false;
+        heldBox = false;
+        boxBase.clear();
+        boxBase.addAll(picked.ids());
+        // The marquee consumes the UP a post-pinch pan would normally reset on —
+        // clear it here so a pinch during select mode can't leak a stale pan.
+        postPinchPanActive = false;
+        postPinchLastX = Float.NaN;
+        marqueeDownViewX = x;
+        marqueeDownViewY = y;
+        marqueeLastViewX = x;
+        marqueeLastViewY = y;
+        marqueeAnchorContentX = x + scrollOffsetPx;
+        marqueeAnchorLocalY = y - getM6RowsTopPx() + layerRowRenderer.getScrollOffsetPx();
+        // Object-vs-empty routing (JoyRaptor 2026-07-19): remember what the touch
+        // started on; a drag from empty space ropes a box.
+        marqueeDownItemHit = layerRowRenderer.hitTestItem(x + scrollOffsetPx, y,
+                getM6RowsTopPx(), totalEffectiveMs, this::timeToX, null);
+        marqueeItemDragActive = false;
+        pickDownThing = marqueeDownItemHit != null ? marqueeDownItemHit.item.getId() : pickableFilmAt(x, y);
+        pickDownId = pickDownThing != null && picked.contains(pickDownThing) ? pickDownThing : null;
+    }
 
     /** Owns every single-finger touch while picking, except on the ruler, which still scrubs. */
     private boolean handleMarqueeTouch(@NonNull MotionEvent e) {
@@ -8791,28 +8931,12 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (pickPassThrough) return false;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
-                marqueeTouchActive = true;
-                marqueeDragActive = false;
-                marqueeBatchFired = false;
-                // The marquee consumes the UP a post-pinch pan would normally reset on —
-                // clear it here so a pinch during select mode can't leak a stale pan.
-                postPinchPanActive = false;
-                postPinchLastX = Float.NaN;
-                marqueeDownViewX = x;
-                marqueeDownViewY = y;
-                marqueeLastViewX = x;
-                marqueeLastViewY = y;
-                marqueeAnchorContentX = x + scrollOffsetPx;
-                marqueeAnchorLocalY = y - getM6RowsTopPx() + layerRowRenderer.getScrollOffsetPx();
-                // Object-vs-empty routing (JoyRaptor 2026-07-19): remember what the touch
-                // started on — a later drag manipulates the OBJECT; empty space ropes.
-                marqueeDownItemHit = layerRowRenderer.hitTestItem(x + scrollOffsetPx, y,
-                        getM6RowsTopPx(), totalEffectiveMs, this::timeToX, null);
-                marqueeItemDragActive = false;
-                pickDownId = marqueeDownItemHit != null ? marqueeDownItemHit.item.getId() : pickableFilmAt(x, y);
-                if (pickDownId != null && !picked.contains(pickDownId)) pickDownId = null;
-                // Batch long-press arms only when the touch starts ON a picked thing.
-                if (pickDownId != null) {
+                beginMarqueeTouch(x, y);
+                if (holdPicks && isPenButton(e)) {
+                    marqueeDragActive = true;
+                    startMarqueeEdgeScroll();
+                } else if (pickDownId != null || (holdPicks && pickDownThing != null)) {
+                    // The hold arms on anything picked; on anything at all where a hold picks.
                     longPressHandler.postDelayed(marqueeBatchLongPressRunnable, ITEM_PICKUP_MS);
                 }
                 getParent().requestDisallowInterceptTouchEvent(true);
@@ -8820,15 +8944,35 @@ if (sd.clip.hasVolumeKeyframes()) {
             }
             case MotionEvent.ACTION_MOVE: {
                 if (!marqueeTouchActive || marqueeBatchFired) return true;
+                if (sweeping) {
+                    sweepTo(x, y);
+                    return true;
+                }
                 marqueeLastViewX = x;
                 marqueeLastViewY = y;
-                float slop = 8f * density;
+                float slop = pickSlopPx;
                 // !marqueeGroupDragActive: once a group drag has begun this must not fire
                 // again, or every MOVE re-snapshots the moved positions and the drag runs away.
                 if (!marqueeDragActive && !marqueeItemDragActive && !marqueeGroupDragActive
                         && (Math.abs(x - marqueeDownViewX) > slop
                             || Math.abs(y - marqueeDownViewY) > slop)) {
                     longPressHandler.removeCallbacks(marqueeBatchLongPressRunnable);
+                    if (holdPicks && pickDownThing != null && pickDownId == null) {
+                        if (!marqueeHeld) {
+                            // A swipe from something not picked yet takes all it crosses.
+                            sweeping = true;
+                            sweepFilm = marqueeDownItemHit == null;
+                            marqueeLastViewX = marqueeDownViewX;
+                            marqueeLastViewY = marqueeDownViewY;
+                            picked.addAll(java.util.Collections.singleton(pickDownThing));
+                            sweepTo(x, y);
+                            startMarqueeEdgeScroll();
+                            return true;
+                        }
+                        // Held first: it alone is picked now, and it moves.
+                        picked.replaceAll(java.util.Collections.singleton(pickDownThing));
+                        pickDownId = pickDownThing;
+                    }
                     if (pickDownId != null && marqueeListener != null
                             && (picked.size() > 1 || marqueeDownItemHit == null)) {
                         // Drag started on a picked thing: the whole set moves, film clips too.
@@ -8864,6 +9008,9 @@ if (sd.clip.hasVolumeKeyframes()) {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL: {
                 longPressHandler.removeCallbacks(marqueeBatchLongPressRunnable);
+                if (!marqueeTouchActive) return true;       // picking began under a finger that was already down
+                boolean wasHeld = marqueeHeld, wasSwept = sweeping, wasHeldBox = heldBox;
+                marqueeHeld = sweeping = heldBox = false;
                 boolean wasDrag = marqueeDragActive;
                 boolean wasItemDrag = marqueeItemDragActive;
                 boolean wasGroupDrag = marqueeGroupDragActive;
@@ -8879,9 +9026,12 @@ if (sd.clip.hasVolumeKeyframes()) {
                 } else if (wasItemDrag && layerGestureController != null) {
                     layerGestureController.onRowBodyUp(
                             e.getActionMasked() == MotionEvent.ACTION_UP);
-                } else if (e.getActionMasked() == MotionEvent.ACTION_UP
-                        && !wasDrag && !batchFired) {
-                    onMarqueeTap(x, y);
+                } else if (wasDrag || wasSwept) {
+                    if (wasHeldBox && picked.isEmpty()) picked.setPicking(false);
+                } else if (e.getActionMasked() == MotionEvent.ACTION_UP && !batchFired) {
+                    if (!wasHeld) onMarqueeTap(x, y);
+                    else if (pickDownId == null) picked.addAll(java.util.Collections.singleton(pickDownThing));
+                    else if (marqueeListener != null) marqueeListener.onBatchActionRequested(getMarqueeSelectedItems());
                 }
                 getParent().requestDisallowInterceptTouchEvent(false);
                 invalidate();
@@ -8906,6 +9056,10 @@ if (sd.clip.hasVolumeKeyframes()) {
         marqueeTouchActive = false;
         marqueeDragActive = false;
         marqueeBatchFired = false;
+        marqueeHeld = sweeping = false;
+        boolean nothing = heldBox && picked.isPicking() && picked.isEmpty();
+        heldBox = false;
+        if (nothing) picked.setPicking(false);
     }
 
     /** Recompute the marquee rect + LIVE selection from the current finger position. */
@@ -8920,7 +9074,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         java.util.List<com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> hits =
                 layerRowRenderer.collectItemsInRect(marqueeContentRect, totalEffectiveMs,
                         this::timeToX, pickBoxFullOnly);
-        java.util.LinkedHashSet<String> now = new java.util.LinkedHashSet<>();
+        java.util.LinkedHashSet<String> now = new java.util.LinkedHashSet<>(boxBase);
         for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : hits) now.add(h.item.getId());
         addFilmInBox(now);
         picked.replaceAll(now);
@@ -8944,22 +9098,15 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
     }
 
-    /** Tap in select mode: toggle the item under the finger; empty space clears all. */
-    private void onMarqueeTap(float viewX, float viewY) {
-        com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit hit =
-                layerRowRenderer.hitTestItem(viewX + scrollOffsetPx, viewY, getM6RowsTopPx(),
-                        totalEffectiveMs, this::timeToX, null);
-        String id = hit != null ? hit.item.getId() : pickableFilmAt(viewX, viewY);
-        if (id != null) picked.toggle(id);
-        else picked.clear();
-    }
+    /** A tap while picking: the thing under the finger in or out; an empty spot ends it (PickedSet.tap). */
+    private void onMarqueeTap(float viewX, float viewY) { picked.tap(thingAt(viewX, viewY)); }
 
     /** Both-axis edge auto-scroll while roping a marquee (contract §5.5). The corners are
      *  content-anchored, so scrolling extends the box over content the viewport didn't show. */
     private final Runnable marqueeEdgeScrollRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!marqueeDragActive) {
+            if (!marqueeDragActive && !sweeping) {
                 marqueeEdgeScrollActive = false;
                 return;
             }
@@ -8981,7 +9128,9 @@ if (sd.clip.hasVolumeKeyframes()) {
             } else if (marqueeLastViewY > bandBot - 20f * density) {
                 scrolled |= layerRowRenderer.scrollBy(step * 0.6f);
             }
-            if (scrolled) {
+            if (scrolled && sweeping) {
+                sweepTo(marqueeLastViewX, marqueeLastViewY);
+            } else if (scrolled) {
                 updateMarqueeTo(marqueeLastViewX, marqueeLastViewY);
             }
             postOnAnimation(this);
@@ -9153,6 +9302,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             pendingCollapsedAudioTrack = (rt != null && rt.isCollapsed() && !rt.isLocked()
                     && rt.getKind() == com.fadcam.ui.faditor.layers.TrackKind.AUDIO) ? rt : null;
         }
+        armEmptyHold();
         m6RowPendingAxisDecision = true;
         m6RowPendingDownX = scrolledX;
         m6RowPendingLastX = scrolledX;
@@ -9400,10 +9550,16 @@ if (sd.clip.hasVolumeKeyframes()) {
         // (The legacy in-strip audio select/drag arm block was deleted 2026-08-22 —
         // SPEC_AUDIO_UX_V1 row A1: unreachable since audio consolidation.)
 
-        if (downSegIndex >= 0) {
+        boolean blackTail = holdPicks && downSegIndex >= 0 && liveTimeline != null
+                && downSegIndex >= com.fadcam.ui.faditor.pick.FilmState.realCount(liveTimeline);
+        boolean header = x < com.fadcam.ui.faditor.layers.LayerRowRenderer.HEADER_WIDTH_DP * density;
+        if (holdPicks && (downSegIndex < 0 || blackTail) && !header && y >= rulerHeightPx) {
+            cancelMasterHeaderLongPress();
+            armEmptyHold();
+        } else if (downSegIndex >= 0) {
             // Schedule long press detection via Handler
             longPressHandler.removeCallbacks(longPressRunnable);
-            if (segments.size() > 1) {
+            if (segments.size() > 1 || holdPicks) {
                 longPressHandler.postDelayed(longPressRunnable, LONG_PRESS_MS);
             }
             // A clip owns the master-band hold; the G22 menu must not fight its pickup.
@@ -9989,6 +10145,10 @@ if (sd.clip.hasVolumeKeyframes()) {
                 dislodgeArmed = false;
                 dislodgeArmedSegIndex = -1;
                 longPressTriggered = false;   // do NOT also open the reorder dialog on UP
+                if (segments.size() < 2) {    // a lone clip can be picked, but has nowhere to be carried
+                    invalidate();
+                    return true;
+                }
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 // CARRY: pick the clip UP. No model mutation here — see PLAN_CARRY_V1. The clip
                 // stays on the spine as a ghost and a card follows the finger until release.

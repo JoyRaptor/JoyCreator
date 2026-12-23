@@ -2173,7 +2173,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     return true;
             }
         }
-        if (pickController != null) pickController.watchTouch(ev);
+        if (pickController != null && pickController.watchTouch(ev)) return true;
         if (handlePreviewViewZoom(ev)) return true;
         return super.dispatchTouchEvent(ev);
     }
@@ -20053,7 +20053,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 editorTimeline.getLayerRowRenderer().drawThumb(canvas, item, w, h);
             }
             @Override public boolean busy() {
-                return (linkTool != null && linkTool.isArmed()) || curveEditHost != null;
+                return (linkTool != null && linkTool.isArmed()) || curveEditHost != null
+                        || (previewHandlesOverlay != null && previewHandlesOverlay.onHandle())
+                        || (transformOverlay != null && transformOverlay.onHandle());
+            }
+            @Override public void takeTouch() {
+                long now = android.os.SystemClock.uptimeMillis();
+                MotionEvent stop = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0);
+                handlePreviewViewZoom(stop);
+                FaditorEditorActivity.super.dispatchTouchEvent(stop);
+                stop.recycle();
             }
         };
     }
@@ -22471,7 +22480,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             public void onItemMenuRequested(@NonNull com.fadcam.ui.faditor.layers.Track track,
                     @NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
                 if (isWordSyncActive()) return;
-                // UX-GRP, only when the person chose it: hold picks the object instead.
+                // UX-GRP (the owner's pick A1, 12-23): a hold picks the object; a double-tap opens its drawer.
                 if (com.fadcam.ui.faditor.pick.PickSettings.holdPicks(FaditorEditorActivity.this)) {
                     editorTimeline.picked().startWith(item.getId());
                     return;
@@ -33744,7 +33753,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             card.addView(title);
 
             TextView body = new TextView(this);
-            body.setText(R.string.faditor_coachmark_gestures_body);
+            body.setText(com.fadcam.ui.faditor.pick.PickSettings.holdPicks(this)
+                    ? R.string.faditor_coachmark_gestures_pick : R.string.faditor_coachmark_gestures_body);
             body.setTextColor(Studio.INK);
             body.setTextSize(13);
             android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(

@@ -48,6 +48,7 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
         void pickingChanged(boolean on);
     }
 
+    private static final int WIDTH_DP = 316;
     private final EditorTimelineView view;
     private final Host host;
     private final PickedSet picked;
@@ -62,6 +63,8 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
     private final PushTab pushTab;
     private final Pile pile;
     private long delta;
+    /** Where After was tapped, while what it picked is still exactly what is picked; -1 = not. */
+    private long afterMs = -1L;
 
     /**
      * @param root      the whole editor: the bar floats here above the selection
@@ -83,6 +86,7 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
         preview.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         bar = new PickBar(c, new PickBar.Actions() {
+            @Override public void after() { pickAfter(); }
             @Override public void delete() { host.delete(view.getMarqueeSelectedItems()); }
             @Override public void more() { host.more(view.getMarqueeSelectedItems()); }
             @Override public void done() { picked.setPicking(false); }
@@ -118,22 +122,39 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
         placeBar();
     }
 
-    /** Every touch in the window, watched for a tap on a pile; none is taken. */
-    public void watchTouch(@NonNull android.view.MotionEvent e) {
+    /** Every touch in the window, watched for a hold on a pile. True: the list has it. */
+    public boolean watchTouch(@NonNull android.view.MotionEvent e) {
         boolean onBar = false;
         if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && bar.isShown()) {
             bar.getLocationInWindow(at);
             onBar = e.getX() >= at[0] && e.getX() <= at[0] + bar.getWidth()
                     && e.getY() >= at[1] && e.getY() <= at[1] + bar.getHeight();
         }
-        pile.watch(e, onBar);
+        return pile.watch(e, onBar);
     }
 
     /** The playhead moved: other things show, and the bar follows what is picked. */
     public void playheadMoved() {
         if (!picked.isPicking()) return;
         layer.invalidate();
+        bar.canAfter(canPush(view.getPlayheadPositionMs()));
         placeBar();
+    }
+
+    /** After: everything from the playhead on is picked, and dragging it opens or closes the gap, as the push tab does. */
+    private void pickAfter() {
+        Timeline tl = host.timeline();
+        if (tl == null) return;
+        long now = view.getPlayheadPositionMs();
+        Set<String> ids = PushMove.idsFrom(tl, now);
+        if (ids.isEmpty()) return;
+        picked.replaceAll(ids);
+        afterMs = now;
+    }
+
+    /** Is what is picked still all that After picked? */
+    private boolean isAfter(@NonNull Timeline tl) {
+        return afterMs >= 0 && picked.ids().equals(PushMove.idsFrom(tl, afterMs));
     }
 
     /** After any edit: what was deleted or undone away is no longer picked. */
@@ -166,7 +187,9 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
             host.pickingChanged(on);
         }
         layer.invalidate();
+        if (!on) afterMs = -1L;
         bar.show(picked.size());
+        if (on) bar.canAfter(canPush(view.getPlayheadPositionMs()));
         placeBar();
     }
 
@@ -185,17 +208,18 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
         if (bar.getParent() == null) {
             bar.setBackground(thumb ? new android.graphics.drawable.ColorDrawable(Studio.PANEL)
                     : SheetKit.pillBackground(c, Studio.RAISED));
+            bar.named(thumb);
             bar.setElevation(thumb ? 0f : SheetKit.dp(c, 13));
             bar.setTranslationX(0f);
             bar.setTranslationY(0f);
             parent.addView(bar, thumb
                     ? new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT)
-                    : new FrameLayout.LayoutParams(SheetKit.dp(c, 272), SheetKit.dp(c, 48),
+                    : new FrameLayout.LayoutParams(SheetKit.dp(c, WIDTH_DP), SheetKit.dp(c, 48),
                             Gravity.TOP | Gravity.START));
         }
         if (thumb) return;
-        int side = SheetKit.dp(c, 8), w = SheetKit.dp(c, 272), h = SheetKit.dp(c, 48);
+        int side = SheetKit.dp(c, 8), w = SheetKit.dp(c, WIDTH_DP), h = SheetKit.dp(c, 48);
         if (!preview.isShown() || preview.getRootView() != root.getRootView()) {
             // No picture here (it is folded away, or floats in its own window): just above the tools.
             root.getLocationInWindow(from);
@@ -230,6 +254,11 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
         move = null;
         delta = 0L;
         if (tl == null) return;
+        if (isAfter(tl) && pushStart(afterMs)) {
+            dragging = true;
+            placeBar();
+            return;
+        }
         Set<String> free = new LinkedHashSet<>();
         for (String id : ids) if (!host.locked(id)) free.add(id);
         SetMove m = new SetMove(tl, free, host::gap);
@@ -242,6 +271,10 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
 
     @Override
     public void onGroupMoveDelta(long deltaMs) {
+        if (push != null) {
+            pushTo(deltaMs);
+            return;
+        }
         if (move == null) return;
         delta = deltaMs;
         if (move.movesFilm()) {
@@ -254,6 +287,12 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
 
     @Override
     public void onGroupMoveEnd(boolean commit) {
+        if (push != null) {
+            dragging = false;
+            pushEnd(commit);
+            placeBar();
+            return;
+        }
         SetMove m = move;
         if (m == null) return;
         move = null;

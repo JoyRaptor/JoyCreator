@@ -44,16 +44,16 @@ public class PickSettingsSheet extends BottomSheetDialogFragment {
         SheetKit.Header header = SheetKit.header(c, getString(R.string.pick_settings_title), null);
         header.addTrailing(SheetKit.closeButton(c, this::dismiss));
         root.addView(header.view);
-        root.addView(choice(c, R.string.pick_hold_title, R.string.pick_hold_drawer, R.string.pick_hold_picks,
-                PickSettings.holdPicks(c), on -> PickSettings.setHoldPicks(c, on)));
-        root.addView(choice(c, R.string.pick_bar_title, R.string.pick_bar_above, R.string.pick_bar_thumb,
-                PickSettings.barByThumb(c), on -> PickSettings.setBarByThumb(c, on)));
+        root.addView(choice(c, R.string.pick_hold_title, R.string.pick_hold_picks, R.string.pick_hold_drawer,
+                !PickSettings.holdPicks(c), on -> PickSettings.setHoldPicks(c, !on)));
+        root.addView(choice(c, R.string.pick_bar_title, R.string.pick_bar_thumb, R.string.pick_bar_above,
+                !PickSettings.barByThumb(c), on -> PickSettings.setBarByThumb(c, !on)));
         root.addView(choice(c, R.string.pick_box_title, R.string.pick_box_touch, R.string.pick_box_full,
                 PickSettings.boxFullOnly(c), on -> PickSettings.setBoxFullOnly(c, on)));
         return SheetKit.fitNavBar(root);
     }
 
-    /** A question and its two answers as chips; the first is what the app has always done. */
+    /** A question and its two answers as chips; the first is how it starts. */
     @NonNull
     private View choice(@NonNull Context c, int title, int first, int second, boolean isSecond,
                         @NonNull Consumer<Boolean> set) {

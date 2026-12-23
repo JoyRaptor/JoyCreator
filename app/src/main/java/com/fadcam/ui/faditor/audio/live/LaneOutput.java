@@ -147,7 +147,10 @@ final class LaneOutput extends HandlerThread {
         try {
             for (int i = 0; i < 20; i++) {
                 if (!pcm.hasRemaining()) {
-                    follower.next(block, BLOCK, clock.at(heardNs()));
+                    long film = clock.at(heardNs());
+                    follower.next(block, BLOCK, film);
+                    if (written % (LaneMixer.RATE * 2L) == 0) FLog.d(TAG, "film " + film * 1000 / LaneMixer.RATE + " ms, lanes " + Math.round(follower.place() * 1000 / LaneMixer.RATE)
+                            + " ms, missed " + mixer.missed() * 1000 / LaneMixer.RATE + " ms, reading " + mixer.reading() + ", put right " + follower.jumps());
                     pcm.clear();
                     for (float v : block) pcm.putShort((short) Math.max(-32768, Math.min(32767, Math.round(v * 32768f))));
                     pcm.flip();

@@ -48,7 +48,13 @@ final class SourceReaders {
         resting = now;
         read.removeCallbacks(sleep);
         if (now) read.postDelayed(sleep, SLEEP_MS);
-        else read.post(() -> { for (Reader r : readers) r.sleep(false); tidy(); });
+        else read.post(() -> {
+            for (Reader r : readers) {
+                r.sleep(false);
+                r.idleSince = 0;   // the time it was kept for this does not count against it
+            }
+            tidy();
+        });
     }
 
     /** At rest and everything read: the readers sleep, or they would look for work a hundred times a second. */

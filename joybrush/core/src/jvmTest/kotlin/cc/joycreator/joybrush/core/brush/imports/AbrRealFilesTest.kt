@@ -151,7 +151,8 @@ class AbrRealFilesTest {
                     assertEquals((w * h).toLong(), read.grayBytes(tip).size.toLong(), "$dirName $expName decoded size")
                     val image = preset.tip.image
                     assertTrue(image == "tip.packbits" || image == "tip.raw", "$dirName $expName: tip.image=$image")
-                    assertEquals(w.toFloat(), preset.size.base, 1e-4f, "$dirName $expName size")
+                    // The brush's own diameter, not its picture's width (12-23: a 30 px brush with a 400 px tip came in 400 px wide).
+                    assertEquals(shape["size"]!!.jsonPrimitive.double.toFloat(), preset.size.base, 1e-3f, "$dirName $expName size")
                     val spacing = shape["spacing"]!!.jsonPrimitive.double.toFloat()
                     assertEquals(spacing, preset.spacing, 1e-6f, "$dirName $expName spacing")
                     details += "    imported #$i $expName [sampled ${w}x$h image=$image spacing=$spacing]"

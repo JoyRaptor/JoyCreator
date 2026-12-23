@@ -41,6 +41,14 @@ class ArrivingSetsTest {
         }
     }
 
+    /** The two refusals a person meets most: no name of a class or an engine, but why. */
+    @Test fun whatCannotComeSaysWhy() {
+        val r = BrushFileImport.describe("Set", bring("Photoshop old.abr").brushes, listOf("Fan", "Pencil"),
+            listOf("Fan: a bristle tip (dBrush) is a strand simulation", "Pencil: an erodible tip (dTips) wears down"))
+        assertEquals("Added 2 brushes from \"Set\". 2 could not come across: Fan, Pencil. " +
+            "JoyBrush has no match for Photoshop's bristle and wearing-down tips.", r.sentence)
+    }
+
     @Test fun theSameSetTwiceGivesTheSameBrushes() {
         val one = bring("Photoshop set.abr").brushes.map { it.preset.copy(id = "") }
         val two = bring("Photoshop set (1).abr").brushes.map { it.preset.copy(id = "") }

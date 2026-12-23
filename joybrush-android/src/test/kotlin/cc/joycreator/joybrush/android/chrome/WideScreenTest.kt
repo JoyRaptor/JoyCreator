@@ -1,5 +1,6 @@
 package cc.joycreator.joybrush.android.chrome
 
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
@@ -9,6 +10,8 @@ import android.widget.ImageView
 import android.widget.ScrollView
 import cc.joycreator.joybrush.android.board.BoardUnderChrome
 import cc.joycreator.joybrush.android.select.testBrush
+import cc.joycreator.joybrush.androidkit.preview.BrushPreviewStyle
+import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.ENGINE_PUSH
 import cc.joycreator.joybrush.core.brush.ENGINE_SMUDGE
 import cc.joycreator.joybrush.core.chrome.BrushShelf
@@ -89,11 +92,20 @@ class WideScreenTest {
 
     /** JBW-5: the chosen Smudge row was a black block. */
     @Test fun aChosenSmudgeKeepsItsPicture() {
-        fun picture(engine: String): ImageView {
+        val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        fun picture(engine: String, arrives: Boolean = true): ImageView {
             val b = testBrush("x", name = "Brush").copy(engine = engine)
-            val d = BrushDrawerView(kit, listOf(b), BrushShelf.Kind.ALL, "x", onPick = {})
+            val d = BrushDrawerView(kit, listOf(b), BrushShelf.Kind.ALL, "x", onPick = {}, previews = object : PreviewSource<Bitmap> {
+                override fun request(preset: BrushPreset, width: Int, height: Int, style: BrushPreviewStyle, onReady: (Bitmap) -> Unit): PreviewCancel {
+                    if (arrives) onReady(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888))
+                    return PreviewCancel { }
+                }
+            })
+            activity.setContentView(d)
+            shadowOf(Looper.getMainLooper()).idle()
             return all(d).filterIsInstance<ImageView>().first()
         }
+        assertNotNull("the light stand-in stays dark on the light card until then", picture(ENGINE_SMUDGE, arrives = false).colorFilter)
         assertNull("a smudge's checkerboard is not tinted", picture(ENGINE_SMUDGE).colorFilter)
         assertNull("nor push, pinch and bloat", picture(ENGINE_PUSH).colorFilter)
         assertNotNull("a plain stroke still turns dark on the light card", picture("stamp").colorFilter)

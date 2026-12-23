@@ -1569,6 +1569,11 @@ public final class ChatPane extends android.content.ContextWrapper {
      */
     private boolean answerFromHelpBook(@NonNull String text) { return answerFromHelpBook(text, null); }
 
+    @NonNull
+    private View doItButton(@NonNull Idea run) {
+        return JoybotChatViews.cardButton(this, "Do it for me", run.hint, v -> runIdea(run, true));
+    }
+
     /** {@code can}: something Joybot can do about it, offered as Do it for me when the topic names nothing of its own. */
     private boolean answerFromHelpBook(@NonNull String text, @Nullable Idea can) {
         // P074: a question in Joybot's language finds its topic by that language's words too, and is answered in it.
@@ -1582,10 +1587,17 @@ public final class ChatPane extends android.content.ContextWrapper {
         Idea doIt = t.doIt != null && currentOffer != null ? currentOffer.canDo(t.doIt) : null;
         if (doIt == null && t.doIt == null) doIt = can != null ? can : room == IdeaEngine.Room.PLAYER
                 ? com.fadcam.ui.faditor.ai.joybot.PlayerEditIdeas.typed(text) : null;
+        // Asked the moment the chat opens, the project is still being read: its button joins the answer when it is known.
+        boolean late = t.doIt != null && currentOffer == null && projectId != null;
+        if (late) {
+            final String job = t.doIt;
+            JoybotPulse.check(this, projectId, room, (offer, fresh) -> {
+                Idea run = offer == null || isFinishing() || isDestroyed() ? null : offer.canDo(job);
+                if (run != null) card.buttons.addView(doItButton(run), 0);
+            });
+        }
         if (doIt != null) {
-            final Idea run = doIt;
-            card.buttons.addView(JoybotChatViews.cardButton(this, "Do it for me", run.hint,
-                    v -> runIdea(run, true)));
+            card.buttons.addView(doItButton(doIt));
         } else if ("slide".equals(t.doIt) && projectId != null) {
             card.buttons.addView(JoybotChatViews.cardButton(this, "Make one with me",
                     "Four quick questions and I'll build it", v -> { addUserMessage("Help me make a slide"); startSlideFlow(null); }));
@@ -1606,7 +1618,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             card.buttons.addView(JoybotChatViews.cardButton(this, "Show me how",
                     "Joybot points at the button so you can tap it yourself", v -> showHow(where)));
         }
-        if (card.buttons.getChildCount() == 0) card.root.removeView(card.buttons);
+        if (card.buttons.getChildCount() == 0) { if (!late) card.root.removeView(card.buttons); }
         else if (actor != null) com.fadcam.ui.lobby.JoybotDirector.optionsArrived(actor, card.buttons.getChildCount(), card.buttons);   // now and then he hops on them
         messagesContainer.addView(card.root);
         messageViews.add(card.root);

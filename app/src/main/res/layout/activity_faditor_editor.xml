@@ -2054,6 +2054,10 @@
 
         <TextView
             android:id="@+id/transition_inspector_type"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/s_ink_60"
@@ -2062,6 +2066,10 @@
 
         <TextView
             android:id="@+id/transition_inspector_motion"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/s_ink_60"
@@ -2071,6 +2079,10 @@
 
         <TextView
             android:id="@+id/transition_inspector_duration"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/s_ink_60"

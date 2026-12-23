@@ -920,30 +920,23 @@ public class SpritePalettePanel extends FrameLayout {
         if (callback == null || selected == null) return;
         final SpriteOverlayItem item = selected;
         final int keyCount = item.getFrameTrack().keys().size();
-        android.widget.PopupMenu menu = new android.widget.PopupMenu(getContext(), anchor);
-        menu.getMenu().add(0, 1, 0, "Cycle all cells");
-        menu.getMenu().add(0, 2, 1, "Ping-pong all cells");
-        menu.getMenu().add(0, 3, 2, "Hold this cell");
-        menu.getMenu().add(0, 4, 3, keyCount >= 2
-                ? "Save these " + keyCount + " keys as an animation"
-                : "Save as animation (needs 2+ keys)").setEnabled(keyCount >= 2);
-        menu.setOnMenuItemClickListener(mi -> {
-            if (callback == null) return false;
-            switch (mi.getItemId()) {
-                case 1: callback.onPresetStamp(item, SpritePresetStamper.Kind.CYCLE_ALL); return true;
-                case 2: callback.onPresetStamp(item, SpritePresetStamper.Kind.PINGPONG); return true;
-                case 3: callback.onPresetStamp(item, SpritePresetStamper.Kind.HOLD_CURRENT); return true;
-                case 4: {
+        new com.fadcam.ui.faditor.StudioPopup()
+                .add("Cycle all cells", false, true, () -> stamp(item, SpritePresetStamper.Kind.CYCLE_ALL))
+                .add("Ping-pong all cells", false, true, () -> stamp(item, SpritePresetStamper.Kind.PINGPONG))
+                .add("Hold this cell", false, true, () -> stamp(item, SpritePresetStamper.Kind.HOLD_CURRENT))
+                .add(keyCount >= 2 ? "Save these " + keyCount + " keys as an animation"
+                        : "Save as animation (needs 2+ keys)", false, keyCount >= 2, () -> {
+                    if (callback == null) return;
                     java.util.List<Integer> all = new java.util.ArrayList<>();
                     for (int i = 0; i < item.getFrameTrack().keys().size(); i++) all.add(i);
                     callback.onMakePresetFromKeys(item, all);
                     post(this::rebuild);
-                    return true;
-                }
-            }
-            return false;
-        });
-        menu.show();
+                })
+                .show(anchor);
+    }
+
+    private void stamp(@NonNull SpriteOverlayItem item, @NonNull SpritePresetStamper.Kind kind) {
+        if (callback != null) callback.onPresetStamp(item, kind);
     }
 
     /** Loop / ping-pong / once, as the design's own mark. */

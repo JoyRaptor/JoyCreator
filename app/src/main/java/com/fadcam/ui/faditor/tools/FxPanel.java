@@ -533,19 +533,16 @@ public final class FxPanel {
         ObjectDrawer.Kit.describe(sig, "Make " + param.label
                 + " follow the music: loudness, bass, kick, snare, hi-hats or the beat");
         sig.setOnClickListener(v -> {
-            android.widget.PopupMenu menu = new android.widget.PopupMenu(ctx, sig);
-            menu.getMenu().add(0, 0, 0, "Off");
-            for (int i = 0; i < FxMusic.SIGNALS.length; i++) menu.getMenu().add(0, i + 1, i + 1, FxMusic.LABELS[i]);
-            menu.setOnMenuItemClickListener(item -> {
-                int at = item.getItemId();
-                structural(stack, host, rebuild, at == 0 ? "Stop following the music" : "Follow the music", () -> {
-                    if (at == 0) fx.music.remove(param.name);
-                    else fx.music.put(param.name, new FxMusic.Link(FxMusic.SIGNALS[at - 1],
-                            link != null ? link.amount : 0.5f));
-                });
-                return true;
-            });
-            menu.show();
+            com.fadcam.ui.faditor.StudioPopup menu = new com.fadcam.ui.faditor.StudioPopup()
+                    .add("Off", link == null, true, () -> structural(stack, host, rebuild, "Stop following the music",
+                            () -> fx.music.remove(param.name)));
+            for (int i = 0; i < FxMusic.SIGNALS.length; i++) {
+                final int at = i;
+                menu.add(FxMusic.LABELS[i], link != null && FxMusic.SIGNALS[i].equals(link.signal), true,
+                        () -> structural(stack, host, rebuild, "Follow the music", () -> fx.music.put(param.name,
+                                new FxMusic.Link(FxMusic.SIGNALS[at], link != null ? link.amount : 0.5f))));
+            }
+            menu.show(sig);
         });
         row.addView(sig);
         if (link != null) {
@@ -566,6 +563,32 @@ public final class FxPanel {
             row.addView(amt, lp);
         }
         return row;
+    }
+
+    /** Bake {@code src}'s {@code prop} readings onto the knob as keys, in one undo step. */
+    private static void follow(@NonNull Context ctx, @NonNull FxStack stack, @NonNull FxInstance fx,
+                               @NonNull FxParam param, @NonNull Host host, @NonNull Runnable rebuild,
+                               @NonNull KnobFollow.Source src, int prop, @NonNull String word) {
+        String track = fx.track(param, 0);
+        long t0 = Math.max(0, src.startMs);
+        float now = stack.keys != null ? stack.keys.valueAt(track, t0, fx.getScalar(param))
+                : fx.getScalar(param);
+        KnobFollow.Keys keys = KnobFollow.bake(src.readings[prop], t0, src.endMs, now,
+                KnobFollow.target(now, param.min, param.max), 0.02f);
+        if (keys == null) {
+            android.widget.Toast.makeText(ctx, ctx.getString(com.fadcam.R.string.fx_follow_still,
+                    src.label, word), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        structural(stack, host, rebuild, ctx.getString(com.fadcam.R.string.fx_follow_undo,
+                param.label, src.label), () -> {
+            if (stack.keys == null) stack.keys = new com.fadcam.ui.faditor.keyframe.KeyframeSet();
+            stack.keys.removeProperty(track);
+            com.fadcam.ui.faditor.keyframe.KeyframeTrack k = stack.keys.getOrCreate(track);
+            for (int i = 0; i < keys.size(); i++) {
+                k.put(keys.ms[i], keys.value[i], com.fadcam.ui.faditor.keyframe.Easing.LINEAR);
+            }
+        });
     }
 
     // ── Follows an object (W1-P007) ─────────────────────────────────────────
@@ -589,43 +612,20 @@ public final class FxPanel {
         ObjectDrawer.Kit.describe(pick, ctx.getString(com.fadcam.R.string.fx_follow_hint, param.label));
         pick.setOnClickListener(v -> {
             java.util.List<KnobFollow.Source> sources = host.followSources();
-            android.widget.PopupMenu menu = new android.widget.PopupMenu(ctx, pick);
+            com.fadcam.ui.faditor.StudioPopup menu = new com.fadcam.ui.faditor.StudioPopup();
             String[] words = {
                     ctx.getString(com.fadcam.R.string.fx_follow_across),
                     ctx.getString(com.fadcam.R.string.fx_follow_up),
                     ctx.getString(com.fadcam.R.string.fx_follow_size),
                     ctx.getString(com.fadcam.R.string.fx_follow_turn)};
-            for (int s = 0; s < sources.size(); s++) {
-                android.view.SubMenu sub = menu.getMenu().addSubMenu(sources.get(s).label);
-                for (int p = 0; p < words.length; p++) sub.add(0, s * 8 + p, p, words[p]);
-            }
-            menu.setOnMenuItemClickListener(item -> {
-                if (item.hasSubMenu()) return false;
-                KnobFollow.Source src = sources.get(item.getItemId() / 8);
-                int prop = item.getItemId() % 8;
-                String track = fx.track(param, 0);
-                long t0 = Math.max(0, src.startMs);
-                float now = stack.keys != null ? stack.keys.valueAt(track, t0, fx.getScalar(param))
-                        : fx.getScalar(param);
-                KnobFollow.Keys keys = KnobFollow.bake(src.readings[prop], t0, src.endMs, now,
-                        KnobFollow.target(now, param.min, param.max), 0.02f);
-                if (keys == null) {
-                    android.widget.Toast.makeText(ctx, ctx.getString(com.fadcam.R.string.fx_follow_still,
-                            src.label, words[prop]), android.widget.Toast.LENGTH_SHORT).show();
-                    return true;
+            for (KnobFollow.Source src : sources) {
+                menu.heading(src.label);
+                for (int p = 0; p < words.length; p++) {
+                    final int prop = p;
+                    menu.add(words[p], false, true, () -> follow(ctx, stack, fx, param, host, rebuild, src, prop, words[prop]));
                 }
-                structural(stack, host, rebuild, ctx.getString(com.fadcam.R.string.fx_follow_undo,
-                        param.label, src.label), () -> {
-                    if (stack.keys == null) stack.keys = new com.fadcam.ui.faditor.keyframe.KeyframeSet();
-                    stack.keys.removeProperty(track);
-                    com.fadcam.ui.faditor.keyframe.KeyframeTrack k = stack.keys.getOrCreate(track);
-                    for (int i = 0; i < keys.size(); i++) {
-                        k.put(keys.ms[i], keys.value[i], com.fadcam.ui.faditor.keyframe.Easing.LINEAR);
-                    }
-                });
-                return true;
-            });
-            menu.show();
+            }
+            menu.show(pick);
         });
         row.addView(pick);
         return row;

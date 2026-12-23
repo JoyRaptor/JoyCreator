@@ -652,12 +652,19 @@ switch ($Cmd) {
             $lines | Select-Object -Last 40 | ForEach-Object { Write-Host "  $_" }
         }
     }
+    "cancel" {
+        # Stops one run YOU started; its number must be given (never "the last one", which may be somebody else's).
+        if ($Rest.Count -lt 1 -or $Rest[0] -notmatch '^\d+$') { throw "cancel needs the run's number" }
+        Api "POST" "/actions/runs/$($Rest[0])/cancel" | Out-Null
+        Write-Host "asked to stop run $($Rest[0])"
+    }
     "motion-emu" {
         # The Studio motion/order instrumented tests (.github/workflows/stu7-motion-emulator.yml): tests all, order, layer,
         # footage, ...; fault none or one the workflow lists; device pixel_4 or pixel_tablet.
         $script:Workflow = "stu7-motion-emulator.yml"
         $x = @{ tests = $(if ($Rest.Count -ge 2) { $Rest[1] } else { "all" }); fault = $(if ($Rest.Count -ge 3) { $Rest[2] } else { "none" }) }
         if ($Rest.Count -ge 4) { $x.device = $Rest[3] }
+        if ($x.tests -match ",") { throw "one name at a time: a list would run every test" }
         $id = Start-Build $Rest[0] "" "" $x
         $ok = Wait-Build $id
         try {

@@ -112,6 +112,15 @@ public final class RippleAnswer {
         return t;
     }
 
+    /**
+     * {@link #restore} as the end of an edit, an Undo or a Redo: where things now are is what groups keep to. Without
+     * it a group sees one of its things moved, and moves the others after it.
+     */
+    public static void place(@NonNull Timeline tl, @NonNull Times t) {
+        restore(tl, t);
+        tl.rebaselineLinkOffsets();
+    }
+
     /** Puts every layer named in [t] back where [t] has it. Layers [t] does not know are left alone. */
     public static void restore(@NonNull Timeline tl, @NonNull Times t) {
         for (TextOverlayItem o : tl.getTextOverlays()) {

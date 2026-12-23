@@ -2489,14 +2489,14 @@ public final class LayerGestureController {
             // second trim started from a wrong idea of where the clip was (owner 12-13, "the trim does not hold").
             // Each move is worked out from the state the drag BEGAN with, never from the last move, so nothing
             // accumulates. No-overlap law (PHASE-R R2): a neighbour in the lane stops growth, never pushes a
-            // pre-existing overlap inward, and the 500 ms minimum always wins. The volume and pan curves follow
+            // pre-existing overlap inward, and the shortest length always wins. The volume and pan curves follow
             // the sound (ItemOpsBind.trim): a dip stays on its moment, a fade stays on its edge.
             com.fadcam.ui.faditor.model.ItemOps.Window w0 = soundBefore.window;
             com.fadcam.ui.faditor.model.ItemOps.Window w = left
                     ? com.fadcam.ui.faditor.model.ItemOps.trimLeftTo(w0, targetTimeMs,
-                            trimSiblingFloor(Math.max(0, targetTimeMs), w0.endMs()), AUDIO_MIN_TRIM_GAP_MS)
+                            trimSiblingFloor(Math.max(0, targetTimeMs), w0.endMs()), com.fadcam.ui.faditor.model.ItemOpsBind.SOUND_MIN_LEN_MS)
                     : com.fadcam.ui.faditor.model.ItemOps.trimRightTo(w0, targetTimeMs,
-                            trimSiblingCeil(w0.startMs, targetTimeMs), AUDIO_MIN_TRIM_GAP_MS);
+                            trimSiblingCeil(w0.startMs, targetTimeMs), com.fadcam.ui.faditor.model.ItemOpsBind.SOUND_MIN_LEN_MS);
             com.fadcam.ui.faditor.model.ItemOpsBind.trim(ac, soundBefore, w);
         } else if (item.getAdjustment() != null) {
             // An adjustment layer trims like a range, not like media: there is no source to run

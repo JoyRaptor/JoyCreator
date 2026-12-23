@@ -80,12 +80,39 @@ def door(name, acts):
     close(name, step(name))
     back()
     if not in_jb():
+        # nothing was open: that door only shows or hides the layers, or a system picker took the first Back
+        if name not in ("Layers off and on", "Pin"):
+            say("FAIL", "%s: Back left JoyBrush instead of closing it" % name)
         j.reopen(False)
     elif not find("tap again for the brushes"):
         say("INFO", "%s: one Back does not bring the strip back" % name)
         step(name + " after Back")
         back()
         if not in_jb():
+            j.reopen(False)
+
+
+def inside(where):
+    """Everything open is wholly on the screen, and Back still closes it without leaving."""
+    nodes = step(where, look=True)
+    w, h = j.size_now
+    off = [n for n in leaves(nodes) if n.b[2] > w or n.b[3] > h or n.b[0] < 0 or n.b[1] < 0]
+    check(not off, "%s: every button is on the screen%s" % (where, "; not: " + off[0].words()[:60] if off else ""))
+    return nodes
+
+
+def turns(side):
+    """The phone turns with something open: it stays on the screen, and Back closes it and nothing else."""
+    for name, act, word in (("Tools menu", "tap:boards, rulers and guides", "Image board"), ("Brush settings", "hold:tap again for the brushes", "Put every slider back"),
+                            ("Joybot menu", "tap:ask it to add layers", "Earlier versions")):
+        if not check(j.do(act), "%s opens" % name):
+            continue
+        for s in (1 - side, side):
+            turn(s)
+            nodes = inside("%s turned %d" % (name, s))
+            check(bool(find(word, nodes)), "%s is still there after the turn" % name)
+        back()
+        if not check(in_jb(), "%s: Back after a turn stays in JoyBrush" % name):
             j.reopen(False)
 
 
@@ -99,7 +126,26 @@ def walk(side=0, with_pen=False):
     check(got > .02, "a %s stroke paints where it is drawn (%.2f %%)" % ("pen" if with_pen else "finger", got))
     close("page", step("page", look=True))
     for name, acts in j.DOORS:
+        if name in ("Brush drawer", "Layer options"):
+            continue                    # their second tap closes them when the brush or the layer is in hand already
         door(name, acts)
+    door("Brush drawer", ["tap:tap again for the brushes"] + ([] if find("Done: put the brushes away") else ["tap:tap again for the brushes"]))
+    if check(bool(find("Delete layer", j.layer_menu())), "the layer's options open"):
+        close("Layer options", step("Layer options", look=True))
+        back()
+    # the standing panels: the brushes, then the settings beside them
+    if tap("tap again for the brushes") and not find("Done: put the brushes away"):
+        tap("tap again for the brushes")
+    if check(bool(find("Done: put the brushes away")), "the standing brush panel opens"):
+        j.do("hold:tap again for the brushes")
+        close("Both panels", inside("Both panels"))
+        back()
+        check(in_jb() and bool(find("Done: put the brushes away")), "Back closes the settings first")
+        back()
+        n = ui()
+        check(in_jb() and not find("Done: put the brushes away", n), "Back closes the brushes next, and JoyBrush stays")
+        if not in_jb():
+            j.reopen(False)
     turn(0 if side else 1)
     step("turned", look=True)
     turn(side)
@@ -107,6 +153,7 @@ def walk(side=0, with_pen=False):
 
 
 WALKS = {
+    "turns": lambda: (j.new_drawing(), turn(1), screen(), turns(1)),
     "side": lambda: walk(1), "side_pen": lambda: walk(1, True),
     "tab": lambda: walk(0), "tab_pen": lambda: walk(0, True), "tab_up": lambda: walk(1),
 }

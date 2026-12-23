@@ -162,13 +162,13 @@ public final class ExportNotice {
         int slash = name.lastIndexOf('/');
         if (slash >= 0) name = name.substring(slash + 1);
         FileKind fk = FileKind.of(name);
-        if (fk != FileKind.VIDEO && fk != FileKind.IMAGE) return null;
+        if (fk != FileKind.VIDEO && fk != FileKind.IMAGE && fk != FileKind.AUDIO) return null;
         LibraryItem it = new LibraryItem(key != null ? key : "file:" + link, LibraryKind.EXPORTS,
                 FileKind.baseOf(name), System.currentTimeMillis(), 0L, false);
         it.fileKind = fk;
         it.fileName = name;
         it.uri = link;
-        it.thumb = link;
+        if (fk != FileKind.AUDIO) it.thumb = link;
         return it;
     }
 }

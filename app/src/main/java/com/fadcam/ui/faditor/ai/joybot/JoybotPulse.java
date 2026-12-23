@@ -60,7 +60,7 @@ public final class JoybotPulse {
                                                  @NonNull IdeaEngine.Room room) {
         try {
             Context app = context.getApplicationContext();
-            FaditorProject p = new ProjectStorage(app).load(projectId);
+            FaditorProject p = new JoybotStorage(app).load(projectId);   // the open Studio's own copy, when it is on screen
             if (p == null) return null;
             boolean online = AiService.ready(app, AiKey.get(app));
             ProjectFacts f = ProjectFactsReader.read(app, p, online);

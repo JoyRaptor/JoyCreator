@@ -138,6 +138,10 @@ public final class PlayerHands {
         while (undos.size() > 20) undos.removeFirst();
     }
 
+    /** The newest change still there to take back, or null: a card's Undo is only for its own change. */
+    @Nullable
+    public static Runnable newest() { return undos.peekLast(); }
+
     /** Takes back the newest change; null when there was none. */
     @Nullable
     public static String undo() {

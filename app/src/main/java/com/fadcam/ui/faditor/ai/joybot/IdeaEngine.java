@@ -65,12 +65,48 @@ public final class IdeaEngine {
         /**
          * The idea that does a help answer's job ({@code HelpBook.Topic.doIt}) in this project as it is now, whether or
          * not it is one of the buttons shown (it was asked for, so a button put away earlier counts too), or null.
+         * A button is about one clip; "how do I cut the ums" is about the video, so every clip it applies to is done, as
+         * one job with one undo.
          */
         @Nullable public Idea canDo(@NonNull String key) {
             String other = "captions_new".equals(key) ? "captions_on"    // the words are already written down
                     : "cut_ums".equals(key) ? "find_ums" : "silences".equals(key) ? "tighten" : key;
-            for (String k : new String[]{key, other}) for (Idea i : possible) if (i.key.equals(k)) return i;
+            List<Idea> mine = new ArrayList<>();
+            for (Idea i : possible) if (i.key.equals(key)) mine.add(i);
+            // Finding hidden ums listens to everything twice (minutes): only when there are none to see.
+            if (mine.isEmpty() || (!other.equals(key) && !"cut_ums".equals(key))) {
+                for (Idea i : possible) if (!other.equals(key) && i.key.equals(other)) mine.add(i);
+            }
+            return mine.isEmpty() ? null : mine.size() == 1 || mine.get(0).kind != Idea.Kind.DIRECT ? mine.get(0) : together(mine);
+        }
+
+        /**
+         * {@code was}, as it should run in this project as it is NOW, or null when there is nothing left for it to do: the
+         * project may have changed since it was offered (a clip deleted, the job already done). {@code job}: the help
+         * answer's job it came from, or null for a button about one clip.
+         */
+        @Nullable public Idea now(@NonNull Idea was, @Nullable String job) {
+            if (job != null) return canDo(job);
+            for (Idea i : possible) if (i.quietId().equals(was.quietId())) return i;
             return null;
+        }
+
+        /** The same job on several clips, as one: each clip's steps in turn, a step they share only once. */
+        @NonNull private static Idea together(@NonNull List<Idea> each) {
+            Idea first = each.get(0);
+            String what;
+            switch (first.key) {
+                case "captions_new": case "captions_on": what = "Add captions to all my clips"; break;
+                case "cut_ums": what = "Cut the ums in all my clips"; break;
+                case "find_ums": what = "Find and cut the ums in all my clips"; break;
+                case "silences": case "tighten": what = "Remove the silences in all my clips"; break;
+                default: what = first.say; break;
+            }
+            Idea.Builder b = Idea.of(first.key, first.kind, first.label).say(what).hint(first.hint)
+                    .undo(what.replace("all my clips", "all clips")).priority(first.priority);
+            Set<String> seen = new LinkedHashSet<>();
+            for (Idea i : each) for (Idea.Step s : i.steps) if (seen.add(s.toString())) b.step(s);
+            return b.build();
         }
 
         /** True when there is a real suggestion (not just "Something else?"). */
@@ -82,6 +118,24 @@ public final class IdeaEngine {
         @Nullable
         public Idea best() {
             return hasIdea() ? ideas.get(0) : null;
+        }
+    }
+
+    /** Jobs worked out from the project itself: read it again just before running one ({@link Offer#now}). */
+    public static boolean isProjectJob(@NonNull String key) { return nothingLeft(key) != null; }
+
+    /** What Joybot says when a job he offered has nothing left to do by the time it is pressed; null for other ideas. */
+    @Nullable
+    public static String nothingLeft(@NonNull String key) {
+        switch (key) {
+            case "transcribe": return "Nothing left to transcribe: every clip with sound has its words, or is gone.";
+            case "captions_new": case "captions_on": return "Nothing left to caption: captions are already on, or the clip is gone.";
+            case "cut_ums": case "find_ums": return "No ums left to cut: they're already out, or the clip is gone.";
+            case "silences": case "tighten": return "No silences left to cut here.";
+            case "transitions": return "There's nothing left to blend: your clips already have transitions, or there are too few of them now.";
+            case "visualizer": return "Your sound already has a visualizer, or it's gone from the project.";
+            case "lecture": case "chapters": case "broll": return "The project has changed, so there's nothing left for me to do there.";
+            default: return null;
         }
     }
 

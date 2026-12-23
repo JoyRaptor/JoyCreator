@@ -164,6 +164,13 @@ public class AIChatState {
          */
         boolean adopt(@androidx.annotation.NonNull String json, @androidx.annotation.NonNull String label,
                       @androidx.annotation.NonNull String request);
+
+        /**
+         * The chat's Undo for the change that came with {@code request}: one press of this editor's own Undo, only while
+         * that change is still its newest step. False (and nothing touched) when the person has done something since.
+         * Called on the main thread.
+         */
+        default boolean takeBack(@androidx.annotation.NonNull String request) { return false; }
     }
 
     private static volatile String liveProjectId;

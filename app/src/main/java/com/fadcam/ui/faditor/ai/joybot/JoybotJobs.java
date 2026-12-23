@@ -93,7 +93,8 @@ public final class JoybotJobs {
     }
 
     /** Run an idea's steps (see {@link DirectRunner}) where closing the chat can't stop it. */
-    public static void run(@NonNull Context context, @NonNull String projectId, @NonNull Idea idea) {
+    public static void run(@NonNull Context context, @NonNull String projectId, @NonNull IdeaEngine.Room room,
+                           @NonNull Idea idea, @Nullable String job) {
         final Context app = context.getApplicationContext();
         final java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
         LIVE.add(stop);
@@ -104,7 +105,8 @@ public final class JoybotJobs {
             AIChatState.liveWriteRequest = UUID.randomUUID().toString();
             DirectRunner.Result r;
             try {
-                r = DirectRunner.run(app, projectId, idea, (task, percent) -> {
+                // Read again HERE, on the one worker: a job queued behind another sees what that one did.
+                r = DirectRunner.runNow(app, projectId, room, idea, job, (task, percent) -> {
                     AIJobService.update(app, "Joybot: " + task, percent);
                     MAIN.post(() -> {
                         Listener l = listener;
@@ -118,7 +120,7 @@ public final class JoybotJobs {
             }
             LIVE.remove(stop);
             AIJobService.stop(app);
-            final Done done = new Done(projectId, idea, r);
+            final Done done = new Done(projectId, r.ran != null ? r.ran : idea, r);
             MAIN.post(() -> deliver(done));
         });
     }

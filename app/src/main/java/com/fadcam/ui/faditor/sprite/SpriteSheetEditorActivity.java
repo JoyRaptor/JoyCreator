@@ -769,6 +769,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         @Override public boolean adopt(@NonNull String json, @NonNull String label, @NonNull String request) {
             return adoptFromJoybot(json, label, request);
         }
+
+        @Override public boolean takeBack(@NonNull String request) {
+            if (undoStack.isEmpty() || joybotSteps.opens(request, undoMoves)) return false;
+            undo();
+            return true;
+        }
     };
     private int labSelected = 0;
     private ScrollView benchScroll;

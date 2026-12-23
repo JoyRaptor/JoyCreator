@@ -5257,7 +5257,10 @@ class JoyBrushActivity : Activity() {
         val missed = made.size - placed + (asked - made.size)
         android.util.Log.i(tag, "placed $placed of $asked pictures")
         // Saved now, not at the next quiet autosave: ending the app in between lost them.
-        if (placed > 0) saves.request(SaveReason.IDLE, SaveDest.Working)
+        if (placed > 0) {
+            android.util.Log.i(tag, "save asked: busy ${saves.busy}, waiting ${saves.pending}, stroke ${canvas.strokeInProgress}")
+            saves.request(SaveReason.IDLE, SaveDest.Working)
+        }
         toast(when {
             placed == 0 -> "No room for another layer, so nothing was brought in."
             placed == 1 && missed == 0 -> "Picture on a new layer. Drag its box to move it; the corners size it."

@@ -103,6 +103,7 @@ STUDIO_SUITES="$STUDIO_SUITES videokeep" # LIB-m1/m2: a video's sound and frame 
 STUDIO_SUITES="$STUDIO_SUITES renamelinks" # LIB-m3: a Library rename carries Studio projects, folder copies, TextLab/VisLab looks; remembered moves never loop on Undo
 STUDIO_SUITES="$STUDIO_SUITES fmp4open" # owner 12-19: a long raw recording opens with no main-thread scan, kept index, one whole background copy (own line)
 STUDIO_SUITES="$STUDIO_SUITES extractsound" # 12-22: Extract audio lands where its clip plays, with its trim, speed, level, fades and pan (own line)
+STUDIO_SUITES="$STUDIO_SUITES endgrab" # STF-b: a flick that begins on an end looks along the film, a trim starts at once (own line)
 STUDIO_SUITES="$STUDIO_SUITES pickmove" # UX-GRP: the picked set and the push tab move film clips, layers and sounds together; one Undo; no desync (own line)
 STUDIO_SUITES="$STUDIO_SUITES heldcopy" # 12-22: nothing on the screen waits for a copy into the folder; the folder's own tests (own line)
 SUITES="${*:-$STUDIO_SUITES}"

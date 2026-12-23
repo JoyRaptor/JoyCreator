@@ -124,6 +124,9 @@ public class PrefsBackupBottomSheetFragment extends BottomSheetDialogFragment {
             listContainer.addView(buildDivider());
             // Reset
             listContainer.addView(buildActionRow(R.drawable.ic_delete, getString(R.string.prefs_reset_label), getString(R.string.prefs_reset_subtitle), v->promptResetDialog()));
+            View card = view.findViewById(R.id.picker_card_container);
+            if (card != null) card.setBackground(null);
+            com.fadcam.ui.dialogkit.KitRows.pills(listContainer);
         }
     }
 

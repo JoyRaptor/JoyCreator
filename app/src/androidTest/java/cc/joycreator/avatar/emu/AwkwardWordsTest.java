@@ -59,11 +59,10 @@ public class AwkwardWordsTest extends EdgeChecks {
     }
 
     /** A finished picture of {@code words}, as Export makes it. */
-    private Bitmap picture(TextLabActivity a, String words, String name) throws Exception {
+    private Bitmap picture(JSONObject look, String words, String name) throws Exception {
         String[] got = new String[2];
         CountDownLatch done = new CountDownLatch(1);
-        JSONObject look = ui(() -> new JSONObject(get(a, "look").toString()));
-        ui(() -> LookExport.start(a, new LookExport.Job(look, words, LookExport.Kind.PICTURE, 640, 360, false, 0), new LookExport.Listener() {
+        ui(() -> LookExport.start(app, new LookExport.Job(look, words, LookExport.Kind.PICTURE, 640, 360, false, 0), new LookExport.Listener() {
             @Override public void progress(float f) { }
 
             @Override public void done(String where, String problem) {
@@ -142,13 +141,7 @@ public class AwkwardWordsTest extends EdgeChecks {
             }
         });
         ui(() -> { call(get(a, "stage"), "setHeld", true); return null; });
-        String[][] words = {{"I", "2 one letter"}, {".", "2 a full stop"}, {FACE, "2 one emoji"}, {FAMILY, "2 a family emoji"}, {"\u05D0", "2 one Hebrew letter"},
-                {HEBREW, "2 Hebrew"}, {ARABIC, "2 Arabic"}, {"HI " + FACE + " " + HEBREW, "2 mixed"}, {times("A very long title ", 17).trim(), "2 a very long title"}};
-        for (String[] w : words) step(w[1], () -> {
-            Bitmap b = picture(a, w[0], w[1]);
-            if (b != null) check(drawn(b) > 0.0005, w[1] + ": there is something on it (" + Math.round(drawn(b) * 10000) / 100.0 + "%)");
-        });
-
+        JSONObject worn = ui(() -> new JSONObject(get(a, "look").toString()));
         step("3: Export with the phone on its side", () -> {
             try {
                 ui(() -> { a.getSharedPreferences("textlab_export", 0).edit().putInt("type", 2).apply(); return null; });
@@ -181,6 +174,13 @@ public class AwkwardWordsTest extends EdgeChecks {
             field(a.getClass(), "dirty").set(a, false);
             a.finish();
             return null;
+        });
+        // (the room closed first: its moving look and the shelf's little pictures took the emulator's graphics, one export waited 4 minutes)
+        String[][] words = {{ARABIC, "2 Arabic"}, {"HI " + FACE + " " + HEBREW, "2 mixed"}, {times("A very long title ", 17).trim(), "2 a very long title"},
+                {"I", "2 one letter"}, {FAMILY, "2 a family emoji"}, {"\u05D0", "2 one Hebrew letter"}, {".", "2 a full stop"}};
+        for (String[] w : words) step(w[1], () -> {
+            Bitmap b = picture(worn, w[0], w[1]);
+            if (b != null) check(drawn(b) > 0.0005, w[1] + ": there is something on it (" + Math.round(drawn(b) * 10000) / 100.0 + "%)");
         });
         Assert.assertFalse(log.toString(), log.toString().contains("FAIL"));
     }

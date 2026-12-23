@@ -171,6 +171,7 @@ public class SpriteGridEditorView extends View {
             @Override public boolean onScale(ScaleGestureDetector d) {
                 float by = SheetHold.step(scaleNow(), d.getScaleFactor(), fitScale());
                 viewMatrix.postScale(by, by, d.getFocusX(), d.getFocusY());
+                moved = true;
                 keepOnScreen();
                 invalidate();
                 return true;
@@ -425,17 +426,12 @@ public class SpriteGridEditorView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         super.onSizeChanged(w, h, oldW, oldH);
-        keepOnScreen();
+        if (!moved && matrixInitialized && w > 0 && h > 0) fitToView();
+        else keepOnScreen();
     }
 
-    /** True while the sheet shows whole and centred, as Fit leaves it. */
-    public boolean isFitted() {
-        if (renderer == null || !matrixInitialized) return true;
-        float fit = fitScale();
-        if (Math.abs(scaleNow() - fit) > fit * 0.02f) return false;
-        return Math.abs(mv[Matrix.MTRANS_X] - (getWidth() - renderer.sourceWidth() * fit) / 2f) < 4f * density
-                && Math.abs(mv[Matrix.MTRANS_Y] - (getHeight() - renderer.sourceHeight() * fit) / 2f) < 4f * density;
-    }
+    /** Set by the hand that zooms or drags the sheet; until then it stays fitted, whatever size the panels leave it. */
+    private boolean moved;
 
     // Double tap fits. Fitted, a tap acts at once, so tapping a cell four times still adds it four times. Zoomed or
     // dragged, a tap waits a moment to see whether it is the first half of a double tap, so fitting never adds a frame.
@@ -460,7 +456,7 @@ public class SpriteGridEditorView extends View {
             return;
         }
         flushTap();
-        if (colorPickMode || isFitted()) { handleTap(x, y); return; }
+        if (colorPickMode || !moved) { handleTap(x, y); return; }
         tapX = x;
         tapY = y;
         tapWaits = true;
@@ -476,6 +472,7 @@ public class SpriteGridEditorView extends View {
 
     private void fitToView() {
         if (renderer == null) return;
+        moved = false;
         fittedW = renderer.sourceWidth();
         fittedH = renderer.sourceHeight();
         float sw = renderer.sourceWidth(), sh = renderer.sourceHeight();
@@ -551,6 +548,7 @@ public class SpriteGridEditorView extends View {
                     updatePivotFromTouch(x, y);
                 } else if (!maybeTap) {
                     viewMatrix.postTranslate(x - lastX, y - lastY);
+                    moved = true;
                     keepOnScreen();
                     invalidate();
                 }

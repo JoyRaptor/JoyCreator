@@ -69,8 +69,8 @@ PY
 adb push /tmp/demo_t.json /data/local/tmp/demo_t.json >/dev/null
 adb shell "run-as $PKG cp /data/local/tmp/demo_t.json files/faditor/projects/$DEMO/project.json"
 open_project "$DEMO"
-# one tap on the caption brings its style bar; the stopwatch there opens the keyframe drawer
-adb shell input tap 540 1015; settle 4; tap_or "caption_kf_arm_shortcut" caption_bar; shot caption_drawer; dump caption_drawer
+# a long press on the CC lane's bar arms caption keyframes and opens their drawer
+adb shell input swipe 700 1860 700 1860 900; settle 5; shot caption_drawer; dump caption_drawer
 grep -q caption_kf_prev /tmp/ui.xml && res "SHOT caption_drawer" || res "MISS caption_drawer"
 open_project "$DEMO"
 strip_to "tool_transcript" transcript && {

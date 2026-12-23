@@ -28,7 +28,9 @@ START="ABCD s=6200 t2=3500 t3=6500"
 # 1. the button
 hold "$X_B" $TY 700; settle 1; shot one_picked
 swipe "$X_C" $((SY - 6)) $((X_C + 24)) $SY 500; settle 1; check "a title and a sound" "$(picked)" "2 picked"
-tap_text "Keep these together" >/dev/null; settle 1; hdump; shot joined
+tap_text "Keep these together" >/dev/null; hdump
+grep "Together now" /tmp/ui.xml | grep -q 'text="Together now[^>]*bounds="\[0,0\]\[0,0\]"' && hdump   # not laid out yet
+shot joined
 python3 - <<'PY'
 import re
 t = open("/tmp/ui.xml", encoding="utf-8", errors="replace").read()

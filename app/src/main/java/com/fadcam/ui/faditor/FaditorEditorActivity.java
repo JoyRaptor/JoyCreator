@@ -5421,6 +5421,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         if (chatPane != null) chatPane.onConfigurationChanged(newConfig);
+        sizeExportFilm();
         if (topBarPlacement != null) {
             topBarPlacement.apply();
             View root = findViewById(R.id.editor_root);
@@ -18338,6 +18339,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return com.fadcam.ui.faditor.export.ExportSheetParts.note(this, root, textRes);
     }
 
+    /** VOX-3f: Studio is not built again when the phone is turned, so the animation takes its size for this way up
+     *  here; left at the upright size it pushed Cancel off a phone held sideways. */
+    private void sizeExportFilm() {
+        if (exportFilm == null) return;
+        android.view.ViewGroup.MarginLayoutParams lp = (android.view.ViewGroup.MarginLayoutParams) exportFilm.getLayoutParams();
+        lp.width = getResources().getDimensionPixelSize(R.dimen.rendering_film_width);
+        lp.bottomMargin = getResources().getDimensionPixelSize(R.dimen.rendering_film_gap);
+        exportFilm.setLayoutParams(lp);
+    }
 
     /** VOX-3f: while a film is being made the Rendering animation stands where the status icon is; it stops the
      *  moment it is hidden (the view sees to that itself) and gives the place back to the tick when the film is done. */

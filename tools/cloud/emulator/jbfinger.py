@@ -22,7 +22,8 @@ def moved(at, dx, dy): return {k: (x + dx, y + dy, p) for k, (x, y, p) in at.ite
 
 
 def finger_tap(n):
-    f.fingers([hand(n)] * 3)
+    """Down and up in two steps: a slow emulator took longer than a tap may last over four."""
+    f.fingers([hand(n)])
     time.sleep(1.5)
 
 
@@ -108,9 +109,15 @@ def kids_brushes():
         j.finish()
     drag(1, .5, 0)                  # the page is somebody's now
     mode("Kids")
-    for name, shelf in (("Sable", "All"), ("Marker", "All"), ("Pencil", "All"), ("Round", "Watercolour"), ("Oil flat", "Oils"), ("Smudge", "All")):
+    for name, shelf in (("Sable", "All"), ("Pencil", "All"), ("Round", "Watercolour"), ("Oil flat", "Oils"), ("Marker", "All"), ("Smudge", "All")):
         if not j.pick_brush(name, shelf):
-            say("INFO", "no brush called %s" % name)
+            check(False, "%s is in the drawer" % name)
+            shot("no_brush_" + name.replace(" ", "_"))
+            tap("tap again for the brushes")
+            time.sleep(2)
+            say("INFO", "the drawer: %s" % "; ".join(m.desc.split(".")[0] for m in ui() if "Hold for its settings" in m.desc))
+            shot("drawer")
+            j.back()
             continue
         time.sleep(4)
         a = pixels()
@@ -119,12 +126,14 @@ def kids_brushes():
         b = pixels()
         shot("kids_" + name.lower().replace(" ", "_"))
         each = lines_painted(a, b)
-        if name == "Smudge":
-            continue                # only what is under it moves: for the eye
         check(all(e > .002 for e in each), "%s: four fingers, four lines (%s)" % (name, " ".join("%.1f%%" % (100 * e) for e in each)))
         undo()
         time.sleep(3)
         check(same(a, pixels(), .004), "%s: one Undo takes them all (%s left)" % (name, ink(a, pixels())))
+        if name == "Marker":
+            four_lines()            # stays, for the smudge to smear
+            time.sleep(3)
+            shot("before_smudge")
     j.crashes("kids")
     j.finish()
 
@@ -138,10 +147,13 @@ def walk():
     drag(1, .5, 0)
     one = pixels()
     check(not same(blank, one), "no pen yet: one finger paints (%s)" % ink(blank, one))
-    finger_tap(2)
-    check(same(blank, pixels()), "two fingers tapping take it back")
-    finger_tap(3)
-    check(same(one, pixels()), "three put it again")
+    hits = 0
+    for _ in range(5):              # each time from the painted page, so a miss does not spoil the next
+        finger_tap(2)
+        gone = same(blank, pixels())
+        finger_tap(3)
+        hits += gone and same(one, pixels())
+    check(hits == 5, "two fingers tapping take it back and three put it again, %d times of 5" % hits)
     pen(.55, .6)
     pen(.65, .7)
     three = pixels()

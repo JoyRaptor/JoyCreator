@@ -6,6 +6,7 @@ The room never stands still, so uiautomator never answers there: the app's own v
 """
 import math
 import random
+import re
 import sys
 import time
 import xml.etree.ElementTree as ET
@@ -199,6 +200,35 @@ def walk_artist():
             p.tap("Save", n, True, wait=4)
     time.sleep(3)
     seen("the lobby afterwards")
+    p.done()
+
+
+def rooms():
+    """How many Avatar rooms are open, one on another."""
+    return len(re.findall(r"\* Hist .*AvatarRoomActivity", sh("dumpsys activity activities")))
+
+
+def walk_twice():
+    """A small child's double tap on the lobby's Character button opens one room: on the first visit, and on a later one."""
+    p = Person("double tap")
+    fresh()
+    f.to_lobby(p)
+    for when in ("first visit", "later visit"):
+        p.goal(when)
+        n = find("New character")
+        if not check(bool(n), "%s: the Character button is there" % when):
+            return
+        sh("input tap %d %d & input tap %d %d; wait" % (n.cx, n.cy, n.cx, n.cy))
+        time.sleep(15)
+        k = rooms()
+        shot(when)
+        check(k == 1, "%s: a double tap opens one Avatar room (open: %d)" % (when, k))
+        for _ in range(8):
+            if not room():
+                break
+            back()
+            time.sleep(3)
+        time.sleep(3)
     p.done()
 
 

@@ -18,8 +18,8 @@ ffmpeg -loglevel error -y $pic $(tone 600) -map 0:v -map 1:a -ac 1 $enc $M/mono.
 cp $M/six.mp4 "$OUT/source_six.mp4"
 
 exports() {   # every export on the device, wherever the app put it
-    { adb shell "find /sdcard -type f -name 'JoyCreator_*.mp4' 2>/dev/null"
-      adb shell "run-as $PKG find /sdcard/Android/data/$PKG files -type f -name 'JoyCreator_*.mp4' 2>/dev/null"; } | tr -d '\r' | sort -u
+    { adb shell "find /sdcard -type f -name 'TEST *.mp4' 2>/dev/null"
+      adb shell "run-as $PKG find /sdcard/Android/data/$PKG files -type f -name 'TEST *.mp4' 2>/dev/null"; } | tr -d '\r' | sort -u
 }
 run() {   # <name> <film> <true|false: the 5.1 tick>
     proj "TEST-$1" "{\"clips\":[c(\"$2\",4000,0)]}"

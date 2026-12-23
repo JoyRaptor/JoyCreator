@@ -11,6 +11,12 @@ proj TEST-gone '{"clips":[c("gonea",6000),c("goneb",9000,1)]}'
 clips() { adb shell "find $D -name '*.mp4' -size +1k" | tr -d '\r' | sort; }
 n_of() { clips | grep -c . ; }
 copies() { adb logcat -d -s StudioMirror:* | grep -c "folder copy of TEST-gone took"; }
+# quiet: no folder copy for 15 s, so the next one counted belongs to the next edit and not to the last one
+quiet() {
+    local was i; was=$(copies)
+    for i in $(seq 1 8); do sleep 15; [ "$(copies)" = "$was" ] && return 0; was=$(copies); done
+    say "FAIL the folder copies never went quiet"
+}
 # save_now: one edit (a title, then its Undo and Redo in turn), and wait for the folder copy that follows it
 E=0
 save_now() {
@@ -29,18 +35,18 @@ save_now; shot g_saved; clips
 [ "$(n_of)" = 2 ] && r=1 || r=0; yes_no "both clips are in the folder after the first save ($(n_of) there)" $r
 A=$(clips | head -1); B=$(clips | tail -1); sa=$(adb shell stat -c %s "'$A'" | tr -d '\r')
 
-echo "--- another app deletes $A"
+quiet; echo "--- another app deletes $A"
 adb shell rm -f "'$A'"; [ "$(n_of)" = 1 ] || say "FAIL the walk could not delete the clip"
 save_now; clips
 now=$(clips | while read -r f; do adb shell stat -c %s "'$f'" </dev/null | tr -d '\r'; done | grep -c "^$sa$")
 [ "$(n_of)" = 2 ] && [ "$now" = 1 ] && r=1 || r=0; yes_no "a deleted clip is copied there again at the next save, whole" $r
 
-echo "--- another app moves $B"
+quiet; echo "--- another app moves $B"
 adb shell mkdir -p $D/Holiday; adb shell mv "'$B'" "$D/Holiday/"
 save_now; clips
 [ "$(n_of)" = 2 ] && clips | grep -q Holiday && r=1 || r=0; yes_no "a moved clip is found where it went and not copied twice ($(n_of) there)" $r
 
-echo "--- the whole folder goes away and comes back"
+quiet; echo "--- the whole folder goes away and comes back"
 adb shell mv $D /sdcard/Documents/Elsewhere
 save_now; shot g_away; in_studio && r=1 || r=0; yes_no "Studio goes on without the folder" $r
 j=$(project_json TEST-gone | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["timeline"]["clips"]))' 2>/dev/null); [ "$j" = 2 ] && r=1 || r=0; yes_no "the project is still saved inside the app" $r

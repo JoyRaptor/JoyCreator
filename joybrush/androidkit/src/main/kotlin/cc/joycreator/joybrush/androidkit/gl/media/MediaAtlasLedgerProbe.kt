@@ -268,6 +268,9 @@ internal object MediaAtlasLedgerProbe {
                 }
                 var dry = 0
                 while (dry < DRY_FRAMES) { clock.ms += FRAME_MS; dry++; frames++; val more = canvas.frame(clock.ms); counters(); trace(); if (read.trace?.over(frames) == true) return traced(); if (!more) break }
+                // The page is compared at rest: the water dries as it does by itself, and the picture must be the last one.
+                // While water runs in blocks a tile shows the step before (each block draws its look as it is entered).
+                if (read.trace == null && canvas.running) { canvas.benchWetSeconds = 0.0; clock.ms += FRAME_MS; frames++; canvas.frame(clock.ms); counters() }
             } catch (room: cc.joycreator.joybrush.androidkit.gl.MediaRoomException) {
                 // Refused mid-stroke: what the frame count reached tells how far it got.
                 return Run(emptyMap(), frames, parked, misses, blocks, evictions, wet, slots, "frame $frames: ${room.message}")

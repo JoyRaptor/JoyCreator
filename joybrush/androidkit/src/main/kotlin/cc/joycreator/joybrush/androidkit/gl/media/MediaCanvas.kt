@@ -101,7 +101,9 @@ class MediaCanvas(
     internal var stagePreview = false
     /** Coarse water for the next engine: a preview's own ([MediaPreviewAtlas.COARSE_WATER]), else the drawing's default. */
     /** BUI-c: a settings preview's water settles after 10 simulated seconds; a drawing keeps 240 (MediaPreviewAtlas). */
-    private val wetSeconds: Double get() = MediaPreviewAtlas.maxWetSeconds(stagePreview)
+    private val wetSeconds: Double get() = benchWetSeconds ?: MediaPreviewAtlas.maxWetSeconds(stagePreview)
+    /** Bench only: the water's longest life (s); 0 = it dries at the end of the next frame, as it does by itself in the end. */
+    internal var benchWetSeconds: Double? = null
     private val wantCoarse: Boolean get() = if (stagePreview) MediaPreviewAtlas.COARSE_WATER else MediaLayerEngine.coarseWaterDefault
     /**
      * Cells along the wet sheet's long side instead of the owner's Water detail switch ([WetSheet.longCells]): a brush

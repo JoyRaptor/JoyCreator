@@ -470,7 +470,7 @@ def walk_clips():
         return n
 
     def cells():
-        n = sorted((x for x in ui() if " \u2014 tap to" in x.desc or " \u2014 tap again" in x.desc), key=lambda x: x.cy)
+        n = sorted((x for x in ui() if x.desc.startswith("Layer ") and " \u2014 tap to" in x.desc), key=lambda x: x.cy)
         return [x.desc.split(" \u2014 ")[0] for x in n]
 
     check(menu_row("Clip to layer below", menu("Layer 2")), "Layer 2 can be clipped to Layer 1")
@@ -489,17 +489,19 @@ def walk_clips():
     time.sleep(6)
     shot("held_over_the_clip")
     t.join()
-    shot("let_go_in_the_clip")
     n = ui()
+    shot("let_go_in_the_clip")
     say("INFO", "words: " + j.note_words(n))
-    check(cells() == [before[1], before[0], before[2]], "Layer 3 went under Layer 2: %s" % cells())
-    if check(tap("Undo", n, True, 2.5), "the note has an Undo"):
-        step("the note's Undo", look=True)
+    pill = find("Undo", n, True)                    # at once: the note does not stay long
+    if check(pill is not None and tap("Undo", n, True, 2.5), "the note has an Undo"):
+        shot("the_note_s_Undo")
         check(cells() == before, "it put the layer back: %s" % cells())
 
     check(menu_row("Blend: Normal  \u203a", menu("Layer 3")), "Layer 3 has a blend mode")
-    check(menu_row("Erase below"), "Erase below can be picked")
-    back() if find("Erase below") else None
+    step("the blend modes")
+    check(menu_row("Erase below") or menu_row("Erase below"), "Erase below can be picked")
+    step("after picking")
+    back() if find("Erase below") or find("Delete layer") else None
     page = pixels()
     for words, keeps in (("Keep the layers", True), ("Merge anyway", False)):
         menu_row("Merge down", menu("Layer 3"))

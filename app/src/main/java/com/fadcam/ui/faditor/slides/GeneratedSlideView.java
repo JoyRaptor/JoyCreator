@@ -65,6 +65,13 @@ public class GeneratedSlideView extends WebView {
 
         SlideOfflineClient.guard(this);
         setWebChromeClient(new SlideChrome() {
+            /** Something from the web can hold "ready" up for seconds: scaled as soon as the stage is there. */
+            @Override
+            public void onProgressChanged(WebView view, int progress) {
+                super.onProgressChanged(view, progress);
+                if (!ready) evaluateJavascript("document.getElementById('stage')&&" + FIT_JS, null);
+            }
+
             @Override
             public void onReceivedTitle(WebView view, String title) {
                 super.onReceivedTitle(view, title);

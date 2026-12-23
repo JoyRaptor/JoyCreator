@@ -42,7 +42,8 @@ open_project emu-knob-follow-more
 strip_to "Adjust" adjust && { settle 3; shot effects; drawer_find "An object" follow_object; drawer_find "follow the music" follow_music; }
 open_project emu-knob-follow-more
 probe --es do select --es id emu-star
-strip_to "tool_sprites" sprites && { shot palette; dump palette; tap_or "=More" more && { shot track_menu; dump track_menu; res "SHOT track_menu"; key 4; }; }
+strip_to "tool_sprites" sprites && { shot palette; dump palette; adb shell input tap 246 2178; settle 4; shot track_menu; dump track_menu
+    grep -q "Ping-pong" /tmp/ui.xml && res "SHOT track_menu" || res "MISS track_menu"; key 4; }
 
 # ── the transition bar ──
 open_project "$DEMO"
@@ -68,7 +69,8 @@ PY
 adb push /tmp/demo_t.json /data/local/tmp/demo_t.json >/dev/null
 adb shell "run-as $PKG cp /data/local/tmp/demo_t.json files/faditor/projects/$DEMO/project.json"
 open_project "$DEMO"
-adb shell "input tap 540 1015; input tap 540 1015"; settle 5; shot caption_drawer; dump caption_drawer
+# one tap on the caption brings its style bar; the stopwatch there opens the keyframe drawer
+adb shell input tap 540 1015; settle 4; tap_or "caption_kf_arm_shortcut" caption_bar; shot caption_drawer; dump caption_drawer
 grep -q caption_kf_prev /tmp/ui.xml && res "SHOT caption_drawer" || res "MISS caption_drawer"
 open_project "$DEMO"
 strip_to "tool_transcript" transcript && {

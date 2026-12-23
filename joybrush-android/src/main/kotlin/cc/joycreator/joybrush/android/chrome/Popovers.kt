@@ -41,6 +41,21 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
     private var sheetBesideStrip = false
 
     val isOpen: Boolean get() = card != null
+    private var openedAt = 0L
+
+    /**
+     * The pen lands at ([x], [y]) in the window while a finger that has been down since [fingerSince] still is. If that finger
+     * opened this and the pen goes elsewhere, it was the hand resting on a button: the panel goes, and the pen's line is drawn
+     * instead of being spent on closing it. True: it was that, and is closed.
+     */
+    fun penLands(x: Float, y: Float, fingerSince: Long): Boolean {
+        val c = card ?: return false
+        if (openedAt < fingerSince) return false
+        val at = IntArray(2); c.getLocationInWindow(at)
+        if (x >= at[0] && y >= at[1] && x <= at[0] + c.width && y <= at[1] + c.height) return false
+        close()
+        return true
+    }
 
     /**
      * Told after a panel or sheet opens or closes (12-10): JoyBrush holds Back while one is open, so Back on Android 13+
@@ -96,6 +111,7 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         val w = if (widthDp > 0f) kit.dpi(widthDp) else ViewGroup.LayoutParams.WRAP_CONTENT
         host.addView(frame, FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT))
         card = frame
+        openedAt = android.os.SystemClock.uptimeMillis()
         frame.visibility = View.INVISIBLE
         // Placed once it has a size: a panel measured before its first layout would land at 0 × 0.
         frame.doOnLayout { place(frame, anchor, side) }
@@ -137,6 +153,7 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         }
         host.addView(frame, lp)
         card = frame
+        openedAt = android.os.SystemClock.uptimeMillis()
         sheet = frame
         refit = { fitSheet(frame, lp, maxWidthDp, alignEnd); frame.layoutParams = lp; onSheetMoved?.invoke() }
         frame.addOnLayoutChangeListener { _, _, top, _, _, _, oldTop, _, _ -> if (top != oldTop) onSheetMoved?.invoke() }

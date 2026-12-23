@@ -535,28 +535,37 @@ class JoyBrushActivity : Activity() {
 
     private fun takeLastTool() {
         val h = lastTool.back(handNow())
-        val brush = h?.state?.let { s -> brushes.firstOrNull { it.id == s.brushId } }
-        val slot = h?.slot
-        if (h == null || h.kind == cc.joycreator.joybrush.core.chrome.LastTool.Kind.BRUSH && (brush == null || slot == null)) {
+        if (h == null || !canTakeUp(h)) {
             toast("Use another brush or tool first, then this goes back to it."); return
         }
         popovers.close()
-        val name = when (h.kind) {
+        val name = takeUp(h)
+        lastTool.used(handNow())
+        toast(name)
+    }
+
+    private fun canTakeUp(h: cc.joycreator.joybrush.core.chrome.LastTool.Hand) = h.kind != cc.joycreator.joybrush.core.chrome.LastTool.Kind.BRUSH ||
+        h.slot != null && brushes.any { it.id == h.state?.brushId }
+
+    /** Puts [h] in the hand, if [canTakeUp]; its name. */
+    private fun takeUp(h: cc.joycreator.joybrush.core.chrome.LastTool.Hand): String =
+        when (h.kind) {
             cc.joycreator.joybrush.core.chrome.LastTool.Kind.SELECT -> { takeSelectInHand(); "Select" }
             cc.joycreator.joybrush.core.chrome.LastTool.Kind.FILL -> { takeFill(); "Paint bucket" }
             cc.joycreator.joybrush.core.chrome.LastTool.Kind.CLONE -> { takeClone(); loadCloneSettings(); "Clone" }
             cc.joycreator.joybrush.core.chrome.LastTool.Kind.BRUSH -> {
                 if (selectInHand) leaveSelect()
                 leaveFill()
-                val kept = tools.slots[slot!!]?.takeIf { it.brushId == h.state!!.brushId } ?: h.state!!
+                val slot = h.slot!!
+                val kept = tools.slots[slot]?.takeIf { it.brushId == h.state!!.brushId } ?: h.state!!
                 tools = ToolMemory(slot, tools.slots + (slot to kept))
                 applyTool()
-                brush!!.name
+                brushes.first { it.id == h.state!!.brushId }.name
             }
         }
-        lastTool.used(handNow())
-        toast(name)
-    }
+
+    /** What was in the hand when a finger came down: a palm that lay on a tool's button took that tool up. */
+    private var handBeforeFinger: cc.joycreator.joybrush.core.chrome.LastTool.Hand? = null
 
     /** Kids mode's way out: a two-second hold, which a small hand does not do by accident. */
     private var kidsPill: View? = null
@@ -1010,6 +1019,17 @@ class JoyBrushActivity : Activity() {
             // No stroke or layer edit can race startup restore or preservation-before-Open.
             override fun dispatchTouchEvent(event: MotionEvent): Boolean {
                 restingFingers.seen(event) // G15: every pointer, before any child splits the stream
+                if (event.actionMasked == MotionEvent.ACTION_DOWN || event.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
+                    val i = event.actionIndex
+                    val held = if (event.getToolType(i) == MotionEvent.TOOL_TYPE_STYLUS || event.getToolType(i) == MotionEvent.TOOL_TYPE_ERASER) glass.fingerSince() else null
+                    if (event.getToolType(i) == MotionEvent.TOOL_TYPE_FINGER && glass.fingerSince() == null) handBeforeFinger = handNow()
+                    if (held != null) {
+                        getLocationInWindow(rootAt)
+                        // What a palm on a button opened goes, and the tool it took up is put down again: the pen writes on.
+                        if (popovers.penLands(event.getX(i) + rootAt[0], event.getY(i) + rootAt[1], held))
+                            handBeforeFinger?.takeIf { !it.same(handNow()) && canTakeUp(it) }?.let { takeUp(it) }
+                    }
+                }
                 return if (loadingDrawing || replacingDrawing || recoveringDrawing || canvas.needsRecovery || drawingUnopened) true
                     // The hand holding the pen presses no button, and is no tap on the empty page's words.
                     else glass.filter(event) { startTouch.seen(it) || super.dispatchTouchEvent(it) }

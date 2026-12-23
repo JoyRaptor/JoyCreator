@@ -66,6 +66,9 @@ class RestingHand(
     /** A finger landing now is the pen's hand: the pen hovers, or was on the glass a moment ago. */
     fun isHandNow(now: Long = SystemClock.uptimeMillis()): Boolean = penHovers() || now - lastPen() < JUST_LIFTED_MS
 
+    /** When the first of the fingers now down, and not resting, landed; null with none. */
+    fun fingerSince(): Long? = live().filter { it.finger }.minOfOrNull { it.landedAt }
+
     private fun key(ev: MotionEvent, i: Int) = (ev.deviceId.toLong() shl 8) or ev.getPointerId(i).toLong()
     private fun live() = down.values.filter { !it.resting }
 

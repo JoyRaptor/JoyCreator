@@ -112,6 +112,42 @@ class RestingHandScreenTest {
         assertTrue("a finger's own tap opens them", photos())
     }
 
+    /** A palm that lies still on a tool button opens its panel; the pen's first line must not be spent on closing it. */
+    @Test fun aPanelAPalmOpenedGivesWayToThePen() {
+        open()
+        val popovers = field("popovers") as cc.joycreator.joybrush.android.chrome.Popovers
+        fun all(v: View): List<View> = listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
+        val at = IntArray(2)
+        val px = 700f; val py = 250f   // on the page, clear of the panels
+        fun hold(label: String) {
+            val b = all(field("strip") as View).first { it.contentDescription?.startsWith(label) == true }
+            b.getLocationInWindow(at)
+            down(5, false, at[0] + b.width / 2f, at[1] + b.height / 2f); idle(900)
+            assertTrue("a hold opens the panel of $label", popovers.isOpen)
+        }
+        fun hand() = listOf((field("tools") as cc.joycreator.joybrush.core.chrome.ToolMemory).active, field("fillInHand"), field("cloneInHand"), field("selectInHand"))
+        val mine = hand()
+        // The brush's sheet leaves the page live; the bucket's panel takes the first touch outside it.
+        for (label in listOf("Paint bucket —", "Eraser —", "Smudge —", "Clone and heal —", "Brush —")) {
+            hold(label)
+            down(0, true, px, py)
+            assertTrue("the pen draws, $label", canvas.strokeInProgress)
+            assertFalse("the panel goes, $label", popovers.isOpen)
+            assertEquals("the pen is the tool it was, $label", mine, hand())
+            move(0, px + 30f, py + 20f); up(0); up(5); idle(3000)
+        }
+        // The other hand holds the button and the pen goes to what it opened: it stays.
+        hold("Paint bucket —")
+        val card = cardOf(popovers); card.getLocationInWindow(at)
+        down(0, true, at[0] + card.width / 2f, at[1] + 4f); up(0); up(5); idle(100)
+        assertTrue("the pen may use the panel", popovers.isOpen)
+        // The hold is over: a touch outside closes it and leaves no mark, as always.
+        down(0, true, px, py)
+        assertFalse("closed", popovers.isOpen); assertFalse("no mark", canvas.strokeInProgress)
+        up(0)
+    }
+    private fun cardOf(p: Any): View = p.javaClass.getDeclaredField("card").also { it.isAccessible = true }.get(p) as View
+
     @Test fun aPalmTakesHoldOfNothingThatFloatsOverThePage() {
         open()
         val guides = field("guideOverlay") as GuideOverlayView

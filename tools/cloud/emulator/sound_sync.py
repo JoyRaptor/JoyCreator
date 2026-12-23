@@ -302,10 +302,14 @@ def judge(path, plan):
                 continue
             # A frame stays until the next one, so a picture in its place shows a time up to one frame back, never ahead.
             # Then the place itself is the measure; a picture that is off its place takes the measure with it.
-            ahead = max(code[j] - (p["from"] + (when[j] - p["at"]) * p["speed"]) for j in i) / p["speed"]
-            shift = 0.0 if -45 / p["speed"] <= ahead <= 3 + 17 * (p["speed"] != 1) else -ahead
-            if shift:
-                rows.append({"kind": "picture", "at": p["at"], "off": shift})
+            # The film's very first frame is shown from 0 even when it belongs a few ms later (a cut between two frames).
+            ahead = max(code[j] - (p["from"] + (when[j] - p["at"]) * p["speed"]) for j in (i[1:] if p["at"] == 0 and len(i) > 3 else i)) / p["speed"]
+            # A slowed picture may be up to a frame early (Media3 slows it from its first frame, not from the cut): said, and
+            # not held against the sound, which is then judged by its place.
+            early = 3 + 10 * (p["speed"] != 1) + 34 * max(0, 1 / p["speed"] - 1)
+            shift = 0.0 if -45 / p["speed"] <= ahead <= early else -ahead
+            if shift or ahead > 10:
+                rows.append({"kind": "picture", "at": p["at"], "off": -ahead})
         spots = [(start, min(end, start + 160)), (max(start, end - 160), end)] if end - start < 2000 else \
                 [(start, start + 160)] + [(t, t + 160) for t in np.arange(start + 5000, end - 400, 5000)] + [(end - 160, end)]
         for a, b in spots:

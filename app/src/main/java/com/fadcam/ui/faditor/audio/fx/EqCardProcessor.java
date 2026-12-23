@@ -1,7 +1,6 @@
 package com.fadcam.ui.faditor.audio.fx;
 
 import androidx.media3.common.C;
-import androidx.media3.common.audio.BaseAudioProcessor;
 
 import com.fadcam.ui.faditor.waveform.Fft;
 
@@ -22,7 +21,7 @@ import java.nio.ShortBuffer;
  *   <li>Flat = untouched, bit for bit.</li>
  * </ul>
  */
-public final class EqCardProcessor extends BaseAudioProcessor {
+public final class EqCardProcessor extends TailAudioProcessor {
     static final int BLOCK = 64;
     /** The linear filter's length and its delay. */
     static final int TAPS = 8192, HOP = 4096, FFT = 16384, DELAY = TAPS / 2;
@@ -392,7 +391,7 @@ public final class EqCardProcessor extends BaseAudioProcessor {
     @Override protected void onQueueEndOfStream() {
         if (!linearRunning || owed <= 0) return;
         int most = owed;
-        ByteBuffer out = replaceOutputBuffer((most + HOP) * 2 * channels);
+        ByteBuffer out = endBuffer((most + HOP) * 2 * channels);
         out.order(ByteOrder.nativeOrder());
         ShortBuffer o = out.asShortBuffer();
         playOut(o);
@@ -410,6 +409,7 @@ public final class EqCardProcessor extends BaseAudioProcessor {
     boolean holdsBack() { return linear || linearRunning; }
 
     @Override protected void onFlush() {
+        super.onFlush();
         linearRunning = !linear;   // the next sound starts over
         inPower = outPower = 0;
         solo = null;

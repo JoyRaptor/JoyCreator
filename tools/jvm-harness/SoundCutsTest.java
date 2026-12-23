@@ -42,20 +42,22 @@ public final class SoundCutsTest {
     static final long OFFSET_US = 1_000_000_000_000L;   // ExoPlayer's streams never start at 0
 
     /** The recording: sample n is a number that says which it is. */
-    static short sample(long n) { return (short) (1 + (n * 7919) % 30011); }
+    static short sample(long n) { return (short) (ramp ? n % 30_000 : 1 + (n * 7919) % 30011); }
+    static boolean ramp;
 
     /** What the file reader hands over for a piece: packets from {@code early} before the cut until one starts at the end. */
     static final class File implements SampleStream {
-        final int packet;
+        final int packet, rate;
         final long inUs, outUs;
         long next;
         boolean told;
 
-        File(int packet, long inMs, long outMs, long earlyUs) {
+        File(int packet, int rate, long inMs, long outMs, long earlyUs) {
             this.packet = packet;
+            this.rate = rate;
             inUs = inMs * 1000;
             outUs = outMs * 1000;
-            next = Math.max(0, inUs - earlyUs) * SR / 1_000_000 / packet;
+            next = Math.max(0, inUs - earlyUs) * rate / 1_000_000 / packet;
         }
 
         @Override public boolean isReady() { return true; }
@@ -65,10 +67,10 @@ public final class SoundCutsTest {
         @Override public int readData(FormatHolder h, DecoderInputBuffer b, int flags) {
             if (!told || (flags & FLAG_REQUIRE_FORMAT) != 0) {
                 told = true;
-                h.format = new Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC).setSampleRate(SR).setChannelCount(1).build();
+                h.format = new Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC).setSampleRate(rate).setChannelCount(1).build();
                 return C.RESULT_FORMAT_READ;
             }
-            long atUs = next * packet * 1_000_000L / SR;
+            long atUs = next * packet * 1_000_000L / rate;
             if (atUs >= outUs) {
                 b.setFlags(C.BUFFER_FLAG_END_OF_STREAM);
                 return C.RESULT_BUFFER_READ;
@@ -84,14 +86,20 @@ public final class SoundCutsTest {
     /** The phone's decoder: a packet's sound, or silence for the first one after a start, which has nothing before it. */
     static final class Decoder implements Codec {
         final int packet;
-        final boolean cold;
+        final boolean cold, mute;
+        final Format pcm;
         final ArrayDeque<Object[]> out = new ArrayDeque<>();
         final MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
         ByteBuffer lent;
         long last = -2;
         boolean end, done;
 
-        Decoder(int packet, boolean cold) { this.packet = packet; this.cold = cold; }
+        Decoder(int packet, int rate, boolean cold, boolean mute) {
+            this.packet = packet;
+            this.cold = cold;
+            this.mute = mute;
+            pcm = PCM.buildUpon().setSampleRate(rate).build();
+        }
 
         @Override public boolean maybeDequeueInputBuffer(DecoderInputBuffer b) {
             if (end || out.size() > 3) return false;
@@ -104,7 +112,7 @@ public final class SoundCutsTest {
             } else {
                 long n = b.data.getLong(0);
                 ByteBuffer p = ByteBuffer.allocateDirect(packet * 2).order(ByteOrder.nativeOrder());
-                for (int i = 0; i < packet; i++) p.putShort(cold && n != 0 && n != last + 1 ? 0 : sample(n * packet + i));
+                for (int i = 0; i < packet; i++) p.putShort(mute || cold && n != 0 && n != last + 1 ? 0 : sample(n * packet + i));
                 p.flip();
                 out.add(new Object[]{p, b.timeUs});
                 last = n;
@@ -124,7 +132,7 @@ public final class SoundCutsTest {
         @Override public void releaseOutputBuffer(boolean r) { out.remove(); }
         @Override public void releaseOutputBuffer(long r) { out.remove(); }
         @Override public boolean isEnded() { return done || end && out.isEmpty(); }
-        @Override public Format getOutputFormat() { return PCM; }
+        @Override public Format getOutputFormat() { return pcm; }
         @Override public Format getConfigurationFormat() { return PCM; }
         @Override public Format getInputFormat() { return PCM; }
         @Override public String getName() { return "stand-in"; }
@@ -135,16 +143,25 @@ public final class SoundCutsTest {
 
     static final Format PCM = new Format.Builder().setSampleMimeType(MimeTypes.AUDIO_RAW).setPcmEncoding(C.ENCODING_PCM_16BIT).setSampleRate(SR).setChannelCount(1).build();
 
-    /** Exports {@code pieces} ({in, out} ms of the recording) end to end. */
     static short[] export(long[][] pieces, int packet, boolean cold, long earlyUs, boolean ends) throws Exception {
+        return export(pieces, packet, SR, cold, earlyUs, ends, ends);
+    }
+
+    /** Exports {@code pieces} ({in, out} ms of the recording; in = -1: silence that long, from a WAV of zeros) end to end. */
+    static short[] export(long[][] pieces, int filePacket, int fileRate, boolean cold, long earlyUs, boolean ends, boolean gapsEnd) throws Exception {
         AudioGraph graph = new AudioGraph(new DefaultAudioMixer.Factory(), ImmutableList.of());
         AudioGraphInput[] lane = new AudioGraphInput[1];
         java.io.ByteArrayOutputStream file = new java.io.ByteArrayOutputStream();
         for (int i = 0; i < pieces.length; i++) {
-            final long in = pieces[i][0], out = pieces[i][1];
+            final boolean gap = pieces[i][0] < 0;
+            final long in = Math.max(0, pieces[i][0]), out = pieces[i][1];
+            final int packet = gap ? 4800 : filePacket, rate = gap ? SR : fileRate;
+            List<AudioProcessor> fx = new ArrayList<>();
+            if (rate != SR) fx.add(new com.fadcam.ui.faditor.export.ResamplingAudioProcessor(rate, SR));
+            if (gap ? gapsEnd : ends) fx.add(spanEnd((out - in) * 1000));
             final boolean last = i == pieces.length - 1;
             final EditedMediaItem item = new EditedMediaItem.Builder(MediaItem.EMPTY).setDurationUs((out - in) * 1000)
-                    .setEffects(new Effects(ends ? ImmutableList.of(spanEnd((out - in) * 1000)) : ImmutableList.<AudioProcessor>of(), ImmutableList.of())).build();
+                    .setEffects(new Effects(fx, ImmutableList.of())).build();
             AssetLoader.Listener l = new AssetLoader.Listener() {
                 @Override public void onDurationUs(long us) { }
                 @Override public void onTrackCount(int n) { }
@@ -166,11 +183,11 @@ public final class SoundCutsTest {
                 }
             };
             ExoAssetLoaderAudioRenderer r = new ExoAssetLoaderAudioRenderer(new Codec.DecoderFactory() {
-                @Override public Codec createForAudioDecoding(Format f, android.media.metrics.LogSessionId id) { return new Decoder(packet, cold); }
+                @Override public Codec createForAudioDecoding(Format f, android.media.metrics.LogSessionId id) { return new Decoder(packet, rate, cold && !gap, gap); }
                 @Override public Codec createForVideoDecoding(Format f, Surface s, boolean sdr, android.media.metrics.LogSessionId id) { return null; }
             }, new TransformerMediaClock(), l, null);
             r.init(0, PlayerId.UNSET, Clock.DEFAULT);
-            File f = new File(packet, in, out, earlyUs);
+            File f = new File(packet, rate, in, out, earlyUs);
             long start = OFFSET_US + in * 1000;
             r.enable(RendererConfiguration.DEFAULT, new Format[]{PCM}, f, start, false, true, start, OFFSET_US, new MediaSource.MediaPeriodId(new Object()));
             r.setCurrentStreamFinal();
@@ -234,6 +251,38 @@ public final class SoundCutsTest {
             check(wrong == 0 && got.length == at, String.format(java.util.Locale.US, "%s, %d %s: every sample in its place%s", kinds[k], n,
                     n == 1 ? "piece" : touching ? "touching pieces" : "pieces from all over",
                     wrong == 0 && got.length == at ? "" : String.format(java.util.Locale.US, " (%d of %d wrong, the sound %.0f ms too long)", wrong, at, (got.length - at) / 48.0)));
+        }
+        // a 44.1 kHz recording in a 48 kHz project: resampled, so judged by a steady ramp, whose value says which sample it is
+        for (int n : new int[]{1, 25, 200}) {
+            long[][] pieces = cut(n, false);
+            ramp = true;
+            short[] got = export(pieces, 1024, 44_100, true, 100_000, true, true);
+            ramp = false;
+            long at = 0, wrong = 0;
+            for (long[] x : pieces) {
+                for (long i = 0; i < (x[1] - x[0]) * 48; i++) {
+                    double w = (x[0] * 44.1 + i * 44_100.0 / SR) % 30_000;
+                    if (w > 2 && w < 29_990 && (at + i >= got.length || Math.abs(got[(int) (at + i)] - w) > 2)) wrong++;
+                }
+                at += (x[1] - x[0]) * 48;
+            }
+            check(wrong == 0 && got.length == at, String.format(java.util.Locale.US, "44.1 kHz AAC, %d pieces: every sample in its place%s", n,
+                    wrong == 0 && got.length == at ? "" : String.format(java.util.Locale.US, " (%d of %d wrong, the sound %.1f ms too long)", wrong, at, (got.length - at) / 48.0)));
+        }
+        // a lane with silence between its pieces
+        long[][] lane = cut(100, false);
+        for (int i = 1; i < lane.length; i += 2) lane[i] = new long[]{-1, lane[i][1] - lane[i][0]};
+        for (int k = 0; k < kinds.length; k++) for (boolean gapsEnd : k == 0 ? new boolean[]{true, false} : new boolean[]{true}) {
+            short[] got = export(lane, packets[k], SR, k < 2, 100_000, true, gapsEnd);
+            long at = 0, wrong = 0;
+            for (long[] x : lane) {
+                long len = (x[1] - Math.max(0, x[0])) * 48;
+                for (long i = 0; i < len; i++) if (at + i >= got.length || got[(int) (at + i)] != (x[0] < 0 ? 0 : sample(x[0] * 48 + i))) wrong++;
+                at += len;
+            }
+            if (gapsEnd) check(wrong == 0 && got.length == at, String.format(java.util.Locale.US, "%s, 50 pieces with silence between them: every sample in its place%s", kinds[k],
+                    wrong == 0 && got.length == at ? "" : String.format(java.util.Locale.US, " (%d of %d wrong, %.0f ms too long)", wrong, at, (got.length - at) / 48.0)));
+            else check(wrong > at / 4, String.format(java.util.Locale.US, "control: silence that is not cut to length puts what follows late (%.0f ms by the end)", (got.length - at) / 48.0));
         }
         long[][] p = cut(25, false);
         long want = 0;

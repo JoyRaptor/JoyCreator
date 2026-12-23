@@ -4,7 +4,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.audio.AudioProcessor;
-import androidx.media3.common.audio.BaseAudioProcessor;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -29,7 +28,7 @@ import java.util.List;
  * neighbours) but the sound skips it. With no switched-on card the buffer is copied through
  * unchanged.</p>
  */
-public final class AudioFxCardChain extends BaseAudioProcessor {
+public final class AudioFxCardChain extends TailAudioProcessor {
 
     /** Snapshot waiting for the audio thread, or null. */
     @Nullable private volatile AudioFxStack pending;
@@ -233,7 +232,7 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
             drain(p, all);
         }
         if (all.size() == 0) return;
-        ByteBuffer o = replaceOutputBuffer(all.size());
+        ByteBuffer o = endBuffer(all.size());
         o.order(ByteOrder.nativeOrder());
         o.put(all.toByteArray());
         o.flip();
@@ -248,6 +247,7 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
 
     @Override
     protected void onFlush() {
+        super.onFlush();
         com.fadcam.ui.faditor.export.VolumeAudioProcessor.StreamClock clock = streamClock;
         if (clock != null && clock.carriesOn()) {
             // A speed nudge, not a seek: the cards go on as they were. Only one that has just played out what it held
@@ -265,6 +265,7 @@ public final class AudioFxCardChain extends BaseAudioProcessor {
 
     @Override
     protected void onReset() {
+        super.onReset();
         for (AudioProcessor p : processors) if (p != null) p.reset();
         processors.clear();
         format = null;

@@ -573,6 +573,7 @@ public final class StudioMirror {
             }
             String dir = jf.prepareDir(Placement.What.IMPORT, workRel, null, null);
             String name = readableMediaName(src.name, projectName);
+            Log.i(TAG, "copying " + name + " into the folder, " + src.size / (1024 * 1024) + " MB");
             String rel;
             try (InputStream in = src.open(c)) {
                 rel = jf.addFile(dir, name, in, "mirror");

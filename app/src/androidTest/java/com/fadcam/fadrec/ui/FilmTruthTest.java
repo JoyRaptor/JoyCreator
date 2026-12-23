@@ -42,7 +42,7 @@ import java.util.List;
 public class FilmTruthTest extends CameraRoomCase {
     private static final String TAG = "FilmTruth";
     /** Mean difference of two small grey pictures, 0..255: the emulator's room sways a little between two looks. */
-    private static final float LIKE = 26f;
+    static final float LIKE = 26f;
 
     private final List<String> wrong = new ArrayList<>();
     private int n;
@@ -150,7 +150,7 @@ public class FilmTruthTest extends CameraRoomCase {
     }
 
     /** How unlike two pictures are, letting one slide a little over the other. */
-    private static float apart(Bitmap a, Bitmap b) {
+    static float apart(Bitmap a, Bitmap b) {
         final int s = 48, slide = 5;
         int[] p = grey(a, s), q = grey(b, s);
         float best = 255f;

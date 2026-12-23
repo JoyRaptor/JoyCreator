@@ -60,6 +60,13 @@ public class FilmTurnTest {
         assertEquals("flat: as before", 270, FilmTurn.hold(-1, 270));
     }
 
+    @Test public void theLivePictureIsLevelInTheHand() {
+        assertEquals("upright", 0, FilmTurn.shown(false, true, 0, 0));
+        assertEquals("on its side, the screen locked", 90, FilmTurn.shown(false, true, 90, 0));
+        assertEquals("on its side, the screen turned too", 0, FilmTurn.shown(false, true, 90, 90));
+        assertEquals("an upright film stays as the phone is", 0, FilmTurn.shown(false, false, 90, 0));
+    }
+
     @Test public void mirrorsIsRead() {
         assertFalse(FilmTurn.mirrors(BACK));
         assertTrue(FilmTurn.mirrors(FRONT));

@@ -26,7 +26,6 @@ import com.fadcam.ui.SecuritySettingsFragment;
 import com.fadcam.ui.ShortcutsSettingsFragment;
 import com.fadcam.ui.StorageSettingsFragment;
 import com.fadcam.ui.VideoPlayerSettingsFragment;
-import com.fadcam.ui.VideoSettingsFragment;
 import com.fadcam.ui.WatermarkSettingsFragment;
 
 /**
@@ -81,7 +80,7 @@ final class SettingsDestinations {
             case LOBBY_PICTURES:     SettingsSwitchSheets.lobbyPictures(host); break;
             case LOBBY_RECENTS:      SettingsSwitchSheets.lobbyRecents(host); break;
             // ── recording ──
-            case CAMERA_VIDEO:       over(a, new VideoSettingsFragment()); break;
+            case CAMERA_VIDEO:       over(a, new com.fadcam.ui.capture.CameraPageFragment()); break;
             case AUDIO:              over(a, new AudioSettingsFragment()); break;
             case SCREEN_RECORDING:   over(a, new com.fadcam.fadrec.ui.ScreenRecordingSettingsFragment()); break;
             case WATERMARK:          over(a, new WatermarkSettingsFragment()); break;

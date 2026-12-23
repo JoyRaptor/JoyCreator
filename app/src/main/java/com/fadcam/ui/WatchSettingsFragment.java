@@ -38,7 +38,7 @@ public class WatchSettingsFragment extends Fragment {
         // Video settings row → VideoSettingsFragment overlay
         View videoRow = view.findViewById(R.id.row_watch_settings_video);
         if (videoRow != null) {
-            videoRow.setOnClickListener(v -> openOverlay(new VideoSettingsFragment(), "watch_video_settings"));
+            videoRow.setOnClickListener(v -> openOverlay(new com.fadcam.ui.capture.CameraPageFragment(), "watch_video_settings"));
         }
 
         // Audio settings row → AudioSettingsFragment overlay

@@ -22,6 +22,7 @@ import androidx.core.content.res.ResourcesCompat;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.dualcam.DualCameraConfig;
+import com.fadcam.media.CameraSizes;
 import com.fadcam.ui.faditor.Studio;
 
 /**
@@ -175,7 +176,7 @@ final class BothBox extends FrameLayout {
         View p = (View) getParent();
         if (p == null || p.getWidth() == 0 || p.getHeight() == 0) return;
         DualCameraConfig k = prefs.getDualCameraConfig();
-        Size film = prefs.getCameraResolution();
+        Size film = CameraSizes.film(getContext(), prefs, CameraSizes.id(getContext(), prefs, CaptureCamera.big(getContext())));
         int a = Math.max(film.getWidth(), film.getHeight()), b = Math.min(film.getWidth(), film.getHeight());
         float[] r = BothRule.seat(p.getWidth(), p.getHeight(), wide ? a : b, wide ? b : a, k.getPipPosition(),
                 k.getPipSize(), k.getPipMarginDp() * getResources().getDisplayMetrics().density);

@@ -804,6 +804,20 @@ public class GLWatermarkRenderer {
             EGL14.eglQuerySurface(eglDisplay, previewEglSurface, EGL14.EGL_WIDTH, pvW, 0);
             EGL14.eglQuerySurface(eglDisplay, previewEglSurface, EGL14.EGL_HEIGHT, pvH, 0);
 
+            // Held on its side with the screen still upright: all of it is drawn on a sheet that is laid down turned.
+            int turn = previewTurn(), screenW = pvW[0], screenH = pvH[0];
+            if (turn != 0 && screenW > 0 && screenH > 0) {
+                if (turn != 180) {
+                    pvW[0] = screenH;
+                    pvH[0] = screenW;
+                }
+                if (!turnedSheet.begin(pvW[0], pvH[0])) {
+                    turn = 0;
+                    pvW[0] = screenW;
+                    pvH[0] = screenH;
+                }
+            }
+
             // Viewport variables — accessible to the draw calls below
             int vpX = 0, vpY = 0, vpW = pvW[0], vpH = pvH[0];
             boolean needsLetterbox = false;
@@ -877,6 +891,7 @@ public class GLWatermarkRenderer {
             }
             if (oesTextureId == 0) {
                 FLog.w(TAG, "OES texture ID is 0, skipping preview draw");
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
                 return;
             }
 
@@ -923,6 +938,8 @@ public class GLWatermarkRenderer {
             if (pipEnabled) {
                 drawPipOverlay(pipMvpMatrix); // identity, not previewMvpMatrix
             }
+
+            if (turn != 0) turnedSheet.lay(screenW, screenH, turn);
 
             boolean swapOk = EGL14.eglSwapBuffers(eglDisplay, previewEglSurface);
             if (!swapOk) {
@@ -2181,6 +2198,7 @@ public class GLWatermarkRenderer {
             visualizerTexH = -1;
             gadgetLayer.reset();
             mFullFrameBlit = null;
+            try { turnedSheet.release(); } catch (Exception ignored) { }
             initialized = false;
         }
     }
@@ -2894,11 +2912,23 @@ public class GLWatermarkRenderer {
         return out;
     }
 
-    /** How the phone is held (0, 90, 180, 270), asked at every frame; null = held upright. Camera films only. */
-    private volatile java.util.function.IntSupplier hold;
+    /** How the phone is held, asked at every frame; null = held upright. Camera films only. */
+    private volatile PhoneHold hold;
+    private final TurnedSheet turnedSheet = new TurnedSheet();
 
-    public void setHold(@androidx.annotation.Nullable java.util.function.IntSupplier hold) {
+    void setHold(@androidx.annotation.Nullable PhoneHold hold) {
         this.hold = hold;
+    }
+
+    private boolean filmWide() {
+        return (encoderWidth > 0 ? encoderWidth : videoWidth) > (encoderHeight > 0 ? encoderHeight : videoHeight);
+    }
+
+    /** How far the live picture is turned on the screen for the person holding the phone to see it level. */
+    private int previewTurn() {
+        PhoneHold h = hold;
+        if (h == null || isScreenRecording) return 0;
+        return com.fadcam.media.FilmTurn.shown(sensorOrientation % 180 == 0, filmWide(), h.now(), h.screen());
     }
 
     /** The shape each camera draws in, long side over short; 0 = as the film. */
@@ -2924,9 +2954,9 @@ public class GLWatermarkRenderer {
         float drawn = second ? secondRatio : cameraRatio;
         if (drawn <= 0f) drawn = Math.max(videoWidth, videoHeight) / (float) Math.min(videoWidth, videoHeight);
         int outW = encoderWidth > 0 ? encoderWidth : videoWidth, outH = encoderHeight > 0 ? encoderHeight : videoHeight;
-        java.util.function.IntSupplier h = hold;
+        PhoneHold h = hold;
         float[] lay = com.fadcam.media.FilmTurn.matrix(drawn,
-                sensorOrientation % 180 == 0, outW / (float) outH, h == null ? 0 : h.getAsInt(),
+                sensorOrientation % 180 == 0, outW / (float) outH, h == null ? 0 : h.now(),
                 front && !com.fadcam.media.FilmTurn.mirrors(transform));
         float[] out = new float[16];
         Matrix.multiplyMM(out, 0, transform, 0, lay, 0);

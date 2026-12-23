@@ -1308,6 +1308,7 @@ public class DualCameraRecordingService extends Service {
         if (com.fadcam.dualcam.SecondCameraPlan.wanted(true, fallbackMode, useBlackFrameFallback)
                 && secondaryCameraDevice != null) {
             secondFile = SecondCameraFile.open(this, prefs, cameraManager, secondaryCameraDevice.getId(),
+                    new Size(recordingPipeline.getVideoWidth(), recordingPipeline.getVideoHeight()),
                     safRecordingPfd == null ? mainFile : null, safOutputFileName, roomWatch::writeFailed);
         }
         if (secondFile == null) {

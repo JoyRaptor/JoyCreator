@@ -17,6 +17,14 @@ public final class FilmTurn {
     }
 
     /**
+     * How far clockwise the live picture is turned on the screen, so that the person holding the phone sees the film
+     * level: the hold, less what the screen has turned itself. A film that does not follow the hand is shown as it is.
+     */
+    public static int shown(boolean cameraWide, boolean filmWide, int hold, int screen) {
+        return filmWide || cameraWide ? (hold - screen + 360) % 360 : 0;
+    }
+
+    /**
      * {across, down}: how much of the camera's picture, held level, is in the film (1 is all of it).
      *
      * @param cameraRatio the camera picture's long side over its short side

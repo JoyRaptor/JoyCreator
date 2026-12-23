@@ -11559,8 +11559,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                     if (getActivity() != null) {
                         OverlayNavUtil.show(
                                 getActivity(),
-                                new com.fadcam.ui.VideoSettingsFragment(),
-                                "VideoSettingsFragment"
+                                new com.fadcam.ui.capture.CameraPageFragment(),
+                                "CameraPageFragment"
                         );
                     }
                 });

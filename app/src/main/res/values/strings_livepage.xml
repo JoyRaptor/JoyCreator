@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "See it while you set it" (FREE-1, owner's pick B, 12-23): the camera page. English only for now. -->
+<resources>
+    <item name="livepage_back" type="id" />
+    <item name="livepage_stage" type="id" />
+    <item name="camera_page" type="id" />
+    <item name="camera_page_picture" type="id" />
+    <item name="camera_page_second" type="id" />
+    <item name="camera_page_size" type="id" />
+    <item name="camera_page_left" type="id" />
+    <item name="camera_page_hint" type="id" />
+    <item name="camera_page_words" type="id" />
+    <item name="camera_page_allow" type="id" />
+    <item name="camera_page_lenses" type="id" />
+    <item name="camera_page_quality" type="id" />
+    <item name="camera_page_rate" type="id" />
+    <item name="camera_page_detail" type="id" />
+    <item name="camera_page_shape" type="id" />
+    <item name="camera_page_way" type="id" />
+    <item name="camera_page_both" type="id" />
+    <item name="camera_page_zoom" type="id" />
+    <item name="camera_page_split" type="id" />
+    <item name="camera_page_type" type="id" />
+    <item name="camera_page_place" type="id" />
+
+    <string name="livepage_back_hint">Back</string>
+    <string name="camera_page_title">Camera and video</string>
+    <string name="camera_page_size">%1$d MB a minute</string>
+    <string name="camera_page_size_hint">How big a take gets with these choices</string>
+    <string name="camera_page_left">%1$s left</string>
+    <string name="camera_page_left_hint">How long you can film before this phone is full</string>
+    <string name="camera_page_turn">Turn the phone on its side for the whole picture</string>
+    <string name="camera_page_file">File %1$d · %2$s</string>
+    <string name="camera_page_take">Filming now. What you pick here is for your next take.</string>
+    <string name="camera_page_ask">Allow the camera to see your choices as you make them. You can still set everything without it.</string>
+    <string name="camera_page_busy">Another app may be using the camera. The picture comes back when it is free. You can still set everything.</string>
+
+    <string name="camera_page_quality">Quality</string>
+    <string name="camera_page_quality_4k">%1$d × %2$d. The sharpest. Files are big.</string>
+    <string name="camera_page_quality_2k">%1$d × %2$d. Sharper than Full HD, smaller than 4K.</string>
+    <string name="camera_page_quality_fhd">Full HD, %1$d × %2$d. Right for most things.</string>
+    <string name="camera_page_quality_hd">%1$d × %2$d. Small files, quick to send.</string>
+    <string name="camera_page_quality_sd">%1$d × %2$d. The smallest files. Soft on a big screen.</string>
+    <string name="camera_page_rate">Pictures a second</string>
+    <string name="camera_page_rate_24">The look of cinema.</string>
+    <string name="camera_page_rate_30">Right for most things.</string>
+    <string name="camera_page_rate_60">Smooth, for sport and fast movement. Files are about twice as big.</string>
+    <string name="camera_page_rate_slow">For slow motion later. Needs good light.</string>
+    <string name="camera_page_rate_both">Two cameras at once film 30 pictures a second.</string>
+    <string name="camera_page_detail">Detail</string>
+    <string name="camera_page_detail_title">Detail, in Mbps</string>
+    <string name="camera_page_auto">Auto</string>
+    <string name="camera_page_mbps">%1$d Mbps</string>
+    <string name="camera_page_detail_auto">Follows the quality you picked: %1$.1f Mbps now.</string>
+    <string name="camera_page_detail_own">Always this much, whatever the quality. More keeps fine detail like leaves and water, and makes bigger files.</string>
+    <string name="camera_page_other">Other…</string>
+    <string name="camera_page_shape">Shape</string>
+    <string name="camera_page_full">Full screen</string>
+    <string name="camera_page_shape_wide">The shape of TVs, YouTube and Reels.</string>
+    <string name="camera_page_shape_classic">The shape of a photo.</string>
+    <string name="camera_page_shape_square">As wide as it is tall.</string>
+    <string name="camera_page_shape_full">Fills this phone\'s screen from edge to edge.</string>
+    <string name="camera_page_shape_odd">A shape only this camera has.</string>
+    <string name="camera_page_whole">You get all the camera sees.</string>
+    <string name="camera_page_cut">It is cut from the middle: %1$d%% of what the camera sees.</string>
+    <string name="camera_page_way">Way up</string>
+    <string name="camera_page_upright">Upright</string>
+    <string name="camera_page_sideways">Sideways</string>
+    <string name="camera_page_upright_hint">Taller than it is wide, for watching on phones.</string>
+    <string name="camera_page_sideways_hint">Wider than it is tall, for TVs and YouTube. Turn the phone on its side for the whole picture. Held upright, you get the middle strip.</string>
+
+    <string name="camera_page_more">More</string>
+    <string name="camera_page_both">Both cameras</string>
+    <string name="camera_page_one_film">One film</string>
+    <string name="camera_page_back_big">Back is main</string>
+    <string name="camera_page_front_big">Front is main</string>
+    <string name="camera_page_top_left">Top left</string>
+    <string name="camera_page_top_right">Top right</string>
+    <string name="camera_page_bottom_left">Bottom left</string>
+    <string name="camera_page_bottom_right">Bottom right</string>
+    <string name="camera_page_small">Small</string>
+    <string name="camera_page_medium">Medium</string>
+    <string name="camera_page_large">Large</string>
+    <string name="camera_page_edges">Edges…</string>
+    <string name="camera_page_zoom">Starting zoom</string>
+    <string name="camera_page_zoom_hint">Every take starts here. You can still pinch while you film.</string>
+    <string name="camera_page_zoom_not_both">This phone can\'t zoom while both cameras film.</string>
+    <string name="camera_page_split">Start a new file</string>
+    <string name="camera_page_split_title">New file every, in MB</string>
+    <string name="camera_page_never">Never</string>
+    <string name="camera_page_every">Every %1$s</string>
+    <string name="camera_page_split_hint">For long takes. When a file gets this big, filming carries on in a new one, so no file is too big to send or copy.</string>
+    <string name="camera_page_split_not_both">Two cameras at once always film one long file.</string>
+    <string name="camera_page_type">File type</string>
+    <string name="camera_page_smaller">Smaller (H.265)</string>
+    <string name="camera_page_anywhere">Plays anywhere (H.264)</string>
+    <string name="camera_page_smaller_hint">Finer detail in the same size. Some old computers can\'t play it.</string>
+    <string name="camera_page_anywhere_hint">Every phone, computer and website can play it.</string>
+    <string name="camera_page_place">Save the place</string>
+    <string name="camera_page_place_refused">Without location permission the place can\'t be saved in your films.</string>
+    <string name="camera_page_place_not_both">Films from two cameras at once don\'t save the place yet.</string>
+    <string name="camera_page_old">The old page</string>
+</resources>

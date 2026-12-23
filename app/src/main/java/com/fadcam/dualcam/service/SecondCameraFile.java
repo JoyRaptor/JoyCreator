@@ -55,7 +55,7 @@ final class SecondCameraFile {
     @Nullable
     static SecondCameraFile open(@NonNull Context context, @NonNull SharedPreferencesManager prefs,
             @NonNull CameraManager cameras, @NonNull String cameraId,
-            @Nullable File mainFile, @Nullable String mainName, @NonNull Runnable writeFailed) {
+            @NonNull Size film, @Nullable File mainFile, @Nullable String mainName, @NonNull Runnable writeFailed) {
         SecondCameraFile out = new SecondCameraFile(context.getApplicationContext());
         try {
             CameraCharacteristics about = cameras.getCameraCharacteristics(cameraId);
@@ -66,14 +66,19 @@ final class SecondCameraFile {
             if (sizes != null) {
                 for (Size s : sizes) offered.add(new int[]{s.getWidth(), s.getHeight()});
             }
-            int[] size = SecondCameraPlan.pickSize(offered);
+            int[] size = SecondCameraPlan.pickSize(offered, film.getWidth(), film.getHeight());
             if (size == null) return null;
             Integer turn = about.get(CameraCharacteristics.SENSOR_ORIENTATION);
+            Integer facing = about.get(CameraCharacteristics.LENS_FACING);
+            // A sideways film follows the hand, and so does this one, level beside it.
+            int hold = SharedPreferencesManager.ORIENTATION_LANDSCAPE.equals(prefs.getVideoOrientation())
+                    ? com.fadcam.opengl.PhoneHold.lastRead() : 0;
             WebcamEncoderPipeline.Builder builder = new WebcamEncoderPipeline.Builder()
                     .setSize(size[0], size[1])
                     .setVideoConfig(FRAME_RATE, BITRATE)
                     .setEnableAudio(false, Constants.DEFAULT_AUDIO_SAMPLING_RATE)
-                    .setOrientationHint(turn == null ? 0 : turn)
+                    .setOrientationHint(com.fadcam.media.FilmTurn.hint(turn == null ? 0 : turn,
+                            facing != null && facing == CameraCharacteristics.LENS_FACING_FRONT, hold))
                     .setRecordingClock(out.clock);
             if (!out.place(builder, prefs, mainFile, mainName)) {
                 out.discard();

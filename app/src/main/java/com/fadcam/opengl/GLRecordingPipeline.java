@@ -632,7 +632,7 @@ public class GLRecordingPipeline {
                 glRenderer = new GLWatermarkRenderer(context, encoderInputSurface, orientation, sensorOrientation,
                         videoWidth, videoHeight, false);
                 if (hold == null) hold = new PhoneHold(context);
-                glRenderer.setHold(hold::now);
+                glRenderer.setHold(hold);
                 glRenderer.setUserOrientationSetting(orientation);
                 glRenderer.setRecordingPipeline(this); // Set reference for timestamp synchronization
                 glRenderer.setFrontVideoMirrorEnabled(frontVideoMirrorEnabled);

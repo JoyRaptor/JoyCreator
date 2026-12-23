@@ -1,0 +1,494 @@
+package com.fadcam.ui.livepage;
+
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Outline;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.widget.CompoundButton;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.widget.TextViewCompat;
+
+import com.fadcam.R;
+import com.fadcam.ui.faditor.SheetKit;
+import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.type.Type;
+import com.google.android.material.chip.ChipGroup;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.Supplier;
+
+/**
+ * "See it while you set it" (owner's pick, 12-23): a settings page whose result stands live at the top while the choices
+ * are made under it. Big tiles for what people change most, pill rows for the rest; a tapped one opens its choices in
+ * place, one at a time. The camera, sound, screen and watermark pages are made of this.
+ */
+@SuppressLint("ViewConstructor")
+public final class LivePage extends LinearLayout {
+
+    /** One setting: what it is, what it is set to, and how its choices are laid out. */
+    public static final class Choice {
+        final String icon;
+        final CharSequence title;
+        final Supplier<CharSequence> value;
+        final Consumer<Body> fill;
+        /** Why it cannot be used now; null when it can. */
+        Supplier<CharSequence> cannot = () -> null;
+        BooleanSupplier shown = () -> true;
+        @Nullable BooleanSupplier ticked;
+        @Nullable Consumer<Boolean> onTick;
+        int id = View.NO_ID;
+
+        public Choice(@NonNull String icon, @NonNull CharSequence title, @NonNull Supplier<CharSequence> value,
+                @NonNull Consumer<Body> fill) {
+            this.icon = icon;
+            this.title = title;
+            this.value = value;
+            this.fill = fill;
+        }
+
+        /** A plain on or off: a tick box in the row itself; {@code about} is said under it on a long hold or hover. */
+        public static Choice tick(@NonNull String icon, @NonNull CharSequence title, @NonNull CharSequence about,
+                @NonNull BooleanSupplier ticked, @NonNull Consumer<Boolean> onTick) {
+            Choice c = new Choice(icon, title, () -> about, b -> { });
+            c.ticked = ticked;
+            c.onTick = onTick;
+            return c;
+        }
+
+        public Choice cannot(@NonNull Supplier<CharSequence> why) {
+            cannot = why;
+            return this;
+        }
+
+        public Choice shown(@NonNull BooleanSupplier when) {
+            shown = when;
+            return this;
+        }
+
+        public Choice id(int id) {
+            this.id = id;
+            return this;
+        }
+    }
+
+    private final class Shown {
+        final Choice choice;
+        final View view;
+        final TextView title, value;
+        final boolean tile;
+        final Body body;
+        @Nullable CompoundButton box;
+
+        Shown(Choice choice, View view, TextView title, TextView value, boolean tile, Body body) {
+            this.choice = choice;
+            this.view = view;
+            this.title = title;
+            this.value = value;
+            this.tile = tile;
+            this.body = body;
+        }
+    }
+
+    private static final float CORNER_DP = 14f;
+
+    /** Where the result shows. */
+    public final FrameLayout stage;
+    private final LinearLayout halves, list;
+    private final List<Shown> all = new ArrayList<>();
+    @Nullable private Choice open;
+    private boolean held;
+
+    public LivePage(@NonNull Context c, @NonNull CharSequence title, @NonNull Runnable back) {
+        super(c);
+        setOrientation(VERTICAL);
+        setBackgroundColor(Studio.GROUND);
+        setClickable(true);
+        setFocusableInTouchMode(true);
+
+        LinearLayout top = new LinearLayout(c);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(dp(6), 0, dp(16), 0);
+        TextView arrow = SheetKit.iconButton(c, "arrow_back", Studio.INK_DIM, c.getString(R.string.livepage_back_hint));
+        arrow.setOnClickListener(v -> back.run());
+        arrow.setId(R.id.livepage_back);
+        top.addView(arrow, new LayoutParams(dp(44), dp(44)));
+        TextView name = text(c, title, 19f, Studio.INK);
+        Type.display(name, Type.EXTRA);
+        name.setLetterSpacing(-0.02f);
+        LayoutParams np = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        np.setMarginStart(dp(4));
+        top.addView(name, np);
+        addView(top, new LayoutParams(LayoutParams.MATCH_PARENT, dp(52)));
+
+        halves = new LinearLayout(c);
+        addView(halves, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+        stage = new FrameLayout(c);
+        stage.setId(R.id.livepage_stage);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(Studio.SUNK);
+        g.setCornerRadius(dp(CORNER_DP));
+        stage.setBackground(g);
+        round(stage);
+        halves.addView(stage);
+        ScrollView scroll = new ScrollView(c);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(0, 0, 0, dp(28));
+        list = new LinearLayout(c);
+        list.setOrientation(VERTICAL);
+        list.setPadding(dp(12), dp(4), dp(12), 0);
+        scroll.addView(list);
+        halves.addView(scroll);
+        arrange(0, 0);
+    }
+
+    private int dp(float v) {
+        return SheetKit.dp(getContext(), v);
+    }
+
+    private static TextView text(Context c, CharSequence words, float sp, int colour) {
+        TextView t = new TextView(c);
+        t.setText(words);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(colour);
+        t.setIncludeFontPadding(false);
+        return t;
+    }
+
+    /** Rounded like the stage. */
+    public static void round(@NonNull View v) {
+        int r = SheetKit.dp(v.getContext(), CORNER_DP);
+        v.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View view, Outline o) {
+                o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), r);
+            }
+        });
+        v.setClipToOutline(true);
+    }
+
+    /** A glass pill of words for on top of the picture. */
+    @NonNull
+    public static TextView glass(@NonNull Context c, @NonNull CharSequence words, boolean mono) {
+        TextView t = text(c, words, 12f, Studio.INK);
+        if (mono) Type.mono(t, Type.SEMIBOLD); else Type.body(t, Type.SEMIBOLD);
+        t.setPadding(SheetKit.dp(c, 10), SheetKit.dp(c, 6), SheetKit.dp(c, 10), SheetKit.dp(c, 6));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0x99000000);
+        g.setCornerRadius(SheetKit.dp(c, 99));
+        t.setBackground(g);
+        t.setGravity(Gravity.CENTER);
+        return t;
+    }
+
+    // ── the picture above the choices, or beside them on a wide window ───────────
+
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        post(() -> arrange(getWidth(), getHeight()));
+    }
+
+    private void arrange(int w, int h) {
+        boolean wide = w > h;
+        halves.setOrientation(wide ? HORIZONTAL : VERTICAL);
+        LayoutParams a = wide ? new LayoutParams(Math.round(w * 0.46f), LayoutParams.MATCH_PARENT)
+                : new LayoutParams(LayoutParams.MATCH_PARENT, Math.max(dp(200), Math.round(h * 0.42f)));
+        a.setMargins(dp(12), dp(2), dp(wide ? 0 : 12), dp(wide ? 12 : 6));
+        View scroll = halves.getChildAt(1);
+        LayoutParams b = wide ? new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
+                : new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
+        stage.setLayoutParams(a);
+        scroll.setLayoutParams(b);
+    }
+
+    // ── making it ───────────────────────────────────────────────────────
+
+    /** Tiles in rows of the given lengths; the open one's choices show under them all. */
+    public void tiles(int[] rows, Choice... choices) {
+        Body body = new Body(card());
+        int i = 0;
+        for (int n : rows) {
+            LinearLayout line = new LinearLayout(getContext());
+            for (int k = 0; k < n; k++, i++) line.addView(tile(choices[i], body), tileAt(k));
+            LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, dp(56));
+            lp.topMargin = dp(6);
+            list.addView(line, lp);
+        }
+        list.addView(body.box, under());
+    }
+
+    private LayoutParams tileAt(int k) {
+        LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
+        if (k > 0) lp.setMarginStart(dp(6));
+        return lp;
+    }
+
+    private LayoutParams under() {
+        LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(6);
+        return lp;
+    }
+
+    private View tile(Choice choice, Body body) {
+        Context c = getContext();
+        LinearLayout t = new LinearLayout(c);
+        t.setOrientation(VERTICAL);
+        t.setGravity(Gravity.CENTER);
+        TextView value = text(c, "", 18f, Studio.INK), title = text(c, choice.title, 11f, Studio.INK_FAINT);
+        Type.display(value, Type.EXTRA);
+        value.setSingleLine(true);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(value, 11, 18, 1, TypedValue.COMPLEX_UNIT_SP);
+        value.setGravity(Gravity.CENTER);
+        Type.body(title, Type.MEDIUM);
+        t.addView(value, new LayoutParams(LayoutParams.MATCH_PARENT, dp(23)));
+        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(3);
+        t.addView(title, lp);
+        t.setPadding(dp(6), 0, dp(6), 0);
+        add(choice, t, title, value, true, body);
+        return t;
+    }
+
+    public void section(@NonNull CharSequence name) {
+        TextView t = text(getContext(), name, 10f, Studio.INK_FAINT);
+        Type.mono(t, Type.MEDIUM);
+        t.setAllCaps(true);
+        t.setLetterSpacing(0.12f);
+        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(14), dp(16), 0, dp(2));
+        list.addView(t, lp);
+    }
+
+    /** A pill row; its choices open right under it. */
+    public void row(@NonNull Choice choice) {
+        Context c = getContext();
+        LinearLayout r = new LinearLayout(c);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(dp(48));
+        r.setPadding(dp(16), dp(6), dp(12), dp(6));
+        TextView icon = text(c, choice.icon, 20f, Studio.INK_DIM);
+        icon.setTypeface(SheetKit.icons(c));
+        icon.setGravity(Gravity.CENTER);
+        icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        r.addView(icon, new LayoutParams(dp(24), dp(24)));
+        TextView title = text(c, choice.title, 14f, Studio.INK), value = text(c, "", 13f, Studio.INK_DIM);
+        Type.body(title, Type.MEDIUM);
+        Type.body(value, Type.REGULAR);
+        value.setGravity(Gravity.END);
+        value.setMaxLines(2);
+        LayoutParams tp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        tp.setMarginStart(dp(12));
+        r.addView(title, tp);
+        LayoutParams vp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        vp.setMargins(dp(12), 0, dp(8), 0);
+        r.addView(value, vp);
+        Body body = new Body(card());
+        Shown s = add(choice, r, title, value, false, body);
+        if (choice.ticked != null) {
+            s.box = SheetKit.tickBox(c);
+            s.box.setClickable(false);
+            s.box.setMinWidth(0);
+            s.box.setMinimumWidth(0);
+            s.box.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            r.addView(s.box, new LayoutParams(dp(28), dp(28)));
+        } else {
+            TextView more = text(c, "expand_more", 20f, Studio.INK_OFF);
+            more.setTypeface(SheetKit.icons(c));
+            more.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            r.addView(more);
+        }
+        list.addView(r, under());
+        list.addView(body.box, under());
+    }
+
+    /** Anything else, at the end. */
+    public void foot(@NonNull View v) {
+        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.topMargin = dp(20);
+        list.addView(v, lp);
+    }
+
+    private LinearLayout card() {
+        LinearLayout box = new LinearLayout(getContext());
+        box.setOrientation(VERTICAL);
+        box.setPadding(dp(12), dp(10), dp(12), dp(12));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(Studio.PANEL);
+        g.setCornerRadius(dp(CORNER_DP));
+        box.setBackground(g);
+        box.setVisibility(GONE);
+        return box;
+    }
+
+    private Shown add(Choice choice, View v, TextView title, TextView value, boolean tile, Body body) {
+        Shown s = new Shown(choice, v, title, value, tile, body);
+        if (choice.id != NO_ID) v.setId(choice.id);
+        v.setClickable(true);
+        v.setFocusable(true);
+        SheetKit.press(v);
+        v.setOnClickListener(x -> tapped(s));
+        all.add(s);
+        return s;
+    }
+
+    private void tapped(Shown s) {
+        if (s.choice.onTick != null && s.choice.cannot.get() == null) {
+            s.choice.onTick.accept(!s.choice.ticked.getAsBoolean());
+            refresh();
+            return;
+        }
+        open(open == s.choice ? null : s.choice);
+    }
+
+    public void open(@Nullable Choice choice) {
+        open = choice;
+        refresh();
+        for (Shown s : all) {
+            if (s.choice == choice && !s.tile) {
+                s.body.box.post(() -> s.body.box.requestRectangleOnScreen(
+                        new android.graphics.Rect(0, 0, s.body.box.getWidth(), s.body.box.getHeight() + dp(12)), false));
+            }
+        }
+    }
+
+    // ── showing how things stand ───────────────────────────────────────────
+
+    /** Read every value again and lay the open one's choices out anew. */
+    public void refresh() {
+        if (held) return;               // a finger is on a slider in there
+        List<Body> used = new ArrayList<>();
+        for (Shown s : all) {
+            boolean here = s.choice.shown.getAsBoolean(), on = here && s.choice == open;
+            CharSequence why = s.choice.cannot.get();
+            s.view.setVisibility(here ? VISIBLE : GONE);
+            CharSequence value = s.choice.value.get();
+            s.value.setText(value);
+            s.view.setAlpha(why == null ? 1f : 0.45f);
+            boolean lit = on && s.tile;
+            s.view.setBackground(ripple(lit ? Studio.ARMED : Studio.RAISED, s.tile ? CORNER_DP : 99f));
+            s.title.setTextColor(lit ? Studio.ON_GO : s.tile ? Studio.INK_DIM : Studio.INK);
+            s.value.setTextColor(lit ? Studio.ON_GO : s.tile ? Studio.INK : on ? Studio.ARMED : Studio.INK_DIM);
+            s.view.setSelected(on);
+            if (s.box != null) s.box.setChecked(s.choice.ticked.getAsBoolean());
+            SheetKit.label(s.view, s.choice.title + ": " + value + (why == null ? "" : ". " + why));
+            if (on) {
+                used.add(s.body);
+                s.body.box.removeAllViews();
+                if (why != null) s.body.say(why);
+                else s.choice.fill.accept(s.body);
+            }
+        }
+        for (Shown s : all) s.body.box.setVisibility(used.contains(s.body) ? VISIBLE : GONE);
+    }
+
+    private android.graphics.drawable.Drawable ripple(int fill, float radiusDp) {
+        GradientDrawable g = new GradientDrawable(), mask = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(dp(radiusDp));
+        mask.setColor(Studio.INK);
+        mask.setCornerRadius(dp(radiusDp));
+        return new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(Studio.PRESSED), g, mask);
+    }
+
+    /** The card under a tile or row. */
+    public final class Body {
+        final LinearLayout box;
+
+        Body(LinearLayout box) {
+            this.box = box;
+        }
+
+        @NonNull public Context context() {
+            return box.getContext();
+        }
+
+        /** The choices as pills, the chosen one solid cyan; {@code at} -1 for none. */
+        public void chips(@NonNull List<? extends CharSequence> words, int at, @NonNull IntConsumer pick) {
+            Context c = context();
+            ChipGroup g = new ChipGroup(c);
+            g.setChipSpacing(dp(6));
+            for (int i = 0; i < words.size(); i++) {
+                int n = i;
+                boolean on = i == at;
+                TextView t = text(c, words.get(i), 13f, on ? Studio.ON_GO : Studio.INK_DIM);
+                Type.body(t, on ? Type.BOLD : Type.MEDIUM);
+                t.setGravity(Gravity.CENTER);
+                t.setMinHeight(dp(34));
+                t.setMinWidth(dp(48));
+                t.setPadding(dp(14), dp(7), dp(14), dp(7));
+                t.setBackground(SheetKit.pillBackground(c, on ? Studio.ARMED : Studio.RAISED));
+                t.setSelected(on);
+                t.setClickable(true);
+                t.setFocusable(true);
+                SheetKit.label(t, words.get(i));
+                SheetKit.press(t);
+                t.setOnClickListener(v -> {
+                    pick.accept(n);
+                    refresh();
+                });
+                g.addView(t, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+            put(g);
+        }
+
+        /** A plain sentence about the choice. */
+        public void say(@NonNull CharSequence words) {
+            TextView t = text(context(), words, 12.5f, Studio.INK_DIM);
+            Type.body(t, Type.REGULAR);
+            t.setLineSpacing(0, 1.15f);
+            put(t);
+        }
+
+        /** {@code move} at every step under the finger, 0..steps. */
+        public void slider(int steps, int at, @NonNull CharSequence what, @NonNull IntConsumer move) {
+            SeekBar s = new SeekBar(context());
+            s.setMax(steps);
+            s.setProgress(at);
+            s.setProgressTintList(ColorStateList.valueOf(Studio.ARMED));
+            s.setThumbTintList(ColorStateList.valueOf(Studio.ARMED));
+            s.setProgressBackgroundTintList(ColorStateList.valueOf(Studio.INK_FAINT));
+            SheetKit.label(s, what);
+            s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(SeekBar b, int p, boolean finger) {
+                    if (!finger) return;
+                    move.accept(p);
+                    for (Shown x : all) if (x.choice == open) x.value.setText(x.choice.value.get());
+                }
+
+                @Override public void onStartTrackingTouch(SeekBar b) {
+                    held = true;
+                    b.getParent().requestDisallowInterceptTouchEvent(true);
+                }
+
+                @Override public void onStopTrackingTouch(SeekBar b) {
+                    held = false;
+                    refresh();
+                }
+            });
+            put(s);
+        }
+
+        public void put(@NonNull View v) {
+            LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            if (box.getChildCount() > 0) lp.topMargin = dp(10);
+            box.addView(v, lp);
+        }
+    }
+}

@@ -47,6 +47,7 @@ import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.lobby.CameraJoybot;
+import com.fadcam.media.CameraSizes;
 import com.fadcam.utils.StorageInfoCache;
 
 import java.util.concurrent.ExecutorService;
@@ -589,6 +590,9 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         return ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
     }
 
+    /** The camera page has the camera; ask for it back once it closes. */
+    private boolean yielded;
+
     /** Keep the idle preview running exactly when it should be: shown, camera mode, picture on, between takes. */
     private void syncPreview() {
         Context c = getContext();
@@ -596,6 +600,12 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (cameraAsk_ != null) cameraAsk_.setVisibility(
                 mode == Mode.CAMERA && !camera.live() && !cameraAllowed(c) ? View.VISIBLE : View.GONE);
         if (camera.live()) return;                 // a take owns the camera; the surface follows it instead
+        yielded = FilmLook.open();
+        if (yielded) {                             // the camera page over this one shows the picture now
+            previewAsked = false;
+            main.removeCallbacks(previewAgain);
+            return;
+        }
         boolean want = shown() && mode == Mode.CAMERA && previewOn() && cameraAllowed(c);
         if (want) {
             long now = SystemClock.elapsedRealtime();
@@ -670,7 +680,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             surfaceH = h;
             Context c = getContext();
             if (c == null) return;
-            if ((camera.live() || camera.previewOnly) && previewOn()) {
+            if ((camera.live() || camera.previewOnly) && previewOn() && !FilmLook.open()) {
                 camera.surface(c, surface, w, h, false);
             }
             syncPreview();
@@ -680,14 +690,14 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             surfaceW = w;
             surfaceH = h;
             Context c = getContext();
-            if (c != null && (camera.live() || camera.previewOnly) && previewOn()) {
+            if (c != null && (camera.live() || camera.previewOnly) && previewOn() && !FilmLook.open()) {
                 camera.surface(c, surface, w, h, false);
             }
         }
 
         @Override public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture st) {
             Context c = getContext();
-            if (c != null && (camera.live() || camera.previewOnly)) {
+            if (c != null && (camera.live() || camera.previewOnly) && !FilmLook.open()) {
                 camera.surface(c, null, -1, -1, false);
             }
             if (surface != null) {
@@ -954,6 +964,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private void tick() {
         Context c = getContext();
         if (c == null || root == null) return;
+        if (yielded && !FilmLook.open()) {
+            syncPreview();
+            paintBoth();                           // its choices may have moved the small picture
+        }
         long now = SystemClock.elapsedRealtime();
         long since = now - camera.startAskedAt;
         boolean check = camera.live() && now - aliveCheckedAt > CaptureRule.ALIVE_CHECK_MS;
@@ -1039,8 +1053,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         String name = getString(t == null ? R.string.capture_ui_back_short
                 : t.isDual() ? R.string.capture_ui_dual_short
                 : t == CameraType.FRONT ? R.string.capture_ui_front_short : R.string.capture_ui_back_short);
-        Size res = prefs.getCameraResolution();
-        Integer fps = prefs.getVideoFrameRate();
+        Size res = CameraSizes.film(requireContext(), prefs, CameraSizes.id(requireContext(), prefs, CaptureCamera.big(requireContext())));
+        Integer fps = prefs.getSpecificVideoFrameRate(CaptureCamera.big(requireContext()));
         String q = res != null ? CaptureRule.quality(res.getWidth(), res.getHeight()) : "";
         return getString(R.string.capture_ui_camera_fact, name, q, fps != null ? fps : 30);
     }

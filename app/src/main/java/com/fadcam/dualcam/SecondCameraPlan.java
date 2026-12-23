@@ -20,6 +20,17 @@ public final class SecondCameraPlan {
         return chosen && !takingTurns && !noSecondCamera;
     }
 
+    /** The second file's size: the main film's shape at 720 lines or the nearest under it; else as below. */
+    public static int[] pickSize(List<int[]> offered, int filmW, int filmH) {
+        float shape = filmW / (float) filmH;
+        int[] best = null;
+        for (int[] s : offered) {
+            if (Math.abs(s[0] / (float) s[1] - shape) > 0.025f * shape || s[1] > TALL) continue;
+            if (best == null || s[1] > best[1]) best = s;
+        }
+        return best != null && best[1] >= 480 ? best : pickSize(offered);
+    }
+
     /** The second file's size from what the camera offers: 720p, else the largest under it, else the smallest. */
     public static int[] pickSize(List<int[]> offered) {
         int[] under = null;

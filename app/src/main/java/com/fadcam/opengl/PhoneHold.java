@@ -1,6 +1,9 @@
 package com.fadcam.opengl;
 
 import android.content.Context;
+import android.hardware.display.DisplayManager;
+import android.os.SystemClock;
+import android.view.Display;
 import android.view.OrientationEventListener;
 
 import androidx.annotation.VisibleForTesting;
@@ -12,22 +15,31 @@ import com.fadcam.media.FilmTurn;
  * hand until a take starts, and then stays: a film does not turn over halfway. Works with the screen's turning locked.
  */
 public final class PhoneHold extends OrientationEventListener {
-    /** Kept between cameras, so the next one starts right even when the phone lies flat. */
-    private static volatile int last = 0;
+    private static final long SCREEN_MS = 250L;
+    /** Kept between cameras, so the next one starts right even when the phone lies flat; -1 = never read. */
+    private static volatile int last = -1;
+    /** What the picture on screen was last laid out for. */
+    private static volatile int inUse = 0;
     /** A test says how the phone is held; -1 = ask the phone. */
     private static volatile int forTest = -1;
 
-    private volatile int hold = last;
+    private final Display display;
+    private volatile int hold;
     private volatile boolean read, kept;
+    private int screen;
+    private long screenAt = -SCREEN_MS;
 
     PhoneHold(Context context) {
         super(context.getApplicationContext());
+        DisplayManager dm = (DisplayManager) context.getApplicationContext().getSystemService(Context.DISPLAY_SERVICE);
+        display = dm == null ? null : dm.getDisplay(Display.DEFAULT_DISPLAY);
+        hold = last >= 0 ? last : screen();
         if (canDetectOrientation()) enable();
     }
 
     @Override public void onOrientationChanged(int clockwise) {
         if (clockwise < 0) return;
-        last = FilmTurn.hold(clockwise, last);
+        last = FilmTurn.hold(clockwise, last < 0 ? 0 : last);
         if (kept && read) return;
         hold = last;
         read = true;
@@ -39,12 +51,27 @@ public final class PhoneHold extends OrientationEventListener {
     }
 
     int now() {
-        return forTest >= 0 ? forTest : hold;
+        return inUse = forTest >= 0 ? forTest : hold;
     }
 
-    /** How the phone was held when last asked. */
-    public static int latest() {
-        return forTest >= 0 ? forTest : last;
+    /** How the screen itself is turned, in the same degrees. */
+    int screen() {
+        long t = SystemClock.elapsedRealtime();
+        if (display != null && t - screenAt >= SCREEN_MS) {
+            screen = display.getRotation() * 90;
+            screenAt = t;
+        }
+        return screen;
+    }
+
+    /** The hold the camera's picture is laid out for just now. */
+    public static int inUse() {
+        return inUse;
+    }
+
+    /** How the phone was held when last asked, whatever the picture is laid out for. */
+    public static int lastRead() {
+        return forTest >= 0 ? forTest : Math.max(0, last);
     }
 
     @VisibleForTesting public static void holdForTest(int hold) {

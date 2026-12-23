@@ -426,7 +426,7 @@ def pins():
             if isinstance(o.get("pins"), list):
                 for n, p in enumerate(o["pins"]):
                     if isinstance(p, dict):
-                        out[p.get("name") or n] = str(p.get("type"))
+                        out[p.get("name") or n] = str(p.get("t"))
             for v in o.values():
                 walk(v)
         elif isinstance(o, list):
@@ -450,7 +450,14 @@ def puppet(side):
         if box("ObjectDrawer"):
             break
     d = box("ObjectDrawer")
-    n = next((n for n in pills(d) if "uppet" in n.desc), None) if d else None
+    n = None
+    for _ in range(4):          # upright the row of tabs is longer than the screen
+        row = pills(d) if d else []
+        n = next((n for n in row if "uppet" in n.desc and n.b[2] - n.b[0] > 30 * j.DENSITY), None)
+        if n or len(row) < 2:
+            break
+        j.swipe(row[-1].cx, row[-1].cy, row[0].cx, row[0].cy, 500)
+        time.sleep(1.5)
     if not check(bool(n), "the Puppet tab is there"):
         shot("no_puppet_tab")
         return
@@ -493,6 +500,8 @@ def puppet(side):
     drag(*one, *button(3), ms=900)
     time.sleep(1)
     shot("pin_dropped_on_the_buttons")
+    playing = by_id("btn_play_pause", ui())
+    check(bool(playing) and "pause" not in playing.text, "letting go of a pin stops the film it set going")
     check(len(pins()) == 1, "a pin dropped on the buttons is gone: %s" % pins())
     n = by_id("btn_undo", ui())
     if n:

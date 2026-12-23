@@ -561,7 +561,7 @@ public class LibraryFragment extends BaseFragment {
         Map<LibraryKind, Integer> counts = filter.counts(items);
         Set<LibraryKind> present = EnumSet.noneOf(LibraryKind.class);
         for (LibraryItem it : items) present.add(it.kind);
-        dock.chips.setCounts(counts, present);
+        dock.chips.setCounts(counts, filter.allCount(items), present);
         dock.paintShared(filter.shared());
         // On the Projects chip, however it was chosen, New project shows and the grid's floor
         // rises by it, so the last cards still scroll clear.

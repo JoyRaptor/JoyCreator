@@ -128,13 +128,28 @@ public final class LibraryFilter {
 
     public boolean matches(LibraryItem it) {
         if (kind == null) {
-            if (it.kind.hiddenByDefault()) return false;
+            if (!inAll(it)) return false;
         } else if (it.kind != kind) {
             return false;
         } else if (narrowing != null && !narrowing.test(it)) {
             return false;
         }
         return passesSharedAndSearch(it);
+    }
+
+    /**
+     * What All is made of: the person's things. Project media waits under its own chip, and so do the
+     * app's own built-in presets, until something is searched for ("Outrun" is then found).
+     */
+    private boolean inAll(LibraryItem it) {
+        return !it.kind.hiddenByDefault() && !(it.builtIn && words.length == 0);
+    }
+
+    /** The All chip's count: exactly the items All shows under the current search and shared-in settings. */
+    public int allCount(List<LibraryItem> all) {
+        int n = 0;
+        for (LibraryItem it : all) if (inAll(it) && passesSharedAndSearch(it)) n++;
+        return n;
     }
 
     /** The items to show, filtered and sorted. Never modifies {@code all}. */
@@ -153,15 +168,6 @@ public final class LibraryFilter {
             if (passesSharedAndSearch(it)) out.put(it.kind, out.get(it.kind) + 1);
         }
         return out;
-    }
-
-    /** The All chip's count: everything that passes, except the hidden-by-default kinds. */
-    public static int allCount(Map<LibraryKind, Integer> counts) {
-        int n = 0;
-        for (Map.Entry<LibraryKind, Integer> e : counts.entrySet()) {
-            if (!e.getKey().hiddenByDefault()) n += e.getValue();
-        }
-        return n;
     }
 
     // ── ordering ────────────────────────────────────────────────────────────────

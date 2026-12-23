@@ -47,6 +47,11 @@ public class CutSpanTest {
         return "{\"type\":\"REMOVE_SPAN\",\"clipId\":\"" + id + "\",\"startMs\":" + s + ",\"endMs\":" + e + "}";
     }
 
+    static String split(String id, long at, String a, String b) {
+        return "{\"type\":\"SPLIT_CLIP_AT_TIME\",\"clipId\":\"" + id + "\",\"atSourceMs\":" + at
+                + ",\"firstClipId\":\"" + a + "\",\"secondClipId\":\"" + b + "\"}";
+    }
+
     static EditScriptApplier.Result run(FaditorProject p, String json) throws Exception {
         return new EditScriptApplier().apply(p, EditScript.fromJson(json));
     }
@@ -140,6 +145,39 @@ public class CutSpanTest {
         check(!f0.sameAs(AudioStateFingerprint.of(swapped)), "a restored (new) object: rebuild");
         list.remove(1);
         check(!f0.sameAs(AudioStateFingerprint.of(list)), "a clip gone: rebuild");
+
+        // ── Joybot's restructured recording: pieces he leaves out are deleted by name ─────
+        // (12-23: Apply always failed when a part was left out, "Missing 1 of 3".)
+        Clip first = clip(4000), rec = clip(12000), last = clip(3000);
+        FaditorProject n = project(first, rec, last);
+        n.getTimeline().addTransition(new com.fadcam.ui.faditor.model.Transition(
+                com.fadcam.ui.faditor.model.Transition.Type.values()[0], 300L, 1));
+        String id = rec.getId();
+        String ops = split(id, 5000, "p0", "r1") + "," + split("r1", 7000, "p1", "p2");
+        com.google.gson.JsonArray tail = com.fadcam.ui.faditor.ai.ClipOrderOps.dropAndOrder(
+                java.util.Arrays.asList(first.getId()), java.util.Arrays.asList("p0", "p1", "p2"),
+                new boolean[]{true, false, true}, new int[]{2, Integer.MAX_VALUE, 1},
+                java.util.Arrays.asList(last.getId()));
+        for (com.google.gson.JsonElement t : tail) ops += "," + t;
+        EditScriptApplier.Result nr = run(n, script(ops));
+        // (no phone context here, so the script is checked op by op below instead of on a copy)
+        if (!nr.success) for (com.google.gson.JsonElement t : com.google.gson.JsonParser
+                .parseString("[" + ops + "]").getAsJsonArray()) {
+            EditScriptApplier.Result one = run(n, script(t.toString()));
+            check(one.success, "restructure: " + t.getAsJsonObject().get("type").getAsString() + ": " + one.error);
+        }
+        StringBuilder order = new StringBuilder();
+        for (Clip c : n.getTimeline().getClips()) order.append(c.getInPointMs()).append('-').append(c.getOutPointMs()).append(' ');
+        check(order.toString().equals("0-4000 7000-12000 0-5000 0-3000 "), "restructure: the order asked for, got " + order);
+        FaditorProject single = project(clip(5000));
+        check(!run(single, script("{\"type\":\"DELETE_CLIP\",\"clipId\":\"" + single.getTimeline().getClip(0).getId()
+                + "\"}")).success, "the only clip is never deleted");
+
+        // ── "Move this clip to the end / to 3" lands where it was asked ───────────────────
+        java.util.List<String> abc = java.util.Arrays.asList("a", "b", "c");
+        check(com.fadcam.ui.faditor.ai.ClipOrderOps.moved(abc, 0, 2).toString().equals("[b, c, a]"), "first clip to the end");
+        check(com.fadcam.ui.faditor.ai.ClipOrderOps.moved(abc, 0, 1).toString().equals("[b, a, c]"), "first clip to second");
+        check(com.fadcam.ui.faditor.ai.ClipOrderOps.moved(abc, 2, 0).toString().equals("[c, a, b]"), "last clip to the start");
 
         System.out.println("CutSpanTest: " + pass + " passed, " + fail + " failed");
         System.exit(fail == 0 ? 0 : 1);

@@ -9,6 +9,7 @@ import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.EQ;
 import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.QUIET;
 import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.REVERB;
 import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.STEP_BACK;
+import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.VOICES;
 import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.TONE;
 
 /** The processor behind each card type ({@link AudioFxTypes}), and handing it the card's values. */
@@ -22,6 +23,7 @@ final class AudioFxRunners {
             case ECHO: return new EchoProcessor();
             case REVERB: return new ReverbProcessor();
             case EQ: return new EqCardProcessor();
+            case VOICES:
             case STEP_BACK: return new GainCurveProcessor();
             case TONE:
             case QUIET: return new ToneProcessor();   // quiet = no tone, and the clip turned down

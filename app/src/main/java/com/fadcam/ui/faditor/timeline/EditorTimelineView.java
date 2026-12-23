@@ -2764,7 +2764,7 @@ public class EditorTimelineView extends View {
      * and the film's tools looked like they would act on the song. One selection on screen.
      */
     private boolean filmShowsSelected(int i) {
-        return i == selectedIndex && !layerItemSelected();
+        return i == selectedIndex && !layerItemSelected() && !picked.isPicking();
     }
 
     public int getSelectedAudioIndex() {
@@ -3479,7 +3479,10 @@ public class EditorTimelineView extends View {
         if (!spineCollapsed) drawDislodgeArmedLift(canvas);
 
         // Ghost trim: drawn first so neighbouring segments cover it
-        if (!spineCollapsed && selectedIndex >= 0 && selectedIndex < segRects.size()) {
+        // While several things are being picked only what is picked looks picked: the one thing that was open before keeps
+        // its place but not its handles, which no touch reaches then anyway.
+        final boolean oneOpen = !picked.isPicking();
+        if (oneOpen && !spineCollapsed && selectedIndex >= 0 && selectedIndex < segRects.size()) {
             drawTrimGhosts(canvas, selectedIndex);
         }
 
@@ -3520,13 +3523,13 @@ public class EditorTimelineView extends View {
         // shadowy triangle needs to be under the green trim handle") — same layer as the film.
         // SPEC_N §5: veils + knobs now require a DELIBERATE TAP on the segment (see
         // spineTapArmedClipId); a playhead-driven selection no longer shows them.
-        if (spineFadeControlsVisible()) {
+        if (oneOpen && spineFadeControlsVisible()) {
             drawMasterFadeVeils(canvas, segRects.get(selectedIndex));
         }
 
         // SPEC_N §3: trim handles, fade knobs and transitions are hidden while collapsed —
         // a control you cannot usefully hit is worse than no control.
-        if (!spineCollapsed && selectedIndex >= 0 && selectedIndex < segRects.size()) {
+        if (oneOpen && !spineCollapsed && selectedIndex >= 0 && selectedIndex < segRects.size()) {
             drawTrimHandles(canvas, segRects.get(selectedIndex));
             drawSlideFreezeHandles(canvas, segRects.get(selectedIndex));
         }
@@ -3558,7 +3561,7 @@ public class EditorTimelineView extends View {
                 audioBandTopPx(), w,
                 scrollOffsetPx, drawnSpanMs(), this::timeToX,
                 layerGestureController != null && layerGestureController.isMoveDragActive(),
-                layerGestureController != null ? layerGestureController.getSelectedItemId() : null);
+                oneOpen && layerGestureController != null ? layerGestureController.getSelectedItemId() : null);
 
         // STU-8t: the lane touched last wears a thin accent bar at its left edge. Drawn over the header's edge, so
         // nothing moves or resizes; the same accent as the selection ring, no new colour, no text.
@@ -3578,10 +3581,10 @@ public class EditorTimelineView extends View {
         // content-x / screen-y space as the handles below, and AFTER layout() because that is
         // what establishes the row geometry itemBodyRect reads.
         drawAudioTranscripts(canvas, drawnSpanMs());
-        drawTextAnimHandles(canvas);
+        if (oneOpen) drawTextAnimHandles(canvas);
         // Motion-range window carrots — after the amber carets so the purple window reads as
         // wrapping them (it does: the window is where the whole entrance+exit tape runs).
-        drawMotionRangeHandles(canvas);
+        if (oneOpen) drawMotionRangeHandles(canvas);
 
         // SPEC_N §4 — FADE KNOBS ON TOP OF EVERY LAYER ROW. JoyRaptor: "I add an adjustment layer,
         // and I notice that the adjustment layer is covering up the fade slider on the main
@@ -3595,7 +3598,7 @@ public class EditorTimelineView extends View {
         //   • the KNOBS stay ABOVE the transition bands — drawTransitions() runs earlier still.
         // This is the same content-space translate the knobs were drawn in before, so their
         // geometry is unchanged; only the paint order moved.
-        if (spineFadeControlsVisible()) {
+        if (oneOpen && spineFadeControlsVisible()) {
             drawMasterFadeKnobs(canvas, segRects.get(selectedIndex));
         }
 

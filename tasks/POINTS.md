@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 293 points**
+**Total open: 296 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 45 |
-| JoyBrush | 70 |
+| JoyBrush | 69 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -31,14 +31,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 36 |
 | Library/files/safety | 13 |
-| App-wide UI | 17 |
+| App-wide UI | 21 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 21 |
-| **Total** | **293** |
+| **Total** | **296** |
 
-**Owner (needs the owner): 154 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 139.
+**Owner (needs the owner): 153 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 143.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -86,7 +86,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tm | After Undo of a deleted clip, with the playhead 1 ms before a cut at a clip playing at 2x, the paused picture settles 4 frames (0.13 s) too early (emulator phone, `studio` cut and Undo walk, 23 of 24 pass) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (70)
+## JoyBrush (69)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -113,7 +113,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BUI-d | Rest of the card: items 1, 4, 7 seen; **item 6 closed 12-17**: the "pattern has to be set" refusal is in no source file or commit, every importer names its tip pictures, and the 47-brush Note 9 sweep (12-09) met no refusal. **Item 2 built 12-17:** the hover outline now shows the brush's largest mark (pressure, speed, tilt and jitter swept through its own curves; `HoverReach`, failing first), with a Look-sheet setting for the smallest. Left: the owner looks at it with the S Pen (adb cannot hover) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | IMP-b | One real Procreate file brought in by the owner. The reader now follows Procreate's saved-file layout (it was wrong before: files written that way were refused, or a brush came in named "$archiver") and files written that way come in on the Note 9, but Procreate's own setting names and scales can only be checked with a file Procreate exported. **Needed from the owner:** in Procreate, Brush Library, swipe left on any brush, Share, save the `.brush` to Drive (or share a whole set as `.brushset`) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
-| JBF-a | Owner picks how a photo gets into JoyBrush: a button under the layers' +, a line on the empty page, or Files on the top bar ([three pictures](screens/jbf-first-five-20261222/photo_in_options.png); none is built) | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
+| JBF-a | How a photo gets into JoyBrush: DONE 12-23, the owner picked the line on the empty page, "Draw, or start from a photo" (gone with the first stroke, hidden in Kids; emulator 23/0) | 0 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | JBF-m4 | Finger modes: the full settings page in Joybot's place (each gesture a row of round pictures, save your own under a name). Waits for the owner's look at the [working page](joybrush/design/finger_modes_page.html) | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBF-mp | Owner tries the finger modes with a real hand and the S Pen: Draw, Present, Kids with a child | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | owner |
 | JB-2.11b | Hold still at the end of a stroke and it becomes a clean line, circle or shape, with its own hold time (the owner uses it in Concepts). The shape finder is built and tested; the canvas does not use it yet | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
@@ -258,7 +258,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (17)
+## App-wide UI (21)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -280,6 +280,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): DONE 12-11. Pixel gates (Note 9 79/80) and the real-view frame time (DocViewFrameProbe, frame metrics on a hardware view, queues 1022-1031): strips are painted and handed to the GPU on a worker, so a scroll never paints or uploads inside a frame (one 24-27 ms in-frame strip knocked every later frame to a full refresh). Note 9 1031: painted ahead 2.66-4.03 ms median, 3-8 slow frames of 452 in 4 of 6 runs (in-frame painting: 56-123 every run); the phone itself sometimes slips into that slow state (the no-drawer baseline did once) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): DONE 12-11 (five looks seen on the Note 9, check 79; a modern community-theme layout read: hsl(var()) + calc() bases, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
+| DOC-1v | Documents, what the four-room walk left: "Film this" on a document in the Library; a tapped `[[link]]` opens that note; Hebrew word order in the ticker; pictures in JoyBrush's Look menu | 4 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DLG-f | Joybot sits slightly over the first word of the toast (banner) message, seen in emulator shot 03_gone_note (AvatarBackToDrawingTest): the words started 4 dp inside his body. Fixed 12-11 on branch worktree-agent-a02900ba7c49f9d95: the banner's margins now come from DialogGeometry (words start a 4 dp breath past his body); DialogKitJoybotClearTest fails first (121 banner checks) and passes (603/603; cloud tests run 48749715055 studio 354/0, build run 48750201267 ok); the other dialog types (corner, under, menu seats) had no overlap. Left: the owner's look at a toast with Joybot on the Note 9 (visual) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 
 ## Play build (6)
@@ -1093,3 +1094,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 capture-edges: what another app on the phone can open (orchestrator's ask, opened and closed the same day). The side-loaded release let any app run its own web page inside ours, change a project, take a screenshot, open the test benches and fake "recording started"; Share, Open with and packs could be handed one of our own private files, which was then copied into the shared folder. All closed; the test doors are in debug builds only, proven on both finished release manifests. Emulator 6/6 (3 failed before), source check 40 failed before, 0 now: 0
 - 2026-12-23 STU-1, Play dead after the video chip refused a film: found and closed the same day (Note 9 `1399-studio-chipfull-note9`: before 0 of 2 play, after 2 of 2): 0
 - 2026-12-23 STU-1tm opened: picture 4 frames early after Undo of a delete, right before a cut on a 2x clip: +1
+- 2026-12-23 jb-tools JBF-a closed: the line on the empty page landed: -1
+- 2026-12-23 jb-tools DOC-1: one real document walked through all four rooms; pictures, callouts, links, Hebrew, outside edits, one-tap glide and grey or missing titles fixed: 0. DOC-1v opened for what is left: +4

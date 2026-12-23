@@ -150,8 +150,7 @@ own look, and that is logged too. Proof: emulator DocDrawerTest on the Pixel 4 p
 drawn, strips = direct 0 px, looked vs plain 97,764 px differ; Note 9 check 80 (12-10): **7 of 7 headings drawn**, app
 heap 512 MB, strips = direct 0 px, looks prepared in 5.0 s. The stock emulator profile gives an app 16 MB, too little
 for TextLab's letters (build-speed asked to raise it). Seen on the Note 9: the probe's look (Dark Steel) draws dark
-letters that almost vanish on Clean dark; readable looks are the person's pick, but the chips do not yet preview on the
-page's own colour. VisLab backgrounds: not built yet (next slice).
+letters that almost vanish on Clean dark (**fixed 12-23**, see the end: the look was drawn at its first instant). VisLab backgrounds: not built yet (next slice).
 
 Modern themes (DOC-1l, 12-11): `DocCss` works out `calc()` (innermost first, brackets; mixed units or a divide by
 zero leave the value unreadable, never wrong), reads var() fallbacks that hold brackets (`var(--x, hsl(30, 70%, 72%))`,
@@ -209,7 +208,7 @@ vs direct painting pixel for pixel, scroll timing, and `files/doc/look-<id>.png`
 - Rehearse mode (prompter without recording, timer shows read length / words per minute).
 - Joybot writes or tidies a script ("make this 60 seconds", "split into beats").
 - The Wi-Fi Remote page shows the script and its speed on a laptop (after REB-REMOTE).
-- Export a document board or Studio doc as PNG/PDF; Obsidian `[[wiki links]]` and callouts.
+- Export a document board or Studio doc as PNG/PDF. (Obsidian `[[links]]` and callouts: drawn since 12-23.)
 - Landscape / Fold layouts beyond "it fits": a side column when the phone is sideways.
 
 ## A0 built 12-10 (DOC-1a, room-sweep worker)
@@ -444,3 +443,23 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
   does nothing. Four fingers are one binary write each way to the touch device, with pressure (the device reads a
   pressureless touch as none).
 - Left (POINTS DOC-1i, 2): a play-while-held board, and a document scrolled by a finger while hidden.
+
+## 12-23: one real document through all four rooms (jb-tools)
+
+`tools/cloud/emulator/doc_talk.md` (headings, list, table, quote, callout, links, a picture, a long paragraph, Greek, Hebrew)
+in Library, Capture, JoyBrush and Studio. Script `capture_doc_walk.sh`; pictures `tasks/screens/doc1-rooms-20261223`.
+
+- **Same page everywhere:** pictures from the Joy folder, callouts, `[[links]]`, highlights, line breaks as in Obsidian, Hebrew order.
+- **An outside edit:** before, no room noticed (51381282961); now all four do and keep the place (51394587078). `doc/DocWatch`,
+  `DocText.merge`, Studio's Scroll keys follow their headings (`model/DocPlaces`).
+- **Titles in a look:** `DocHeadingLooks` asked for time 0, the first instant of the look's entrance, so on the Note 9 nearly every look
+  was grey and some titles were missing (queue 1395). It now asks for the settled moment JoyBrush uses,
+  and both wait for the last letter (`TitleLook.settledMs`: Handwritten said "LIG", the neons were half lit); a look that breaks, blows away or
+  burns by itself is held near its start in a page's title (`holdReadable`). Letters too close to the page
+  colour get an edge. `DocStudioProbe --ez heads true` draws every look on both pages. Note 9 queue 1358b: all 37 looks spell the whole title on Clean dark and on Paper.
+- **Touches:** film with a script: lines button, script, record = 3, then 1 (the prompter stays). Paint over a page: Tools, Document
+  board, drag, pick = 4. In a film, gliding to a heading: Add, Document, pick, Outline, playhead, heading = 6 (the glide needed two keys by hand).
+- **Checks:** cloud 853ebde968 jb-core 3426/0, androidkit 1709/0, studio 425/0, jb-android 1066/0; emulator capture_prompter 44/0, doc_studio 40/0, doc_tape_keys 6/0, library_doc 20/0.
+- **Not polished yet (DOC-1v):** no "Film this" from the Library; `[[links]]` do not open the note (needs a finder by name and a way back in
+  each room); the ticker's Hebrew word order; JoyBrush's Look menu is names only; Library Read is Clean dark only; Studio's see-through
+  drawer lies over the page. Library, Capture and JoyBrush not walked on a phone with this build; no pen or real remote tried.

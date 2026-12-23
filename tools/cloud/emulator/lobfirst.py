@@ -266,6 +266,14 @@ def walk_looks():
     to_lobby(p)
     goal(p, "a music visual, so the app's looks are there", "Make a new music visual", wait=20)
 
+    lobby()
+    t = time.time()
+    n = 0
+    while time.time() - t < 240 and n < 46:      # MusicScape copies its looks into the folder as it is left
+        time.sleep(5)
+        n = int(sh("find " + F + " -name '*.vis.json' | wc -l").strip() or 0)
+    say("INFO", "looks: %d of the app's looks in the folder %d s after leaving MusicScape" % (n, time.time() - t))
+
     def supplies(name, waits):
         library()
         for _ in range(6):
@@ -288,13 +296,14 @@ def walk_looks():
         time.sleep(6)
         shot("further down %d" % (i + 1))
     p.done()
-    drawn, bad = log(": drawn"), log("no picture") + log("no answer") + log("cannot draw")
+    drawn, bad = [l for l in log(": drawn") if " 320x240" in l], [l for l in log("still 320x240") if ": drawn" not in l]
     say("INFO", "looks: drawn %d, not drawn %d %s" % (len(drawn), len(bad), bad[:3]))
     check(len(drawn) >= 20 and not bad, "looks: each look draws itself")
     sh("am force-stop " + j.PKG + "; logcat -c")
     restart()
     supplies("second visit", (1, 3))
-    check(not log(": drawn"), "looks: a second visit draws nothing again (%d)" % len(log(": drawn")))
+    again = [l for l in log("still 320x240") if ": drawn" in l]
+    check(not again and bool(find("LOOK") or find("Neon Bars")), "looks: a second visit has them at once (%d drawn again)" % len(again))
 
 
 WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}

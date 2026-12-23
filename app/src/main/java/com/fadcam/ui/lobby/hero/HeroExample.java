@@ -250,6 +250,17 @@ public final class HeroExample extends FrameLayout {
         super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
     }
 
+    /** In a short box (a small phone, a phone on its side) the headline lay over the letters: the film moves up, its middle towards the free part. */
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        float up = kind == Kind.SPRITES ? 0 : Math.max(0, Math.min((reach + words.getHeight()) / 2f, (280 * d - getHeight()) / 2f));
+        for (int i = 0; i < getChildCount(); i++) {
+            View v = getChildAt(i);
+            if (v != card && v != words) v.setTranslationY(-up);
+        }
+    }
+
     /** Over the picture and under the words: a short darkening at the top, and dark behind the headline and the buttons. */
     @Override
     protected boolean drawChild(@NonNull Canvas c, @NonNull View child, long time) {

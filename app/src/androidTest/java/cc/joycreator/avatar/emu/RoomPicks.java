@@ -183,6 +183,7 @@ abstract class RoomPicks extends EdgeChecks {
         step("music", () -> {
             VisLabActivity v = open(VisLabActivity.class, new Intent());
             Emu.sleep(5000);
+            still(v);
             View root = ui(() -> v.getWindow().getDecorView());
             TextView use = shown(root, "Use in Studio"), share = shown(root, "Share a video");
             check(use != null && share != null, "music: two buttons on the picture");
@@ -323,6 +324,13 @@ abstract class RoomPicks extends EdgeChecks {
     }
 
     /** Read from the views: this room draws all the time, and Android's own reading of the screen waits for it to rest. */
+    /** The cloud emulator draws the look in software and the whole system waits for it: it rests there, as under "Making your video". */
+    static void still(VisLabActivity v) throws Exception {
+        if (!emulator()) return;
+        ui(() -> call(get(v, "sharing"), "rest", true));
+        Emu.sleep(1500);
+    }
+
     static boolean inAnyWindow(String says) throws Exception {
         for (View w : ui(android.view.inspector.WindowInspector::getGlobalWindowViews)) if (shown(w, says) != null) return true;
         return false;

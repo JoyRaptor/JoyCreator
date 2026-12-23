@@ -275,6 +275,9 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     // ---- the screen ---------------------------------------------------------------------------------
 
+    /** The top bar: its buttons close up on a very narrow screen, where Joybot was half off the edge (12-23). */
+    private LinearLayout bar;
+
     private void buildScreen() {
         LinearLayout root = new LinearLayout(this);
         labRoot = root;
@@ -282,6 +285,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         root.setBackgroundColor(BLACK);
 
         LinearLayout top = new LinearLayout(this);
+        bar = top;
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(6), dp(6), dp(8), dp(4));
         top.addView(iconButton("arrow_back", getString(R.string.textlab_back), v -> onBackPressed()));
@@ -559,6 +563,13 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         if (roomContent == null || panel == null) return;
         boolean sideways = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         int w = getResources().getDisplayMetrics().widthPixels;
+        int each = dp(getResources().getConfiguration().screenWidthDp < 360 ? 36 : 40);
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View b = bar.getChildAt(i);
+            if (b == nameView) continue;
+            b.getLayoutParams().width = each;
+            b.requestLayout();
+        }
         roomContent.setOrientation(sideways ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         roomColumn.setLayoutParams(sideways
                 ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1)

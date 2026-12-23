@@ -57,6 +57,8 @@ public class PicksAwkwardTest extends RoomPicks {
                     shot(s[0] + "-title");
                     View root = ui(() -> a.getWindow().getDecorView());
                     for (String b : new String[]{"Use in Studio", "Share", "Adjust this look"}) whole(s[0] + " title", root, b);
+                    View joy = (View) ui(() -> get(a, "joy"));
+                    check(ui(() -> visible(joy).width() == joy.getWidth()), s[0] + " title: Joybot's button is all there");
                     View chips = (View) ui(() -> get(a, "chips"));
                     int[] h = ui(() -> new int[]{visible(chips).height(), Math.round(80 * a.getResources().getDisplayMetrics().density)});
                     check(h[0] >= h[1], s[0] + " title: a row of looks can be seen (" + h[0] + " of at least " + h[1] + " px)");
@@ -66,6 +68,7 @@ public class PicksAwkwardTest extends RoomPicks {
                     VisLabActivity v = open(VisLabActivity.class, new Intent());
                     Emu.sleep(5000);
                     shot(s[0] + "-music");
+                    still(v);
                     View root = ui(() -> v.getWindow().getDecorView());
                     whole(s[0] + " music", root, "Use in Studio");
                     whole(s[0] + " music", root, "Share a video");

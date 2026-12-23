@@ -15,6 +15,7 @@ is(L.startAt([false, false, false, true]), 3, 'or takes a brand new one');
 is(L.startAt([false, false]), -1, 'waits when there is none');
 
 is([L.wait('live', false), L.wait('waiting', true), L.wait('waiting', false)], [250, 200, 1000], 'looks often while a picture is due, seldom while nothing is filmed');
+is([L.lost(new TypeError('Failed to fetch'), 1), L.lost(new TypeError('Failed to fetch'), 4), L.lost(new Error('append'), 1)], [false, true, true], 'one lost answer does not take the picture away');
 is(L.startAt([true]), 0, 'the first piece of a take is enough');
 
 is(L.jumpTo(0, [[100, 104]]), 100, 'starts at the first piece, whatever its time');

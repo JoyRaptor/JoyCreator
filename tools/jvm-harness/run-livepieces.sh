@@ -39,6 +39,8 @@ fault "a dead microphone waited for" LiveCutter.java 's/since >= WAIT_FOR_ALL_US
 fault "whole pictures in the middle" LiveCutter.java 's/t.picture ? whole || /t.picture ? /'
 fault "marks left in" LiveCutter.java 's/if (t.picture) s.data = withLengths(s.data);//'
 fault "last sample guessed" LiveCutter.java 's/followed ? waiting.size() : waiting.size() - 1/waiting.size()/'
+fault "sound laid out by the clock" LiveCutter.java 's/GAP_US = 100_000/GAP_US = 0/'
+fault "a real gap closed up" LiveCutter.java 's/GAP_US = 100_000/GAP_US = 9_000_000/'
 fault "tracks begin at the clock" LiveCutter.java 's/us -= t.zero;//'
 fault "gone watchers stay" Watchers.java 's/nowMs - t > GONE_MS/false/'
 exit $(( REAL != 0 || bad != 0 ))

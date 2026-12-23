@@ -679,7 +679,7 @@ public final class PreviewHandlesOverlay extends View {
                     t.commit(finished == Mode.MOVE ? "Move"
                             : finished == Mode.SCALE ? "Scale"
                             : finished == Mode.PINCH ? "Transform" : "Rotate");
-                } else if (!moved && finished == Mode.MOVE && committed) {
+                } else if (!moved && finished != Mode.PINCH && committed) {   // a handle too: on a small object they cover it all
                     // JoyRaptor 2026-07-19: once the handles are up they consume every touch
                     // inside the box, which was EATING the second tap of a double-tap —
                     // the type editor became unreachable from the preview on a selected

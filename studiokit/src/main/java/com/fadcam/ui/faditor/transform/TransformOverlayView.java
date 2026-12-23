@@ -2544,7 +2544,9 @@ public class TransformOverlayView extends View {
         }
         if (cleanStyle && was && !didMove && clean && kind == HandleModel.Kind.CORNER && !affineOnly && !distort) {
             togglePin(tapIndex); // K6: a tap pins a corner (its FREE role); tapped again, it lets go
-        } else if (was && !didMove && clean && kind == HandleModel.Kind.BODY) {
+        } else if (was && !didMove && clean) {
+            // Any part of the box: on a small object the handles cover it all (a title in the small floating picture, 12-23),
+            // and a tap on a handle that moved nothing did nothing, so the double tap could not be made.
             // A tap on the picture that moved nothing. Pair it with the previous one and forward
             // the double-tap; a single tap runs onBodyTap when one is installed. downX/downY is
             // the DOWN point, but an unmoved tap lifted within slop of it, so it stands in
@@ -2564,7 +2566,7 @@ public class TransformOverlayView extends View {
                 lastBodyTapUpMs = nowMs;
                 lastBodyTapX = downX;
                 lastBodyTapY = downY;
-                Runnable st = onBodyTap;
+                Runnable st = kind == HandleModel.Kind.BODY ? onBodyTap : null;
                 if (st != null) st.run();
             }
         }

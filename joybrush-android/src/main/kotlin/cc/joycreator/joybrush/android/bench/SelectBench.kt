@@ -146,7 +146,7 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                         fun check() {
                             if (!active) return
                             if (activeLines().size > before) { draw(i + 1); return }
-                            if (android.os.SystemClock.uptimeMillis() - started < 1500L) { ui.postDelayed({ check() }, 150); return }
+                            if (android.os.SystemClock.uptimeMillis() - started < 8000L) { ui.postDelayed({ check() }, 150); return }
                             if (again) stroke(false) else draw(i + 1)
                         }
                         check()

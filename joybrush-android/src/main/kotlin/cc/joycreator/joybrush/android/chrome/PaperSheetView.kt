@@ -289,7 +289,7 @@ class PaperSheetView(
         item.addView(circle, LayoutParams(kit.dpi(52f), kit.dpi(48f)))
         item.addView(text(name, 10f).apply {
             gravity = Gravity.CENTER
-            maxLines = 2
+            maxLines = if (resources.configuration.fontScale > 1.1f) 3 else 2   // "White paper, natural" in big words
             kit.label(this, label)
             setOnClickListener { action() }
         }, LayoutParams(MATCH, room(28f)))
@@ -305,7 +305,7 @@ class PaperSheetView(
             marks[key] = mark; names[key] = name
             item.addView(mark, LayoutParams(MATCH, kit.dpi(24f)))
         }
-        row.addView(item, LayoutParams(room(66f, 1.6f), WRAP))
+        row.addView(item, LayoutParams(room(66f, 1.8f), WRAP))
     }
 
     private data class Slider(val seek: SeekBar, val value: TextView, val min: Int, val max: Int, val read: (Paper) -> Int)

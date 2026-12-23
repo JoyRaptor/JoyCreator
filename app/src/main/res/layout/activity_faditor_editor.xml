@@ -1993,6 +1993,37 @@
                 android:layout_marginTop="32dp"
                 app:cornerRadius="20dp"
                 app:strokeColor="@color/s_ink_off" />
+
+            <!-- The finished film: watch it, send it -->
+            <LinearLayout
+                android:id="@+id/export_finished_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/export_btn_watch"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="12dp"
+                    android:text="@string/library_export_watch"
+                    android:textColor="@color/s_ink"
+                    app:cornerRadius="24dp"
+                    app:strokeColor="@color/s_ink_off" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/export_btn_share"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="@string/library_action_share"
+                    android:textColor="@color/s_go"
+                    app:cornerRadius="24dp"
+                    app:strokeColor="@color/s_go" />
+            </LinearLayout>
         </LinearLayout>
     </FrameLayout>
 

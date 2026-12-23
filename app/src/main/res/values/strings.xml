@@ -1444,6 +1444,8 @@
     <string name="faditor_transcript_model_whisper_note">Best wording uses Whisper: the best words, but its timing drifts on long clips. Fast timing and Balanced are Vosk — their word timings are tighter, which is what caption sync and edit-by-text rely on. Running one of each lets the two be merged into a track with good words AND good timing.</string>
     <string name="faditor_transcribe_prompt_title">Transcribe this video?</string>
     <string name="faditor_transcribe_prompt_message">Generate a searchable, editable transcript for the clip you just added. Runs fully offline.</string>
+    <string name="studio_transcribe_yes">Transcribe</string>
+    <string name="studio_transcribe_no">Not now</string>
     <string name="faditor_transcribe_prompt_dont_ask">Don\'t ask me again</string>
     <string name="faditor_settings_title">Editor settings</string>
     <string name="faditor_settings_ask_transcribe_title">Ask to transcribe when adding videos</string>
@@ -1472,6 +1474,7 @@
     <string name="faditor_add_asset_image">Image (5s still)</string>
     <string name="faditor_add_asset_video">Video clip</string>
     <string name="faditor_add_asset_audio">Audio</string>
+    <string name="studio_add_music">Music or sound</string>
     <string name="faditor_add_asset_pip">Video overlay (PiP)</string>
     <string name="faditor_pip_added">Video overlay placed — drag it on the preview</string>
     <string name="faditor_audio_import_added">Audio added to the timeline</string>

@@ -42,10 +42,18 @@ final code 51271256708.
 
 Pictures side by side: [before and after](../screens/studio-first-five-20261222/before_after.png).
 
+## The owner's picks (12-23, B and B), landed e64e757305
+- [x] **A song longer than the film** stays whole and the film grows, as before. The note says how far it runs past the film
+  and has **End it with the film**: a short fade, the rest only hidden, one Undo.
+- [x] **Where a new clip goes.** Just added something and the playhead not moved since: right after it, anywhere in the film, so
+  four adds give A B C D. Playhead moved (scrubbed, tapped, played): the cut nearest to it. A new project counts as just
+  added. When it does not land last, the note offers **Move it to the end**, and the next one follows the moved clip. Undo
+  puts the spot back. One rule for every way in: `faditor/model/JustAdded` (files, asset browser, pictures, black clips,
+  characters, slides, Joybot, several files at once in the order picked).
+- Proof: `run-justadded.sh` 28 of 28 (22 fail with the old rule alone: four adds gave D C B A); Studio suite 424 passed, 0 failed;
+  emulator walks `stfirst_spot` and `stfirst_picks`, pictures looked at (run 51391725865).
+
 ## Open
-- [ ] STF-a, the owner's pick, two choices in [one picture](../screens/studio-first-five-20261222/two_choices.png), none
-  built: a song longer than the film (today black is added to the film's end until the song stops), and where a second
-  clip goes with the playhead at the very start (today in front of the first, the 12-13 rule).
 - [ ] The Library opens on Projects after an export, where the finished film is not. Share and Show in Library on the
   finished screen go round it.
 - Two films with the same name in different project folders: the buttons could open the wrong one (not seen happen).

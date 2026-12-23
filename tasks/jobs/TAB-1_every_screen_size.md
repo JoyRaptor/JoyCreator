@@ -339,3 +339,20 @@ sideways); the looks and sound buttons disappeared; Joybot's chat squeezed the s
 ## 12-11 TAB-a closed: a moving look on the real tablet
 
 Queue entry `taba-vislab-moving-look2-tablet` (VisLab + SpriteLab worker; am start and label taps only): on the Tab S8, held sideways (never rotated by the test), VisLab's look moves alone, with the editor drawer open and with Joybot's chat open inside the room: 5.6%, 5.1% and 5.5% of the look's area change between shots 1.5 s apart; a shot against itself reads 0, so the rule can fail. The chat opened inside VisLab (the room stayed in front); the drawer moved in beside it and overlapped the look without shrinking it. Pictures: `tasks/screens/tab1-vislab-20261205/tabS8-moving-drawer.jpg`, `tabS8-moving-chat.jpg`. Not seen: upright on the real tablet.
+
+## 12-23: Studio walked on a tablet and on a sideways phone (ux-grp-build), landed 9f8611e84
+
+By thumb and pen, with a long project name and big text; pictures looked at. Fixed:
+- Typing a title on a sideways phone put a white page over the whole film; the film and the drawer now stay in sight.
+- The video over the film was missing from the small picture, and Bend lay on it.
+- The Transitions bar shrank the picture. Drawers stand beside the small picture and no longer cover it.
+- Text's tabs and the close buttons of Text and Sound ran off the side panel. Snap to beats had no name.
+- The whole name line takes the tap that renames. A double tap on a small object's handle opens its drawer.
+- "1 objects selected" says "1 object". The two older walks that opened a menu by holding use More.
+
+[Before and after](../screens/studio-wide-20261223/sideways_before_after.png). Walks: `tools/cloud/emulator/stwide.py`
+(`stwide_side_*`, `stwide_tab_*`, `stwide_up_tools`).
+- [ ] TAB-f, the owner's pick: Puppet's four buttons lie on the small picture where pins are placed on a sideways phone
+  ([one picture](../screens/studio-wide-20261223/puppet_buttons_choice.png); suggested: under the picture, two by two).
+- The emulator's picture sometimes freezes while a title's looks are drawn; the controls go on. Whether a real phone does it
+  is queued on the Note 9 (1416). Not seen on a real tablet.

@@ -56,8 +56,8 @@ public final class DocStudioProbe extends BroadcastReceiver {
     private static void heads(Context app, String rel) throws Exception {
         java.util.List<cc.joycreator.textlab.TextLookShelf.Item> shelf = cc.joycreator.textlab.TextLookShelf.builtIn(app);
         String[] pagesWorn = {"builtin:clean-dark", "builtin:paper"};
-        int w = 300, h = 200, across = 6, rows = (shelf.size() + across - 1) / across;
-        Bitmap sheet = Bitmap.createBitmap(w * across, h * rows * 2, Bitmap.Config.ARGB_8888);
+        int w = 450, h = 300, cell = 130, across = 4, rows = (shelf.size() + across - 1) / across;
+        Bitmap sheet = Bitmap.createBitmap(w * across, cell * rows * 2, Bitmap.Config.ARGB_8888);
         android.graphics.Canvas c = new android.graphics.Canvas(sheet);
         for (int p = 0; p < 2; p++) for (int i = 0; i < shelf.size(); i++) {
             cc.joycreator.textlab.TextLookShelf.Item it = shelf.get(i);
@@ -67,11 +67,25 @@ public final class DocStudioProbe extends BroadcastReceiver {
             d.headingLook = cc.joycreator.textlab.TitleLook.of(it.key, it.name, it.look.toString());
             DocPages ex = new DocPages(app, true);
             DocPage page = ex.load(d);
-            if (page != null) c.drawBitmap(export(page, d, ex.headings(d), 0, h), w * (i % across), h * (i / across + p * rows), null);
+            if (page != null) {
+                Bitmap b = export(page, d, ex.headings(d), 0, h);
+                android.graphics.Rect top = new android.graphics.Rect(0, 0, w, cell);
+                android.graphics.Rect to = new android.graphics.Rect(top);
+                to.offset(w * (i % across), cell * (i / across + p * rows));
+                c.drawBitmap(b, top, to, null);
+                // the title's own band must hold something other than the page
+                int paper = b.getPixel(2, h - 2), other = 0, band = 55;
+                for (int y = 0; y < band; y += 2) for (int x = 0; x < w; x += 2) if (far(b.getPixel(x, y), paper)) other++;
+                check(other * 4 > w * band * 0.03, it.name + " shows its title on " + pagesWorn[p] + " (" + other * 400 / (w * band) + "% of its band)");
+            }
             ex.release();
         }
         save(app, "studio-heads-sheet", sheet);
         FLog.i(TAG, "PROBE docstudio done (" + shelf.size() + " heading looks on two pages)");
+    }
+
+    private static boolean far(int a, int b) {
+        return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) > 60;
     }
 
     private static void run(Context app, String rel) throws Exception {

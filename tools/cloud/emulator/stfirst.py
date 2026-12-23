@@ -1,6 +1,6 @@
 """Studio's first five minutes on a fresh install: every touch to a first finished film, counted, as two people.
 
-  python3 stfirst.py <walk>      walks: beginner, pro. Needs adb, ffmpeg, $OUT, $PKG. Uses jbfirst.py's Person and jbout.py.
+  python3 stfirst.py <walk>      walks: beginner, pro, picks. Needs adb, ffmpeg, $OUT, $PKG. Uses jbfirst.py's Person and jbout.py.
 
 The film: two clips from the phone (one red, one blue), one trimmed, a title, a song, exported, shared. What each step did is
 read from the saved project; what a stranger sees is on record as a picture and the words on it.
@@ -408,6 +408,117 @@ def walk_pro():
     if export(p):
         share(p)
     total(p)
+
+
+def note_button(name, secs=8):
+    """Where the button of the note that is up is, found in the view tree: Joybot moves on it, so the screen cannot be read."""
+    import viewtree
+    end = time.time() + secs
+    while time.time() < end:
+        open("/tmp/top.txt", "w", encoding="utf-8").write(sh("dumpsys activity top"))
+        vs = [v for v in viewtree.views("/tmp/top.txt") if v["vis"]]
+        at = next((i for i, v in enumerate(vs) if v["id"] == "dialogkit_banner"), None)
+        if at is not None:
+            words = [v["box"] for v in vs[at:] if v["cls"].endswith("TextView") and v["box"][2] > v["box"][0]]
+            shot(name)
+            if len(words) > 1:
+                b = max(words, key=lambda b: b[2])
+                return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
+            return None
+        time.sleep(.3)
+    return None
+
+
+def film():
+    t = describe()
+    return [c.get("displayName") or "" for c in t.get("clips", [])], t
+
+
+def undo():
+    n = by_id("btn_undo")
+    if check(bool(n), "Undo is in sight"):
+        j.tap_xy(n.cx, n.cy)
+        time.sleep(3)
+
+
+def walk_picks():
+    """STF-a, the owner's two picks: a clip added at the start can be moved to the end; a long song can be ended with the film."""
+    p = person("picks")
+    new_film(p, ["beach"])
+    p.goal("a second clip with the playhead at the start")
+    if tool(p, "tool_add_asset", "Add"):
+        p.tap("Video clip", wait=4)
+        n = ui()
+        if find("Browse files", n):
+            p.tap("Browse files", n, wait=6)
+        pick(p, ["dog.mp4"])
+        for _ in range(6):
+            n = ui()
+            no = find("Not now", n, True)
+            if no:
+                break
+            time.sleep(2)
+        check(bool(no), "the question about words comes first")
+        if no:
+            j.tap_xy(no.cx, no.cy)
+        at = note_button("note_added_before")
+        names, _ = [], None
+        if check(bool(at), "the note has a button"):
+            names, _ = film()       # takes longer than the note stays: the clip is in front, as the rule says
+            check(len(names) == 2 and "dog" in names[0], "the new clip went first: %s" % names)
+            undo()                  # and again, for the button this time
+            tool(p, "tool_add_asset", "Add")
+            p.tap("Video clip", wait=4)
+            n = ui()
+            if find("Browse files", n):
+                p.tap("Browse files", n, wait=6)
+            pick(p, ["dog.mp4"])
+            for _ in range(6):
+                no = find("Not now", ui(), True)
+                if no:
+                    j.tap_xy(no.cx, no.cy)
+                    break
+                time.sleep(2)
+            at = note_button("note_added_before_2")
+            if check(bool(at), "the note has a button the second time"):
+                j.tap_xy(*at)
+                time.sleep(2)
+                shot("moved_to_the_end")
+                names, _ = film()
+                check(len(names) == 2 and "dog" in names[1], "Move it to the end: %s" % names)
+                undo()
+                names, _ = film()
+                check(len(names) == 2 and "dog" in names[0], "one Undo puts it back in front: %s" % names)
+    p.goal("a song longer than the film")
+    if tool(p, "tool_add_asset", "Add"):
+        p.tap("Music or sound", wait=6)
+        pick(p, ["song"])
+        for _ in range(3):
+            n = find("Right away", ui(1), True)
+            if n:
+                j.tap_xy(n.cx, n.cy)
+                break
+        at = note_button("note_song")
+        whole = None
+        if check(bool(at), "the song's note has a button"):
+            j.tap_xy(*at)
+            time.sleep(2)
+            shot("song_ended_with_the_film")
+            names, t = film()
+            a = (t.get("audioClips") or [{}])[0]
+            say("INFO", "the song: %s" % {k: a.get(k) for k in ("inPointMs", "outPointMs", "offsetMs", "sourceDurationMs", "volumeKeyframes")})
+            length = sum(c["outPointMs"] - c["inPointMs"] for c in t.get("clips", []))
+            check(not any("Blank" in x for x in names), "no black after the last clip: %s" % names)
+            check(abs(a.get("offsetMs", 0) + a.get("outPointMs", 0) - a.get("inPointMs", 0) - length) < 60,
+                  "the song ends with the film (%s and %s ms)" % (a.get("outPointMs"), length))
+            check(a.get("sourceDurationMs", 0) > a.get("outPointMs", 0) + 500, "the rest of the song is still there, hidden")
+            undo()
+            names, t = film()
+            a = (t.get("audioClips") or [{}])[0]
+            check(any("Blank" in x for x in names) and a.get("outPointMs", 0) >= a.get("sourceDurationMs", 1) - 50,
+                  "one Undo brings the whole song and the film's length back: %s, %s ms" % (names, a.get("outPointMs")))
+            shot("song_whole_again")
+    p.done()
 
 
 WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}

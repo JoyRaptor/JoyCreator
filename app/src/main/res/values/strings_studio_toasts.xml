@@ -130,7 +130,6 @@
     <string name="studio_toast_linked_pair_deleted">Linked pair deleted</string>
     <string name="studio_toast_added_before_clip">Added before clip %1$d. Layers moved with their clips.</string>
     <string name="studio_toast_added_after_clip">Added after clip %1$d. Layers moved with their clips.</string>
-    <string name="studio_toast_added_clips_before_clip">Added %1$d clips before clip %2$d. Layers moved with their clips.</string>
     <string name="studio_toast_added_clips_after_clip">Added %1$d clips after clip %2$d. Layers moved with their clips.</string>
     <string name="studio_reorder_all_clips">Reorder all clips</string>
     <string name="studio_toast_reorder_needs_two_clips">Add a second clip to reorder</string>
@@ -138,4 +137,14 @@
     <string name="studio_toast_sound_speed_held">Slowed to %1$s: the next clip on this lane starts there</string>
     <!-- STU-8p: lining two sound clips up by a clap needs them at the same speed. -->
     <string name="studio_toast_align_needs_same_speed">Set both clips to the same speed first, then line them up</string>
+    <!-- STF-a (12-23): a clip that did not go last, and a song longer than the film -->
+    <string name="stf_added_before">Added before clip %1$d</string>
+    <string name="stf_added_several_before">Added %1$d clips before clip %2$d</string>
+    <string name="stf_move_to_end">Move it to the end</string>
+    <string name="stf_move_several_to_end">Move them to the end</string>
+    <string name="stf_move_to_end_undo">Move to the end</string>
+    <string name="stf_song_past_film">The song runs %1$s past the film</string>
+    <string name="stf_song_end_with_film">End it with the film</string>
+    <string name="stf_seconds">%1$d s</string>
+    <string name="stf_minutes">%1$d min %2$d s</string>
 </resources>

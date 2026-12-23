@@ -69,6 +69,40 @@ final class PageTouch {
         throw new AssertionError("no choice " + word + " in " + words());
     }
 
+    /**
+     * The film out of the Library's sight (it reads films with FFmpeg, which the x86 emulator cannot run), and copied so
+     * it says how long it is: as recorded it says 0, and every moment asked for is then the first one.
+     */
+    static File aside(File film) throws Exception {
+        File to = File.createTempFile("film", ".mp4", film.getParentFile().getParentFile() == null ? null
+                : androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir());
+        android.media.MediaExtractor in = new android.media.MediaExtractor();
+        in.setDataSource(film.getAbsolutePath());
+        android.media.MediaMuxer out = new android.media.MediaMuxer(to.getAbsolutePath(), android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+        int from = -1;
+        android.media.MediaFormat f = null;
+        for (int i = 0; i < in.getTrackCount() && from < 0; i++) {
+            f = in.getTrackFormat(i);
+            if (String.valueOf(f.getString(android.media.MediaFormat.KEY_MIME)).startsWith("video/")) from = i;
+        }
+        in.selectTrack(from);
+        if (f.containsKey(android.media.MediaFormat.KEY_ROTATION)) out.setOrientationHint(f.getInteger(android.media.MediaFormat.KEY_ROTATION));
+        int track = out.addTrack(f);
+        out.start();
+        java.nio.ByteBuffer room = java.nio.ByteBuffer.allocate(8 << 20);
+        android.media.MediaCodec.BufferInfo one = new android.media.MediaCodec.BufferInfo();
+        for (int n; (n = in.readSampleData(room, 0)) >= 0; in.advance()) {
+            one.set(0, n, in.getSampleTime(), (in.getSampleFlags() & android.media.MediaExtractor.SAMPLE_FLAG_SYNC) != 0
+                    ? android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
+            out.writeSampleData(track, room, one);
+        }
+        out.stop();
+        out.release();
+        in.release();
+        if (!film.delete()) throw new AssertionError("could not take the film away");
+        return to;
+    }
+
     static void save(File files, String name, Bitmap b) throws Exception {
         File dir = new File(files, "avatar-emu/hover");
         dir.mkdirs();

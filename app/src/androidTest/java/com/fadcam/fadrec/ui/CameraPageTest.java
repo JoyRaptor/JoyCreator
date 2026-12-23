@@ -132,8 +132,7 @@ public class CameraPageTest extends CameraRoomCase {
         until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
         sleep(3000);
         File one = only();
-        assertEquals("one film, still upright", "9:16", shape(one));
-        one.delete();
+        assertEquals("one film, still upright", "9:16", shape(PageTouch.aside(one)));
     }
 
     /** Without the camera permission it asks, and everything can still be set. */
@@ -200,9 +199,12 @@ public class CameraPageTest extends CameraRoomCase {
         record(BOTH_MS);
         assertEquals("two files", 2, fresh().size());
         Bitmap main = null, other = null;
+        File film = null, webcam = null;
         for (File f : fresh()) {
-            if (f.getName().contains("_webcam")) other = frame(f); else main = frame(f);
+            if (f.getName().contains("_webcam")) webcam = PageTouch.aside(f); else film = PageTouch.aside(f);
         }
+        if (film != null) main = frame(film);
+        if (webcam != null) other = frame(webcam);
         assertTrue("one file of each camera", main != null && other != null);
         save(rig.app.getFilesDir(), "page_two_1_shown", a);
         save(rig.app.getFilesDir(), "page_two_1_saved", main);
@@ -259,9 +261,7 @@ public class CameraPageTest extends CameraRoomCase {
         until("its picture", 25_000, CameraRoomCase::live);
         before = takes();
         record(setting == R.id.camera_page_both ? BOTH_MS : 12_000L);
-        File f = only();
-        Bitmap saved = frame(f);
-        f.delete();             // the Library would read it with FFmpeg, which the x86 emulator cannot run
+        Bitmap saved = frame(PageTouch.aside(only()));
         save(rig.app.getFilesDir(), what + "_shown", seen);
         save(rig.app.getFilesDir(), what + "_saved", saved);
         same(what, saved, seen);

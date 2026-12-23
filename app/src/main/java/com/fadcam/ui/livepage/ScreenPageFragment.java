@@ -164,7 +164,8 @@ public class ScreenPageFragment extends BaseFragment {
         Point d = screen();
         int hi = Math.max(s.getWidth(), s.getHeight()), lo = Math.min(s.getWidth(), s.getHeight());
         boolean wide = d.x > d.y;
-        return RecordingGeometry.recordingSize(wide ? hi : lo, wide ? lo : hi, RecordingGeometry.AUTO);
+        int[] f = RecordingGeometry.recordingSize(wide ? hi : lo, wide ? lo : hi, RecordingGeometry.AUTO);
+        return new int[]{RecordingGeometry.wholeBlocks(f[0]), RecordingGeometry.wholeBlocks(f[1])};
     }
 
     private int bits() {

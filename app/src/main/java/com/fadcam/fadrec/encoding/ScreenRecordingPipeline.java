@@ -403,7 +403,7 @@ public class ScreenRecordingPipeline {
      * Round dimension to nearest multiple of 16 (required for H.264 encoding)
      */
     private static int roundToMultipleOf16(int dimension) {
-        return (dimension + 15) / 16 * 16;
+        return com.fadcam.fadrec.RecordingGeometry.wholeBlocks(dimension);
     }
     
     /**

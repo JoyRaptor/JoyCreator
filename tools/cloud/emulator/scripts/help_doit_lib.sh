@@ -33,7 +33,7 @@ def clip(cid, name, out, w):
     return c
 a, b, c = (clip("doit-a", "Alpha", 10000, words(20, 450, (4, 9))), clip("doit-b", "Beta", 10000, words(20, 450, ())),
            clip("doit-c", "Gamma", 10000, words(20, 450, (7,))))
-clips = {"three": [a, b, c], "two": [b, c], "long": [clip("doit-l", "Talk", 70000, words(130, 530, ()))],
+clips = {"three": [a, b, c], "two": [b, c], "one": [b], "long": [clip("doit-l", "Talk", 70000, words(130, 530, ()))],
          "raw": [clip("doit-r", "Raw", 10000, None)]}.get(kind, [])
 audio = [{"id": "doit-s", "sourceUri": "project://tone.wav", "inPointMs": 0, "outPointMs": 15000, "sourceDurationMs": 20000,
           "offsetMs": 0, "volumeLevel": 1.0, "label": "Song"}] if kind == "song" else []

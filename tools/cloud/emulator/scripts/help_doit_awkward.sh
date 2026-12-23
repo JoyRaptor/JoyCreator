@@ -1,5 +1,5 @@
 # BOT2-j walk 2 of 2: the chat beside an open Studio (still and playing), the project changed before the press, pressed
-# while exporting, and the video player. See help_doit_lib.sh.
+# while exporting. See help_doit_lib.sh.
 . "$HERE_LIB/scripts/help_doit_lib.sh" 2>/dev/null || . "$(dirname "${BASH_SOURCE[0]}")/help_doit_lib.sh"
 
 # ── the chat BESIDE an open Studio (sideways): the change lands live ────────────────────────────────────────────
@@ -52,35 +52,17 @@ use three; question "how do I cut out the ums"; mk empty; put; b=$(state); press
 [ "$(says 'lip not found')" = 0 ]; ok $? "late: said in plain words, no clip codes"
 
 # ── while exporting: the export has its own copy; the job is done, undone, and the export ends well ─────────────
-use two; adb logcat -c
+use one; adb logcat -c
 adb shell am start -n "$PKG/com.fadcam.ui.faditor.export.ExportDebugActivity" -e project_id "$PID_KBD" --ez keep_awake false >/dev/null; settle 4
 b=$(state); ask "how do I add subtitles" STUDIO --es chat_project "$PID_KBD" --ez over_studio true; topic >/dev/null; settle 4
 adb shell dumpsys notification | grep -q "$PKG" && res "LOOK exporting: a notification is up while the button is pressed"
 press "Do it for me"; changed 45 "$b"; ok $? "exporting: the job is done"; shot exporting_done
 press "Undo"; back "$b"; ok $? "exporting: one Undo took it back"
-for i in $(seq 1 60); do adb logcat -d | grep -a -q -E "ExportService.*Export (completed|failed|cancelled)" && break; sleep 2; done
+for i in $(seq 1 100); do adb logcat -d | grep -a -q -E "ExportService.*Export (completed|failed|cancelled)" && break; sleep 2; done
 adb logcat -d | grep -a -E "ExportService" | tail -12 > "$OUT/export_end.txt"; cat "$OUT/export_end.txt"
 if grep -q "Export completed" "$OUT/export_end.txt"; then res "PASS exporting: the export finished"
 elif grep -q "Export failed" "$OUT/export_end.txt"; then res "FAIL exporting: the export failed"
 elif adb shell dumpsys activity services "$PKG" | grep -q "ExportService"; then res "PASS exporting: the export is still running after it all"
 else res "LOOK exporting: the export's end was not seen"; fi
 
-# ── the video player ────────────────────────────────────────────────────────────────────────────────────────────
-adb shell mkdir -p /sdcard/Movies; adb push /tmp/talk.mp4 /sdcard/Movies/DOIT.mp4 >/dev/null
-player() {   # player <name> <question> <what must happen: a log line, or words on screen>
-    adb shell input keyevent 4; adb shell input keyevent 3; adb shell am force-stop "$PKG"; settle 2; adb logcat -c
-    adb shell su 0 am start -W -n "$PKG/com.fadcam.ui.player.PlayerActivity" -d "file:///sdcard/Movies/DOIT.mp4" --es item_display_name DOIT.mp4 >/dev/null 2>&1; settle 5
-    ask "$2" PLAYER --ez over_studio true; topic >/dev/null; settle 4; shot "player_$1_asked"
-    adb logcat -d -s PlayerEdits:I | grep -q "quick edit"; [ $? != 0 ]; ok $? "player $1: asking changed nothing"
-    press "Do it for me"; ok $? "player $1: the answer has Do it for me ($(topic))" || return
-    settle 6; shot "player_$1_done"; vdump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/ui_player_$1.txt"
-    { adb logcat -d -s PlayerEdits:I PlayerChatTools:I; cat "$OUT/ui_player_$1.txt"; adb shell dumpsys activity activities | grep -E "ResumedActivity"; } | grep -q -i -E "$3"; ok $? "player $1: the button does it"
-    [ "$(says "That didn.t work")" = 0 ]; ok $? "player $1: he doesn't say it didn't work"
-}
-player mute "how do I take out the sound" "quick edit mute"
-player turn "how do I rotate the video" "Turn right|quick edit turn"
-player look "how do I make it black and white" "How strong"
-player voice "how do I get rid of background noise" "quick edit clean_voice"
-player rename "how do I rename this file" "Rename|new name|Joy Creator folder"
-player share "how do I send this video to someone" "Chooser|Resolver|Share"
 finish

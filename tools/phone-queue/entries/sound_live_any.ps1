@@ -4,7 +4,7 @@
 # AUD-live: does the PREVIEW play what the export writes? Each project is exported and played in the editor; what the phone's own
 # mixer puts out is recorded (HearProofActivity) and compared with the file, piece by piece (sound_sync.py compare). A run is
 # project:way:scene, way = mix (the new way) or old (as before), scene = play, cuts (sounds are cut at the
-# playhead while it plays), scrub (played, paused, moved, played on) or undo (cut while playing, taken back with Undo, played). Memory is read while it plays. With MINUTES over 0 the
+# playhead while it plays), scrub (played, paused, moved, played on) or undo (cut while playing, taken back with Undo, played). two:old:two plays no project but two test sounds: how far can the recording itself be trusted? Memory is read while it plays. With MINUTES over 0 the
 # long run follows: that many minutes of playing round and round with cuts in between, with memory, heat and place every minute.
 # SILENT: the phone's media volume is set to 0 before anything plays and is left at 0 (owner, 12-22: it was loud at bedtime).
 # Its films (TEST-...) and exports are deleted afterwards, its projects (TEST sync ...) go to Trash, and Android's capture permission is put back.
@@ -102,6 +102,12 @@ function Hear-Project([string]$n, [string]$way, [string]$scene, [int]$ms) {
 try {
     foreach ($run in $runs.Split(",") | Where-Object { $_ }) {
         $n, $way, $scene = $run.Split(":")
+        if ($n -eq "two") {   # two test sounds instead of a project: how far can the recording itself be trusted?
+            Add-Result "INFO --- two test sounds"
+            $got = Hear-Project "two" "old" "two" 45000
+            if ($got) { foreach ($l in (& python $py two $got (Join-Path $Out "logcat-two-old-two.txt") 2>&1)) { Add-Result "$l" } }
+            continue
+        }
         Put-Project "short" $n
         Export-Project $n
         $plan = "$src\short\$n.plan.json"; $ms = [int](Get-Content $plan -Raw | ConvertFrom-Json).ms + $(if ($scene -eq "scrub") { -3000 } else { 3000 })

@@ -48,4 +48,21 @@ public final class GaplessEligibility {
         }
         return true;
     }
+
+    /**
+     * Whether the film may run on through its cuts (AUD-live). Its sound is then made a moment ahead of the cut, so what
+     * belongs to a clip and is set when it begins (speed, effect cards, pan, channel choice) would come late: with such a
+     * difference the clips are played out one by one, as before.
+     */
+    public static boolean runsOn(Timeline timeline) {
+        Clip first = null;
+        for (int i = 0; i < timeline.getClipCount(); i++) {
+            Clip c = timeline.getClip(i);
+            if (c.isImageClip()) continue;
+            if (c.hasPanKeys() || c.getAudioFx() != null && !c.getAudioFx().isEmpty()) return false;
+            if (first == null) first = c;
+            else if (c.getSpeedMultiplier() != first.getSpeedMultiplier() || c.getPan() != first.getPan() || c.getChannelMode() != first.getChannelMode()) return false;
+        }
+        return true;
+    }
 }

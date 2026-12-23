@@ -45,10 +45,12 @@ import java.nio.ByteOrder;
  * <p>Android's "start capturing?" is not tapped: the test first runs {@code adb shell appops set com.fadcam.beta PROJECT_MEDIA allow}
  * and {@code pm grant ... RECORD_AUDIO}, and takes the first back afterwards.
  *
- * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.HearProofActivity -e project_id ID --el ms 13000 [--ez one_mix true|false] [-e do cuts|scrub|undo]</pre>
+ * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.HearProofActivity -e project_id ID --el ms 13000 [--ez one_mix true|false] [-e do cuts|scrub|undo|two]</pre>
  * {@code do cuts}: sounds are cut at the playhead while it plays, by the editor's own cut; nothing may be heard of it. {@code do
  * scrub}: it plays a little, is paused and moved to 5 s, and is recorded from the Play after that. {@code do undo}: three sounds
  * are cut while it plays, the cuts are taken back with the editor's own Undo, and it is recorded from the start.
+ * {@code do two}: no project; two test sounds, each in an output of its own as the film and the lanes have, and the moment
+ * Android says each is really heard. What the recording makes of it says how far the recording can be trusted.
  * {@code one_mix} plays the sound lanes that way for this run only; the setting is put back when it ends.
  * logcat HEARPROOF; the sound lands in the app's external files, hearproof/ID.pcm (48 kHz, 16 bit, mono).
  */
@@ -113,9 +115,57 @@ public final class HearProofActivity extends Activity {
             }
             on = true;
             new Thread(this::listen, "hearproof").start();
+            if (what.equals("two")) {
+                new Thread(() -> {
+                    for (int k = 0; k < 10; k++) two(k);
+                    on = false;
+                    main.postDelayed(this::stopSelf, 1_500);
+                }, "hearproof-two").start();
+                return START_NOT_STICKY;
+            }
             getApplication().registerActivityLifecycleCallbacks(this);
             startActivity(new Intent(this, FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return START_NOT_STICKY;
+        }
+
+        /** Two sweeps twice a second, a low and a high one, the second begun a while after the first. */
+        private void two(int k) {
+            android.media.AudioTrack low = track(250), high = track(120);
+            Thread a = new Thread(() -> play(low, 600, 3_000)), b = new Thread(() -> play(high, 6_000, 9_000));
+            a.start();
+            android.os.SystemClock.sleep(400 + k * 37);
+            b.start();
+            android.os.SystemClock.sleep(2_600);
+            long[] x = begun(low), y = begun(high);
+            Log.i(TAG, "TWO " + k + " low " + x[0] + " high " + y[0] + " known " + (x[1] > 0 && y[1] > 0));
+            try { a.join(); b.join(); } catch (InterruptedException ignored) { }
+            low.release();
+            high.release();
+            android.os.SystemClock.sleep(1_000);
+        }
+
+        private static android.media.AudioTrack track(int ms) {
+            return new android.media.AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build())
+                    .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(48_000).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
+                    .setBufferSizeInBytes(48 * ms * 4).build();
+        }
+
+        private static void play(android.media.AudioTrack t, double from, double to) {
+            short[] x = new short[24_000 * 2];
+            for (int i = 0; i < 4_800; i++) {
+                double s = i / 48_000.0, g = 0.4 * Math.sin(Math.PI * i / 4_800);
+                x[i * 2] = x[i * 2 + 1] = (short) (32_000 * g * Math.sin(2 * Math.PI * (from * s + (to - from) * s * s / 0.2)));
+            }
+            t.play();
+            for (int n = 0; n < 7; n++) t.write(x, 0, x.length);
+            t.stop();
+            android.os.SystemClock.sleep(400);
+        }
+
+        /** When its first sample was heard, in microseconds, and whether Android knows. */
+        private static long[] begun(android.media.AudioTrack t) {
+            android.media.AudioTimestamp s = new android.media.AudioTimestamp();
+            return t.getTimestamp(s) && s.framePosition > 0 ? new long[]{s.nanoTime / 1000 - s.framePosition * 1_000_000 / 48_000, 1} : new long[]{0, 0};
         }
 
         private void listen() {

@@ -74,6 +74,8 @@ def fresh():
     """As just installed: every setting, drawing and folder choice gone."""
     sh("am force-stop " + j.PKG)
     sh("pm clear " + j.PKG)
+    # a real phone has its file picker (the harness switches it off to skip the folder step)
+    sh("pm enable com.android.documentsui; pm enable com.google.android.documentsui")
     sh("logcat -c")
     time.sleep(2)
     act = sh("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER " + j.PKG).strip().split("\n")[-1]
@@ -189,7 +191,9 @@ def fingers_ready():
         dev = re.search(r"(/dev/input/event\d+)", part)
         r = {k: int(v) for k, v in re.findall(r"(ABS_MT_\w+)\s*:.*?max (\d+)", part)}
         if dev and "ABS_MT_POSITION_X" in r:
-            best = best or (dev.group(1), r)
+            # the emulator has one touch panel per display; the phone's own screen is number 1
+            if re.search(r'name:\s*"[^"]*multi_touch_1"', part) or not best:
+                best = (dev.group(1), r)
     DEV = best
     say("INFO", "touch screen: %s" % (DEV,))
     return bool(DEV)

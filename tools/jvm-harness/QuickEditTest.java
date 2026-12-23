@@ -272,6 +272,12 @@ public final class QuickEditTest {
         eq(g.get(g.indexOf("-t") + 1), "15.000", "a GIF is at most 15 s");
         EditRecipe.Plan slow = EditRecipe.plan(QuickEdits.byId("slow_mo"), none, 0, v, "in", "out");
         check(slow.tries.get(0).contains("setpts=PTS/0.500") && slow.tries.get(0).contains("atempo=0.500"), "slow motion halves picture and sound");
+        for (double fps : new double[]{30, 60, 120}) {   // the encoder dropping frames by itself put the picture 1-2 frames behind its sound
+            MediaFacts sf = new MediaFacts(v.durationMs, v.width, v.height, fps, true, true, 16_000_000, "aac", 245_000_000, "mp4");
+            check(EditRecipe.plan(QuickEdits.byId("speed_fast"), none, 0, sf, "in", "out").tries.get(0)
+                    .contains("setpts=PTS/2.000,fps=" + (fps < 60 ? "30.000" : "60.000")), "twice as fast from " + fps + " says its frame rate outright");
+        }
+        check(!slow.tries.get(0).toString().contains("fps="), "slow motion keeps every frame");
         EditRecipe.Plan lapse = EditRecipe.plan(QuickEdits.byId("timelapse"), map("times", 10.0), 0, v, "in", "out");
         check(lapse.tries.get(0).contains("-an") && lapse.tries.get(0).toString().contains("fps=30"), "a time-lapse drops the sound and extra frames");
         EditRecipe.Plan mix = EditRecipe.withSound(v, "in.mp4", "clean.m4a", "out.mp4");

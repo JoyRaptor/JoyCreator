@@ -8234,7 +8234,30 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // reversed URI (so resolveReversedUri returns null → this clip degrades to forward reps
         // ONLY, scoped per-clip) and rebuild the playlist, reseeking to the pre-error visual
         // position. This contains what was the ffcdc86 whole-timeline blackout to zero clips.
-        playerManager.setErrorRecoveryListener(this::onReverseWindowFailed);
+        playerManager.setErrorRecoveryListener(
+                new com.fadcam.ui.faditor.compositor.MasterPlaybackEngine.ErrorRecoveryListener() {
+            @Override
+            public void onReverseWindowFailed(@Nullable String clipId, @Nullable Uri reversed,
+                                              @Nullable String resumeClipId, long resumeVisualPosMs) {
+                FaditorEditorActivity.this.onReverseWindowFailed(clipId, reversed, resumeClipId, resumeVisualPosMs);
+            }
+
+            @Override
+            public boolean onChipRefused(@Nullable String clipId, int attempt) {
+                boolean tell = attempt == com.fadcam.ui.faditor.compositor.VideoChip.tellAt();
+                if (attempt != 1 && !tell) return false;
+                // A file with nothing readable in it is refused the same way, and that one is missing.
+                if (clipId != null && noteUnreadable(findClipById(clipId))) {
+                    rebuildAfterFailure();
+                    return true;
+                }
+                if (tell) {
+                    JoyToast.error(FaditorEditorActivity.this, R.string.studio_playback_paused_media,
+                            android.widget.Toast.LENGTH_LONG).show();
+                }
+                return false;
+            }
+        });
 
         // Load the clip. An audio-only project (B9: sound lanes, no video clip) has none: its
         // saved-project path comes here too, and loading "no clip" crashed the editor on open, so

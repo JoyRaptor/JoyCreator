@@ -158,6 +158,10 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     private boolean needsPrepare = true;
 
     /** Internal listener for handling pending seeks and playback state. */
+    /** For the player that holds one film at a time; the engine has its own. */
+    private final com.fadcam.ui.faditor.compositor.ChipRetry chipRetry =
+            new com.fadcam.ui.faditor.compositor.ChipRetry(() -> this.player);
+
     private final Player.Listener internalListener = new Player.Listener() {
         @Override
         public void onPlaybackStateChanged(int playbackState) {
@@ -173,6 +177,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             if (timingTrace && player != null) FLog.i("PreviewTiming", "state " + stateStr
                     + " raw=" + player.getCurrentPosition() + " trimStart=" + trimStartMs);
 
+            if (playbackState == Player.STATE_READY) chipRetry.ready();
             if (playbackState == Player.STATE_READY && pendingSeekMs >= 0) {
                 // Already at the start (or just past it, having played while it buffered): leave it. Seeking back here
                 // re-played the first frames of every clip that started at its in-point (STU-5p).
@@ -198,6 +203,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         public void onPlayerError(@NonNull androidx.media3.common.PlaybackException error) {
             FLog.e(TAG, "Player error: " + error.getMessage()
                     + ", code=" + error.errorCode, error);
+            if (com.fadcam.ui.faditor.compositor.VideoChip.isRefusal(error.errorCode)) chipRetry.refused();
         }
     };
 
@@ -795,6 +801,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 }
             }
             player.play();
+            chipRetry.onPlay();
         }
     }
 
@@ -1552,6 +1559,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             playWhenReady = player.getPlayWhenReady();
             lastSpeed = player.getPlaybackParameters();
             lastPosition = Math.max(0, player.getCurrentPosition() - trimStartMs);
+            chipRetry.stop();
             player.removeListener(internalListener);
             player.release();
             player = null;

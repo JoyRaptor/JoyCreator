@@ -2144,6 +2144,7 @@ public class GLRecordingPipeline {
         // Release GL renderer last to ensure proper cleanup of OpenGL resources
         if (glRenderer != null) {
             try {
+                renderThreadGone(2500);
                 FLog.d(TAG, "Releasing GL renderer");
                 glRenderer.release();
             } catch (Exception e) {
@@ -2243,10 +2244,10 @@ public class GLRecordingPipeline {
         recordingStartSystemTimeNanos = -1;
     }
 
-    /** One slow frame may still be drawing: destroying its context meanwhile is what must never happen. */
-    private static final long LAST_FRAME_MS = 2500L;
+    /** The drawing thread, told to end and perhaps still on its last frame. */
+    private HandlerThread leavingThread;
 
-    /** Ends the drawing thread, after it has let go of the context. Usually a few milliseconds. */
+    /** Tells the drawing thread to let go of the context and end. It is given a moment here, the rest in {@link #renderThreadGone}. */
     private void endRenderThread() {
         final GLWatermarkRenderer r = glRenderer;
         if (r != null) {
@@ -2259,13 +2260,24 @@ public class GLRecordingPipeline {
             });
         }
         renderThread.quitSafely();
+        leavingThread = renderThread;
+        renderThread = null;
+        renderThreadGone(300);
+    }
+
+    /**
+     * Its context must not be destroyed while it still draws. Asked again once the encoder is stopped: a frame stuck in an
+     * encoder that takes nothing comes free only then.
+     */
+    private void renderThreadGone(long waitMs) {
+        if (leavingThread == null) return;
         try {
-            renderThread.join(LAST_FRAME_MS);
-            if (renderThread.isAlive()) FLog.w(TAG, "the drawing thread is still busy after " + LAST_FRAME_MS + " ms");
+            leavingThread.join(waitMs);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        renderThread = null;
+        if (!leavingThread.isAlive()) leavingThread = null;
+        else if (waitMs > 300) FLog.w(TAG, "the drawing thread is still busy after " + waitMs + " ms");
     }
 
     private void quickReleaseForPreviewOnly() {
@@ -2318,6 +2330,7 @@ public class GLRecordingPipeline {
 
         if (glRenderer != null) {
             try {
+                renderThreadGone(2500);
                 glRenderer.release();
             } catch (Exception ignore) {
             }

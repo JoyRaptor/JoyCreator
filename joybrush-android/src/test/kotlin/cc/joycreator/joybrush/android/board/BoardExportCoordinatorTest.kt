@@ -52,6 +52,19 @@ class BoardExportCoordinatorTest {
         val sheet = requireNotNull(find(requireNotNull(dialog.window).decorView))
         return coordinator to sheet
     }
+    /** A page from a 12-megapixel photo: a still picture renders in bands, so Export is not greyed. */
+    @Test fun aPhotoSizedBoardCanStillBeExportedAsAPicture() {
+        val doc = DocOps.newDocument("art","Photo",4000,3000,::ids)
+        var chosen: BoardExportRequest? = null
+        val (coordinator,sheet) = open(doc,doc.boards.single().id) { request,_,_ -> chosen=request }
+        try {
+            for(format in listOf("png","jpeg","webp")) {
+                tap(sheet,"export-format-$format")
+                assertTrue(input(sheet).canExport())
+            }
+            tap(sheet,"export-go"); assertNotNull(chosen)
+        } finally { coordinator.dismiss() }
+    }
     @Test fun animationFrameExportsCapturedCurrentFrameAsPng() {
         val first = BoardDocumentOps.createAnimation(base(),"Walk",RectPx(0,0,1,1),::ids).doc
         val doc = RegionDocumentOps.addFrame(first,first.boards.last().id,NewFrame.BLANK,::ids).doc

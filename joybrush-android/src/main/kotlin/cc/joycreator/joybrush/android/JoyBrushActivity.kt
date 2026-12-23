@@ -1003,7 +1003,7 @@ class JoyBrushActivity : Activity() {
             benchMode = true
             finishStartup(false)
             cc.joycreator.joybrush.android.bench.SelectPaintBench.bringIn = ::benchBringIn
-            activeBench = cc.joycreator.joybrush.android.bench.BenchRunner(canvas, bench, boardController) { finish() }.also { it.start() }
+            activeBench = cc.joycreator.joybrush.android.bench.BenchRunner(canvas, bench, boardController, wordsScreen = wordsScreen) { finish() }.also { it.start() }
             return
         }
         // Where the person left off, if they left off anywhere.
@@ -4877,6 +4877,13 @@ class JoyBrushActivity : Activity() {
     }
 
     /** SelectPaintBench (EVD-m/n/o): [bitmaps] brought in as a picker's photos are, without the picker (main thread). */
+    private val wordsScreen = object : cc.joycreator.joybrush.android.bench.WordsBench.Screen {
+        override val select get() = selection
+        override val text by lazy { textTool() }
+        override val outFolder get() = File(cacheDir, "words-bench")
+        override fun export(contents: JbContents, svg: Boolean, paper: Boolean) = exportBytes(contents, PngTarget(contents.doc.id, null, null, paper, svg = svg))
+    }
+
     private fun benchBringIn(bitmaps: List<android.graphics.Bitmap>) {
         val cells = cc.joycreator.joybrush.android.picture.PicturePlacement.cells(bitmaps.size, pictureArea())
         layDownPictures(bitmaps.mapIndexed { i, b -> cc.joycreator.joybrush.android.picture.PictureImport.fromBitmap(b, "bench ${i + 1}", cells[i]) }, bitmaps.size)

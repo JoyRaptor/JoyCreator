@@ -29,6 +29,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private val clips: cc.joycreator.joybrush.android.board.BoardRuntimeController? = null,
     /** The lifecycle gate's steps that only the screen can do (`recreate`, `cover`); none outside it. */
     private val life: ((String) -> Unit)? = null,
+    /** The `words` case needs the screen's own Text button, Select and export. */
+    private val wordsScreen: WordsBench.Screen? = null,
     private val finished: () -> Unit) {
     // The atlas switch is process-wide: a run that changed it puts it back, so the app after a bench draws as shipped.
     private val atlasBefore = canvas.mediaAtlasEnabled
@@ -241,6 +243,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var fillBench: FillBench? = null
     private var lineMoveBench: LineMoveBench? = null
     private var paintReorderBench: PaintReorderBench? = null
+    private var wordsBench: WordsBench? = null
     /** Null for ordinary/non-Select work; a request captures the exact Select session's read-only guard. */
     internal val selectCopyGuard: (() -> Boolean)? get() =
         selectBench?.acceptsCopyResult ?: selectBrushModeBench?.acceptsCopyResult
@@ -251,7 +254,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val a10Stopped = selectBrushModeBench?.abort() == true
         val paintStopped = selectPaintBench?.abort() == true
         val fillStopped = fillBench?.abort() == true
-        lineMoveBench?.abort(); paintReorderBench?.abort()
+        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort()
         if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
@@ -370,6 +373,12 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             return
         }
         if ("paintReorder" in spec.cases) { paintReorderBench = PaintReorderBench(canvas, onDone).also { it.start() }; return }
+        if ("words" in spec.cases) {
+            val screen = wordsScreen
+            if (screen == null) { Log.i(TAG, "words TOTAL failed=no screen"); onDone(); return }
+            wordsBench = WordsBench(canvas, screen, onDone).also { it.start() }
+            return
+        }
         if ("linesMove" in spec.cases) { lineMoveBench = LineMoveBench(canvas, onDone).also { it.start() }; return }
         if ("fillBench" in spec.cases) {
             // FILL: the paint bucket and the Fill pen on a fresh drawing (synthetic pen events, pixels read back).

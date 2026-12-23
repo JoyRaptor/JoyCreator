@@ -599,6 +599,10 @@ class SelectController(
         }
     }
 
+    /** The row's Copy and Duplicate (WordsBench). */
+    internal fun copyForBench() = copyPaint(cut = false)
+    internal fun duplicateForBench() = RowActions().duplicate()
+
     /** 16 dp right and down, on whole pixels. */
     private fun nudged(): cc.joycreator.joybrush.core.select.Homography {
         val o = (kit.dp(16f) / canvas.view.zoom).toDouble()

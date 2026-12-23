@@ -25,6 +25,9 @@ public class NoFilmCanvasTest {
                 java.util.Arrays.equals(NoFilmCanvas.fitPicture(4000, 3000), new int[]{1440, 1080}));
         check("a square picture exports square", java.util.Arrays.equals(NoFilmCanvas.fitPicture(2000, 2000), new int[]{1080, 1080}));
         check("a small picture stays its own size", java.util.Arrays.equals(NoFilmCanvas.fitPicture(640, 480), new int[]{640, 480}));
+        check("a solid colour makes a full-size film: wide", java.util.Arrays.equals(NoFilmCanvas.fitSolid(192, 108), new int[]{1920, 1080}));
+        check("a solid colour makes a full-size film: tall", java.util.Arrays.equals(NoFilmCanvas.fitSolid(108, 192), new int[]{1080, 1920}));
+        check("a solid colour makes a full-size film: square", java.util.Arrays.equals(NoFilmCanvas.fitSolid(192, 192), new int[]{1080, 1080}));
         check("no size, no answer", NoFilmCanvas.fitPicture(0, 100) == null && NoFilmCanvas.fitPicture(100, -1) == null);
         check("the spacer is never content", NoFilmCanvas.isSpacer("file:///x/faditor_gap_black.png") && !NoFilmCanvas.isSpacer("content://p/holiday.png"));
         System.out.println((bad == 0 ? "ALL PASS " : "FAILURES ") + (n - bad) + "/" + n);

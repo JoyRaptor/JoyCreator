@@ -40,6 +40,17 @@ public final class NoFilmCanvas {
         return new int[]{outW, outH};
     }
 
+    /**
+     * The export canvas for a project whose first shape-bearing clip is a solid colour {@code w} x {@code h}: the same
+     * shape, as big as the box allows. The still is only 192 pixels long, and a film with nothing else under it came out
+     * 192 x 108 (12-23). Null for no size.
+     */
+    public static int[] fitSolid(int w, int h) {
+        if (w <= 0 || h <= 0) return null;
+        double scale = Math.min((double) HEIGHT / Math.max(w, h), (double) WIDTH / Math.min(w, h));
+        return new int[]{Math.max(2, (int) Math.floor(w * scale / 2.0 + 1e-9) * 2), Math.max(2, (int) Math.floor(h * scale / 2.0 + 1e-9) * 2)};
+    }
+
     /** True for the generated black spacer's address (any scheme), which never decides a canvas. */
     public static boolean isSpacer(String uri) {
         return uri != null && uri.endsWith(SPACER_FILE);

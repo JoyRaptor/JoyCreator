@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
@@ -140,6 +141,9 @@ public class TitleScreenEdgeTest extends EdgeChecks {
     @Test
     public void titleScreenEdges() throws Exception {
         out = Emu.dir("titlescreen-edge");
+        rests = false;
+        // with the sliders open: the row's few pictures leave this emulator time to draw a saved look's own
+        app.getSharedPreferences("textlab", Context.MODE_PRIVATE).edit().putBoolean("simple", false).commit();
         AvatarSendToStudioTest.chooseFolder(app, out, log);
         half();
         String own = put("TEST edge.text.json", new JSONObject(shipped(app, "dust").toString())

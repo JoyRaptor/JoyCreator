@@ -177,6 +177,7 @@
     <string name="library_export_look">Look</string>
     <string name="library_export_play">Play</string>
     <string name="library_export_open">Open</string>
+    <string name="library_export_share">Share</string>
     <string name="library_export_show">Show in Library</string>
     <string name="library_recording_saved">Screen recording saved.</string>
     <string name="library_no_app">No app on this phone opens this kind of file.</string>

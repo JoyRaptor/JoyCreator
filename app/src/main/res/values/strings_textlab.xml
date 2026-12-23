@@ -329,4 +329,11 @@
     <string name="textlab_draft_body">Your changes to %1$s weren\'t saved last time. Bring them back?</string>
     <string name="textlab_draft_bring">Bring them back</string>
     <string name="textlab_draft_let_go">Let them go</string>
+    <!-- The first view: every look as a picture, three buttons (12-23) -->
+    <string name="textlab_words_nudge">tap to type yours</string>
+    <string name="textlab_share">Share</string>
+    <string name="textlab_adjust">Adjust this look</string>
+    <string name="textlab_adjust_tip">Every slider of this look. TitleScreen opens this way next time too</string>
+    <string name="textlab_all_looks_tip">Every look as a picture, without the sliders</string>
+    <string name="textlab_title_ready">Your title is ready</string>
 </resources>

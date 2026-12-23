@@ -67,6 +67,8 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     public static final String EXTRA_TITLE_LOOK = "titleLook";
     public static final String EXTRA_WORDS = "words";
     public static final String EXTRA_RESULT_LOOK = "resultLook";
+    /** The keyboard comes up on the words ("Type my words" in the lobby). */
+    public static final String EXTRA_TYPE = "type";
 
     static final int BLACK = 0xFF0B0B0C, PANEL = 0xFF141417, CONTROL = 0xFF1F1F26, INK = 0xFFD4D4D8,
             DIM = 0xFF8A8A96, CYAN = com.fadcam.ui.faditor.Studio.ARMED;
@@ -151,6 +153,12 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         Intent in = getIntent();
         titleMode = in.hasExtra(EXTRA_TITLE_LOOK);
         if (sendBtn != null) sendBtn.setVisibility(titleMode ? View.GONE : View.VISIBLE);
+        // A Studio title comes to be adjusted: its sliders are there. Otherwise as the person last had the room.
+        simple = !titleMode && (state != null ? state.getBoolean(SIMPLE, true) : getSharedPreferences("textlab", MODE_PRIVATE).getBoolean(SIMPLE, true));
+        typeFirst = state == null && !titleMode && in.getBooleanExtra(EXTRA_TYPE, false);
+        if (typeFirst) getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        arrange();
         if (in.getStringExtra(EXTRA_WORDS) != null) words = in.getStringExtra(EXTRA_WORDS);
         shelf.addAll(TextLookShelf.builtIn(this));
         showChips();
@@ -177,6 +185,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
             }
             loadFolder(in.getStringExtra(EXTRA_LOOK_FILE));
             if (draft != null) offerDraft(draft);
+            else startTyping();
         }
         setLight(TitleLook.SWAY);
     }
@@ -193,11 +202,33 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 }, getString(R.string.textlab_draft_let_go), () -> {
                     draftOffered = false;
                     TlDraft.delete(TlDraft.file(getFilesDir()));
+                    startTyping();
                 });
+    }
+
+    /** The words are waited for ({@link #EXTRA_TYPE}): the keyboard stays up on them until the person does something. */
+    private boolean typeFirst;
+
+    private void startTyping() {
+        if (!typeFirst || isFinishing()) return;
+        wordsBox.requestFocus();
+        wordsBox.selectAll();
+        androidx.core.view.WindowCompat.getInsetsController(getWindow(), wordsBox).show(androidx.core.view.WindowInsetsCompat.Type.ime());
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean has) {
+        super.onWindowFocusChanged(has);
+        // The keyboard can only come once the window is in front, which is after the room has built itself.
+        if (has && typeFirst && !draftOffered) wordsBox.post(() -> {
+            startTyping();
+            wordsBox.postDelayed(() -> typeFirst = false, 1500);   // (the shelf's reading may still set the look again)
+        });
     }
 
     /** The draft's look, words, undo steps and "as saved" back on screen; the look it was editing once the shelf has it. */
     private void restoreDraft(@NonNull TlDraft d) {
+        typeFirst = false;   // their own words are back
         try {
             choose(new JSONObject(d.look), d.words, false);
         } catch (Exception e) {
@@ -381,16 +412,29 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         });
         wordsBox.setOnFocusChangeListener((v, has) -> {
             if (!has) undo.endTyping();
+            showNudge();
         });
-        wordsRow.addView(wordsBox, new LinearLayout.LayoutParams(0, dp(38), 1));
+        FrameLayout wordsHold = new FrameLayout(this);
+        wordsHold.addView(wordsBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)));
+        wordsNudge = new TextView(this);
+        wordsNudge.setText(R.string.textlab_words_nudge);
+        wordsNudge.setTextColor(DIM);
+        wordsNudge.setTextSize(12);
+        wordsNudge.setSingleLine(true);
+        wordsNudge.setPadding(0, 0, dp(14), 0);
+        wordsNudge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        wordsHold.addView(wordsNudge, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.END));
+        wordsRow.addView(wordsHold, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView replay = iconButton("replay", "Play the arrival again", v -> {
             stage.setHeld(false);
             stage.replay();
         });
         wordsRow.addView(replay);
+        looksBtn = iconButton("grid_view", getString(R.string.textlab_all_looks_tip), v -> setSimple(true));
+        wordsRow.addView(looksBtn);
         roomColumn.addView(wordsRow);
 
-        LinearLayout lightRow = row();
+        lightRow = row();
         lightRow.addView(small(getString(R.string.textlab_light), R.drawable.ic_tl_light));
         lightLive = pill(getString(R.string.textlab_light_live), getString(R.string.textlab_light_live_tip), R.drawable.ic_tl_record_tilt);
         lightStill = pill(getString(R.string.textlab_light_still), getString(R.string.textlab_light_still_tip), R.drawable.ic_tl_still);
@@ -434,11 +478,71 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         progRow.addView(progBar, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         roomColumn.addView(progRow);
 
+        // The first view's three buttons (owner's pick 3B, 12-23)
+        doneRow = new com.google.android.material.chip.ChipGroup(this);
+        doneRow.setChipSpacingHorizontal(dp(8));
+        doneRow.setChipSpacingVertical(dp(8));
+        doneRow.setPadding(dp(12), dp(8), dp(12), dp(10));
+        doneRow.addView(big(R.string.room_send_use_in_studio, R.string.room_send_textlab_tip, com.fadcam.ui.faditor.Studio.GO, com.fadcam.ui.faditor.Studio.ON_GO, this::sendToStudio));
+        doneRow.addView(big(R.string.textlab_share, R.string.textlab_hover_export, CONTROL, INK, this::askExport));
+        doneRow.addView(big(R.string.textlab_adjust, R.string.textlab_adjust_tip, CONTROL, INK, () -> setSimple(false)));
+
         panel = new TlKnobPanel(this, parts, this);
         panel.setBackgroundColor(PANEL);
         roomContent.addView(panel);
         arrange();
         setContentView(root);
+    }
+
+    private static final String SIMPLE = "simple";
+    /**
+     * The first view (owner's pick 3B, 12-23): the picture, the words, every look as a big picture and three buttons.
+     * "Adjust this look" brings the sliders, the look buttons in the words' row brings this back; the room opens as it was
+     * left, so someone who likes the sliders open has them open.
+     */
+    private boolean simple;
+    private LinearLayout lightRow;
+    private TextView wordsNudge, looksBtn;
+    private com.google.android.material.chip.ChipGroup doneRow;
+
+    private TextView big(int words, int tip, int fill, int ink, Runnable tap) {
+        TextView t = new TextView(this);
+        t.setText(words);
+        t.setTextSize(13.5f);
+        t.setTextColor(ink);
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setPadding(dp(15), 0, dp(15), 0);
+        t.setMinHeight(dp(42));
+        t.setBackground(round(fill));
+        com.fadcam.ui.type.Type.display(t, com.fadcam.ui.type.Type.SEMIBOLD);
+        t.setContentDescription(getString(words));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(t, getString(tip));
+        t.setOnClickListener(v -> tap.run());
+        return t;
+    }
+
+    /** The first view, or the sliders. What is on the picture stays as it is. */
+    private void setSimple(boolean on) {
+        if (simple == on || titleMode) return;
+        simple = on;
+        getSharedPreferences("textlab", MODE_PRIVATE).edit().putBoolean(SIMPLE, on).apply();
+        wordsBox.clearFocus();
+        androidx.core.view.WindowCompat.getInsetsController(getWindow(), wordsBox).hide(androidx.core.view.WindowInsetsCompat.Type.ime());
+        arrange();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean(SIMPLE, simple);
+    }
+
+    /** "tap to type yours", while the words are the look's own sample. */
+    private void showNudge() {
+        if (wordsNudge == null) return;
+        wordsNudge.setVisibility(simple && look != null && !wordsBox.hasFocus() && !wordsTyped()
+                && words.length() <= 12 ? View.VISIBLE : View.GONE);
     }
 
     private LinearLayout roomContent, roomColumn;
@@ -461,10 +565,32 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         stageBox.setLayoutParams(sideways
                 ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1)
-                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.min(w * 9 / 16, dp(260))));
-        panel.setLayoutParams(sideways
+                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.min(Math.min(w * 9 / 16, dp(260)), dp(getResources().getConfiguration().screenHeightDp * 0.42f))));
+        LinearLayout.LayoutParams below = sideways
                 ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1)
-                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+        panel.setLayoutParams(below);
+        // The looks: a row under the picture, or the grid where the sliders were; the three buttons at the very bottom.
+        LinearLayout home = simple ? roomContent : roomColumn;
+        if (chips.getParent() != home) {
+            if (chips.getParent() != null) ((ViewGroup) chips.getParent()).removeView(chips);
+            home.addView(chips, 1);
+        }
+        chips.setLayoutParams(simple ? new LinearLayout.LayoutParams(below)
+                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int wide = sideways ? w / 2 : w;
+        chips.setGrid(simple ? Math.max(2, wide / dp(230)) : 0);
+        LinearLayout foot = sideways ? roomColumn : labRoot;
+        if (doneRow.getParent() != foot) {
+            if (doneRow.getParent() != null) ((ViewGroup) doneRow.getParent()).removeView(doneRow);
+            foot.addView(doneRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        doneRow.setVisibility(simple ? View.VISIBLE : View.GONE);
+        panel.setVisibility(simple ? View.GONE : View.VISIBLE);
+        lightRow.setVisibility(simple ? View.GONE : View.VISIBLE);
+        looksBtn.setVisibility(simple || titleMode ? View.GONE : View.VISIBLE);
+        progRow.setVisibility(simple || look == null || TlParts.progress(look) == null ? View.GONE : View.VISIBLE);
+        showNudge();
     }
 
     private LinearLayout row() {
@@ -691,6 +817,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         showProgress();
         showName();
         showUndo();
+        startTyping();
     }
 
     private final Runnable heroSnap = () -> {
@@ -775,6 +902,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     /** Whether there is anything to save: the look or words differ from how they were opened or saved. */
     private void changed() {
         dirty = look != null && !(look.toString().equals(savedLook) && words.equals(savedWords));
+        showNudge();
         showName();
         showUndo();
     }
@@ -898,7 +1026,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     private void showProgress() {
         String[] p = TlParts.progress(look);
-        progRow.setVisibility(p == null ? View.GONE : View.VISIBLE);
+        progRow.setVisibility(p == null || simple ? View.GONE : View.VISIBLE);
         if (p == null) return;
         progLabel.setText(progressWords(p[3]));
         progBar.setProgress(0);

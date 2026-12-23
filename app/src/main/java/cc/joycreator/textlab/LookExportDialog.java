@@ -244,7 +244,7 @@ final class LookExportDialog {
                 after.run();
                 if (dialog.isShowing()) dialog.dismiss();
                 // LIB-x1: the same finished notice as every room, with Watch and Show in Library.
-                if (where != null) com.fadcam.ui.library.ExportNotice.show(a, a.getString(R.string.textlab_export_exported, where),
+                if (where != null) com.fadcam.ui.library.ExportNotice.showToShare(a, a.getString(R.string.textlab_title_ready),
                         com.fadcam.ui.dialogkit.JoyBanner.Kind.EXPORTED, where);
                 else if (problem != null) com.fadcam.ui.dialogkit.JoyToast.error(a, problem, Toast.LENGTH_LONG).show();
             }

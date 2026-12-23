@@ -79,7 +79,8 @@ public final class LookChipRow extends RecyclerView {
 
     private final List<Chip> chips = new ArrayList<>();
     private final LruCache<String, Bitmap> firsts = new LruCache<>(64);
-    private final ExecutorService decode = Executors.newSingleThreadExecutor();
+    /** Reads the little pictures; made when first wanted, gone when the row leaves the screen (it may come back: grid to strip). */
+    @Nullable private ExecutorService decoder;
     private final Handler main = new Handler(Looper.getMainLooper());
     @Nullable private Bitmap chosenSheet;
     @Nullable private String chosenSheetPath;
@@ -93,6 +94,18 @@ public final class LookChipRow extends RecyclerView {
         setClipToPadding(false);
         int p = dp(8);
         setPadding(p, p, p, p);
+    }
+
+    /** Pictures side by side in a grid that fills its width (TitleScreen's first view, 12-23), or 0 = the row. */
+    private int columns;
+
+    public void setGrid(int columns) {
+        if (this.columns == columns) return;
+        this.columns = columns;
+        setLayoutManager(columns > 0 ? new androidx.recyclerview.widget.GridLayoutManager(getContext(), columns)
+                : new LinearLayoutManager(getContext(), HORIZONTAL, false));
+        setAdapter(new ChipAdapter());
+        if (chosen >= 0) scrollToPosition(chosen);
     }
 
     private int dp(float v) {
@@ -122,6 +135,20 @@ public final class LookChipRow extends RecyclerView {
         super.onVisibilityAggregated(visible);
         onScreen = visible;
         if (visible) askSoon();
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        // a turned phone or a split screen: the grid's pictures are as tall as their new width asks
+        if (columns <= 0 || w == ow || main == null) return;
+        LinearLayoutManager lm = (LinearLayoutManager) getLayoutManager();
+        int top = lm != null ? lm.findFirstVisibleItemPosition() : NO_POSITION;
+        main.post(() -> {
+            if (columns <= 0) return;
+            setAdapter(new ChipAdapter());
+            if (top > 0) scrollToPosition(top);
+        });
     }
 
     @Override
@@ -205,6 +232,13 @@ public final class LookChipRow extends RecyclerView {
 
     // ---- pictures ---------------------------------------------------------------------------------
 
+    /** Any time, on the main thread: a row that is moved in the page, or filled as it goes, asks again after its pictures stopped. */
+    @NonNull
+    private ExecutorService decode() {
+        if (decoder == null) decoder = Executors.newSingleThreadExecutor();
+        return decoder;
+    }
+
     /** The first frame of a sheet (a chip at rest), decoded alone. */
     private void first(@NonNull File f, @NonNull ImageView into) {
         Bitmap b = firsts.get(f.getPath());
@@ -213,7 +247,7 @@ public final class LookChipRow extends RecyclerView {
             return;
         }
         into.setTag(f.getPath());
-        decode.execute(() -> {
+        decode().execute(() -> {
             Bitmap got = null;
             SheetName n = SheetName.parse(f.getName());
             try {
@@ -244,7 +278,7 @@ public final class LookChipRow extends RecyclerView {
             return;
         }
         first(f, into);   // hold the first frame while the whole sheet loads
-        decode.execute(() -> {
+        decode().execute(() -> {
             Bitmap b = BitmapFactory.decodeFile(f.getPath());
             main.post(() -> {
                 if (b == null) return;
@@ -263,9 +297,16 @@ public final class LookChipRow extends RecyclerView {
         @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
             FrameLayout ring = new FrameLayout(parent.getContext());
-            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(dp(116), dp(67));
-            lp.setMarginEnd(dp(6));
-            ring.setLayoutParams(lp);
+            if (columns > 0) {
+                int gap = dp(4), w = (LookChipRow.this.getWidth() - getPaddingLeft() - getPaddingRight()) / columns - 2 * gap;
+                RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(dp(67), w * 9 / 16));
+                lp.setMargins(gap, gap, gap, gap);
+                ring.setLayoutParams(lp);
+            } else {
+                RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(dp(116), dp(67));
+                lp.setMarginEnd(dp(6));
+                ring.setLayoutParams(lp);
+            }
             int r = dp(2);
             ring.setPadding(r, r, r, r);
             ImageView pic = new ImageView(parent.getContext());
@@ -338,6 +379,7 @@ public final class LookChipRow extends RecyclerView {
         super.onDetachedFromWindow();
         onScreen = false;
         main.removeCallbacks(makeNext);
-        decode.shutdownNow();
+        if (decoder != null) decoder.shutdownNow();
+        decoder = null;
     }
 }

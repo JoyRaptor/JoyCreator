@@ -82,6 +82,18 @@ public final class JoyBanner {
     public static void show(@NonNull Activity a, @NonNull CharSequence words, @NonNull Kind kind, long ms,
                             @Nullable CharSequence action, @Nullable Runnable onAction,
                             @Nullable CharSequence action2, @Nullable Runnable onAction2, float liftDp) {
+        show(a, words, kind, ms, null, null, action, onAction, action2, onAction2, liftDp);
+    }
+
+    /**
+     * As above with the one thing most people want next in front, solid green ({@code first}: "Share" on a finished title;
+     * owner's pick 5B, 12-23). Three pills need the card's whole width, so they stand under Joybot and the words, and go
+     * on to a second line where large text leaves no room.
+     */
+    public static void show(@NonNull Activity a, @NonNull CharSequence words, @NonNull Kind kind, long ms,
+                            @Nullable CharSequence first, @Nullable Runnable onFirst,
+                            @Nullable CharSequence action, @Nullable Runnable onAction,
+                            @Nullable CharSequence action2, @Nullable Runnable onAction2, float liftDp) {
         ViewGroup host = a.findViewById(android.R.id.content);
         if (host == null || a.isFinishing()) return;
         FrameLayout old = showing.get();
@@ -100,6 +112,15 @@ public final class JoyBanner {
         JoyDialogCard card = new JoyDialogCard(a);
         card.setRadius(24f);
         LinearLayout row = card.content();
+        LinearLayout whole = null;
+        if (first != null) {
+            whole = row;
+            whole.setOrientation(LinearLayout.VERTICAL);
+            whole.setClipChildren(false);
+            whole.setClipToPadding(false);
+            row = new LinearLayout(a);
+            whole.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setClipChildren(false);
@@ -124,8 +145,18 @@ public final class JoyBanner {
         t.setTypeface(KitButtons.body(a, 500));
         t.setMaxLines(4);
         // a button of several words goes under the message, or it squeezes it into a column of single words
-        final boolean under = action2 != null || (action != null && action.length() > LONG_ACTION);
-        if (!under) {
+        final boolean under = first != null || action2 != null || (action != null && action.length() > LONG_ACTION);
+        if (whole != null) {
+            row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            com.google.android.material.chip.ChipGroup pills = new com.google.android.material.chip.ChipGroup(a);   // (wraps)
+            pills.setChipSpacingHorizontal(Math.round(6 * d));
+            pills.setChipSpacingVertical(Math.round(6 * d));
+            pills.setPadding(Math.round(12 * d), Math.round(2 * d), Math.round(12 * d), Math.round(12 * d));
+            pills.addView(goPill(a, d, first, () -> { dismiss(layer); if (onFirst != null) onFirst.run(); }), pillSize(d));
+            if (action != null) pills.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }), pillSize(d));
+            if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }), pillSize(d));
+            whole.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else if (!under) {
             row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (action != null) row.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
         } else {
@@ -233,6 +264,23 @@ public final class JoyBanner {
     public static void cancelShowing() {
         FrameLayout l = showing.get();
         if (l != null) dismiss(l);
+    }
+
+    @NonNull
+    private static ViewGroup.LayoutParams pillSize(float d) {
+        return new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(36 * d));
+    }
+
+    /** The thing to do next: the same pill, solid green with dark words. */
+    @NonNull
+    private static View goPill(@NonNull Context c, float d, @NonNull CharSequence label, @NonNull Runnable tap) {
+        AppCompatButton b = (AppCompatButton) undoPill(c, d, label, tap);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(com.fadcam.ui.faditor.Studio.GO);
+        g.setCornerRadius(18 * d);
+        b.setBackground(g);
+        b.setTextColor(com.fadcam.ui.faditor.Studio.ON_GO);
+        return b;
     }
 
     /** Undo: a pill (full round-over), black with a cyan outline and cyan words. Never the cloudy grey. */

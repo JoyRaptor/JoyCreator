@@ -33,7 +33,14 @@ public final class ExportNotice {
      */
     public static void show(@NonNull Activity a, @NonNull CharSequence words, @NonNull JoyBanner.Kind kind,
                             @Nullable String output) {
-        find(a, output, it -> showWith(a, words, kind, it),
+        find(a, output, it -> showWith(a, words, kind, it, false),
+                () -> JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind).show());
+    }
+
+    /** As {@link #show}, with <b>Share</b> in front of the two: a finished title, a MusicScape video (owner, 12-23: 4B, 5B). */
+    public static void showToShare(@NonNull Activity a, @NonNull CharSequence words, @NonNull JoyBanner.Kind kind,
+                                   @Nullable String output) {
+        find(a, output, it -> showWith(a, words, kind, it, true),
                 () -> JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind).show());
     }
 
@@ -80,10 +87,11 @@ public final class ExportNotice {
     }
 
     private static void showWith(@NonNull Activity a, @NonNull CharSequence words, @NonNull JoyBanner.Kind kind,
-                                 @NonNull LibraryItem card) {
+                                 @NonNull LibraryItem card, boolean share) {
         FLog.d(TAG, "notice for " + card.key + " (" + card.uri + ")");
-        JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind)
-                .action(a.getString(word(card)),
+        JoyToast t = JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind);
+        if (share) t.first(a.getString(R.string.library_export_share), () -> share(a, card));
+        t.action(a.getString(word(card)),
                         () -> watch(a, card))
                 .action2(a.getString(R.string.library_export_show), () -> showInLibrary(a, card))
                 .show();

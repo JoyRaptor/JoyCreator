@@ -47,6 +47,11 @@ public final class SolidColour {
         return String.format(Locale.US, "solid_%06x_%dx%d.png", argb & 0xFFFFFF, w, h);
     }
 
+    /** True for a solid colour's still (any address): its few pixels say what shape the frame has, never how big the film is. */
+    public static boolean isStill(String uri) {
+        return uri != null && uri.matches("(?s).*/solid_[0-9a-f]{6}_\\d+x\\d+\\.png");
+    }
+
     public static String displayName(int argb) {
         return NAME_PREFIX + hex(argb);
     }

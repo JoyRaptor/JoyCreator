@@ -80,6 +80,15 @@ public final class SongPlayer implements SoundSource {
         return durationUs / 1e6f;
     }
 
+    /** Where the song is now, in seconds from its start, whichever time round it is; 0 when that is not known. */
+    public double nowSec() {
+        long head = playheadFrame();
+        double d = durationSec();
+        if (head < 0 || d <= 0) return 0;
+        double t = (head - ringBase) / (double) Math.max(1, ring.sampleRate());
+        return t <= 0 ? 0 : t % d;
+    }
+
     @Override
     public boolean start(@NonNull Context context) {
         if (running) return true;

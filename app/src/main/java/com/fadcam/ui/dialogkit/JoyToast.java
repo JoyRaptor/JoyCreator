@@ -97,6 +97,12 @@ public final class JoyToast {
     /** LIB-x1: a second choice beside the first (an export's "Show in Library" beside "Watch"). */
     @NonNull public JoyToast action2(@NonNull CharSequence label, @NonNull Runnable tap) { action2 = label; onAction2 = tap; return this; }
 
+    @Nullable private CharSequence first;
+    @Nullable private Runnable onFirst;
+
+    /** What most people want next, solid green in front of the other two ("Share" on a finished title). */
+    @NonNull public JoyToast first(@NonNull CharSequence label, @NonNull Runnable tap) { first = label; onFirst = tap; return this; }
+
     // ── Toast's own surface, so call sites need no other change ───────────
 
     public void setText(@Nullable CharSequence w) { words = w == null ? "" : w; }
@@ -158,7 +164,7 @@ public final class JoyToast {
     }
 
     private void banner(@NonNull Activity a) {
-        JoyBanner.show(a, words, kind, duration == LENGTH_LONG ? JoyBanner.LONG_MS : JoyBanner.SHORT_MS, action, onAction,
+        JoyBanner.show(a, words, kind, duration == LENGTH_LONG ? JoyBanner.LONG_MS : JoyBanner.SHORT_MS, first, onFirst, action, onAction,
                 action2, onAction2, 0f);
     }
 

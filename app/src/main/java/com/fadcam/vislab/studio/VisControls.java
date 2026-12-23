@@ -21,6 +21,12 @@ public final class VisControls {
     /** The look's own key knobs that differ from the look as made, by "type.knob", or null. */
     @Nullable public final java.util.Map<String, Float> keyKnobs;
 
+    /**
+     * The visualizer fills the whole picture, upright: the look runs off its edges as it does in the room, instead of
+     * fading out before them (a film of a look alone had a black haze all round it, 12-23).
+     */
+    public final boolean fills;
+
     public VisControls(float react, float bright, float hue, float size, float speed) {
         this(react, bright, hue, size, speed, null);
     }
@@ -38,6 +44,13 @@ public final class VisControls {
     public VisControls(float react, float bright, float hue, float size, float speed,
                        @Nullable float[] follow, @Nullable VisShow show,
                        @Nullable java.util.Map<String, Float> keyKnobs) {
+        this(react, bright, hue, size, speed, follow, show, keyKnobs, false);
+    }
+
+    private VisControls(float react, float bright, float hue, float size, float speed,
+                        @Nullable float[] follow, @Nullable VisShow show,
+                        @Nullable java.util.Map<String, Float> keyKnobs, boolean fills) {
+        this.fills = fills;
         this.keyKnobs = keyKnobs;
         this.react = react;
         this.bright = bright;
@@ -68,11 +81,19 @@ public final class VisControls {
     public static VisControls at(@NonNull WaveformOverlayInstance o, long timelineMs, float frameAspect) {
         VisControls c = at(o, timelineMs);
         return new VisControls(c.react, c.bright, c.hue, c.size, c.speed,
-                VisFollow.at(o, timelineMs, frameAspect), VisShow.at(o, timelineMs), c.keyKnobs);
+                VisFollow.at(o, timelineMs, frameAspect), VisShow.at(o, timelineMs), c.keyKnobs,
+                covers(o.animatedCenterX(timelineMs), o.animatedCenterY(timelineMs), o.animatedWidthFraction(timelineMs),
+                        o.animatedHeightFraction(timelineMs), o.animatedRotation(timelineMs)));
+    }
+
+    /** True when a box (centre and size as parts of the picture) reaches all four edges of the picture, not turned. */
+    static boolean covers(float cx, float cy, float w, float h, float turned) {
+        final float slack = 0.002f;
+        return Math.abs(turned % 360f) < 0.05f && cx - w / 2 <= slack && cx + w / 2 >= 1 - slack && cy - h / 2 <= slack && cy + h / 2 >= 1 - slack;
     }
 
     boolean same(@Nullable VisControls o) {
-        return o != null && react == o.react && bright == o.bright && hue == o.hue
+        return o != null && fills == o.fills && react == o.react && bright == o.bright && hue == o.hue
                 && size == o.size && speed == o.speed && java.util.Arrays.equals(follow, o.follow)
                 && java.util.Objects.equals(keyKnobs, o.keyKnobs)
                 && java.util.Arrays.equals(show != null ? show.pairs : null, o.show != null ? o.show.pairs : null);

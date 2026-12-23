@@ -5393,7 +5393,9 @@ public class ExportManager {
             android.net.Uri u = c.getSourceUri();
             if (u != null && !com.fadcam.ui.faditor.model.NoFilmCanvas.isSpacer(String.valueOf(u))) {
                 int[] wh = pictureDisplayDims(u);
-                int[] fit = com.fadcam.ui.faditor.model.NoFilmCanvas.fitPicture(wh[0], wh[1]);
+                int[] fit = com.fadcam.ui.faditor.model.SolidColour.isStill(String.valueOf(u))
+                        ? com.fadcam.ui.faditor.model.NoFilmCanvas.fitSolid(wh[0], wh[1])
+                        : com.fadcam.ui.faditor.model.NoFilmCanvas.fitPicture(wh[0], wh[1]);
                 if (fit != null) return fit;
             }
             // Only the spacer, or an unreadable picture: the no-film portrait canvas (the preview's answer too).

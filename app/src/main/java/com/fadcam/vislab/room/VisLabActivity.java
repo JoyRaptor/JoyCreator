@@ -65,6 +65,8 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     public static final String EXTRA_NEW_LOOK = "vislab_new_look";
     /** Open on the look kept in this file (its path inside the Joy Creator folder): the Library's tap. */
     public static final String EXTRA_LOOK_FILE = "vislab_look_file";
+    /** Go straight to picking a song: the lobby's "Use my song" (12-23). The demo song plays on when none is picked. */
+    public static final String EXTRA_PICK_SONG = "vislab_pick_song";
     /** Open with the look held still, as paused: for screen checks, whose emulator cannot carry a moving look. */
     static final String EXTRA_STILL = "vislab_still";
     private static final String DEMO = "vislab/demo/vislab_demo.m4a";
@@ -133,8 +135,12 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
             }
         });
         pickSong = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
-            if (uri != null) useSource(SRC_SONG, uri);
-            else sources.setSelected(sourceKind);
+            boolean share = shareAfterPick;
+            shareAfterPick = false;
+            if (uri != null) {
+                useSource(SRC_SONG, uri);
+                if (share && ownSong()) stage.post(this::shareVideo);
+            } else sources.setSelected(sourceKind);
         });
         pickPicture = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
             com.google.gson.JsonObject L = pictureFor;
@@ -192,6 +198,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         useSource(SRC_DEMO, null);
         if (state == null && getIntent().getBooleanExtra(EXTRA_NEW_LOOK, false)) view.post(this::startNewLook);
         if (getIntent().getBooleanExtra(EXTRA_STILL, false)) setPaused(true);
+        if (state == null && getIntent().getBooleanExtra(EXTRA_PICK_SONG, false)) view.post(this::askForSong);
     }
 
     /** The look the room was opened for (by id, or by its file name from Library), or -1. */
@@ -363,12 +370,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
                 if (MicSource.hasPermission(this)) useSource(SRC_MIC, null);
                 else askMic.launch(Manifest.permission.RECORD_AUDIO);
             } else if (i == SRC_SONG) {
-                // audio/* already takes .mid / .midi / .kar where the phone knows them as audio/midi;
-                // the rest are for providers that call a MIDI file something else (the file's own
-                // first bytes decide what it really is, see MidiSource.isMidi).
-                // Modules (.mod) are rarely typed as audio at all, hence octet-stream and audio/x-mod.
-                pickSong.launch(new String[]{"audio/*", "audio/midi", "audio/x-midi", "application/x-midi",
-                        "audio/x-mod", "audio/mod", "application/octet-stream"});
+                askForSong();
             } else {
                 useSource(SRC_DEMO, null);
             }
@@ -386,6 +388,15 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         strip.setOnPick(this::setLook);
         strip.setOnNew(this::startNewLook);
         root.addView(strip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+
+        // What to do with it, in words, on the picture itself (owner's pick 4B, 12-23); they come and go with the strip.
+        takeRow = new LinearLayout(this);
+        takeRow.setPadding(g, 0, g, 0);
+        takeRow.addView(takePill(R.string.room_send_use_in_studio, R.string.room_send_use_in_studio_tip, Studio.GO, Studio.ON_GO, this::useInStudio));
+        View share = takePill(R.string.vl_share_title, R.string.vl_share_tip, Studio.RAISED, Studio.INK, this::shareVideo);
+        ((LinearLayout.LayoutParams) share.getLayoutParams()).setMarginStart(Ui.dp(this, 8));
+        takeRow.addView(share);
+        root.addView(takeRow, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));
 
         panel = new KnobPanel(this, VisLab.get(this).types(), this);
         panel.setVisibility(View.INVISIBLE);
@@ -408,6 +419,27 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         setContentView(root);
     }
 
+    private LinearLayout takeRow;
+
+    @NonNull
+    private TextView takePill(int words, int tip, int fill, int ink, @NonNull Runnable tap) {
+        TextView t = Ui.text(this, getString(words), 13f, ink, true, 700);
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(fill);
+        bg.setCornerRadius(Ui.dp(this, 999));
+        t.setBackground(bg);
+        Ui.label(t, tip);
+        t.setOnClickListener(v -> {
+            Motion.press(v);
+            tap.run();
+        });
+        t.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 40)));
+        return t;
+    }
+
     private boolean chromeShown = true;
 
     /** A tap on the picture hides everything but the look (for watching, or a screen recording). */
@@ -417,10 +449,12 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         float a = chromeShown ? 1f : 0f;
         chrome.animate().alpha(a).setDuration(180).start();
         strip.animate().alpha(a).setDuration(180).start();
+        takeRow.animate().alpha(a).setDuration(180).start();
         chrome.setVisibility(View.VISIBLE);
         strip.setVisibility(View.VISIBLE);
+        takeRow.setVisibility(View.VISIBLE);
         if (!chromeShown) {
-            chrome.postDelayed(() -> { if (!chromeShown) { chrome.setVisibility(View.INVISIBLE); strip.setVisibility(View.INVISIBLE); } }, 200);
+            chrome.postDelayed(() -> { if (!chromeShown) { chrome.setVisibility(View.INVISIBLE); strip.setVisibility(View.INVISIBLE); takeRow.setVisibility(View.INVISIBLE); } }, 200);
         }
     }
 
@@ -493,6 +527,13 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
 
         sides(chromeBar, p.topLeft, p.topRight);
         sides(strip, p.stripLeft, p.stripRight);
+        FrameLayout.LayoutParams tl = (FrameLayout.LayoutParams) takeRow.getLayoutParams();
+        int up = strip.getHeight(), in = p.stripLeft + bars.left;
+        if (tl.bottomMargin != up || tl.leftMargin != in) {
+            tl.bottomMargin = up;
+            tl.leftMargin = in;
+            takeRow.setLayoutParams(tl);
+        }
         LinearLayout.LayoutParams sl = (LinearLayout.LayoutParams) sources.getLayoutParams();
         int g = Ui.dp(this, 14), l = g + p.sourcesLeft, r = g + p.sourcesRight;
         int free = root.getWidth() - p.topLeft - p.topRight - bars.left - bars.right - l - r;
@@ -507,9 +548,11 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         boolean aside = drawerOpen && !p.keepStrip;
         if (chromeShown) {
             strip.animate().alpha(aside ? 0f : 1f).setDuration(160).start();
+            takeRow.animate().alpha(aside ? 0f : 1f).setDuration(160).start();
             sources.animate().alpha(aside ? 0f : 1f).setDuration(160).start();
         }
         sources.setEnabled(!aside);
+        for (int i = 0; i < takeRow.getChildCount(); i++) takeRow.getChildAt(i).setClickable(!aside);   // (under the drawer)
         backdrop.setGlowing(drawerOpen && p.shrink);
         if (!drawerOpen) {
             if (panel.getVisibility() != View.VISIBLE) slideAway();   // closing: its own slide is running
@@ -767,6 +810,63 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         com.fadcam.ui.faditor.roomsend.RoomSend.vislab(this, joy, s.id(), s.name(), new com.fadcam.ui.faditor.roomsend.RoomSend.Song(
                 ownSong() ? playingSong : null, DEMO, songName()));
     }
+
+    /** The song picker. */
+    private void askForSong() {
+        // audio/* already takes .mid / .midi / .kar where the phone knows them as audio/midi;
+        // the rest are for providers that call a MIDI file something else (the file's own
+        // first bytes decide what it really is, see MidiSource.isMidi).
+        // Modules (.mod) are rarely typed as audio at all, hence octet-stream and audio/x-mod.
+        pickSong.launch(new String[]{"audio/*", "audio/midi", "audio/x-midi", "application/x-midi",
+                "audio/x-mod", "audio/mod", "application/octet-stream"});
+    }
+
+    /** "Pick a song" was asked for by Share a video: its card comes back once there is one. */
+    private boolean shareAfterPick;
+
+    /** The look and the song on screen as a video, made from here (owner's pick 4B, 12-23). */
+    public void shareVideo() {
+        session.flush();                                   // the look as it is now, for the export's own process
+        ShareVideo.show(this, sharing);
+    }
+
+    private final ShareVideo.Room sharing = new ShareVideo.Room() {
+        @Nullable @Override public String[] look() {
+            VisScene s = scene();
+            return s == null ? null : new String[]{s.id(), s.name()};
+        }
+
+        @Nullable @Override public com.fadcam.ui.faditor.roomsend.RoomSend.Song song() {
+            return sourceKind == SRC_MIC ? null : new com.fadcam.ui.faditor.roomsend.RoomSend.Song(
+                    ownSong() ? playingSong : null, DEMO, songName());
+        }
+
+        @Override public double songSeconds() {
+            SoundSource s = source;
+            return s instanceof SongPlayer ? ((SongPlayer) s).durationSec() : s instanceof MidiSource ? ((MidiSource) s).loopSeconds() : 0;
+        }
+
+        @Override public double songNow() {
+            return source instanceof SongPlayer ? ((SongPlayer) source).nowSec() : 0;
+        }
+
+        @Override public void pickSong() {
+            shareAfterPick = true;
+            askForSong();
+        }
+
+        @Override public void demoSong() { useSource(SRC_DEMO, null); }
+
+        @Override public void rest(boolean resting) {
+            if (isFinishing() || isDestroyed()) return;
+            sharingRest = resting;
+            VisLabActivity.this.rest(resting || paused || !shown || turn().hushed());
+        }
+    };
+    /** The look rests under the "Making your video" card. */
+    private boolean sharingRest;
+    /** Between onResume and onPause. */
+    private boolean shown;
 
     private boolean ownSong() { return sourceKind == SRC_SONG && playingSong != null; }
 
@@ -1075,7 +1175,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         paused = p;
         if (p) turn().give();
         else takeTurn();
-        rest(p || turn().hushed());
+        rest(p || sharingRest || turn().hushed());
         pauseBtn.setText(p ? "play_arrow" : "pause");   // icon ligature names, not words
         keepAwake(!p);
         if (panel != null) panel.refreshMusicDim();   // music-only knobs dim the moment it pauses
@@ -1138,6 +1238,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     @Override
     protected void onPause() {
         super.onPause();
+        shown = false;
         roomChat.onPause();
         heroMotion.stop();
         LobbyHero.save(this, view, scene(), heroMotion);   // the lobby's Viz Lab hero shows where you left off
@@ -1149,6 +1250,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     @Override
     protected void onResume() {
         super.onResume();
+        shown = true;
         roomChat.onResume();
         if (roomRoot != null) roomRoot.post(this::layoutRoom);
         com.fadcam.ui.faditor.ai.joybot.JoybotPulse.lightButton(joy, null, com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.VISLAB);
@@ -1160,12 +1262,13 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         }
         if (!paused) {
             takeTurn();
-            rest(turn().hushed());
+            rest(sharingRest || turn().hushed());
         }
     }
 
     @Override
     protected void onDestroy() {
+        ShareVideo.leave(this);
         roomChat.onDestroy();
         // Its video decoders (R12) go with the room. Pictures is locked, so this cannot cut
         // into a frame the GL thread is still reading.

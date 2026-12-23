@@ -66,6 +66,20 @@ public final class HeroSheetDrawable extends Drawable implements Animatable {
         paint.setDither(false);
     }
 
+    private float corner;
+    private android.graphics.Matrix place;
+
+    /** Rounded corners, in pixels (for painted sheets: pixel art keeps its square pixels and its square card). */
+    public void setCorner(float px) {
+        corner = px;
+        if (px > 0 && paint.getShader() == null) {
+            place = new android.graphics.Matrix();
+            paint.setAntiAlias(true);
+            paint.setShader(new android.graphics.BitmapShader(sheet, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP));
+        }
+        invalidateSelf();
+    }
+
     /** How many pictures it plays (1: a single picture, shown sharp and whole). */
     public int frameCount() {
         return frames;
@@ -88,6 +102,14 @@ public final class HeroSheetDrawable extends Drawable implements Animatable {
     public void draw(@NonNull Canvas c) {
         int x = (frame % cols) * fw, y = (frame / cols) * fh;
         src.set(x, y, x + fw, y + fh);
+        if (corner > 0) {
+            place.setScale(dst.width() / (float) fw, dst.height() / (float) fh);
+            place.preTranslate(-x, -y);
+            place.postTranslate(dst.left, dst.top);
+            paint.getShader().setLocalMatrix(place);
+            c.drawRoundRect(dst.left, dst.top, dst.right, dst.bottom, corner, corner, paint);
+            return;
+        }
         c.drawBitmap(sheet, src, dst, paint);
     }
 

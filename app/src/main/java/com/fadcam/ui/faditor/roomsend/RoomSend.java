@@ -166,6 +166,12 @@ public final class RoomSend {
             throws Exception {
         File assets = new File(storage.projectDir(p.getId()), "assets");
         if (!assets.exists() && !assets.mkdirs()) throw new IllegalStateException("no assets folder");
+        p.getTimeline().addAudioClip(songClip(app, assets, song));
+    }
+
+    /** The song copied into {@code dir} (notes are played into a recording), as an audio clip. Off the main thread. */
+    @NonNull
+    public static AudioClip songClip(@NonNull Context app, @NonNull File assets, @NonNull Song song) throws Exception {
         String stem = "vislab_song_" + System.currentTimeMillis();
         boolean midi = song.uri != null && com.fadcam.vislab.audio.MidiSource.isMidi(app, song.uri);
         boolean mod = !midi && song.uri != null && com.fadcam.vislab.audio.ModSource.isMod(app, song.uri);
@@ -174,7 +180,7 @@ public final class RoomSend {
             long ms = bringSong(app, song, midi, mod, dest);
             AudioClip music = new AudioClip(Uri.fromFile(dest), ms);
             music.setLabel(song.label);
-            p.getTimeline().addAudioClip(music);
+            return music;
         } catch (Exception e) {
             //noinspection ResultOfMethodCallIgnored
             dest.delete();                                   // (an hour of music that did not fit is not left in the project)

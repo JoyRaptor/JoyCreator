@@ -47,6 +47,8 @@ public class SolidColourTest {
         check(SolidColour.colourOf("Blank") == null, "the Black clip reads as a solid colour");
         check(SolidColour.colourOf("Solid colour #12") == null, "a damaged name reads as a colour");
         check(SolidColour.colourOf(null) == null, "no name");
+        check(SolidColour.isStill("file:///data/user/0/a/files/images/" + SolidColour.fileName(SolidColour.KEY_GREEN, 192, 108)), "its still is not known");
+        check(!SolidColour.isStill("content://p/holiday.png") && !SolidColour.isStill("file:///x/faditor_gap_black.png") && !SolidColour.isStill(null), "another picture reads as a solid colour's");
 
         System.out.println((fail == 0 ? "PASSED " : "FAILED ") + pass + " checks, " + fail + " failures");
         System.exit(fail == 0 ? 0 : 1);

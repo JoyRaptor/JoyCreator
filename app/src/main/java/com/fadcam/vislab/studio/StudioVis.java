@@ -469,7 +469,6 @@ public final class StudioVis {
                 VisRenderer vr = VisLab.get(app).newRenderer();
                 vr.init();
                 vr.setTransparent(true);   // sits on the video, like Studio's own visualisers
-                vr.setForceFrame(1);       // soft edges inside the item's box, never a hard seam
                 vr.setWords(null);         // until the clip's transcript gives words (below)
                 // A Words layer's own typed words and any layer's font (typed words drew nothing
                 // in Studio before: no maker was set).
@@ -507,6 +506,8 @@ public final class StudioVis {
             } else {
                 fbo = gl.framebuffer(r.w, r.h);
             }
+            // soft edges inside the item's box, never a hard seam; none when the box is the whole picture
+            it.renderer.setForceFrame(r.ctl.fills ? 0 : 1);
             it.renderer.setReactivity(r.ctl.react);
             it.renderer.setLookControls(r.ctl.bright, r.ctl.hue, r.ctl.size, r.ctl.speed);
             it.renderer.setKeyKnobs(r.ctl.keyKnobs);   // the look's own key knobs

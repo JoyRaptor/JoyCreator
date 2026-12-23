@@ -285,6 +285,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         heroName   = v.findViewById(R.id.lobby_hero_name);
         heroSub    = v.findViewById(R.id.lobby_hero_sub);
         heroAction = v.findViewById(R.id.lobby_hero_action);
+        buildExample();
 
         // ── HOW TO START SOMETHING NEW ──────────────────────────────────────
         // JoyRaptor: "it is unclear to the user how to start a NEW project if theres already
@@ -500,7 +501,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         syncDrawingsOnce();
         requireActivity().getSupportFragmentManager().addOnBackStackChangedListener(overlayWatch);
         syncHeroMotion();
-        heroRest.watch(requireContext(), () -> { if (isAdded() && getView() != null && !heroDemo.isEmpty()) paintHero(); });
+        heroRest.watch(requireContext(), () -> {
+            if (isAdded() && getView() != null && (!heroDemo.isEmpty() || example != null && example.kind() != null)) paintHero();
+        });
         // A drawing just left is still saving: repaint when its picture lands.
         cc.joycreator.joybrush.android.library.DrawingLibrary.setOnChange(() -> ui.post(() -> {
             if (!isAdded()) return;
@@ -533,6 +536,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         cc.joycreator.joybrush.android.library.DrawingLibrary.setOnChange(null);
         if (getActivity() != null) getActivity().getSupportFragmentManager().removeOnBackStackChangedListener(overlayWatch);
         if (heroMotion != null) heroMotion.pause();
+        if (example != null) example.setFront(false);
         heroRest.unwatch(requireContext());
         unregisterExportWatch();
         super.onPause();
@@ -542,6 +546,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     public void onDestroyView() {
         if (statTick != null) ui.removeCallbacks(statTick);
         if (heroMotion != null) { heroMotion.pause(); heroMotion.still(); heroMotion = null; }
+        if (example != null) { example.setFront(false); example.hide(); example = null; }
         heroDemo = "";
         if (libraryGlance != null) libraryGlance.cancel();
         unregisterExportWatch();
@@ -567,8 +572,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (heroMotion == null) return;
         boolean covered = getActivity() != null
                 && getActivity().getSupportFragmentManager().getBackStackEntryCount() > 0;
-        if (isResumed() && !isHidden() && !covered) heroMotion.resume();
+        boolean front = isResumed() && !isHidden() && !covered;
+        if (front) heroMotion.resume();
         else heroMotion.pause();
+        if (example != null) example.setFront(front);
     }
 
     // ── the rooms ───────────────────────────────────────────────────────────
@@ -1311,7 +1318,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         wash.setGradientCenter(0.5f, 0.5f);
         // LOB-DEMO: a room with nothing of the person's own plays its demo, when it has one. The one already playing is
         // left alone (this method runs again as each read lands), so it never starts over.
-        Uri demo = showsDemo(r, hasContent) ? demoClip(r) : null;
+        com.fadcam.ui.lobby.hero.HeroExample.Kind ex = exampleOf(r, hasContent);   // ...or a live example of its own
+        Uri demo = ex == null && showsDemo(r, hasContent) ? demoClip(r) : null;
         String demoTag = demo == null ? "" : "demo:" + demo;
         boolean carryOn = demo != null && demoTag.equals(heroDemo);
         heroDemo = demoTag;
@@ -1380,6 +1388,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             // is the only thing on screen saying which room you are standing in.
             paintNothingYet(r);
         }
+        paintExample(r, ex);
 
         // The biggest control on the screen announced NOTHING: it is a FrameLayout whose
         // children are pictures and whose text lives in siblings. Everything the eye gets
@@ -1420,6 +1429,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         heroAction.setOnClickListener(v -> enterRoom());
         Motion.press(heroAction);
         hero.setOnClickListener(v -> enterRoom());
+        if (ex != null) offerExample(r, ex);
         // ── THE HERO IS PART OF THE DIAL ────────────────────────────────────
         // JoyRaptor: "I was trying to drag on the actual hero, and that didn't work."
         //
@@ -3122,6 +3132,115 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         } catch (Exception | OutOfMemoryError e) {
             return null;
         }
+    }
+
+    // ── a room's own example, before there is anything of the person's there (owner's picks, 12-23) ──
+
+    @Nullable private com.fadcam.ui.lobby.hero.HeroExample example;
+    /** The example's quiet button ("Try this one", "Just watch", "Look around"), at the start of the hero's row. */
+    private TextView heroQuiet;
+    /** The coloured button's own text size: the example's two shrink together when large text would push one off the row. */
+    private float heroActionPx;
+
+    private void fitExampleButtons() {
+        View row = (View) heroAction.getParent();
+        int room = (row.getWidth() > 0 ? row.getWidth() : getResources().getDisplayMetrics().widthPixels) - row.getPaddingLeft() - row.getPaddingRight() - dp(16);
+        float size = heroActionPx;
+        for (int i = 0; i < 12; i++, size *= 0.92f) {
+            heroQuiet.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+            heroAction.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+            float need = heroQuiet.getPaint().measureText(heroQuiet.getText().toString()) + heroQuiet.getPaddingLeft() + heroQuiet.getPaddingRight()
+                    + heroAction.getPaint().measureText(heroAction.getText().toString()) + heroAction.getPaddingLeft() + heroAction.getPaddingRight();
+            if (need <= room) return;
+        }
+    }
+
+    private void buildExample() {
+        example = new com.fadcam.ui.lobby.hero.HeroExample(requireContext());
+        example.setVisibility(View.GONE);
+        hero.addView(example, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout row = (LinearLayout) heroAction.getParent();
+        heroQuiet = new TextView(requireContext());
+        heroQuiet.setGravity(android.view.Gravity.CENTER);
+        heroQuiet.setSingleLine(true);
+        heroActionPx = heroAction.getTextSize();
+        heroQuiet.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, heroActionPx);
+        heroQuiet.setTextColor(Studio.INK);
+        heroQuiet.setPadding(dp(16), 0, dp(16), 0);
+        heroQuiet.setBackground(pill(Studio.RAISED, dp(999)));
+        heroQuiet.setTypeface(heroAction.getTypeface());
+        heroQuiet.setVisibility(View.GONE);
+        row.addView(heroQuiet, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
+        // the example goes on behind the buttons
+        row.addOnLayoutChangeListener((x, l, t, rr, b, ol, ot, or, ob) -> {
+            com.fadcam.ui.lobby.hero.HeroExample now = example;
+            if (now != null && b - t != ob - ot) now.post(() -> now.setReach(b - t));
+        });
+    }
+
+    /**
+     * The example this room shows now, or null: only when there is nothing of the person's own, and never while that is not
+     * known yet or their folder can't be reached. The newest sheet comes from the Library's reading; the other two rooms know at once.
+     */
+    @Nullable
+    private com.fadcam.ui.lobby.hero.HeroExample.Kind exampleOf(@NonNull Room r, boolean hasContent) {
+        if (hasContent || folderAway) return null;
+        if (r.id == ROOM_VIZ) return com.fadcam.ui.lobby.hero.HeroExample.Kind.MUSIC;
+        if (r.id == ROOM_TEXTLAB) return com.fadcam.ui.lobby.hero.HeroExample.Kind.TITLES;
+        return r.id == ROOM_SPRITE && libraryItems >= 0 ? com.fadcam.ui.lobby.hero.HeroExample.Kind.SPRITES : null;
+    }
+
+    private void paintExample(@NonNull Room r, @Nullable com.fadcam.ui.lobby.hero.HeroExample.Kind ex) {
+        if (example == null) return;
+        boolean on = ex != null;
+        heroQuiet.setVisibility(on ? View.VISIBLE : View.GONE);
+        heroBar.setVisibility(on ? View.GONE : View.VISIBLE);
+        // the box's edges hold a drifting picture in; the example reaches past the lower one, behind the buttons
+        hero.setClipToOutline(!on);
+        hero.setClipChildren(!on);
+        if (!on) {
+            example.hide();
+            heroAction.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, heroActionPx);
+            return;
+        }
+        heroEmpty.setVisibility(View.GONE);
+        android.content.Context c = requireContext();
+        example.show(ex, r.gradA, r.gradB, com.fadcam.ui.lobby.hero.HeroDemo.moves(com.fadcam.ui.lobby.hero.HeroPrefs.mode(c),
+                LobbyHeroMotion.animationsOff(c), com.fadcam.ui.lobby.hero.HeroRest.batterySaver(c)));
+    }
+
+    /** The two buttons under the example, and the picture itself, which does what the quiet one does. */
+    private void offerExample(@NonNull Room r, @NonNull com.fadcam.ui.lobby.hero.HeroExample.Kind ex) {
+        View heroNew = getView() == null ? null : getView().findViewById(R.id.lobby_hero_new);
+        if (heroNew != null) heroNew.setVisibility(View.GONE);
+        heroQuiet.setText(ex.quiet);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(heroQuiet, getString(ex.quietTip));
+        heroQuiet.setOnClickListener(v -> tryExample(ex));
+        Motion.press(heroQuiet);
+        heroAction.setText(ex.go);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(heroAction, getString(ex.goTip));
+        heroAction.setOnClickListener(v -> startWithMine(ex));
+        fitExampleButtons();
+        hero.setOnClickListener(v -> tryExample(ex));
+        hero.setContentDescription(getString(R.string.lobby_ex_a11y, r.title, getString(ex.title), getString(ex.quiet)));
+    }
+
+    private void tryExample(@NonNull com.fadcam.ui.lobby.hero.HeroExample.Kind ex) {
+        if (ex != com.fadcam.ui.lobby.hero.HeroExample.Kind.SPRITES) { if (com.fadcam.ui.library.OpenOnce.ok()) enterRoom(); return; }
+        if (!com.fadcam.ui.library.OpenOnce.ok()) return;
+        startActivity(new Intent(requireContext(), com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity.class)
+                .putExtra(com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity.EXTRA_NEW_PROJECT, true)
+                .putExtra(com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity.EXTRA_EXAMPLE, com.fadcam.ui.lobby.hero.HeroExample.SPRITE));
+    }
+
+    private void startWithMine(@NonNull com.fadcam.ui.lobby.hero.HeroExample.Kind ex) {
+        if (ex == com.fadcam.ui.lobby.hero.HeroExample.Kind.SPRITES) { newSheet(); return; }
+        if (!com.fadcam.ui.library.OpenOnce.ok()) return;
+        startActivity(ex == com.fadcam.ui.lobby.hero.HeroExample.Kind.MUSIC
+                ? new Intent(requireContext(), com.fadcam.vislab.room.VisLabActivity.class)
+                        .putExtra(com.fadcam.vislab.room.VisLabActivity.EXTRA_PICK_SONG, true)
+                : new Intent(requireContext(), cc.joycreator.textlab.TextLabActivity.class)
+                        .putExtra(cc.joycreator.textlab.TextLabActivity.EXTRA_TYPE, true));
     }
 
     // ── LOB-DEMO: a room's demo clip ───────────────────────────────────────────────────

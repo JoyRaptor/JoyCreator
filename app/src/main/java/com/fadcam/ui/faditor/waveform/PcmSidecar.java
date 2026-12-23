@@ -172,6 +172,12 @@ public final class PcmSidecar {
         return f.isFile() && f.length() > HEADER_BYTES;
     }
 
+    /** The bake of a source that is about to go (a temporary copy) goes with it. Call while the source is still there: its bake is found by it. */
+    public static void forget(@NonNull Context context, @NonNull Uri uri) {
+        File f = cacheFile(context, uri);
+        if (f.exists() && !f.delete()) FLog.w(TAG, "could not delete " + f);
+    }
+
     /**
      * Bake {@code uri} to a sidecar if it is not already baked, on a low-priority background
      * thread. Idempotent and safe to call on every project open.

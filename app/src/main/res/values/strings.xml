@@ -3466,6 +3466,24 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="lobby_act_carry_on">Carry on</string>
     <string name="lobby_act_open">Open</string>
     <string name="lobby_act_record">Record</string>
+    <!-- A room's example in the lobby, before there is anything of the person's own there (12-23) -->
+    <string name="lobby_ex_sprites">Make a drawing move</string>
+    <string name="lobby_ex_sprites_sub">Pick a sprite sheet or a GIF. It plays right away.</string>
+    <string name="lobby_ex_sprites_quiet">Try this one</string>
+    <string name="lobby_ex_sprites_quiet_tip">Open this example in Sprite Lab and play with it</string>
+    <string name="lobby_ex_sprites_go">Pick a picture</string>
+    <string name="lobby_ex_sprites_go_tip">Pick a sprite sheet, a GIF or a video from this phone</string>
+    <string name="lobby_ex_music">Your music, moving</string>
+    <string name="lobby_ex_music_quiet">Just watch</string>
+    <string name="lobby_ex_music_quiet_tip">Open MusicScape with the demo song playing</string>
+    <string name="lobby_ex_music_go">Use my song</string>
+    <string name="lobby_ex_music_go_tip">Pick a song from this phone and watch it move</string>
+    <string name="lobby_ex_titles">Your words, like a film poster</string>
+    <string name="lobby_ex_titles_quiet">Look around</string>
+    <string name="lobby_ex_titles_quiet_tip">Open TitleScreen and see the looks</string>
+    <string name="lobby_ex_titles_go">Type my words</string>
+    <string name="lobby_ex_titles_go_tip">Open TitleScreen with the keyboard up, ready for your words</string>
+    <string name="lobby_ex_a11y">%1$s. %2$s. Tap: %3$s</string>
     <string name="lobby_act_start">Start one</string>
     <string name="lobby_act_new_drawing">Draw</string>
 
@@ -3557,4 +3575,9 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="export_stems_film">Film sound</string>
     <string name="drawer_name_empty">Name this</string>
     <string name="drawer_name_pencil">Name this item</string>
+    <!-- Sprite Lab: the open tab says its name (12-23) -->
+    <string name="sprite_tab_slice">Slice</string>
+    <string name="sprite_tab_play">Play</string>
+    <string name="sprite_tab_clips">Clips</string>
+    <string name="sprite_tab_out">Out</string>
 </resources>

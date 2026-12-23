@@ -701,8 +701,8 @@ public final class HelpBook {
 
             // ── Wing help (G3, 2026-10-15): every answer names a control confirmed in the code or strings ──
             new Topic("sprite_open", "open sprite|sprite lab|new sprite sheet|make a sprite sheet",
-                    "Open the Sprite Lab room from the lobby. It opens your last sheet, or asks for a picture or "
-                            + "video to make one from. Or in the Studio, tap Sprites in the tool strip, then + New sprite "
+                    "Open the Sprite Lab room from the lobby. It opens your last sheet; with none yet, tap Pick a picture, "
+                            + "or Try this one to play with an example. Or in the Studio, tap Sprites in the tool strip, then + New sprite "
                             + "sheet. New always starts another one: pick a picture, GIF or video.",
                     "spritelab", null, "sprites"),
             new Topic("sprite_slice", "slice my sprite sheet|slice a sprite sheet|slice the sprite sheet|slice the sheet"
@@ -1192,8 +1192,8 @@ public final class HelpBook {
             new Topic("textlab", "textlab|text lab|film title|poster text|poster words|movie title|chrome text"
                     + "|gold text|neon text|fire text|3d text|fancy title|title look",
                     "TitleScreen makes words look like a film poster: chrome, gold, steel, neon, fire, ice, rust and more, "
-                            + "drawn live on your phone. Open TitleScreen from the lobby, pick a look from the pictures, type "
-                            + "your words, and change any slider in the tabs below. + Pieces adds fire, rust, glass or "
+                            + "drawn live on your phone. Open TitleScreen from the lobby, type your words and pick a look from "
+                            + "the pictures. Adjust this look brings every slider; there, + Pieces adds fire, rust, glass or "
                             + "lightning to any look. Tap me there and I can change a look for you.",
                     "textlab", null),
             new Topic("textlab_title", "look on a title|look on my text|give my title a look|film look on a title"
@@ -1219,10 +1219,10 @@ public final class HelpBook {
                     "textlab", null),
             new Topic("textlab_export", "export a title|export the look|title as a video|title as a picture"
                     + "|sprite sheet of a title|transparent title|title png",
-                    "In TitleScreen, tap the export icon at the top: pick Picture, Video or Sheet (a moving sprite "
+                    "In TitleScreen, tap Share, or the export icon at the top: pick Picture, Video or Sheet (a moving sprite "
                             + "sheet), the shape (Wide, Square or Tall) and the size (720, 1080 or 4K; a sheet's frames are "
                             + "Small, Medium or Large), then tap Export. A picture or sheet can be See-through. It lands in "
-                            + "your Joy Creator folder, where Studio's exports go.",
+                            + "your Joy Creator folder, and Share on the note that it is ready sends it on.",
                     "textlab", null),
             new Topic("textlab_pack", "joy pack|joypack|install a pack|look pack|more looks|pack of looks|from a pack|pack's looks|pack fonts",
                     "A Joy pack (.joypack) brings new looks. Open the file on your phone (or share it to Joy "
@@ -2313,9 +2313,9 @@ public final class HelpBook {
                     "avatar", null),
             new Topic("title_cool", "cool title|nice title|fancy title|movie title|title look|make a cool title|fancy words|"
                     + "fancy text|3d text|metal text|gold text|fire text|neon text",
-                    "Open TitleScreen from the lobby, pick a look from the row of pictures, and type your words. The "
-                            + "sliders below change it, and + Pieces adds fire, rust, glass or lightning. Then tap Send to "
-                            + "Studio at the top to put it on a video, or the export icon for a picture or video of it.",
+                    "Open TitleScreen from the lobby, type your words and pick a look from the pictures. Adjust this look "
+                            + "brings the sliders, and + Pieces there adds fire, rust, glass or lightning. Then tap Use in "
+                            + "Studio to put it on a video, or Share for a picture or video of it.",
                     "textlab", null),
             new Topic("studio_words_on_video", "words on my video|words on+video|words+video|text on+video|text+video|put a title|"
                     + "title on my video|title+video|write on my video|write+video|add text|add words|add a title",
@@ -2326,14 +2326,14 @@ public final class HelpBook {
             new Topic("music_video", "music video|video for my song|video from a song|lyric video|video to music",
                     "In the lobby tap Project, then Start from a template, and pick Music visualiser: add a cover "
                             + "picture, your song and its name, and it builds a video that moves to the music. Or in "
-                            + "MusicScape tap A song, pick a look and tap Send to Studio. Add your own clips on top, then "
-                            + "Export.",
+                            + "MusicScape tap A song, pick a look and tap Share a video. To add your own clips, tap Use in "
+                            + "Studio instead.",
                     "vislab", null),
             new Topic("vislab_export", "this look on|look on+video|export+vislab|save+vislab|vislab+video|vislab as a video|look as a video|record+vislab|"
                     + "visualizer+video|visualiser+video|export this look|export",
-                    "MusicScape has no export of its own. Tap A song and pick your song, choose a look, then tap "
-                            + "Send to Studio at the top. The Studio opens with the look on your music; tap its Export icon, "
-                            + "then Export now.",
+                    "In MusicScape tap A song and pick your song, choose a look, then tap Share a video on the picture: "
+                            + "Tall, Square or Wide, 15 seconds up to the whole song, from the beginning or from where it is "
+                            + "now. Tap Share when it is ready. To add clips or words first, tap Use in Studio.",
                     "vislab", null),
             new Topic("vislab_song", "my own song|use my song|own music|play my song|choose a song|pick a song|different song|"
                     + "change the song|change+song|change the music",

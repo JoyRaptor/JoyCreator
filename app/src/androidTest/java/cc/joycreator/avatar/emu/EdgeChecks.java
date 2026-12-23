@@ -187,12 +187,65 @@ abstract class EdgeChecks {
     }
 
     <A extends Activity> A open(Class<A> type, Intent i) {
+        if (rests && type.getSimpleName().equals("TextLabActivity")) restShelf();
+        watch();
         Activity was = onScreen(type);
         app.startActivity(i.setClass(app, type).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         if (was != null) until(60_000, () -> onScreen(type) != was);   // (the one that was there stays on screen for seconds here, and was taken for the new one)
         A a = Emu.resumed(type, 60_000);
         Emu.sleep(1500);
         return a;
+    }
+
+    private static boolean watching;
+
+    /** Where the main thread is whenever it has not answered for 1.5 s (Android closes the app at 5). */
+    static void watch() {
+        if (watching) return;
+        watching = true;
+        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        Thread on = android.os.Looper.getMainLooper().getThread();
+        Thread w = new Thread(() -> {
+            while (true) {
+                boolean[] ran = {false};
+                long t = System.currentTimeMillis();
+                main.post(() -> ran[0] = true);
+                Emu.sleep(1500);
+                while (!ran[0]) {
+                    StringBuilder b = new StringBuilder("main thread busy for " + (System.currentTimeMillis() - t) + " ms:");
+                    StackTraceElement[] st = on.getStackTrace();
+                    for (int i = 0; i < Math.min(st.length, 22); i++) b.append("\n    at ").append(st[i]);
+                    Log.w(Emu.TAG, b.toString());
+                    Emu.sleep(1200);
+                }
+            }
+        }, "watch-main");
+        w.setDaemon(true);
+        w.start();
+    }
+
+    static boolean emulator() {
+        return android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish");
+    }
+
+    private static boolean shelfRests;
+    /** False in a test that saves looks: a saved look's picture is drawn where the shelf's are. */
+    boolean rests = true;
+
+    /**
+     * TitleScreen's little pictures wait on the cloud emulator: it draws them in software, minutes each, and the whole
+     * system waits for them there (its first view shows eight, 12-23). Nothing here looks at them.
+     */
+    static void restShelf() {
+        if (shelfRests || !emulator()) return;
+        shelfRests = true;
+        try {
+            Method m = Class.forName("cc.joycreator.textlab.TextLabPreviews").getDeclaredMethod("get", Context.class);
+            m.setAccessible(true);
+            ((android.os.Handler) call(m.invoke(null, Emu.ins().getTargetContext()), "glThread")).post(() -> Emu.sleep(850_000));
+        } catch (Exception e) {
+            Log.w(Emu.TAG, "the shelf goes on drawing", e);
+        }
     }
 
     // ---- the Joy Creator folder --------------------------------------------------------------------

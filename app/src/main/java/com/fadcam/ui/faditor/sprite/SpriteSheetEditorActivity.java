@@ -71,6 +71,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** S7: open the image picker immediately to REPLACE an existing sheet's
      *  image (dead URI relink) — grid/cells/pivot survive untouched. */
     public static final String EXTRA_RELINK = "sprite_editor_relink";
+    /** The new sheet's picture is this one, carried in the app's assets: the lobby's "Try this one" (12-23). */
+    public static final String EXTRA_EXAMPLE = "sprite_editor_example";
 
     private ProjectStorage storage;
     private FaditorProject project;
@@ -201,7 +203,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         buildUi();
         nameField.setText(sheet.getName());
         if (isNewSheet) {
-            if (!picking) pickPicture("image/*", "video/*");
+            Uri example = savedInstanceState == null ? example(getIntent().getStringExtra(EXTRA_EXAMPLE)) : null;
+            if (example != null) importSheetImage(example);
+            else if (!picking) pickPicture("image/*", "video/*");
         } else if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_RELINK, false)) {
             // S7 relink: same import path as a new sheet — copy into the bundle,
             // point sheetUri at it, re-decode. Slicing metadata is untouched.
@@ -212,6 +216,22 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             reloadRenderer();
             readDraftRoll();
             readUndoHistory();
+        }
+    }
+
+    /** The example copied out to a file of its own name, or null when there is none: the picture is then asked for, as always. */
+    @Nullable
+    private Uri example(@Nullable String asset) {
+        if (asset == null) return null;
+        File f = new File(getCacheDir(), new File(asset).getName());
+        try (InputStream in = getAssets().open(asset); FileOutputStream out = new FileOutputStream(f)) {
+            byte[] buf = new byte[16 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return Uri.fromFile(f);
+        } catch (java.io.IOException e) {
+            com.fadcam.FLog.w("SpriteLab", "no example " + asset + ": " + e);
+            return null;
         }
     }
 
@@ -1024,12 +1044,17 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         // Four sections, four colours, in ONE segmented pill. Solid when active, plain grey
         // when not — there is no half-opaque middle state anywhere in this package.
         LinearLayout nav = seg();
-        addNav(nav, "slice", "grid",   SpriteTheme.ACCENT_GRID);
-        addNav(nav, "play",  "target", SpriteTheme.ACCENT_ALIGN);
-        addNav(nav, "clips", "clips",  SpriteTheme.ACCENT_CLIPS);
-        addNav(nav, "out",   "out",    SpriteTheme.ACCENT_OUT);
+        addNav(nav, "slice", "grid",   SpriteTheme.ACCENT_GRID, R.string.sprite_tab_slice);
+        addNav(nav, "play",  "target", SpriteTheme.ACCENT_ALIGN, R.string.sprite_tab_play);
+        addNav(nav, "clips", "clips",  SpriteTheme.ACCENT_CLIPS, R.string.sprite_tab_clips);
+        addNav(nav, "out",   "out",    SpriteTheme.ACCENT_OUT, R.string.sprite_tab_out);
         space(nav, d, 1);
         top.addView(nav);
+        // On a very narrow screen, or with very large letters, the open tab's name would push Save off the edge: the icons stay.
+        top.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            boolean room = navNamed ? nameField.getWidth() >= (int) (30 * d) : r - l != or - ol;
+            if (room != navNamed) top.post(() -> { navNamed = room; syncNav(); });
+        });
 
         // Joybot: names and animations for this sheet, in the project it belongs to.
         android.widget.ImageView joy = new android.widget.ImageView(this);
@@ -1085,18 +1110,33 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     }
 
     private void addNav(@NonNull LinearLayout parent, @NonNull String id,
-                        @NonNull String icon, int colour) {
-        TextView b = segBtn(icon);
+                        @NonNull String icon, int colour, int name) {
+        TextView b = segBtn(icon);                       // (its hover label names it and says what it is for)
         b.setTag(colour);
-        b.setTooltipText(b.getContext().getString(com.fadcam.R.string.hover_sweep_spritesheeteditoractivity_b));
+        b.setTextSize(12f);
+        b.setSingleLine(true);
+        b.setTypeface(b.getTypeface(), android.graphics.Typeface.BOLD);
+        navNames.put(id, name);
         b.setOnClickListener(v -> showSection(id));
         navBtns.put(id, b);
         parent.addView(b);
     }
 
+    /** Each tab's name, shown on the open one only (owner's pick 1C, 12-23). */
+    private final java.util.Map<String, Integer> navNames = new java.util.HashMap<>();
+    /** False where the name does not fit beside the rest of the bar. */
+    private boolean navNamed = true;
+
     private void syncNav() {
+        float d = density();
         for (java.util.Map.Entry<String, TextView> e : navBtns.entrySet()) {
             TextView b = e.getValue();
+            boolean named = navNamed && e.getKey().equals(labSection);
+            b.setText(named ? getString(navNames.get(e.getKey())) : "");
+            b.setCompoundDrawablePadding(named ? (int) (4 * d) : 0);
+            int side = (int) ((navNamed && !named ? 6 : 9) * d);   // (the icons draw together: the sheet's own name keeps its place)
+            b.setPadding(side, b.getPaddingTop(), side, b.getPaddingBottom());
+            b.setSelected(e.getKey().equals(labSection));
             tintSeg(b, e.getKey().equals(labSection), (Integer) b.getTag());
         }
     }

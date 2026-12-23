@@ -11,7 +11,7 @@ open_it() {
 # press Export now until its sheet has gone (a busy tablet shows it a while after the dump)
 start_export() {   # <name>
     local i; tap_text btn_export >/dev/null 2>&1; settle 6; shot "$1_export_sheet"
-    for i in 1 2 3 4 5; do tap_text "Export now" >/dev/null 2>&1; settle 4; dump >/dev/null; says "Keep screen on" || break; done
+    for i in 1 2 3 4 5 6 7 8; do tap_text "Export now" >/dev/null 2>&1; settle 4; rm -f /tmp/ui.xml; dump >/dev/null; says "missing\|repaired\|=Done" && break; done
     see "$1_export_going"
 }
 shut() { adb shell am force-stop $PKG; settle 1; }

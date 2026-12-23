@@ -4905,6 +4905,19 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         load(JbContents(fresh, emptyMap(), emptyMap(), null), onDone)
     }
 
+    /** Merging and flattening keep the picture, for every blend mode; lines under blends, masks and clips (a throwaway engine). */
+    fun runMergeLookProbe(ready: (String) -> Unit) {
+        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {
+            ready("{\"passed\":false,\"error\":\"Merge look probe is debug only\"}")
+            return
+        }
+        onGl {
+            val report = try { cc.joycreator.joybrush.androidkit.gl.MergeLookProbe.run().toString() }
+                catch (e: Throwable) { org.json.JSONObject().put("passed", false).put("error", e.toString()).toString() }
+            post { ready(report) }
+        }
+    }
+
     /** Debug adapter arithmetic check on a throwaway engine; it never reads/writes the drawing. */
     fun runAnimationClipsProbe(ready: (String) -> Unit) {
         if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {

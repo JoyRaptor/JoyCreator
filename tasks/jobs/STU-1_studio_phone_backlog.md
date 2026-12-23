@@ -274,3 +274,4 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
   already at that millisecond. The emulator passed without the step and the Note 9 did not, so check such things on the phone.
 - 2026-12-23 JF-gone closed: `FolderIndex.findThere` looks before it believes the index. 
 - 2026-12-23 STU-1tl: the index of a fragmented film guessed 2 s for a piece that names its frames' length once, and `correctDurationFromPlayer` trimmed the clip to it. Fixed in the index; kept indexes are made again (FM42).
+- 2026-12-23 STU-1tl, projects already cut: the index also keeps the length the old one gave (FM43), so a clip whose saved source length is exactly that was cut by the fault. Asked at opening in a pop-up (a passing line was missed in the first walk).

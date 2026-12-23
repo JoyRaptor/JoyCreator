@@ -76,6 +76,10 @@ public class ScreenRecordingService extends Service {
     // Recording pipeline (MediaCodec + FragmentedMp4)
     private ScreenRecordingPipeline recordingPipeline;
     private File outputFile;
+    private com.fadcam.services.EmptyTake emptyTake = new com.fadcam.services.EmptyTake();   // one for each take
+    private final com.fadcam.media.FilmWatch filmWatch = new com.fadcam.media.FilmWatch(new Handler(Looper.getMainLooper()));
+    private boolean begunAgain;                 // this take was started again because the first got no picture
+    @Nullable private VirtualDisplay displayToGoOnWith;
     // SAF storage support (for custom storage location)
     private android.os.ParcelFileDescriptor safRecordingPfd;
     private android.net.Uri safRecordingUri; // Track SAF URI for notification/broadcasting
@@ -525,6 +529,7 @@ public class ScreenRecordingService extends Service {
         boolean initialMuted = sharedPreferencesManager.isScreenRecordingMuted();
         if (prefersAudio && !hasMicPermission) {
             FLog.w(TAG, "Audio permission missing - forcing muted screen recording (source: " + audioSource + ")");
+            if (!forceNoAudioForThisStart && !initialMuted) com.fadcam.media.RecorderSays.warn(this, R.string.mic_not_allowed);
             sharedPreferencesManager.setScreenRecordingMuted(true);
         }
         if (forceNoAudioForThisStart) {
@@ -578,6 +583,9 @@ public class ScreenRecordingService extends Service {
         // Room to record (work-loss audit F5): refuse in plain words before writing anything.
         refuseIfNoRoom(finalBitrate);
 
+        emptyTake = new com.fadcam.services.EmptyTake();
+        emptyTake.made(this, safRecordingPfd == null ? outputFile : null, safRecordingUri);
+
         // Build recording pipeline
         try {
             ScreenRecordingPipeline.Builder pipelineBuilder = new ScreenRecordingPipeline.Builder(this)
@@ -586,6 +594,7 @@ public class ScreenRecordingService extends Service {
                 .setEnableAudio(enableAudio)
                 .setAudioSource(audioSource)
                 .setMediaProjection(mediaProjection)
+                .setDisplay(displayToGoOnWith)
                 .setWatermarkInfoProvider(createWatermarkInfoProvider());
 
             // Use FileDescriptor for SAF mode, file path for internal storage
@@ -691,6 +700,7 @@ public class ScreenRecordingService extends Service {
             }
 
             recordingPipeline = pipelineBuilder.build();
+            displayToGoOnWith = null;
             recordingPipeline.setAudioMuted(initialMuted);
             armLiveVisualizerIfEnabled();
             recordingPipeline.setPreviewSurface(
@@ -726,6 +736,10 @@ public class ScreenRecordingService extends Service {
             recordingPipeline.startRecording();
             recordingStartTime = SystemClock.elapsedRealtime();
             roomWatch.start();
+            final ScreenRecordingPipeline watched = recordingPipeline;
+            filmWatch.start(begunAgain ? com.fadcam.media.FilmWatch.AGAIN_S : com.fadcam.media.FilmWatch.FIRST_S,
+                    watched::picturesWritten, () -> recordingState == ScreenRecordingState.IN_PROGRESS,
+                    () -> backgroundHandler.post(() -> noFilm(watched)));
 
             // Dual-stream: if enabled + capable + the webcam overlay is showing a live
             // camera, start a second encoder for the raw webcam feed sharing the same clock.
@@ -929,8 +943,45 @@ public class ScreenRecordingService extends Service {
                 + com.fadcam.utils.RecordingRoom.neededToStart(perSecond));
     }
 
+    /** The take has run for a while and no picture reached its file: says so and starts it again, once. */
+    private void noFilm(ScreenRecordingPipeline watched) {
+        if (recordingState != ScreenRecordingState.IN_PROGRESS || recordingPipeline != watched) return;
+        if (begunAgain) {
+            FLog.e(TAG, "No picture again: stopping the screen recording");
+            com.fadcam.media.RecorderSays.warn(this, R.string.record_did_not_start);
+            mainHandler.post(this::handleStopRecording);
+            return;
+        }
+        FLog.w(TAG, "No picture has reached the file: starting the screen recording again");
+        com.fadcam.media.RecorderSays.warn(this, R.string.record_starting_again);
+        begunAgain = true;
+        VirtualDisplay display = watched.giveUpDisplay();
+        try {
+            stopDualStreamWebcam();
+            watched.stopRecording();
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "The take without pictures did not stop cleanly", e);
+        }
+        cleanupPipeline();          // the permission to see the screen stays: the state still says recording
+        emptyTake.removeIfEmpty(this);
+        outputFile = null;
+        safRecordingUri = null;
+        displayToGoOnWith = display;
+        try {
+            startScreenRecording();
+        } catch (Exception e) {
+            FLog.e(TAG, "The screen recording could not be started again", e);
+            if (displayToGoOnWith != null) displayToGoOnWith.release();
+            displayToGoOnWith = null;
+            com.fadcam.media.RecorderSays.warn(this, R.string.record_did_not_start);
+            recordingState = ScreenRecordingState.IN_PROGRESS;      // so that the ordinary stop tidies up and tells every screen
+            mainHandler.post(this::handleStopRecording);
+        }
+    }
+
     private void cleanupPipeline() {
         roomWatch.cancel();
+        filmWatch.cancel();
         releasePreviewOnlyVirtualDisplay();
         // Safety net: finalize the webcam pipeline if a failure path reached cleanup
         // without going through stopScreenRecording (no-op if already stopped).
@@ -1257,6 +1308,8 @@ public class ScreenRecordingService extends Service {
     private void stopScreenRecording() {
         FLog.d(TAG, "stopScreenRecording: Finalizing recording");
         roomWatch.cancel();
+        filmWatch.cancel();
+        begunAgain = false;
         
         try {
             // Finalize the raw-webcam file first so its final drain still sees a
@@ -1275,6 +1328,10 @@ public class ScreenRecordingService extends Service {
             
             // Cleanup resources
             cleanupPipeline();
+            if (emptyTake.removeIfEmpty(this)) {        // no film got in: nothing is called saved
+                outputFile = null;
+                safRecordingUri = null;
+            }
             forceNoAudioForThisStart = false;
             enableAudioForSession = false;
             previewOnlyActive = false;

@@ -5,7 +5,7 @@
 # projects of tools/cloud/emulator/sound_sync.py: 25 touching pieces on every lane, 120 shuffled pieces of three kinds of film
 # with music under them, mixed speeds, dissolves, a trimmed film, a sound group, and a twenty-minute film in 200 pieces.
 # Exports are pulled and measured on this PC; the preview is recorded from the phone's own mixer (HearProofActivity).
-# Its projects, films and exports are deleted afterwards, and Android's capture permission is put back.
+# Its films (TEST-...) and exports are deleted afterwards, its projects (TEST sync ...) go to Trash, and Android's capture permission is put back.
 $build = "BUILD"; $what = "WHAT"; $listen = $HEAR
 $ErrorActionPreference = "Continue"
 $wt = "C:\+Projects\JoyCreator\.claude\worktrees\distracted-hofstadter-51a44a"
@@ -13,11 +13,13 @@ $ph = "$wt\tools\phone.ps1"; $py = "$wt\tools\cloud\emulator\sound_sync.py"
 $apk = "C:\Temp\phone-queue\apk\NAME\app-default-arm64-v8a-debug.apk"
 $src = "C:\Temp\phone-queue\assets-soundsync"
 $adb = Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe"
-$pkg = "com.fadcam.beta"; $dev = "/sdcard/Movies/sync"
+$pkg = "com.fadcam.beta"; $dev = "/sdcard/Movies/sync"; $at = "$dev/TEST-"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $result = Join-Path $Out "result.txt"
 Set-Content -Path $result -Value @() -Encoding utf8
 function Add-Result([string]$s) { Add-Content -Path $result -Value $s -Encoding utf8 }
+$wrong = @(Get-ChildItem "$src\short\*.json", "$src\long\*.json" -Exclude *.plan.json | Where-Object { (Get-Content $_ -Raw) -notmatch '"file:///sdcard/Movies/sync/TEST-' })
+if ($wrong) { Add-Result "FAIL setup: these projects do not point at the phone's films: $($wrong.Name -join ', ')"; exit 0 }
 $ser = "$(& $ph serial | Select-Object -Last 1)".Trim()
 if (-not $ser -or $ser -match "not-attached") { Add-Result "FAIL setup: no device"; exit 0 }
 $focus = (& $adb -s $ser shell "dumpsys window | grep mCurrentFocus") -join " "
@@ -34,17 +36,17 @@ if ($have -ne $want) { Add-Result "FAIL GUARD: the installed app is not this APK
 Add-Result "PASS installed $build"
 & $ph shell-write "mkdir -p $dev" | Out-Null
 $films = "film30.mp4","film60.mp4","filmvfr.mp4","wav.wav","mp3.mp3","m4a.m4a","music.mp3"
-foreach ($f in $films) { & $ph adb push "$src\short\$f" "$dev/$f" *>> (Join-Path $Out "push.txt") }
+foreach ($f in $films) { & $ph adb push "$src\short\$f" "$at$f" *>> (Join-Path $Out "push.txt") }
 function Put-Project([string]$set, [string]$n) {
     & $ph adb push "$src\$set\$n.json" "/data/local/tmp/TEST-sync-$n.json" *>> (Join-Path $Out "push.txt")
-    & $ph shell-write "chmod 644 /data/local/tmp/TEST-sync-$n.json; run-as $pkg mkdir -p files/faditor/projects/TEST-sync-$n; run-as $pkg cp /data/local/tmp/TEST-sync-$n.json files/faditor/projects/TEST-sync-$n/project.json; rm /data/local/tmp/TEST-sync-$n.json" *>> (Join-Path $Out "push.txt")
+    & $ph shell-write "chmod 644 /data/local/tmp/TEST-sync-$n.json; run-as $pkg mkdir -p files/faditor/projects/TEST-sync-$n; run-as $pkg cp /data/local/tmp/TEST-sync-$n.json files/faditor/projects/TEST-sync-$n/project.json; rm -f /data/local/tmp/TEST-sync-$n.json" *>> (Join-Path $Out "push.txt")
 }
-function Drop-Project([string]$n) { & $ph shell-write "run-as $pkg rm -r files/faditor/projects/TEST-sync-$n" *>> (Join-Path $Out "cleanup.txt") }
+function Drop-Project([string]$n) { & $ph shell-write "am start -n $pkg/com.fadcam.ui.RoomDoorActivity -e room studio-cleanup-test --es project 'TEST sync $n'" *>> (Join-Path $Out "cleanup.txt"); Start-Sleep 3 }
 
 foreach ($n in $what.Split(",")) {
     $set = if ($n -eq "cuts200") { "long" } else { "short" }
     if ($set -eq "long") {   # its music is a longer file of the same name: swapped in, last of all
-        foreach ($f in "long.mp4","music.mp3") { & $ph adb push "$src\long\$f" "$dev/$f" *>> (Join-Path $Out "push.txt") }
+        foreach ($f in "long.mp4","music.mp3") { & $ph adb push "$src\long\$f" "$at$f" *>> (Join-Path $Out "push.txt") }
     }
     Put-Project $set $n
     & $adb -s $ser logcat -c
@@ -104,8 +106,7 @@ if ($listen) {
         & $ph shell-write "appops set $pkg PROJECT_MEDIA $back" *>> (Join-Path $Out "hear.txt")
     }
 }
-foreach ($f in $films + "long.mp4") { & $ph shell-write "rm -f $dev/$f" | Out-Null }
-& $ph shell-write "rmdir $dev" *>> (Join-Path $Out "cleanup.txt")
+foreach ($f in $films + "long.mp4") { & $ph shell-write "rm -f $at$f" *>> (Join-Path $Out "cleanup.txt") }
 & $ph key 3 | Out-Null
 Add-Result "END"
 exit 0

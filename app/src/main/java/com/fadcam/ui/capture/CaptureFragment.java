@@ -96,6 +96,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private int surfaceW, surfaceH;
     /** FREE-1: the picture filling the screen, with the same buttons on it. */
     @Nullable private CaptureFull full;
+    /** Turning the phone rebuilds this view without saving any state: whether the picture filled the screen before. */
+    private boolean wasFull;
     /** A preview start was sent and not yet answered (keeps the ticker from sending it again). */
     private boolean previewAsked;
     private long previewAskedAt;
@@ -244,7 +246,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             }
         });
         applyMode(false);
-        if (state != null && state.getBoolean(STATE_FULL, false)) v.post(this::goFull);   // a fold opened mid-take
+        if (wasFull || state != null && state.getBoolean(STATE_FULL, false)) v.post(this::goFull);   // turned, or a fold opened
+        wasFull = false;
     }
 
     @Override
@@ -468,6 +471,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     public void onDestroyView() {
         main.removeCallbacksAndMessages(null);
         if (full != null) {
+            wasFull = full.on();
             full.exit();
             full = null;
         }

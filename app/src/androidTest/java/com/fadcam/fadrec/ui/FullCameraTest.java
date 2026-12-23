@@ -174,7 +174,7 @@ public class FullCameraTest {
         press(R.id.capture_record);
         until("one touch stops it", 20_000, () -> !shown(byId(R.id.capture_time_pill)));
         assertTrue("still full screen", shown(byId(R.id.capture_full_leave)));
-        until("the take is there, with pictures in it", 20_000, () -> pictures() > 20);
+        until("the take is there, with pictures in it", 20_000, () -> pictures() > 5);      // the emulator films about one a second
     }
 
     @Test public void everyTool() {
@@ -206,6 +206,7 @@ public class FullCameraTest {
         sleep(6000);
         assertTrue("the buttons stay with it hidden", shown(byId(R.id.capture_full_bar)));
         rig.shot("full_8_asleep");
+        clearWords();
         press(R.id.capture_eye);
         until("the eye brings it back", 6000, () -> prefs.isPreviewEnabled() && !shown(byId(R.id.capture_sleep)));
 
@@ -231,10 +232,14 @@ public class FullCameraTest {
         assertEquals("the picture reaches every edge", new Rect(0, 0, all.getWidth(), all.getHeight()),
                 place(byId(R.id.capture_picture)));
         apart(ROW, TOOLS, CORNERS);
+        press(R.id.capture_eye);
+        sleep(2500);
+        rig.shot("full_12_sideways_asleep");
+        clearWords();
+        press(R.id.capture_eye);
         turn("lock 0");
         sleep(3000);
-        awake();
-        assertTrue("turned upright it is still full", shown(byId(R.id.capture_full_leave)));
+        until("turned upright it is still full", 5000, () -> shown(byId(R.id.capture_full_leave)));
         apart(ROW, TOOLS, CORNERS);
         rig.shot("full_11_turned_upright");
         shell("input keyevent 4");
@@ -378,6 +383,20 @@ public class FullCameraTest {
     private static void turn(String how) {
         shell("wm user-rotation " + how);
         shell("wm set-user-rotation " + how);
+    }
+
+    /** "Picture hidden" is read on the black, not behind a button. */
+    private void clearWords() {
+        Rect words = main(() -> {
+            android.widget.TextView t = (android.widget.TextView) byId(R.id.capture_sleep_words);
+            int[] at = new int[2];
+            t.getLocationOnScreen(at);
+            int half = (int) (t.getLayout().getLineWidth(0) / 2), mid = at[0] + t.getWidth() / 2;
+            return new Rect(mid - half, at[1], mid + half, at[1] + t.getHeight());
+        });
+        for (int[] g : new int[][]{ROW, TOOLS, CORNERS}) {
+            for (int id : g) assertFalse(name(byId(id)) + " lies on the words", Rect.intersects(words, place(byId(id))));
+        }
     }
 
     private void flips(int tool, HoverRig.Is on) {

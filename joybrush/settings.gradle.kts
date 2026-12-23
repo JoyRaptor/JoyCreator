@@ -11,8 +11,10 @@
 
 pluginManagement {
     repositories {
-        gradlePluginPortal()
+        // Central first, as in the root build: the plugin site only forwards there for Kotlin, and one bad
+        // answer from it, kept in the runner's cache, failed every cloud build (12-23).
         mavenCentral()
+        gradlePluginPortal()
     }
 }
 

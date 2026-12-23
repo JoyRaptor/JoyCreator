@@ -1517,9 +1517,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     /**
      * GOTO-d: [layerId]'s paint becomes [tiles] (every tile it had is cleared) and its words [text], as ONE undo press.
-     * Refused in words when the layer is locked or holds editable lines (the words would wipe them).
+     * Refused in words when the layer is locked or holds editable lines (the words would wipe them). [name]: the layer's
+     * new name, in the same press.
      */
-    fun replaceTextLayer(layerId: String, tiles: Map<Long, ByteArray>, text: cc.joycreator.joybrush.core.text.TextRecipe) {
+    fun replaceTextLayer(layerId: String, tiles: Map<Long, ByteArray>, text: cc.joycreator.joybrush.core.text.TextRecipe, name: String? = null) {
         if (penIsDown()) return
         if (layerLocked(layerId)) { onRefused?.invoke(lockedSentence(layerId)); return }
         onBeforeHistoryChange?.invoke()
@@ -1532,7 +1533,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 engine.replaceTiles(layerId, change)
                 reportHistory()
                 // The words follow the paint into the same group, so one Undo takes both back.
-                post { setLayerText(layerId, text); endUndoGroup("text-edit-${System.nanoTime()}") }
+                post { setLayerText(layerId, text); if (name != null) renameLayer(layerId, name); endUndoGroup("text-edit-${System.nanoTime()}") }
             } catch (e: Exception) {
                 post {
                     endUndoGroup(null)
@@ -2291,13 +2292,19 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         return false
     }
 
+    private var exactStroke = false
+    /** The smoothing the next stroke with [p] is drawn with: the person's own, else the brush's; none for a drawn shape. */
+    private fun smoothingFor(p: BrushPreset?): Float = if (exactStroke) 0f else if (p != null && !smoothingFromUser) p.smoothing else smoothing
+
     /**
      * Joybot's hand: one stroke through [docPoints] (document px), made as a pen would make it (same brush, same history step,
      * same refusals), so a drawn shape is a real stroke the person can undo. UI thread. The pen it plays does not count as a pen
      * the person used: fingers keep drawing for someone who has only ever used fingers. False when the stroke did not start.
+     * [exact]: a worked-out shape, so no smoothing: it is for a shaky hand and rounded a star's points and shrank a small circle.
      */
-    fun drawStrokeAsPen(docPoints: List<Pair<Float, Float>>, pressure: Float = 0.7f): Boolean {
+    fun drawStrokeAsPen(docPoints: List<Pair<Float, Float>>, pressure: Float = 0.7f, exact: Boolean = false): Boolean {
         if (docPoints.size < 2 || drawing || contentLost) return false
+        exactStroke = exact
         val savedSeen = penSeen; val savedUp = penUpAt
         val t0 = SystemClock.uptimeMillis()
         val props = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_STYLUS })
@@ -2317,6 +2324,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             return ok
         } finally {
             if (drawing) cancelStroke()
+            exactStroke = false
             penUpAt = savedUp
             if (!savedSeen) {   // the setter only ever writes true: put the remembered pen back as it was
                 penSeenNow = false
@@ -2872,7 +2880,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         shapeAtLift = modernStamp && cc.joycreator.joybrush.core.vector.LiftShape.wanted(p)
         val actualStabilizer = try {
             p?.takeIf { it.engine == "stamp" && it.extensions["unibrush.family"] in setOf("builtin", "user") }?.let {
-                stabilizerPreference.resolve(it.stabilizer, if (smoothingFromUser) smoothing else it.smoothing)
+                (if (exactStroke) cc.joycreator.joybrush.core.input.StabilizerSpec(strength = 0f)
+                    else stabilizerPreference.resolve(it.stabilizer, if (smoothingFromUser) smoothing else it.smoothing))
                     .also { actual -> require(actual.problems().isEmpty()) { actual.problems().joinToString("; ") } }
             }
         } catch (e: Exception) {
@@ -2904,7 +2913,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val maskStroke = editingMask && !offMask
         onGl { engine.paintClip = clipMask }
         val diagnosticObserver = onDiagnosticStrokeCapture
-        val amount = if (p != null && !smoothingFromUser) p.smoothing else smoothing
+        val amount = smoothingFor(p)
         var frozen: FrozenBrushResult? = null
         if (diagnosticObserver != null) {
             val reason = diagnosticCaptureRefusal(p, erase, amount)
@@ -5468,7 +5477,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val uiPaper = documentPaperState
         val admittedPreset = preset
         val admittedErase = brush.erase
-        val admittedAmount = if (admittedPreset != null && !smoothingFromUser) admittedPreset.smoothing else smoothing
+        val admittedAmount = smoothingFor(admittedPreset)
         // allowLost prevents onGl's epoch filter silently dropping the result. The body explicitly
         // refuses loss/epoch change, and timeout still resolves a missing/paused frame-work drain.
         onGl(allowLost = true) {
@@ -5766,6 +5775,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             engine.replaceTiles(layerId, changes, fill = FillRequest(mask, argb, 1f, mode, shade))
             return true
         }
+        override fun words(layerId: String) = engine.wordsThatFollow(layerId)
+        override fun tileKeys(layerId: String): Collection<Long> = engine.tileKeys(layerId)
+        override fun keepWords(layerId: String, words: cc.joycreator.joybrush.core.text.TextRecipe) = engine.keepWords(layerId, words)
         override fun historyTop(): Any? = engine.undo.peekUndo()
         override fun historyChanged() = reportHistory()
     }

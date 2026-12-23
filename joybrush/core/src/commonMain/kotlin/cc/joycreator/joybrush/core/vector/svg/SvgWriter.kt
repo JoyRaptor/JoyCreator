@@ -71,6 +71,12 @@ object SvgWriter {
     ) : Item()
 
     /**
+     * A layer: [items] (ordered by their own seq) as one group, see-through as one and blended as one. [blendCss] is a CSS
+     * `mix-blend-mode` word, null for normal; the group is isolated, so its lines multiply with their own layer only.
+     */
+    class Group(override val seq: Long, val id: String, val items: List<Item>, val opacity: Float = 1f, val blendCss: String? = null) : Item()
+
+    /**
      * @property svg the document text (UTF-8 when encoded; it declares so).
      * @property skippedErase how many erase items were left out (see the class note).
      * @property written how many elements were written.
@@ -84,11 +90,18 @@ object SvgWriter {
         sb.append(" width=\"").append(SvgText.num(width)).append("\" height=\"").append(SvgText.num(height)).append('"')
         sb.append(" viewBox=\"0 0 ").append(SvgText.num(width)).append(' ').append(SvgText.num(height)).append("\">\n")
         sb.append("<g style=\"isolation:isolate\">\n")
-        var skipped = 0
-        var written = 0
+        val count = Count()
+        items(sb, items, count)
+        sb.append("</g>\n</svg>\n")
+        return Result(sb.toString(), count.skipped, count.written)
+    }
+
+    private class Count { var skipped = 0; var written = 0 }
+
+    private fun items(sb: StringBuilder, items: List<Item>, count: Count) {
         for (item in items.sortedBy { it.seq }) { // sortedBy is stable: equal seqs keep the caller's order
-            val blend = when (item) { is Line -> item.blend; is Fill -> item.blend; is Slab -> item.blend }
-            if (blend == Blend.ERASE) { skipped++; continue }
+            val blend = when (item) { is Line -> item.blend; is Fill -> item.blend; is Slab -> item.blend; is Group -> Blend.NORMAL }
+            if (blend == Blend.ERASE) { count.skipped++; continue }
             when (item) {
                 is Line -> {
                     if (item.contours.isEmpty()) continue
@@ -99,6 +112,16 @@ object SvgWriter {
                     if (d.isEmpty()) continue
                     shape(sb, item.id, d, item.colorArgb, item.opacity, blend)
                 }
+                is Group -> {
+                    sb.append("<g id=\"").append(SvgText.attr(item.id)).append('"')
+                    if (item.opacity < 1f) sb.append(" opacity=\"").append(SvgText.opacity(item.opacity)).append('"')
+                    sb.append(" style=\"isolation:isolate")
+                    if (item.blendCss != null) sb.append(";mix-blend-mode:").append(item.blendCss)
+                    sb.append("\">\n")
+                    items(sb, item.items, count)
+                    sb.append("</g>\n")
+                    continue
+                }
                 is Slab -> {
                     sb.append("<image id=\"").append(SvgText.attr(item.id)).append('"')
                     sb.append(" x=\"").append(SvgText.num(item.x)).append("\" y=\"").append(SvgText.num(item.y)).append('"')
@@ -108,10 +131,8 @@ object SvgWriter {
                     sb.append(" xlink:href=\"data:image/png;base64,").append(SvgText.base64(item.png)).append("\"/>\n")
                 }
             }
-            written++
+            count.written++
         }
-        sb.append("</g>\n</svg>\n")
-        return Result(sb.toString(), skipped, written)
     }
 
     private fun shape(sb: StringBuilder, id: String, d: String, argb: Int, opacity: Float, blend: Blend) {

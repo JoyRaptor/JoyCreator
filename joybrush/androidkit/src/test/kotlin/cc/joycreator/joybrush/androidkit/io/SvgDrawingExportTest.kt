@@ -57,10 +57,10 @@ class SvgDrawingExportTest {
         assertTrue(half.contains("0.5"), half)
     }
 
-    @Test fun paintPixelsAreSaidToBeMissing() {
-        val c = contents(listOf(layer("l", tiles = listOf("0_0"))), mapOf("l" to listOf(stroke("a", 1, 10f))))
+    @Test fun aPictureInTheFileIsSaid() {
+        val c = contents(listOf(paintLayer("Wash")), emptyMap()).painted("Wash" to tile(0xFF112233.toInt(), 5..9))
         val r = SvgDrawingExport.encode(c, RectPx(0, 0, 200, 100), null)
-        assertTrue(r.warnings.any { "paint" in it.lowercase() && "l" in it }, r.warnings.toString())
+        assertTrue(r.warnings.any { "\"Wash\"" in it && "picture" in it }, r.warnings.toString())
     }
 
     @Test fun anEraserLineIsSkippedAndNamed() {
@@ -71,8 +71,8 @@ class SvgDrawingExportTest {
         assertTrue(r.warnings.any { "erase" in it.lowercase() }, r.warnings.toString())
     }
 
-    @Test fun aDrawingWithNoLinesIsRefusedInWords() {
-        val c = contents(listOf(layer("l", tiles = listOf("0_0"))), emptyMap())
+    @Test fun aBlankDrawingIsRefusedInWords() {
+        val c = contents(listOf(paintLayer("l")), emptyMap()).painted("l" to ByteArray(TILE_SIZE * TILE_SIZE * 4))
         val e = assertFailsWith<JbArchiveException> { SvgDrawingExport.encode(c, RectPx(0, 0, 200, 100), null) }
         assertTrue("line" in e.message!!.lowercase(), e.message)
     }
@@ -129,6 +129,33 @@ class SvgDrawingExportTest {
         val r = SvgDrawingExport.encode(c, RectPx(0, 0, 200, 100), null)
         assertEquals(1, count("<image", r.svg), r.warnings.toString())
         assertEquals(0, count("<path", r.svg), "drawn once, not twice")
+    }
+
+    /** "Include the paper" puts it under the drawing, as in the PNG; the choice was not even asked for. */
+    @Test fun thePaperIsUnderTheDrawingWhenAskedFor() {
+        val c = contents(listOf(layer("l")), mapOf("l" to listOf(stroke("a", 1, 10f))))
+        val with = SvgDrawingExport.encodeDrawing(c, "b", null, includePaper = true).svg
+        assertTrue(count("<(path|image) id=\"paper\"", with) == 1 && with.indexOf("\"paper\"") < with.indexOf("\"a\""), with.take(600))
+        assertFalse("\"paper\"" in SvgDrawingExport.encodeDrawing(c, "b", null).svg)
+    }
+
+    /** A blend SVG has no word for: the page up to there is one picture; what is above stays lines. */
+    @Test fun aBlendSvgDoesNotKnowIsAPictureOfThePageSoFar() {
+        val c = contents(listOf(paintLayer("low"), paintLayer("mid").copy(blend = BlendMode.VIVID_LIGHT), layer("top")), mapOf("top" to listOf(stroke("a", 1, 10f))))
+            .painted("low" to tile(0xFF804020.toInt(), 5..60), "mid" to tile(0xFF2080C0.toInt(), 30..90))
+        val svg = SvgDrawingExport.encode(c, RectPx(0, 0, 200, 100), null).svg
+        assertEquals(1, count("<image", svg)); assertEquals(1, count("<path", svg))
+        assertTrue("x=\"5\" y=\"5\" width=\"86\" height=\"86\"" in svg, svg.take(500))
+    }
+
+    /** A line whose saved look is grainy or faint is not one even fill. */
+    @Test fun aTexturedLineIsAPicture() {
+        val l = layer("l").let { l -> l.copy(cels = l.cels.map { it.copy(looks = listOf("0_0")) }) }
+        fun svg(look: ByteArray) = SvgDrawingExport.encode(contents(listOf(l), mapOf("l" to listOf(stroke("a", 1, 10f))))
+            .copy(looks = mapOf(Triple("l", "cl", "0_0") to look)), RectPx(0, 0, 200, 100), null).svg
+        assertEquals(1, count("<path", svg(tile(0xFF112233.toInt(), 0..99))))
+        val worn = tile(0xFF112233.toInt(), 0..99).also { t -> for (i in 0 until t.size / 4) if (i % 3 == 0) for (k in 0..3) t[i * 4 + k] = 0 }
+        assertEquals(1, count("<image", svg(worn)))
     }
 
     /** A blend an SVG has too is kept; it was written as Normal. */

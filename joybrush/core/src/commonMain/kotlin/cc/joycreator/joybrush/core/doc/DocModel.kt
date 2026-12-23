@@ -33,7 +33,8 @@ const val FRAME_TWEEN_DOC_VERSION = 14 // v12/v13 are the animation clips work (
 const val DOCUMENT_BOARD_DOC_VERSION = 15 // v15: the DOCUMENT board kind and Board.doc (DOC-1h).
 const val HOLD_PLAY_DOC_VERSION = 16 // v16: Board.holdToPlay (DOC-1i, owner E1).
 const val TEXT_LAYER_DOC_VERSION = 17 // v17: Layer.text, a text layer's words (GOTO-d).
-const val DOC_VERSION = 17 // v17: text layers. v16: an animation board's play-while-held. v15: document boards. v14: frame tween setting. v13: component cel links. v12: Board.end (ANIMATION_CLIPS C3).
+const val TEXT_PLACE_DOC_VERSION = 18 // v18: TextRecipe.place and wrapEm, where and how the words stand (edge hunt 12-23).
+const val DOC_VERSION = 18 // v18: where words stand. v17: text layers. v16: an animation board's play-while-held. v15: document boards. v14: frame tween setting. v13: component cel links. v12: Board.end (ANIMATION_CLIPS C3).
 
 /**
  * The engine's tile size, NOT a second copy of it. `Cel.tiles` holds keys the engine wrote with

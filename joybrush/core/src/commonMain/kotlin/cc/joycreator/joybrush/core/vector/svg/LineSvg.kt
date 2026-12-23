@@ -71,8 +71,22 @@ object LineSvg {
         slabs: List<SvgWriter.Slab> = emptyList(),
         runsOf: (record: StrokeRecord, brush: BrushPreset, dabs: List<Dab>) -> List<List<Dab>> = ::shapedRuns,
     ): Result {
+        val made = items(records, brushLookup, seqOf, runsOf)
+        val written = SvgWriter.write(width, height, made.items + slabs)
+        return Result(written.svg, made.skipped, made.approximated, made.erasedLines + written.skippedErase)
+    }
+
+    /** The outlines [export] writes, for a caller that puts them in a file of its own (a layer's group). */
+    class Items(val items: List<SvgWriter.Item>, val skipped: List<Skipped>, val approximated: List<Skipped>, val erasedLines: Int)
+
+    fun items(
+        records: List<StrokeRecord>,
+        brushLookup: (String) -> BrushPreset?,
+        seqOf: (index: Int, record: StrokeRecord) -> Long = { _, record -> record.seq },
+        runsOf: (record: StrokeRecord, brush: BrushPreset, dabs: List<Dab>) -> List<List<Dab>> = ::shapedRuns,
+    ): Items {
         cc.joycreator.joybrush.core.stroke.CapturedStrokeRules.requireOrdinary(records)
-        val items = ArrayList<SvgWriter.Item>(records.size + slabs.size)
+        val items = ArrayList<SvgWriter.Item>(records.size)
         val skipped = ArrayList<Skipped>()
         val approximated = ArrayList<Skipped>()
         var erased = 0
@@ -118,10 +132,20 @@ object LineSvg {
             items.add(SvgWriter.Line(seq, record.id, contours, record.colorArgb,
                 alphaOf(record.colorArgb) * opacityOf(preset, dabs), blend))
         }
-        items.addAll(slabs)
-        val written = SvgWriter.write(width, height, items)
-        return Result(written.svg, skipped, approximated, erased + written.skippedErase)
+        return Items(items, skipped, approximated, erased)
     }
+
+    /**
+     * Whether an outline filled with one colour looks like [p]'s line: a soft edge, a texture, a
+     * colour that varies or an opacity that follows the pen are all lost in a fill.
+     */
+    fun flatBrush(p: BrushPreset): Boolean = p.engine == ENGINE_FILL || (p.tip.hardness.base >= 0.8f && p.tip.hardness.inputs.isEmpty() &&
+        !p.tipTexture.enabled && !p.paperGrain.enabled && p.opacity.inputs.isEmpty() && p.flow.inputs.isEmpty() &&
+        p.color == cc.joycreator.joybrush.core.brush.ColorJitter() && !scatters(p))
+
+    /** The opacity [items] gives a line of [brush] with these [dabs]. */
+    fun lineOpacity(record: StrokeRecord, brush: BrushPreset, dabs: List<Dab>): Float =
+        alphaOf(record.colorArgb) * (if (brush.engine == ENGINE_FILL) 1f else opacityOf(brush, dabs))
 
     /**
      * The dabs [record] places on its path, in stroke order, before scatter — `InkReplay.dabs` with

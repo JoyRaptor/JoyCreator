@@ -265,7 +265,8 @@ internal object MediaAtlasProbe {
             // fine, 1.3-1.9 M px coarse). It is still reported for coarse water.
             val catchUpCoarse = engines[kinds.indexOf("catchUp")].coarseWater
             report.put("catchUpCompared", !catchUpCoarse)
-            report.put("pass", atlasBad == 0L && scrambledBad == 0L && pasteBad == 0L && bandedBad == 0L && (catchUpCoarse || catchUpBad == 0L) && parkedBad == 0L && brokenSeen > 0L && !vacuous &&
+            report.put("pass", atlasBad == 0L && scrambledBad == 0L && pasteBad == 0L && bandedBad == 0L && (catchUpCoarse || catchUpBad == 0L) && parkedBad == 0L &&
+                (atOncePass || !engines[AO].bladeAtOnce) && brokenSeen > 0L && !vacuous &&
                 (MediaLayerEngine.pasteBands < 2 || engines[2].pasteBandedSteps > 0L) &&
                 (MediaLayerEngine.pasteBands < 2 || !MediaLayerEngine.pairBands || engines[2].pastePairedBandSteps > 0L) && ledgerBad == 0 && ledger.length() > 0)
         } catch (e: Throwable) {

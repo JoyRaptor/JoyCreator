@@ -46,7 +46,10 @@ details() {
     [ -n "$xy" ] || { shot "${2}_no_details"; key 4; settle 2; return 1; }
     [ -z "$3" ] || adb shell "rm '$3'"
     adb shell input tap "${xy%,*}" "${xy#*,}"; settle "${4:-7}"
-    shot "$2"; dump "$2" >/dev/null 2>&1
+    shot "$2"
+    # a screen reader that does not answer leaves the last file's words behind: never judge those (run 51372248890)
+    local i; for i in 1 2 3; do rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; dump "$2" >/dev/null 2>&1; [ -s /tmp/ui.xml ] && break; settle 2; done
+    [ -s /tmp/ui.xml ] || { : > "$OUT/words_$2.txt"; say "VOID $2: the screen could not be read"; return 0; }
     python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/words_$2.txt" 2>/dev/null
     return 0
 }

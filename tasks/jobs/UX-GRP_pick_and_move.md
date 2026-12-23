@@ -23,7 +23,12 @@ for one; the push tab and After; hold the picture for the pile; a stitch between
   After, the pile on a hold. Landed 3b7a2fd78 (12-23): Studio suite 423 passed, emulator walk `ux_grp_hold.sh` 21 of 21
   (run 51291766778), [pictures](../screens/ux-grp-hold-20261223/after_holding_and_sweeping.png). The Note 9 run is owed.
   Left out: the design page's Add button (a hold or a sweep adds). "More" stays until Joybot takes line up, fade and trim.
-- [ ] e. Together, in time and on the picture, with the tie and tap / tap again. Old links open unchanged.
+- [x] e. Together, in time and on the picture, with the tie and tap / tap again. Old links open unchanged. Landed 3677e29ee
+  (12-23): Studio suite 423 passed, move checks 8,672, emulator walk `ux_grp_together.sh` 25 of 25 (run 51303050829),
+  [pictures](../screens/ux-grp-together-20261223/after_together.png). The pieces of something cut stay in its group
+  (`Timeline.carryLinks`; checked for film and sound cuts, the same call for titles, sprites, picture-in-picture and
+  adjustment layers is not). Known limits: moving a group on the picture moves only the members showing at the playhead;
+  a link for opacity alone can no longer be made, and the ones a project already has keep working. The Note 9 run is owed.
 - [ ] f. Drop one thing on another to join. Nothing moves.
 - [ ] g. The stitch between a sound and its film clip.
 - [ ] Then one Note 9 run with 40+ objects: pick, move, group, Undo, speed, never black.

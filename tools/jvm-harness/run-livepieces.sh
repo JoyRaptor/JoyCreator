@@ -34,11 +34,11 @@ fault "every piece called whole" LivePieces.java 's/        return false;/      
 fault "never asks" LivePieces.java 's/return seen > 0;/return false;/'
 fault "long pieces" LiveCutter.java 's/PIECE_US = 500_000/PIECE_US = 2_000_000/'
 fault "a slow first piece" LiveCutter.java 's/FIRST_US = 250_000/FIRST_US = 500_000/'
-fault "a late microphone not waited for" LiveCutter.java 's/ || allBegun()/ || true/'
+fault "a late microphone not waited for" LiveCutter.java 's/ || allThere()/ || true/'
 fault "a dead microphone waited for" LiveCutter.java 's/since >= WAIT_FOR_ALL_US || //'
 fault "whole pictures in the middle" LiveCutter.java 's/t.picture ? whole || /t.picture ? /'
 fault "marks left in" LiveCutter.java 's/if (t.picture) s.data = withLengths(s.data);//'
-fault "last sample guessed" LiveCutter.java 's/t == by ? nextUs : -1/-1/'
+fault "last sample guessed" LiveCutter.java 's/followed ? waiting.size() : waiting.size() - 1/waiting.size()/'
 fault "tracks begin at the clock" LiveCutter.java 's/us -= t.zero;//'
 fault "gone watchers stay" Watchers.java 's/nowMs - t > GONE_MS/false/'
 exit $(( REAL != 0 || bad != 0 ))

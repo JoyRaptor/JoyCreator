@@ -38,11 +38,18 @@ public final class LiveCutter {
         boolean picture;
         boolean begun;
         long zero;              // like the file, each track begins at nought
-        long usual = 1024;      // the length of a sample whose follower is not here yet
         final List<Sample> waiting = new ArrayList<>();
 
         long ticks(long us) {
             return us * perSecond / 1_000_000L;
+        }
+
+        /**
+         * How many samples can go now. How long the last one lasts is known only once its follower is here, so it waits
+         * for the next piece: a guess leaves a hole, and a browser stops at a hole.
+         */
+        int ready(boolean followed) {
+            return followed ? waiting.size() : waiting.size() - 1;
         }
     }
 
@@ -67,7 +74,7 @@ public final class LiveCutter {
         if (!t.waiting.isEmpty()) {
             long since = us - t.waiting.get(0).us;
             boolean due = t.picture ? whole || since >= (made == 0 ? FIRST_US : PIECE_US) : since >= MOST_US;
-            if (due && (made > 0 || since >= WAIT_FOR_ALL_US || allBegun())) cut(t, us);
+            if (due && (made > 0 || since >= WAIT_FOR_ALL_US || allThere())) cut(t, us);
         }
         Sample s = new Sample();
         s.us = us;
@@ -78,8 +85,8 @@ public final class LiveCutter {
         t.waiting.add(s);
     }
 
-    private boolean allBegun() {
-        for (Track t : tracks.values()) if (!t.begun) return false;
+    private boolean allThere() {
+        for (Track t : tracks.values()) if (t.waiting.size() < 2) return false;
         return true;
     }
 
@@ -87,28 +94,27 @@ public final class LiveCutter {
         List<Track> in = new ArrayList<>();
         int head = 8 + 16;                                                          // moof, mfhd
         for (Track t : tracks.values()) {
-            if (t.waiting.isEmpty()) continue;
+            if (t.ready(t == by) < 1) continue;
             in.add(t);
-            head += 8 + 16 + 20 + 20 + 12 * t.waiting.size();                       // traf, tfhd, tfdt, trun
+            head += 8 + 16 + 20 + 20 + 12 * t.ready(t == by);                       // traf, tfhd, tfdt, trun
         }
         long ms = Math.max(1, (nextUs - by.waiting.get(0).us) / 1000);
         ByteArrayOutputStream trafs = new ByteArrayOutputStream(), film = new ByteArrayOutputStream();
         for (Track t : in) {
-            int n = t.waiting.size();
+            int n = t.ready(t == by);
             ByteBuffer run = ByteBuffer.allocate(12 + 12 * n);
             run.putInt(0x01000701).putInt(n).putInt(head + 8 + film.size());
             for (int i = 0; i < n; i++) {
                 Sample s = t.waiting.get(i);
-                long next = i + 1 < n ? t.waiting.get(i + 1).us : t == by ? nextUs : -1;
-                if (next >= 0) t.usual = Math.max(1, t.ticks(next) - t.ticks(s.us));
-                run.putInt((int) t.usual).putInt(s.data.length).putInt(s.whole ? 0x02000000 : 0x01010000);
+                long next = i + 1 < t.waiting.size() ? t.waiting.get(i + 1).us : nextUs;
+                run.putInt((int) Math.max(1, t.ticks(next) - t.ticks(s.us))).putInt(s.data.length).putInt(s.whole ? 0x02000000 : 0x01010000);
                 film.write(s.data, 0, s.data.length);
             }
             byte[] traf = box("traf", box("tfhd", ints(0x00020000, t.id)),
                     box("tfdt", ByteBuffer.allocate(12).putInt(0x01000000).putLong(t.ticks(t.waiting.get(0).us)).array()),
                     box("trun", run.array()));
             trafs.write(traf, 0, traf.length);
-            t.waiting.clear();
+            t.waiting.subList(0, n).clear();
         }
         int number = ++made;
         out.piece(number, join(box("moof", box("mfhd", ints(0, number)), trafs.toByteArray()),

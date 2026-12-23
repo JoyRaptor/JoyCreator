@@ -144,7 +144,7 @@ public class FullCameraTest {
         doubleTap(p.exactCenterX(), p.height() * 0.4f);
         until("a double tap leaves too", 5000, () -> shown(byId(R.id.capture_top)));
         fill();
-        tap(byId(R.id.capture_full_leave));
+        press(R.id.capture_full_leave);
         until("and so does its button", 5000, () -> shown(byId(R.id.capture_top)));
     }
 
@@ -171,6 +171,17 @@ public class FullCameraTest {
         press(R.id.capture_pause);
         until("going again", 8000, () -> said(R.id.capture_pause, R.string.capture_ui_pause));
         sleep(3000);
+        turn("lock 1");
+        sleep(3000);
+        until("turned mid-take it is still full", 8000, () -> shown(byId(R.id.capture_full_leave)));
+        until("and still filming, with the time on it", 8000,
+                () -> prefs.isRecordingInProgress() && shown(byId(R.id.capture_time_pill)));
+        until("and the picture goes on", 20_000, FullCameraTest::live);
+        awake();
+        rig.shot("full_13_filming_sideways");
+        turn("lock 0");
+        sleep(3000);
+        until("and back", 8000, () -> shown(byId(R.id.capture_full_leave)) && prefs.isRecordingInProgress());
         press(R.id.capture_record);
         until("one touch stops it", 20_000, () -> !shown(byId(R.id.capture_time_pill)));
         assertTrue("still full screen", shown(byId(R.id.capture_full_leave)));
@@ -240,6 +251,7 @@ public class FullCameraTest {
         turn("lock 0");
         sleep(3000);
         until("turned upright it is still full", 5000, () -> shown(byId(R.id.capture_full_leave)));
+        until("and the picture is live again", 20_000, FullCameraTest::live);
         apart(ROW, TOOLS, CORNERS);
         rig.shot("full_11_turned_upright");
         shell("input keyevent 4");
@@ -383,6 +395,18 @@ public class FullCameraTest {
     private static void turn(String how) {
         shell("wm user-rotation " + how);
         shell("wm set-user-rotation " + how);
+    }
+
+    /** More than one colour in the camera picture. */
+    private static boolean live() {
+        Bitmap b = main(() -> {
+            View v = byId(R.id.capture_texture);
+            return v == null ? null : ((android.view.TextureView) v).getBitmap(32, 32);
+        });
+        if (b == null) return false;
+        Set<Integer> seen = new HashSet<>();
+        for (int i = 0; i < 1024; i++) seen.add(b.getPixel(i % 32, i / 32));
+        return seen.size() > 4;
     }
 
     /** "Picture hidden" is read on the black, not behind a button. */

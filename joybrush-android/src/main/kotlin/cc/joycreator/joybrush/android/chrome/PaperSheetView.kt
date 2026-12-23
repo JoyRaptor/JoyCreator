@@ -292,7 +292,7 @@ class PaperSheetView(
             maxLines = if (resources.configuration.fontScale > 1.1f) 3 else 2   // "White paper, natural" in big words
             kit.label(this, label)
             setOnClickListener { action() }
-        }, LayoutParams(MATCH, room(28f)))
+        }, LayoutParams(MATCH, room(if (resources.configuration.fontScale > 1.1f) 38f else 28f)))
         val picks = picks
         if (picks != null && paperId != null) {
             // One tap flags this paper without choosing it: none, Keep, Maybe a pack, Don't like, none.

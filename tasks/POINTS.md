@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 302 points**
+**Total open: 300 points**
 
 | Wing | Points |
 |---|---|
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 17 |
 | FadCam freedom | 50 |
 | Library/files/safety | 13 |
-| App-wide UI | 20 |
+| App-wide UI | 18 |
 | Play build | 6 |
 | Store and legal | 23 |
-| Wave 1 | 33 |
-| **Total** | **302** |
+| Wave 1 | 32 |
+| **Total** | **300** |
 
 **Owner (needs the owner): 165 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 137.
@@ -246,14 +246,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (20)
+## App-wide UI (18)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
 | UX-GRP | Picking, moving, grouping and linking rethink. **Design done 12-22, waiting on the owner's picks:** try the page (`tasks/design/UI-Select-group-move-options.html`, https://claude.ai/artifact/Dmn5A4J4Wz93fwW1hFygdX), then send the picks line; recommended `A1 B1 C3 D1 E1 F3 G2 H1`. No app code yet; the picks become build rows (31 for the whole mix, 10 for the first three steps) | 2 | [design notes](design/UX-GRP_research_and_design_20261222.md) | owner |
-| UX-GRP-a | Picked set and push tab: built and landed 12-22 (9bfb8d172). Left: forty things dragged on the Note 9 against a plain scrub, and how long the film is black at its first move on the picture (queue 1342) | 1 | [card](jobs/UX-GRP_pick_and_move.md) | worker |
-| UX-GRP-c | The pile: built and landed 12-22 (9bfb8d172). Left: how long its list stays up after a choice on the Note 9 (queue 1343; the emulator stops drawing there) | 1 | [card](jobs/UX-GRP_pick_and_move.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet. **12-22: blocked, the tablet is not attached (only the Note 9 is)** | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -989,3 +987,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 DR2-e on the Note 9 (front door + files; queue dr2e-frontdoor-pills-palette-fan-r2): pills, palette and fan work by touch. Two FAIL lines are the check's own: it looked for palette words that only come after typing (the picture shows the palette open), and the clip was too short to catch the transcribe pill: 2 -> 1
 - 2026-12-22 jb-paint: STY-b closed (-1): Note 9 queues 1274 (board), 1277 and 1293 (selection, through bend, swap, cut and group), pictures judged; 1293's one FAIL is the bench's own screenshot handshake at the last step. W1-MEDa 2 -> 1, now owner: the grey ghost was the sheet's look drawing coarse water on the full-detail grid (9584318d8), proved in 1290/1291. ATL-e step 3 and MED-c banded pairs: no gain on the Note 9, stay off, points unchanged. L2: paint matches, the look still differs in 25 tiles, points unchanged. Totals re-added by script.
 - 2026-12-22 HOV-fix closed (-3), HOV-rest opened for the four small ones (+1): the floating recorder's question boxes are the app's own and readable, a small webcam and visualiser keep all their buttons, the tab closes the menu on every edge and in the middle, a picked shape moves, shapes, moves, sizes, turns and deleted words can be undone (also after a restart), handles catch a fingertip, drawing stays off after the text editor, the Snap switch tells the truth. Each test failed on the widget before it (emulator 51207581685, 51208591781); 47/47 with it (51216954036 and the corrected undo test after it). Not on a phone yet.
+- 2026-12-22 UX-GRP-a and -c closed on the Note 9 (465a0efab): 45 things dragged at 19 ms a frame against 18 for a plain scrub; no black as a first drag on the picture begins, photo or film (was 133 ms: the photo's view now stays until the effects engine has a frame); the pile's list goes about 0.15 s after the tap is sent. a -1, c -1. Net -2
+- 2026-12-22 Studio edge hunt, found and fixed in one landing (465a0efab): Home while the push tab was held saved titles and sound moved but not the film; Home while several titles were dragged kept the move with no Undo; Undo by a second finger during a trim cut a clip nobody touched. Emulator: 20 interrupted drags pass (4 fail without the fix), two-finger Undo passes, seven kinds of edit undone and redone exactly (16 of 16). Studio suite 415 of 415. Net 0

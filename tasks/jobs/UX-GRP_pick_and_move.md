@@ -11,7 +11,7 @@ want even when it is behind something else.
 - [x] b. The push tab beside the playhead time slides everything after it.
 - [x] c. The pile lists what is under a finger on the picture, opened by a gesture that is not a hold.
 - [x] Emulator pictures looked at; thumb checks for a real phone listed below.
-- [ ] Note 9: forty things dragged, the black moment, the pile's list (queue 1342, 1343).
+- [x] Note 9: forty things dragged, no black moment, the pile's list (queue 1342, 1348, 1349; 465a0efab).
 - [x] STATE.md row.
 
 ## Settings (hold the Select button), all starting at today's behaviour until the owner picks

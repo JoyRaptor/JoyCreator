@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.SpeedSpan;
 import com.fadcam.ui.faditor.transcript.Transcript;
 import com.fadcam.ui.faditor.transcript.TranscriptParagraphs;
 import com.fadcam.ui.faditor.transcript.TranscriptWord;
@@ -100,7 +101,7 @@ public final class SoundWords {
     /** A moment of the recording on the timeline, kept inside the piece. */
     static long at(@NonNull AudioClip p, long sourceMs) {
         long s = Math.max(p.getInPointMs(), Math.min(p.getOutPointMs(), sourceMs));
-        return p.getOffsetMs() + Math.round((s - p.getInPointMs()) / (double) p.getSpeed());
+        return p.getOffsetMs() + SpeedSpan.editorRound(p.getSpeed(), s - p.getInPointMs());
     }
 
     /** A name put on one piece's paragraph is the name in all of them. */

@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.SpeedSpan;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,7 +35,7 @@ public final class Seams {
             this.left = left;
             this.right = right;
             this.atMs = right.getOffsetMs();
-            this.goneMs = Math.round((right.getInPointMs() - left.getOutPointMs()) / (double) left.getSpeed());
+            this.goneMs = SpeedSpan.editorRound(left.getSpeed(), right.getInPointMs() - left.getOutPointMs());
         }
     }
 

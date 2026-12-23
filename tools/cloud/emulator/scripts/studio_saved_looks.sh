@@ -18,16 +18,16 @@ saved() { adb shell "run-as $PKG cat files/faditor/projects/$1/project.json" | g
 fresh() { adb shell rm -f /sdcard/ui.xml; rm -f /tmp/ui.xml; has "$1"; }   # never an old reading of the screen
 drawer() {   # the title's drawer from its block on the timeline (no keyboard, no blinking cursor), unfolded to Saved looks
     adb shell "input tap 741 1895 & sleep 0.12; input tap 741 1895"; settle 6
-    tap_text "=Got it" >/dev/null 2>&1; settle 1
+    for i in 1 2 3; do fresh "=Got it" || break; tap_text "=Got it" >/dev/null 2>&1; settle 2; done
     adb shell dumpsys input_method | grep -q "mInputShown=true" && { key 4; settle 2; }
     shot "$1_folded"
-    fresh "Saved looks" || { tap 540 443; settle 6; }
-    for i in 1 2 3 4 5; do fresh "Saved looks" && break; swipe 540 900 540 420 500; settle 2; done
+    fresh "Saved looks" || { adb shell input swipe 540 ${2:-440} 540 1500 500; settle 6; }   # pull MORE down; it sits lower once a look adds rows
+    for i in 1 2 3 4 5; do fresh "Saved looks" && break; swipe 540 1200 540 700 500; settle 2; done
 }
 echo "######## saved looks"
-open_studio TEST-worn; settle 10; see worn_open; drawer worn; see worn_drawer
+open_studio TEST-worn; settle 10; see worn_open; drawer worn 650; see worn_drawer
 tap_text "Save look" >/dev/null 2>&1; settle 3; adb shell input text qz; settle 4; shot worn_name
-tap_text "=Keep" >/dev/null 2>&1 || tap 946 1416; settle 5; see worn_saved
+tap_text "=Keep" >/dev/null 2>&1 || { adb shell dumpsys input_method | grep -q "mInputShown=true" && tap 946 1416 || tap 946 1974; }; settle 8; see worn_saved
 adb shell "run-as $PKG cat shared_prefs/studio_user_presets.xml" > "$OUT/presets.xml"
 grep -q "chrome-84" "$OUT/presets.xml" && r=1 || r=0; yes_no "the saved look holds the title's text look" $r
 calm "saving a look"

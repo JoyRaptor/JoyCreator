@@ -1,6 +1,5 @@
 package com.fadcam.fadrec.ui.fan;
 
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -26,7 +25,8 @@ import com.fadcam.R;
  * Joybot peeking out. Recording: the arrow (or Joybot) swells slowly in red. Paused: the whole tab is yellow and blinks.
  * Drawing: a cyan brush, because the app below gets no touches then.
  *
- * <p>It is in the film, so it moves as little as it can: ten steps a second while a take runs, none otherwise.</p>
+ * <p>It is in the film, so it moves as little as it can: ten steps a second while a take runs, none otherwise. It goes by the clock,
+ * so it also says its mode on a phone with animations switched off.</p>
  */
 final class FanTab extends View {
 
@@ -94,7 +94,7 @@ final class FanTab extends View {
 
     private void moveOrRest() {
         removeCallbacks(step);
-        if (taking && isAttachedToWindow() && ValueAnimator.areAnimatorsEnabled()) postDelayed(step, STEP_MS);
+        if (taking && isAttachedToWindow()) postDelayed(step, STEP_MS);
     }
 
     @Override protected void onAttachedToWindow() {
@@ -109,9 +109,8 @@ final class FanTab extends View {
 
     @Override protected void onDraw(@NonNull Canvas c) {
         long now = SystemClock.uptimeMillis();
-        boolean still = !ValueAnimator.areAnimatorsEnabled();
-        boolean lit = still || now % BLINK_MS < BLINK_MS * 6 / 10;
-        float swell = still ? 1f : 0.5f - 0.5f * (float) Math.cos(2 * Math.PI * (now % SWELL_MS) / SWELL_MS);
+        boolean lit = now % BLINK_MS < BLINK_MS * 6 / 10;
+        float swell = 0.5f - 0.5f * (float) Math.cos(2 * Math.PI * (now % SWELL_MS) / SWELL_MS);
 
         // Drawn as if it were on the right edge, then turned.
         boolean lies = edge.lies();

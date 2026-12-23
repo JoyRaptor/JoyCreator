@@ -15,7 +15,6 @@ public class AddObjectCommand implements DrawingCommand {
     
     private final AnnotationLayer layer;
     private final AnnotationObject object;
-    private boolean wasAdded = false;
     
     /**
      * Create command to add object to layer.
@@ -27,18 +26,13 @@ public class AddObjectCommand implements DrawingCommand {
     
     @Override
     public void execute() {
-        if (!wasAdded && !layer.getObjects().contains(object)) {
-            layer.addObject(object);
-            wasAdded = true;
-        }
+        if (!layer.getObjects().contains(object)) layer.addObject(object);
+        object.setDeleted(false);
     }
     
     @Override
     public void undo() {
-        if (wasAdded && layer.getObjects().contains(object)) {
-            layer.getObjects().remove(object);
-            wasAdded = false;
-        }
+        object.setDeleted(true);        // hidden, not taken out, as with a line: later steps still find it
     }
     
     @Override
@@ -66,6 +60,8 @@ public class AddObjectCommand implements DrawingCommand {
     public static AddObjectCommand fromJSON(AnnotationLayer layer, JSONObject json) 
             throws JSONException {
         JSONObject objectJson = json.getJSONObject("object");
+        String id = objectJson.getString("id");
+        for (AnnotationObject o : layer.getObjects()) if (o.getId().equals(id)) return new AddObjectCommand(layer, o);
         
         // Deserialize the object using the same pattern as AnnotationLayer
         String typeStr = objectJson.getString("type");

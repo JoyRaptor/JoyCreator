@@ -161,18 +161,18 @@ A rebuild fixes these. Nothing here is changed before the tests above exist. 1 t
 8 to 14 were seen on the emulator on 12-22.
 
 1. (mended) A layer's see-through was applied twice, so 50% looked like 25%.
-2. Adding text or a shape cannot be undone; neither can moving, sizing or turning a thing.
-3. After the text editor closes, the drawing layer catches touches even if drawing was off.
-4. A tap can pick a thing that was undone and is no longer there to see.
+2. (mended) Adding a shape could not be undone; neither could moving, sizing or turning a thing, or deleting words.
+3. (mended) After the text editor closed, the drawing layer caught touches even if drawing was off.
+4. (mended) A tap could pick a thing that was undone and was no longer there to see.
 5. The board and tool buttons do not follow when another project is opened.
-6. The handles are 16 pixels on the screen, about a tenth of a fingertip on a sharp phone: hard to hit.
+6. (mended) The handles are drawn 16 pixels big and could be caught only right on them; now a fingertip near one catches it.
 7. Many of its messages are English only.
-8. With the tab on the left edge, a tap on it does not close the menu: the menu's invisible margin lies over the tab.
-9. With the tab in the middle, the open menu covers the tab completely, so there is nothing to close it with.
+8. (mended) With the tab on the left edge, a tap on it did not close the menu: the menu's invisible margin lies over the tab.
+9. (mended) With the tab in the middle, the open menu covered the tab completely, so there was nothing to close it with.
 10. The full menu cannot be dragged by its body; only the compact bar can.
-11. The Snap guides switch says Off at first while the guides are on, so the first tap does nothing you can see.
+11. (mended) The Snap guides switch said Off at first while the guides were on, so the first tap did nothing you could see.
 12. Words aligned left or right with a background: the background sits beside the words, not behind them.
-13. A shape picked with Select does not move when you drag it, though words do. Holding a finger on the shape while drawing does move it.
+13. (mended) A shape picked with Select did not move when you dragged it, though words did. Holding a finger on the shape while drawing does move it.
 14. (mended) At its smallest size the webcam bubble cut off its own Close button.
 15. (mended) A visualiser box narrower than about nine tenths of the screen cut off its own buttons: Close goes first, then full screen and the phone's sound.
 16. (mended) A shape you added did not show until something else was drawn or picked; words you changed or deleted likewise.

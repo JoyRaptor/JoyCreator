@@ -956,7 +956,6 @@ public class AnnotationService extends Service {
         int screenHeight = metrics.heightPixels;
         arrowParams.y = (int) (screenHeight * 0.5); // Center vertically
 
-        windowManager.addView(arrowOverlay, arrowParams);
         com.fadcam.ui.faditor.util.HoverLabels.watch(arrowOverlay);   // HOV-b: overlay windows belong to no activity, so the global watch never sees them
         FLog.d(TAG, "Arrow overlay added at x=0, y=" + arrowParams.y + " (RIGHT edge, 60% down) - ALWAYS ON TOP");
 
@@ -1094,6 +1093,7 @@ public class AnnotationService extends Service {
         toolbarView.setVisibility(View.VISIBLE);
         expandableContent.setVisibility(View.GONE); // Only the content inside starts hidden
         windowManager.addView(toolbarView, menuParams);
+        windowManager.addView(arrowOverlay, arrowParams);      // after the menu, so above it: the menu can cover its own tab
         com.fadcam.ui.faditor.util.HoverLabels.watch(toolbarView);   // HOV-b: undo, redo, pages, record... get their hover labels
         FLog.d(TAG, "Menu overlay added at x=24dp, y=" + menuParams.y + " (offset from arrow)");
 
@@ -1205,6 +1205,7 @@ public class AnnotationService extends Service {
         });
 
         // Snap guides switch
+        snapGuidesSwitch.setChecked(annotationView.isSnapGuidesEnabled());
         snapGuidesSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (annotationView != null) {
                 annotationView.setSnapGuidesEnabled(isChecked);
@@ -2169,8 +2170,12 @@ public class AnnotationService extends Service {
     private void handleTextDelete(TextObject textObject) {
         if (textObject != null) {
             // Soft delete - mark as deleted but don't remove from layer
+            com.fadcam.fadrec.ui.annotation.ChangeObjectCommand.At before = com.fadcam.fadrec.ui.annotation.ChangeObjectCommand.At.of(textObject);
             textObject.setDeleted(true);
-            annotationView.redraw();
+            AnnotationPage page = annotationView.getState().getActivePage();
+            if (page != null) com.fadcam.fadrec.ui.annotation.ChangeObjectCommand.note(page, textObject, before);
+            if (annotationView.getSelectedObject() == textObject) annotationView.setSelectedObject(null);
+            annotationView.notifyStateChangedWithRedraw();
             saveCurrentState();
             JoyToast.done(this, AnnotationService.this.getString(R.string.annotation_text_deleted), Toast.LENGTH_SHORT).show();
             FLog.d(TAG, "Text object soft deleted");
@@ -3450,6 +3455,7 @@ public class AnnotationService extends Service {
                         boolean enabled = intent.getBooleanExtra("enabled", true);
                         if (annotationView != null) {
                             annotationView.setSnapGuidesEnabled(enabled);
+                            snapGuidesSwitch.setChecked(enabled);
                             FLog.d(TAG, "Snap guides " + (enabled ? "enabled" : "disabled"));
                         }
                         break;
@@ -3758,18 +3764,17 @@ public class AnnotationService extends Service {
                         FLog.d(TAG, "Editor started - annotation canvas hidden (GONE), disabled, and NOT_TOUCHABLE flag set");
                     }
                 } else if (BaseTransparentEditorActivity.ACTION_EDITOR_FINISHED.equals(action)) {
-                    // Re-enable annotation canvas when editor finishes
+                    // The canvas is back as it was before the editor: catching touches only if drawing is on
                     if (annotationView != null) {
-                        annotationView.setEnabled(true);
+                        annotationView.setEnabled(annotationEnabled);
                         
                         // CRITICAL: Show annotation overlay again
                         annotationView.setVisibility(View.VISIBLE);
                         
-                        // Remove NOT_TOUCHABLE flag so overlay can receive touches again
-                        annotationCanvasParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+                        if (annotationEnabled) annotationCanvasParams.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
                         windowManager.updateViewLayout(annotationView, annotationCanvasParams);
                         
-                        FLog.d(TAG, "Editor finished - annotation canvas shown (VISIBLE), enabled, and NOT_TOUCHABLE flag removed");
+                        FLog.d(TAG, "Editor finished - annotation canvas shown, touchable=" + annotationEnabled);
                     }
                 }
             }
@@ -4878,8 +4883,8 @@ public class AnnotationService extends Service {
             if (currentPage != null) {
                 AnnotationLayer activeLayer = currentPage.getActiveLayer();
                 if (activeLayer != null && !activeLayer.isLocked()) {
-                    activeLayer.addObject(shapeObject);
-                    annotationView.redraw();
+                    currentPage.executeCommand(new com.fadcam.fadrec.ui.annotation.AddObjectCommand(activeLayer, shapeObject));
+                    annotationView.notifyStateChangedWithRedraw();
                     saveCurrentState();
                     JoyToast.done(this, getString(R.string.annotation_shape_added), Toast.LENGTH_SHORT).show();
                 } else {

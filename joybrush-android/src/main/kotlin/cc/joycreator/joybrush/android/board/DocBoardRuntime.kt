@@ -50,7 +50,7 @@ class DocBoardRuntime(private val host: Host) {
             if (s !== dragging) s.scroll = b.doc!!.scroll
             s.board = b
             if (changed) push(s)
-            if (otherWords) readPictures(b.doc!!.path, b.doc!!.text)
+            if (otherWords) freshen(b.doc!!.path)   // another file, or an Undo that brought back words the file no longer has
         }
     }
 
@@ -89,14 +89,6 @@ class DocBoardRuntime(private val host: Host) {
                     host.saveView { doc -> BoardDocumentOps.setDocScroll(BoardDocumentOps.setDocFile(doc, now.id, path, text), now.id, scroll, max) }
                 }
             }
-        }
-    }
-
-    private fun readPictures(path: String, text: String) {
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
-        com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
-            val pics = com.fadcam.doc.DocPictures.read(host.context, path, com.fadcam.markdoc.MdParser.parse(text))
-            main.post { for (s in shown.values) if (s.board.doc?.path == path && pages.setPictures(s.board.id, pics)) push(s) }
         }
     }
 

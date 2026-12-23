@@ -150,6 +150,9 @@ class StartLineTest {
         val readout = View(context)
         host.addView(readout, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)); layout()
         assertTrue("a see-through layer takes no touches", line.takesTouchAt(500f, 1000f))
+        host.setPadding(0, 60, 0, 95); layout()   // a phone's status and navigation bars: the layers are shorter than the screen
+        assertTrue("nor beside the phone's own bars", line.takesTouchAt(line.x + 150f, line.y + 30f))
+        host.setPadding(0, 0, 0, 0); layout()
         host.addView(View(context), FrameLayout.LayoutParams(400, 400, android.view.Gravity.CENTER)); layout()
         assertFalse(line.takesTouchAt(500f, 1000f))
     }

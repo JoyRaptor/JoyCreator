@@ -31,6 +31,7 @@ for n in $NAMES; do
     adb logcat -c
     adb shell touch /sdcard/Movies/sync/mark
     began=$(date +%s)
+    settle 6   # the screen that started the last export closes itself a moment after it: a start in that moment is lost
     adb shell am start -n "$EXPORT_DEBUG" -e project_id "$pid" --ez keep_awake true >/dev/null
     for i in $(seq 1 "${SYNC_TURNS:-150}"); do
         sleep 4

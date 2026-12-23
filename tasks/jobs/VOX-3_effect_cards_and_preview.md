@@ -63,3 +63,33 @@ Speed, Fade in/out, plus the preview's before/after toggle and a "rendering" sta
 - `ui/faditor/tools/sound/SoundEffectsTab.java` (Clean up buttons, bake progress `BAKING`), `ui/faditor/audio/BakedAudioCache.java`
   (a preview is a bake with a 5 s span: the cache key already holds start/end), `VoiceCleanBake.java`.
 - A preview bake must never replace the clip's source; only Apply does (one undo step).
+
+## AUD-live: the preview's sound lanes, one output for all (design, 2026-12-23; not built)
+
+**What is wrong (Note 9, from the phone's own mixer and its log).** Every sound piece has a player with a decoder and a sound
+output of its own. 25 pieces on three lanes: Android answers "no more tracks available" 181 times and takes 5 outputs away,
+so lanes and film go silent (about 2 s) and pieces start up to 0.7 s off. 120 shuffled pieces: 27 taken away. With two whole
+lanes nothing runs out, but they sit 17 to 41 ms ahead: `AudioLayerSync` measures each start and calls it normal.
+
+1. **One output.** All lanes are mixed by us into one `AudioTrack` (`audio/live/LaneMixer`), whatever the number of pieces.
+2. **Readers, not players.** One reader per sound heard AT ONCE (four full lanes: four), handed from piece to piece, the next
+   piece opened ahead of time. It is Media3's reader with the export's patch (run-up, exact cuts, MP3 frame count), with our
+   own sink that keeps half a second of PCM: the same samples at a cut as in the export.
+3. **Same chain as the export.** Speed, `SpanEnd`, voice, cards, volume, pan, adjustment layers, in the export's order, run
+   when the sound is mixed and not when it is read, so a slider is heard after about a tenth of a second.
+4. **The film is the clock.** The mixer asks where the film is HEARD now, knows when its own next block will be heard
+   (`AudioTrack.getTimestamp`), and mixes that moment of the timeline. Under 20 ms off: stretched back by at most 0.5%, not
+   audible. More: one 5 ms cross-fade to the right place. No baseline, no restart. Over pictures, muted film and the sound
+   after the film's end the editor's playhead is the clock, through the same door.
+5. **Pause and scrub.** Pause stops the output and empties it; readers move to the playhead when the finger rests, so Play has
+   its sound ready. Scrubbing stays silent on the lanes, as today.
+6. **Edits, also while playing** (a cut, a trim, Undo, a clip's speed). The mixer gets the new list of pieces and compares:
+   untouched pieces play on, only changed ones are read again. The output never stops for an edit.
+7. **Little memory.** Per reader 0.1 MB of PCM and at most 0.6 MB read ahead (estimate, to be measured); no more decoders
+   than sounds at once. If the phone refuses one, that sound stays silent, the editor says so once, the rest plays on.
+8. **A way back.** Studio settings: "Sound lanes in the preview: new / as before", on as before until the proof is in. The
+   editor talks to both through one small interface; `AudioClipPreviewPlayer` and `AudioLayerSync` stay as they are.
+9. **Proof, silent.** Pure tests of the mixer against a made-up clock (late starts, stalls, 25 and 200 pieces, edits while
+   playing). Then `HearProofActivity` at volume 0: 25 pieces on each of FOUR lanes, play, scrub, play, cut while playing,
+   Undo: within 20 ms of the film, no silence that is not in the project. Memory before and after, also on a 2 GB emulator.
+10. **Not in it.** The film's own player, picture-in-picture sound and scrub sound stay as they are.

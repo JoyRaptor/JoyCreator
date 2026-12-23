@@ -89,9 +89,9 @@ def film(path, ms, times, seed, rate=48000, channels=1, raw=False):
         for i, (p, s) in enumerate(zip(pics, steps)):
             with open(f"{folder}/{i}.pgm", "wb") as f:
                 f.write(b"P5 %d %d 255\n" % (COLS * 2, ROWS * 2) + p.tobytes())
-            lines += [f"file {i}.pgm", f"duration {s / 1000:.3f}"]
+            lines += [f"file {i}.pgm", "option framerate 1000", f"duration {s / 1000:.3f}"]   # without it every time is rounded to 1/25 s
         open(f"{folder}/list.txt", "w").write("\n".join(lines + [f"file {len(pics) - 1}.pgm"]))
-        ff("-f", "concat", "-i", f"{folder}/list.txt", *sounds, "-vf", scale, "-fps_mode", "vfr", "-video_track_timescale", 90000, *code, path)
+        ff("-f", "concat", "-safe", 0, "-i", f"{folder}/list.txt", *sounds, "-vf", scale, "-fps_mode", "vfr", "-video_track_timescale", 90000, *code, path)
     if raw:   # as our recorder writes it: fragments, and no note of the sound encoder's own run-up
         ff("-i", path, "-i", path + ".wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-use_editlist", 0,
            "-movflags", "frag_keyframe+empty_moov+default_base_moof", path + ".raw.mp4")

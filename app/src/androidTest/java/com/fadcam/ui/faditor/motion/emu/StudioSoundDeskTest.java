@@ -165,6 +165,7 @@ public final class StudioSoundDeskTest {
             shot(p, "1-marked");
             int[] n = new int[1];
             onMain(() -> n[0] = desk(a).focus().going().size());
+            onMain(() -> { for (long[] g : desk(a).focus().going()) MotionEmu.log("P014 found " + g[0] + "-" + g[1]); });
             assertEquals("two gaps and one um", 3, n[0]);
             CloseUpView w = closeUp(a);
             touch(w, xAt(w, a, 200), w.getHeight() * 0.3f);   // the um
@@ -244,6 +245,10 @@ public final class StudioSoundDeskTest {
             Thread.sleep(2500);
             shot(p, "4-back");
             onMain(() -> assertEquals("back", "0:0-10000", places(a, "voice")));
+            onMain(() -> a.findViewById(R.id.transcript_clean).performClick());
+            Thread.sleep(3000);
+            shot(p, "5-found");
+            onMain(() -> assertTrue("the transcript's own button marks them", desk(a).focus().finding()));
         }
     }
 

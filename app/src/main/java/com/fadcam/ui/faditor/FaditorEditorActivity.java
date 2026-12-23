@@ -1894,6 +1894,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // are the same kind and need the same tools, but not the same colour — the rigged
         // one wears Avatar violet on its tape, and record 06 calls this tint "the whole 'what
         // am I editing' signal". Guarding on kind alone left the row teal under a violet tape.
+        wantedKind = kind;
+        wantedTint = tint;
         if (emptyShown) kind = null;
         if (kind == toolContextKind && tint == toolContextTint) return;
         boolean kindChanged = kind != toolContextKind;
@@ -1912,6 +1914,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** Last tint applied by {@link #applyToolContext}; pairs with {@code toolContextKind}. */
     private int toolContextTint = 0;
+    /** What is selected, also while the empty project's own tools stand there. */
+    @Nullable private com.fadcam.ui.faditor.layers.TrackKind wantedKind;
+    private int wantedTint;
 
     /** The way in for a project with nothing in it; made the first time one is seen. */
     @Nullable private View emptyAddButton;
@@ -1930,6 +1935,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 ? com.fadcam.ui.faditor.tools.ToolContext.STARTERS
                 : com.fadcam.ui.faditor.tools.ToolContext.relevantTo(toolContextKind)));
         toolsAdapter.setEmptyProject(empty);
+        if (!empty) applyToolContext(wantedKind, wantedTint);   // the first thing added is selected already
         android.widget.FrameLayout stage = findViewById(R.id.player_container);
         if (empty && emptyAddButton == null && stage != null) {
             float d = getResources().getDisplayMetrics().density;
@@ -2067,6 +2073,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @NonNull @Override public com.fadcam.ui.faditor.waveform.TapeWaveformStyle style() { return editorTimeline.getTapeStyle(); }
             @Override public void redrawTimeline() { editorTimeline.invalidate(); }
             @Override public boolean wordsOpen() { return transcriptPanelOpen; }
+            @Override public void wordsAreSound(boolean on, boolean struck) {
+                android.widget.TextView clean = findViewById(R.id.transcript_clean);
+                View apply = findViewById(R.id.transcript_apply);
+                if (clean == null || apply == null) return;
+                clean.setText(on ? R.string.sound_find : R.string.faditor_transcript_clean);
+                com.fadcam.ui.faditor.SheetKit.label(clean, clean.getText());
+                apply.setVisibility(!on || struck ? View.VISIBLE : View.GONE);
+            }
             @Override public void openWords() { openTranscriptPanel(); }
             @Override public void fixWord(int index) { showWordScrubDrawer(index); }
             @Override public boolean nothingToSee() { return onlySounds(); }
@@ -47809,6 +47823,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         transcriptReopenTab.setOnClickListener(v -> showTranscriptPanel(true));
         findViewById(R.id.transcript_clean).setOnClickListener(v -> {
             if (currentTranscript == null) return;
+            if (soundDesk != null && transcriptView != null && transcriptView.inSoundMode()) {
+                soundDesk.find();
+                return;
+            }
             com.fadcam.ui.faditor.transcript.FillerList.show(this, currentTranscript, this::strikeWords);
         });
         findViewById(R.id.transcript_apply).setOnClickListener(v -> commitTranscript());
@@ -53667,6 +53685,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (show) {
             // Flag first: applyTranscriptReflow derives the shift only while "open".
             transcriptPanelOpen = true;
+            if (soundDesk != null) soundDesk.placeCloseUp();   // the words take its place when there is no film
             if (masterMeter != null) syncMasterMeterVisibility(masterMeter);
             updateAudioOnlyLayout();   // it waits for a playhead tick, which a project just opened has not had
             fitTranscriptWidth();
@@ -53688,6 +53707,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             updateTranscriptBreakButton();
         } else {
             transcriptPanelOpen = false;
+            if (soundDesk != null) soundDesk.placeCloseUp();
             if (masterMeter != null) syncMasterMeterVisibility(masterMeter);
             // The picture returns to centre while the drawer slides out; both axes named
             // (see applyTranscriptReflow) so neither cancels the other's tween.

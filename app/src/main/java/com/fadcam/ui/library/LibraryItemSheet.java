@@ -73,7 +73,9 @@ final class LibraryItemSheet {
         root.addView(actions);
 
         boolean opens = it.fileKind != FileKind.FONT && it.fileKind != FileKind.PLUGIN;
-        if (opens) {
+        if (it.trouble != null) {
+            // the line above says why it does not open
+        } else if (opens) {
             actions.addView(SheetKit.row(c, "open_in_new", c.getString(R.string.library_action_open), false,
                     SheetKit.Trail.NONE, v -> { d.dismiss(); l.onOpen(it); }).view);
         } else {

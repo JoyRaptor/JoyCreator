@@ -586,30 +586,19 @@ final class LibraryActions {
     /** On the folder thread. Null when it went to Trash, else the reason in words. */
     @Nullable
     private static String trashNow(@NonNull Context app, @NonNull LibraryItem it) throws Exception {
-        String why;
-        Exception failed = null;
+        if (noRoom(app)) {
+            // LIB-MESS (12-23): Trash is how a person makes room, and it needs a little itself to note where the file came
+            // from. The app's own picture cache gives that up (the pictures are made again).
+            FLog.w("LibraryActions", "hardly any room: clearing the picture cache before a move to Trash");
+            com.bumptech.glide.Glide.get(app).clearDiskCache();
+        }
         try {
-            why = moveToTrash(app, it);
+            return moveToTrash(app, it);
         } catch (Exception e) {
-            why = "";
-            failed = e;
+            if (!com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e)) throw e;
+            FLog.w("LibraryActions", "no room to move " + it.key + " to Trash", e);
+            return app.getString(R.string.library_trash_no_room);
         }
-        if (why == null || !noRoom(app)) {
-            if (failed != null) throw failed;
-            return why;
-        }
-        // LIB-MESS (12-23): Trash is how a person makes room, and on a full phone it needed a little itself. The app's own
-        // picture cache gives it up (the pictures are made again), and the move is tried once more.
-        FLog.w("LibraryActions", "no room to move " + it.key + " to Trash (" + why + "): clearing the picture cache", failed);
-        com.bumptech.glide.Glide.get(app).clearDiskCache();
-        try {
-            why = moveToTrash(app, it);
-        } catch (Exception e) {
-            FLog.w("LibraryActions", "still no room for " + it.key, e);
-            why = "";
-        }
-        return why == null ? null : noRoom(app) ? app.getString(R.string.library_trash_no_room) : why.isEmpty()
-                ? app.getString(R.string.library_trash_failed, it.name) : why;
     }
 
     /** True when the phone's storage is as good as full. */
@@ -621,7 +610,7 @@ final class LibraryActions {
         }
     }
 
-    /** One try of {@link #trashNow}. */
+    /** The move itself, for {@link #trashNow}. */
     private static String moveToTrash(@NonNull Context app, @NonNull LibraryItem it) throws Exception {
         if (it.kind == LibraryKind.DRAWINGS && it.trouble == null) {
             String why = cc.joycreator.joybrush.android.library.DrawingLibrary.delete(app, it.drawingFile);

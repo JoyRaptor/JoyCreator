@@ -232,6 +232,32 @@ def walk_twice():
     p.done()
 
 
+def walk_twice_new():
+    """The same double tap on New in the lobby's Avatar room."""
+    p = Person("double tap on New")
+    fresh()
+    f.to_lobby(p)
+    for when in ("New, first visit", "New, later visit"):
+        p.goal(when)
+        p.tap("AVATAR", exact=True, wait=4)
+        n = find("New", None, True)
+        shot(when + " before")
+        if not check(bool(n), "%s: the room's New is there" % when):
+            return
+        sh("input tap %d %d & input tap %d %d; wait" % (n.cx, n.cy, n.cx, n.cy))
+        time.sleep(15)
+        k = rooms()
+        shot(when)
+        check(k == 1, "%s: a double tap opens one Avatar room (open: %d)" % (when, k))
+        for _ in range(8):
+            if not room():
+                break
+            back()
+            time.sleep(3)
+        time.sleep(3)
+    p.done()
+
+
 def walk_toddler():
     p = Person("toddler")
     fresh()

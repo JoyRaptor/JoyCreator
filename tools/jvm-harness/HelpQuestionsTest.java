@@ -89,7 +89,7 @@ public final class HelpQuestionsTest {
                 {"set wide screen drawers to drop down", "WIDE drop"}, {"put the second drawer on the other side", "SECOND_SIDE on"},
                 {"turn off the second drawer", "SECOND_SIDE off"}, {"left handed drawers", "LEFT on"}, {"i am right handed", "LEFT off"},
                 {"use the tall column", "COLUMN on"}, {"turn the safe zone off", "SAFE_ZONE off"}, {"show the safe area", "SAFE_ZONE on"},
-                {"stop asking to transcribe", "TRANSCRIBE off"}, {"ask me to transcribe new videos", "TRANSCRIBE on"},
+                {"stop asking to transcribe", "TRANSCRIBE off"}, {"Editor settings: turn the safe zone on", "SAFE_ZONE on"}, {"ask me to transcribe new videos", "TRANSCRIBE on"},
                 {"after a length change always move the layers", "LAYERS_AFTER MOVE"},
                 {"keep the objects when i delete a clip", "ORPHANS reanchor"}, {"ask me about objects on a deleted clip", "ORPHANS ask"},
                 {"turn off overlap at transitions", "OVERLAP off"}, {"open the waveform visualizer", "WAVEFORM open"},

@@ -291,6 +291,7 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
         box.setChecked(on);
         SheetKit.label(box, name);
         androidx.appcompat.widget.TooltipCompat.setTooltipText(box, what);   // holding the tick explains, like the row
+        box.setLongClickable(true);
         box.setOnCheckedChangeListener((b, checked) -> onToggle.onToggle(checked));
         parent.addView(SettingsRows.row(requireContext(), name, what, box, box::toggle));
     }

@@ -16,5 +16,5 @@
     <string name="settings_policy_keep">Keep</string>
     <string name="settings_policy_delete">Delete</string>
     <string name="settings_ask_joybot">Ask Joybot about these settings</string>
-    <string name="settings_joybot_starter">Editor settings: </string>
+    <string name="settings_joybot_starter">"Editor settings: "</string>
 </resources>

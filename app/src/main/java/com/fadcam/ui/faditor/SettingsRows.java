@@ -56,6 +56,7 @@ final class SettingsRows {
 
         row.setContentDescription(name + ". " + what);
         androidx.appcompat.widget.TooltipCompat.setTooltipText(row, what);
+        row.setLongClickable(true);   // so a hold shows the words and does not also tap the row
         if (onTap != null) row.setOnClickListener(v -> onTap.run());
         return row;
     }

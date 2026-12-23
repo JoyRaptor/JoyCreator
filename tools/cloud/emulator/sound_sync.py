@@ -253,6 +253,22 @@ def loudness(x):
     return np.sqrt(np.convolve((x[:n * 48].reshape(n, 48) ** 2).mean(axis=1), np.ones(3) / 3, "same"))
 
 
+def split(x):
+    """Each band by itself; in pieces with a second to spare on either side, so a long film takes seconds and not minutes."""
+    n, spare = 1 << 21, SR
+    k = np.fft.rfftfreq(n, 1 / SR)
+    out = {name: np.zeros(len(x), "f4") for name in BANDS}
+    for at in range(0, len(x), n - 2 * spare):
+        y = np.zeros(n)
+        a, b = max(0, at - spare), min(len(x), at - spare + n)
+        y[a - (at - spare):b - (at - spare)] = x[a:b]
+        f = np.fft.rfft(y)
+        for name, (lo, hi) in BANDS.items():
+            m = min(n - 2 * spare, len(x) - at)
+            out[name][at:at + m] = np.fft.irfft(np.where((k < lo) | (k > hi), 0, f), n)[spare:spare + m]
+    return out
+
+
 def place(got, want, reach):
     """How much later than expected (samples of what is given) want is found in got, which starts {reach} early; and how sure."""
     want, got = want - want.mean(), got - got.mean()
@@ -279,13 +295,7 @@ class Sources:
 def judge(path, plan):
     x, src, rows = heard(path), Sources(plan["folder"]), []
     when, code = seen(path)
-    f = np.fft.rfft(x)
-    k = np.fft.rfftfreq(len(x), 1 / SR)
-    layers = {}
-    for name, (lo, hi) in BANDS.items():
-        g = f.copy()
-        g[(k < lo) | (k > hi)] = 0
-        layers[name] = np.fft.irfft(g, len(x)).astype("f4")
+    layers = split(x)
     pieces = plan["pieces"]
     for p in pieces:
         if p.get("muted"):
@@ -382,16 +392,6 @@ def measure(path, planfile, quiet=False):
 
 
 # ── the preview, as heard ──
-
-def split(x):
-    f, k = np.fft.rfft(x), np.fft.rfftfreq(len(x), 1 / SR)
-    out = {}
-    for name, (lo, hi) in BANDS.items():
-        g = f.copy()
-        g[(k < lo) | (k > hi)] = 0
-        out[name] = np.fft.irfft(g, len(x)).astype("f4")
-    return out
-
 
 def score(plan):
     """What each kind of sound should be over the whole project, at 48 a millisecond."""

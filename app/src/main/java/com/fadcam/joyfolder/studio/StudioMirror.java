@@ -122,7 +122,7 @@ public final class StudioMirror {
         if (p.contains(projectId)) p.edit().remove(projectId).apply();
     }
 
-    private static boolean caughtUpThisRun;
+    private static final java.util.concurrent.atomic.AtomicBoolean CAUGHT_UP = new java.util.concurrent.atomic.AtomicBoolean();
 
     /**
      * Write the folder copies that were owed when the app last closed. Once per run, a little after
@@ -130,10 +130,7 @@ public final class StudioMirror {
      */
     public static void catchUpOwed(Context context) {
         final Context app = context.getApplicationContext();
-        synchronized (StudioMirror.class) {
-            if (caughtUpThisRun) return;
-            caughtUpThisRun = true;
-        }
+        if (!CAUGHT_UP.compareAndSet(false, true)) return;   // never the class's lock here: a folder copy holds it for seconds
         if (!JoyFolderHome.isChosen(app)) return;
         final java.util.Set<String> owed = new java.util.HashSet<>(
                 app.getSharedPreferences(OWED_PREFS, Context.MODE_PRIVATE).getAll().keySet());
@@ -1296,26 +1293,33 @@ public final class StudioMirror {
 
     private static final String MOVED_PREFS = "joy_moved";
     private static boolean movedKeysPlain;
+    /**
+     * The notes' own lock. {@link #mirror} holds the class's for the whole folder copy, and every Undo asks here from the
+     * main thread: pressing Undo while a save was being copied froze the screen for up to two seconds (Note 9, 12-22).
+     */
+    private static final Object MOVED_LOCK = new Object();
 
     /**
      * The written-down moves. The first use in a run brings over notes an earlier build keyed by /storage/home/… (a folder
      * picked through Android's Documents shortcut, 12-22), or undoing past such a move would bring back a dead link.
      */
-    private static synchronized android.content.SharedPreferences movedPrefs(Context context) {
-        android.content.SharedPreferences p = context.getSharedPreferences(MOVED_PREFS, Context.MODE_PRIVATE);
-        if (!movedKeysPlain) {
-            Map<String, String> moved = new HashMap<>();
-            for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
-                if (e.getValue() instanceof String) moved.put(e.getKey(), (String) e.getValue());
+    private static android.content.SharedPreferences movedPrefs(Context context) {
+        synchronized (MOVED_LOCK) {
+            android.content.SharedPreferences p = context.getSharedPreferences(MOVED_PREFS, Context.MODE_PRIVATE);
+            if (!movedKeysPlain) {
+                Map<String, String> moved = new HashMap<>();
+                for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
+                    if (e.getValue() instanceof String) moved.put(e.getKey(), (String) e.getValue());
+                }
+                if (com.fadcam.joyfolder.StorageIds.plainKeys(moved)) {
+                    android.content.SharedPreferences.Editor ed = p.edit().clear();
+                    for (Map.Entry<String, String> e : moved.entrySet()) ed.putString(e.getKey(), e.getValue());
+                    if (!ed.commit()) return p;      // the disk refused: try again next time, the old notes are still there
+                }
+                movedKeysPlain = true;
             }
-            if (com.fadcam.joyfolder.StorageIds.plainKeys(moved)) {
-                android.content.SharedPreferences.Editor ed = p.edit().clear();
-                for (Map.Entry<String, String> e : moved.entrySet()) ed.putString(e.getKey(), e.getValue());
-                if (!ed.commit()) return p;      // the disk refused: try again next time, the old notes are still there
-            }
-            movedKeysPlain = true;
+            return p;
         }
-        return p;
     }
 
     /** Write down that these originals now live at these copies. */

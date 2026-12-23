@@ -20043,6 +20043,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override public void together(@NonNull com.fadcam.ui.faditor.pick.Together.Step step, int said) {
                 recordTogether(step, said);
             }
+            @Override public void stitch(@NonNull String soundId) {
+                if (project == null) return;
+                for (AudioClip a : project.getTimeline().getAudioClips()) {
+                    if (!a.getId().equals(soundId)) continue;
+                    if (a.isLocked()) {
+                        JoyToast.warn(FaditorEditorActivity.this, R.string.stitch_locked, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    final boolean free = !a.isFreeOfFilm();
+                    a.setFreeOfFilm(free);
+                    undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.stitch_undo),
+                            () -> { a.setFreeOfFilm(free); editorTimeline.invalidate(); },
+                            () -> { a.setFreeOfFilm(!free); editorTimeline.invalidate(); }));
+                    editorTimeline.invalidate();
+                    scheduleAutoSave();
+                    JoyToast.done(FaditorEditorActivity.this, free ? R.string.stitch_free : R.string.stitch_tied,
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+            }
             @Override public void pickingChanged(boolean on) { onPickingChanged(on); }
             @Nullable @Override public String selectedId() {
                 com.fadcam.ui.faditor.layers.LayerGestureController g = editorTimelineGestureController();

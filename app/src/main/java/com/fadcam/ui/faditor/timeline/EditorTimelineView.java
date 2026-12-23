@@ -3620,6 +3620,7 @@ public class EditorTimelineView extends View {
             drawPickedFilm(canvas);
         }
         ties.draw(canvas, picked.ids(), this::barOf);
+        if (liveTimeline != null) stitches.draw(canvas, liveTimeline, this::barOf);
         drawMarqueeBox(canvas);
 
         canvas.restore();
@@ -8706,6 +8707,8 @@ if (sd.clip.hasVolumeKeyframes()) {
         default void onGroupMoveEnd(boolean commit) {}
         /** An ordinary tap on a film clip. True: it was one of several kept together, and they are picked now. */
         default boolean onThingTapped(@NonNull String id) { return false; }
+        /** The stitch between a sound and its film clip was tapped. */
+        default void onStitchTapped(@NonNull String soundId) {}
         /** What was dragged was let go on {@code id} while it was lit: keep them together. The drag is already undone. */
         default void onDroppedOn(@NonNull String id) {}
         /** What to call a thing, in the middle of a sentence. */
@@ -8884,8 +8887,10 @@ if (sd.clip.hasVolumeKeyframes()) {
     // ── the ties between things kept together (UX-GRP D1) ──
     private final com.fadcam.ui.faditor.pick.Ties ties =
             new com.fadcam.ui.faditor.pick.Ties(getResources().getDisplayMetrics().density);
-    /** The group whose dot this touch began on. */
-    @Nullable private java.util.Set<String> tieDown;
+    private final com.fadcam.ui.faditor.pick.Stitches stitches =
+            new com.fadcam.ui.faditor.pick.Stitches(getResources().getDisplayMetrics().density);
+    /** What a quick tap does here: this touch began on a tie's dot or on a sound's stitch. */
+    @Nullable private Runnable tieDown;
     private float tieDownX, tieDownY;
 
     public void tiesChanged() {
@@ -8931,17 +8936,23 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
     });
 
-    /** A quick tap on a tie's dot picks the whole group; anything longer or farther is the timeline's own touch. */
+    /** A quick tap on a tie's dot picks the whole group, one on a stitch opens or closes it; anything longer or farther is the timeline's own touch. */
     private boolean tapsTie(@NonNull MotionEvent e) {
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            tieDown = ties.dotAt(e.getX() + scrollOffsetPx, e.getY());
+            String sound = stitches.at(e.getX() + scrollOffsetPx, e.getY());
+            java.util.Set<String> group = ties.dotAt(e.getX() + scrollOffsetPx, e.getY());
+            tieDown = sound != null && marqueeListener != null ? () -> marqueeListener.onStitchTapped(sound)
+                    : group == null ? null : () -> {
+                        picked.setPicking(true);
+                        picked.addAll(group);
+                    };
             tieDownX = e.getX();
             tieDownY = e.getY();
             return false;
         }
-        java.util.Set<String> group = tieDown;
-        if (group == null) return false;
+        Runnable tap = tieDown;
+        if (tap == null) return false;
         if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_CANCEL
                 || Math.hypot(e.getX() - tieDownX, e.getY() - tieDownY) > pickSlopPx) tieDown = null;
         if (action != MotionEvent.ACTION_UP || tieDown == null) return false;
@@ -8951,8 +8962,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         stop.setAction(MotionEvent.ACTION_CANCEL);
         onTouchEvent(stop);
         stop.recycle();
-        picked.setPicking(true);
-        picked.addAll(group);
+        tap.run();
         return true;
     }
 

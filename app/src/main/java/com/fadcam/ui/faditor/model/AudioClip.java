@@ -40,6 +40,14 @@ public class AudioClip implements AudioParams {
     public boolean isLocked() { return locked; }
     public void setLocked(boolean locked) { this.locked = locked; }
 
+    /**
+     * UX-GRP H1: true = the sound keeps its own time when the film is edited. False, as it always was: it goes with the
+     * film clip it starts under.
+     */
+    private boolean freeOfFilm;
+    public boolean isFreeOfFilm() { return freeOfFilm; }
+    public void setFreeOfFilm(boolean free) { this.freeOfFilm = free; }
+
     @NonNull
     private final String id;
 
@@ -336,6 +344,7 @@ public class AudioClip implements AudioParams {
         this.channelMode = other.channelMode;
         this.panKeys.putAll(other.panKeys);
         this.muted = other.muted;
+        this.freeOfFilm = other.freeOfFilm;
         this.voiceFxEnabled = other.voiceFxEnabled;
         // Audio effect cards travel with a split or duplicate, deep-copied so the halves
         // never share one stack.

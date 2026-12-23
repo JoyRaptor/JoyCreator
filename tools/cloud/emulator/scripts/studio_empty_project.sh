@@ -13,7 +13,7 @@ tap_text btn_export >/dev/null 2>&1; settle 2; see empty_export
 has "Export now" && r=0 || r=1; yes_no "Export does not open for nothing" $r
 settle 4
 tap_text "Add a video, picture or sound" >/dev/null 2>&1; settle 3; see empty_add_sheet
-has "Audio" && r=1 || r=0; yes_no "the button opens the Add sheet" $r
+has "Music or sound" && r=1 || r=0; yes_no "the button opens the Add sheet" $r
 adb shell input keyevent 4; settle 2
 tap_text tool_text >/dev/null 2>&1; settle 4; see empty_text_added; calm "empty: a title added"
 has "Add a video, picture or sound" && r=0 || r=1; yes_no "the button goes once a title is in" $r

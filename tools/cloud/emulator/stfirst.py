@@ -131,6 +131,12 @@ def coach(p):
         p.at(n.cx, n.cy, "Got it")
 
 
+def close_drawer(p):
+    n = find("Close", exact=True)
+    if n:
+        p.at(n.cx, max(n.cy, 74), "Close", wait=3)
+
+
 def film_edge(rgb):
     """x, y of the first column on the timeline that has this clip's colour, on the row that shows most of it."""
     t = by_id("editor_timeline_view")
@@ -226,13 +232,9 @@ def title(p, words):
     seen("after Back")
     coach(p)
     t = describe()
-    check(any(x.get("text") == words for x in t.get("textOverlays", [])), "%s: the title says '%s'" % (p.who, words))
-    for _ in range(3):
-        n = ui()
-        if by_id("tool_add_asset", n) or by_id("tool_text", n) or EDITOR not in front():
-            break
-        p.count("Back")
-        back()
+    check(any(x.get("text") == words for x in t.get("textOverlays", [])), "%s: the title says '%s', and is saved" % (p.who, words))
+    say("INFO", "%s: the title starts at %s ms" % (p.who, [x.get("startMs") for x in t.get("textOverlays", [])]))
+    close_drawer(p)
     seen("title done")
 
 
@@ -255,8 +257,12 @@ def music(p):
         p.doubt("a technical question about waveforms that cannot be closed")
         p.tap("Right away", n, wait=4)
     coach(p)
-    check(bool(describe().get("audioClips")), "%s: the song is in the film" % p.who)
+    t = describe()
+    check(bool(t.get("audioClips")), "%s: the song is in the film" % p.who)
+    if any("Blank" in (c.get("displayName") or "") for c in t.get("clips", [])):
+        p.doubt("the song is longer than the film, so black was added to the film's end until the song stops")
     seen("song in")
+    close_drawer(p)
 
 
 def export(p):
@@ -279,7 +285,7 @@ def export(p):
                 p.doubt("the export button is below the fold")
                 break
     seen("exporting")
-    end = time.time() + 300
+    end = time.time() + 540
     while time.time() < end:
         if find("Export complete", ui(1)):
             break

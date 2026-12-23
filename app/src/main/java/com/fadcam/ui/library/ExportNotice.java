@@ -33,28 +33,34 @@ public final class ExportNotice {
      */
     public static void show(@NonNull Activity a, @NonNull CharSequence words, @NonNull JoyBanner.Kind kind,
                             @Nullable String output) {
+        find(a, output, it -> {
+            if (it != null) showWith(a, words, kind, it);
+            else JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind).show();
+        });
+    }
+
+    /** The finished file's card, once it is known; never called when it cannot be found. Main thread. */
+    public static void whenFound(@NonNull Activity a, @Nullable String output,
+                                 @NonNull java.util.function.Consumer<LibraryItem> then) {
+        find(a, output, it -> { if (it != null) then.accept(it); });
+    }
+
+    private static void find(@NonNull Activity a, @Nullable String output,
+                             @NonNull java.util.function.Consumer<LibraryItem> then) {
         LibraryItem it = itemFor(output);
-        if (it == null && waitsForFolder(output)) {
-            // A folder export known by its name only: the export's process tells this one about the file a moment
-            // apart from "finished". Look for its card every 100 ms for up to 2 s (a map lookup), then show either way.
-            final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
-            final int[] tries = {0};
-            main.postDelayed(new Runnable() {
-                @Override public void run() {
-                    if (a.isFinishing() || a.isDestroyed()) return;
-                    LibraryItem found = itemFor(output);
-                    if (found != null) { showWith(a, words, kind, found); return; }
-                    if (++tries[0] < 20) { main.postDelayed(this, 100L); return; }
-                    JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind).show();
-                }
-            }, 100L);
-            return;
-        }
-        if (it == null) {
-            JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind).show();
-            return;
-        }
-        showWith(a, words, kind, it);
+        if (it != null || !waitsForFolder(output)) { then.accept(it); return; }
+        // A folder export known by its name only: the export's process tells this one about the file a moment
+        // apart from "finished". Look for its card every 100 ms for up to 2 s (a map lookup), then answer either way.
+        final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        final int[] tries = {0};
+        main.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (a.isFinishing() || a.isDestroyed()) return;
+                LibraryItem found = itemFor(output);
+                if (found == null && ++tries[0] < 20) { main.postDelayed(this, 100L); return; }
+                then.accept(found);
+            }
+        }, 100L);
     }
 
     /** A name with no folder or scheme: a Joy Creator folder export, reported by name. */
@@ -73,7 +79,7 @@ public final class ExportNotice {
     }
 
     /** The first button's word (JBO-12). */
-    private static int word(@NonNull LibraryItem card) {
+    public static int word(@NonNull LibraryItem card) {
         switch (card.exportVerb()) {
             case LOOK: return R.string.library_export_look;
             case WATCH: return R.string.library_export_watch;
@@ -82,9 +88,15 @@ public final class ExportNotice {
         }
     }
 
-    static void watch(@NonNull Activity a, @NonNull LibraryItem card) {
+    public static void watch(@NonNull Activity a, @NonNull LibraryItem card) {
         FLog.d(TAG, "watch " + card.key);
         if (!LibraryOpener.open(a, card)) JoyToast.error(a, R.string.library_open_failed, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Android's share sheet for the finished file. */
+    public static void share(@NonNull Activity a, @NonNull LibraryItem card) {
+        FLog.d(TAG, "share " + card.key);
+        LibraryActions.share(a, card);
     }
 
     /** The Library over the lobby, the new card scrolled to and lit. The room stays where it was, under it. */

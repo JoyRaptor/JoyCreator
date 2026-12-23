@@ -5,7 +5,6 @@
     <string name="studio_integrity_one_file_missing">1 dosya eksik</string>
     <string name="studio_integrity_n_files_missing">%1$d dosya eksik</string>
     <string name="studio_integrity_missing_message">Bunlar siyah oynatılır ve doğru dışa aktarılmaz:\n\n%1$s\n\nBir SD kartta ya da bulut depolamadaysa bağlantısını yeniden kur ve projeyi tekrar aç. Hiçbir şey değiştirilmedi ya da kaldırılmadı.</string>
-    <string name="studio_waveform_analyze_message">Ayrıntılı ses dalga biçimi ne zaman çözümlensin?\n\n• Hemen: ses eklediğin anda (başta daha çok iş yapar)\n• Gerektiğinde: yalnızca bir klip ilk kez açıldığında</string>
     <string name="studio_marquee_delete_title">Seçilen %1$d nesne silinsin mi?</string>
     <string name="studio_link_unlink_title">%1$s bağlantısını kaldır</string>
     <string name="studio_link_unlink_this_object_only">Yalnızca bu nesne</string>

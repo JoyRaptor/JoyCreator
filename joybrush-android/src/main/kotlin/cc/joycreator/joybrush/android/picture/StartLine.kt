@@ -97,7 +97,7 @@ class StartLine(context: Context, ink: Int, ground: Int, onPhoto: () -> Unit) : 
             val v = host.getChildAt(i)
             if (v.visibility != View.VISIBLE || v.alpha == 0f || !hits(v, x, y)) continue
             // The see-through full-screen layers (the drag readout) take no touches.
-            if (v.isClickable || v.width < host.width || v.height < host.height) { said("under ${v.javaClass.simpleName} ${v.width}x${v.height}"); return false }
+            if (v.isClickable || v.width < host.width - host.paddingLeft - host.paddingRight || v.height < host.height - host.paddingTop - host.paddingBottom) { said("under ${v.javaClass.simpleName} ${v.width}x${v.height}"); return false }
         }
         return true
     }

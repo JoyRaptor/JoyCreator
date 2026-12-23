@@ -1,7 +1,9 @@
 package com.fadcam.ui.faditor.motion.emu;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -15,8 +17,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.ui.faditor.ai.bridge.ComputerAi;
 import com.fadcam.ui.faditor.ai.bridge.TalkClient;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.GeneratedSource;
+import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.slides.GeneratedSlideView;
 import com.fadcam.ui.faditor.slides.SlideCaptureEngine;
+import com.fadcam.ui.faditor.slides.SlideRenderer;
+import com.fadcam.ui.faditor.slides.SlideWeb;
 
 import org.junit.After;
 import org.junit.Before;
@@ -38,8 +45,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * What leaves the phone, on a real Android. A slide written by an AI must ask nothing of any server: a stranger's
- * server stands in on this phone (the one address plain http may use), and counts who knocks. And Joybot's
+ * What leaves the phone, on a real Android. A card from someone else asks nothing of any server until the person says
+ * so; then it gets pictures and the like, and still sends nothing. A stranger's server stands in on this phone (the
+ * one address plain http may use), and counts who knocks. And Joybot's
  * chat, told to talk to a computer over Wi-Fi, must know that this phone refused, not blame the computer.
  */
 @RunWith(AndroidJUnit4.class)
@@ -54,6 +62,7 @@ public class OutsideWorldTest {
     @Before public void startStrangersServer() throws Exception {
         app = MotionEmu.ins().getTargetContext();
         dir = MotionEmu.dir("outside-world");
+        app.getSharedPreferences("slide_web", Context.MODE_PRIVATE).edit().clear().commit();
         server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
         final byte[] pink = png(Color.MAGENTA);
         Thread t = new Thread(() -> {
@@ -77,7 +86,92 @@ public class OutsideWorldTest {
         t.start();
     }
 
-    @After public void stopServer() throws Exception { server.close(); }
+    @After public void stopServer() throws Exception {
+        SlideWeb.setAsker(null);
+        server.close();
+    }
+
+    @Test public void oncePermittedTheFilmHasThePictureAndStillSendsNothing() throws Exception {
+        File html = write("allowed", everyWayOut());
+        SlideWeb.allow(app, "outside-allowed", Collections.singleton("127.0.0.1"));
+        Bitmap b = film(html, "allowed");
+        MotionEmu.log("allowed asked: " + asked);
+        int[] n = count(b);
+        assertTrue("the picture from the web is in the film (" + n[0] + ")", n[0] > 1000);
+        assertTrue("her own too", n[1] > 1000);
+        for (String no : new String[]{"POST", "/beacon", "/socket", "/frame", "/fetched", "/events"}) {
+            assertFalse("nothing goes out by " + no + ": " + asked, asked.toString().contains(no));
+        }
+    }
+
+    @Test public void aStrangersCardAsksOnceAndNotNowIsRemembered() throws Exception {
+        List<String> questions = Collections.synchronizedList(new ArrayList<>());
+        SlideWeb.setAsker((project, place, picture) -> questions.add(project + " " + place));
+        File html = write("stranger", page("<img src=\"" + url("picture.png") + "\" style=\"width:540px;height:300px\">"
+                + "<div id=\"label\">HELLO</div>", ""));
+        film(html, "stranger");
+        MotionEmu.ins().waitForIdleSync();
+        assertEquals("the question", "[outside-stranger 127.0.0.1]", questions.toString());
+        SlideWeb.notNow(app, "outside-stranger", Collections.singleton("127.0.0.1"));
+        int[] n = count(film(html, "stranger"));
+        MotionEmu.ins().waitForIdleSync();
+        assertEquals("not asked again", 1, questions.size());
+        assertEquals("nothing loaded", "[]", asked.toString());
+        assertTrue("a note stands there (" + n[2] + ")", n[0] == 0 && n[2] > 100);
+    }
+
+    @Test public void aSavedCopyWorksWithNoInternet() throws Exception {
+        File html = write("saved", page("<img src=\"" + url("picture.png") + "\" style=\"width:540px;height:300px\">"
+                + "<div id=\"label\">HELLO</div>", ""));
+        File project = html.getParentFile().getParentFile();
+        SlideWeb.allow(app, project.getName(), Collections.singleton("127.0.0.1"));
+        film(html, "saved");
+        assertTrue("a copy is offered", SlideWeb.offerCopies(app, project));
+        assertFalse("only once", SlideWeb.offerCopies(app, project));
+        assertTrue("saved", SlideWeb.saveCopies(app, project));
+        assertTrue("nothing left to save", SlideWeb.unsaved(app, project).isEmpty());
+        server.close();
+        // Another phone: no answers, no cache, only the project's own folder.
+        app.getSharedPreferences("slide_web", Context.MODE_PRIVATE).edit().clear().commit();
+        for (File f : new File(app.getCacheDir(), "slide_web/" + project.getName()).listFiles()) assertTrue(f.delete());
+        assertTrue("the picture is in the film", count(film(html, "saved"))[0] > 1000);
+    }
+
+    @Test public void aPictureThatDoesNotAnswerIsSaidAndDrawnOnceItDoes() throws Exception {
+        server.close();
+        File html = write("gone", page("<img src=\"" + url("picture.png") + "\" style=\"width:540px;height:300px\">"
+                + "<div id=\"label\">HELLO</div>", ""));
+        File folder = html.getParentFile().getParentFile();
+        SlideWeb.allow(app, folder.getName(), Collections.singleton("127.0.0.1"));
+        FaditorProject p = new FaditorProject("Missing picture");
+        TextOverlayItem card = new TextOverlayItem("card", Color.WHITE, .5f, .5f, .1f, 0f);
+        card.setGeneratedSource(new GeneratedSource(GeneratedSource.MODE_OVERLAY, android.net.Uri.fromFile(html).toString(),
+                "missingcard", 1000, W, H));
+        p.getTimeline().addTextOverlay(card);
+        assertNull(SlideRenderer.renderOverlayOne(app, folder, card));
+        Bitmap b = BitmapFactory.decodeFile(new File(android.net.Uri.parse(card.getGeneratedSource().renderSequenceDir).getPath(),
+                "frame0000.png").getPath());
+        MotionEmu.save(b, new File(dir, "missing.png"));
+        assertTrue("a note, not a hole", count(b)[2] > 100);
+        assertEquals("said before the film", "[127.0.0.1]", SlideWeb.missingFrom(folder, p).toString());
+        assertTrue("nothing waits to be drawn", SlideRenderer.collectUnrenderedOverlays(folder, p).isEmpty());
+        assertTrue("tried again for the next film", SlideWeb.drawMissingAgain(app, folder, p));
+        assertEquals(1, SlideRenderer.collectUnrenderedOverlays(folder, p).size());
+        put(html, page("<div id=\"label\">HELLO</div>", ""));   // the picture isn't missing any more
+        assertNull(SlideRenderer.renderOverlayOne(app, folder, card));
+        assertTrue("and then nothing is", SlideWeb.missingFrom(folder, p).isEmpty());
+    }
+
+    private Bitmap film(File html, String name) throws Exception {
+        File frames = new File(dir, name + "-frames");
+        SlideCaptureEngine.Result r = new SlideCaptureEngine()
+                .capturePngSequence(app, html.getAbsolutePath(), W, H, 5, 1000, frames);
+        assertTrue("the card still draws: " + r.error, r.ok);
+        Bitmap b = BitmapFactory.decodeFile(new File(frames, "frame0004.png").getPath());
+        assertNotNull("a last frame", b);
+        MotionEmu.save(b, new File(dir, name + "-last.png"));
+        return b;
+    }
 
     @Test public void aSlideInAFilmAsksNoServerForAnything() throws Exception {
         File html = write("film", everyWayOut());
@@ -159,8 +253,8 @@ public class OutsideWorldTest {
         v.layout(0, 0, W, H);
     }
 
-    /** The person's own picture beside the slide is drawn; the stranger's (magenta) is not, a note is. */
-    private static void looksRight(Bitmap b) {
+    /** Points of the stranger's picture (magenta), her own (green), and the words of a note at the top. */
+    private static int[] count(Bitmap b) {
         int pink = 0, green = 0, note = 0;
         for (int y = 0; y < b.getHeight(); y += 2) {
             for (int x = 0; x < b.getWidth(); x += 2) {
@@ -171,9 +265,19 @@ public class OutsideWorldTest {
             }
         }
         MotionEmu.log("film: pink " + pink + " green " + green + " note " + note);
-        assertTrue("her own picture shows (" + green + ")", green > 1000);
-        assertEquals("the stranger's picture does not", 0, pink);
-        assertTrue("a note stands in its place (" + note + ")", note > 100);
+        return new int[]{pink, green, note};
+    }
+
+    /** The person's own picture beside the slide is drawn; the stranger's (magenta) is not, a note is. */
+    private static void looksRight(Bitmap b) {
+        int[] n = count(b);
+        assertTrue("her own picture shows (" + n[1] + ")", n[1] > 1000);
+        assertEquals("the stranger's picture does not", 0, n[0]);
+        assertTrue("a note stands in its place (" + n[2] + ")", n[2] > 100);
+    }
+
+    private static void put(File f, String html) throws Exception {
+        try (FileOutputStream o = new FileOutputStream(f)) { o.write(html.getBytes(StandardCharsets.UTF_8)); }
     }
 
     private String url(String path) { return "http://127.0.0.1:" + server.getLocalPort() + "/" + path; }
@@ -207,11 +311,11 @@ public class OutsideWorldTest {
     }
 
     private File write(String name, String html) throws Exception {
-        File d = new File(app.getFilesDir(), "outside-" + name);
+        File d = new File(app.getFilesDir(), "outside-" + name + "/slides");   // as in a project
         d.mkdirs();
         try (FileOutputStream o = new FileOutputStream(new File(d, "mine.png"))) { o.write(png(Color.GREEN)); }
         File f = new File(d, "slide.html");
-        try (FileOutputStream o = new FileOutputStream(f)) { o.write(html.getBytes(StandardCharsets.UTF_8)); }
+        put(f, html);
         return f;
     }
 

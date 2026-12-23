@@ -3,8 +3,9 @@ import com.fadcam.ui.faditor.slides.SlideDesigns;
 import com.fadcam.ui.faditor.slides.SlideOffline;
 
 /**
- * A slide stays on the phone: what counts as outside, what is put in the page before it is drawn, and the
- * note where a picture was left out. The real WebView is OutsideWorldTest's (cloud emulator).
+ * What a card may ask of the web: no card we ship asks for anything; the person's own words decide the rest. Also what
+ * is put in the page before it is drawn, and the note where a picture isn't there. The real WebView is
+ * OutsideWorldTest's (cloud emulator).
  * Run: bash tools/jvm-harness/run-slideoffline.sh
  */
 public class SlideOfflineTest {
@@ -50,6 +51,41 @@ public class SlideOfflineTest {
             check("a designed slide wants nothing: " + kind + " " + mood, !SlideOffline.wantsOutside(h), "");
         }
 
+        shippedCards();
+
+        // ── the person's own card: the places they put in, a script's list too
+        check("named: each place once, plainly", SlideOffline.namedIn("<img src='https://Example.com:443/a.png'><img src='//example.com/b'>"
+                + "<script>var a=['https://b.org/x.png']</script>").toString().equals("[example.com, b.org]"), "");
+        check("named: a disguised place by its real name", SlideOffline.namedIn("<img src='https://good.com@bad.org/a.png'>")
+                .toString().equals("[bad.org]"), "" + SlideOffline.namedIn("<img src='https://good.com@bad.org/a.png'>"));
+        check("named: a drawing's own name is no place", SlideOffline.namedIn("<svg xmlns=\"http://www.w3.org/2000/svg\">").isEmpty(), "");
+        check("named: nothing in nothing", SlideOffline.namedIn(null).isEmpty(), "");
+        check("their own card may bring a script and a style sheet", SlideContract.validate(page("<script src=\"https://e.com/a.js\"></script>"
+                + "<style>@import url(https://e.com/a.css);</style>")) == null, "" + SlideContract.validate(page("")));
+
+        // ── what they asked Joybot for
+        asked("use the picture at https://www.example.com/cat.png", "www.example.com", true);
+        asked("put the logo from example.com on it", "www.example.com", true);
+        asked("find a picture of a cat from the web", "any.org", true);
+        asked("use a web picture of a cat", "any.org", true);
+        asked("a photo online of the moon", "any.org", true);
+        asked("make a slide about cats", "any.org", false);
+        asked("make a slide with a picture of a cat", "any.org", false);
+        asked("don't use pictures from the web", "any.org", false);
+        asked("a picture of a cat, not from the internet", "any.org", false);
+        asked("make a slide for my online shop", "any.org", false);
+        asked("", "any.org", false);
+        asked(null, "any.org", false);
+
+        // ── the copies kept in the project
+        String cat = "https://e.com/pictures/cat?w=3";
+        check("copy: named for its kind", SlideOffline.copyName(cat, "image/webp").matches("web-[0-9a-f]{24}\\.webp"), SlideOffline.copyName(cat, "image/webp"));
+        check("copy: found again by its address", SlideOffline.copyName(cat, "image/png").startsWith(SlideOffline.copyKey(cat) + "."), "");
+        check("copy: another address, another copy", !SlideOffline.copyKey(cat).equals(SlideOffline.copyKey(cat + "4")), "");
+        check("copy: no kind given, by its name", SlideOffline.copyName("https://e.com/a.woff2?x", "").endsWith(".woff2"), "");
+        check("copy: comes back as what it was", SlideOffline.typeOf(SlideOffline.copyName(cat, "image/svg+xml")).equals("image/svg+xml"), "");
+        check("copy: something unknown stays plain", SlideOffline.typeOf(SlideOffline.copyName("https://e.com/x", "")).equals("application/octet-stream"), "");
+
         // ── the page as it is drawn
         String page = "<!doctype html>\n<!-- faditor-slide-contract v1 -->\n<html lang=\"en\"><head><title>x</title></head><body>B</body></html>";
         String g = SlideOffline.guarded(page);
@@ -79,6 +115,35 @@ public class SlideOfflineTest {
         System.out.println();
         System.out.println(pass + " passed, " + fail + " failed");
         System.exit(fail > 0 ? 1 : 0);
+    }
+
+    /** No card of ours loads anything from outside: every page, style and pack in the app. */
+    static void shippedCards() throws Exception {
+        int[] seen = new int[1];
+        for (String root : new String[]{"app/src/main/assets", "studiokit/src/main/assets"}) {
+            java.nio.file.Path top = java.nio.file.Paths.get(root);
+            if (!java.nio.file.Files.isDirectory(top)) continue;
+            try (java.util.stream.Stream<java.nio.file.Path> all = java.nio.file.Files.walk(top)) {
+                for (java.nio.file.Path f : (Iterable<java.nio.file.Path>) all::iterator) {
+                    if (!f.toString().matches("(?i).*\\.(html?|css|svg|json|md)")) continue;
+                    // A card inside a pack's JSON has its quotes escaped.
+                    String text = new String(java.nio.file.Files.readAllBytes(f), "UTF-8").replace("\\\"", "\"").replace("\\/", "/");
+                    boolean clean = !SlideOffline.wantsOutside(text);
+                    if (f.toString().endsWith(".html") || !clean) check("shipped, asks for nothing outside: " + f, clean, "");
+                    seen[0]++;
+                }
+            }
+        }
+        check("shipped: there were files to look at (" + seen[0] + ")", seen[0] > 100, "");
+    }
+
+    static String page(String more) {
+        return "<!doctype html><html><body><div id=\"stage\"><div id=\"a\">HELLO</div></div>" + more + "<script>const tl = gsap.timeline({paused:true});"
+                + "tl.to('#a',{x:9,duration:1});Faditor.register(tl, 1000);</script></body></html>";
+    }
+
+    static void asked(String said, String place, boolean yes) {
+        check((yes ? "asked for: " : "not asked for: ") + said, SlideOffline.askedFor(said, place) == yes, place);
     }
 
     static void wants(String what, String html, boolean yes) {

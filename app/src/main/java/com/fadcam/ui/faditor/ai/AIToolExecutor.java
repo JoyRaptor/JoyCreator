@@ -22,6 +22,7 @@ import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.slides.SlideContract;
 import com.fadcam.ui.faditor.slides.SlideFiles;
+import com.fadcam.ui.faditor.ai.actions.SlideActions;
 import com.fadcam.ui.faditor.slides.SlideOffline;
 import com.fadcam.ui.faditor.transcript.NamedTranscript;
 import com.fadcam.ui.faditor.transcript.TranscriptionEngine;
@@ -283,6 +284,8 @@ public class AIToolExecutor {
                        "style_hint":"bold cinematic, dark background, gold accents",
                        "duration_ms_hint":3000,
                        "placement":{"insertAtClipIndex":0}}
+                Never put a picture from the web in it unless the person asked for one.
+                Need a picture? Use one from the project, or offer to make one.
                 Optional "kind" (title|chapter|quote|list|credits) and "mood"
                 (calm|bold|playful|cinematic|clean) pick Joybot's built-in design if
                 yours can't be used. For quote/list/credits put one item per line.
@@ -860,8 +863,7 @@ public class AIToolExecutor {
             return "Created animated slide \"" + text + "\" (clip " + clipId + ", "
                     + w + "x" + h + ", " + durationMs + "ms, "
                     + (usedModel != null ? "model-authored" : "built-in template")
-                    + "). It will render to video on export."
-                    + (SlideOffline.wantsOutside(html) ? " " + context.getString(com.fadcam.R.string.slide_kept_offline) : "");
+                    + "). It will render to video on export." + SlideActions.webWords(context, projectId, html, null);
         } catch (Exception e) {
             FLog.e(TAG, "generate_slide failed", e);
             return "Error: " + e.getMessage();
@@ -887,27 +889,28 @@ public class AIToolExecutor {
         }
 
         String system = SlideContract.buildSystemPrompt(w, h, mode, text, styleHint, durationMs);
+        if (SlideOffline.askedFor(AIChatState.liveAsk, "a place nobody named")) {
+            system += "\n\nThe person asked for something from the web. Only that may be loaded, from an https:// address "
+                    + "they gave or one you are sure of. Their words: " + AIChatState.liveAsk;
+        }
         String reply = callOpenRouterForHtml(apiKey, model, system, text);
         if (reply != null) {
             String html = SlideContract.stripFences(reply);
             String reason = SlideContract.validate(html);
-            if (reason == null && !SlideOffline.wantsOutside(html)) {
+            // Joybot never puts in something from the web that the person didn't ask for (owner, 12-23).
+            if (reason == null && SlideActions.webNotAskedFor(html, null).isEmpty()) {
                 return new String[]{html, model};
             }
-            // Good but for something from the internet: asked once for one that holds everything itself. If that
-            // doesn't work out, this one is kept, with a note where the picture would have been.
-            String usable = reason == null ? html : null;
-            if (reason == null) reason = "it loads something from the internet. Everything must be inside the one file";
+            if (reason == null) reason = "it loads something from the internet that nobody asked for. Everything must be inside the one file";
             String correction = system + "\n\nYour previous output violated: " + reason
                     + ". Fix and resend, raw HTML only.";
             String reply2 = callOpenRouterForHtml(apiKey, model, correction, text);
             if (reply2 != null) {
                 String html2 = SlideContract.stripFences(reply2);
-                if (SlideContract.validate(html2) == null) {
+                if (SlideContract.validate(html2) == null && SlideActions.webNotAskedFor(html2, null).isEmpty()) {
                     return new String[]{html2, model};
                 }
             }
-            if (usable != null) return new String[]{usable, model};
         }
         // Never let a bad model response break the user's project.
         return new String[]{builtInSlide(w, h, mode, text, durationMs, kind, mood), null};

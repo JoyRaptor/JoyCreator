@@ -3,15 +3,20 @@ package com.fadcam.ui.faditor.slides;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * A slide stays on the phone. An AI (or a stranger's chatbot) wrote its page, and a picture loaded from an outside
- * address would tell that server when, where and by whom the slide was opened. So a slide may only use what is in
- * its own file or beside it; a picture from anywhere else becomes a plain note. {@link SlideOfflineClient} does the
- * refusing. Pure Java (SlideOfflineTest).
+ * What a card (a slide's page) may ask of the internet (owner, 12-23): the cards we ship ask nothing; the person's own
+ * may use whatever they put in; one that came from someone else asks the person first, place by place. A picture
+ * that isn't there becomes a plain note, never a hole. {@link SlideWeb} keeps the answers, {@link SlideOfflineClient}
+ * does the refusing. Pure Java (SlideOfflineTest).
  */
 public final class SlideOffline {
 
@@ -47,6 +52,68 @@ public final class SlideOffline {
     /** Whether the slide's code asks for something from the internet, so the person can be told it was left out. */
     public static boolean wantsOutside(@NonNull String html) {
         return WANTS.matcher(html).find();
+    }
+
+    private static final Pattern ADDRESS = Pattern.compile("(?i)(?:https?:)?//([^/\\s\"'`)<>?#\\\\]+)");
+
+    /** Every place named in the page, in a script's list too ("example.com"): what the person's own card may use. */
+    @NonNull
+    public static Set<String> namedIn(@Nullable String html) {
+        Set<String> out = new LinkedHashSet<>();
+        Matcher m = ADDRESS.matcher(html == null ? "" : html);
+        while (m.find()) {
+            String h = m.group(1);
+            h = h.substring(h.lastIndexOf('@') + 1).replaceFirst(":\\d*$", "").toLowerCase(Locale.ROOT);
+            if (h.matches("[a-z0-9.\\-]+") && h.contains(".")) out.add(h);
+        }
+        out.remove("www.w3.org");   // the name every drawing carries, never asked for anything
+        return out;
+    }
+
+    private static final Pattern NO_WEB = Pattern.compile("(?i)\\b(?:don'?t|do not|not|no|never|without|instead of)\\b"
+            + "[^.!?]{0,40}\\b(?:web|internet|online)\\b");
+    private static final Pattern WEB = Pattern.compile("(?i)\\b(?:web|online|internet)\\s+(?:picture|image|photo|font|video|logo)"
+            + "|\\b(?:from|off|on|via)\\s+(?:the\\s+)?(?:web|internet|online|net)\\b"
+            + "|\\b(?:picture|image|photo|font|video|logo)s?\\s+(?:that\\s+is\\s+|that's\\s+)?online\\b");
+
+    /** Whether the person's own words asked for something from {@code place}: they named it, or said to use the web. */
+    public static boolean askedFor(@Nullable String said, @NonNull String place) {
+        if (said == null) return false;
+        if (said.toLowerCase(Locale.ROOT).contains(place.replaceFirst("^www\\.", ""))) return true;
+        return WEB.matcher(said).find() && !NO_WEB.matcher(said).find();
+    }
+
+    private static final String[][] TYPES = {{"png", "image/png"}, {"jpg", "image/jpeg"}, {"gif", "image/gif"},
+            {"webp", "image/webp"}, {"avif", "image/avif"}, {"svg", "image/svg+xml"}, {"bmp", "image/bmp"}, {"css", "text/css"},
+            {"js", "text/javascript"}, {"js", "application/javascript"}, {"json", "application/json"}, {"woff2", "font/woff2"},
+            {"woff", "font/woff"}, {"ttf", "font/ttf"}, {"otf", "font/otf"}, {"mp4", "video/mp4"}, {"webm", "video/webm"},
+            {"mp3", "audio/mpeg"}};
+
+    /** The start of the name a copy of {@code url} is kept under; {@link #copyName} adds the kind of file. */
+    @NonNull
+    public static String copyKey(@NonNull String url) {
+        try {
+            byte[] d = MessageDigest.getInstance("SHA-256").digest(url.getBytes(StandardCharsets.UTF_8));
+            StringBuilder b = new StringBuilder("web-");
+            for (int i = 0; i < 12; i++) b.append(String.format(Locale.ROOT, "%02x", d[i]));
+            return b.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);   // every Java has it
+        }
+    }
+
+    @NonNull
+    public static String copyName(@NonNull String url, @NonNull String type) {
+        for (String[] t : TYPES) if (t[1].equals(type)) return copyKey(url) + "." + t[0];
+        String path = url.replaceFirst("[?#].*$", "").toLowerCase(Locale.ROOT);
+        for (String[] t : TYPES) if (path.endsWith("." + t[0])) return copyKey(url) + "." + t[0];
+        return copyKey(url) + ".bin";
+    }
+
+    @NonNull
+    public static String typeOf(@NonNull String copyName) {
+        for (String[] t : TYPES) if (copyName.endsWith("." + t[0])) return t[1];
+        return "application/octet-stream";
     }
 
     /** The page as it is drawn: the slide's own code with the guard in front (after the doctype, or it would lay out differently). */

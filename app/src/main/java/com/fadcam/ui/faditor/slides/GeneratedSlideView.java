@@ -34,6 +34,11 @@ public class GeneratedSlideView extends WebView {
     @Nullable private Runnable onDoubleTapListener;
     @Nullable private android.view.GestureDetector gestureDetector;
     private long pendingSeekMs = -1;
+    private long lastSeekMs = 0;
+    @Nullable private File loaded;
+    /** Every preview alive (main thread only), for {@link #reloadAll}. */
+    private static final java.util.Set<GeneratedSlideView> ALL =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     public GeneratedSlideView(@NonNull Context context) {
         super(context);
@@ -47,6 +52,7 @@ public class GeneratedSlideView extends WebView {
 
     @SuppressWarnings("SetJavaScriptEnabled")
     private void init() {
+        ALL.add(this);
         setBackgroundColor(Color.TRANSPARENT);
         WebSettings settings = getSettings();
         settings.setJavaScriptEnabled(true);
@@ -112,9 +118,19 @@ public class GeneratedSlideView extends WebView {
      */
     public void loadSlide(@NonNull File htmlFile) {
         ready = false;
+        loaded = htmlFile;
         File dir = htmlFile.getParentFile();
         if (dir != null) SlideFiles.ensureRuntimeIn(getContext(), dir);
         loadUrl(android.net.Uri.fromFile(htmlFile).toString());
+    }
+
+    /** The person changed what cards may use: every card on screen loads again, at the moment it was showing. */
+    public static void reloadAll() {
+        for (GeneratedSlideView v : new java.util.ArrayList<>(ALL)) {
+            if (v.loaded == null || !v.isAttachedToWindow()) continue;
+            v.pendingSeekMs = v.lastSeekMs;
+            v.loadSlide(v.loaded);
+        }
     }
 
     /**
@@ -150,6 +166,7 @@ public class GeneratedSlideView extends WebView {
 
     /** Seek the slide's GSAP timeline to the given local time (ms). */
     public void seekTo(long ms) {
+        lastSeekMs = ms;
         if (!ready) {
             pendingSeekMs = ms;
             return;

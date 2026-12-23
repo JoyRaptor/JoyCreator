@@ -131,7 +131,8 @@ public class SlideCaptureEngine {
             context.startActivity(intent);
 
             long frames = Math.max(1, Math.round((totalMs / 1000.0) * fps));
-            long timeoutMs = Math.max(MIN_TIMEOUT_MS, frames * PER_FRAME_BUDGET_MS);
+            long timeoutMs = Math.max(MIN_TIMEOUT_MS, frames * PER_FRAME_BUDGET_MS)
+                    + SlideRenderActivity.WEB_READY_MS + SlideRenderActivity.WEB_ARRIVE_MS;
             boolean completed = pending.latch.await(timeoutMs, TimeUnit.MILLISECONDS);
             if (!completed) {
                 return new Result(false, "Capture timed out", 0, outDir);

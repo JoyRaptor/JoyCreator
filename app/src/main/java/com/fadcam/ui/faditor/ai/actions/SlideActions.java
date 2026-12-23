@@ -58,8 +58,9 @@ final class SlideActions {
                 .help("Replace a slide's whole HTML with the new HTML. To change a slide's font, colour or words:"
                         + " get_slide first, edit the HTML minimally (change only what was asked), then send the"
                         + " entire file here, never a part. The file must keep the slide rules (one"
-                        + " Faditor.register(...) call, GSAP timelines, nothing from the network); if not, the app says"
-                        + " what to fix. Works for slides in line with the clips and slides on top of the video. The"
+                        + " Faditor.register(...) call, GSAP timelines); if not, the app says"
+                        + " what to fix. Nothing from the web unless the person asked for it: use the"
+                        + " project's own pictures or offer to make one. Works for slides in line with the clips and slides on top of the video. The"
                         + " slide keeps its place and length on the timeline. One Undo puts the old code back.")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
                 .where(WHERE)
@@ -106,6 +107,12 @@ final class SlideActions {
             return ActionResult.unchanged("That is already the slide's code, so nothing changed.");
         }
 
+        java.util.Set<String> extra = webNotAskedFor(html, old);
+        if (!extra.isEmpty()) {
+            throw new ActionError("That code loads something from the web (" + String.join(", ", extra) + ") and the person didn't"
+                    + " ask for that, so nothing changed. Use a picture from the project, or offer to make one.");
+        }
+
         GeneratedSource gs = f.gs;
         // Same duration rule as the code editor: the authored length, clamped to 0.8–20 s.
         long authored = SlideContract.extractAuthoredDurationMs(html,
@@ -147,9 +154,37 @@ final class SlideActions {
         String w = shorten(visibleWords(html));
         String name = w.isEmpty() ? "The slide" : "The slide \"" + w + "\"";
         return ActionResult.changed(name + " has the new code. Its place and length on the timeline stay the same."
-                                + (SlideOffline.wantsOutside(html) ? " " + ctx.app.getString(com.fadcam.R.string.slide_kept_offline) : ""),
+                                + webWords(ctx.app, ctx.projectId, html, old),
                         Arrays.asList(f.id))
                 .withDetail("It is drawn again from the new code the next time it is needed.");
+    }
+
+    // ── the web (owner, 12-23: only when the person asked for it) ────────────
+
+    /** The places {@code html} newly loads from that the person's own words didn't ask for. */
+    @NonNull
+    public static java.util.Set<String> webNotAskedFor(@NonNull String html, @Nullable String before) {
+        java.util.Set<String> places = newPlaces(html, before);
+        places.removeIf(p -> SlideOffline.askedFor(com.fadcam.ui.faditor.ai.AIChatState.liveAsk, p));
+        return places;
+    }
+
+    @NonNull
+    private static java.util.Set<String> newPlaces(@NonNull String html, @Nullable String before) {
+        if (!SlideOffline.wantsOutside(html)) return new java.util.LinkedHashSet<>();
+        java.util.Set<String> places = SlideOffline.namedIn(html);
+        places.removeAll(SlideOffline.namedIn(before));
+        return places;
+    }
+
+    /** The card uses the web because the person asked: lets it, and says so. Empty when it doesn't. */
+    @NonNull
+    public static String webWords(@NonNull android.content.Context app, @NonNull String projectId, @NonNull String html,
+                                  @Nullable String before) {
+        java.util.Set<String> places = newPlaces(html, before);
+        if (places.isEmpty() || !webNotAskedFor(html, before).isEmpty()) return "";
+        com.fadcam.ui.faditor.slides.SlideWeb.allow(app, projectId, places);
+        return " " + app.getString(com.fadcam.R.string.slide_from_the_web, String.join(", ", places));
     }
 
     // ── finding slides ───────────────────────────────────────────────────────

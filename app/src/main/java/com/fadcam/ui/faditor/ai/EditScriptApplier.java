@@ -738,7 +738,7 @@ public class EditScriptApplier {
             Uri sourceUri = Uri.fromFile(renderMp4);
 
             Clip clip = new Clip(clipId, sourceUri, 0, durationMs,
-                    com.fadcam.ui.faditor.slides.SlideRenderer.SLIDE_MAX_DURATION_MS,
+                    com.fadcam.ui.faditor.slides.SlideContract.SLIDE_MAX_DURATION_MS,
                     1.0f, false, 1.0f, 0, false, false, "none", 0f, 0f, 1f, 1f);
 
             GeneratedSource gs = new GeneratedSource(mode,

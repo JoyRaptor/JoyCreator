@@ -13,29 +13,51 @@ import com.fadcam.R;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Keeps a slide's page on the phone (rules in {@link SlideOffline}), the same way in the preview and in the film.
- * Refuses everything outside, answers a refused picture with a plain note, never lets the page go elsewhere, and
- * puts the guard in front of the slide's own page as it loads (the file on disk stays as it was written).
+ * Stands between a card's page and the web, the same way in the preview and in the film (rules in {@link SlideOffline}
+ * and {@link SlideWeb}). The page never reaches a server itself: this brings what the person allows (a saved copy
+ * first), draws a plain note for a picture that is not there, and never lets the page go elsewhere. The guard is put
+ * in front of the page as it loads; the file on disk stays as it was written.
  */
 final class SlideOfflineClient extends WebViewClient {
 
-    private final String note;
+    private final Context context;
+    @Nullable private volatile File page;
+    private volatile boolean usesWeb;
+    private final AtomicInteger bringing = new AtomicInteger();
+    private final Set<String> without = ConcurrentHashMap.newKeySet();
 
-    private SlideOfflineClient(@NonNull Context context) {
-        note = SlideOffline.note(context.getString(R.string.slide_picture_left_out),
-                context.getString(R.string.slide_picture_left_out_why));
-    }
+    private SlideOfflineClient(@NonNull Context context) { this.context = context; }
 
     /** Every WebView that draws a slide calls this before it loads one. */
-    static void guard(@NonNull WebView view) {
+    @NonNull
+    static SlideOfflineClient guard(@NonNull WebView view) {
         view.getSettings().setBlockNetworkLoads(true);   // even what this client is never asked about
-        view.setWebViewClient(new SlideOfflineClient(view.getContext()));
+        SlideOfflineClient c = new SlideOfflineClient(view.getContext());
+        view.setWebViewClient(c);
+        return c;
     }
+
+    /** The page asks for something from the web, so a film must wait for it to arrive. */
+    boolean usesWeb() { return usesWeb; }
+
+    /** Something is still on its way. */
+    boolean waiting() { return bringing.get() > 0; }
+
+    /** The addresses this page had to go without. */
+    @NonNull
+    Set<String> without() { return without; }
 
     @Override
     public boolean shouldOverrideUrlLoading(@NonNull WebView view, @NonNull WebResourceRequest request) {
@@ -54,23 +76,65 @@ final class SlideOfflineClient extends WebViewClient {
                 if ("accept".equalsIgnoreCase(h.getKey())) accept = h.getValue();
             }
         }
-        if (!request.isForMainFrame() && SlideOffline.isPicture(accept, url)) return answer(200, "OK", "image/svg+xml", note);
-        return answer(403, "Kept on the phone", "text/plain", "");
+        File html = page;
+        File project = html == null ? null : SlideWeb.projectOf(html);
+        // Only something fetched to be looked at: a page that sends, or goes somewhere, gets nothing.
+        if (request.isForMainFrame() || project == null || !"GET".equalsIgnoreCase(request.getMethod())
+                || !url.toLowerCase(Locale.ROOT).startsWith("http")) return refuse();
+        usesWeb = true;
+        bringing.incrementAndGet();
+        try {
+            return bring(project, url, SlideOffline.isPicture(accept, url));
+        } finally {
+            bringing.decrementAndGet();
+        }
+    }
+
+    @NonNull
+    private WebResourceResponse bring(@NonNull File project, @NonNull String url, boolean picture) {
+        String place = SlideWeb.place(url);
+        String id = project.getName();
+        File f = SlideWeb.savedCopy(project, url);
+        boolean allowed = SlideWeb.allowed(context, id, place);
+        if (f == null && allowed) f = SlideWeb.fetch(context, project, url, picture);
+        if (f != null) {
+            try {
+                return answer(200, "OK", SlideOffline.typeOf(f.getName()), new FileInputStream(f));
+            } catch (IOException e) {
+                com.fadcam.FLog.w("SlideOfflineClient", "a copy went away", e);
+            }
+        }
+        without.add(url);
+        if (!allowed && !SlideWeb.refused(context, id, place)) SlideWeb.ask(id, place, picture);
+        if (!picture) return refuse();
+        return answer(200, "OK", "image/svg+xml", bytes(SlideOffline.note(
+                context.getString(allowed ? R.string.slide_picture_missing : R.string.slide_picture_left_out),
+                context.getString(allowed ? R.string.slide_picture_missing_why : R.string.slide_picture_left_out_why, place))));
     }
 
     /** The slide's own file with the guard in front; null (the WebView reads it itself) for anything that isn't a file. */
     @Nullable
-    private static WebResourceResponse guardedPage(@NonNull WebResourceRequest request) {
+    private WebResourceResponse guardedPage(@NonNull WebResourceRequest request) {
         String path = request.getUrl().getPath();
         if (!"file".equalsIgnoreCase(request.getUrl().getScheme()) || path == null || path.startsWith("/android_asset/")) return null;
-        String html = SlideHtmlReader.read(new File(path));
-        return html == null ? null : answer(200, "OK", "text/html", SlideOffline.guarded(html));
+        File file = new File(path);
+        page = file;
+        without.clear();
+        String html = SlideHtmlReader.read(file);
+        usesWeb = html != null && SlideOffline.wantsOutside(html);
+        return html == null ? null : answer(200, "OK", "text/html", bytes(SlideOffline.guarded(html)));
     }
 
     @NonNull
-    private static WebResourceResponse answer(int code, @NonNull String reason, @NonNull String type, @NonNull String body) {
-        return new WebResourceResponse(type, "utf-8", code, reason,
-                Collections.singletonMap("Access-Control-Allow-Origin", "*"),
-                new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)));
+    private static WebResourceResponse refuse() { return answer(403, "Kept on the phone", "text/plain", bytes("")); }
+
+    @NonNull
+    private static InputStream bytes(@NonNull String s) { return new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8)); }
+
+    @NonNull
+    private static WebResourceResponse answer(int code, @NonNull String reason, @NonNull String type, @NonNull InputStream body) {
+        boolean words = type.startsWith("text/") || type.endsWith("xml") || type.endsWith("json");
+        return new WebResourceResponse(type, words ? "utf-8" : null, code, reason,
+                Collections.singletonMap("Access-Control-Allow-Origin", "*"), body);
     }
 }

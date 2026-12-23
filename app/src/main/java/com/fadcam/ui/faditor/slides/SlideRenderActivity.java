@@ -75,7 +75,13 @@ public class SlideRenderActivity extends Activity {
     private static final String ASSET_BASE = "file:///android_asset/faditor/";
     private static final String READY_TITLE = "FADITOR_READY";
 
+    /** Longer waits, only for a card that uses the web: for the page to come up, then for its pictures to arrive. */
+    static final long WEB_READY_MS = 30_000;
+    static final long WEB_ARRIVE_MS = 25_000;
+
     private WebView webView;
+    private SlideOfflineClient web;
+    @Nullable private File page;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     @Nullable private String requestId;
@@ -235,14 +241,15 @@ public class SlideRenderActivity extends Activity {
         // Map CSS px 1:1 to layout px regardless of device density.
         webView.setInitialScale(100);
 
-        SlideOfflineClient.guard(webView);
+        web = SlideOfflineClient.guard(webView);
+        page = htmlFile;
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onReceivedTitle(WebView view, String title) {
                 super.onReceivedTitle(view, title);
                 if (READY_TITLE.equals(title) && !started) {
                     started = true;
-                    handler.post(SlideRenderActivity.this::beginCapture);
+                    handler.post(() -> whenArrived(System.currentTimeMillis() + WEB_ARRIVE_MS));
                 }
             }
         });
@@ -266,9 +273,25 @@ public class SlideRenderActivity extends Activity {
         }
 
         // Safety: if the page never signals ready, bail after a timeout.
-        handler.postDelayed(() -> {
+        final Runnable giveUp = () -> {
             if (!started) failAndFinish("Timed out waiting for FADITOR_READY");
+        };
+        handler.postDelayed(() -> {
+            if (!started && web.usesWeb()) handler.postDelayed(giveUp, WEB_READY_MS); else giveUp.run();
         }, 15000);
+    }
+
+    /** A card that uses the web isn't filmed before its pictures, styles and fonts are in (or known to be missing). */
+    private void whenArrived(long until) {
+        if (webView == null) return;
+        if (!web.usesWeb() || System.currentTimeMillis() > until) {
+            beginCapture();
+            return;
+        }
+        webView.evaluateJavascript("document.readyState==='complete'&&(!document.fonts||document.fonts.status==='loaded')", in -> {
+            if ("true".equals(in) && !web.waiting()) beginCapture();
+            else handler.postDelayed(() -> whenArrived(until), 150);
+        });
     }
 
     private void forceLayout() {
@@ -363,6 +386,7 @@ public class SlideRenderActivity extends Activity {
         if (finishedReported) return;
         finishedReported = true;
         FLog.i(TAG, "Captured " + frameCount + " frames to " + outDir);
+        if (page != null) SlideWeb.drewWithout(page, web.without());
         String encodePath = getIntent().getStringExtra(EXTRA_ENCODE_MP4);
         if (encodePath != null && !encodePath.isEmpty()) {
             // FFmpeg blocks for seconds — keep it off the main thread.

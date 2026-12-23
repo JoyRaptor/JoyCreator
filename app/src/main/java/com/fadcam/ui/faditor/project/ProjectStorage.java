@@ -2603,9 +2603,9 @@ public class ProjectStorage {
             if (clip.getGeneratedSource() != null
                     && !clip.getGeneratedSource().isOverlay()
                     && clip.getSourceDurationMs()
-                            < com.fadcam.ui.faditor.slides.SlideRenderer.SLIDE_MAX_DURATION_MS) {
+                            < com.fadcam.ui.faditor.slides.SlideContract.SLIDE_MAX_DURATION_MS) {
                 clip.setSourceDurationMs(
-                        com.fadcam.ui.faditor.slides.SlideRenderer.SLIDE_MAX_DURATION_MS);
+                        com.fadcam.ui.faditor.slides.SlideContract.SLIDE_MAX_DURATION_MS);
             }
         }
         // Per-item compositing spec — restored for masters AND overlays (the

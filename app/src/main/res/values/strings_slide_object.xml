@@ -8,6 +8,24 @@
     <string name="studio_slide_object_undo">Add slide object</string>
     <!-- Drawn in the slide where a picture was left out. Keep each short: it has to fit the picture's room. -->
     <string name="slide_picture_left_out">Picture left out</string>
-    <string name="slide_picture_left_out_why">It was on the internet</string>
-    <string name="slide_kept_offline">This slide asked for something from the internet. Slides stay on your phone, so it was left out.</string>
+    <string name="slide_picture_left_out_why">It\'s on %1$s</string>
+    <string name="slide_picture_missing">Picture missing</string>
+    <string name="slide_picture_missing_why">%1$s didn\'t answer</string>
+    <!-- A card (slide) that uses the web. %1$s is one place, or several: "example.com, pictures.org". -->
+    <string name="slide_web_ask_title">Load from the web?</string>
+    <string name="slide_web_ask_picture">This card wants to load a picture from %1$s.</string>
+    <string name="slide_web_ask_things">This card wants to load something from %1$s.</string>
+    <string name="slide_web_allow">Allow</string>
+    <string name="slide_web_not_now">Not now</string>
+    <string name="slide_web_offer_copy">A card uses the web. Save a copy and it works without internet.</string>
+    <string name="slide_web_save_copy">Save a copy</string>
+    <string name="slide_web_saved">Copy saved in this project</string>
+    <string name="slide_web_not_saved">The copy couldn\'t be saved. Is the phone full?</string>
+    <string name="slide_web_missing_title">A picture is missing</string>
+    <string name="slide_web_missing_not_allowed">A card uses a picture from %1$s, and you haven\'t allowed it. The film would show a note in its place.</string>
+    <string name="slide_web_missing_no_answer">A card uses a picture from %1$s, and it didn\'t answer. The film would show a note in its place.</string>
+    <string name="slide_web_try_again">Try again</string>
+    <string name="slide_web_export_anyway">Export anyway</string>
+    <!-- Joybot, after making a card with a picture the person asked for from the web. -->
+    <string name="slide_from_the_web">It uses something from the web (%1$s), so it needs the internet until you save a copy in the project.</string>
 </resources>

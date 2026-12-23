@@ -15,6 +15,13 @@ import androidx.annotation.Nullable;
  */
 public final class SlideContract {
 
+    /**
+     * Trim ceiling for slide clips (JoyRaptor 2026-07-16): a slide can be stretched
+     * up to this long — the animation time-remaps to fill whatever window the
+     * trim bars define, so the ceiling is a UX constant, not the authored length.
+     */
+    public static final long SLIDE_MAX_DURATION_MS = 30_000L;
+
     private SlideContract() { }
 
     /**
@@ -248,8 +255,7 @@ public final class SlideContract {
             return "must contain at least one gsap.timeline(...)";
         }
         String[] banned = {"fetch(", "XMLHttpRequest", "setInterval(", "setTimeout(",
-                "requestAnimationFrame(", "Date.now(", "<script src=\"http",
-                "@import url(http"};
+                "requestAnimationFrame(", "Date.now("};   // the web is SlideWeb's to allow, not a broken rule
         for (String b : banned) {
             if (html.contains(b)) return "contains forbidden token: " + b;
         }

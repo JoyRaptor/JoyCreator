@@ -377,6 +377,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             };
     /** Live, scrubbable WebView preview for AI-generated slide clips. */
     private com.fadcam.ui.faditor.slides.GeneratedSlideView slidePreview;
+    /** What is said about cards that use the web (owner, 12-23). */
+    private final com.fadcam.ui.faditor.slides.SlideWebPrompts slideWeb =
+            new com.fadcam.ui.faditor.slides.SlideWebPrompts(this, new com.fadcam.ui.faditor.slides.SlideWebPrompts.Host() {
+                @Nullable @Override public FaditorProject project() { return project; }
+                @NonNull @Override public java.io.File folder(@NonNull FaditorProject p) { return projectStorage.projectDir(p.getId()); }
+                @Override public void drawCards() { cardsRedrawn = true; renderSlidesInBackground(); }
+            });
+    /** A card is being drawn again under the same file name, so the player must open it again. */
+    private boolean cardsRedrawn;
     private boolean noWebView;
     /** Clip id whose HTML is currently loaded into {@link #slidePreview}. */
     private String loadedSlideClipId;
@@ -3283,6 +3292,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // A chat inside this editor (TAB-1 K7b) stays where it is; one on its own screen has gone.
         if (chatPane == null) leaveChatPanel(); else chatPane.onResume();
         checkRunningExportState();
+        com.fadcam.ui.faditor.slides.SlideWeb.setAsker(slideWeb);
         takeSharedFiles(0);
         takeBringInFromJoybot();
         // LIB-m3: a file this project uses was renamed in the Library while the editor waited behind it
@@ -3663,6 +3673,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Override
     protected void onPause() {
         super.onPause();
+        com.fadcam.ui.faditor.slides.SlideWeb.clearAsker(slideWeb);
         cc.joycreator.textlab.LookQuiet.left();
         if (angleStrip != null) {
             angleStrip.setPlayheadMs(lastPlayheadAbsoluteMs, false);
@@ -18390,6 +18401,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         java.io.File slideProjectDir;
         try {
             slideProjectDir = projectStorage.projectDir(project.getId());
+            com.fadcam.ui.faditor.slides.SlideWeb.drawMissingAgain(this, slideProjectDir, project);
             pendingSlides = com.fadcam.ui.faditor.slides.SlideRenderer
                     .collectUnrendered(slideProjectDir, project);
             pendingOverlaySlides = com.fadcam.ui.faditor.slides.SlideRenderer
@@ -18400,13 +18412,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             pendingOverlaySlides = java.util.Collections.emptyList();
             slideProjectDir = null;
         }
-        if (pendingSlides.isEmpty() && pendingOverlaySlides.isEmpty()) {
+        // A picture missing from a card is said before the film is made, never found in it (owner, 12-23).
+        final Runnable makeIt = () -> {
             if (stems) {
                 doStartStemExports(queued);
             } else {
                 doStartOutOfProcessExport(audioOnly, frameTimeMs, frameJpeg, queued,
                         namedRegions, rangeStartMs, rangeEndMs);
             }
+        };
+        final Runnable onceMore = () -> startOutOfProcessExportNow(audioOnly, frameTimeMs, frameJpeg, queued,
+                namedRegions, rangeStartMs, rangeEndMs, stems);
+        final Runnable checkThenMakeIt = () -> {
+            if (audioOnly || stems || !slideWeb.missingBeforeFilm(() -> exportGoesOn(queued, onceMore),
+                    () -> exportGoesOn(queued, makeIt), () -> { })) {
+                makeIt.run();
+                return;
+            }
+            exportStartedLocallyAtMs = 0;
+            if (!queued) hideExportProgress();
+        };
+        if (pendingSlides.isEmpty() && pendingOverlaySlides.isEmpty()) {
+            checkThenMakeIt.run();
             return;
         }
 
@@ -18433,14 +18460,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     return;
                 }
                 resolvableCache.clear();
-                if (stems) {
-                    doStartStemExports(queued);
-                } else {
-                    doStartOutOfProcessExport(audioOnly, frameTimeMs, frameJpeg, queued,
-                            namedRegions, rangeStartMs, rangeEndMs);
-                }
+                checkThenMakeIt.run();
             });
         });
+    }
+
+    /** The person answered about a missing picture: the export's screen comes back and it carries on. */
+    private void exportGoesOn(boolean queued, @NonNull Runnable next) {
+        if (!queued) {
+            showExportProgress();
+            if (exportProgressText != null) exportProgressText.setText(R.string.export_preparing);
+        }
+        getWindow().getDecorView().postDelayed(next, 260);   // after the old screen's own fade
     }
 
     @NonNull
@@ -18465,7 +18496,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             final java.util.List<com.fadcam.ui.faditor.model.TextOverlayItem> pendingOverlays =
                     com.fadcam.ui.faditor.slides.SlideRenderer
                             .collectUnrenderedOverlays(projectDir, project);
-            if (pending.isEmpty() && pendingOverlays.isEmpty()) return;
+            if (pending.isEmpty() && pendingOverlays.isEmpty()) {
+                slideWeb.drawnAgain();
+                return;
+            }
             slideRenderExecutor().execute(() -> {
                 String err = com.fadcam.ui.faditor.slides.SlideRenderer
                         .renderAll(this, projectDir, pending);
@@ -18484,6 +18518,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (editorTimeline != null) editorTimeline.invalidate();
                     // Persist the renderStateHash stamps the render just wrote.
                     scheduleAutoSave();
+                    if (cardsRedrawn && project != null && (playerManager == null || !playerManager.isPlaying())) {
+                        cardsRedrawn = false;
+                        seatFilmAt(project.getTimeline(), lastPlayheadAbsoluteMs, false);
+                    }
+                    if (!slideWeb.drawnAgain()) slideWeb.offerCopy();
                 });
             });
         } catch (Exception e) {
@@ -57996,7 +58035,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             if (asObject) {
                 finishSlideObjectImport(applier.getLastGeneratedClipId());
-                sayIfSlideKeptOffline(html);
                 FLog.d(TAG, "Imported external slide as an object at " + startMs
                         + "ms duration=" + durationMs + "ms source=" + sourceLabel);
                 return;
@@ -58017,7 +58055,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             // TODO(strings)
             JoyToast.done(this, R.string.studio_toast_animated_slide_added_preparing_video_in, Toast.LENGTH_SHORT).show();
-            sayIfSlideKeptOffline(html);
             FLog.d(TAG, "Imported external slide at index " + insertIndex
                     + " duration=" + durationMs + "ms source=" + sourceLabel
                     + " contractV=" + contractVersion);
@@ -58025,13 +58062,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             FLog.e(TAG, "Slide import failed", e);
             // TODO(strings)
             JoyToast.error(this, R.string.studio_toast_slide_import_failed, Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    /** A slide that asked for something from the internet: say it was left out (its picture is a note, SlideOffline). */
-    private void sayIfSlideKeptOffline(@NonNull String html) {
-        if (com.fadcam.ui.faditor.slides.SlideOffline.wantsOutside(html)) {
-            JoyToast.makeText(this, R.string.slide_kept_offline, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -58094,7 +58124,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         SlideCodeBottomSheet sheet = SlideCodeBottomSheet.newInstance();
         sheet.setInitialHtml(html);
         final String before = html;
-        sheet.setCallback(newHtml -> applySlideCodeEdit(clip, before, newHtml));
+        sheet.setCallback((newHtml, pastedWhole) -> applySlideCodeEdit(clip, before, newHtml, pastedWhole));
+        if (slideWeb.hasSomethingToSave()) sheet.setSaveWebCopies(slideWeb::saveCopies);
         sheet.show(getSupportFragmentManager(), "slideCode");
     }
 
@@ -58105,7 +58136,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * undo step restores the previous HTML and clip.
      */
     private void applySlideCodeEdit(@NonNull Clip oldClip, @NonNull String oldHtml,
-                                    @NonNull String rawNewHtml) {
+                                    @NonNull String rawNewHtml, boolean pastedWhole) {
         String html = com.fadcam.ui.faditor.slides.SlideContract.stripFences(rawNewHtml);
         if (html.trim().equals(oldHtml.trim())) return;
         String reason = com.fadcam.ui.faditor.slides.SlideContract.validate(html);
@@ -58133,6 +58164,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         try {
             java.io.File projectDir = projectStorage.projectDir(project.getId());
+            // Their own words in their own card: no asking. A whole card pasted in may be anyone's, so it asks.
+            if (!pastedWhole) com.fadcam.ui.faditor.slides.SlideWeb.personWrote(this, projectDir.getName(), html, oldHtml);
             int[] dims = com.fadcam.ui.faditor.slides.SlideFiles.dimensionsFor(project);
             com.fadcam.ui.faditor.slides.SlideFiles.writeHtml(
                     projectDir, oldClip.getId(), html);
@@ -58147,7 +58180,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             Clip fresh = new Clip(oldClip.getId(), Uri.fromFile(renderMp4),
                     0, durationMs,
-                    com.fadcam.ui.faditor.slides.SlideRenderer.SLIDE_MAX_DURATION_MS,
+                    com.fadcam.ui.faditor.slides.SlideContract.SLIDE_MAX_DURATION_MS,
                     1.0f, false, 1.0f, 0, false, false, "none", 0f, 0f, 1f, 1f);
             com.fadcam.ui.faditor.model.GeneratedSource oldGs = oldClip.getGeneratedSource();
             com.fadcam.ui.faditor.model.GeneratedSource gs =
@@ -58197,7 +58230,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 endStructuralEdit(slideAnchors, "slideCode");
             }
 
-            sayIfSlideKeptOffline(html);
             loadedSlideClipId = null;
             hideSlidePreview();
             selectSegment(clipIndex);

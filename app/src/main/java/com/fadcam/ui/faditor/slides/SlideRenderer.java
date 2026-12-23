@@ -36,13 +36,6 @@ public final class SlideRenderer {
     /** Slide render framerate — matches the export pipeline's common framerate. */
     public static final int RENDER_FPS = 30;
 
-    /**
-     * Trim ceiling for slide clips (JoyRaptor 2026-07-16): a slide can be stretched
-     * up to this long — the animation time-remaps to fill whatever window the
-     * trim bars define, so the ceiling is a UX constant, not the authored length.
-     */
-    public static final long SLIDE_MAX_DURATION_MS = 30_000L;
-
     private SlideRenderer() { }
 
     /**
@@ -72,7 +65,7 @@ public final class SlideRenderer {
     /**
      * Renderer/runtime revision folded into the state stamp: bumping it makes
      * every existing bake stale so runtime fixes (e.g. the true-duration seek
-     * rescale) reach already-rendered slides. r3: a picture from the internet is a note (12-23).
+     * rescale) reach already-rendered slides. r3: the web only where it is allowed, a note elsewhere (12-23).
      */
     private static final String RENDERER_REV = "r3";
 
@@ -204,6 +197,7 @@ public final class SlideRenderer {
             if (!encoded) {
                 return "slide encode failed";
             }
+            SlideWeb.noteMissing(projectDir, html, gs.contentHash);
             gs.renderStateHash = stateHash;
             gs.renderCacheUri = android.net.Uri.fromFile(baked).toString();
             clip.repointGeneratedSlideSource(android.net.Uri.fromFile(baked));
@@ -309,6 +303,7 @@ public final class SlideRenderer {
                 .capturePngSequence(context, html.getAbsolutePath(), w, h,
                         RENDER_FPS, authoredMs, span, 0, span, frameDir);
         if (!captured.ok) return "overlay capture failed: " + captured.error;
+        SlideWeb.noteMissing(projectDir, html, gs.contentHash);
         gs.renderSequenceDir = android.net.Uri.fromFile(frameDir).toString();
         gs.renderStateHash = state;
         return null;

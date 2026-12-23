@@ -34,12 +34,15 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
 
     /** Receives the edited HTML when the user hits Apply. */
     public interface Callback {
-        void onApply(@NonNull String html);
+        /** @param pastedWhole a whole card was pasted in, so it may be someone else's */
+        void onApply(@NonNull String html, boolean pastedWhole);
     }
 
     @Nullable private Callback callback;
     @Nullable private String initialHtml;
     @Nullable private EditText codeBox;
+    @Nullable private Runnable saveWebCopies;
+    private boolean pastedWhole;
 
     public static SlideCodeBottomSheet newInstance() {
         return new SlideCodeBottomSheet();
@@ -47,6 +50,11 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
 
     public void setCallback(@Nullable Callback callback) {
         this.callback = callback;
+    }
+
+    /** Shows "Save web pictures": something this project's cards use from the web has no copy in it yet. */
+    public void setSaveWebCopies(@Nullable Runnable save) {
+        this.saveWebCopies = save;
     }
 
     public void setInitialHtml(@Nullable String html) {
@@ -133,6 +141,15 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
             }
         });
         codeBox.setText(initialHtml != null ? initialHtml : "");
+        codeBox.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                // One change that brings a page's opening with it is a paste, not typing.
+                if (count > 40 && s.subSequence(start, start + count).toString().toLowerCase(java.util.Locale.ROOT)
+                        .contains("<html")) pastedWhole = true;
+            }
+            @Override public void afterTextChanged(android.text.Editable s) { }
+        });
         LinearLayout.LayoutParams codeLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, (int) (340 * dp));
         codeLp.bottomMargin = (int) (12 * dp);
@@ -169,10 +186,20 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
         }));
         buttons.addView(makeButton(getString(R.string.studio_slidecode_apply), true, dp, () -> {
             if (callback != null && codeBox != null) {
-                callback.onApply(codeBox.getText().toString());
+                callback.onApply(codeBox.getText().toString(), pastedWhole);
             }
             dismiss();
         }));
+        if (saveWebCopies != null) {
+            LinearLayout web = new LinearLayout(requireContext());
+            web.setGravity(Gravity.END);
+            web.setPadding(0, 0, 0, (int) (8 * dp));
+            web.addView(makeButton(getString(R.string.slide_web_save_copy), false, dp, () -> {
+                if (saveWebCopies != null) saveWebCopies.run();
+                dismiss();
+            }));
+            root.addView(web);
+        }
         root.addView(buttons);
 
         androidx.core.widget.NestedScrollView scroll =

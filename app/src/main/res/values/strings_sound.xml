@@ -50,4 +50,21 @@
         <item quantity="one">%1$d cut, %2$s s shorter. Tap the + to put it back.</item>
         <item quantity="other">%1$d cut, %2$s s shorter. Tap a + to put one back.</item>
     </plurals>
+
+    <string name="sound_tidy">Tidy</string>
+    <string name="sound_tidy_title">Tidy this up</string>
+    <string name="sound_tidy_go">Do it</string>
+    <string name="sound_tidy_clean">Clean the voice</string>
+    <string name="sound_tidy_clean_sub">Noise, echo and hum, and an even loudness</string>
+    <string name="sound_tidy_ends">Trim the quiet ends</string>
+    <string name="sound_tidy_guess">A guess, so it starts off</string>
+    <string name="sound_tidy_done">Tidied, %1$s s shorter. Tap a + to put a cut back.</string>
+    <plurals name="sound_tidy_gaps">
+        <item quantity="one">Close %d long gap</item>
+        <item quantity="other">Close %d long gaps</item>
+    </plurals>
+    <plurals name="sound_tidy_ums">
+        <item quantity="one">Take out %d um</item>
+        <item quantity="other">Take out %d ums</item>
+    </plurals>
 </resources>

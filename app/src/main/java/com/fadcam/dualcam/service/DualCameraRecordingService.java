@@ -395,6 +395,7 @@ public class DualCameraRecordingService extends Service {
 
         FLog.i(TAG, "Stopping dual camera recording");
         roomWatch.cancel();
+        filmWatch.cancel();
         isStopping = true;
         state = DualCameraState.DISABLED;
         fallbackMode = false;
@@ -1434,6 +1435,8 @@ public class DualCameraRecordingService extends Service {
             if (secondFile != null) secondFile.start();
             roomWatch.start();
             state = DualCameraState.RECORDING;
+            filmWatch.start(com.fadcam.media.FilmWatch.AGAIN_S, recordingPipeline::picturesWritten,
+                    () -> state == DualCameraState.RECORDING, this::noFilm);
             recordingStartTime = SystemClock.elapsedRealtime();
             prefs.setRecordingInProgress(true);
 
@@ -1541,6 +1544,19 @@ public class DualCameraRecordingService extends Service {
         FLog.w(TAG, "Stopping the front and back recording: no room to go on");
         JoyToast.error(getApplicationContext(), messageRes, Toast.LENGTH_LONG).show();
         handleStopDualRecording();
+    }
+
+    private final com.fadcam.media.FilmWatch filmWatch = new com.fadcam.media.FilmWatch(new Handler(Looper.getMainLooper()));
+
+    /** The take has run for a while and no picture reached its file: says so and stops, leaving no empty file. */
+    private void noFilm() {
+        if (state != DualCameraState.RECORDING) return;
+        FLog.e(TAG, "No picture has reached the file: stopping");
+        com.fadcam.services.EmptyTake take = new com.fadcam.services.EmptyTake();
+        take.made(this, safRecordingUri == null ? outputFileInApp : null, safRecordingUri);
+        com.fadcam.media.RecorderSays.warn(this, R.string.record_did_not_start);
+        handleStopDualRecording();
+        take.removeIfEmpty(getApplicationContext());
     }
 
     /** Removes the empty file made a moment ago for a recording that will not start. */

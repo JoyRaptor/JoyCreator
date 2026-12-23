@@ -28,7 +28,7 @@ public final class EmptyTake {
     @Nullable private File file;
     @Nullable private Uri doc;
 
-    void made(@NonNull Context c, @Nullable File file, @Nullable Uri doc) {
+    public void made(@NonNull Context c, @Nullable File file, @Nullable Uri doc) {
         this.file = file;
         this.doc = doc;
         String name = file != null ? file.getAbsolutePath() : doc != null ? doc.toString() : null;
@@ -36,7 +36,7 @@ public final class EmptyTake {
     }
 
     /** After the recorder has let go of the file. True when one with no film was there and is gone. */
-    boolean removeIfEmpty(@NonNull Context c) {
+    public boolean removeIfEmpty(@NonNull Context c) {
         File f = file;
         Uri d = doc;
         file = null;

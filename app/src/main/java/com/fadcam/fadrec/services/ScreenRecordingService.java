@@ -1,6 +1,7 @@
 package com.fadcam.fadrec.services;
 
 
+import com.fadcam.fadrec.MediaProjectionHelper;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
@@ -81,6 +82,12 @@ public class ScreenRecordingService extends Service {
     private final java.util.concurrent.atomic.AtomicBoolean finishing = new java.util.concurrent.atomic.AtomicBoolean();
     private boolean begunAgain;                 // this take was started again because the first got no picture
     @Nullable private VirtualDisplay displayToGoOnWith;
+    /** "Turn off" while staying ready. */
+    public static final String ACTION_END_READY = "com.fadcam.ACTION_SCREEN_RECORDING_END_READY";
+    /** The screen's capture, resting between two takes with nothing to draw on: "Stay ready to record". */
+    @Nullable private VirtualDisplay restingDisplay;
+    private volatile boolean projectionGone;        // Android or the person ended it: there is nothing to stay ready with
+    @Nullable private MediaProjection.Callback projectionCallback;
     // SAF storage support (for custom storage location)
     private android.os.ParcelFileDescriptor safRecordingPfd;
     private android.net.Uri safRecordingUri; // Track SAF URI for notification/broadcasting
@@ -155,7 +162,16 @@ public class ScreenRecordingService extends Service {
         backgroundThread.start();
         backgroundHandler = new Handler(backgroundThread.getLooper());
 
-        // Get screen metrics
+        readScreenSize();
+
+        // Create notification channel
+        createNotificationChannel();
+
+        FLog.d(TAG, "ScreenRecordingService created successfully");
+    }
+
+    /** The chosen size; read again for each take, because the service may have stayed ready since the last. */
+    private void readScreenSize() {
         WindowManager windowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         if (windowManager != null) {
             DisplayMetrics metrics = new DisplayMetrics();
@@ -170,11 +186,6 @@ public class ScreenRecordingService extends Service {
             FLog.d(TAG, String.format("Screen recording resolution: %dx%d (device: %dx%d @%ddpi)",
                     screenWidth, screenHeight, metrics.widthPixels, metrics.heightPixels, screenDensity));
         }
-        
-        // Create notification channel
-        createNotificationChannel();
-        
-        FLog.d(TAG, "ScreenRecordingService created successfully");
     }
 
     @Override
@@ -220,6 +231,10 @@ public class ScreenRecordingService extends Service {
 
             case Constants.INTENT_ACTION_START_SCREEN_PREVIEW_ONLY:
                 handleStartPreviewOnly(intent);
+                break;
+
+            case ACTION_END_READY:
+                endReady();
                 break;
 
             case Constants.INTENT_ACTION_STOP_SCREEN_PREVIEW_ONLY:
@@ -268,11 +283,15 @@ public class ScreenRecordingService extends Service {
 
         Notification notification = createNotification();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+            androidx.core.app.ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }
 
+        if (restingDisplay != null) {           // Android 14+: one picture per yes; the preview brings its own
+            forgetReady();
+            releaseProjectionIfIdle();
+        }
         if (!ensureMediaProjection(intent)) {
             return;
         }
@@ -332,7 +351,7 @@ public class ScreenRecordingService extends Service {
         Notification notification = createNotification();
         
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+            androidx.core.app.ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }
@@ -345,6 +364,12 @@ public class ScreenRecordingService extends Service {
         if (!ensureMediaProjection(intent)) {
             return;
         }
+        MediaProjectionHelper.setReady(false);
+        if (restingDisplay != null) {
+            displayToGoOnWith = restingDisplay;
+            restingDisplay = null;
+        }
+        readScreenSize();
         previewOnlyActive = false;
         releasePreviewOnlyVirtualDisplay();
         
@@ -403,10 +428,13 @@ public class ScreenRecordingService extends Service {
                 throw new RuntimeException("MediaProjectionManager.getMediaProjection() returned null");
             }
 
-            mediaProjection.registerCallback(new MediaProjection.Callback() {
+            projectionGone = false;
+            projectionCallback = new MediaProjection.Callback() {
                 @Override
                 public void onStop() {
                     FLog.d(TAG, "MediaProjection stopped externally");
+                    projectionGone = true;
+                    forgetReady();
                     com.fadcam.fadrec.MediaProjectionHelper.clearGrant();
                     previewOnlyActive = false;
                     releasePreviewOnlyVirtualDisplay();
@@ -418,7 +446,8 @@ public class ScreenRecordingService extends Service {
                         stopSelf();
                     }
                 }
-            }, backgroundHandler);
+            };
+            mediaProjection.registerCallback(projectionCallback, backgroundHandler);
             return true;
         } catch (SecurityException e) {
             FLog.e(TAG, "SecurityException creating MediaProjection - permission may have been revoked", e);
@@ -480,12 +509,55 @@ public class ScreenRecordingService extends Service {
         }
         if (mediaProjection != null) {
             try {
+                // Our own ending is no withdrawal: heard as one, it threw the person's yes away after every take,
+                // and Android 13 and older asked again each time.
+                if (projectionCallback != null) mediaProjection.unregisterCallback(projectionCallback);
+                projectionCallback = null;
                 mediaProjection.stop();
             } catch (Exception e) {
                 FLog.e(TAG, "Error stopping MediaProjection", e);
             }
             mediaProjection = null;
         }
+    }
+
+    /** After a take: keeps the capture open, resting, and says so in the notification until the person turns it off. */
+    private void beginReady() {
+        MediaProjectionHelper.setReady(true);
+        androidx.core.app.ServiceCompat.startForeground(this, NOTIFICATION_ID, readyNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        FLog.i(TAG, "Staying ready to record");
+    }
+
+    private void forgetReady() {
+        MediaProjectionHelper.setReady(false);
+        VirtualDisplay d = restingDisplay;
+        restingDisplay = null;
+        if (d != null) d.release();
+    }
+
+    /** "Turn off" in the notification, or the setting. A take that is running goes on. */
+    private void endReady() {
+        if (recordingState != ScreenRecordingState.NONE) return;
+        forgetReady();
+        releaseProjectionIfIdle();
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf();
+    }
+
+    private Notification readyNotification() {
+        int flags = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), flags);
+        PendingIntent off = PendingIntent.getService(this, 2,
+                new Intent(this, ScreenRecordingService.class).setAction(ACTION_END_READY), flags);
+        return new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle(getString(R.string.screen_ready_title))
+                .setContentText(getString(R.string.screen_ready_text))
+                .setSmallIcon(R.drawable.screen_recorder)
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .addAction(R.drawable.ic_notification_stop, getString(R.string.screen_ready_off), off)
+                .build();
     }
 
     /**
@@ -791,7 +863,7 @@ public class ScreenRecordingService extends Service {
                 if (enableAudioForSession) {
                     fgTypes |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
                 }
-                startForeground(NOTIFICATION_ID, createNotification(), fgTypes);
+                androidx.core.app.ServiceCompat.startForeground(this, NOTIFICATION_ID, createNotification(), fgTypes);
                 
                 // Start notification updates
                 startNotificationUpdates();
@@ -1341,6 +1413,9 @@ public class ScreenRecordingService extends Service {
             }
             
             // Cleanup resources
+            if (recordingPipeline != null && !projectionGone && MediaProjectionHelper.stayReady(this)) {
+                restingDisplay = recordingPipeline.giveUpDisplay();
+            }
             cleanupPipeline();
             if (emptyTake.removeIfEmpty(this)) {        // no film got in: nothing is called saved
                 outputFile = null;
@@ -1451,8 +1526,13 @@ public class ScreenRecordingService extends Service {
 
                 // Clear SAF URI
                 safRecordingUri = null;
+                if (restingDisplay != null && !projectionGone) {
+                    beginReady();
+                    return;
+                }
+                forgetReady();
                 releaseProjectionIfIdle();
-                
+
                 // Stop service
                 stopForeground(true);
                 stopSelf();
@@ -1910,8 +1990,11 @@ public class ScreenRecordingService extends Service {
         releaseWakeLock();
         stopNotificationUpdates();
         releasePreviewOnlyVirtualDisplay();
+        forgetReady();
+        if (displayToGoOnWith != null) displayToGoOnWith.release();
+        displayToGoOnWith = null;
         releaseProjectionIfIdle();
-        
+
         // Quit background thread
         if (backgroundThread != null) {
             backgroundThread.quitSafely();

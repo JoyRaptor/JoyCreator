@@ -82,6 +82,11 @@ final class TakeRig {
             return;
         }
         shell("appops set " + app.getPackageName() + " PROJECT_MEDIA allow");
+        screenUnasked();
+    }
+
+    /** The same door, without an answer given beforehand. */
+    void screenUnasked() {
         app.startActivity(new Intent(app, com.fadcam.fadrec.ui.TransparentPermissionActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(com.fadcam.fadrec.ui.TransparentPermissionActivity.EXTRA_START_HERE, true));
@@ -132,7 +137,7 @@ final class TakeRig {
         return now;
     }
 
-    private void shell(String line) {
+    void shell(String line) {
         try (ParcelFileDescriptor.AutoCloseInputStream in =
                      new ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation().executeShellCommand(line))) {
             while (in.read() >= 0) { /* until it is done */ }

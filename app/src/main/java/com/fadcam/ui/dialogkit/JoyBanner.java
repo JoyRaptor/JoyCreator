@@ -155,6 +155,11 @@ public final class JoyBanner {
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(Math.min(maxW, screenW - Math.round(28 * d)),
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);   // where a toast sits
         clp.bottomMargin = Math.round((24 + Math.max(0f, liftDp)) * d);
+        if (keyboardUnseen(a)) {
+            int screenH = a.getResources().getDisplayMetrics().heightPixels;
+            if (screenH > screenW) clp.bottomMargin = Math.max(clp.bottomMargin, Math.round(screenH * .45f));
+            else clp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        }
         layer.addView(card, clp);
         ViewCompat.setOnApplyWindowInsetsListener(layer, (v, w) -> {
             Insets i = w.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
@@ -176,6 +181,19 @@ public final class JoyBanner {
         card.announceForAccessibility(words);
         MAIN.postDelayed(() -> dismiss(layer), action2 != null ? Math.max(ms, ACTION2_MS)
                 : action != null ? Math.max(ms, ACTION_MS) : ms);
+    }
+
+    /**
+     * Someone is typing and this window cannot tell where the keyboard is: Android 10 and older give a window that
+     * ignores the keyboard (Studio's) no height for it, and the banner sat behind the keys, unseen ("Couldn't read
+     * that time", 12-22). It then goes higher than a keyboard reaches, or to the top of a phone held sideways.
+     */
+    private static boolean keyboardUnseen(@NonNull Activity a) {
+        if (android.os.Build.VERSION.SDK_INT >= 30) return false;
+        int adjust = a.getWindow().getAttributes().softInputMode & android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST;
+        if (adjust != android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING) return false;
+        View typing = a.getCurrentFocus();
+        return typing != null && typing.onCheckIsTextEditor();
     }
 
     /** Take a banner away (it fades); safe to call twice. */

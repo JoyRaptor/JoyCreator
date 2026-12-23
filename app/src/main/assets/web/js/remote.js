@@ -106,7 +106,7 @@
         if (rec || since > 30000) startAsked = 0;
         else if (since > 8000) parts.push(T('status.nostart'));
         parts.push(rec ? (paused ? T('status.paused') : '<span class="rec">' + T('status.rec') + '</span>') : T('status.idle'));
-        if (rec && picture !== 'live') parts.push(T(picture === 'unsupported' ? 'status.unsupported' : 'status.waiting'));
+        renderWait(rec, since);
         if (bat.percent >= 0) parts.push(T('status.battery', { percent: bat.percent }));
         if (stor) parts.push(T('status.free', { gb: (stor.totalGb - stor.usedGb).toFixed(1) }));
         if (s.activeConnections != null) parts.push(T('status.watchers', { n: s.activeConnections }));
@@ -130,6 +130,15 @@
         renderDetails(s, stor);
         renderWarnings(s, bat, stor);
         trackQuality(s);
+    }
+    /** Says over the picture's place what it is waiting for, from the tap on Record until the camera shows. */
+    let waitingSince = 0;
+    function renderWait(rec, since) {
+        const due = picture !== 'live' && (rec || (since > 0 && since <= 8000));
+        waitingSince = due ? waitingSince || Date.now() : 0;
+        $('wait').hidden = !due;
+        if (due) $('wait').textContent = T(picture === 'unsupported' ? 'status.unsupported'
+            : Date.now() - waitingSince > 10000 ? 'status.waiting' : 'status.starting');
     }
     function pushSample(list, t, v) {
         list.push({ t, v });
@@ -173,7 +182,9 @@
     // ---- record button: tap starts; while recording a tap opens Pause and Stop ----
     $('rec').addEventListener('click', async () => {
         if (status && status.isRecording) { $('recmenu').hidden = !$('recmenu').hidden; return; }
-        startAsked = Date.now();
+        startAsked = Date.now() - 1;
+        if (live) live.hurry();
+        if (status) render();
         await api('/recording/toggle', { want: 'start' });
         poll();
     });

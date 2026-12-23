@@ -10,6 +10,7 @@ import com.fadcam.FLog;
 import java.io.File;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import cc.joycreator.remote.LiveCutter;
 import cc.joycreator.remote.LivePieces;
 import cc.joycreator.remote.Watchers;
 
@@ -40,6 +41,8 @@ public final class RemoteStreamManager {
     private volatile StreamingMode mode = StreamingMode.STREAM_AND_SAVE;
     private volatile long since, askedAt;
     private final AtomicBoolean wholeAsk = new AtomicBoolean();
+    private volatile LiveCutter cutter;       // this take's film, cut short for browsers
+    private volatile boolean cutting;         // it has begun: the file's own long pieces are not needed
 
     private RemoteStreamManager() {}
 
@@ -59,6 +62,8 @@ public final class RemoteStreamManager {
         since = on ? SystemClock.elapsedRealtime() : 0;
         watchers.reset();
         FLog.i(TAG, "Remote is " + (on ? "on" : "off"));
+        cutter = null;
+        cutting = false;
         if (on) return;
         pieces.clear();
         if (context != null) {      // the page's picture quality was for watching: recordings go back to their own settings
@@ -131,11 +136,35 @@ public final class RemoteStreamManager {
     }
 
     public void onInitializationSegment(byte[] header) {
-        if (streamingEnabled) pieces.newTake(header);
+        if (!streamingEnabled) return;
+        pieces.newTake(header);
+        cutting = false;
+        try {
+            cutter = new LiveCutter(header, pieces::add);
+        } catch (RuntimeException e) {
+            cutter = null;
+            FLog.w(TAG, "The film cannot be cut short for browsers: " + e);
+        }
+    }
+
+    /** The camera's recorder, for every sample it has just given to the file. Never harms the take. */
+    public void onSample(int track, java.nio.ByteBuffer data, android.media.MediaCodec.BufferInfo info) {
+        LiveCutter c = cutter;
+        if (c == null || !streamingEnabled) return;
+        try {
+            java.nio.ByteBuffer d = data.duplicate();
+            d.limit(info.offset + info.size).position(info.offset);
+            cutting = true;
+            c.add(track, d, info.presentationTimeUs, (info.flags & android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0);
+        } catch (RuntimeException e) {
+            cutter = null;
+            cutting = false;      // browsers go on with the file's long pieces
+            FLog.w(TAG, "Cutting the film for browsers stopped: " + e);
+        }
     }
 
     public void onFragmentComplete(int number, byte[] data, long durationMs) {
-        if (streamingEnabled) pieces.add(number, data, durationMs);
+        if (streamingEnabled && !cutting) pieces.add(number, data, durationMs);
     }
 
     /** The recorder changed something the page shows. The status is read fresh each time, so there is nothing to drop. */

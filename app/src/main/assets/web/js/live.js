@@ -2,7 +2,7 @@
  * The live picture (12-22): plays the phone's stream with the browser's own video support, so the page needs nothing
  * from the internet and works on a Wi-Fi that has none.
  *
- * The phone lists its newest two-second pieces at /live.m3u8. This reads that list, fetches what is new and hands it
+ * The phone lists its newest short pieces at /live.m3u8. This reads that list, fetches what is new and hands it
  * to the browser. A new take on the phone (a new header in the list) starts the picture afresh. iPhones without
  * MediaSource play the list by themselves.
  *
@@ -19,6 +19,19 @@ class LivePicture {
         this.take = null;
         this.last = 0;
         this.running = false;
+        this.hurryUntil = 0;
+    }
+
+    /** Record was pressed: what shows now is the take before, and the new one is looked for often. */
+    hurry() {
+        this.hurryUntil = Date.now() + LivePicture.HURRY_FOR_MS;
+        this.say('waiting');
+        if (this.running && !this.busy) { clearTimeout(this.timer); this.loop(); }
+    }
+
+    /** How long until the next look: often while a picture is due, seldom while nothing is filmed. */
+    static wait(state, hurried) {
+        return state === 'live' ? LivePicture.LIVE_MS : hurried ? LivePicture.HURRY_MS : LivePicture.POLL_MS;
     }
 
     start() {
@@ -39,13 +52,15 @@ class LivePicture {
     }
 
     async loop() {
+        this.busy = true;
         try {
             await this.step();
         } catch (e) {
             this.drop(); // a broken piece or a lost connection: start again from the newest
             this.say('waiting');
         }
-        if (this.running) this.timer = setTimeout(() => this.loop(), LivePicture.POLL_MS);
+        this.busy = false;
+        if (this.running) this.timer = setTimeout(() => this.loop(), LivePicture.wait(this.state, Date.now() < this.hurryUntil));
     }
 
     async step() {
@@ -103,6 +118,8 @@ class LivePicture {
         if (!type || !MediaSource.isTypeSupported(type)) return false;
         const source = new MediaSource();
         this.source = source;
+        this.rolling = false;
+        this.video.autoplay = false; // follow() starts it
         this.objectUrl = URL.createObjectURL(source);
         this.video.src = this.objectUrl;
         await new Promise((ok) => source.addEventListener('sourceopen', ok, { once: true }));
@@ -111,7 +128,7 @@ class LivePicture {
         return true;
     }
 
-    /** Two pieces in a row that do not fit how the film was opened: one alone may just be a late microphone. */
+    /** Some pieces in a row that do not fit how the film was opened: one alone may just be a late microphone. */
     changed(bytes) {
         if (!this.tracks.length) return false;
         const fits = LivePicture.heard(bytes, this.tracks) !== this.deaf.length > 0;
@@ -142,6 +159,9 @@ class LivePicture {
         for (let i = 0; i < b.length; i++) ranges.push([b.start(i), b.end(i)]);
         const to = LivePicture.jumpTo(v.currentTime, ranges);
         if (to !== null) v.currentTime = to;
+        // The first picture shows at once, and stands still until there is enough behind it to run without a stop.
+        if (!this.rolling && ranges.length && ranges[ranges.length - 1][1] - v.currentTime < LivePicture.AHEAD_S) return;
+        this.rolling = true;
         if (v.paused) v.play().catch(() => {});
     }
 
@@ -286,8 +306,12 @@ class LivePicture {
     }
 }
 LivePicture.POLL_MS = 1000;
+LivePicture.LIVE_MS = 250;
+LivePicture.HURRY_MS = 200;
+LivePicture.HURRY_FOR_MS = 20000;
+LivePicture.AHEAD_S = 1;
 LivePicture.START_PIECES = 2;   // begin this many pieces behind now
-LivePicture.ODD_PIECES = 2;
+LivePicture.ODD_PIECES = 6;     // about three seconds
 LivePicture.BEHIND_S = 4;
 LivePicture.MAX_BEHIND_S = 12;
 LivePicture.KEEP_S = 20;

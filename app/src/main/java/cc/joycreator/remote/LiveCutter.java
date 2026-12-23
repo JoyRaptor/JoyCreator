@@ -1,0 +1,197 @@
+package cc.joycreator.remote;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Cuts the film for browsers (12-23). The take's file is written in pieces of two seconds or more, and a browser that
+ * waits for those sees nothing for five seconds. This cuts the same film again into pieces of half a second, the first
+ * one shorter still, in memory only: the file on the phone is not touched. It reads the tracks from the file's own
+ * header, so both speak of the same tracks and times. Plain Java; the recorder's sound and picture threads both call it.
+ */
+public final class LiveCutter {
+
+    public interface Out {
+        void piece(int number, byte[] data, long ms);
+    }
+
+    static final long FIRST_US = 250_000, PIECE_US = 500_000;
+    /** A microphone that is slow to begin is waited for this long: a film opened without sound has to be opened again. */
+    static final long WAIT_FOR_ALL_US = 1_500_000;
+    /** Sound with no picture beside it does not pile up. */
+    private static final long MOST_US = 2_000_000;
+
+    private static final class Sample {
+        byte[] data;
+        long us;
+        boolean whole;
+    }
+
+    private static final class Track {
+        int id;
+        long perSecond = 90_000;
+        boolean picture;
+        boolean begun;
+        long zero;              // like the file, each track begins at nought
+        long usual = 1024;      // the length of a sample whose follower is not here yet
+        final List<Sample> waiting = new ArrayList<>();
+
+        long ticks(long us) {
+            return us * perSecond / 1_000_000L;
+        }
+    }
+
+    private final Map<Integer, Track> tracks = new LinkedHashMap<>();
+    private final Out out;
+    private int made;
+
+    public LiveCutter(byte[] header, Out out) {
+        this.out = out;
+        readTracks(header, 0, header.length, null);
+    }
+
+    /** One encoded sample, as the file got it. `track` counts from nought, in the order the tracks were added. */
+    public synchronized void add(int track, ByteBuffer data, long us, boolean whole) {
+        Track t = tracks.get(track + 1);
+        if (t == null || !data.hasRemaining()) return;
+        if (!t.begun) {
+            t.begun = true;
+            t.zero = us;
+        }
+        us -= t.zero;
+        if (!t.waiting.isEmpty()) {
+            long since = us - t.waiting.get(0).us;
+            boolean due = t.picture ? whole || since >= (made == 0 ? FIRST_US : PIECE_US) : since >= MOST_US;
+            if (due && (made > 0 || since >= WAIT_FOR_ALL_US || allBegun())) cut(t, us);
+        }
+        Sample s = new Sample();
+        s.us = us;
+        s.whole = whole || !t.picture;
+        s.data = new byte[data.remaining()];
+        data.duplicate().get(s.data);
+        if (t.picture) s.data = withLengths(s.data);
+        t.waiting.add(s);
+    }
+
+    private boolean allBegun() {
+        for (Track t : tracks.values()) if (!t.begun) return false;
+        return true;
+    }
+
+    private void cut(Track by, long nextUs) {
+        List<Track> in = new ArrayList<>();
+        int head = 8 + 16;                                                          // moof, mfhd
+        for (Track t : tracks.values()) {
+            if (t.waiting.isEmpty()) continue;
+            in.add(t);
+            head += 8 + 16 + 20 + 20 + 12 * t.waiting.size();                       // traf, tfhd, tfdt, trun
+        }
+        long ms = Math.max(1, (nextUs - by.waiting.get(0).us) / 1000);
+        ByteArrayOutputStream trafs = new ByteArrayOutputStream(), film = new ByteArrayOutputStream();
+        for (Track t : in) {
+            int n = t.waiting.size();
+            ByteBuffer run = ByteBuffer.allocate(12 + 12 * n);
+            run.putInt(0x01000701).putInt(n).putInt(head + 8 + film.size());
+            for (int i = 0; i < n; i++) {
+                Sample s = t.waiting.get(i);
+                long next = i + 1 < n ? t.waiting.get(i + 1).us : t == by ? nextUs : -1;
+                if (next >= 0) t.usual = Math.max(1, t.ticks(next) - t.ticks(s.us));
+                run.putInt((int) t.usual).putInt(s.data.length).putInt(s.whole ? 0x02000000 : 0x01010000);
+                film.write(s.data, 0, s.data.length);
+            }
+            byte[] traf = box("traf", box("tfhd", ints(0x00020000, t.id)),
+                    box("tfdt", ByteBuffer.allocate(12).putInt(0x01000000).putLong(t.ticks(t.waiting.get(0).us)).array()),
+                    box("trun", run.array()));
+            trafs.write(traf, 0, traf.length);
+            t.waiting.clear();
+        }
+        int number = ++made;
+        out.piece(number, join(box("moof", box("mfhd", ints(0, number)), trafs.toByteArray()),
+                box("mdat", film.toByteArray())), ms);
+    }
+
+    // ---- the header: which track is which, and how it counts time ----
+
+    private void readTracks(byte[] b, int from, int to, Track in) {
+        for (int at = from; at + 8 <= to; ) {
+            long size = u32(b, at);
+            if (size < 8 || at + size > to) return;
+            int end = (int) (at + size), body = at + 8;
+            boolean longTimes = body < end && b[body] == 1;
+            switch (new String(b, at + 4, 4, StandardCharsets.US_ASCII)) {
+                case "moov": case "mdia":
+                    readTracks(b, body, end, in);
+                    break;
+                case "trak":
+                    Track t = new Track();
+                    readTracks(b, body, end, t);
+                    if (t.id > 0) tracks.put(t.id, t);
+                    break;
+                case "tkhd":
+                    if (in != null) in.id = (int) u32(b, body + (longTimes ? 20 : 12));
+                    break;
+                case "mdhd":
+                    if (in != null) in.perSecond = Math.max(1, u32(b, body + (longTimes ? 20 : 12)));
+                    break;
+                case "hdlr":
+                    if (in != null) in.picture = u32(b, body + 8) == 0x76696465;     // vide
+                    break;
+                default:
+            }
+            at = end;
+        }
+    }
+
+    // ---- bytes ----
+
+    /** The encoder marks where each part of a picture begins (0 0 1); inside an MP4 each part is led by its length. */
+    static byte[] withLengths(byte[] b) {
+        int first = mark(b, 0);
+        if (first != 0 && !(first == 1 && b[0] == 0)) return b;                     // it has lengths already
+        ByteArrayOutputStream o = new ByteArrayOutputStream(b.length + 16);
+        for (int at = first; at < b.length; ) {
+            int from = at + 3, next = mark(b, from), end = next;
+            while (end > from && b[end - 1] == 0) end--;                            // the next mark's own leading noughts
+            if (end > from) {
+                byte[] size = ints(end - from);
+                o.write(size, 0, 4);
+                o.write(b, from, end - from);
+            }
+            at = next;
+        }
+        return o.toByteArray();
+    }
+
+    private static int mark(byte[] b, int from) {
+        for (int i = from; i + 3 <= b.length; i++) if (b[i] == 0 && b[i + 1] == 0 && b[i + 2] == 1) return i;
+        return b.length;
+    }
+
+    private static byte[] box(String kind, byte[]... parts) {
+        byte[] in = join(parts);
+        return join(ints(in.length + 8), kind.getBytes(StandardCharsets.US_ASCII), in);
+    }
+
+    private static byte[] join(byte[]... parts) {
+        int n = 0;
+        for (byte[] p : parts) n += p.length;
+        ByteBuffer o = ByteBuffer.allocate(n);
+        for (byte[] p : parts) o.put(p);
+        return o.array();
+    }
+
+    private static byte[] ints(int... v) {
+        ByteBuffer o = ByteBuffer.allocate(v.length * 4);
+        for (int i : v) o.putInt(i);
+        return o.array();
+    }
+
+    private static long u32(byte[] b, int o) {
+        return o + 4 > b.length ? 0 : ByteBuffer.wrap(b).getInt(o) & 0xffffffffL;
+    }
+}

@@ -33,6 +33,7 @@ if (([regex]::Matches($perm, "granted=true")).Count -lt 2) { Add-Result "FAIL se
 Invoke-Sh "am force-stop $pkgName" | Out-Null; Start-Sleep 2
 & $ph adb logcat -c | Out-Null
 
+& $ph shell-write am broadcast -n "$pkgName/com.fadcam.services.TakeNameProbe" -e test on | Out-Null      # my takes are named TEST, so they can be removed
 $before = Get-Takes
 $mine = @()
 $forwarded = $false
@@ -77,7 +78,7 @@ try {
     Add-Result "PASS this PC reaches the phone's page over USB"
 
     $env:REMOTE_CODE = $code
-    & node "$tree\tools\phone-checks\remote_browser.js" "http://127.0.0.1:$port" $Out 25 | ForEach-Object { Add-Result "$_" }
+    & node "$tree\tools\phone-checks\remote_browser.js" "http://127.0.0.1:$port" $Out 25 front | ForEach-Object { Add-Result "$_" }
     Remove-Item Env:REMOTE_CODE -ErrorAction SilentlyContinue
     Start-Sleep 4
 
@@ -121,6 +122,7 @@ finally {
     $mine = @(Get-Takes | Where-Object { $before -notcontains $_ })
     Invoke-Sh "am force-stop $pkgName" | Out-Null
     if ($mine.Count -le 3) { foreach ($f in $mine) { & $ph adb shell "rm -f '$f'" *>> (Join-Path $Out "cleanup.txt") } }
+    & $ph shell-write am broadcast -n "$pkgName/com.fadcam.services.TakeNameProbe" -e test off | Out-Null
     Add-Result "INFO my takes: $($mine.Count) made, $(@(Get-Takes | Where-Object { $mine -contains $_ }).Count) still on the phone (the delete guard decides)"
     & $ph shell-write "media volume --stream 3 --set 0" *> $null
     & $ph key 3 | Out-Null

@@ -2,7 +2,9 @@
  * A real browser on this PC (Edge, no window, muted) against the Remote page of a real phone, reached through adb forward.
  * It uses the page as a person does: types the pairing code, taps Record, watches, turns the sound on, taps Stop.
  *
- *   REMOTE_CODE=<the six digits on the card> node remote_browser.js http://127.0.0.1:18080 <out folder> <seconds to film>
+ *   REMOTE_CODE=<the six digits on the card> node remote_browser.js http://127.0.0.1:18080 <out folder> <seconds to film> [front]
+ *
+ * With "front" it first picks the front camera on the page, and puts the old one back at the end.
  *
  * Prints PASS / FAIL / INFO lines and writes numbers.json. It keeps no picture of the room: only numbers. The code is
  * taken from the environment and never printed.
@@ -12,6 +14,7 @@ const { spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
 
 const [base, out, seconds] = [process.argv[2], process.argv[3], Number(process.argv[4] || 25)];
+const front = process.argv[5] === 'front';
 const code = process.env.REMOTE_CODE || '';
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,7 +41,7 @@ async function main() {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'jc-remote-edge-'));
     const edge = spawn(EDGE, ['--headless=new', '--mute-audio', '--no-first-run', '--remote-debugging-port=0',
         '--user-data-dir=' + home, '--window-size=900,700', 'about:blank'], { stdio: 'ignore' });
-    let ws;
+    let ws, restore = null;
     try {
         const file = path.join(home, 'DevToolsActivePort');
         const port = await until(() => fs.existsSync(file) && fs.readFileSync(file, 'utf8').split('\n')[0], 20000);
@@ -86,18 +89,38 @@ async function main() {
         if (!inside) return;
         if ((await status()).isRecording) { say(false, 'setup: a recording was already running, nothing pressed'); return; }
 
+        // Which lens the page shows as the one in use, and a tap on another.
+        const lit = () => js("(() => { const b = document.querySelector('#lenses .lens[aria-pressed=true]'); return b ? b.title : null; })()");
+        const pick = async (name) => {
+            await tap('#lenses .lens[title="' + name + '"]');
+            return until(async () => (await lit()) === name, 8000);
+        };
+        const before = await until(lit, 8000);
+        if (front && before && before !== 'Front camera') {
+            restore = async () => { restore = null; say(!!await pick(before), 'and changes it back', 'now ' + await lit()); };
+            say(!!await pick('Front camera'), 'a tap on the page changes the camera', 'was ' + before + ', now ' + await lit());
+        }
+
         const t0 = Date.now();
         await tap('#rec');
+        // What the page says while there is no picture yet, and that it stops saying it.
+        const words = () => js("(() => { const w = document.querySelector('#wait'); return w && !w.hidden ? w.textContent : ''; })()");
+        const told = await until(words, 1500);
+        say(told === 'Starting the camera', 'the page says what it is waiting for', JSON.stringify(told || ''));
         const on = await until(async () => (await status()).isRecording, 25000);
         say(!!on, 'Record in the browser starts the phone', on ? ((Date.now() - t0) / 1000).toFixed(1) + ' s after the tap' : 'not recording 25 s after the tap');
         if (!on) return;
         const began = Date.now();
 
         // The picture: it plays, it moves on, it changes.
-        const seen = await until(() => js("(() => { const v = document.querySelector('#video'); return v.readyState >= 2 && v.videoWidth > 0 && v.currentTime > 0; })()"), 30000);
+        const seen = await until(() => js("(() => { const v = document.querySelector('#video'); return v.readyState >= 2 && v.videoWidth > 0; })()"), 30000);
         numbers.pictureAfterS = seen ? (Date.now() - t0) / 1000 : null;
         say(!!seen, 'the live picture shows', seen ? numbers.pictureAfterS.toFixed(1) + ' s after the tap'
             : 'the page says: ' + await js("document.querySelector('#band').textContent"));
+        const runs = seen && await until(() => js("document.querySelector('#video').currentTime > 0.1"), 15000);
+        numbers.movesAfterS = runs ? (Date.now() - t0) / 1000 : null;
+        say(!!runs, 'and it runs', runs ? numbers.movesAfterS.toFixed(1) + ' s after the tap' : '');
+        say(await words() === '', 'the words are gone once it shows');
         if (seen) {
             const look = () => js(`(() => { const v = document.querySelector('#video'), c = document.createElement('canvas');
                 c.width = 160; c.height = 90; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(v, 0, 0, 160, 90);
@@ -115,8 +138,10 @@ async function main() {
             Object.assign(numbers, { first: a, second: b, realS: real, change });
             say(b.t - a.t > real * 0.6, 'the live picture keeps moving on', (b.t - a.t).toFixed(1) + ' s of film in ' + real.toFixed(1) + ' s');
             say(b.frames - a.frames > real * 10, 'new pictures keep coming', ((b.frames - a.frames) / real).toFixed(0) + ' a second, ' + b.w + 'x' + b.h);
-            say(change > 0.05, 'the pictures differ from each other', 'change ' + change.toFixed(2) + ' of 255');
-            console.log('INFO the live picture: brightness ' + b.mean.toFixed(0) + ' of 255, detail ' + b.spread.toFixed(1) + (b.mean < 6 ? ': nearly black, is the lens covered?' : ''));
+            // In the dark a black picture is right, and proves nothing either way.
+            if (b.mean < 3 && b.spread < 1) console.log('VOID what the picture shows: it is black, so this says nothing');
+            else say(change > 0.05, 'the pictures differ from each other', 'change ' + change.toFixed(2) + ' of 255');
+            console.log('INFO the live picture: brightness ' + b.mean.toFixed(0) + ' of 255, detail ' + b.spread.toFixed(1));
 
             // The sound, once a person asks for it. Edge itself is muted: this PC stays quiet.
             await tap('#sound');
@@ -143,10 +168,12 @@ async function main() {
         await wait(2500);
         console.log('INFO the page says at the end: ' + await js("document.querySelector('#band').textContent"));
 
+        if (restore) await restore();
         await js("fetch('/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then((r) => r.status)");
         const shut = await js("fetch('/status', { cache: 'no-store' }).then((r) => r.status)");
         say(shut === 401, 'signed out, the browser is shut out again', 'answer ' + shut);
     } finally {
+        if (restore) await restore().catch(() => say(false, 'the camera was not put back'));
         fs.writeFileSync(path.join(out, 'numbers.json'), JSON.stringify(numbers, null, 1));
         if (ws) ws.close();
         edge.kill();

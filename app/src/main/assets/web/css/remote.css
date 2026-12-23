@@ -21,6 +21,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground
 #address { color: var(--ink); text-shadow: 0 1px 6px #000; }
 #band { position: fixed; top: 54px; left: 14px; right: 14px; letter-spacing: .04em; text-shadow: 0 1px 6px #000; pointer-events: none; }
 #band .rec { color: var(--red); }
+#wait { position: fixed; top: 42%; left: 14px; right: 14px; text-align: center; font-size: 16px; color: var(--ink); text-shadow: 0 1px 8px #000, 0 0 3px #000; pointer-events: none; }
 #zoomnote { position: fixed; top: 86px; left: 14px; color: var(--ink); text-shadow: 0 1px 6px #000; }
 
 /* settings: chips */

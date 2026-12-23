@@ -154,10 +154,6 @@ private const val COPY_TEMP = "joybrush-copy.tmp"
  * JBX-36 it reads and writes what changed (about 0.13 s and 1 s), so it can come twice as often for less waiting in all.
  */
 private const val AUTOSAVE_AFTER_MS = 15_000L
-/** Long enough to read how the export ended. */
-private const val LEAVE_AFTER_EXPORT_MS = 2_000L
-/** ext4 hands a deleted file's room back at its next journal commit, five seconds or so away. */
-private val RESERVE_WAITS_MS = longArrayOf(300L, 3_000L, 6_000L, 8_000L)
 private const val AUTOSAVE_WHILE_PAINTING_MS = 30_000L
 
 /**
@@ -210,7 +206,7 @@ private const val PREF_TILT_PHONE = "tilt_phone"
 /** UI-JBRAND: the group last open in Joybot's panel. */
 private const val PREF_MENU_GROUP = "menu_group"
 /** W1-P030/P031: what the pen's side button and remote button do (PenTricksSettings, five slots). */
-private const val PREF_PEN_TRICKS = "pen_tricks"
+private const val KIDS_HOLD_MS = 2000L
 /** UI-JBRAND: the tilt pad's mode, "phone" (the start) or "manual". */
 private const val PREF_TILT_PAD_MODE = "tilt_pad_mode"
 /** What "Tilt with phone" takes as level: "flat" (lying on a table; the default since 2026-11-11) or "hold" (how it was held). */
@@ -455,7 +451,128 @@ class JoyBrushActivity : Activity() {
     /** W1-P030/P031: the pen's side button and remote button (pure rules in core, events in androidkit; this is the wiring). */
     private var penTricks: cc.joycreator.joybrush.core.input.PenTricksSettings? = null
     private fun penTricksNow(): cc.joycreator.joybrush.core.input.PenTricksSettings =
-        penTricks ?: cc.joycreator.joybrush.core.input.PenTricksSettings.decode(prefs.getString(PREF_PEN_TRICKS, null)).also { penTricks = it }
+        penTricks ?: cc.joycreator.joybrush.core.input.PenTricksSettings.decode(fingerModes.settings.penButtons).also { penTricks = it }
+
+    /** JB-FINGERS: what fingers and the pen's buttons do, as the mode the person is in. */
+    private val fingerModes by lazy {
+        val own = getSharedPreferences("joybrush_select", MODE_PRIVATE)
+        cc.joycreator.joybrush.android.fingers.FingerModesHost(prefs, fingerScreen,
+            if (benchMode) null else cc.joycreator.joybrush.android.fingers.FingerModesFile { com.fadcam.joyfolder.android.JoyFolderHome.open(this) },
+            { com.fadcam.joyfolder.android.JoyFolderHome.io().execute(it) }, { r -> runOnUiThread { if (!destroyed) r.run() } },
+            if (own.contains("finger_selects")) own.getBoolean("finger_selects", false) else null)
+    }
+
+    private val fingerScreen = object : cc.joycreator.joybrush.android.fingers.FingerModesHost.Screen {
+        override val density get() = resources.displayMetrics.density
+        override fun apply(modes: cc.joycreator.joybrush.core.input.FingerModes) {
+            penTricks = null
+            canvas.fingerSettings = modes.settings
+            selection?.fingers(modes.settings)
+            // The Undo and Redo buttons name the taps that do the same, as they are now.
+            kit.label(undoBtn, "Undo" + tapFor(modes.settings, cc.joycreator.joybrush.core.input.FingerJob.UNDO))
+            kit.label(redoBtn, "Redo" + tapFor(modes.settings, cc.joycreator.joybrush.core.input.FingerJob.REDO))
+            kidsPill?.visibility = if (modes.settings.everyFingerPaints) View.VISIBLE else View.GONE
+        }
+        override fun say(words: String, action: String?, onAction: (() -> Unit)?) =
+            cc.joycreator.joybrush.android.chrome.JbPopups.note(this@JoyBrushActivity, words, action = action, onAction = onAction?.let { Runnable(it) })
+        override fun undo() = canvas.undo()
+        override fun redo() = canvas.redo()
+        override fun canUndo() = guideHistory.canUndo(canvasCanUndo)
+        override fun canRedo() = guideHistory.canRedo(canvasCanRedo)
+        override fun lastColour() = runPenTrick(cc.joycreator.joybrush.core.input.PenTrick.NEXT_COLOUR)
+        override fun size() = tools.current?.sizePx
+        override fun sizeTo(px: Float, done: Boolean) {
+            tools = tools.withSize(px)
+            if (done) { hud.hide(); applyTool() } else { hud.showSize(tools.current?.sizePx ?: px, canvas.view.zoom); showStripValues() }
+        }
+        private fun hardnessKnob() = brushes.firstOrNull { it.id == canvas.preset?.id }?.let { b ->
+            cc.joycreator.joybrush.core.chrome.BrushKnobs.forBrush(b).firstOrNull { it.key == "stamp.hardness" }?.let { b to it } }
+        override fun hardness() = hardnessKnob()?.let { (b, k) -> k.get(BrushTuning.apply(b, tuning)) }
+        override fun hardnessTo(v: Float, done: Boolean) {
+            val (b, k) = hardnessKnob() ?: return
+            tuning = tuning + (b.id to ((tuning[b.id] ?: emptyMap()) + (k.key to v)))
+            applyTool()
+            if (done) prefs.edit().putString(PREF_TUNING, BrushTuning.encode(tuning)).apply()
+        }
+        private var opacityBefore: LayerStack? = null
+        override fun layerOpacity(): Float? = canvas.layers.active.takeIf { !it.locked }?.opacity
+        override fun layerOpacityTo(v: Float, done: Boolean) {
+            val before = opacityBefore ?: canvas.layers.also { opacityBefore = it }
+            val id = before.active.id
+            if (done) { canvas.commitLayerOpacity(before, id, v); opacityBefore = null } else canvas.previewLayerOpacity(id, v)
+        }
+        override fun hint(words: String?) = if (words == null) hud.hide() else hud.showHint(words)
+    }
+
+    private fun tapFor(s: cc.joycreator.joybrush.core.input.FingerSettings, job: cc.joycreator.joybrush.core.input.FingerJob): String {
+        if (s.everyFingerPaints) return ""
+        val n = (2..4).firstOrNull { s.job(cc.joycreator.joybrush.core.input.FingerMove.of(it, cc.joycreator.joybrush.core.input.FingerMove.Kind.TAP)!!) == job } ?: return ""
+        return " (or tap with ${listOf("two", "three", "four")[n - 2]} fingers)"
+    }
+
+    /** Kids mode's way out: a two-second hold, which a small hand does not do by accident. */
+    private var kidsPill: View? = null
+
+    /** [v] does [act] only when held for two seconds; a tap says so. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun holdToLeave(v: View, act: () -> Unit) {
+        val go = Runnable { v.isPressed = false; v.alpha = 1f; act() }
+        v.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    v.isPressed = true
+                    v.animate().alpha(0.4f).setDuration(KIDS_HOLD_MS).start()
+                    v.postDelayed(go, KIDS_HOLD_MS)
+                }
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    v.isPressed = false
+                    v.removeCallbacks(go)
+                    v.animate().cancel(); v.alpha = 1f
+                    if (e.actionMasked == android.view.MotionEvent.ACTION_UP && e.eventTime - e.downTime < KIDS_HOLD_MS)
+                        toast("Hold for two seconds to leave Kids.")
+                }
+            }
+            true
+        }
+        // A screen reader or a keyboard has no two-second hold: its click is deliberate.
+        v.setOnClickListener { act() }
+    }
+
+    private fun setUpFingers() {
+        val pill = drawerText("Kids: hold to leave", 12f).apply {
+            setPadding(dp(14), dp(7), dp(14), dp(7))
+            setTextColor(kit.p.drawerInk)
+            background = GradientDrawable().apply { setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(kit.p.ground, 153)); cornerRadius = dp(16).toFloat() }
+            kit.label(this, "Every finger paints. Hold for two seconds to go back to Draw")
+            visibility = View.GONE
+        }
+        holdToLeave(pill) { fingerModes.switchTo(cc.joycreator.joybrush.core.input.FingerModes.DRAW) }
+        overlaysView.addView(pill, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = kit.dpi(28f) })
+        kidsPill = pill
+        canvas.fingerToolInHand = { selectInHand || fillInHand || cloneInHand || lineEraserInHand() }
+        canvas.fingerKeepsPage = { x, y -> !chromeShown || docBoardsRef?.scrollsAt(x, y) == true }
+        canvas.onFingerJob = { fingerModes.run(it) }
+        canvas.onFingerDragJob = { job, phase, travel -> fingerModes.drag(job, phase, travel) }
+        canvas.onPageLocked = { fingerModes.lockedPage(it) }
+        selection?.onFingerSelects = { on -> fingerModes.change {
+            it.with(cc.joycreator.joybrush.core.input.FingerMove.ONE_DRAG, if (on) cc.joycreator.joybrush.core.input.FingerJob.SELECT else cc.joycreator.joybrush.core.input.FingerJob.MOVE_PAGE) } }
+        fingerModes.start()
+    }
+
+    /** The modes, in Joybot's panel: tap one to be in it. Kids is left by a two-second hold. */
+    private fun addFingerModeRows(box: LinearLayout, anchor: View) {
+        val now = fingerModes.modes
+        for (m in now.modes) {
+            val on = m.id == now.currentId
+            val row = menuRow(m.name + if (on) "  ✓" else "", cc.joycreator.joybrush.android.fingers.FingerSentences.about(m)) {
+                popovers.close(); fingerModes.switchTo(m.id)
+            }
+            if (fingerModes.inKids && !on) holdToLeave(row) { popovers.close(); fingerModes.switchTo(m.id) }
+            box.addView(row)
+            if (on) box.addView(drawerText(cc.joycreator.joybrush.android.fingers.FingerSentences.about(m), 11f).apply { setTextColor(kit.p.drawerDim) },
+                LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), 0, dp(10), dp(6)) })
+        }
+    }
     private val penTrickAdapter by lazy {
         cc.joycreator.joybrush.androidkit.input.PenTrickAdapter({ penTricksNow() }, { runPenTrick(it) })
     }
@@ -475,7 +592,7 @@ class JoyBrushActivity : Activity() {
             cc.joycreator.joybrush.core.input.PenTrick.NEXT_COLOUR -> {
                 // There is no stored pair of colours: the two most recent ones act as the pair, so each press swaps between them.
                 val recent = ColorRecents.get(this)
-                if (recent.size < 2) { toast("Draw with two colours first, then the pen button can swap between them."); return }
+                if (recent.size < 2) { toast("Draw with two colours first, then this can swap between them."); return }
                 val c = recent[1]
                 canvas.colorArgb = c
                 canvas.onColorPicked?.invoke(c)
@@ -571,7 +688,7 @@ class JoyBrushActivity : Activity() {
         { target, name, mime ->
             if(target.format in listOf(cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.STUDIO,
                 cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.SPRITE_LAB)) {
-                toast("Preparing board…"); requestExport(SaveDest.BoardHandoff(target))
+                toast("Preparing board…"); saves.request(SaveReason.EXPLICIT,SaveDest.BoardHandoff(target))
                 return@BoardExportCoordinator
             }
             pendingBoardExport = target
@@ -632,7 +749,6 @@ class JoyBrushActivity : Activity() {
                 // Advancing can synchronously start another queued operation. The leaving
                 // handoff must cover that operation too, including any later Working save.
                 if (destination is SaveDest.Working) pauseSaveHandoff.queueAdvanced(problem, false)
-                if (destination !is SaveDest.Working && destination !is SaveDest.Open) exportFinished(destination, problem)
                 finished(problem)
                 finishPauseSaveIfDrained()
             }
@@ -643,13 +759,6 @@ class JoyBrushActivity : Activity() {
     private val workingSaveNotice = WorkingSaveNotice()
     /** Home or Back was pressed with marks not yet saved: the screen goes when they are. */
     private var leaveWhenSaved = false
-    /** Exports and copies asked for and not yet finished; leaving now would drop them without a word. */
-    private var exportsOwed = 0
-    /** Home or Back was pressed during one: the screen goes once it has said how it ended. */
-    private var leaveAfterExport = false
-    private val leaveNow = Runnable { leave() }
-    /** The drawing was just saved into the room kept back for a full phone; the person is told once it lands. */
-    @Volatile private var savedFromReserve = false
     private val pauseSaveHandoff = WorkingSaveHandoff(workingSaves)
     private var restoreSaveWait: AutoCloseable? = null
 
@@ -702,7 +811,7 @@ class JoyBrushActivity : Activity() {
     @Deprecated("Back on a plain Activity")
     override fun onBackPressed() {
         if (closeOneOver()) return                                  // the chat, then a menu (Android 12 and older)
-        if (workingSaveNotice.unsaved || owesASave() || exportsOwed > 0) { leave(); return }
+        if (workingSaveNotice.unsaved || owesASave()) { leave(); return }
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
@@ -889,6 +998,7 @@ class JoyBrushActivity : Activity() {
         // The Select tool and its box, row and bar go in before the chrome so the chrome's panels open over them.
         setUpSelect(root)
         root.addView(overlays, FrameLayout.LayoutParams(MATCH, MATCH))
+        setUpFingers()
         // Joy Brush's identity, as a hairline along the very top (visual language §4.2): the section colour, never a button.
         hairline = View(this).apply { background = JbColors.roomGradient(this@JoyBrushActivity) }
         root.addView(hairline, FrameLayout.LayoutParams(MATCH, kit.dpi(2f), Gravity.TOP))
@@ -1796,7 +1906,7 @@ class JoyBrushActivity : Activity() {
      */
     private val backWatch: cc.joycreator.joybrush.android.chrome.BackWatch by lazy {
         cc.joycreator.joybrush.android.chrome.BackWatch(
-            anyOpen = { brushDock != null || settingsDock != null || (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() || exportsOwed > 0 },
+            anyOpen = { brushDock != null || settingsDock != null || (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() },
             closeOne = { closeOneOver() || run { leave(); true } },
             register = register@{ step ->
                 if (android.os.Build.VERSION.SDK_INT < 33) return@register null
@@ -1816,11 +1926,6 @@ class JoyBrushActivity : Activity() {
     private fun owesASave(): Boolean = changes > 0 && workingSaveAllowed && !benchMode
 
     private fun leave() {
-        if (exportsOwed > 0) {
-            leaveAfterExport = true
-            toast("Still making your export. It finishes first, then this screen closes.")
-            return
-        }
         if (!workingSaveNotice.unsaved) {
             // Saved first: a save that fails only once the screen is gone would take the marks with it.
             if (!owesASave()) finish()
@@ -1961,6 +2066,7 @@ class JoyBrushActivity : Activity() {
             })
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PEN) {
+            addFingerModeRows(box, anchor)
             // W1-P032: off until switched on. Needs no permission; it only lets the phone's notes button find JoyBrush.
             if (!lockedSketch) {
                 val sketchOn = cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.isOn(this)
@@ -2015,8 +2121,7 @@ class JoyBrushActivity : Activity() {
                 val now = penTricksNow().of(slot)
                 box.addView(menuRow("${slot.label}: ${now.label}", "Tap to change what ${slot.label.lowercase()} does") {
                     val next = penTricksNow().cycled(slot)
-                    penTricks = next
-                    prefs.edit().putString(PREF_PEN_TRICKS, next.encode()).apply()
+                    fingerModes.change { it.copy(penButtons = next.encode()) }
                     popovers.close(); moreMenu(anchor)
                 })
             }
@@ -2845,6 +2950,15 @@ class JoyBrushActivity : Activity() {
         // BOT4-b: the top bar's Undo / Redo, the Guides menu, the Paper sheet and Send to Studio, as the buttons do them.
         override fun canUndo() = guideHistory.canUndo(canvasCanUndo)
         override fun canRedo() = guideHistory.canRedo(canvasCanRedo)
+        // JB-FINGERS: the finger and pen modes, changed by asking.
+        override fun fingers(words: String) = fingerModes.hear(words) { openFingerSettings() }
+        override fun fingersUndo() = fingerModes.undoChange()
+        override fun fingerModes() = this@JoyBrushActivity.fingerModes.modes.let { m -> m.modes.sortedByDescending { it.id == m.currentId } }
+            .map { Triple(it.id, it.name, cc.joycreator.joybrush.android.fingers.FingerSentences.about(it)) }
+        override fun openFingerSettings() {
+            menuGroup = cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PEN
+            moreMenu(joybotBtn)
+        }
         override fun guides(): GuideSettings = guides
         override fun setGuides(next: GuideSettings) { popovers.close(); guides = next; guidesChanged() }
         override fun launchGuide(name: String): GuideSettings? = guideOf(name).takeIf { it != guides }
@@ -2883,7 +2997,7 @@ class JoyBrushActivity : Activity() {
                     prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))
             } catch (x: Exception) { throw HandsException(x.message ?: "That board can't be sent.") }
             popovers.close()
-            toast("Preparing board…"); requestExport(SaveDest.BoardHandoff(target))
+            toast("Preparing board…"); saves.request(SaveReason.EXPLICIT, SaveDest.BoardHandoff(target))
             val room = if (spriteLab) "Sprite Lab" else "Studio"
             return if (animation) "Sending the animation “${hit.name}” (${hit.frames.size} frames at ${Math.round(hit.fps)} fps) to $room as a sprite sheet; $room opens with it" +
                 (if (spriteLab) "." else " and asks where it goes. In Studio it plays as a sprite (place_sprite / set_sprite_playback change it).")
@@ -3733,49 +3847,6 @@ class JoyBrushActivity : Activity() {
     /** A working save that read only the changed tiles is being written: if the screen leaves now, the whole picture is kept for it. */
     private var workingSparseInFlight = false
 
-    /**
-     * Save thread. On a full phone the room kept aside is given back and the same picture written again, here and not
-     * by asking for another save: after Home there is no view left to read a second picture from. Tried again a few
-     * times, as a phone this full is also clearing its own caches and more room can turn up.
-     */
-    private fun writeIntoReserveIfFull(drawing: File, write: () -> Unit) {
-        try {
-            write()
-        } catch (full: Exception) {
-            val reserve = cc.joycreator.joybrush.androidkit.io.SpaceReserve.file(drawing)
-            val held = reserve.length()
-            val out = cc.joycreator.joybrush.androidkit.io.ArchivePlain.noSpace(full) &&
-                cc.joycreator.joybrush.androidkit.io.SpaceReserve.release(drawing)
-            android.util.Log.w("JoyBrushSave", "no room (${full.javaClass.simpleName}): reserve $held bytes, let go: $out, free ${drawing.parentFile?.usableSpace}")
-            if (!out) throw full
-            for ((tried, wait) in RESERVE_WAITS_MS.withIndex()) {
-                Thread.sleep(wait)
-                try { write(); break } catch (again: Exception) {
-                    android.util.Log.w("JoyBrushSave", "still no room after $wait ms, free ${drawing.parentFile?.usableSpace}")
-                    if (tried == RESERVE_WAITS_MS.lastIndex) throw again
-                }
-            }
-            savedFromReserve = true
-        }
-    }
-
-    /** An export, a copy or a board hand-off the person asked for. */
-    private fun requestExport(dest: SaveDest) {
-        exportsOwed++
-        backWatch.sync()
-        saves.request(SaveReason.EXPLICIT, dest)
-    }
-
-    private fun exportFinished(dest: SaveDest, problem: String?) {
-        exportsOwed--
-        backWatch.sync()
-        if (exportsOwed > 0 || !leaveAfterExport) return
-        leaveAfterExport = false
-        // Stay when it failed (the words are read here) and when the picture is on its way to another screen.
-        val going = dest is SaveDest.BoardHandoff || dest is SaveDest.Png && (dest.target.toShare || dest.target.toStudio || dest.target.toPart)
-        if (problem == null && !going) ui.postDelayed(leaveNow, LEAVE_AFTER_EXPORT_MS)
-    }
-
     private fun beginSave(dest: SaveDest, finished: (String?) -> Unit) {
         if (destroyed) {
             if (dest is SaveDest.Open) dest.selection.close()
@@ -3821,7 +3892,6 @@ class JoyBrushActivity : Activity() {
                 }
                 if (problem != null && dest is SaveDest.Working) android.util.Log.w("JoyBrushSave", "autosave failed: $problem")
                 if (problem != null && !destroyed) {
-                    savedFromReserve = false
                     val words =
                         when (dest) {
                             is SaveDest.Copy -> "Couldn't save the copy. Your drawing is safe. $problem"
@@ -3884,12 +3954,7 @@ class JoyBrushActivity : Activity() {
                 } else if (problem == null && dest is SaveDest.Working) {
                     strokeSaveClock.saved(android.os.SystemClock.elapsedRealtime())
                     if (changes == from) changes = 0
-                    val said = workingSaveNotice.saved(cc.joycreator.joybrush.androidkit.io.JbArchive.nearlyFull)
-                    if (savedFromReserve) {
-                        savedFromReserve = false
-                        toast("Your phone is full. Your drawing is saved, in room Joy Creator had kept aside. Free some space soon.")
-                    } else said?.let { toast(it) }
-                    file?.let { drawing -> fileIo.execute { cc.joycreator.joybrush.androidkit.io.SpaceReserve.keep(drawing) } }
+                    workingSaveNotice.saved(cc.joycreator.joybrush.androidkit.io.JbArchive.nearlyFull)?.let { toast(it) }
                     backWatch.sync()
                     // Marks made while it was being written are saved too before the screen goes.
                     if (leaveWhenSaved) { leaveWhenSaved = false; if (changes == 0) finish() else leave() }
@@ -3941,10 +4006,8 @@ class JoyBrushActivity : Activity() {
                             // write when all of it was compressed every time, Note 9 2026-11-15). The memo belongs to
                             // this one save thread; a file it does not remember is simply written whole.
                             val began = android.os.SystemClock.elapsedRealtime()
-                            writeIntoReserveIfFull(file!!) {
-                                if (cc.joycreator.joybrush.androidkit.io.ArchiveCarrying.on) workingSaveMemo = JbArchive.saveCarrying(file, given, workingSaveMemo)
-                                else { workingSaveMemo = null; JbArchive.save(file, contents) }
-                            }
+                            if (cc.joycreator.joybrush.androidkit.io.ArchiveCarrying.on) workingSaveMemo = JbArchive.saveCarrying(file!!, given, workingSaveMemo)
+                            else { workingSaveMemo = null; JbArchive.save(file!!, contents) }
                             if (!given.whole) android.util.Log.i("JoyBrushSave", "working save read only what changed: ${canvas.lastSparseReport}")
                             // One line a save, for whoever reads the log after a slow or odd one: what it carried and how long it took.
                             android.util.Log.i("JoyBrushSave", "working save: ${workingSaveMemo?.carried ?: 0} entries carried, ${workingSaveMemo?.fresh ?: -1} compressed, " +
@@ -4340,7 +4403,7 @@ class JoyBrushActivity : Activity() {
 
     /** "Save a copy…": queued behind anything already running, never dropped (JB-2.15). */
     private fun saveCopyTo(uri: Uri) {
-        requestExport(SaveDest.Copy(uri))
+        saves.request(SaveReason.EXPLICIT, SaveDest.Copy(uri))
     }
 
     /** "Open…": the person picks a file, and it replaces whatever is on the canvas. */
@@ -4697,7 +4760,7 @@ class JoyBrushActivity : Activity() {
         val stage = File(cacheDir, "jb-board-export-" + java.util.UUID.randomUUID())
         if (!stage.mkdirs()) return "Couldn't prepare the picture"
         toast("Preparing picture…")
-        requestExport(SaveDest.Png(
+        saves.request(SaveReason.EXPLICIT, SaveDest.Png(
             Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
             PngTarget(doc.id, page, null, cc.joycreator.joybrush.android.handoff.StudioPaper.under(paper, studioItem), layered = false, toStudio = true)))
         return null
@@ -4713,7 +4776,7 @@ class JoyBrushActivity : Activity() {
         val name = workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
         val file = cc.joycreator.joybrush.android.board.FolderExport.stage(cacheDir, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")
         toast("Preparing picture…")
-        requestExport(SaveDest.Png(Uri.fromFile(file),
+        saves.request(SaveReason.EXPLICIT, SaveDest.Png(Uri.fromFile(file),
             PngTarget(doc.id, board, null, prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true), toShare = true)))
     }
 
@@ -4735,7 +4798,7 @@ class JoyBrushActivity : Activity() {
         val stage = File(cacheDir, "jb-part-return-" + java.util.UUID.randomUUID())
         if (!stage.mkdirs()) return "Couldn't prepare the picture"
         toast("Preparing picture…")
-        requestExport(SaveDest.Png(Uri.fromFile(File(stage, "part.png")),
+        saves.request(SaveReason.EXPLICIT, SaveDest.Png(Uri.fromFile(File(stage, "part.png")),
             PngTarget(doc.id, page, null, includePaper = false, layered = false, toPart = true)))
         return null
     }
@@ -4894,11 +4957,11 @@ class JoyBrushActivity : Activity() {
         if (requestCode == REQUEST_REFERENCE) pinReference(uri)
         if (requestCode == REQUEST_EXPORT_PNG) {
             if (pngTarget == null) toast("That export was interrupted; choose the board again")
-            else requestExport(SaveDest.Png(uri, pngTarget))
+            else saves.request(SaveReason.EXPLICIT, SaveDest.Png(uri, pngTarget))
         }
         if(requestCode == REQUEST_BOARD_EXPORT) {
             if(boardTarget == null) toast("That export was interrupted; choose the board again")
-            else { toast("Preparing board export…"); requestExport(SaveDest.BoardExport(uri,boardTarget)) }
+            else { toast("Preparing board export…"); saves.request(SaveReason.EXPLICIT,SaveDest.BoardExport(uri,boardTarget)) }
         }
     }
 

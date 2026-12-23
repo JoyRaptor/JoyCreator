@@ -1473,3 +1473,6 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
   (2) A better way that is not better everywhere can still land: let the app choose by what was measured, keep the old way one
   tap off, and fall back by itself. (3) A phone-queue entry over 30 minutes is cut off: split long rounds. (4) The cloud
   emulator cannot run our FFmpeg or the voice cleaner (ARM code on a PC chip): plant their output there, run them on a phone.
+- 2026-12-23 (sound cards): Android's playback capture (`HearProofActivity`) takes a player's sound BEFORE its output volume: a
+  muted film stands in the recording at full level though nobody hears it. Look for `AudioTrack: setVolume(0` in the log before
+  calling it a bug, and take the film out of the recording before comparing the rest.

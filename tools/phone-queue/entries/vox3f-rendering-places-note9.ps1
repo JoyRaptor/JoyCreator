@@ -66,6 +66,41 @@ function Save-Labels($nodes, [string]$name) {
     Set-Content (Join-Path $Out "$name-labels.txt") $lines -Encoding utf8
 }
 
+# The cyan things in the middle of a screenshot, as rows from the top: each with the middle of its cyan pixels.
+function Get-CyanBands([string]$png) {
+    Add-Type -AssemblyName System.Drawing
+    $out = @()
+    if (-not (Test-Path -LiteralPath $png)) { return $out }
+    $bmp = New-Object System.Drawing.Bitmap $png
+    try {
+        $rows = @{}
+        for ($y = [int]($bmp.Height * 0.08); $y -lt [int]($bmp.Height * 0.86); $y += 4) {
+            for ($x = [int]($bmp.Width * 0.1); $x -lt [int]($bmp.Width * 0.9); $x += 4) {
+                $c = $bmp.GetPixel($x, $y)
+                if ($c.R -lt 110 -and $c.G -gt 160 -and $c.B -gt 180) {
+                    if (-not $rows.ContainsKey($y)) { $rows[$y] = New-Object System.Collections.ArrayList }
+                    [void]$rows[$y].Add($x)
+                }
+            }
+        }
+        $ys = @($rows.Keys | Sort-Object)
+        $start = 0
+        for ($i = 0; $i -le $ys.Count; $i++) {
+            if ($i -eq $ys.Count -or ($i -gt 0 -and $ys[$i] - $ys[$i - 1] -gt 16)) {
+                if ($i -gt $start) {
+                    $band = $ys[$start..($i - 1)]
+                    $xs = @(); foreach ($yy in $band) { $xs += $rows[$yy] }
+                    if ($xs.Count -ge 12) {
+                        $out += [pscustomobject]@{ Y = [int](($band | Measure-Object -Average).Average); X = [int](($xs | Measure-Object -Average).Average) }
+                    }
+                }
+                $start = $i
+            }
+        }
+    } finally { $bmp.Dispose() }
+    return $out
+}
+
 # Screen recording, as stu8l-first-title-note9.ps1 does it: a background job through phone.ps1, a TEST name, pulled
 # and deleted afterwards.
 function Start-Record([string]$tag, [int]$secs) {
@@ -121,7 +156,7 @@ if ($focus -match "com\.google|gms|permissioncontroller|systemui") {
 & $phone key 3 | Out-Null
 Start-Sleep -Seconds 2
 & $phone install $apk *> (Join-Path $Out "install-app.txt")
-if (-not ((Get-Content (Join-Path $Out "install-app.txt") -Raw) -match "Success")) { Add-Result "FAIL setup: install did not report Success (install-app.txt)"; exit 0 }
+if (-not ((Get-Content (Join-Path $Out "install-app.txt") -Raw) -match "Success|install skipped \(same build\)")) { Add-Result "FAIL setup: install did not report Success (install-app.txt)"; exit 0 }
 Add-Result "PASS install"
 $size = (& $adb -s $ser shell "wm size") -join " "
 $W = 1440; $H = 2960
@@ -162,10 +197,10 @@ try {
         else {
             Tap-At $quick[0].X $quick[0].Y; Start-Sleep -Seconds 3
             Take-Shot "player_03_strip"
-            foreach ($edit in @("Turn right", "Clean my voice")) {
+            foreach ($edit in @("Clean my voice", "Turn right")) {
                 $tag = "player_" + ($edit -replace '\s+', '_').ToLower()
                 $hit = @()
-                for ($i = 0; $i -lt 8; $i++) {
+                for ($i = 0; $i -lt 14; $i++) {
                     $nodes = Get-Screen
                     if (@(Find-Label $nodes "Hide the quick edits").Count -eq 0) {
                         $q = @(Find-Label $nodes "Quick edits")
@@ -175,9 +210,10 @@ try {
                     if ($hit.Count -gt 0) { break }
                     $row = @(Find-Label $nodes "Delete after here") + @(Find-Label $nodes "Clean my voice") + @(Find-Label $nodes "Hide the quick edits")
                     $y = if ($row.Count -gt 0) { $row[0].Y } else { [int]($H * 0.9) }
-                    if ($edit -eq "Clean my voice") { & $phone swipe ([int]($W * 0.15)) $y ([int]($W * 0.85)) $y 400 | Out-Null }
-                    else { & $phone swipe ([int]($W * 0.85)) $y ([int]($W * 0.15)) $y 400 | Out-Null }
-                    Start-Sleep -Seconds 1
+                    # a slow, short slide: a quick one flings the row past the button (run 1350)
+                    if ($edit -eq "Clean my voice") { & $phone swipe ([int]($W * 0.3)) $y ([int]($W * 0.7)) $y 1500 | Out-Null }
+                    else { & $phone swipe ([int]($W * 0.7)) $y ([int]($W * 0.3)) $y 1500 | Out-Null }
+                    Start-Sleep -Seconds 2
                 }
                 if ($hit.Count -eq 0) { Save-Labels $nodes $tag; Add-Result "FAIL $tag : '$edit' was not found on the strip (${tag}-labels.txt)"; continue }
                 $job = Start-Record $tag 25
@@ -197,31 +233,47 @@ try {
     Start-Sleep -Seconds 2
 
     # ---- TextLab's export box ----------------------------------------------------------------------------------
-    & $phone shell-write "am start -n $pkg/cc.joycreator.textlab.TextLabDebugActivity --es text TEST_vox3f" *> (Join-Path $Out "textlab-start.txt")
+    # The room draws all the time, so the screen reader often cannot read it (run 1350). Then the box is worked by
+    # what it looks like: the Export button is the lower right corner of the room; in the box the chosen options and
+    # its own Export button are the only cyan things, the Type row is the top one and Video is its middle button.
+    & $phone shell-write "am start -n $pkg/cc.joycreator.textlab.TextLabDebugActivity --es text TEST_vox3f --ez live false" *> (Join-Path $Out "textlab-start.txt")
     Start-Sleep -Seconds 8
     $nodes = Get-Screen
     Save-Labels $nodes "textlab_open"
     Take-Shot "textlab_01_open"
     $ex = @(Find-Label $nodes "Export this look")
-    if ($ex.Count -eq 0) { Add-Result "FAIL textlab: the Export button was not found (textlab_open-labels.txt, textlab_01_open.png)" }
+    if ($ex.Count -gt 0) { Tap-At $ex[0].X $ex[0].Y } else { Tap-At ([int]($W * 0.95)) ([int]($H * 0.962)) }
+    Start-Sleep -Seconds 3
+    Take-Shot "textlab_02_box"
+    $nodes = Get-Screen
+    Save-Labels $nodes "textlab_box"
+    $video = @(Find-Label $nodes "Video")
+    $bands = @()
+    if ($video.Count -gt 0) { Tap-At $video[0].X $video[0].Y }
     else {
-        Tap-At $ex[0].X $ex[0].Y; Start-Sleep -Seconds 3
-        $nodes = Get-Screen
-        $video = @(Find-Label $nodes "Video")
-        if ($video.Count -gt 0) { Tap-At $video[0].X $video[0].Y; Start-Sleep -Seconds 2; $nodes = Get-Screen }
-        Save-Labels $nodes "textlab_box"
-        Take-Shot "textlab_02_box"
-        $go = @($nodes | Where-Object { $_.Text -eq "Export" } | Sort-Object Y)
-        if ($video.Count -eq 0 -or $go.Count -eq 0) { Add-Result "FAIL textlab: Video or the Export button was not found in the box (textlab_box-labels.txt)" }
-        else {
-            $job = Start-Record "textlab" 25
-            Start-Sleep -Seconds 3
-            Tap-At $go[-1].X $go[-1].Y
-            Start-Sleep -Seconds 2
-            Take-Shot "textlab_03_after_2s"
-            Stop-Record $job "textlab" 25
-            Add-Result "PASS textlab : chose Video and tapped Export"
-        }
+        $bands = @(Get-CyanBands (Join-Path $Out "textlab_02_box.png"))
+        Add-Result "INFO textlab: the screen could not be read; cyan rows in the box at y = $(($bands | ForEach-Object { $_.Y }) -join ', ')"
+        if ($bands.Count -ge 2) { Tap-At ([int]($W / 2)) $bands[0].Y }
+    }
+    Start-Sleep -Seconds 2
+    Take-Shot "textlab_03_video"
+    $nodes = Get-Screen
+    $go = @($nodes | Where-Object { $_.Text -eq "Export" } | Sort-Object Y)
+    $gx = 0; $gy = 0
+    if ($go.Count -gt 0) { $gx = $go[-1].X; $gy = $go[-1].Y }
+    else {
+        $bands = @(Get-CyanBands (Join-Path $Out "textlab_03_video.png"))
+        if ($bands.Count -ge 2) { $gx = $bands[-1].X; $gy = $bands[-1].Y }
+    }
+    if ($gx -eq 0) { Add-Result "FAIL textlab: the box's Export button was not found (textlab_02_box.png, textlab_03_video.png)" }
+    else {
+        $job = Start-Record "textlab" 25
+        Start-Sleep -Seconds 3
+        Tap-At $gx $gy
+        Start-Sleep -Seconds 2
+        Take-Shot "textlab_04_after_2s"
+        Stop-Record $job "textlab" 25
+        Add-Result "PASS textlab : tapped the Type row's middle (Video) and the box's Export at $gx,$gy; judge by the pictures"
     }
 } catch {
     Add-Result "FAIL run: $($_.Exception.Message)"

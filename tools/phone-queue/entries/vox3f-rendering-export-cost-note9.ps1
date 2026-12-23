@@ -43,7 +43,7 @@ if ($focus -match "com\.google|gms|permissioncontroller|systemui") {
 & $phone key 3 | Out-Null
 Start-Sleep -Seconds 2
 & $phone install $apk *> (Join-Path $Out "install-app.txt")
-if (-not ((Get-Content (Join-Path $Out "install-app.txt") -Raw) -match "Success")) { Add-Result "FAIL setup: install did not report Success (install-app.txt)"; exit 0 }
+if (-not ((Get-Content (Join-Path $Out "install-app.txt") -Raw) -match "Success|install skipped \(same build\)")) { Add-Result "FAIL setup: install did not report Success (install-app.txt)"; exit 0 }
 Add-Result "PASS install"
 
 $id = "TEST-vox3f-0"

@@ -79,16 +79,16 @@ else:
         $d = (Get-Density) / 160.0
         $pic = Find-Node $n 'player_container'
         $cx = [int](($pic.L + $pic.R) / 2); $ty = [int]($pic.T + ($pic.B - $pic.T) * 0.3)
-        # the tap chooses the front title; the chip stands 28 dp right of the finger, for four seconds
-        & $Phone shell-write "input tap $cx $ty; sleep 1; input tap $([int]($cx + 58 * $d)) $ty" | Out-Null
+        # a hold where two titles lie brings the list; let go at once and it stays for a tap
+        & $Phone shell-write "input swipe $cx $ty $cx $ty 700" | Out-Null
         Start-Sleep 5
         $null = Save-Shot "pile_open_$round"
-        # the title on the picture says UNDER too: the list's row starts right of the finger, and is the widest there
+        # the title on the picture says UNDER too: the list's row ends left of the finger, and is the widest there
         $screen = Get-Screen    # kept first: it comes back as one list, which a pipe would pass on whole
-        $row = $screen | Where-Object { ($_.Text -eq 'UNDER' -or $_.Desc -eq 'UNDER') -and $_.L -gt $cx } | Sort-Object { $_.L - $_.R } | Select-Object -First 1
+        $row = $screen | Where-Object { ($_.Text -eq 'UNDER' -or $_.Desc -eq 'UNDER') -and $_.R -lt $cx } | Sort-Object { $_.L - $_.R } | Select-Object -First 1
         if (-not $row) { Add-Result "FAIL the pile's list did not open (pile_open_$round)"; continue }
-        # a place in that row with no words, over the film's red (its right end lies past the film, dark either way: run 1349)
-        $px = [int]($cx + 0.24 * $script:ScreenW); $py = [int]$row.Y
+        # a place in that row with no words, over the film's red: 100 dp left of the finger
+        $px = [int]($cx - 100 * $d); $py = [int]$row.Y
         & $Phone shell-write "screenrecord --time-limit 8 $Film & sleep 2; input tap $($row.X) $($row.Y); wait" | Out-Null
         $mp4 = Join-Path $Out "pile_$round.mp4"
         & $Phone adb pull $Film $mp4 | Out-Null

@@ -67,6 +67,19 @@ public final class PushMove {
         return !Riders.startingFrom(tl, from).isEmpty();
     }
 
+    /** Everything that starts from here on, film clips first: what After picks. The film's own black is not a thing. */
+    @NonNull
+    public static Set<String> idsFrom(@NonNull Timeline tl, long atMs) {
+        long from = atMs - NEAR_MS;
+        Set<String> out = new java.util.LinkedHashSet<>();
+        int n = FilmState.realCount(tl);
+        for (int i = 0; i < n; i++) {
+            if (tl.getClipStartMs(i) >= from && !FilmState.isGap(tl.getClip(i))) out.add(tl.getClip(i).getId());
+        }
+        out.addAll(Riders.startingFrom(tl, from));
+        return out;
+    }
+
     public boolean isEmpty() { return firstFilm < 0 && riders.isEmpty(); }
 
     public int count() { return filmCount + riders.starts.size(); }

@@ -6,8 +6,8 @@ import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 
 /**
- * How picking several things works for this person (UX-GRP). Kept per phone, like the snap settings. Every choice
- * starts at what the app already does: hold opens the drawer (owner 09-23), actions sit above a selection.
+ * How picking several things works for this person (UX-GRP). Kept per phone, like the snap settings. They
+ * start at the owner's picks of 12-23 (A1 a hold picks, B1 buttons by the thumb); the ways from before stay choices.
  */
 public final class PickSettings {
 
@@ -21,12 +21,12 @@ public final class PickSettings {
     }
 
     /** Holding something on the timeline picks it, instead of opening its drawer. */
-    public static boolean holdPicks(@NonNull Context c) { return sp(c).getBoolean(HOLD_PICKS, false); }
+    public static boolean holdPicks(@NonNull Context c) { return sp(c).getBoolean(HOLD_PICKS, true); }
 
     public static void setHoldPicks(@NonNull Context c, boolean v) { sp(c).edit().putBoolean(HOLD_PICKS, v).apply(); }
 
     /** The buttons for what is picked sit at the bottom by the thumb, instead of above it on the picture. */
-    public static boolean barByThumb(@NonNull Context c) { return sp(c).getBoolean(BAR_BY_THUMB, false); }
+    public static boolean barByThumb(@NonNull Context c) { return sp(c).getBoolean(BAR_BY_THUMB, true); }
 
     public static void setBarByThumb(@NonNull Context c, boolean v) { sp(c).edit().putBoolean(BAR_BY_THUMB, v).apply(); }
 

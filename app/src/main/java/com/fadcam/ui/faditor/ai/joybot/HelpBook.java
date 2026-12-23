@@ -1531,7 +1531,7 @@ public final class HelpBook {
                     "studio", null),
             new Topic("studio_sprite_effects", "effects on a sprite|effects on my sprite|effect on a sprite|sprite effect|filter on a sprite"
                     + "|filter on my sprite|sprite glow|blur a sprite",
-                    "Hold the sprite on the timeline to open its drawer, go to the Effects tab and tap ＋ Add effect. "
+                    "Double-tap the sprite on the timeline to open its drawer, go to the Effects tab and tap ＋ Add effect. "
                             + "The effects show in the preview and the export, and a duplicate keeps them.",
                     "studio", null),
             new Topic("studio_solid_colour", "solid colour|solid color|colour clip|color clip|colored background|coloured background"
@@ -1770,16 +1770,16 @@ public final class HelpBook {
             // UX-GRP (12-22): picking, moving and pushing several things.
             new Topic("studio_pick_several", "move several|move everything|move them together|together+move|move+at once|move+several"
                     + "|pick several|select several|select more than one|pick more than one|multi select|select all",
-                    "In the Studio tap Select, in the play row, then tap the things you want: clips, titles, pictures and "
-                            + "sounds, on the timeline or in the picture. Dragging a box takes several at once. Drag any one "
-                            + "of them and they all move; one Undo puts them back. The bar beside them has delete, more "
-                            + "(fade, trim, line up, link) and done. They don't stay a group afterwards.",
+                    "In the Studio, hold a clip, title, picture or sound on the timeline and let go: it's picked. Tap more, or "
+                            + "slide a finger across them. Hold an empty spot and slide for a box. Drag any one of them and "
+                            + "they all move; one Undo puts them back. After, at the bottom, picks everything from the "
+                            + "playhead on. Tap an empty spot when you're done. Select, in the play row, starts it too.",
                     "studio", null, "select"),
             new Topic("studio_pick_settings", "picking settings|picking+setting|holding select|select settings|select+setting|hold select|hold+opens its drawer"
                     + "|buttons by my thumb|buttons by the thumb|what a box takes",
                     "In the Studio, hold Select, in the play row. There you choose what holding something on the timeline does "
-                            + "(Opens its drawer, or Picks it), where the buttons for what is picked sit (Above it, or By the "
-                            + "thumb), and what dragging a box takes (All it touches, or Only what is fully inside).",
+                            + "(Picks it, or Opens its drawer), where the buttons for what is picked sit (By the thumb, or "
+                            + "Above it), and what dragging a box takes (All it touches, or Only what is fully inside).",
                     "studio", null, "select"),
             new Topic("studio_push_tab", "everything after|make room|open a gap|close a gap|close the gap|push+along|slide everything|insert+space",
                     "Put the playhead where the gap should start, then drag the small arrow tab beside the playhead's time. "
@@ -1787,9 +1787,8 @@ public final class HelpBook {
                             + "Whatever is under the playhead stays where it is. One Undo puts it back.",
                     "studio", null),
             new Topic("studio_pile", "behind another|behind+picture|behind+something|under another|covered by|reach+behind|what is on top",
-                    "Tap the spot in the picture. If things overlap there, a small button comes up, like “3 here”: tap it for a "
-                            + "list of them, front to back, and pick the one you want. It goes away after a few seconds; tap "
-                            + "again to bring it back.",
+                    "Hold the spot in the picture. If things overlap there, a list of them comes up, front to back: slide "
+                            + "down to the one you want and let go, or let go first and tap it.",
                     "studio", null),
             // 12-22: what a new person asks first, in their words (tools/jvm-harness/help_questions.txt).
             new Topic("lost_drawing", "where did my drawing go|where are my drawings|where is my drawing|lost my drawing|"

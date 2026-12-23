@@ -62,6 +62,7 @@ public final class PicturePickLayer extends View {
     private boolean down;
     private float downX, downY;
     @Nullable private String downId;
+    private final Set<String> boxBase = new LinkedHashSet<>();
 
     PicturePickLayer(@NonNull Context c, @NonNull PickedSet picked, @NonNull Source source, @NonNull OnMoving m) {
         super(c);
@@ -146,15 +147,16 @@ public final class PicturePickLayer extends View {
                     invalidate();
                 } else if (mode == Mode.BOX) {
                     ropeBox.set(Math.min(downX, x), Math.min(downY, y), Math.max(downX, x), Math.max(downY, y));
-                    picked.replaceAll(inBox());
+                    Set<String> now = new LinkedHashSet<>(boxBase);
+                    now.addAll(inBox());
+                    picked.replaceAll(now);
                     invalidate();
                 }
                 return true;
             case MotionEvent.ACTION_UP:
                 if (down && mode == Mode.NONE) {
                     String id = downId != null ? downId : source.filmAt(x, y);
-                    if (id != null) picked.toggle(id);
-                    else picked.clear();
+                    picked.tap(id);
                 }
                 finish();
                 return true;
@@ -170,6 +172,8 @@ public final class PicturePickLayer extends View {
     private void startDrag() {
         if (downId == null) {
             mode = Mode.BOX;
+            boxBase.clear();
+            boxBase.addAll(picked.ids());      // a box adds
         } else {
             mode = Mode.MOVE;
             source.beginMove(picked.contains(downId) ? new LinkedHashSet<>(picked.ids())

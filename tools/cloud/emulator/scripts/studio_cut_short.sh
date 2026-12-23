@@ -13,11 +13,14 @@ t=json.load(open(sys.argv[1]))["timeline"]; print(" ".join("%d/%d" % (c["outPoin
 expect() { if [ "$2" = "$3" ]; then say "PASS $1: $2"; else say "FAIL $1: $2, not $3"; fi; }
 adb logcat -c
 open_studio TEST-short
+# Joybot moves in the tablet's pop-up, which keeps the screen from being read there: its buttons are tapped by place
+TABLET=$(adb shell wm size | grep -c 2560)
+press() { if [ "$TABLET" != 0 ]; then tap $2 1533; else tap_text "$1"; fi >/dev/null 2>&1; }
 got=0
-for i in $(seq 1 25); do has "Put it back" && { got=1; break; }; sleep 1; done
+for i in $(seq 1 25); do { [ "$TABLET" != 0 ] && adb logcat -d | grep -q "CUT SHORT: offered"; } || has "Put it back"; [ $? = 0 ] && { got=1; break; }; sleep 1; done; settle 2
 shot offer
 [ $got = 1 ] && say "PASS the end is offered back" || say "FAIL no offer"
-tap_text "Put it back" >/dev/null 2>&1; settle 2; shot put_back
+press "Put it back" 1579; settle 2; shot put_back
 adb logcat -d | grep "CUT SHORT" | cut -c1-160
 settle 6
 expect "the cut clip has its end, the trimmed one keeps its own, the title moved with it" "$(ends TEST-short _back)" "75000/75000 20000/75000 title 76000"
@@ -29,7 +32,7 @@ key KEYCODE_BACK; settle 4; adb shell am force-stop $PKG; settle 2
 adb logcat -c; open_studio TEST-short; settle 10; shot again
 adb logcat -d | grep -q "CUT SHORT: offered" && say "FAIL it asked again after it was done" || say "PASS it does not ask again"
 key KEYCODE_BACK; settle 4; adb shell am force-stop $PKG; settle 2
-open_studio TEST-leave; settle 6; shot leave_asked; tap_text "Leave it" >/dev/null 2>&1; settle 5; shot left
+open_studio TEST-leave; settle 6; shot leave_asked; press "Leave it" 1373; settle 5; shot left
 expect "Leave it keeps the end where it is" "$(ends TEST-leave _left)" "60000/75000 title"
 key KEYCODE_BACK; settle 4; adb shell am force-stop $PKG; settle 2
 adb logcat -c; open_studio TEST-leave; settle 10

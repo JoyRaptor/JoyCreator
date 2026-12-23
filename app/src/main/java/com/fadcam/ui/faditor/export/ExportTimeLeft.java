@@ -1,12 +1,14 @@
 package com.fadcam.ui.faditor.export;
 
 /**
- * How long an export still takes, said only once it is a real estimate: a few seconds and 5% in, with three readings
+ * How long an export still takes, said only once it is a real estimate: a few seconds and 5% in (2% when it is slow), with three readings
  * in a row that name about the same end. Shown as rough words ("About 20 seconds left"), never "0s" while it works.
  */
 public final class ExportTimeLeft {
     private static final long SETTLE_MS = 3000;
     private static final float SETTLE_PART = 0.05f;
+    private static final long SLOW_MS = 20_000;
+    private static final float SLOW_PART = 0.02f;
     private static final int AGREE = 3;
 
     private long firstAt = -1;
@@ -33,7 +35,8 @@ public final class ExportTimeLeft {
         lastPart = part;
         double left = paceMs >= 0 ? paceMs
                 : part > firstPart ? (now - firstAt) * (double) (1f - part) / (part - firstPart) : -1;
-        if (moved && left >= 0 && part >= SETTLE_PART && now - firstAt >= SETTLE_MS) {
+        boolean far = part >= SETTLE_PART || (part >= SLOW_PART && now - firstAt >= SLOW_MS);
+        if (moved && left >= 0 && far && now - firstAt >= SETTLE_MS) {
             double said = now + left;
             if (end >= 0) {
                 boolean near = Math.abs(said - end) <= Math.max(3000, 0.35 * Math.max(left, end - now));

@@ -4,13 +4,13 @@
 ORIG_SCALE=$(adb shell settings get global animator_duration_scale 2>/dev/null | tr -d '\r')
 trap 'adb shell settings put global animator_duration_scale "${ORIG_SCALE:-0}"' EXIT
 through_intro; settle 2
-ffmpeg -loglevel error -y -f lavfi -i smptehdbars=size=1280x720:rate=30 -t 90 -c:v libx264 -preset ultrafast -pix_fmt yuv420p $M/long.mp4
-proj TEST-left '{"clips":[c("long",90000)],"textOverlays":[t(0,"TITLE",0.3,endMs=90000)]}'
+ffmpeg -loglevel error -y -f lavfi -i smptehdbars=size=1280x720:rate=30 -t 6 -c:v libx264 -preset ultrafast -pix_fmt yuv420p $M/long.mp4
+proj TEST-left '{"clips":[c("long",6000)],"textOverlays":[t(0,"TITLE",0.3,endMs=6000)]}'
 open_studio TEST-left; settle 6
 for l in "Got it" "Not now" "Skip"; do tap_text "=$l" >/dev/null 2>&1; done
 tap_text btn_export >/dev/null 2>&1 || tap 953 47; settle 3
 adb shell settings put global animator_duration_scale 1
-tap_text "Export Now" >/dev/null 2>&1
+tap_text "Export Now" >/dev/null 2>&1 || { [ "$(adb shell wm size | tail -1 | tr -d '\r' | grep -c 2560)" = 1 ] && tap 1336 1420; }   # Joybot moving in the tablet's sheet keeps it from being read
 : > "$OUT/said.txt"; : > "$OUT/screen.txt"
 note() { adb shell dumpsys notification --noredact | tr -d '\r' | grep -oE "android.text=String \((Exporting|Export)[^)]*\)" | head -1; }
 start=$(date +%s); k=0

@@ -5,6 +5,8 @@
     <string name="studio_cut_short_message">An older version of Joy Creator did this when it opened the project. %1$s can come back.</string>
     <string name="studio_cut_short_leave">Leave it</string>
     <string name="studio_cut_short_put_back">Put it back</string>
+    <string name="studio_cut_short_seconds">%1$d s</string>
+    <string name="studio_cut_short_minutes">%1$d min %2$d s</string>
     <string name="studio_cut_short_undo">Put the film\'s end back</string>
     <string name="studio_cut_short_done">%1$s put back</string>
 </resources>

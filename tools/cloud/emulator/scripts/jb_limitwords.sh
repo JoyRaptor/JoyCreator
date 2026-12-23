@@ -16,7 +16,7 @@ shot room
 add_layer
 banner_shots nearly
 
-adb shell "rm -f /sdcard/Android/data/$PKG/files/joybrush/current.joybrush*"
+adb shell "rm -rf /sdcard/Android/data/$PKG/files/joybrush/current.joybrush* /sdcard/Android/data/$PKG/files/joybrush/recent"
 room 1 0.9
 add_layer
 banner_shots refused

@@ -39,7 +39,12 @@ object DrawingVersions {
                 if (part.length() == length && part.renameTo(copy)) copy else null
             } finally {
                 part.delete()
-            }.also { made -> if (made != null) DrawingHistory.list(directory).drop(KEEP).forEach { it.delete() } }
+            }.also { made ->
+                if (made != null) {
+                    keepPicture(drawing, made)
+                    DrawingHistory.list(directory).drop(KEEP).forEach { it.delete(); picture(it).delete() }
+                }
+            }
         }
     } catch (_: Exception) {
         null
@@ -48,9 +53,21 @@ object DrawingVersions {
     /** When the work in a version was done. */
     fun timeOf(version: File): Long = version.name.substringBefore('-').toLongOrNull() ?: version.lastModified()
 
+    /** The drawing list's picture of [drawing] as it stands (`thumbs/`), put beside [version]. Never throws. */
+    fun keepPicture(drawing: File, version: File) {
+        try {
+            val now = File(File(drawing.parentFile, "thumbs"), drawing.name + ".png")
+            if (now.isFile) now.copyTo(picture(version), overwrite = true)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun picture(version: File) = File(version.path + ".png")
+
     /** The version's own little picture, or null when it has none or cannot be read. */
     fun thumbnail(version: File): ByteArray? = try {
-        ZipFile(version).use { zip -> zip.getEntry("thumbnail.png")?.let { zip.getInputStream(it).readBytes() } }
+        picture(version).takeIf { it.isFile }?.readBytes()
+            ?: ZipFile(version).use { zip -> zip.getEntry("thumbnail.png")?.let { zip.getInputStream(it).readBytes() } }
     } catch (_: Exception) {
         null
     }

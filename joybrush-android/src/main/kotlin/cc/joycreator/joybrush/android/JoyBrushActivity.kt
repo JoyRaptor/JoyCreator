@@ -3851,7 +3851,9 @@ class JoyBrushActivity : Activity() {
                                 "(${file.length() shr 10} KB file), thumbnail ${android.os.SystemClock.elapsedRealtime() - kept} ms")
                         }
                         is SaveDest.Copy -> writeCopy(dest.uri, contents)
-                        is SaveDest.Open -> DrawingHistory.preserve(historyDirectory(), contents)
+                        is SaveDest.Open -> DrawingHistory.preserve(historyDirectory(), contents).let { kept ->
+                            workingFile()?.let { cc.joycreator.joybrush.androidkit.io.DrawingVersions.keepPicture(it, kept) }
+                        }
                         is SaveDest.Png -> {
                             // Encode and validate completely before touching the chosen destination.
                             // Warnings (a paper that would not load, layers the layered file left out) now

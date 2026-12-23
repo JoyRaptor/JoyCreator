@@ -2312,6 +2312,15 @@ class GlPaintEngine(
     fun hasTiles(layerId: String): Boolean = storeOf(layerId)?.let { l ->
         l.tiles.isNotEmpty() || publishedPaint?.recorded?.planes?.keys?.any { it.first == l.id } == true } == true
 
+    /**
+     * Nothing at all on the page: one layer, never painted on or painted and undone, no mask, words, lines or boards, and no
+     * stroke under way. Paint rubbed out again is still paint here: a wrong "blank" is the answer to avoid.
+     */
+    fun pageIsBlank(): Boolean = !strokeInProgress && !mediaStrokeInProgress && !watercolourAnimating && layers.size <= 1 &&
+        boardDocument?.boards.isNullOrEmpty() && publishedPaint?.recorded?.planes.isNullOrEmpty() &&
+        layers.values.all { l -> l.tiles.isEmpty() && l.mask == null && l.text == null &&
+            l.cels.values.all { it.isEmpty() } && l.planes().all { (_, p) -> p.values.all { it.isEmpty() } } }
+
     /** Keys of every tile a layer has (sparse). */
     fun tileKeys(layerId: String): List<Long> {
         settleWatercolourFade()

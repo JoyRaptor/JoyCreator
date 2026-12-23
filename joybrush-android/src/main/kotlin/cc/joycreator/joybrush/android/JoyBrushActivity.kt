@@ -996,7 +996,7 @@ class JoyBrushActivity : Activity() {
                 // The pen's button, and a palm by a hovering pen, have their own meanings.
                 (e.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY) == 0 && !(penNear && e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) &&
                     line.takesTouchAt(e.x + rootAt[0] - overlaysAt[0], e.y + rootAt[1] - overlaysAt[1])
-            }, { e -> super.dispatchTouchEvent(e) }, { askForPictures() })
+            }, { e -> super.dispatchTouchEvent(e) }, { android.util.Log.i("JoyBrushPage", "photos asked for from the empty page"); askForPictures() })
             // No stroke or layer edit can race startup restore or preservation-before-Open.
             override fun dispatchTouchEvent(event: MotionEvent): Boolean {
                 restingFingers.seen(event) // G15: every pointer, before any child splits the stream

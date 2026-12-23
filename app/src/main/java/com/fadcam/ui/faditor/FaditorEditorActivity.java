@@ -10237,6 +10237,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         loopExtendPrev.setOnClickListener(v -> extendLoop(-5000));
         loopExtendNext.setOnClickListener(v -> extendLoop(5000));
 
+        // The newer drawers' chips, in the same places; each says its name on hover.
+        for (View v : new View[] {loopModeOff, loopModeNormal, loopModeStill, loopModePingpong,
+                loopExtendStart, loopExtendEnd, loopExtendPrev, loopExtendNext}) {
+            TextView chip = (TextView) v;
+            com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.setChipOn(chip, false, Studio.ARMED);
+            chip.setTextColor(Studio.INK);
+            com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(chip, chip.getText());
+        }
+
         // Close button
         View close = findViewById(R.id.loop_drawer_close);
         close.setContentDescription(getString(R.string.desc_close));
@@ -10324,29 +10333,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Clip clip = getSelectedClip();
         if (clip == null) return;
         int mode = clip.getLoopMode();
-        // Update mode chip highlights
-        // Set from Java, so it overrode the layout's translucent fill. A drawer chip is
-        // never opaque: white 10% over the scrim reads as raised without adding a second
-        // solid layer between the user and their own frame.
-        int normalBg = Studio.alpha(Studio.INK, 0x1A);
-        // ARMED inside a drawer: cyan (the state colour), and TRANSLUCENT so the frame is
-        // still visible through the selected chip. JoyRaptor, 2026-09-17: "even the colored
-        // things", because the whole point of a drop-down drawer is that you can still see
-        // what you are editing underneath it. 0xB3 keeps the hue unmistakable while letting
-        // roughly a third of the picture through.
-        int activeBg = Studio.alpha(Studio.ARMED, 0xB3);
-        loopModeOff.setBackgroundColor(mode == Clip.LOOP_MODE_OFF ? activeBg : normalBg);
-        loopModeNormal.setBackgroundColor(mode == Clip.LOOP_MODE_NORMAL ? activeBg : normalBg);
-        loopModeStill.setBackgroundColor(mode == Clip.LOOP_MODE_STILL ? activeBg : normalBg);
-        if (Clip.PING_PONG_PARKED) {
-            // PARKED: never highlight the ping-pong chip green — even a legacy PING_PONG clip is now
-            // playing as a plain forward loop, so a green "active" chip would misrepresent state.
-            // Keep it dim/disabled-looking regardless of the clip's stored mode.
-            loopModePingpong.setBackgroundColor(normalBg);
-            loopModePingpong.setAlpha(0.4f);
-        } else {
-            loopModePingpong.setBackgroundColor(mode == Clip.LOOP_MODE_PING_PONG ? activeBg : normalBg);
+        // The chosen mode wears the newer drawers' lit chip (see-through cyan, so the frame stays visible).
+        int[] modes = {Clip.LOOP_MODE_OFF, Clip.LOOP_MODE_NORMAL, Clip.LOOP_MODE_STILL, Clip.LOOP_MODE_PING_PONG};
+        View[] chips = {loopModeOff, loopModeNormal, loopModeStill, loopModePingpong};
+        for (int i = 0; i < chips.length; i++) {
+            // PARKED ping-pong never lights: a legacy ping-pong clip plays as a plain forward loop.
+            boolean on = mode == modes[i] && !(Clip.PING_PONG_PARKED && chips[i] == loopModePingpong);
+            com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.setChipOn((TextView) chips[i], on, Studio.ARMED);
         }
+        if (Clip.PING_PONG_PARKED) loopModePingpong.setAlpha(0.4f);
         // Update header label
         if (loopDrawerModeLabel != null) {
             int label;

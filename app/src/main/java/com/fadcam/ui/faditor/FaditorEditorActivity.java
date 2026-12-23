@@ -8045,7 +8045,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // as "my effects were lost" — the preview only syncs on a playhead tick, and
                 // opening a project produces none.
                 syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
-                if (playerView != null) playerView.postDelayed(() -> checkFirstFrameArrived(5), 600);
+                if (playerView != null) playerView.postDelayed(() -> checkFirstFrameArrived(12), 600);
             }
 
             @Override

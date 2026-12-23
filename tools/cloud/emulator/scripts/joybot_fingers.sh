@@ -19,7 +19,8 @@ now_on "present" "already on"; ok $? "order: JoyBrush itself says present is on"
 say "how do i lock turning"; hears "topic joybrush_fingers"; ok $? "question: answered from the book" "$(heard | tail -2)"; settle 3; shot question
 now_on "present" "already on"; ok $? "question: changed nothing" "$(heard | tail -2)"
 
-say "the page is turning on its own"; settle 6; ! heard | grep -aqi "is on\.\|works again\|locked"; ok $? "complaint: changed nothing" "$(heard | tail -2)"
+say "the page is turning on its own"; settle 6; ! heard | tail -1 | grep -aqi "is on\.\|works again\|locked"; ok $? "complaint: not taken for an order" "$(heard | tail -2)"   # the last line: a reopened chat logs its old words again
+now_on "present" "already on"; ok $? "complaint: changed nothing" "$(heard | tail -2)"
 
 say "swithc to kids mode"; hears "Kids is on"; ok $? "order with a slip: kids is on" "$(heard | tail -2)"; settle 3; shot kids
 adb logcat -c; press "Undo"; hears "Undone"; ok $? "one Undo" "$(heard | tail -2)"
@@ -31,7 +32,7 @@ say "make four fingers change my hardness"; settle 7; shot choices
 say "lock turning"; hears "lock"; ok $? "lock turning is done" "$(heard | tail -2)"; settle 2; press "Undo"; hears "Undone"; ok $? "lock turning: one Undo" "$(heard | tail -2)"
 
 say "finger settings"; hears "finger and pen settings"; ok $? "settings: he says so" "$(heard | tail -2)"; settle 6; shot settings; vdump
-grep -q "Pen buttons" /tmp/ui.xml; ok $? "settings: they are open in JoyBrush"
+grep -qi "pen buttons" /tmp/ui.xml; ok $? "settings: they are open in JoyBrush"
 
 adb logcat -d -b crash 2>/dev/null | grep -aq "$PKG" && res "FAIL a crash (logcat)" || res "PASS no crash"
 echo "script done: $(grep -c ^PASS "$R") passed, $(grep -c ^FAIL "$R") failed"

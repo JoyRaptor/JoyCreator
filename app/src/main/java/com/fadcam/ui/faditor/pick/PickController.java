@@ -219,6 +219,25 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
         return true;
     }
 
+    /** Dropped on another thing: the two are kept together, with whatever each was already together with. */
+    @Override
+    public void onDroppedOn(@NonNull String id) {
+        Timeline tl = host.timeline();
+        if (tl == null) return;
+        Set<String> ids = new LinkedHashSet<>(picked.ids());
+        ids.add(id);
+        Together.Step step = Together.join(tl, ids);
+        if (step == null) return;
+        host.together(step, com.fadcam.R.string.pick_said_together);
+        picked.replaceAll(Together.whole(tl, ids));
+    }
+
+    @NonNull @Override
+    public String nameOf(@NonNull String id) {
+        for (ItemHit h : view.itemsByIds(java.util.Collections.singleton(id))) return host.name(h.item);
+        return "";
+    }
+
     /** The one thing in a group that was tapped again: it is selected as if it stood alone, and moves alone. */
     private void open(@NonNull String id) {
         for (ItemHit h : view.itemsByIds(java.util.Collections.singleton(id))) host.select(h.item);

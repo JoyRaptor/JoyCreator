@@ -3627,6 +3627,7 @@ public class EditorTimelineView extends View {
         // is ABOUT to reveal, so the pan is never a surprise. Screen space, same
         // reason as the seam/carry indicators above.
         drawPendingExcursionTell(canvas);
+        dropJoin.draw(canvas);
 
         // SPEC_N §3: the spine's collapse caret. SCREEN space and pinned to the left gutter at
         // exactly the x every lane row's caret uses, so the spine's control reads as one more
@@ -8692,6 +8693,10 @@ if (sd.clip.hasVolumeKeyframes()) {
         default void onGroupMoveEnd(boolean commit) {}
         /** An ordinary tap on a film clip. True: it was one of several kept together, and they are picked now. */
         default boolean onThingTapped(@NonNull String id) { return false; }
+        /** What was dragged was let go on {@code id} while it was lit: keep them together. The drag is already undone. */
+        default void onDroppedOn(@NonNull String id) {}
+        /** What to call a thing, in the middle of a sentence. */
+        @NonNull default String nameOf(@NonNull String id) { return ""; }
     }
 
     /** What is picked, film clips included: the one set the picture and the buttons read too (UX-GRP). */
@@ -8873,6 +8878,29 @@ if (sd.clip.hasVolumeKeyframes()) {
         return layerRowRenderer.itemBodyRect(id, getM6RowsTopPx(), drawnSpanMs(), this::timeToX);
     }
 
+    /** Resting a dragged thing on another one, to keep them together. */
+    private final com.fadcam.ui.faditor.pick.DropJoin dropJoin = new com.fadcam.ui.faditor.pick.DropJoin(this,
+            new com.fadcam.ui.faditor.pick.DropJoin.Host() {
+        @Nullable @Override public String under(float x, float y) {
+            String film = pickableFilmAt(x, y);
+            String id = film != null ? film : layerRowRenderer.itemAt(x + scrollOffsetPx, y, getM6RowsTopPx(),
+                    drawnSpanMs(), EditorTimelineView.this::timeToX, picked.ids());
+            RectF r = id == null || picked.contains(id) ? null : barOf(id);
+            // In its own lane it is being put beside the other, not onto it.
+            return r == null || (marqueeDownViewY >= r.top && marqueeDownViewY <= r.bottom) ? null : id;
+        }
+        @Nullable @Override public RectF bar(@NonNull String id) {
+            RectF r = barOf(id);
+            if (r == null) return null;
+            RectF out = new RectF(r);
+            out.offset(-scrollOffsetPx, 0f);
+            return out;
+        }
+        @NonNull @Override public String name(@NonNull String id) {
+            return marqueeListener == null ? "" : marqueeListener.nameOf(id);
+        }
+    });
+
     /** A quick tap on a tie's dot picks the whole group; anything longer or farther is the timeline's own touch. */
     private boolean tapsTie(@NonNull MotionEvent e) {
         int action = e.getActionMasked();
@@ -9047,6 +9075,7 @@ if (sd.clip.hasVolumeKeyframes()) {
                         startMarqueeEdgeScroll();
                     }
                 }
+                if (holdPicks && (marqueeGroupDragActive || marqueeItemDragActive)) dropJoin.at(x, y);
                 if (marqueeGroupDragActive && marqueeListener != null) {
                     marqueeListener.onGroupMoveDelta(pxToMs(x - marqueeDownViewX));
                     invalidate();
@@ -9074,7 +9103,12 @@ if (sd.clip.hasVolumeKeyframes()) {
                 marqueeTouchActive = false;
                 marqueeBatchFired = false;
                 marqueeDownItemHit = null;
-                if (wasGroupDrag && marqueeListener != null) {
+                String onto = dropJoin.end();
+                if (onto != null && marqueeListener != null && e.getActionMasked() == MotionEvent.ACTION_UP) {
+                    if (wasGroupDrag) marqueeListener.onGroupMoveEnd(false);
+                    else if (layerGestureController != null) layerGestureController.onRowBodyUp(false);
+                    marqueeListener.onDroppedOn(onto);
+                } else if (wasGroupDrag && marqueeListener != null) {
                     marqueeListener.onGroupMoveEnd(e.getActionMasked() == MotionEvent.ACTION_UP);
                 } else if (wasItemDrag && layerGestureController != null) {
                     layerGestureController.onRowBodyUp(
@@ -9097,6 +9131,7 @@ if (sd.clip.hasVolumeKeyframes()) {
     /** Abort any in-flight marquee touch (pinch started, mode flipped, …). */
     private void cancelMarqueeTouch() {
         longPressHandler.removeCallbacks(marqueeBatchLongPressRunnable);
+        dropJoin.end();
         if (marqueeItemDragActive && layerGestureController != null) {
             layerGestureController.onRowBodyUp(false); // abort = revert, never commit
         }

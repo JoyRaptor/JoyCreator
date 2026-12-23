@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 304 points**
+**Total open: 303 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 42 |
-| JoyBrush | 65 |
+| JoyBrush | 64 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **304** |
+| **Total** | **303** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 138.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 135.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -82,7 +82,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (65)
+## JoyBrush (64)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -100,7 +100,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
 | MED-b | 512 px oil (500-900 ms a stroke). 12-18 landed: the dab draws its edges in one go (big oil 5-8 % quicker, same pixels) and the trial ⋯ menu row "Paint detail: Fast" (16-bit planes, a step about a quarter quicker, look within run-to-run noise on the Note 9; off by default). Left: the owner tries Fast and says whether it becomes the default ([side by side](jobs/MEDIA-SPEED_large_brushes.md)) | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | owner |
-| MED-c | Big knives speed. 12-18 landed: a knife step is one draw (Palette knife 2 at 110 px 18 % quicker, Scraper 4-10 %, same pixels); with Paint detail Fast, knives 25-45 % quicker. Left: a fast Scraper scribble is still thousands of steps; paired steps with bands (2 passes a step, not 3): **built 12-22, no gain on the Note 9** (queue 1273), stays off (`PAIR_BANDS_SHIPPED`). Left: the Scraper at 110 px is still about 100 ms a frame | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-e | Large brushes on the Note 20 | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | PAP-a | S21: owner paints with the 40 papers and flags each (Keep / Maybe a pack / Don't like) | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | owner |
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
@@ -1046,3 +1045,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 JB-exp-gone opened: a JoyBrush export is thrown away if the Joy Creator folder vanishes between the check and the copy: +1
 - 2026-12-23 W1-P114 (owner's ask: revamp the dropping-bookmarks menu, a dot of the colour on the mini-map): +3; built, emulator walk 6 of 6, only the owner's try left: -2. Net +1
 - 2026-12-23 UX-GRP-f built and landed (18f3f8d4d; Studio suite 423 passed, emulator walk 13 of 13, pictures looked at): 3 -> 1. Net -2
+- 2026-12-23 jb-paint: MED-c closed (-1). The Scraper at 110 px: about 100 -> 30 ms a frame, Palette knife 3 at 30 px 52 -> 21, Palette knife 2 at 110 px about a quarter quicker, 0 px different (Note 9 queues 1355, 1356, 1359). The time went on loading and storing the canvas's tiles for every step, 70 to 90 a frame; a blade's steps now run together in one compute dispatch. Blades so big the old way is quicker (440 px) keep it

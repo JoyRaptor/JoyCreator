@@ -21,6 +21,15 @@ internal object PasteBatch {
     const val RUN_AREA = 512 * 512
     /** The largest work area at all (768 x 768, 19 MB of paint): a step past it is drawn by the passes. */
     const val MAX_AREA = 768 * 768
+    /**
+     * Cells a step looks at, up to which a run is the quicker way. Note 9 (queues 1356 and 1359, 24 to 440 px): a step costs
+     * about 0.36 ms and 0.32 ms a thousand cells in a run, 1.0 (Scraper) to 2.1 ms (Palette knife 3) and 0.2 or less a
+     * thousand by the passes; they meet near 5500. The picture is the same either way, so a stroke may change over as it goes.
+     */
+    const val QUICK_CELLS = 4500
+
+    /** Whether [steps] steps that look at [cells] cells between them are quicker in runs than one by one. */
+    fun quicker(cells: Long, steps: Int): Boolean = cells <= QUICK_CELLS.toLong() * steps
 
     /** Steps [from] until [to]; [box] = every cell they can change (layer px); [work] = the work area: x, y, width, height. */
     class Run(val from: Int, val to: Int, val box: FloatArray, val work: IntArray) { val area: Int get() = work[2] * work[3] }

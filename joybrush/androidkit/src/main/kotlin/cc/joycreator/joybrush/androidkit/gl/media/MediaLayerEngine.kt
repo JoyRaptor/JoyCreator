@@ -1441,7 +1441,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
      * A rigid blade's steps in runs of up to [PasteBatch.MAX_STEPS], each run one compute dispatch over a copy of the canvas
      * around it ([PasteBladeGl]): three frame-buffer switches a RUN where [pasteStep] has them a step. The same rules, text for
      * text. False, with nothing painted, where it cannot be: a window or identity atlas, paint kept inside a selection, a
-     * phone without compute, a step too big for the work area, no memory for it.
+     * phone without compute, a step too big for the work area, no memory for it, a blade so big the passes are quicker.
      */
     private fun pasteStepsAtOnce(steps: List<PasteStep>, b: PasteBrush, paper: MediaPaperGl, pxPerMm: Double, seed: Int): Boolean {
         val a = atlas
@@ -1451,13 +1451,14 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         val reach = MediaAtlasPlacement.PASTE_REACH
         val runs = PasteBatch.runs(boxes, reach) ?: return false
         val gl = (blade ?: PasteBladeGl(shaders).also { blade = it }).takeIf { it.usable } ?: return false
-        finishWaterJob()   // the steps read or write what a water job does
-        pasteSettle()
         val tooth = paper.stats.toothMm
         if (stepList.size < steps.size * PasteBatch.STEP_FLOATS) stepList = FloatArray(steps.size * PasteBatch.STEP_FLOATS)
-        var most = 0
+        var most = 0; var cells = 0L
         for ((i, s) in steps.withIndex())
-            most = max(most, PasteBatch.pack(s, b, boxes[i], tooth, pxPerMm, originX, originY, scale, stepList, i * PasteBatch.STEP_FLOATS))
+            PasteBatch.pack(s, b, boxes[i], tooth, pxPerMm, originX, originY, scale, stepList, i * PasteBatch.STEP_FLOATS).let { most = max(most, it); cells += it }
+        if (!PasteBatch.quicker(cells, steps.size)) return false   // a very big blade
+        finishWaterJob()   // the steps read or write what a water job does
+        pasteSettle()
         if (!gl.roomFor(runs.maxOf { it.area }, most)) return false
         for (r in boxes) { need(r, reach); touch(r) }
         traced("JB.media.paper.bake") { bakePaper(paper) }

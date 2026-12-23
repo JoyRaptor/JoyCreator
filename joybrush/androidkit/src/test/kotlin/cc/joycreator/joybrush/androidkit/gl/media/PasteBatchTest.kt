@@ -1,5 +1,6 @@
 package cc.joycreator.joybrush.androidkit.gl.media
 
+import cc.joycreator.joybrush.core.brush.scaled
 import cc.joycreator.joybrush.core.media.MediaSample
 import cc.joycreator.joybrush.core.media.PasteBrushes
 import cc.joycreator.joybrush.core.media.PasteFootprint
@@ -71,6 +72,19 @@ class PasteBatchTest {
             }
         assertTrue(steps > 100, "only $steps steps checked")
         assertTrue(emptied < 0.8 * boxed, "the walk leaves out most of a turned edge's empty box ($emptied of $boxed)")
+    }
+
+    /** Measured on the Note 9 (queues 1356, 1359): runs win up to 110 px at least and lose at 440. */
+    @Test fun aVeryBigBladeKeepsThePasses() {
+        for (name in listOf("Scraper", "Palette knife 2", "Palette knife 3")) for ((px, runs) in listOf(24.0 to true, 110.0 to true, 440.0 to false)) {
+            val m = cc.joycreator.joybrush.androidkit.BrushLibrary.builtIn().first { it.id == "media:paste:$name" }.media!!
+            val b = m.scaled(px / ppm / m.paste!!.bladeLenMm).paste!!
+            val s = PasteStroke(b, ppm, 1.0); val p = FloatArray(PasteBatch.STEP_FLOATS)
+            for (i in 0 until 60) { val t = i / 60.0; s.add(MediaSample(100 + 900 * t, 200 + 60 * t, 0.6, 0.7, 2.2, i * 8.0)) }
+            val steps = s.take()
+            val cells = steps.sumOf { PasteBatch.pack(it, b, box(it, b, 0.0, 0.0, 1.0), 0.3, ppm, 0f, 0f, 1f, p, 0).toLong() }
+            assertEquals(runs, PasteBatch.quicker(cells, steps.size), "$name at $px px: ${cells / steps.size} cells a step")
+        }
     }
 
     @Test fun runsKeepTheOrderAndHoldAllTheyRead() {

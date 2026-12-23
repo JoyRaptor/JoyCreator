@@ -405,3 +405,26 @@ only inside the grown bands, else grown rect strips cost as much as they save).
   The first pictures showed a grey ghost of the drip, half as far from the corner and half the size: the sheet's lean look shader
   (`JB_LOOK_SHEET`) was built without the coarse switch (`JB_WET_COARSE`), so it drew the half-size water at full-detail addresses.
   The water itself was right. Settled water goes coarse again only above 10 mm/s (`CoarseRun.AGAIN_FLOW`), which ended the flicker.
+
+## 2026-12-23 MED-c closed: a blade's steps painted many at a time (jb-paint)
+
+- **Where the time went** (queue 1355, parts left out one at a time): not the blade's rules. With the blade moved off the canvas a
+  step cost the same 1.1 ms; with the canvas pass not drawn, 0.43; an empty step, 0.07. The phone loads and stores the pass's
+  tiles for every step (about 100 000 px of boxes at 110 px), 70 to 90 steps a frame.
+- **The other route** (`MediaLayerEngine.pasteStepsAtOnce`, `PasteBatch`, `PasteBladeGl`, `jb_paste_blade.comp`): up to 64 steps in one
+  compute dispatch over a copy of the canvas round them: load once, every step in order, store once. The blade's rules are one text
+  both ways include (`jb_paste_blade.glsl`).
+- **Same picture:** `mediaAtlasProbe` `atOnceVsWindowPixels` 0 on all eight strokes, 99 steps run that way (1356, again as shipped in
+  1359). The probe's `pass` now asks for it.
+- **Speed, ms a frame p50, both ways in one run on the Note 9** (off -> on):
+
+| Blade | 24 or 30 px | 110 px | 440 px |
+|---|---|---|---|
+| Scraper | 87-275 -> 16-22 | 97-317 -> 26-38 | 43-51 -> 45-68 |
+| Palette knife 2 | | 33-43 -> 24-35 | |
+| Palette knife 3 | 41-60 -> 19-23 | 40-55 -> 24-35 | 42-51 -> 36-61 |
+
+- At 440 px a step was 5 to 15 % dearer, so a frame whose steps look at more than 4500 cells each goes by the passes as before
+  (`PasteBatch.QUICK_CELLS`, break-even about 5500). That rule came after 1359 and is host-tested, not timed again.
+- Falls back to the passes: OpenGL ES 3.0, no compute, a selection clip, a window engine, no memory. Programs are built in idle time
+  after a drawing opens. Bench: `jb_steps_at_once`, `jb_paste_without`, `jb_step_cost`.

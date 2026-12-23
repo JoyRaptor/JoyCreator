@@ -15,21 +15,23 @@ W='"words":[{"t":"hello","s":0,"e":1500},{"t":"there","s":1500,"e":3900}]'
 proj TEST-captioned "{\"clips\":[c(\"wide\",4000,0,**{\"captionsEnabled\":True,\"captionStyleId\":\"pop\",\"captionCenterX\":0.5,\"captionCenterY\":0.7,\"captionSizeFraction\":0.08,\"transcripts\":[{\"id\":\"TEST-tr\",\"label\":\"Test\",\"engine\":\"vosk\",$W}],\"activeTranscript\":0})]}"
 proj TEST-uncaptioned '{"clips":[c("wide",4000)]}'
 saved() { adb shell "run-as $PKG cat files/faditor/projects/$1/project.json" | grep -c '"textLook"'; }
-drawer() {   # the title's drawer, scrolled to Saved looks
-    adb shell "input tap 540 1043 & sleep 0.12; input tap 540 1043"; settle 4
-    tap_text "=Got it" >/dev/null 2>&1; settle 1; key 4; settle 2
-    has "Saved looks" || { tap 538 462; settle 5; }
-    has "Saved looks" || { tap 538 440; settle 5; }
-    for i in 1 2 3 4 5; do has "Saved looks" && break; swipe 540 900 540 420 500; settle 2; done
+fresh() { adb shell rm -f /sdcard/ui.xml; rm -f /tmp/ui.xml; has "$1"; }   # never an old reading of the screen
+drawer() {   # the title's drawer from its block on the timeline (no keyboard, no blinking cursor), unfolded to Saved looks
+    adb shell "input tap 741 1895 & sleep 0.12; input tap 741 1895"; settle 6
+    tap_text "=Got it" >/dev/null 2>&1; settle 1
+    adb shell dumpsys input_method | grep -q "mInputShown=true" && { key 4; settle 2; }
+    shot "$1_folded"
+    fresh "Saved looks" || { tap 540 443; settle 6; }
+    for i in 1 2 3 4 5; do fresh "Saved looks" && break; swipe 540 900 540 420 500; settle 2; done
 }
 echo "######## saved looks"
-open_studio TEST-worn; see worn_open; drawer; see worn_drawer
+open_studio TEST-worn; settle 10; see worn_open; drawer worn; see worn_drawer
 tap_text "Save look" >/dev/null 2>&1; settle 3; adb shell input text qz; settle 4; shot worn_name
 tap_text "=Keep" >/dev/null 2>&1 || tap 946 1416; settle 5; see worn_saved
 adb shell "run-as $PKG cat shared_prefs/studio_user_presets.xml" > "$OUT/presets.xml"
 grep -q "chrome-84" "$OUT/presets.xml" && r=1 || r=0; yes_no "the saved look holds the title's text look" $r
 calm "saving a look"
-open_studio TEST-plain; see plain_open; drawer; see plain_drawer
+open_studio TEST-plain; see plain_open; drawer plain; see plain_drawer
 tap_text "=qz" >/dev/null 2>&1 || tap_text "qz" >/dev/null 2>&1; settle 8; shot plain_dressed
 tap 1033 38; settle 6; see plain_dressed_closed
 [ "$(saved TEST-plain)" -ge 1 ] && r=1 || r=0; yes_no "the saved look puts the text look on another title" $r
@@ -52,7 +54,8 @@ calm "captions panel"
 echo "######## media catalog"
 open_studio TEST-missing; key 4; settle 2; in_studio || open_studio TEST-missing
 tap_text btn_export >/dev/null 2>&1; settle 3
-for i in 1 2 3; do has "Export now" || break; tap_text "Export now" >/dev/null 2>&1; settle 2; done
+for i in 1 2 3 4 5; do fresh "Export now" && break; settle 3; done
+for i in 1 2 3; do fresh "Export now" || break; tap_text "Export now" >/dev/null 2>&1; settle 4; done
 see catalog
 has "2 of 3 found" && r=1 || r=0; yes_no "one of three missing: the catalog says 2 of 3 found" $r
 calm "media catalog"

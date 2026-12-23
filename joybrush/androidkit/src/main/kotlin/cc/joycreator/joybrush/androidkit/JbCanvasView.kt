@@ -993,6 +993,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** Stop the interrupted pen gesture without ever committing it to the replacement context. */
     fun cancelInterruptedStroke() { if (drawing) cancelStroke() }
 
+    /** The screen is going away (a call, the lock button, another app): what is drawn so far stays, as if the pen lifted. */
+    fun liftInterruptedStroke() { if (drawing) finishStroke() }
+
     // ── layers (JB-2.04) ─────────────────────────────────────────────────────
 
     /** The layer the brush paints on. Written on the UI thread; read by the GL work a stroke queues. */

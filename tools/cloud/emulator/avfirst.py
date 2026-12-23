@@ -18,8 +18,10 @@ plain_ui = j.ui
 
 
 def ui(tries=4):
-    if j.PKG not in front():
-        return plain_ui()
+    if not room():               # only the room itself (and the lobby while it plays a character) keeps uiautomator waiting
+        n = plain_ui(1)
+        if n or j.PKG not in front():
+            return n
     for _ in range(tries):
         sh('am broadcast -n "%s/com.fadcam.debug.ViewTreeDumpReceiver" --es out v.xml' % j.PKG, 40)
         x = j.adb("exec-out", "run-as", j.PKG, "cat", "files/viewtree/v.xml", raw=True)

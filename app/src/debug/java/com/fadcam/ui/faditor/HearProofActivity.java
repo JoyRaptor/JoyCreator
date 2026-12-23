@@ -45,9 +45,10 @@ import java.nio.ByteOrder;
  * <p>Android's "start capturing?" is not tapped: the test first runs {@code adb shell appops set com.fadcam.beta PROJECT_MEDIA allow}
  * and {@code pm grant ... RECORD_AUDIO}, and takes the first back afterwards.
  *
- * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.HearProofActivity -e project_id ID --el ms 13000 [--ez one_mix true|false] [-e do cuts|scrub]</pre>
+ * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.HearProofActivity -e project_id ID --el ms 13000 [--ez one_mix true|false] [-e do cuts|scrub|undo]</pre>
  * {@code do cuts}: sounds are cut at the playhead while it plays, by the editor's own cut; nothing may be heard of it. {@code do
- * scrub}: it plays a little, is paused and moved to 5 s, and is recorded from the Play after that.
+ * scrub}: it plays a little, is paused and moved to 5 s, and is recorded from the Play after that. {@code do undo}: three sounds
+ * are cut while it plays, the cuts are taken back with the editor's own Undo, and it is recorded from the start.
  * {@code one_mix} plays the sound lanes that way for this run only; the setting is put back when it ends.
  * logcat HEARPROOF; the sound lands in the app's external files, hearproof/ID.pcm (48 kHz, 16 bit, mono).
  */
@@ -145,6 +146,13 @@ public final class HearProofActivity extends Activity {
                 main.postDelayed(play::performClick, 5_500);
                 for (int k = 0; k <= 10; k++) { final long to = 9_000 - k * 400; main.postDelayed(() -> move(a, to), 6_000 + k * 60L); }
             }
+            if (what.equals("undo")) {
+                keep = false;
+                main.postDelayed(play::performClick, 2_500);
+                for (int k = 0; k < 3; k++) { final int lane = k; main.postDelayed(() -> cut(a, lane), 3_800 + k * 700L); }
+                for (int k = 0; k < 3; k++) main.postDelayed(() -> undo(a), 6_000 + k * 500L);
+                main.postDelayed(() -> move(a, 0), 7_500);
+            }
             main.postDelayed(() -> { keep = true; Log.i(TAG, "PLAY"); play.performClick(); }, 8_000);
             if (what.equals("cuts")) for (int k = 0; k < 8; k++) { final int lane = k; main.postDelayed(() -> cut(a, lane), 9_500 + k * 1_100L); }
             main.postDelayed(() -> {
@@ -181,6 +189,16 @@ public final class HearProofActivity extends Activity {
                 m.invoke(editor, here.get(which % here.size()));
                 Log.i(TAG, "CUT at " + at);
             } catch (ReflectiveOperationException e) { Log.e(TAG, "FAIL could not cut: " + e); }
+        }
+
+        /** The editor's own Undo. */
+        private static void undo(Object editor) {
+            try {
+                java.lang.reflect.Method m = FaditorEditorActivity.class.getDeclaredMethod("performUndo");
+                m.setAccessible(true);
+                m.invoke(editor);
+                Log.i(TAG, "CUT taken back, sounds now " + ((com.fadcam.ui.faditor.model.FaditorProject) field(editor, "project")).getTimeline().getAudioClips().size());
+            } catch (ReflectiveOperationException e) { Log.e(TAG, "FAIL could not undo: " + e); }
         }
 
         @Nullable private static Object field(Object of, String name) {

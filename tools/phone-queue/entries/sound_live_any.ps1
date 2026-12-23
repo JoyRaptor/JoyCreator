@@ -4,7 +4,7 @@
 # AUD-live: does the PREVIEW play what the export writes? Each project is exported and played in the editor; what the phone's own
 # mixer puts out is recorded (HearProofActivity) and compared with the file, piece by piece (sound_sync.py compare). A run is
 # project:way:scene, way = mix (the new way) or old (as before), scene = play, cuts (sounds are cut at the
-# playhead while it plays) or scrub (played, paused, moved, played on). Memory is read while it plays. With MINUTES over 0 the
+# playhead while it plays), scrub (played, paused, moved, played on) or undo (cut while playing, taken back with Undo, played). Memory is read while it plays. With MINUTES over 0 the
 # long run follows: that many minutes of playing round and round with cuts in between, with memory, heat and place every minute.
 # SILENT: the phone's media volume is set to 0 before anything plays and is left at 0 (owner, 12-22: it was loud at bedtime).
 # Its films (TEST-...) and exports are deleted afterwards, its projects (TEST sync ...) go to Trash, and Android's capture permission is put back.
@@ -37,7 +37,7 @@ $have = ("$(& $adb -s $ser shell "sha256sum $("$path".Trim())")" -split '\s+')[0
 if ($have -ne $want) { Add-Result "FAIL GUARD: the installed app is not this APK; nothing run (install-app.txt)"; exit 0 }
 Add-Result "PASS installed $build"
 & $ph shell-write "mkdir -p $dev" | Out-Null
-$films = "film30.mp4","film60.mp4","filmvfr.mp4","wav.wav","mp3.mp3","m4a.m4a","music.mp3"
+$films = "film30.mp4","film60.mp4","filmvfr.mp4","wav.wav","mp3.mp3","m4a.m4a","music.mp3","pip.mp4"
 foreach ($f in $films) { & $ph adb push "$src\short\$f" "$at$f" *>> (Join-Path $Out "push.txt") }
 function Put-Project([string]$set, [string]$n) {
     & $ph adb push "$src\$set\$n.json" "/data/local/tmp/TEST-sync-$n.json" *>> (Join-Path $Out "push.txt")

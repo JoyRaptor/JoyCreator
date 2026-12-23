@@ -1,4 +1,4 @@
-# BOT2-j walk 1 of 2: every "Do it for me" (ask, do, one Undo), nothing to do it to, and pressed twice. See help_doit_lib.sh.
+# BOT2-j walk 1 of 2: every "Do it for me" (ask, do, one Undo), nothing to do it to, pressed twice, and the video player. See help_doit_lib.sh.
 . "$HERE_LIB/scripts/help_doit_lib.sh" 2>/dev/null || . "$(dirname "${BASH_SOURCE[0]}")/help_doit_lib.sh"
 
 # ── each job: ask, do, undo ──────────────────────────────────────────────────────────────────────────────────────
@@ -72,4 +72,22 @@ twice transitions three "how do I add transitions between clips"
 twice captions three "how do I add subtitles"
 twice visualizer song "how do I make a visualizer"
 
+# ── the video player ────────────────────────────────────────────────────────────────────────────────────────────
+adb shell mkdir -p /sdcard/Movies; adb push /tmp/talk.mp4 /sdcard/Movies/DOIT.mp4 >/dev/null
+player() {   # player <name> <question> <what must happen: a log line, or words on screen>
+    adb shell input keyevent 4; adb shell input keyevent 3; adb shell am force-stop "$PKG"; settle 2; adb logcat -c
+    adb shell su 0 am start -W -n "$PKG/com.fadcam.ui.player.PlayerActivity" -d "file:///sdcard/Movies/DOIT.mp4" --es item_display_name DOIT.mp4 >/dev/null 2>&1; settle 5
+    ask "$2" PLAYER --ez over_studio true; topic >/dev/null; settle 4; shot "player_$1_asked"
+    adb logcat -d -s PlayerEdits:I | grep -q "quick edit"; [ $? != 0 ]; ok $? "player $1: asking changed nothing"
+    press "Do it for me"; ok $? "player $1: the answer has Do it for me ($(topic))" || return
+    settle 6; shot "player_$1_done"; vdump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/ui_player_$1.txt"
+    { adb logcat -d -s PlayerEdits:I PlayerChatTools:I; cat "$OUT/ui_player_$1.txt"; adb shell dumpsys activity activities | grep -E "ResumedActivity"; } | grep -q -i -E "$3"; ok $? "player $1: the button does it"
+    [ "$(says "That didn.t work")" = 0 ]; ok $? "player $1: he doesn't say it didn't work"
+}
+player mute "how do I take out the sound" "quick edit mute"
+player turn "how do I rotate the video" "Turn right|quick edit turn"
+player look "how do I make it black and white" "How strong"
+player voice "how do I get rid of background noise" "quick edit clean_voice"
+player rename "how do I rename this file" "Rename|new name|Joy Creator folder"
+player share "how do I send this video to someone" "Chooser|Resolver|Share"
 finish

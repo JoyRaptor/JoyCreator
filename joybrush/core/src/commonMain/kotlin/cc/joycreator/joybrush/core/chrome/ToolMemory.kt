@@ -71,14 +71,6 @@ data class ToolMemory(val active: ToolSlot, val slots: Map<ToolSlot, SlotState>)
 
     companion object {
 
-        private const val INK_ID = "joybrush.ink"
-
-        /**
-         * JBF-4: the pen a new person is handed. Ink's own 6 px is a hairline under a finger, which has no pressure, and a
-         * tap leaves a speck. Only for a phone with no saved tools: a size someone set, and Ink picked in the drawer, stay.
-         */
-        const val DAY_ONE_INK_PX = 14f
-
         /**
          * Which tool a brush belongs to. An erasing brush is the eraser; a brush that moves paint rather than laying it
          * (smudge, push) is the smudge tool; everything else paints.
@@ -97,7 +89,7 @@ data class ToolMemory(val active: ToolSlot, val slots: Map<ToolSlot, SlotState>)
             p.copy(size = p.size.copy(base = clampSize(sizePx, p.size.base)), opacity = p.opacity.copy(base = clampOpacity(opacity, p.opacity.base)))
 
         /**
-         * Each tool's first brush in [library] order, at the file's own size (Ink starts at [DAY_ONE_INK_PX]); the brush tool in the hand. Smudge starts with
+         * Each tool's first brush in [library] order, at the file's own size; the brush tool in the hand. Smudge starts with
          * the first brush that only moves paint: Flat Paint lays colour too, and comes before Smudge in the library.
          */
         fun defaults(library: List<BrushPreset>): ToolMemory {
@@ -105,7 +97,7 @@ data class ToolMemory(val active: ToolSlot, val slots: Map<ToolSlot, SlotState>)
             val laysPaint = { p: BrushPreset -> slotFor(p) == ToolSlot.SMUDGE && p.engine == ENGINE_SMUDGE && p.smudge.paint }
             for (p in library.sortedBy { laysPaint(it) }) {   // stable: only those go to the back
                 val slot = slotFor(p)
-                if (!slots.containsKey(slot)) slots[slot] = SlotState(p.id, if (p.id == INK_ID) DAY_ONE_INK_PX else p.size.base, p.opacity.base)
+                if (!slots.containsKey(slot)) slots[slot] = SlotState(p.id, p.size.base, p.opacity.base)
             }
             val active = if (slots.containsKey(ToolSlot.BRUSH)) ToolSlot.BRUSH else slots.keys.firstOrNull() ?: ToolSlot.BRUSH
             return ToolMemory(active, slots)

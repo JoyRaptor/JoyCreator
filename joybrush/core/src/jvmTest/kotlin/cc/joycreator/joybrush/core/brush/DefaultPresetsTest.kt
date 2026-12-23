@@ -157,6 +157,10 @@ class DefaultPresetsTest {
 
     // ---- 4. the defining property of each brush, through the engine --------------------------------
 
+    /** JBF-4 (12-22): Ink is the first pen anyone is handed; at 6 px a finger, which has no pressure, drew a hairline. */
+    @Test
+    fun inkStartsBoldEnoughForAFinger() = assertEquals(14f, preset("joybrush.ink").size.base)
+
     /**
      * **Ink does not darken on itself.** `wash` is the whole of that: `BrushDabber.look` returns
      * `cap = opacity` for every dab of a wash brush, so a stroke's contribution is capped at its own

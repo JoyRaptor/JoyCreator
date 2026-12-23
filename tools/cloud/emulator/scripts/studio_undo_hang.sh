@@ -20,4 +20,9 @@ adb shell am profile start --sampling 1000 $PID /data/local/tmp/TEST_hang.trace;
 adb pull /data/local/tmp/TEST_hang.trace "$OUT/hang.trace"; ls -la "$OUT"/hang.trace
 adb root >/dev/null 2>&1; settle 3; adb shell kill -3 $PID; settle 4
 adb shell "cat /data/anr/* 2>/dev/null" > "$OUT/stacks.txt"; ls -la "$OUT/stacks.txt"; grep -A45 '^"main"' "$OUT/stacks.txt" | head -60
+# the pictures must still come while the drawer is open
+adb logcat -c; for i in 1 2 3 4; do has tool_text_icon && break; swipe 918 2120 300 2120 300; settle 2; done
+tap_text tool_text_icon >/dev/null 2>&1; settle 90; shot looks_open
+adb logcat -d -s TextLab:* | grep -E "preview" | tail -20
+n=$(adb logcat -d -s TextLab:* | grep -c "made in"); echo "looks drawn with the drawer open: $n"; [ "$n" -ge 1 ] && r=1 || r=0; yes_no "looks are drawn while the drawer is open" $r
 grep -q "^F" "$RES" && echo "SOME FAILED" || echo "ALL PASS"

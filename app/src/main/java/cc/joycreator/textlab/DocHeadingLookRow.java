@@ -59,13 +59,8 @@ public final class DocHeadingLookRow {
                              @NonNull Runnable choose) {
         List<LookChipRow.Chip> list = new ArrayList<>();
         list.add(new LookChipRow.Chip(c.getString(com.fadcam.R.string.textlab_chip_plain)).withIcon(com.fadcam.R.drawable.ic_tl_plain));
-        for (TextLookShelf.Item it : shelf) list.add(new LookChipRow.Chip(it.name));
+        for (TextLookShelf.Item it : shelf) list.add(new LookChipRow.Chip(it.name).showing(it.look));
         chips.setChips(list);
-        for (int i = 0; i < shelf.size(); i++) {
-            final int at = i + 1;
-            TextLookShelf.Item it = shelf.get(i);
-            TextLabPreviews.get(c).chip(it.look, it.look.optString("sample", "TEXT"), f -> chips.setSheet(at, f));
-        }
         choose.run();
     }
 

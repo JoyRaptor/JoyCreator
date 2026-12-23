@@ -54974,6 +54974,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // STU-7 step 3: any edit can move an object under or out from under a Motion Blur
         // effect layer; cheap (nothing to do without effect layers).
         if (project != null) com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());
+        swingOnIntoAddedTime();
         pokeRestFrame();   // STU-7 §K.3: every edit takes the frame at rest away
         // STU-8 A-1: every edit ends here (374 call sites), so this is where the picture is told that something
         // changed. Until 12-15 each edit site had to ask for the redraw itself and most never did: a mask, a
@@ -54986,6 +54987,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Avatar slice 2b: a "Keep as driver" video that was just moved or trimmed is read again (cheap when none is)
         autoSaveHandler.removeCallbacks(actingDriverCheck);
         autoSaveHandler.postDelayed(actingDriverCheck, 400);
+    }
+
+    /** An item made longer keeps its Dangle pins swinging to its new end ({@link com.fadcam.ui.faditor.puppet.DangleCover}). */
+    private void swingOnIntoAddedTime() {
+        if (project == null || !com.fadcam.ui.faditor.puppet.DangleCover.extend(project.getTimeline())) return;
+        FLog.i(TAG, "Dangle: the swing now reaches the item's new end");
+        repaintPuppetPicture();
     }
 
     private final Runnable actingDriverCheck = this::rereadMovedActingDrivers;
@@ -55007,6 +55015,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // STU-8 A-1: the edits that save at once instead of through scheduleAutoSave (88 call sites: a cut, a
         // reorder, an undo) tell the picture too. Not when leaving the screen (forceUndoHistory): nothing to draw.
         if (!forceUndoHistory && project != null) requestGlPreviewResync();
+        swingOnIntoAddedTime();
         if (project != null && projectStorage != null) {
             autoSaveHandler.removeCallbacks(autoSaveRunnable);
             // Load-failure SHAPE fix: while the "some parts couldn't be loaded" dialog is

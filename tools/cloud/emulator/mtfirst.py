@@ -154,10 +154,15 @@ def into_studio(p):
         n = look_at("on the way to Studio")
         if find("Which project", n) or find("New project", n):
             p.tap("New project", n, wait=12)
-    for _ in range(4):
+    for k in range(8):                              # the question still slides in when this emulator takes the first tap
         if studio():
             break
-        time.sleep(5)
+        n = j.ui()
+        hit = find("New project", n) if k % 2 else None
+        if hit:
+            say("INFO", "the question is still up: tapped again")
+            tap_xy(hit.cx, hit.cy)
+        time.sleep(6)
     if not studio():
         look_at("where that led")
     time.sleep(5)
@@ -196,13 +201,13 @@ def share(p, after=("Export",)):
             break
         n = j.ui() or ui()
         words = " / ".join(x.text for x in n if x.text)
-        if any(find(w, n) for w in ("Exported", "Share", "Watch", "Show in Library", "Open")):
+        if any(find(w, n) for w in ("Exported", "Watch", "Show in Library")):
             say("INFO", "after the export: " + words[:500])
             shot("after the export")
             if find("Share", n):
                 p.tap("Share", n, wait=6)
             break
-        time.sleep(3)
+        time.sleep(1)
     shot("sharing")
     if not check(sp.sharing(), "%s: Android's share sheet opens (front: %s)" % (p.who, front())):
         p.doubt("it was made, and nothing offers to send it")
@@ -218,7 +223,9 @@ def words(p, mine):
     say("INFO", "the box says: " + boxes[0].text)
     p.at(boxes[0].cx, boxes[0].cy, "the words", wait=3)
     shot("the words box, tapped")
-    sh("input text " + mine)
+    for ch in mine:                                 # as a person types; all at once, the slow keyboard drops and doubles letters
+        sh("input text " + ch)
+        time.sleep(5)
     p.count("type")
     now, was = "", None
     for _ in range(12):                             # the slow emulator takes the keys one at a time

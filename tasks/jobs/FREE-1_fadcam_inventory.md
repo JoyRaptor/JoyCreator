@@ -174,5 +174,5 @@ Owner: "I really like the interface. I think you did an excellent job. The organ
 
 ## 12-23 "Start recording?" asked every time
 Owner: "that blasted screen recording warning showing up every time... It should be that it asks for permission once."
-- **Our fault, Android 13 and older:** the recorder ended its own capture after a take, heard that as the person's withdrawal and threw the yes away. Mended on `claude/free1-ask-once`.
+- **Our fault, Android 13 and older:** the recorder ended its own capture after a take, heard that as the person's withdrawal and threw the yes away. Mended (landed 12-23).
 - **Android 14 and newer:** one yes per capture. "Stay ready to record" (setting, off as it comes) keeps one capture resting between takes. Test: `AskOnceTest`.

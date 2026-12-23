@@ -212,6 +212,8 @@ not saved), the auto-lock timer, the alarm's sound files.
 - Fix: the picture rests while the question is up (it is dimmed to 12% then anyway) and moves again after; a running take's
   picture is left alone. With it the newest code joins 2 of 2 (51334130552, 51334215446), slow frames there under 3.3 s.
   Also fixed: leaving with the question open left the picture dim on return.
+- On a real phone the join screen is light: Note 9, camera on, 652 frames in 20 s, 99% under 17 ms, no freeze (queue 1295,
+  build 7ef8da8db). One phone, nobody joining: the question itself over the live picture is not timed there.
 - Not explained: why versions up to 828b797d28 joined 7 of 7, the next one (4a9a985f45) once, barely, and later ones 0 of 6. Nothing changed in between runs on this screen.
 - Still red now and then on that slow pair of emulators, in old and new code alike: Studio's picture black at the start, when
   paused after a cut, or after an undo. Not looked into; not known on a phone. And "out of reach after leaving" looks after

@@ -154,10 +154,6 @@ private const val COPY_TEMP = "joybrush-copy.tmp"
  * JBX-36 it reads and writes what changed (about 0.13 s and 1 s), so it can come twice as often for less waiting in all.
  */
 private const val AUTOSAVE_AFTER_MS = 15_000L
-/** Long enough to read how the export ended. */
-private const val LEAVE_AFTER_EXPORT_MS = 2_000L
-/** ext4 hands a deleted file's room back at its next journal commit, five seconds or so away. */
-private val RESERVE_WAITS_MS = longArrayOf(300L, 3_000L, 6_000L, 8_000L)
 private const val AUTOSAVE_WHILE_PAINTING_MS = 30_000L
 
 /**
@@ -571,7 +567,7 @@ class JoyBrushActivity : Activity() {
         { target, name, mime ->
             if(target.format in listOf(cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.STUDIO,
                 cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.SPRITE_LAB)) {
-                toast("Preparing board…"); requestExport(SaveDest.BoardHandoff(target))
+                toast("Preparing board…"); saves.request(SaveReason.EXPLICIT,SaveDest.BoardHandoff(target))
                 return@BoardExportCoordinator
             }
             pendingBoardExport = target
@@ -632,7 +628,6 @@ class JoyBrushActivity : Activity() {
                 // Advancing can synchronously start another queued operation. The leaving
                 // handoff must cover that operation too, including any later Working save.
                 if (destination is SaveDest.Working) pauseSaveHandoff.queueAdvanced(problem, false)
-                if (destination !is SaveDest.Working && destination !is SaveDest.Open) exportFinished(destination, problem)
                 finished(problem)
                 finishPauseSaveIfDrained()
             }
@@ -643,13 +638,6 @@ class JoyBrushActivity : Activity() {
     private val workingSaveNotice = WorkingSaveNotice()
     /** Home or Back was pressed with marks not yet saved: the screen goes when they are. */
     private var leaveWhenSaved = false
-    /** Exports and copies asked for and not yet finished; leaving now would drop them without a word. */
-    private var exportsOwed = 0
-    /** Home or Back was pressed during one: the screen goes once it has said how it ended. */
-    private var leaveAfterExport = false
-    private val leaveNow = Runnable { leave() }
-    /** The drawing was just saved into the room kept back for a full phone; the person is told once it lands. */
-    @Volatile private var savedFromReserve = false
     private val pauseSaveHandoff = WorkingSaveHandoff(workingSaves)
     private var restoreSaveWait: AutoCloseable? = null
 
@@ -702,7 +690,7 @@ class JoyBrushActivity : Activity() {
     @Deprecated("Back on a plain Activity")
     override fun onBackPressed() {
         if (closeOneOver()) return                                  // the chat, then a menu (Android 12 and older)
-        if (workingSaveNotice.unsaved || owesASave() || exportsOwed > 0) { leave(); return }
+        if (workingSaveNotice.unsaved || owesASave()) { leave(); return }
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
@@ -1796,7 +1784,7 @@ class JoyBrushActivity : Activity() {
      */
     private val backWatch: cc.joycreator.joybrush.android.chrome.BackWatch by lazy {
         cc.joycreator.joybrush.android.chrome.BackWatch(
-            anyOpen = { brushDock != null || settingsDock != null || (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() || exportsOwed > 0 },
+            anyOpen = { brushDock != null || settingsDock != null || (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() },
             closeOne = { closeOneOver() || run { leave(); true } },
             register = register@{ step ->
                 if (android.os.Build.VERSION.SDK_INT < 33) return@register null
@@ -1816,11 +1804,6 @@ class JoyBrushActivity : Activity() {
     private fun owesASave(): Boolean = changes > 0 && workingSaveAllowed && !benchMode
 
     private fun leave() {
-        if (exportsOwed > 0) {
-            leaveAfterExport = true
-            toast("Still making your export. It finishes first, then this screen closes.")
-            return
-        }
         if (!workingSaveNotice.unsaved) {
             // Saved first: a save that fails only once the screen is gone would take the marks with it.
             if (!owesASave()) finish()
@@ -2883,7 +2866,7 @@ class JoyBrushActivity : Activity() {
                     prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))
             } catch (x: Exception) { throw HandsException(x.message ?: "That board can't be sent.") }
             popovers.close()
-            toast("Preparing board…"); requestExport(SaveDest.BoardHandoff(target))
+            toast("Preparing board…"); saves.request(SaveReason.EXPLICIT, SaveDest.BoardHandoff(target))
             val room = if (spriteLab) "Sprite Lab" else "Studio"
             return if (animation) "Sending the animation “${hit.name}” (${hit.frames.size} frames at ${Math.round(hit.fps)} fps) to $room as a sprite sheet; $room opens with it" +
                 (if (spriteLab) "." else " and asks where it goes. In Studio it plays as a sprite (place_sprite / set_sprite_playback change it).")
@@ -3733,49 +3716,6 @@ class JoyBrushActivity : Activity() {
     /** A working save that read only the changed tiles is being written: if the screen leaves now, the whole picture is kept for it. */
     private var workingSparseInFlight = false
 
-    /**
-     * Save thread. On a full phone the room kept aside is given back and the same picture written again, here and not
-     * by asking for another save: after Home there is no view left to read a second picture from. Tried again a few
-     * times, as a phone this full is also clearing its own caches and more room can turn up.
-     */
-    private fun writeIntoReserveIfFull(drawing: File, write: () -> Unit) {
-        try {
-            write()
-        } catch (full: Exception) {
-            val reserve = cc.joycreator.joybrush.androidkit.io.SpaceReserve.file(drawing)
-            val held = reserve.length()
-            val out = cc.joycreator.joybrush.androidkit.io.ArchivePlain.noSpace(full) &&
-                cc.joycreator.joybrush.androidkit.io.SpaceReserve.release(drawing)
-            android.util.Log.w("JoyBrushSave", "no room (${full.javaClass.simpleName}): reserve $held bytes, let go: $out, free ${drawing.parentFile?.usableSpace}")
-            if (!out) throw full
-            for ((tried, wait) in RESERVE_WAITS_MS.withIndex()) {
-                Thread.sleep(wait)
-                try { write(); break } catch (again: Exception) {
-                    android.util.Log.w("JoyBrushSave", "still no room after $wait ms, free ${drawing.parentFile?.usableSpace}")
-                    if (tried == RESERVE_WAITS_MS.lastIndex) throw again
-                }
-            }
-            savedFromReserve = true
-        }
-    }
-
-    /** An export, a copy or a board hand-off the person asked for. */
-    private fun requestExport(dest: SaveDest) {
-        exportsOwed++
-        backWatch.sync()
-        saves.request(SaveReason.EXPLICIT, dest)
-    }
-
-    private fun exportFinished(dest: SaveDest, problem: String?) {
-        exportsOwed--
-        backWatch.sync()
-        if (exportsOwed > 0 || !leaveAfterExport) return
-        leaveAfterExport = false
-        // Stay when it failed (the words are read here) and when the picture is on its way to another screen.
-        val going = dest is SaveDest.BoardHandoff || dest is SaveDest.Png && (dest.target.toShare || dest.target.toStudio || dest.target.toPart)
-        if (problem == null && !going) ui.postDelayed(leaveNow, LEAVE_AFTER_EXPORT_MS)
-    }
-
     private fun beginSave(dest: SaveDest, finished: (String?) -> Unit) {
         if (destroyed) {
             if (dest is SaveDest.Open) dest.selection.close()
@@ -3821,7 +3761,6 @@ class JoyBrushActivity : Activity() {
                 }
                 if (problem != null && dest is SaveDest.Working) android.util.Log.w("JoyBrushSave", "autosave failed: $problem")
                 if (problem != null && !destroyed) {
-                    savedFromReserve = false
                     val words =
                         when (dest) {
                             is SaveDest.Copy -> "Couldn't save the copy. Your drawing is safe. $problem"
@@ -3884,12 +3823,7 @@ class JoyBrushActivity : Activity() {
                 } else if (problem == null && dest is SaveDest.Working) {
                     strokeSaveClock.saved(android.os.SystemClock.elapsedRealtime())
                     if (changes == from) changes = 0
-                    val said = workingSaveNotice.saved(cc.joycreator.joybrush.androidkit.io.JbArchive.nearlyFull)
-                    if (savedFromReserve) {
-                        savedFromReserve = false
-                        toast("Your phone is full. Your drawing is saved, in room Joy Creator had kept aside. Free some space soon.")
-                    } else said?.let { toast(it) }
-                    file?.let { drawing -> fileIo.execute { cc.joycreator.joybrush.androidkit.io.SpaceReserve.keep(drawing) } }
+                    workingSaveNotice.saved(cc.joycreator.joybrush.androidkit.io.JbArchive.nearlyFull)?.let { toast(it) }
                     backWatch.sync()
                     // Marks made while it was being written are saved too before the screen goes.
                     if (leaveWhenSaved) { leaveWhenSaved = false; if (changes == 0) finish() else leave() }
@@ -3941,10 +3875,8 @@ class JoyBrushActivity : Activity() {
                             // write when all of it was compressed every time, Note 9 2026-11-15). The memo belongs to
                             // this one save thread; a file it does not remember is simply written whole.
                             val began = android.os.SystemClock.elapsedRealtime()
-                            writeIntoReserveIfFull(file!!) {
-                                if (cc.joycreator.joybrush.androidkit.io.ArchiveCarrying.on) workingSaveMemo = JbArchive.saveCarrying(file, given, workingSaveMemo)
-                                else { workingSaveMemo = null; JbArchive.save(file, contents) }
-                            }
+                            if (cc.joycreator.joybrush.androidkit.io.ArchiveCarrying.on) workingSaveMemo = JbArchive.saveCarrying(file!!, given, workingSaveMemo)
+                            else { workingSaveMemo = null; JbArchive.save(file!!, contents) }
                             if (!given.whole) android.util.Log.i("JoyBrushSave", "working save read only what changed: ${canvas.lastSparseReport}")
                             // One line a save, for whoever reads the log after a slow or odd one: what it carried and how long it took.
                             android.util.Log.i("JoyBrushSave", "working save: ${workingSaveMemo?.carried ?: 0} entries carried, ${workingSaveMemo?.fresh ?: -1} compressed, " +
@@ -4340,7 +4272,7 @@ class JoyBrushActivity : Activity() {
 
     /** "Save a copy…": queued behind anything already running, never dropped (JB-2.15). */
     private fun saveCopyTo(uri: Uri) {
-        requestExport(SaveDest.Copy(uri))
+        saves.request(SaveReason.EXPLICIT, SaveDest.Copy(uri))
     }
 
     /** "Open…": the person picks a file, and it replaces whatever is on the canvas. */
@@ -4697,7 +4629,7 @@ class JoyBrushActivity : Activity() {
         val stage = File(cacheDir, "jb-board-export-" + java.util.UUID.randomUUID())
         if (!stage.mkdirs()) return "Couldn't prepare the picture"
         toast("Preparing picture…")
-        requestExport(SaveDest.Png(
+        saves.request(SaveReason.EXPLICIT, SaveDest.Png(
             Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
             PngTarget(doc.id, page, null, cc.joycreator.joybrush.android.handoff.StudioPaper.under(paper, studioItem), layered = false, toStudio = true)))
         return null
@@ -4713,7 +4645,7 @@ class JoyBrushActivity : Activity() {
         val name = workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
         val file = cc.joycreator.joybrush.android.board.FolderExport.stage(cacheDir, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")
         toast("Preparing picture…")
-        requestExport(SaveDest.Png(Uri.fromFile(file),
+        saves.request(SaveReason.EXPLICIT, SaveDest.Png(Uri.fromFile(file),
             PngTarget(doc.id, board, null, prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true), toShare = true)))
     }
 
@@ -4735,7 +4667,7 @@ class JoyBrushActivity : Activity() {
         val stage = File(cacheDir, "jb-part-return-" + java.util.UUID.randomUUID())
         if (!stage.mkdirs()) return "Couldn't prepare the picture"
         toast("Preparing picture…")
-        requestExport(SaveDest.Png(Uri.fromFile(File(stage, "part.png")),
+        saves.request(SaveReason.EXPLICIT, SaveDest.Png(Uri.fromFile(File(stage, "part.png")),
             PngTarget(doc.id, page, null, includePaper = false, layered = false, toPart = true)))
         return null
     }
@@ -4894,11 +4826,11 @@ class JoyBrushActivity : Activity() {
         if (requestCode == REQUEST_REFERENCE) pinReference(uri)
         if (requestCode == REQUEST_EXPORT_PNG) {
             if (pngTarget == null) toast("That export was interrupted; choose the board again")
-            else requestExport(SaveDest.Png(uri, pngTarget))
+            else saves.request(SaveReason.EXPLICIT, SaveDest.Png(uri, pngTarget))
         }
         if(requestCode == REQUEST_BOARD_EXPORT) {
             if(boardTarget == null) toast("That export was interrupted; choose the board again")
-            else { toast("Preparing board export…"); requestExport(SaveDest.BoardExport(uri,boardTarget)) }
+            else { toast("Preparing board export…"); saves.request(SaveReason.EXPLICIT,SaveDest.BoardExport(uri,boardTarget)) }
         }
     }
 

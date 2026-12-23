@@ -2053,7 +2053,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 || !(editorRoot.getParent() instanceof android.widget.FrameLayout)) return;
         soundDesk = new com.fadcam.ui.faditor.sound.SoundDesk(this, (android.widget.FrameLayout) editorRoot.getParent(),
                 stage, tools, soundDeskHost());
-        soundDesk.setCards(new com.fadcam.ui.faditor.sound.StretchCardDesk(this, stretchCardHost()));
+        stretchCards = new com.fadcam.ui.faditor.sound.StretchCardDesk(this, stretchCardHost());
+        soundDesk.setCards(stretchCards);
         stepBack.edited();
         editorTimeline.setSoundDesk(soundDesk);
         editorTimeline.picked().listen(set -> { if (set.isPicking()) soundDesk.pickingStarted(); });
@@ -2088,6 +2089,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.done(FaditorEditorActivity.this, R.string.sound_steps_back_said, Toast.LENGTH_LONG).show();
         }
     });
+
+    @Nullable private com.fadcam.ui.faditor.sound.StretchCardDesk stretchCards;
 
     /** W1-P014 (E1): Clean, Quiet and Bleep on a stretch. */
     @NonNull
@@ -5822,6 +5825,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Project is already set from saved data, refresh time display
         refreshTotalTimeDisplay();
         repairEarlyBakes();
+        if (stretchCards != null) stretchCards.opened();
+        stepBack.edited();
         updateEditorTitle();
         selectedClipIndex = Math.max(0, Math.min(selectedClipIndex,
                 project.getTimeline().getClipCount() - 1));

@@ -436,3 +436,7 @@ how do I clean up my podcast recording	STUDIO	sound_tidy
 what is preview in step	STUDIO	studio_preview_in_step
 sounds missing in the preview	STUDIO	studio_preview_in_step
 why is the preview out of step with the film	STUDIO	studio_preview_in_step
+# cards on a stretch of a sound (W1-P014)
+how do I clean one part of my recording	STUDIO	sound_stretch
+a car went past while I was talking	STUDIO	sound_stretch
+how do I mute a part of my recording	STUDIO	sound_stretch

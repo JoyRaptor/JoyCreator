@@ -1,22 +1,28 @@
 package com.fadcam.ui.faditor.sound;
 
 import android.app.Activity;
+import android.net.Uri;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.audio.BakedAudioCache;
+import com.fadcam.ui.faditor.audio.fx.AudioFxCard;
 import com.fadcam.ui.faditor.audio.fx.AudioFxStack;
+import com.fadcam.ui.faditor.audio.fx.CleanPatchProcessor;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.undo.EditActions;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 
@@ -127,6 +133,38 @@ public final class StretchCardDesk implements StretchCards {
             }));
         }
         host.redraw();
+    }
+
+    /** A project was opened: a cleaned stretch whose copy is gone (another phone, a file lost) is made again, without a word. */
+    public void opened() {
+        File dir = host.projectDir();
+        Timeline tl = host.timeline();
+        if (dir == null || tl == null) return;
+        CleanPatchProcessor.home = new File(dir, BakedAudioCache.BAKE_DIR);
+        Set<String> asked = new HashSet<>();
+        for (AudioClip c : tl.getAudioClips()) {
+            if (c.isBakedSource() || c.getAudioFx() == null) continue;
+            for (AudioFxCard k : c.getAudioFx().cards()) {
+                if (!CLEAN.equals(StretchEdit.kind(k)) || k.file != null && CleanPatchProcessor.fileOf(k.file) != null) continue;
+                Uri source = c.getSourceUri();
+                long from = k.stretchFrom(), to = k.stretchTo();
+                if (!asked.add(source + " " + from + " " + to)) continue;
+                cache.bakeAsync(dir, BakedAudioCache.stretch(source, from, to), null, (made, error) -> a.runOnUiThread(() -> {
+                    if (made == null || a.isDestroyed() || host.timeline() != tl) return;
+                    List<AudioClip> now = new ArrayList<>();
+                    for (AudioClip o : tl.getAudioClips()) {
+                        if (o.getAudioFx() == null || !source.equals(o.getSourceUri())) continue;
+                        for (AudioFxCard q : o.getAudioFx().cards()) {
+                            if (!CLEAN.equals(StretchEdit.kind(q)) || q.stretchFrom() != from || q.stretchTo() != to) continue;
+                            q.file = made.bakedFile.getPath();
+                            now.add(o);
+                        }
+                    }
+                    FLog.i("StretchCards", "made a cleaned stretch again: " + made.bakedFile.getName());
+                    if (!now.isEmpty()) host.cardsChanged(now);
+                }));
+            }
+        }
     }
 
     private void finish(@NonNull Timeline tl, @NonNull Job job) {

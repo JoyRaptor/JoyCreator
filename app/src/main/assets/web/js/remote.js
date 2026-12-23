@@ -128,8 +128,8 @@
         if (stor) pushSample(samples.storage, now, stor.usedGb);
         if (bat.percent >= 0) pushSample(samples.battery, now, bat.percent);
         renderDetails(s, stor);
-        renderWarnings(s, bat, stor);
         trackQuality(s);
+        renderWarnings(s, bat, stor);
     }
     /** Says over the picture's place what it is waiting for, from the tap on Record until the camera shows. */
     let waitingSince = 0;
@@ -176,6 +176,7 @@
             const m = Trend.batteryMinutes(samples.battery);
             if (m !== null) add(T('warn.battery', { minutes: m }));
         }
+        if (quality.lowered) add(T('warn.quality'));
         $('joybot').dataset.warn = w.childElementCount ? '1' : '';
     }
 
@@ -283,29 +284,24 @@
     $('alarmring').addEventListener('click', () => api('/alarm/ring', {}));
     $('alarmstop').addEventListener('click', () => api('/alarm/stop', {}));
 
-    // Quality: Auto by default (the page lowers it by itself when the picture keeps stalling), Low and High override.
-    let qualityMode = localStorage.getItem('jc_quality') || 'auto', stalls = [], autoLow = false;
+    // Quality: Auto by default (it may turn it Low, and says so; see quality.js), Low and High override.
+    const quality = new AutoQuality(localStorage.getItem('jc_quality'));
     function paintQuality() {
-        document.querySelectorAll('[data-q]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.q === qualityMode)));
+        document.querySelectorAll('[data-q]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.q === quality.mode)));
     }
     function sendQuality(q) { api('/config/streamQuality', { quality: q }); }
     document.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
-        qualityMode = b.dataset.q;
-        localStorage.setItem('jc_quality', qualityMode);
-        autoLow = false; stalls = [];
-        sendQuality(qualityMode === 'auto' ? 'HIGH' : qualityMode);
+        quality.choose(b.dataset.q);
+        localStorage.setItem('jc_quality', quality.mode);
+        sendQuality(quality.wanted());
         paintQuality();
     }));
-    $('video').addEventListener('waiting', () => { stalls.push(Date.now()); });
-    function trackQuality() {
-        if (qualityMode !== 'auto') return;
-        const now = Date.now();
-        stalls = stalls.filter((t) => now - t < 60000);
-        if (!autoLow && stalls.length >= 3) { autoLow = true; sendQuality('LOW'); }
-        else if (autoLow && stalls.length === 0 && now - (lastStall || 0) > 120000) { autoLow = false; sendQuality('HIGH'); }
-        if (stalls.length) lastStall = stalls[stalls.length - 1];
+    $('video').addEventListener('waiting', () => { if (!document.hidden && !$('video').seeking) quality.stalled(Date.now()); });
+    function trackQuality(s) {
+        quality.running(!!s.isRecording && !s.isPaused && picture === 'live', Date.now());
+        const q = quality.step(Date.now(), s);
+        if (q) sendQuality(q);
     }
-    let lastStall = 0;
 
     // Password and trust. A trusted Wi-Fi opens without a code, but setting a password still needs one.
     let needsCode = false;

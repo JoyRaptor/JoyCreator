@@ -48,6 +48,7 @@ public final class RemoteStatus {
                 .put("networkType", network(c))
                 .put("torchState", torchOn(c))
                 .put("zoomRatio", round(p.getSpecificZoomRatio(cam)))
+                .put("quality", c.getSharedPreferences("FadCamPrefs", Context.MODE_PRIVATE).getString("quality_preset", "HIGH"))
                 .put("zoomRatioMax", round(p.getMaxSupportedZoomRatio(cam)))
                 .toString();
     }

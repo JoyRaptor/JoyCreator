@@ -46,7 +46,7 @@ class H(BaseHTTPRequestHandler):
                 "batteryDetails": {"percent": 74, "status": "Discharging"}, "storage": "61% (78.0/128.0 GB)",
                 "memoryUsage": "58% (3.4/5.8 GB)", "activeConnections": 1, "uptime": "1:07:12",
                 "networkType": "Wi-Fi", "totalDataTransferredMb": 212,
-                "zoomRatio": STATE["zoom"], "zoomRatioMax": 8})
+                "zoomRatio": STATE["zoom"], "zoomRatioMax": 8, "quality": "HIGH"})
         if p == "/camera/list":
             if not self.authed():
                 return self.send(401, {"error": "locked"})

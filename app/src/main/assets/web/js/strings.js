@@ -50,7 +50,7 @@ const STRINGS = {
     // Joybot's panel
     'panel.title': 'Joybot',
     'panel.close': 'Close',
-    'panel.quality': 'Picture quality (live view only)',
+    'panel.quality': 'Picture quality (recordings too, from the next one)',
     'panel.quality_auto': 'Auto',
     'panel.quality_low': 'Low',
     'panel.quality_high': 'High',
@@ -87,7 +87,8 @@ const STRINGS = {
     // Joybot warnings
     'warn.storage': 'Storage is filling fast: about {minutes} minutes left at this rate.',
     'warn.battery': 'Battery is dropping fast: about {minutes} minutes left.',
-    'chat.reply_quality': 'Picture quality is in this panel, under Picture quality. It only changes the live view; recordings stay as they are.',
+    'warn.quality': 'The picture kept stopping, so the next recording will be in Low quality, the saved film too. Tap High under Picture quality to keep it sharp.',
+    'chat.reply_quality': 'Picture quality is in this panel, under Picture quality. It counts from the next recording, and the saved film gets the same quality.',
     'chat.reply_alarm': 'The alarm rings on the phone. Use Find my phone.',
     'chat.reply_status': 'Full status is below: uptime, data sent, watchers and network.',
     'chat.reply_camera': 'Camera setup lists each lens. The phone can switch to the main camera of each side for now.',

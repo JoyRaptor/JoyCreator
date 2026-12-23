@@ -4811,6 +4811,7 @@ class JoyBrushActivity : Activity() {
             val boardId = if (whole) null else boardController?.selectedBoardId
                 ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
             if (!whole && boardId == null) { toast("Choose a board to export"); return@menuRow }
+            if (layered && tooBigForLayers(doc, boardId)) return@menuRow
             boardController?.stopPreview()
             pendingPng = PngTarget(doc.id, boardId, null, paper, layered)
             // The drawing's name as the library shows it ("Drawing 3"), not the document's internal one.
@@ -4818,7 +4819,8 @@ class JoyBrushActivity : Activity() {
                 else workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
             launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                type = if (layered) "image/openraster" else "image/png"
+                // Android does not know .ora and would name a second copy "Board 1.ora (1)"; a plain type keeps the ending.
+                type = if (layered) "application/octet-stream" else "image/png"
                 putExtra(Intent.EXTRA_TITLE, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + if (layered) ".ora" else ".png")
             }, REQUEST_EXPORT_PNG)
         })
@@ -4842,13 +4844,14 @@ class JoyBrushActivity : Activity() {
             val boardId = if (whole) null else boardController?.selectedBoardId
                 ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
             if (!whole && boardId == null) { toast("Choose a board to export"); return@menuRow }
+            if (tooBigForLayers(doc, boardId)) return@menuRow
             boardController?.stopPreview()
             pendingPng = PngTarget(doc.id, boardId, null, paper, layered = true, psd = true)
             val name = if (boardId != null) doc.boards.first { it.id == boardId }.name
                 else workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
             launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                type = "image/vnd.adobe.photoshop"
+                type = "application/octet-stream"   // as for .ora above: the ending stays at the end
                 putExtra(Intent.EXTRA_TITLE, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".psd")
             }, REQUEST_EXPORT_PNG)
         })
@@ -5027,6 +5030,15 @@ class JoyBrushActivity : Activity() {
         popovers.close()
         boardController?.stopPreview()
         boardExports.show(doc,board.id)
+    }
+
+    /** A layered file holds fewer pixels than a picture: a page from a photo is past it. Said before asking where. */
+    private fun tooBigForLayers(doc: cc.joycreator.joybrush.core.doc.Document, boardId: String?): Boolean {
+        val rect = (doc.boards.firstOrNull { it.id == boardId }
+            ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS })?.rect ?: return false
+        if (rect.w.toLong() * rect.h <= cc.joycreator.joybrush.core.render.MAX_REGION_PX) return false
+        toast("This drawing is too big to export with its layers. Export it as a PNG or JPEG: that keeps its full size.")
+        return true
     }
 
     private fun askWhereToSave() {

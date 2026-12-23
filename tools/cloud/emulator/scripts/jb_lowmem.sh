@@ -29,6 +29,7 @@ ten=t0.png,t1.png,t2.png,t3.png,t4.png,t5.png,t6.png,t7.png,t8.png,t9.png
 pid() { adb shell pidof $PKG | tr -d '\r'; }
 layers() { dump "$1"; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Add a layer above" | grep -qv '^0$' || { tap_text "=Layers" >/dev/null; settle 3; dump "$1"; }; grep -o 'tap to paint on it' /tmp/ui.xml | wc -l | tr -d ' '; }
 exports() { adb shell 'find /storage/emulated/0/ -name "*psd*" -type f ! -path "*/files/big.psd" -exec stat -c "%n %y %s" {} \; 2>/dev/null' | tr -d '\r'; }
+pngs() { adb shell 'find /storage/emulated/0/Download /storage/emulated/0/Pictures -name "*.png" -type f -exec stat -c "%n %y %s" {} \; 2>/dev/null' | tr -d '\r'; }
 psd() { tap_text "Joybot"; settle 3; tap_text "Files:" || tap_text "Files"; settle 2; tap_text "Export…"; settle 3; tap_text "This board"; settle 2; tap_text "Export as Photoshop (PSD)"; settle 6; tap_text "=SAVE" || tap_text "=Save" || tap_text "SAVE"; settle 25; }
 adb shell pm enable com.android.documentsui >/dev/null 2>&1
 # What a person does next with it: a mark, a layer, undo, export; the app must be the same one, still running.
@@ -38,6 +39,10 @@ then_use() { name=$1; p=$(pid); shot "${name}_in"
   n=$(layers "${name}_a"); tap_text "Add a layer above" >/dev/null; settle 4; m=$(layers "${name}_b")
   tap_text "=Undo" >/dev/null; settle 4; u=$(layers "${name}_c")
   before=$(exports); psd; after=$(exports); shot "${name}_out"
+  # a page from a photo is past a layered file: it must say so, and still save as a picture
+  case $name in new_12mp|new_48mp) [ "$after" = "$before" ] && echo "STEP $name PSD refused" || echo "RESULT FAIL $name PSD was written"
+    before=$(pngs); tap_text "Joybot"; settle 3; tap_text "Files:" || tap_text "Files"; settle 2; tap_text "Export…"; settle 3; tap_text "This board"; settle 2
+    tap_text "Choose a format" || tap_text "Export  "; settle 6; tap_text "=SAVE" || tap_text "=Save" || tap_text "SAVE"; settle 25; after=$(pngs); shot "${name}_png";; esac
   echo "STEP $name layers $n -> $m -> $u, psd written: $([ "$after" != "$before" ] && echo yes || echo no)"
   if [ "$(pid)" != "$p" ]; then echo "RESULT FAIL $name closed by itself"
   elif [ "$after" = "$before" ]; then echo "RESULT FAIL $name no export"

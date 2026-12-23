@@ -197,7 +197,7 @@ data class MediaTileKey(val layerId: String, val celId: String, val key: String,
  *     able to write an escaping name either. Both separators are checked because a file that a
  *     Linux phone wrote can be opened on a Windows desktop.
  *  2. **No allocation is ever sized from a number the archive itself declared.** A declared size is
- *     a wish. Every read is bounded by a constant in this file ([ArchiveLimits] and friends) and by
+ *     a wish. Every read is bounded by a bound in [ArchiveLimits] and by
  *     a cap of `limit` bytes, so a twelve-byte archive cannot ask for four gigabytes. A declared
  *     size that DISAGREES with the bytes that actually arrive is itself an error.
  *  3. **A save is all or nothing.** [save] writes `<file>.tmp`, flushes it to the platter, and only
@@ -233,10 +233,6 @@ object JbArchive {
      */
     private const val MAX_NAME_CHARS = 512
     private const val MAX_MIMETYPE_BYTES = 64
-    private const val MAX_DOCUMENT_BYTES = 32 * 1024 * 1024
-    private const val MAX_THUMBNAIL_BYTES = 32 * 1024 * 1024
-    private const val MAX_STROKES_BYTES = 64 * 1024 * 1024
-    private const val MAX_BRUSH_BYTES = 4 * 1024 * 1024
     private const val MAX_IGNORED_BYTES = 64 * 1024 * 1024
     private const val CHUNK = 8 * 1024
 
@@ -277,6 +273,9 @@ object JbArchive {
 
     /** Tests only: called with the `.tmp` once it is written and before it replaces anything, to fail a save there. */
     @Volatile internal var beforeCommit: ((File) -> Unit)? = null
+
+    /** The last save was close to the most one file can hold ([ArchiveLimits]); said while it still saves. */
+    val nearlyFull: Boolean get() = ArchiveLimits.fill > 0.9
 
     private fun atomicWrite(file: File, writeBytes: (FileOutputStream) -> Unit) {
         val tmp = File(file.path + ".tmp")
@@ -633,14 +632,11 @@ object JbArchive {
 
     /** The reader's bounds, asked of what is about to be written ([ArchiveLimits]). */
     private fun admitSizes(doc: JbDocument, entries: PreparedEntries, thumbnail: ByteArray?) {
-        fun within(name: String, size: Int, limit: Int) {
-            if (size > limit) ArchiveLimits.refuse("\"$name\" is $size bytes, and only $limit are allowed")
-        }
         val document = DocJson.encode(doc).toByteArray(Charsets.UTF_8).size
-        within(DOCUMENT_NAME, document, MAX_DOCUMENT_BYTES)
-        thumbnail?.let { within(THUMBNAIL_NAME, it.size, MAX_THUMBNAIL_BYTES) }
-        for (e in entries.strokes) within(e.first, e.second.size, MAX_STROKES_BYTES)
-        for (e in entries.brushes) within(e.first, e.second.size, MAX_BRUSH_BYTES)
+        ArchiveLimits.within(DOCUMENT_NAME, document, ArchiveLimits.document)
+        thumbnail?.let { ArchiveLimits.within(THUMBNAIL_NAME, it.size, ArchiveLimits.thumbnail) }
+        for (e in entries.strokes) ArchiveLimits.within(e.first, e.second.size, ArchiveLimits.strokes)
+        for (e in entries.brushes) ArchiveLimits.within(e.first, e.second.size, ArchiveLimits.brush)
         val painted = (entries.tiles + entries.slabs + entries.looks + entries.media).asSequence().map { it.second.size }
         val rest = (entries.strokes + entries.brushes + entries.brushAssets).asSequence().map { it.second.size }
         ArchiveLimits.admit(sequenceOf(JB_MIMETYPE.length, document) + painted + rest +
@@ -978,11 +974,11 @@ object JbArchive {
                     }
 
                     name == DOCUMENT_NAME -> {
-                        document = readBounded(zis, entry, MAX_DOCUMENT_BYTES, budget)
+                        document = readBounded(zis, entry, ArchiveLimits.document, budget)
                     }
 
                     name == THUMBNAIL_NAME -> {
-                        thumbnail = readBounded(zis, entry, MAX_THUMBNAIL_BYTES, budget)
+                        thumbnail = readBounded(zis, entry, ArchiveLimits.thumbnail, budget)
                     }
 
                     name == FrozenBrushAssets.MANIFEST_ENTRY -> {
@@ -1069,7 +1065,7 @@ object JbArchive {
                         if (name.split('/').size != 2) {
                             throw JbArchiveException("entry \"$name\" is a brush path, but not brushes/<name>$BRUSH_EXT")
                         }
-                        val bytes = readBounded(zis, entry, MAX_BRUSH_BYTES, budget)
+                        val bytes = readBounded(zis, entry, ArchiveLimits.brush, budget)
                         val preset = try {
                             BrushJson.decodeChecked(bytes.toString(Charsets.UTF_8))
                         } catch (e: BrushException) {
@@ -1105,7 +1101,7 @@ object JbArchive {
                         if (parts.size != 4) {
                             throw JbArchiveException("entry \"$name\" is a strokes path, but not layers/<layer>/<cel>/strokes.jbs")
                         }
-                        val bytes = readBounded(zis, entry, MAX_STROKES_BYTES, budget)
+                        val bytes = readBounded(zis, entry, ArchiveLimits.strokes, budget)
                         strokes[Pair(parts[1], parts[2])] = decodeStrokes(bytes, name)
                     }
 

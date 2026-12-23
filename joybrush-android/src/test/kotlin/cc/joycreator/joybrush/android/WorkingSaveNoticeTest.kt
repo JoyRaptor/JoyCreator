@@ -11,6 +11,16 @@ import org.junit.Test
 class WorkingSaveNoticeTest {
     private val full = "${ArchivePlain.NO_SPACE} could not save current.joybrush: write failed: ENOSPC"
 
+    @Test fun aDrawingNearTheLargestIsSaidOnceAndTooBigSaysWhatToDo() {
+        val notice = WorkingSaveNotice()
+        assertTrue(notice.saved(nearlyFull = true)!!.contains("merge or delete some layers"))
+        assertEquals(null, notice.saved(nearlyFull = true))
+        assertEquals(null, notice.saved())
+        val said = notice.failed(cc.joycreator.joybrush.androidkit.io.ArchivePlain.TOO_BIG + " 70000 parts", 0L)!!
+        assertEquals("Not saved: " + cc.joycreator.joybrush.androidkit.io.ArchivePlain.TOO_BIG, said)
+        assertTrue(notice.remedy.contains("merge or delete"))
+    }
+
     @Test fun aFullPhoneSaysTheNewMarksAreNotSavedAndToKeepTheDrawingOpen() {
         val words = WorkingSaveNotice().failed(full, 0)!!
         assertTrue(words, words.startsWith("Not saved: the phone is out of space."))

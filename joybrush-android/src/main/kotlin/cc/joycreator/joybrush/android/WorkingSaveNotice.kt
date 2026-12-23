@@ -6,6 +6,7 @@ import cc.joycreator.joybrush.androidkit.io.ArchivePlain
 class WorkingSaveNotice {
     private var toldAt: Long? = null
     private var tooBig = false
+    private var toldFull = false
 
     /** The words to show for this failure, or null to stay quiet. [nowMs] is a clock that never goes back. */
     fun failed(problem: String, nowMs: Long): String? {
@@ -22,19 +23,27 @@ class WorkingSaveNotice {
 
     /** What would let a failed save work again, for the question asked before leaving. */
     val remedy: String
-        get() = if (tooBig) "Stay, delete or flatten some layers, and it saves by itself."
+        get() = if (tooBig) "Stay, merge or delete some layers, and it saves by itself."
                 else "Stay, free some room or close other apps, and it saves by itself."
 
     /** A save failed and none has landed since: what is on the screen is not all on disk. */
     val unsaved: Boolean get() = toldAt != null
 
-    /** The words to show when a save lands, or null. */
-    fun saved(): String? = if (toldAt == null) null else SAVED.also { toldAt = null }
+    /** The words to show when a save lands, or null. [nearlyFull]: close to the biggest a file can be; said once. */
+    fun saved(nearlyFull: Boolean = false): String? {
+        val again = toldAt != null
+        toldAt = null
+        if (!nearlyFull) toldFull = false
+        else if (!toldFull) { toldFull = true; return NEARLY }
+        return if (again) SAVED else null
+    }
 
     companion object {
         private const val AGAIN_MS = 60_000L
         private const val FULL =
             "Not saved: the phone is out of space. Keep this drawing open and free some room; it saves by itself."
         private const val SAVED = "Your drawing is saved again."
+        private const val NEARLY =
+            "Saved. This drawing is close to the biggest a file can be: merge or delete some layers, or start a new one."
     }
 }

@@ -39,7 +39,7 @@ internal object ZipCarry {
     /** 1980-01-01 00:00, the zip format's zero: every entry carries it, so the same drawing makes the same file. */
     private const val DOS_DATE = 0x0021
     private const val DOS_TIME = 0x0000
-    private const val MAX_ENTRIES = 65_534
+    private const val MAX_ENTRIES = ArchiveLimits.ZIP_ENTRIES
     private const val MAX_U32 = 0xFFFFFFFFL
 
     /**
@@ -167,7 +167,7 @@ internal object ZipCarry {
             check(!finished) { "this zip is finished" }
             finished = true
             deflater?.end()
-            if (recs.size > MAX_ENTRIES) throw JbArchiveException("too many entries for one file: ${recs.size}")
+            if (recs.size > MAX_ENTRIES) ArchiveLimits.refuse("too many entries for one file: ${recs.size}")
             val cdOffset = written
             for (r in recs) {
                 le32(head, 0, SIG_CENTRAL); le16(head, 4, 20); le16(head, 6, if (r.method == STORED) 10 else 20)
@@ -179,7 +179,7 @@ internal object ZipCarry {
                 put(r.name, r.name.size)
             }
             val cdSize = written - cdOffset
-            if (cdOffset >= MAX_U32 || cdSize >= MAX_U32) throw JbArchiveException("the file is too large for one zip")
+            if (cdOffset >= MAX_U32 || cdSize >= MAX_U32) ArchiveLimits.refuse("the file is too large for one zip")
             le32(head, 0, SIG_END); le16(head, 4, 0); le16(head, 6, 0); le16(head, 8, recs.size); le16(head, 10, recs.size)
             le32(head, 12, cdSize); le32(head, 16, cdOffset); le16(head, 20, 0)
             put(head, 22)
@@ -191,7 +191,7 @@ internal object ZipCarry {
             if (!names.add(name)) throw JbArchiveException("zip entry $name is there twice")
             val n = name.toByteArray(Charsets.UTF_8)
             if (n.isEmpty() || n.size > 0xFFFF) throw JbArchiveException("a zip entry's name must be 1 to 65,535 bytes")
-            if (csize >= MAX_U32 || size >= MAX_U32 || written >= MAX_U32) throw JbArchiveException("the file is too large for one zip")
+            if (csize >= MAX_U32 || size >= MAX_U32 || written >= MAX_U32) ArchiveLimits.refuse("the file is too large for one zip")
             recs += Rec(n, method, crc, csize, size, written)
             le32(head, 0, SIG_LOCAL); le16(head, 4, if (method == STORED) 10 else 20); le16(head, 6, FLAG_UTF8); le16(head, 8, method)
             le16(head, 10, DOS_TIME); le16(head, 12, DOS_DATE); le32(head, 14, crc); le32(head, 18, csize); le32(head, 22, size)

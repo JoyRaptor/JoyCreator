@@ -167,6 +167,10 @@ Select, symmetry, Send to Studio. Hover labels: ~220 controls done 10-15; the ch
   17 buttons, and 34 checks named the answers to fix. **A new feature adds its rows
   to both files.** Emulator walk `help_doit`: captions and cutting the ums, done from the answer and taken back whole by Undo. 26 old
   translations of the wrong answers were dropped; those answers read in English until they are translated again.
+- [x] 2026-12-23 **BOT2-m when things go wrong:** all failure words go through `PlainTrouble`; every early ending says how the work
+  stands (`Run.standing`); answers wait by conversation, not by project; three failed goes or three cut-off answers and he stops;
+  a chat too long for the model keeps its newest part and asks once more; the first change of a job is kept on disk for its Undo.
+  `TroubleE2E`, emulator walk `joybot_trouble`.
 - [x] 2026-12-23 **BOT2-l asked in a hurry:** `HelpWords` puts typing slips right against the book's own words, lets a phrase's
   words stand in any order, and refuses a question that only shares a word with the book. 395 questions in `help_questions.txt`
   (`-` = he must not know). Emulator walk `help_hurried`. New answers: `record_floating`, `record_stay_ready`,

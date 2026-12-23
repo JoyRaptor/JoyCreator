@@ -56,6 +56,7 @@ public final class StretchCut {
         this.before = RippleAnswer.capture(tl);
         put(soundsAfter);
         this.layers = closer.close();
+        tl.rebaselineLinkOffsets();
     }
 
     private interface Closer { @NonNull RippleAnswer.Outcome close(); }
@@ -63,12 +64,12 @@ public final class StretchCut {
     /** Do it again after {@link #undo}. The first time it is done already. */
     public void apply() {
         put(soundsAfter);
-        RippleAnswer.restore(tl, layers.asDone);
+        RippleAnswer.place(tl, layers.asDone);
     }
 
     public void undo() {
         put(soundsBefore);
-        RippleAnswer.restore(tl, before);
+        RippleAnswer.place(tl, before);
     }
 
     private void put(@NonNull List<AudioClip> sounds) {
@@ -92,7 +93,9 @@ public final class StretchCut {
         for (AudioClip a : tl.getAudioClips()) {
             if (!lane.contains(a) && !with.contains(a)) continue;
             List<AudioClip> pieces = QuietTogether.without(a, spans);
-            if (pieces != null) cuts.put(a, pieces);
+            if (pieces == null) continue;
+            cuts.put(a, pieces);
+            for (AudioClip p : pieces) tl.carryLinks(a.getId(), p.getId());
         }
         List<AudioClip> after = new ArrayList<>(), made = new ArrayList<>();
         for (AudioClip a : tl.getAudioClips()) {
@@ -136,12 +139,14 @@ public final class StretchCut {
             int at = all.indexOf(s.left);
             all.set(at, whole);
             made.add(whole);
+            tl.carryLinks(s.left.getId(), whole.getId());
             if (same(s.left, s.right)) all.remove(s.right);
             else {
                 AudioClip r = AudioSilenceCut.piece(s.right, s.right.getInPointMs(), s.right.getOutPointMs(),
                         s.atMs + seam.goneMs);
                 all.set(all.indexOf(s.right), Objects.requireNonNull(r));
                 made.add(r);
+                tl.carryLinks(s.right.getId(), r.getId());
             }
             if (asked) next = whole;
         }
@@ -180,7 +185,7 @@ public final class StretchCut {
     /** True when one clip can stand for both: nothing about the sound differs, and no curve but volume is drawn on it. */
     private static boolean same(@NonNull AudioClip l, @NonNull AudioClip r) {
         return Objects.equals(l.getSourceUri(), r.getSourceUri()) && l.getVolumeLevel() == r.getVolumeLevel()
-                && l.isMuted() == r.isMuted() && l.getPan() == r.getPan() && l.getChannelMode() == r.getChannelMode()
+                && l.isMuted() == r.isMuted() && l.isFreeOfFilm() == r.isFreeOfFilm() && l.getPan() == r.getPan() && l.getChannelMode() == r.getChannelMode()
                 && l.isVoiceFxEnabled() == r.isVoiceFxEnabled() && Objects.equals(l.getBakeKind(), r.getBakeKind())
                 && !l.hasPanKeys() && !r.hasPanKeys() && l.isCaptionsEnabled() == r.isCaptionsEnabled()
                 && sameCards(l.getAudioFx(), r.getAudioFx()) && sameWords(l, r);

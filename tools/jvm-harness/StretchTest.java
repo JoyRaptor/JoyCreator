@@ -252,6 +252,54 @@ public class StretchTest {
         eq(off, 0, "every moment plays what it played");
     }
 
+    static void linked(com.fadcam.ui.faditor.layers.LinkGroup g, String kind, String id) {
+        g.members.add(new com.fadcam.ui.faditor.layers.LinkMember(kind, id, false));
+    }
+
+    /** What was kept together with a sound stays so through a cut, and Undo, Redo and the way back drag nothing along. */
+    static void groupsHold() {
+        project();
+        com.fadcam.ui.faditor.layers.LinkGroup g = new com.fadcam.ui.faditor.layers.LinkGroup("g");
+        g.properties.add(com.fadcam.ui.faditor.layers.LinkedProperty.TIME);
+        linked(g, "audioClip", voice.getId());
+        linked(g, "textOverlay", over.getId());
+        linked(g, "textOverlay", after.getId());
+        tl.addLinkGroup(g);
+        tl.resyncLinkGroups();
+        String was = all();
+        StretchCut c = StretchCut.cut(tl, voice, spans(4000, 6000), Collections.singletonList(mic));
+        String cut = all();
+        tl.resyncLinkGroups();
+        tl.resyncLinkGroups();
+        check(all().equals(cut), "a group leaves the cut as it was made");
+        int in = 0;
+        for (AudioClip p : Seams.whole(tl.getAudioClips(), c.next)) if (g.findMember(p.getId()) != null) in++;
+        eq(in, 2, "both pieces are in the group");
+        c.undo();
+        tl.resyncLinkGroups();
+        check(all().equals(was), "Undo drags nothing: " + all());
+        c.apply();
+        tl.resyncLinkGroups();
+        check(all().equals(cut), "nor does Redo: " + all());
+        StretchCut b = StretchCut.back(tl, Seams.of(tl.getAudioClips(), c.next).get(0));
+        String back = all();
+        tl.resyncLinkGroups();
+        check(all().equals(back), "nor does putting it back");
+        check(g.findMember(b.next.getId()) != null, "the whole sound is in the group again");
+        b.next.setOffsetMs(b.next.getOffsetMs() + 500);
+        long t = over.getStartMs();
+        tl.resyncLinkGroups();
+        eq(over.getStartMs(), t + 500, "and moving it takes the title along");
+
+        project();
+        c = StretchCut.cut(tl, voice, spans(4000, 6000), Collections.<AudioClip>emptyList());
+        Seams.Seam s = Seams.of(tl.getAudioClips(), c.next).get(0);
+        s.right.setFreeOfFilm(true);
+        int n = tl.getAudioClips().size();
+        StretchCut.back(tl, s);
+        eq(tl.getAudioClips().size(), n, "a piece free of the film is not melted into one that goes with it");
+    }
+
     /** A cut's join fades for a few ms each side, a plain split does not, and nothing else in the sound changes. */
     static void softJoins() throws Exception {
         project();
@@ -354,6 +402,7 @@ public class StretchTest {
         whoGoesAlong();
         anyCuts();
         softJoins();
+        groupsHold();
         wordsAndMarks();
         System.out.println("StretchTest: " + pass + " passed, " + fail + " failed");
         System.exit(fail == 0 ? 0 : 1);

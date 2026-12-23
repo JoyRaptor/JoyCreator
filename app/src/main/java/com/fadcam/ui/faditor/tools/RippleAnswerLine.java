@@ -85,12 +85,12 @@ public final class RippleAnswerLine {
     /** Puts the layers at [to] and folds that into the undo step on top (back to [from] on Undo). */
     private static void fold(@NonNull Activity a, @NonNull Host h, @NonNull Timeline tl,
                              @NonNull RippleAnswer.Times to, @NonNull RippleAnswer.Times from) {
-        h.applyLayerTimes(() -> RippleAnswer.restore(tl, to));
+        h.applyLayerTimes(() -> RippleAnswer.place(tl, to));
         h.undo().amendOrRecord(new EditActions.LambdaAction(
                 a.getString(R.string.studio_ripple_undo_label),
                 // Undo and Redo refresh the editor themselves once the whole step has run: only the times here.
-                () -> { RippleAnswer.restore(tl, to); tl.resyncAttachedVisualizers(); },
-                () -> { RippleAnswer.restore(tl, from); tl.resyncAttachedVisualizers(); }));
+                () -> { RippleAnswer.place(tl, to); tl.resyncAttachedVisualizers(); },
+                () -> { RippleAnswer.place(tl, from); tl.resyncAttachedVisualizers(); }));
     }
 
     @NonNull

@@ -529,6 +529,8 @@ class SelectTool(
         if (state.current !is SelectionState.Lines) return false
         val before = weightRecords ?: selectedRecords().also { weightRecords = it }
         if (before.isEmpty()) { weightRecords = null; return false }
+        // Back where it began, or called off (a palm on the control): no edit, so nothing to undo.
+        if (done && factor == 1f) { cancelWeight(); listener?.selectionChanged(); return true }
         val after = before.map { it.copy(record = StrokeEdit.reweight(it.record, factor)) }
         if (!done) { liftedLines?.preview(after); host.invalidate(); return true }
         weightRecords = null

@@ -112,6 +112,7 @@ class WaterGaugeView(private val kit: ChromeKit) : View(kit.context) {
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 onScrubName?.invoke(null)
+                if (e.actionMasked == MotionEvent.ACTION_CANCEL) model.scrubStart()   // back to the step it had
                 val changed = model.scrubEnd()
                 changed?.let { onStep?.invoke(it); relabel() }
                 // A tap, not a drag, on a brush that keeps its water: the jar.

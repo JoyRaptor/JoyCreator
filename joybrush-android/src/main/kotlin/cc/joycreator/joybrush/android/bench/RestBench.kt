@@ -129,7 +129,8 @@ class RestBench(private val canvas: JbCanvasView, private val finished: () -> Un
         canvas.onRefused = { heard += it; refusedBefore?.invoke(it) }
         val steps = ArrayDeque<(() -> Unit) -> Unit>()
         val brushes = BrushLibrary.builtIn()
-        val ink = brushes.first { it.id == INK }.let { it.copy(size = it.size.copy(base = 5f)) }
+        // The app's own ink, at the size the tool strip shows: a palm called off the strip's brush button gives that size back.
+        val ink = canvas.preset?.takeIf { it.id == INK } ?: brushes.first { it.id == INK }
         var alone: BenchPage? = null
         steps += { n -> written("no hand", ink, LINES, 0, null) { alone = it; n() } }
         for (m in FingerModes.SHIPPED) for (side in listOf(1, -1)) steps += { n ->

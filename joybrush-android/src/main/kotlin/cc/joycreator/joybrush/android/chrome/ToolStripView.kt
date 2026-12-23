@@ -538,6 +538,7 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         private var downY = 0f
         private var downX = 0f
         private var drag: SizeOpacityDrag? = null
+        private var was = 0f
         private val slop = ViewConfiguration.get(context).scaledTouchSlop
 
         override fun onTouch(v: View, e: MotionEvent): Boolean {
@@ -550,6 +551,7 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
                     val dy = e.rawY - downY
                     if (drag == null && hypot(e.rawX - downX, dy) > slop) {
                         drag = SizeOpacityDrag(host.sizeNow(), host.opacityNow(), host.zoom(), resources.displayMetrics.density)
+                        was = if (sizeAxis) host.sizeNow() else host.opacityNow()
                     }
                     val d = drag ?: return true
                     report(d, dy, done = false)
@@ -561,7 +563,8 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
                     drag = null
                 }
                 MotionEvent.ACTION_CANCEL -> {
-                    drag?.let { report(it, e.rawY - downY, done = true) }
+                    // It was a palm, or the phone took the touch: the value is as it was.
+                    if (drag != null) { if (sizeAxis) host.sizeDragged(was, true) else host.opacityDragged(was, true) }
                     drag = null
                 }
             }

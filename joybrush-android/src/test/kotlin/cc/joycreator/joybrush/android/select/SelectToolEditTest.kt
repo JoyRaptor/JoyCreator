@@ -301,6 +301,20 @@ class SelectToolEditTest {
         assertEquals(2f, host.records.single().widthScale, 0.001f)
     }
 
+    @Test fun aWeightDragCalledOffIsNoEdit() {
+        val host = Host(mutableListOf(record("a")))
+        val tool = SelectTool(host, 1f) { true }
+        selectLines(tool, host)
+        val was = host.records.single()
+        assertTrue(tool.reweight(1.5f, done = false))
+        host.rejectReplacements = true   // an edit now would be refused, so true means none was asked for
+        assertTrue("nothing to undo", tool.reweight(1f, done = true))
+        host.rejectReplacements = false
+        assertEquals(was, host.records.single())
+        assertTrue(tool.reweight(2f, done = true))
+        assertEquals(2f, host.records.single().widthScale, 0.001f)
+    }
+
     @Test fun selectionChangeAndEndClearWeightDragSnapshot() {
         val host = Host(mutableListOf(record("a"), record("b", 100f)))
         val tool = SelectTool(host, 1f) { true }

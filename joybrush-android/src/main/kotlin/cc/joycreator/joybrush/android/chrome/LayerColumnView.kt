@@ -229,6 +229,13 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(lift)
+                if (ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+                    // It was a palm, or the phone took the touch: the column is as it was.
+                    if (gripMode == 2) setPulled(gripStartPull)
+                    if (gripMode >= 2) { translationX = gripStartTx; translationY = gripStartTy }
+                    gripMode = 0
+                    return true
+                }
                 if (gripMode == 4) {
                     translationX = ColumnFloat.settleX(translationX, kit.dp(ColumnFloat.SNAP_DP))
                     gripMode = 0

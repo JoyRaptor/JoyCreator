@@ -17,7 +17,8 @@ class WorkingSaveNotice {
         return when {
             problem.startsWith(ArchivePlain.NO_SPACE) -> FULL
             tooBig -> "Not saved: ${ArchivePlain.TOO_BIG}"
-            else -> "The autosave did not work: $problem"
+            problem == TOO_SLOW -> SLOW
+            else -> NOT_YET
         }
     }
 
@@ -40,6 +41,13 @@ class WorkingSaveNotice {
 
     companion object {
         private const val AGAIN_MS = 60_000L
+        /** What the save's watchdog answers when the drawing was not read back in time (the log's words, never a person's). */
+        const val TOO_SLOW = "the drawing did not answer in time"
+        // JBF-5: true because a failed save is asked for again after the usual quiet, for as long as the drawing is open.
+        private const val SLOW =
+            "Saving is taking longer than usual. Your drawing is still here: keep it open, and it tries again by itself."
+        private const val NOT_YET =
+            "Your latest marks aren't saved yet. Your drawing is still here: keep it open, and it tries again by itself."
         private const val FULL =
             "Not saved: the phone is out of space. Keep this drawing open and free some room; it saves by itself."
         private const val SAVED = "Your drawing is saved again."

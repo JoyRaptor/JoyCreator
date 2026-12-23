@@ -3729,6 +3729,7 @@ class JoyBrushActivity : Activity() {
                     replacingDrawing = false
                     overlaysView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 }
+                if (problem != null && dest is SaveDest.Working) android.util.Log.w("JoyBrushSave", "autosave failed: $problem")
                 if (problem != null && !destroyed) {
                     val words =
                         when (dest) {
@@ -3801,7 +3802,7 @@ class JoyBrushActivity : Activity() {
                 pauseViewIfDrained()
             }
         }
-        watchdog = Runnable { answer("the drawing did not answer in time") }
+        watchdog = Runnable { answer(WorkingSaveNotice.TOO_SLOW) }
         ui.postDelayed(watchdog, SNAPSHOT_TIMEOUT_MS)
 
         if (dest is SaveDest.Working && file == null) {

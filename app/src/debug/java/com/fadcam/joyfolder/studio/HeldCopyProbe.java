@@ -48,6 +48,8 @@ public class HeldCopyProbe extends BroadcastReceiver {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final CountDownLatch letGo = new CountDownLatch(1);
     private final List<String> slow = new ArrayList<>();
+    /** How long each call takes on this phone with nothing in its way: only what is longer than that was waiting. */
+    private final java.util.Map<String, Long> alone = new java.util.HashMap<>();
     private int asked;
 
     /** Part way through a big file for as long as the copy is held; then it breaks off, so the half-written file is removed. */
@@ -75,8 +77,18 @@ public class HeldCopyProbe extends BroadcastReceiver {
         new Thread(() -> {
             JoyFolder jf = JoyFolderHome.open(app);
             if (jf == null) { Log.i(TAG, "NO FOLDER: choose a Joy Creator folder first; nothing judged"); return; }
-            // everything that is only slow the first time is done before the copy is held
+            // everything once with nothing held: what is slow by itself is not taken for waiting
             ProjectStorage storage = new ProjectStorage(app);
+            FaditorProject first = new FaditorProject("TEST held copy one");
+            storage.save(first);
+            CountDownLatch measured = new CountDownLatch(1);
+            for (Object[] a : asks(app, jf, storage, first)) main.post(() -> {
+                long t0 = SystemClock.elapsedRealtime();
+                try { ((Ask) a[1]).run(); } catch (Exception ignored) { }
+                alone.put((String) a[0], SystemClock.elapsedRealtime() - t0);
+            });
+            main.post(measured::countDown);
+            try { measured.await(); JoyFolderHome.io().submit(() -> { }).get(); } catch (Exception e) { return; }
             FaditorProject p = new FaditorProject("TEST held copy");
             storage.save(p);
             storage.load(p.getId());
@@ -125,8 +137,10 @@ public class HeldCopyProbe extends BroadcastReceiver {
         try { a.run(); } catch (Exception e) { err = " (" + e + ")"; }
         long ms = SystemClock.elapsedRealtime() - t0;
         asked++;
-        if (ms > ALLOWED_MS) slow.add(what + " " + ms + " ms");
-        Log.i(TAG, (ms > ALLOWED_MS ? "SLOW " : "ok ") + what + ": " + ms + " ms" + err);
+        Long before = alone.get(what);
+        boolean waited = ms - (before == null ? 0 : before) > ALLOWED_MS;
+        if (waited) slow.add(what + " " + ms + " ms");
+        Log.i(TAG, (waited ? "WAITED " : "ok ") + what + ": " + ms + " ms, " + before + " ms with no copy" + err);
     }
 
     private static Object[] of(String what, Ask a) { return new Object[]{what, a}; }
@@ -138,6 +152,7 @@ public class HeldCopyProbe extends BroadcastReceiver {
         final String[] writing = new String[1];
         List<Object[]> all = new ArrayList<>();
         // Undo, Redo, opening
+        // Not here, because only worker threads ask them (every caller read 12-22): usedByAnyProject, folderPathOf(s).
         all.add(of("Undo: was anything moved", () -> StudioMirror.anyMoved(app)));
         all.add(of("Undo: where a file went", () -> StudioMirror.movedTo(app, gallery)));
         all.add(of("noting a move", () -> StudioMirror.rememberMoved(app, Collections.emptyMap())));
@@ -152,12 +167,10 @@ public class HeldCopyProbe extends BroadcastReceiver {
         all.add(of("the project list", storage::listProjects));
         all.add(of("files outside", () -> { StudioMirror.outside(app, id); StudioMirror.isOutside(app, gallery); }));
         all.add(of("a file's name and size", () -> { StudioMirror.nameOf(app, gallery); StudioMirror.sizeOf(app, gallery); }));
-        all.add(of("files used by projects", () -> StudioMirror.usedByAnyProject(app)));
         all.add(of("Library: edited mark", () -> EditStackStore.warm(app, () -> { })));
         all.add(of("Library: next edited mark", () -> { EditStackStore.loaded(); EditStackStore.peekEdited("x"); EditStackStore.warm(app, () -> { }); }));
         all.add(of("the folder", () -> { JoyFolderHome.isReachable(app); JoyFolderHome.open(app); }));
         all.add(of("the folder's index", () -> { jf.index.items(); jf.index.get("x"); }));
-        all.add(of("a file's place in the folder", () -> StudioMirror.folderPathOf(app, id)));
         // Recently deleted
         all.add(of("Recently deleted", () -> JoyTrashBridge.items(app)));
         all.add(of("Recently deleted: tidy", () -> jf.emptyOlderThan(System.currentTimeMillis(), Long.MAX_VALUE)));

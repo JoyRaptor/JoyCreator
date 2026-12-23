@@ -65,9 +65,10 @@ public final class JoyTrashBridge {
         JoyFolder jf = JoyFolderHome.open(context);
         if (jf == null) return out;
         try {
+            java.util.Map<String, Long> sizes = jf.trashSizes();
             for (JoyFolder.TrashItem t : jf.trashItems()) {
-                long size = jf.trashSize(t.name);
-                if (size < 0) continue;   // removed outside the app
+                Long size = sizes.get(t.name);
+                if (size == null) continue;   // removed outside the app
                 out.add(new TrashItem(t.from, t.originalName(), PREFIX + t.name, t.at, true, size));
             }
         } catch (Exception e) {

@@ -647,6 +647,16 @@ public final class JoyFolder {
         return e == null ? -1 : e.size;
     }
 
+    /**
+     * The size of everything in Trash by its name there (a folder counts as 0), from one listing. {@link #trashSize} lists all
+     * of Trash for the one item: asked item by item, the Note 9's Trash took 8 seconds to open (12-22).
+     */
+    public java.util.Map<String, Long> trashSizes() throws IOException {
+        java.util.Map<String, Long> out = new java.util.HashMap<>();
+        for (JoyFs.Entry e : fs.list(TRASH)) out.put(e.name, e.size);
+        return out;
+    }
+
     /** Remove everything in Trash for good. Returns how many items went. */
     public synchronized int emptyTrash() throws IOException {
         JsonObject log = trashLog();

@@ -50,8 +50,10 @@ internal object MediaAtlasProbe {
         // reusing the first's rectangle: the window's one 4-step job, so the window's bits.
         // parked (ATLAS_ROOM_20261023, P1): free placement as scrambled, and after every wet frame each of its tiles goes into
         // the water park and comes back in ANOTHER slot (the stores would lose the flow and round the state): the window's bits.
-        val kinds = listOf("window", "atlas", "scrambled", "broken", "pasteCopy", "banded", "catchUp", "parked")
-        val PK = kinds.indexOf("parked")
+        // atOnce (MED-c 12-23): scrambled, its blades' steps many at a time in compute. The same rules in another shader, so a
+        // rounding may differ: how far any of it is from the window is reported, and the look must be the same to a level.
+        val kinds = listOf("window", "atlas", "scrambled", "broken", "pasteCopy", "banded", "catchUp", "parked", "atOnce")
+        val PK = kinds.indexOf("parked"); val AO = kinds.indexOf("atOnce")
         val engines = kinds.map { k ->
             MediaLayerEngine(shaders, atlasMode = k != "window" && k != "pasteCopy", atlasBroken = k == "broken").also {
                 // An atlas engine gets one more row of slots: its last slot is the zero slot (MediaAtlasGl.zeroSlot), never a tile's.
@@ -62,7 +64,7 @@ internal object MediaAtlasProbe {
         }
         // B2's free placement: the same 3 × 3 tiles, every one in a slot that is not its own (no two neighbours adjacent in
         // the atlas the way they are on the layer). Read back un-shuffled, it must be the window's bits.
-        for (i in listOf(2, 5, PK)) engines[i].setResidency(SCRAMBLE.withIndex().associate { (t, slot) -> cc.joycreator.joybrush.core.paint.Tiles.key(t % 3, t / 3) to slot })
+        for (i in listOf(2, 5, PK, AO)) engines[i].setResidency(SCRAMBLE.withIndex().associate { (t, slot) -> cc.joycreator.joybrush.core.paint.Tiles.key(t % 3, t / 3) to slot })
         val park = MediaWaterPark(1, 9, cols = 3, rows = 3)
         var parkedSlots = SCRAMBLE.copyOf()
         var parkNs = 0L; var parkTiles = 0
@@ -100,7 +102,7 @@ internal object MediaAtlasProbe {
             fun compare(name: String, frames: Int) {
                 // Each engine against the window as it is read: holding every engine's planes at once ran past the heap (10-24).
                 fun snap(i: Int): Map<String, IntArray> { val e = engines[i]; e.finishWaterJob()
-                    return snapshot(e, read, e.renderLook(interior, paper, look, ppm), if (i == 2 || i == 5) SCRAMBLE else if (i == PK) parkedSlots else null) }
+                    return snapshot(e, read, e.renderLook(interior, paper, look, ppm), if (i == 2 || i == 5 || i == AO) SCRAMBLE else if (i == PK) parkedSlots else null) }
                 val base = snap(0)
                 val o = JSONObject().put("stroke", name).put("frames", frames)
                 for ((i, k) in kinds.withIndex()) if (i > 0) o.put(k, diff(base, snap(i)))
@@ -161,7 +163,7 @@ internal object MediaAtlasProbe {
                 var frames = 0
                 for (chunk in pts.chunked(4)) {
                     frames++
-                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); for (step in paste[i].take()) e.pasteStep(step, brush, paper, ppm, 11); e.pasteSettle() }
+                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); e.pasteSteps(paste[i].take(), brush, paper, ppm, 11, atOnce = i == AO) }
                 }
                 compare("oil round", frames)
             }
@@ -175,7 +177,7 @@ internal object MediaAtlasProbe {
                 var frames = 0
                 for (chunk in pts.chunked(5)) {
                     frames++
-                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); for (step in paste[i].take()) e.pasteStep(step, brush, paper, ppm, 12); e.pasteSettle() }
+                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); e.pasteSteps(paste[i].take(), brush, paper, ppm, 12, atOnce = i == AO) }
                 }
                 compare("palette knife", frames)
             }
@@ -191,7 +193,7 @@ internal object MediaAtlasProbe {
                 var frames = 0
                 for (chunk in pts.chunked(4)) {
                     frames++
-                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); for (step in paste[i].take()) e.pasteStep(step, brush, paper, ppm, 13); e.pasteSettle() }
+                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); e.pasteSteps(paste[i].take(), brush, paper, ppm, 13, atOnce = i == AO) }
                 }
                 compare(label, frames)
             }
@@ -199,6 +201,7 @@ internal object MediaAtlasProbe {
             report.put("pasteBandedSteps", engines[2].pasteBandedSteps)
             // MED-c 2: the scrambled engine pairs banded steps too; those pairs are inside its 0 px against the window.
             report.put("pastePairedBandSteps", engines[2].pastePairedBandSteps).put("pasteSettledPairs", engines[2].pasteSettledPairs)
+            report.put("pasteAtOnceSteps", engines[AO].pasteAtOnceSteps)
             // 5) the eraser across everything, both seams
             run {
                 var frames = 0
@@ -234,6 +237,13 @@ internal object MediaAtlasProbe {
             for (i in 0 until strokes.length()) catchUpBad += strokes.getJSONObject(i).getJSONObject("catchUp").getLong("pixels")
             var parkedBad = 0L
             for (i in 0 until strokes.length()) parkedBad += strokes.getJSONObject(i).getJSONObject("parked").getLong("pixels")
+            var atOnceBad = 0L; var atOnceLevel = 0; var atOnceMost = 0.0
+            for (i in 0 until strokes.length()) strokes.getJSONObject(i).getJSONObject("atOnce").let {
+                atOnceBad += it.getLong("pixels"); atOnceLevel = maxOf(atOnceLevel, it.optInt("look most"))
+                atOnceMost = maxOf(atOnceMost, it.optDouble("p0 most", 0.0), it.optDouble("p1 most", 0.0))
+            }
+            val atOncePass = engines[AO].pasteAtOnceSteps > 0L && atOnceLevel <= 1
+            report.put("atOnceVsWindowPixels", atOnceBad).put("atOnceLookLevels", atOnceLevel).put("atOnceMostPaintMm", atOnceMost).put("atOncePass", atOncePass)
             report.put("parkedVsWindowPixels", parkedBad).put("parkRoundTrips", parkTiles / 9)
                 .put("parkCopyMsPerTile", if (parkTiles > 0) parkNs / 1e6 / parkTiles else JSONObject.NULL)   // out AND back, 92 B a texel
             var pasteBad = 0L
@@ -320,10 +330,14 @@ internal object MediaAtlasProbe {
         val o = JSONObject(); var total = 0L
         for ((name, x) in a) {
             val y = b[name] ?: run { o.put(name, "missing"); total += x.size / 4; null } ?: continue
-            var px = 0
+            var px = 0; var most = 0f; var level = 0
             var i = 0
-            while (i < x.size) { if (x[i] != y[i] || x[i + 1] != y[i + 1] || x[i + 2] != y[i + 2] || x[i + 3] != y[i + 3]) px++; i += 4 }
-            if (px > 0) o.put(name, px)
+            while (i < x.size) { if (x[i] != y[i] || x[i + 1] != y[i + 1] || x[i + 2] != y[i + 2] || x[i + 3] != y[i + 3]) {
+                px++
+                for (c in i until i + 4) if (name == "look") level = maxOf(level, abs(x[c] - y[c])) else {
+                    val d = abs(Float.fromBits(x[c]) - Float.fromBits(y[c])); most = if (d.isNaN()) Float.MAX_VALUE else maxOf(most, d)
+                } }; i += 4 }
+            if (px > 0) o.put(name, px).put("$name most", if (name == "look") level else most.toDouble())
             total += px
         }
         return o.put("pixels", total)

@@ -36,6 +36,12 @@ float surfaceAt(vec2 lp) {
          + jb_bilinearL(u_p0, lp).a;
 }
 
+// How the blade's rules (jb_paste_blade.glsl) read the canvas: the layer's own planes.
+vec4 jb_bladeP0(vec2 lp) { return jb_bilinearL(u_p0, lp); }
+vec4 jb_bladeP1(vec2 lp) { return jb_bilinearL(u_p1, lp); }
+float jb_bladePaper(vec2 lp) { return jb_fetch(u_paperBake, jb_cellAt(lp, u_targetSize)).b; }
+#include "media/jb_paste_blade.glsl"
+
 // Thick paint heaped and squeezed (OIL-KNIFE ledger E2; u_heap, 0..1, hair brushes): wet paint standing above the brush's
 // underside is pushed, not only picked up. It goes ahead at half the brush's travel (IMPaSTo, Baxter et al. 2004: paint
 // under a tool moves at half its speed), so a bow wave runs in front of the brush and is left as a heap where it stops; and
@@ -135,47 +141,7 @@ void main() {
     o_p0 = p0; o_p1 = p1;
     vec2 rel = (docPx - u_center) / u_pxPerMm;
     if (u_blade > 0.5) {
-        // Rigid blade: paint above its underside comes off onto it; below it, the blade's paint fills up to it.
-        float pxB = 1.0 / (u_pxPerMm * u_layerScale);
-        float xb, yb;
-        float cov = jb_bladeCover(rel, pxB, xb, yb);
-        if (cov <= 0.0) return;
-        vec4 b0, b1;
-        jb_bladeRead(xb, b0, b1);
-        float load = b0.a;
-        // Soft: wet paint under the blade goes along with it at half its speed (set paint stays). Its colour and its
-        // thickness both, so a crossing trails what it crossed.
-        if (u_bladeSoft > 0.0) {
-            vec2 up = layerPx - u_travel * (u_bladeDrag * u_slideMm * u_pxPerMm * u_layerScale);
-            vec4 q0 = jb_bilinearL(u_p0, up), q1 = jb_bilinearL(u_p1, up);
-            float m = u_bladeSoft * cov * min(p1.a, q1.a);
-            p0 = mix(p0, q0, m); p1.rgb = mix(p1.rgb, q1.rgb, m);
-        }
-        float t = p0.a;
-        float open = p1.a;
-        float valley = (1.0 - jb_fetch(u_paperBake, jb_cellAt(layerPx, u_targetSize)).b) * u_toothMm;
-        jb_lumpN = jb_bladeLumpAt(docPx / u_pxPerMm);
-        float target = jb_bladeTarget(xb, yb, valley, load) + (load > 1e-6 ? jb_bladeChatter(docPx) : 0.0);
-        float r = 1.0 - exp(-u_rate * u_slideMm / max(2.0 * jb_bladeHalf(xb), 0.3));
-        // A rigid blade moves ALL the paint above its underside as it passes (r for laying is gentler).
-        float rPick = jb_bladePick(jb_bladeHalf(xb));
-        vec3 Kc = t > 1e-6 ? p0.rgb / t : vec3(0.0);
-        vec3 Sc = t > 1e-6 ? p1.rgb / t : vec3(0.0);
-        if (t > target) {
-            float pick = (t - target) * rPick * cov * max(open, 0.15);   // even set paint gives a little to a blade
-            p0.rgb -= Kc * pick; p1.rgb -= Sc * pick; t -= pick;
-        } else if (load > 1e-6) {
-            vec3 Kb = b0.rgb / load;
-            float Sb = b1.r / load;
-            float dep = min(target - t, load) * r * cov * jb_bladeReach(t - valley, u_toothMm) * jb_bladeThin(load) * u_bladeLay;
-            p0.rgb += Kb * dep; p1.rgb += vec3(Sb * dep);
-            open = mix(open, 1.0, dep / max(t + dep, 1e-6));
-            t += dep;
-        }
-        p0.a = max(t, 0.0);
-        if (any(isnan(p0)) || any(isnan(p1)) || isnan(open)) return;   // keep the old values (o_p0/o_p1 already set)
-        o_p0 = max(p0, vec4(0.0));
-        o_p1 = vec4(max(p1.rgb, vec3(0.0)), clamp(open, 0.0, 1.0));
+        if (jb_bladeCanvas(docPx, layerPx, p0, p1)) { o_p0 = p0; o_p1 = p1; }
         return;
     }
     float px = 1.0 / (u_pxPerMm * u_layerScale);   // one LAYER px, in mm

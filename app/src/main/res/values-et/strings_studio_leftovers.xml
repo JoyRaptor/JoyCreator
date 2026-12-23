@@ -143,7 +143,7 @@
     <string name="studio_align_no_match">Sobivust ei leitud – klippidel pole midagi ühist (kindlus %1$s)</string>
     <string name="studio_align_done">Joondatud: liigutatud %1$ss (kindlus %2$s)</string>
     <string name="studio_silence_none">Selle tundlikkuse juures pole tühimikke</string>
-    <string name="studio_silence_summary">%1$d tühimikku – %2$ds lõigataks ära</string>
+    <string name="studio_silence_summary">%1$d tühimikku – %2$.1fs lõigataks ära</string>
     <string name="studio_slide_prompt_copied">Viip kopeeritud – saada see suvalisele AI vestlusrobotile, siis kleebi tagasi HTML, mille robot kirjutab</string>
     <string name="studio_slide_needs_newer_app">See slaid vajab rakenduse uuemat versiooni (slaidi leping v%1$d)</string>
     <string name="studio_timer_field_hours">Tunnid</string>

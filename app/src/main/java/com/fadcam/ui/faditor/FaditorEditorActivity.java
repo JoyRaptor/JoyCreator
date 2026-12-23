@@ -53686,11 +53686,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             preview.setText(R.string.studio_text_scanning);
             detectAudioSilence(target, seek.getProgress() / 100f, plan -> {
                 if (gen != silencePreviewGen || isFinishing()) return;
-                String say = plan.gaps == 0 ? getString(R.string.studio_silence_none)
-                        : getString(R.string.studio_silence_summary, plan.gaps, (plan.savedMs / 1000));
-                if (plan.cuts.size() > 1) say += "\n" + getString(R.string.studio_silence_together, plan.cuts.size() - 1);
-                if (plan.kept > 0) say += "\n" + getString(R.string.studio_silence_kept, plan.kept);
-                preview.setText(say);
+                preview.setText(gapPlanWords(plan));
             }, () -> {
                 if (gen != silencePreviewGen || isFinishing()) return;
                 preview.setText(R.string.studio_text_couldn_t_scan_the_audio);
@@ -53718,6 +53714,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         scan.run();
     }
 
+    /** What a gap cut would do, in words: how many gaps and seconds, what is cut with it, what is left and why. */
+    @NonNull
+    private String gapPlanWords(@NonNull com.fadcam.ui.faditor.audio.QuietTogether.Plan plan) {
+        String say = plan.gaps == 0 ? getString(R.string.studio_silence_none)
+                : getString(R.string.studio_silence_summary, plan.gaps, plan.savedMs / 1000f);
+        if (plan.cuts.size() > 1) say += "\n" + getString(R.string.studio_silence_together, plan.cuts.size() - 1);
+        if (plan.kept > 0) say += "\n" + getString(R.string.studio_silence_kept, plan.kept);
+        return say;
+    }
+
     private interface AudioSilenceResult {
         void onResult(@NonNull com.fadcam.ui.faditor.audio.QuietTogether.Plan plan);
     }
@@ -53726,20 +53732,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private final java.util.Map<String, List<long[]>> quietHeard = new java.util.HashMap<>();
 
     /**
-     * W1-P014f: the gaps of {@code clip}, then of every sound playing across them, then what to cut in each. Over film
-     * (or in gap mode) the layers stay on their footage, so there only this sound is cut.
+     * W1-P014f: the gaps of {@code clip}, then of every sound playing across them, then what to cut in each. Only in gap
+     * mode, where nothing follows a cut, is this sound cut alone.
      */
     private void detectAudioSilence(@NonNull AudioClip clip, float sensitivity,
                                     @NonNull AudioSilenceResult onResult,
                                     @NonNull Runnable onError) {
         hearQuiet(clip, sensitivity, keep -> {
             if (project == null) return;
-            Timeline tl = project.getTimeline();
-            List<AudioClip> others = com.fadcam.ui.faditor.model.SoundCutRipple.layersFollow(tl)
-                    ? com.fadcam.ui.faditor.audio.QuietTogether.across(clip, keep, tl.getAudioClips())
-                    : new java.util.ArrayList<>();
-            hearOthers(clip, keep, others, 0, new java.util.LinkedHashMap<>(), sensitivity, onResult);
+            planTogether(clip, keep, sensitivity, onResult);
         }, onError);
+    }
+
+    /** Hears every sound that plays across the gaps of {@code clip} (a sound, or a film clip's stand-in), then plans the cut. */
+    private void planTogether(@NonNull AudioClip clip, @NonNull List<long[]> keep, float sensitivity,
+                              @NonNull AudioSilenceResult onResult) {
+        Timeline tl = project.getTimeline();
+        List<AudioClip> others = "gap".equals(tl.getRippleMode()) ? new java.util.ArrayList<>()
+                : com.fadcam.ui.faditor.audio.QuietTogether.across(clip, keep, tl.getAudioClips());
+        hearOthers(clip, keep, others, 0, new java.util.LinkedHashMap<>(), sensitivity, onResult);
     }
 
     private void hearOthers(@NonNull AudioClip clip, @NonNull List<long[]> keep, @NonNull List<AudioClip> others, int i,
@@ -54332,9 +54343,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         clip.setSilenceCandidates(silent);
                         editorTimeline.setShowSilence(true);
                         editorTimeline.invalidate();
-                        status.setText(silent.isEmpty()
-                                ? getString(R.string.studio_silence_none)
-                                : getString(R.string.studio_silence_summary, silent.size(), (msSaved / 1000)));
+                        planFilmGaps(clip, keepRanges, sensitivity, plan -> {
+                            if (gen != silencePreviewGen || isFinishing()) return;
+                            status.setText(plan == null
+                                    ? getString(R.string.studio_silence_summary, silent.size(), msSaved / 1000f)
+                                    : gapPlanWords(plan));
+                        });
                     }
 
                     @Override
@@ -54476,13 +54490,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.warn(this, R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
             return;
         }
-        applySilenceCuts(selectedClipIndex, clip, keepRanges, candidates.size(), saved);
+        cutFilmGaps(clip, keepRanges, 0.5f, candidates.size(), saved);
     }
 
     private void runSilenceRemoval(float sensitivity) {
         final Clip clip = getSelectedClip();
         if (clip == null) return;
-        final int index = selectedClipIndex;
 
         JoyToast.makeText(this, R.string.faditor_silence_analyzing, Toast.LENGTH_SHORT).show();
         playerManager.pause();
@@ -54501,7 +54514,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
                             return;
                         }
-                        applySilenceCuts(index, clip, keepRanges, gapsRemoved, msSaved);
+                        cutFilmGaps(clip, keepRanges, sensitivity, gapsRemoved, msSaved);
                     }
 
                     @Override
@@ -54512,7 +54525,89 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 });
     }
 
-    /** Replace the clip with one jump-cut clip per keep range. */
+    private interface FilmGapResult {
+        /** @param plan null when the clip's gaps are cut on their own (gap mode, or a looped clip). */
+        void onResult(@Nullable com.fadcam.ui.faditor.audio.QuietTogether.Plan plan);
+    }
+
+    /** W1-P014i: the gaps of a film clip that can go without taking anybody's words, and the recordings cut with them. */
+    private void planFilmGaps(@NonNull Clip clip, @NonNull List<long[]> keepRanges, float sensitivity,
+                              @NonNull FilmGapResult onResult) {
+        if (project == null) return;
+        Timeline tl = project.getTimeline();
+        int index = tl.getClips().indexOf(clip);
+        if (index < 0) return;   // deleted while listening
+        if ("gap".equals(tl.getRippleMode()) || !com.fadcam.ui.faditor.model.FilmGapCut.canFollow(clip)) {
+            onResult.onResult(null);
+            return;
+        }
+        planTogether(com.fadcam.ui.faditor.model.FilmGapCut.standIn(tl, index), keepRanges, sensitivity, onResult::onResult);
+    }
+
+    private void cutFilmGaps(@NonNull Clip clip, @NonNull List<long[]> keepRanges, float sensitivity,
+                             int gapsRemoved, long msSaved) {
+        planFilmGaps(clip, keepRanges, sensitivity, plan -> {
+            if (isFinishing() || project == null) return;
+            int index = project.getTimeline().getClips().indexOf(clip);
+            if (index < 0) return;
+            if (plan == null) applySilenceCuts(index, clip, keepRanges, gapsRemoved, msSaved);
+            else applyFilmGapPlan(index, clip, plan);
+        });
+    }
+
+    /** The film clip and the recordings across its gaps become their pieces, and every layer follows: one undo step. */
+    private void applyFilmGapPlan(int index, @NonNull Clip original,
+                                  @NonNull com.fadcam.ui.faditor.audio.QuietTogether.Plan plan) {
+        final Timeline timeline = project.getTimeline();
+        if (plan.cuts.isEmpty()) {
+            if (plan.kept > 0) JoyToast.warn(this, getString(R.string.studio_silence_kept, plan.kept), Toast.LENGTH_LONG).show();
+            else JoyToast.warn(this, R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final AudioClip standIn = plan.cuts.keySet().iterator().next();   // the asked-for one is first
+        final java.util.Map<AudioClip, List<AudioClip>> sounds = new java.util.LinkedHashMap<>(plan.cuts);
+        sounds.remove(standIn);
+        // The clip moved, was trimmed or lost a sound while the others were listened to: the plan is about something else.
+        if (!timeline.getAudioClips().containsAll(sounds.keySet())
+                || standIn.getInPointMs() != original.getInPointMs() || standIn.getOutPointMs() != original.getOutPointMs()
+                || standIn.getOffsetMs() != timeline.getClipStartMs(index)) return;
+        playerManager.pause();
+        final com.fadcam.ui.faditor.model.RippleAnswer.Times before =
+                com.fadcam.ui.faditor.model.RippleAnswer.capture(timeline);
+        final long trackBefore = timeline.getVideoTrackDurationMs();
+        final com.fadcam.ui.faditor.model.FilmGapCut film =
+                new com.fadcam.ui.faditor.model.FilmGapCut(timeline, index, standIn, plan.cuts.get(standIn));
+        final List<AudioClip> inPlace = new java.util.ArrayList<>();
+        for (List<AudioClip> made : sounds.values()) inPlace.addAll(made);
+        final Runnable swapIn = () -> {
+            film.swapIn();
+            for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : sounds.entrySet()) {
+                swapSounds(timeline, java.util.Collections.singletonList(e.getKey()), e.getValue());
+            }
+        };
+        swapIn.run();
+        final com.fadcam.ui.faditor.model.RippleAnswer.Outcome layers = film.close(inPlace);
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.faditor_tool_silence), () -> {
+            swapIn.run();
+            com.fadcam.ui.faditor.model.RippleAnswer.restore(timeline, layers.asDone);
+        }, () -> {
+            film.swapOut();
+            for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : sounds.entrySet()) {
+                swapSounds(timeline, e.getValue(), java.util.Collections.singletonList(e.getKey()));
+            }
+            com.fadcam.ui.faditor.model.RippleAnswer.restore(timeline, before);
+        }));
+        editorTimeline.setTransitions(timeline.getTransitions());
+        editorTimeline.setAudioClips(timeline.getAudioClips());
+        prepareAudioPlayer();
+        afterFilmGapsCut(index, film.clips(), plan.gaps, plan.savedMs);
+        if (com.fadcam.ui.faditor.model.RippleCheck.ENABLED && layers.layersThatDiffer() > 0) {
+            com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), layers,
+                    timeline.getVideoTrackDurationMs() - trackBefore);
+        }
+    }
+
+    /** Replace the clip with one jump-cut clip per keep range, on its own: gap mode, where nothing follows, or a looped clip. */
     private void applySilenceCuts(int index, @NonNull Clip original,
                                   @NonNull List<long[]> keepRanges,
                                   int gapsRemoved, long msSaved) {
@@ -54543,8 +54638,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         handleOrphanedAnchors(endStructuralEdit(anchorsBefore, "silenceCuts"));
         undoManager.recordAction(new EditActions.ReplaceClipsAction(
                 timeline, index, original, keeps));
+        afterFilmGapsCut(index, keeps, gapsRemoved, msSaved);
+    }
 
-        editorTimeline.setTimeline(timeline, index);
+    private void afterFilmGapsCut(int index, @NonNull List<Clip> keeps, int gapsRemoved, long msSaved) {
+        editorTimeline.setTimeline(project.getTimeline(), index);
         selectSegment(index);
         syncTimelineOverlays();
         editorTimeline.invalidate();

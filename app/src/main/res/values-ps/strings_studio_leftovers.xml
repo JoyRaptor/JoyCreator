@@ -143,7 +143,7 @@
     <string name="studio_align_no_match">برابري ونه موندل شوه — کلیپونه هېڅ شی نه شریکوي (باور %1$s)</string>
     <string name="studio_align_done">برابر شو: %1$ss وخوځېد (باور %2$s)</string>
     <string name="studio_silence_none">پدې حساسیت کې هېڅ تشه نشته</string>
-    <string name="studio_silence_summary">%1$d تشې — %2$ds به لنډ شي</string>
+    <string name="studio_silence_summary">%1$d تشې — %2$.1fs به لنډ شي</string>
     <string name="studio_slide_prompt_copied">پرامپټ کاپي شو — هر AI چټبوټ ته یې ولېږئ، بیا هغه HTML چې لیکي پیسټ کړئ</string>
     <string name="studio_slide_needs_newer_app">دا سلاید د اپ نوې بڼې ته اړتیا لري (د سلاید تړون v%1$d)</string>
     <string name="studio_timer_field_hours">ساعتونه</string>

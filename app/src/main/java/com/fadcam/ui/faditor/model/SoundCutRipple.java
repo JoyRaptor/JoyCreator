@@ -18,19 +18,21 @@ import java.util.Set;
  * it they stay on their footage (a sound's cut does not shorten the film). Either way the editor offers the other
  * answer in one tap, the same line a film cut gets ({@code tools/RippleAnswerLine}).</p>
  *
+ * <p>The gaps of a FILM clip close by the same map ({@link FilmGapCut}).</p>
+ *
  * <p>A recording on another lane that plays ACROSS a gap is cut with this one ({@code audio/QuietTogether}); its pieces
  * come here already in their places.</p>
  */
 public final class SoundCutRipple {
 
-    /** An object that lies wholly inside a cut gap keeps at least this much, at the seam. */
-    private static final long MIN_LEN_MS = 100;
+    /** An object left with less than this (it lay in a cut gap) keeps this much, or its own length: long enough to be seen. */
+    private static final long MIN_LEN_MS = 1000;
 
     /** For each kept piece in order: its old start, its old end, its new start (timeline ms). */
     private final long[][] kept;
     private final long oldEnd, newEnd;
 
-    private SoundCutRipple(long[][] kept, long oldEnd, long newEnd) {
+    SoundCutRipple(long[][] kept, long oldEnd, long newEnd) {
         this.kept = kept;
         this.oldEnd = oldEnd;
         this.newEnd = newEnd;
@@ -98,7 +100,7 @@ public final class SoundCutRipple {
         return new RippleAnswer.Outcome(new Timeline.AnchorShiftResult(), moved ? go : stay, moved ? stay : go, moved);
     }
 
-    private void move(@NonNull Timeline tl, @NonNull List<AudioClip> pieces) {
+    void move(@NonNull Timeline tl, @NonNull List<AudioClip> pieces) {
         for (TextOverlayItem o : tl.getTextOverlays()) {
             long s = map(o.getStartMs()), e = mapEnd(o.getStartMs(), s, o.getEndMs());
             if (s == o.getStartMs() && e == o.getEndMs()) continue;

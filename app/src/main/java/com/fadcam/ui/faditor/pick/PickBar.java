@@ -68,6 +68,7 @@ final class PickBar extends LinearLayout {
         t.setText(name);
         t.setTextColor(Studio.INK_DIM);
         t.setTextSize(11);
+        t.setGravity(Gravity.CENTER_HORIZONTAL);
         t.setMaxLines(1);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);

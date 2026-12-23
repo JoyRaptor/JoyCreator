@@ -237,8 +237,8 @@ final class CaptureCamera {
         f.addAction(Constants.BROADCAST_ON_DUAL_RECORDING_STOPPED);
         f.addAction(Constants.BROADCAST_ON_DUAL_CAMERA_ERROR);
         f.addAction(Constants.BROADCAST_ON_DUAL_CAMERAS_SWAPPED);
-        // The recorder broadcasts without a package on some paths; the classic screen registers exported too.
-        ContextCompat.registerReceiver(c, receiver, f, ContextCompat.RECEIVER_EXPORTED);
+        // Our own signals only. The recorder sends some without naming a package; from this same app they still arrive.
+        ContextCompat.registerReceiver(c, receiver, f, ContextCompat.RECEIVER_NOT_EXPORTED);
         registered = true;
     }
 

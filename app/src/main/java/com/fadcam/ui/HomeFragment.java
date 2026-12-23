@@ -2784,11 +2784,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
 
         for (int idx = 0; idx < actions.length; idx++) {
             IntentFilter filter = new IntentFilter(actions[idx]);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                ctx.registerReceiver(receivers[idx], filter, Context.RECEIVER_EXPORTED);
-            } else {
-                ctx.registerReceiver(receivers[idx], filter);
-            }
+            ContextCompat.registerReceiver(ctx, receivers[idx], filter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
         }
         isDualBroadcastsRegistered = true;
         FLog.d(TAG, "Dual camera broadcast receivers registered");
@@ -3152,18 +3149,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             Constants.BROADCAST_ON_RECORDING_STARTED
         );
         if (broadcastOnRecordingStarted != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(
-                    broadcastOnRecordingStarted,
-                    intentFilterStarted,
-                    Context.RECEIVER_EXPORTED
-                );
-            } else {
-                context.registerReceiver(
-                    broadcastOnRecordingStarted,
-                    intentFilterStarted
-                );
-            }
+            ContextCompat.registerReceiver(context, broadcastOnRecordingStarted, intentFilterStarted,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
             // OPTIMIZATION: Removed generic receiver registration log
             // FLog.d(TAG, "Registered broadcastOnRecordingStarted");
         } else {
@@ -3175,18 +3162,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             Constants.BROADCAST_ON_RECORDING_RESUMED
         );
         if (broadcastOnRecordingResumed != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(
-                    broadcastOnRecordingResumed,
-                    intentFilterResumed,
-                    Context.RECEIVER_EXPORTED
-                );
-            } else {
-                context.registerReceiver(
-                    broadcastOnRecordingResumed,
-                    intentFilterResumed
-                );
-            }
+            ContextCompat.registerReceiver(context, broadcastOnRecordingResumed, intentFilterResumed,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
             // OPTIMIZATION: Removed generic receiver registration log
             // FLog.d(TAG, "Registered broadcastOnRecordingResumed");
         } else {
@@ -3198,18 +3175,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             Constants.BROADCAST_ON_RECORDING_PAUSED
         );
         if (broadcastOnRecordingPaused != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(
-                    broadcastOnRecordingPaused,
-                    intentFilterPaused,
-                    Context.RECEIVER_EXPORTED
-                );
-            } else {
-                context.registerReceiver(
-                    broadcastOnRecordingPaused,
-                    intentFilterPaused
-                );
-            }
+            ContextCompat.registerReceiver(context, broadcastOnRecordingPaused, intentFilterPaused,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
             // OPTIMIZATION: Removed generic receiver registration log
             // FLog.d(TAG, "Registered broadcastOnRecordingPaused");
         } else {
@@ -3221,18 +3188,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             Constants.BROADCAST_ON_RECORDING_STOPPED
         );
         if (broadcastOnRecordingStopped != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(
-                    broadcastOnRecordingStopped,
-                    intentFilterStopped,
-                    Context.RECEIVER_EXPORTED
-                );
-            } else {
-                context.registerReceiver(
-                    broadcastOnRecordingStopped,
-                    intentFilterStopped
-                );
-            }
+            ContextCompat.registerReceiver(context, broadcastOnRecordingStopped, intentFilterStopped,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
             // OPTIMIZATION: Removed generic receiver registration log
             // FLog.d(TAG, "Registered broadcastOnRecordingStopped");
         } else {
@@ -3244,18 +3201,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK
         );
         if (broadcastOnRecordingStateCallback != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(
-                    broadcastOnRecordingStateCallback,
-                    intentFilterStateCallback,
-                    Context.RECEIVER_EXPORTED
-                );
-            } else {
-                context.registerReceiver(
-                    broadcastOnRecordingStateCallback,
-                    intentFilterStateCallback
-                );
-            }
+            ContextCompat.registerReceiver(context, broadcastOnRecordingStateCallback, intentFilterStateCallback,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
             // OPTIMIZATION: Removed generic receiver registration log
             // FLog.d(TAG, "Registered broadcastOnRecordingStateCallback");
         } else {
@@ -3270,18 +3217,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED
         );
         if (broadcastOnPreviewOnlyStarted != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(
-                    broadcastOnPreviewOnlyStarted,
-                    intentFilterPreviewOnlyStarted,
-                    Context.RECEIVER_EXPORTED
-                );
-            } else {
-                context.registerReceiver(
-                    broadcastOnPreviewOnlyStarted,
-                    intentFilterPreviewOnlyStarted
-                );
-            }
+            ContextCompat.registerReceiver(context, broadcastOnPreviewOnlyStarted, intentFilterPreviewOnlyStarted,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
         } else {
             allRegisteredSuccessfully = false;
             FLog.e(TAG, "broadcastOnPreviewOnlyStarted is null, not registering");
@@ -3291,18 +3228,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             Constants.BROADCAST_ON_PREVIEW_ONLY_STOPPED
         );
         if (broadcastOnPreviewOnlyStopped != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(
-                    broadcastOnPreviewOnlyStopped,
-                    intentFilterPreviewOnlyStopped,
-                    Context.RECEIVER_EXPORTED
-                );
-            } else {
-                context.registerReceiver(
-                    broadcastOnPreviewOnlyStopped,
-                    intentFilterPreviewOnlyStopped
-                );
-            }
+            ContextCompat.registerReceiver(context, broadcastOnPreviewOnlyStopped, intentFilterPreviewOnlyStopped,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
         } else {
             allRegisteredSuccessfully = false;
             FLog.e(TAG, "broadcastOnPreviewOnlyStopped is null, not registering");
@@ -3342,7 +3269,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                 context.registerReceiver(
                     recordingCompleteReceiver,
                     new IntentFilter(Constants.ACTION_RECORDING_COMPLETE),
-                    Context.RECEIVER_EXPORTED
+                    Context.RECEIVER_NOT_EXPORTED
                 );
                 isCompletionReceiverRegistered = true; // isCompletionReceiverRegistered is the correct flag here
                 FLog.d(TAG, "ACTION_RECORDING_COMPLETE receiver registered.");
@@ -3369,16 +3296,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
         );
         try {
             // method(registerTorchReceiver_add_export_flag_for_Tiramisu)-----
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(
-                    torchReceiver,
-                    filter,
-                    Context.RECEIVER_EXPORTED
-                ); // Or RECEIVER_NOT_EXPORTED
-                // if purely internal
-            } else {
-                context.registerReceiver(torchReceiver, filter);
-            }
+            ContextCompat.registerReceiver(context, torchReceiver, filter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
             // ContextCompat.registerReceiver(context, torchReceiver, filter,
             // ContextCompat.RECEIVER_NOT_EXPORTED);
             // method(registerTorchReceiver_add_export_flag_for_Tiramisu)-----
@@ -9208,18 +9127,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             IntentFilter filter = new IntentFilter(
                 Constants.BROADCAST_ON_TORCH_STATE_CHANGED
             );
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                requireContext().registerReceiver(
-                    torchReceiver,
-                    filter,
-                    Context.RECEIVER_EXPORTED
-                ); // Or
-                // RECEIVER_NOT_EXPORTED
-                // if strictly
-                // internal
-            } else {
-                requireContext().registerReceiver(torchReceiver, filter);
-            }
+            ContextCompat.registerReceiver(requireContext(), torchReceiver, filter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
             // ContextCompat.registerReceiver(context, torchReceiver, filter,
             // ContextCompat.RECEIVER_NOT_EXPORTED);
             // method(setupTorchButton_correct_torch_receiver_registration)-----
@@ -10838,18 +10747,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             Constants.ACTION_CAMERA_RESOURCE_AVAILABILITY
         );
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                requireContext().registerReceiver(
-                    cameraResourceAvailabilityReceiver,
-                    filter,
-                    Context.RECEIVER_NOT_EXPORTED
-                );
-            } else {
-                requireContext().registerReceiver(
-                    cameraResourceAvailabilityReceiver,
-                    filter
-                );
-            }
+            ContextCompat.registerReceiver(requireContext(), cameraResourceAvailabilityReceiver, filter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
             isCameraResourceAvailabilityReceiverRegistered = true;
             FLog.d(TAG, "Camera resource availability receiver registered");
         } catch (Exception e) {
@@ -10949,18 +10848,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                     Constants.ACTION_RECORDING_SEGMENT_COMPLETE
                 );
                 // Add receiver export flag for Android 13+
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    context.registerReceiver(
-                        segmentCompleteStatsReceiver,
-                        filter,
-                        Context.RECEIVER_NOT_EXPORTED
-                    );
-                } else {
-                    context.registerReceiver(
-                        segmentCompleteStatsReceiver,
-                        filter
-                    );
-                }
+                ContextCompat.registerReceiver(context, segmentCompleteStatsReceiver, filter,
+                        ContextCompat.RECEIVER_NOT_EXPORTED);
                 isSegmentCompleteStatsReceiverRegistered = true;
                 // OPTIMIZATION: Removed generic receiver registration log
                 // FLog.d(TAG, "Registered segmentCompleteStatsReceiver.");

@@ -956,11 +956,8 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         if (torchReceiverRegistered) return;
         IntentFilter filter = new IntentFilter(Constants.BROADCAST_ON_TORCH_STATE_CHANGED);
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(torchReceiver, filter, Context.RECEIVER_EXPORTED);
-            } else {
-                registerReceiver(torchReceiver, filter);
-            }
+            ContextCompat.registerReceiver(this, torchReceiver, filter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
             torchReceiverRegistered = true;
         } catch (Exception e) {
             FLog.e(TAG, "Error registering torch receiver", e);
@@ -989,11 +986,8 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         filter.addAction(Constants.BROADCAST_ON_DUAL_RECORDING_PAUSED);
         filter.addAction(Constants.BROADCAST_ON_DUAL_RECORDING_STOPPED);
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(recordingStateReceiver, filter, Context.RECEIVER_EXPORTED);
-            } else {
-                registerReceiver(recordingStateReceiver, filter);
-            }
+            ContextCompat.registerReceiver(this, recordingStateReceiver, filter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
             recordingStateReceiverRegistered = true;
         } catch (Exception e) {
             FLog.e(TAG, "Error registering recording-state receiver", e);

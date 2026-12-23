@@ -28,14 +28,6 @@
         <service android:name=".service.FadRecScreenshotAccessibilityService" tools:node="remove" />
         <activity android:name=".ScreenShotCaptureActivity" tools:node="remove" />
 
-        <!-- Developer entry points that any other app could open: closed in the Play build. The app still opens
-             them itself (explicit intents work without exported). ApplyEditsActivity would let another app apply
-             edits to a project. -->
-        <activity android:name="com.fadcam.ui.faditor.ai.ApplyEditsActivity" android:exported="false" tools:replace="android:exported" />
-        <activity android:name="com.fadcam.ui.faditor.slides.SlideRenderActivity" android:exported="false" tools:replace="android:exported" />
-        <activity android:name="com.fadcam.ui.faditor.waveform.WaveformDebugActivity" android:exported="false" tools:replace="android:exported" />
-        <activity android:name="cc.joycreator.textlab.TextLabDebugActivity" android:exported="false" tools:replace="android:exported" />
-
         <!-- The two "special use" foreground services stay; Android 14 asks each to name its use, and Play Console
              asks the same in words (tasks/SHOW2_play_declarations.md). -->
         <service android:name=".fadrec.ui.AnnotationService">

@@ -56,7 +56,13 @@ public final class PackOpenActivity extends Activity {
             }
             return;
         }
-        begin(uriOf(getIntent()));
+        Uri handed = uriOf(getIntent());
+        if (handed != null && !com.fadcam.joyfolder.studio.OutsideDoor.mayRead(this, handed)) {
+            // Checked here too: this screen passes drawings and projects on to the share screen as this app itself.
+            say(getString(R.string.textlab_pack_not_openable, getString(R.string.textlab_pack_file_not_opened)));
+            return;
+        }
+        begin(handed);
     }
 
     @Override

@@ -113,6 +113,8 @@ public class ShareInActivity extends AppCompatActivity {
         setContentView(scrim);
 
         List<Uri> shared = sharedUris(getIntent());
+        // Another app may only hand over what it could have: never the name of a private file of ours (OutsideDoor).
+        for (java.util.Iterator<Uri> i = shared.iterator(); i.hasNext(); ) if (!OutsideDoor.mayRead(this, i.next())) i.remove();
         // DOC-1c: words shared with no file (a note app, a page's text) become a new document in the folder.
         final String sharedText = shared.isEmpty() ? sharedText(getIntent()) : null;
         if (shared.isEmpty() && sharedText == null) {

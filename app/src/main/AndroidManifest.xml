@@ -269,8 +269,8 @@
         <!-- M-COMP-2 decoder-budget probe (PLAN_LAYERS_V2 Part 10 #1) — adb-driven debug tool -->
         <activity android:name="com.fadcam.ui.faditor.compositor.DecoderBudgetProbeActivity" android:theme="@style/Theme.FadCam.FaditorEditor" android:exported="false" />
 
-        <!-- Headless activity for applying EditScripts from external tools/ADB -->
-        <activity android:name="com.fadcam.ui.faditor.ai.ApplyEditsActivity" android:theme="@android:style/Theme.NoDisplay" android:exported="true" android:noHistory="true">
+        <!-- Applying an EditScript without a screen: adb only, so open to others in debug builds alone (src/debug) -->
+        <activity android:name="com.fadcam.ui.faditor.ai.ApplyEditsActivity" android:theme="@android:style/Theme.NoDisplay" android:exported="false" android:noHistory="true">
             <intent-filter>
                 <action android:name="com.fadcam.APPLY_EDITS" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -278,8 +278,8 @@
         </activity>
 
         <!-- Headless WebView host for rasterizing AI-authored animated slides -->
-        <activity android:name="com.fadcam.ui.faditor.slides.SlideRenderActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
-        <activity android:name="com.fadcam.ui.faditor.waveform.WaveformDebugActivity" android:exported="true" android:excludeFromRecents="true" />
+        <activity android:name="com.fadcam.ui.faditor.slides.SlideRenderActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" android:excludeFromRecents="true" android:noHistory="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+        <activity android:name="com.fadcam.ui.faditor.waveform.WaveformDebugActivity" android:exported="false" android:excludeFromRecents="true" />
         <!-- The TextLab room (TEXT-1): a look's every slider, its pieces, light, font, background; save, rename, delete, export -->
         <activity android:name="cc.joycreator.avatar.AvatarRoomActivity" android:exported="false" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize|stateHidden" />
         <!-- W1-P026: a JoyBrush puppet board staged in the cache becomes a character, then the Avatar room opens on it -->
@@ -291,9 +291,9 @@
         <activity android:name="cc.joycreator.fleet.JoinCameraActivity" android:exported="false" android:launchMode="singleTop" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode" />
         <activity android:name="com.fadcam.ui.library.StoryBoardActivity" android:exported="false" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name="com.fadcam.ui.library.DocEditActivity" android:exported="false" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize" />
-        <activity android:name="cc.joycreator.textlab.TextLabActivity" android:exported="true" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize|stateHidden" />
+        <activity android:name="cc.joycreator.textlab.TextLabActivity" android:exported="false" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize|stateHidden" />
         <!-- TextLab phone engine check: one look on real words, its still saved for the look book comparison -->
-        <activity android:name="cc.joycreator.textlab.TextLabDebugActivity" android:exported="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="cc.joycreator.textlab.TextLabDebugActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" android:windowSoftInputMode="adjustResize" />
         <!-- Opening a .joypack (job PACK-1): shows what it holds, installs on one tap. A zip by type; the screen checks for joypack.json. -->
         <activity android:name="cc.joycreator.textlab.PackOpenActivity" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:exported="true" android:excludeFromRecents="true" android:theme="@style/Theme.JoyCreator.SeeThrough">
             <intent-filter android:label="Install Joy pack">
@@ -564,19 +564,14 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true"
             android:noHistory="true"
-            android:exported="true"
+            android:exported="false"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:windowSoftInputMode="stateAlwaysHidden"
             android:screenOrientation="portrait"
             android:documentLaunchMode="never"
             android:clearTaskOnLaunch="true"
             android:taskAffinity=""
-            android:allowTaskReparenting="false">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-            </intent-filter>
-        </activity>
+            android:allowTaskReparenting="false" />
 
         <activity android:name=".ui.OnboardingActivity" android:theme="@style/Theme.FadCam.JoyCreator" />
         <activity android:name="cc.joycreator.updates.WhatsNewScreen" android:theme="@style/Theme.FadCam.JoyCreator" />
@@ -647,7 +642,7 @@
         </receiver>
 
         <!-- Clock App Widget Provider -->
-        <receiver android:name=".widgets.ClockWidgetProvider" android:exported="true" android:label="@string/widget_clock_title">
+        <receiver android:name=".widgets.ClockWidgetProvider" android:exported="false" android:label="@string/widget_clock_title">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />

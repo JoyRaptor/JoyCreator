@@ -297,5 +297,29 @@
             android:name="com.fadcam.fadrec.ui.TransparentPermissionActivity"
             android:exported="true"
             tools:replace="android:exported" />
+        <!-- Doors only scripts use (closed in every release, 12-23: any app on the phone could open them there).
+             The emulator scripts and phone-queue entries open the title screen, its check bench, the waveform and
+             web-card benches, and apply edits headless (tools/cloud/emulator/scripts/apply_edits_adb.sh). A new one
+             goes here, never in src/main: tools/check_open_doors.py fails a release that has it. -->
+        <activity
+            android:name="cc.joycreator.textlab.TextLabActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+        <activity
+            android:name="cc.joycreator.textlab.TextLabDebugActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+        <activity
+            android:name="com.fadcam.ui.faditor.ai.ApplyEditsActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+        <activity
+            android:name="com.fadcam.ui.faditor.slides.SlideRenderActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+        <activity
+            android:name="com.fadcam.ui.faditor.waveform.WaveformDebugActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
     </application>
 </manifest>

@@ -2827,12 +2827,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         f.addAction(com.fadcam.ui.faditor.export.ExportService.ACTION_EXPORT_ERROR);
         f.addAction(com.fadcam.ui.faditor.export.ExportService.ACTION_EXPORT_CANCELLED);
         try {
-            if (android.os.Build.VERSION.SDK_INT >= 33) {
-                requireContext().registerReceiver(exportWatch, f,
-                        android.content.Context.RECEIVER_NOT_EXPORTED);
-            } else {
-                requireContext().registerReceiver(exportWatch, f);
-            }
+            androidx.core.content.ContextCompat.registerReceiver(requireContext(), exportWatch, f,
+                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
         } catch (Exception e) {
             FLog.w("Lobby", "export watch not registered", e);
         }

@@ -35,6 +35,7 @@ public final class OpenWithActivity extends Activity {
     private void open(@Nullable Intent in) {
         Uri uri = in == null ? null : in.getData();
         if (uri == null) { FLog.w(TAG, "nothing to open"); return; }
+        if (!com.fadcam.joyfolder.studio.OutsideDoor.mayRead(this, uri)) { FLog.w(TAG, "not another app's to open"); return; }
         String type = in.getType();
         if (type == null) type = getContentResolver().getType(uri);
         String name = nameOf(uri);

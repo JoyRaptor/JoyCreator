@@ -88,7 +88,6 @@ public final class LiveLanes implements LaneSync {
             @Override public int takes() { return Math.round(readers.opensInMs() * LaneMixer.RATE / 1000); }
         });
         output = new LaneOutput(app, mixer, clock, () -> main.post(() -> say(true)));
-        output.start();
     }
 
     // ── the editor's side ──
@@ -237,7 +236,7 @@ public final class LiveLanes implements LaneSync {
         closed = true;
         generation++;
         main.removeCallbacksAndMessages(null);
-        output.quit();
+        output.end();
         // the last pieces let go of their readers first
         new Thread(() -> {
             try { output.join(2000); } catch (InterruptedException ignored) { }

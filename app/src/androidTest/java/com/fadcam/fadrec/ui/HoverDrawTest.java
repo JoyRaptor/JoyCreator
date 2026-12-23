@@ -404,6 +404,7 @@ public class HoverDrawTest extends HoverCase {
         rig.stop();
         rig.start();
         assertEquals(1, rig.things().size());
+        rig.drawingOn();        // it always comes up with drawing off, and the tools grey
         steps("4");
         for (int i = 0; i < 4; i++) {
             tap(rig.find(C.UNDO));
@@ -412,7 +413,6 @@ public class HoverDrawTest extends HoverCase {
         assertTrue("LOST: undo after closing and opening it", rig.things().isEmpty());
 
         // a thing that was undone cannot be picked
-        rig.drawingOn();
         rig.press(C.SELECT);
         rig.closeMenu();
         tapCanvas(start.centerX(), start.centerY());

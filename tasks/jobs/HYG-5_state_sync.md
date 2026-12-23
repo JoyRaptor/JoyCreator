@@ -112,4 +112,4 @@ Still open: the whole-product pass, inherited "~" rows, and the many "Help: pend
 
 **2026-12-22 (front door + files):**
 - [x] Library: Undo after a project goes to Trash (was missing for projects; fixed, `edges_undo` 4/4 on 51188086594).
-- [x] "~" rows seen on the cloud emulator (`hyg5b_rows`): QR scanner from a picture, clock widget (stood still; fixed), slide prompt and paste-back, dope sheet opens. 0 "~" rows are left.
+- [x] "~" rows seen on the cloud emulator (`hyg5b_rows`): QR scanner from a picture, clock widget (stood still; fixed), slide prompt and paste-back, dope sheet opens. 16 "~" rows are left.

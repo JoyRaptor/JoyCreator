@@ -184,4 +184,4 @@ Pictures and numbers: `tasks/screens/spritelab-scrub-20261205/`.
 | Playing in Studio | - | 2 (Use in Studio, Play) |
 - Plain faults fixed: New asked for a video; the sheet lay still and nameless; no way to Studio; the found grid cut feet and arms (cells 75 x 86 instead of 128 x 128); Studio showed a sprite on a SQUARE film as one flat colour, because the live picture was worked out at the size of a 1 x 1 stand-in canvas (JoyBrush's square boards too).
 - Doubts left, the owner's to pick (`tasks/screens/spritelab-first-20261223/picks.png`): the four tabs are icons only; the first screen is all alignment tools; the lobby says one small line.
-- Seen, not changed: a finger can drag the whole sheet out of view, and Fit is only in Slice; tapping a cell while it plays adds it to the strip, the empty ninth cell of a GIF too.
+- Fixed later that day: however far it is dragged or shrunk, part of the sheet stays on screen, and a double tap shows it whole, on every tab. A tap while it plays stops on that frame and adds nothing; an empty cell is never added (Add all skips them too). SpriteLabEdgeTest groups 16 and 17, `run-sheethold.sh`.

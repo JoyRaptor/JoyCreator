@@ -766,3 +766,17 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
   Debug probe `JoybotWriteProbe -e do studiotool` runs any Studio tool on a test project.
 - [ ] TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first).
   W1-P047 / TX-h fonts: closed as already done (12-09).
+
+## 12-23 The first five minutes in MusicScape and TitleScreen (artist, pro, toddler; cloud emulator)
+| Touches | MusicScape | TitleScreen |
+|---|---|---|
+| Lobby into the room | 2 | 3 (one is a swipe to its name) |
+| My own song / my own words | 4 (three in Android's picker) | 3 |
+| A look | 1 each | 1 each |
+| Playing in Studio | 3 | 3 |
+| A file to share | not from the room; 2 more in Studio | 2, then no Share on the notice |
+- Plain faults fixed: typing gave TITANHELLO (the sample now goes as you type; your own words keep the cursor); picking another look after typing asked "Save your changes?" though the words come along; the export icon was read aloud as "Export the finished video"; the empty lobby offered New and Start one for the same door; a song reached Studio as "Your song".
+- Not proven: a MusicScape film exported from Studio. The cloud emulator gives up while its video encoder waits for a frame (software drawing); it also doubles a typed letter when its keyboard answers late. Neither is the app; a phone should make that film once.
+- Toddler: 45 mashes in each room, no crash, still in the room. One "not responding" on the emulator at full size, none at half: software drawing, not proven on a phone either way.
+- Moments of doubt: Android's song picker opens on Recent, which was empty; the lobby shows one small line and no picture; MusicScape's way out is one icon; TitleScreen opens on thirteen sliders.
+- Owner's picks, none built: `tasks/screens/music-title-first-20261223/picks.png` (five).

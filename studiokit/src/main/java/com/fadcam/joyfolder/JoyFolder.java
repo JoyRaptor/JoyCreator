@@ -244,7 +244,11 @@ public final class JoyFolder {
     /** True once this handle has seen {@link #ROOM_FILE} in its place. */
     private volatile boolean roomKept;
 
-    private void keepRoom() {
+    /**
+     * Sets the room aside and has the Trash folder ready, while the phone has space for them; nothing to do after the first
+     * time. Called once the Library has read the folder. Folder thread.
+     */
+    public void keepRoom() {
         if (roomKept) return;
         synchronized (writeLock(ROOM_FILE)) {
             try {

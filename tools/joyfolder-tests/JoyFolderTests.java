@@ -679,7 +679,7 @@ public final class JoyFolderTests {
             });
             JoyFolder jf = JoyFolder.open(fs);
             write(disk, "Clips/a.mp4", "a");
-            jf.saveIndex();
+            jf.keepRoom();
             check(disk.stat(JoyFolder.TRASH) != null, "the Trash folder is there before it is needed");
             if (!ready) disk.delete(JoyFolder.TRASH);
             full[0] = true;

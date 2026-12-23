@@ -141,7 +141,7 @@ public final class FolderBackup {
         String name = Placement.nameOf(rel);
         if (name.endsWith(JoyFolder.TMP_SUFFIX) || name.endsWith(JoyFolder.OLD_SUFFIX)) return false;
         if (rel.equals(MANIFEST)) return false;
-        if (rel.equals(JoyFolder.INDEX_FILE) || rel.equals(JoyFolder.TRASH_FILE)) return false;
+        if (rel.equals(JoyFolder.INDEX_FILE) || rel.equals(JoyFolder.TRASH_FILE) || rel.equals(JoyFolder.ROOM_FILE)) return false;
         if (under(rel, JoyFolder.TRASH) || under(rel, JoyFolder.WRITING)) return false;
         return true;
     }

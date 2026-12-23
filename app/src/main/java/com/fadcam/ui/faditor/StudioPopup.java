@@ -3,6 +3,7 @@ package com.fadcam.ui.faditor;
 import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -83,10 +84,20 @@ public final class StudioPopup {
         pop.setContentView(scroll);
         pop.setBackgroundDrawable(new ColorDrawable(0));
         pop.setWidth(width);
-        pop.setHeight(Math.min(list.getMeasuredHeight(), pop.getMaxAvailableHeight(anchor)));
         pop.setFocusable(true);
         pop.setOutsideTouchable(true);
         pop.setElevation(SheetKit.dp(c, 12));
-        pop.showAsDropDown(anchor);
+        // Placed by hand, below the control or else above it: left to hang itself (showAsDropDown) the list never appeared
+        // for a control at the very bottom of the immersive editor (the sprite track's More, 12-23).
+        int[] at = new int[2];
+        anchor.getLocationInWindow(at);
+        View window = anchor.getRootView();
+        int gap = SheetKit.dp(c, 8);
+        int below = window.getHeight() - (at[1] + anchor.getHeight()) - gap, above = at[1] - gap;
+        boolean down = below >= list.getMeasuredHeight() || below >= above;
+        int height = Math.min(list.getMeasuredHeight(), down ? below : above);
+        int x = Math.max(gap, Math.min(at[0], window.getWidth() - width - gap));
+        pop.setHeight(height);
+        pop.showAtLocation(anchor, Gravity.NO_GRAVITY, x, down ? at[1] + anchor.getHeight() : at[1] - height);
     }
 }

@@ -1,0 +1,299 @@
+package com.fadcam.ui.faditor.motion.emu;
+
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.activity;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.clip;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.field;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.invoke;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.onMain;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.open;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.places;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.shot;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.tap;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.timeline;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.FrameMetrics;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.sound.CloseUpView;
+import com.fadcam.ui.faditor.sound.SoundDesk;
+import com.fadcam.ui.faditor.timeline.EditorTimelineView;
+import com.fadcam.ui.faditor.transcript.NamedTranscript;
+import com.fadcam.ui.faditor.transcript.Transcript;
+import com.fadcam.ui.faditor.transcript.TranscriptWord;
+
+import org.junit.Assume;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+
+/**
+ * W1-P014 on a long talk: how long each step takes, and how long the screen stands still while it does ("held"). The
+ * talk and its words are put on the phone by the queue script: files/TEST_p014_long/talk.m4a and talk.tsv.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StudioSoundLongTest {
+
+    @Test public void twentyMinutes() throws Exception {
+        File dir = new File(MotionEmu.ins().getTargetContext().getFilesDir(), "TEST_p014_long");
+        File talk = new File(dir, "talk.m4a"), said = new File(dir, "talk.tsv");
+        Assume.assumeTrue("the talk is on the phone", talk.exists() && said.exists());
+        long len = 1_199_000;
+        AudioClip v = new AudioClip(Uri.fromFile(talk), len);
+        v.setLabel("voice");
+        v.setLayerId("v");
+        Transcript words = new Transcript();
+        try (BufferedReader r = new BufferedReader(new FileReader(said))) {
+            for (String l; (l = r.readLine()) != null; ) {
+                String[] p = l.split("\t");
+                if (Long.parseLong(p[1]) < len) words.words.add(new TranscriptWord(p[2], Long.parseLong(p[0]), Long.parseLong(p[1])));
+            }
+        }
+        v.addTranscript(new NamedTranscript("TEST", "test", words));
+        FaditorProject p = new FaditorProject("p014-long");
+        p.getTimeline().addAudioClip(v, false);
+        memory("before");
+        long t0 = SystemClock.uptimeMillis();
+        Held held = new Held();
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            step("open: the editor stands", t0, held);
+            t0 = SystemClock.uptimeMillis();
+            onMain(() -> ((EditorTimelineView) field(a, "editorTimeline")).selectLayerItemById(clip(a, "voice").getId()));
+            until("the close-up is there", 60_000, () -> desk(a).isShown());
+            SoundDesk.Host host = (SoundDesk.Host) field(desk(a), "host");
+            until("the wave is read", 300_000, () -> host.tape(clip(a, "voice")) != null);
+            step("the wave is read and drawn", t0, held);
+            shot(p, "1-open");
+            memory("open");
+
+            scroll(a, "scrolling the close-up, whole");
+            held.take();
+            t0 = SystemClock.uptimeMillis();
+            tap("Ums, gaps");
+            until("the marks", 300_000, () -> desk(a).focus().going().size() > 50);
+            step("finding the ums and gaps", t0, held);
+            int[] n = new int[1];
+            onMain(() -> n[0] = desk(a).focus().going().size());
+            Thread.sleep(600);
+            shot(p, "2-marked");
+            held.take();
+            t0 = SystemClock.uptimeMillis();
+            onMain(() -> find(a.getWindow().getDecorView(), "Cut " + n[0]).performClick());
+            until("the cuts", 120_000, () -> timeline(a).getAudioClips().size() > 50);
+            settle();
+            step("cutting " + n[0] + " at once", t0, held);
+            String[] cut = new String[1];
+            int[] pieces = new int[1];
+            onMain(() -> { cut[0] = places(a, "voice"); pieces[0] = timeline(a).getAudioClips().size(); });
+            MotionEmu.log("P014 long pieces " + pieces[0]);
+            Thread.sleep(3000);
+            shot(p, "3-cut");
+            memory("cut");
+
+            scroll(a, "scrolling the close-up, in pieces");
+            held.take();
+            t0 = SystemClock.uptimeMillis();
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            settle();
+            step("Undo of them all", t0, held);
+            onMain(() -> assertEquals("one Undo", "0:0-" + len, places(a, "voice")));
+            Thread.sleep(2500);
+            held.take();
+            t0 = SystemClock.uptimeMillis();
+            onMain(() -> invoke(a, "performRedo", new Class<?>[0]));
+            settle();
+            step("Redo", t0, held);
+            onMain(() -> assertEquals("Redo", cut[0], places(a, "voice")));
+            Thread.sleep(2500);
+
+            // One cut more, by hand, in a talk of many pieces; and the way back.
+            CloseUpView w = closeUp(a);
+            onMain(() -> invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, 300_000L));
+            Thread.sleep(1500);
+            held.take();
+            sweep(w, w.getWidth() * 0.55f, w.getWidth() * 0.8f, w.getHeight() * 0.3f);
+            Thread.sleep(400);
+            step("a stretch swept", SystemClock.uptimeMillis(), held);
+            String[] now = {""};
+            t0 = SystemClock.uptimeMillis();
+            tap("Cut");
+            until("one more cut", 60_000, () -> !places(a, "voice").equals(cut[0]));
+            settle();
+            step("one cut among the pieces", t0, held);
+            Thread.sleep(2500);
+            shot(p, "4-one-more");
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(2500);
+            held.take();
+            t0 = SystemClock.uptimeMillis();
+            tap("Words");
+            Thread.sleep(300);
+            settle();
+            step("the words beside it", t0, held);
+            Thread.sleep(1500);
+            shot(p, "5-words");
+            onMain(() -> a.getOnBackPressedDispatcher().onBackPressed());
+            Thread.sleep(1500);
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(3000);
+            onMain(() -> now[0] = places(a, "voice"));
+            assertEquals("whole again", "0:0-" + len, now[0]);
+
+            tap("Tidy");
+            Thread.sleep(2500);
+            shot(p, "6-tidy");
+            held.take();
+            t0 = SystemClock.uptimeMillis();
+            tap("Do it");
+            Thread.sleep(20_000);
+            shot(p, "7-cleaning");
+            memory("cleaning");
+            until("tidied", 1_500_000, () -> timeline(a).getAudioClips().size() > 30);
+            settle();
+            step("Tidy with Clean the voice", t0, held);
+            Thread.sleep(4000);
+            shot(p, "8-tidied");
+            memory("tidied");
+            onMain(() -> { for (AudioClip c : timeline(a).getAudioClips()) assertTrue("clean", c.isBakedSource()); });
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(3000);
+            onMain(() -> assertEquals("one Undo for both", "0:0-" + len, places(a, "voice")));
+        } finally {
+            held.stop();
+        }
+    }
+
+    // ── the clocks ───────────────────────────────────────────────────────────────────────────────────────────────
+
+    /** Asks the main thread to answer, over and over: the longest it took is how long the screen stood still. */
+    private static final class Held {
+        private final Handler main = new Handler(Looper.getMainLooper());
+        private volatile boolean on = true;
+        private long worst;
+
+        Held() {
+            Thread t = new Thread(() -> {
+                while (on) {
+                    long at = SystemClock.uptimeMillis();
+                    main.post(() -> { synchronized (this) { worst = Math.max(worst, SystemClock.uptimeMillis() - at); } });
+                    SystemClock.sleep(20);
+                }
+            });
+            t.start();
+        }
+
+        synchronized long take() { long w = worst; worst = 0; return w; }
+        void stop() { on = false; }
+    }
+
+    private static void step(String what, long since, Held held) {
+        MotionEmu.log("P014 long " + what + ": " + (SystemClock.uptimeMillis() - since) + " ms, held " + held.take() + " ms");
+    }
+
+    private static void memory(String when) {
+        android.os.Debug.MemoryInfo m = new android.os.Debug.MemoryInfo();
+        android.os.Debug.getMemoryInfo(m);
+        MotionEmu.log("P014 long memory " + when + ": " + m.getTotalPss() / 1024 + " MB");
+    }
+
+    /** The main thread has done all it was asked to. */
+    private static void settle() { for (int i = 0; i < 3; i++) onMain(() -> { }); }
+
+    private static void until(String what, long ms, BooleanSupplier yes) throws Exception {
+        long end = SystemClock.uptimeMillis() + ms;
+        boolean[] ok = new boolean[1];
+        while (true) {
+            onMain(() -> ok[0] = yes.getAsBoolean());
+            if (ok[0]) return;
+            assertTrue("in time: " + what, SystemClock.uptimeMillis() < end);
+            Thread.sleep(50);
+        }
+    }
+
+    /** Drags the close-up to and fro for some seconds and logs what the window's frames took. */
+    private static void scroll(FaditorEditorActivity a, String what) throws Exception {
+        onMain(() -> invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, 200_000L));
+        Thread.sleep(2000);
+        List<Long> took = Collections.synchronizedList(new ArrayList<>());
+        Window.OnFrameMetricsAvailableListener l = (win, m, lost) -> took.add(m.getMetric(FrameMetrics.TOTAL_DURATION) / 1_000_000);
+        onMain(() -> a.getWindow().addOnFrameMetricsAvailableListener(l, new Handler(Looper.getMainLooper())));
+        CloseUpView w = closeUp(a);
+        for (int k = 0; k < 6; k++) {
+            long t = SystemClock.uptimeMillis();
+            float x0 = k % 3 == 2 ? w.getWidth() * 0.1f : w.getWidth() * 0.9f, x1 = w.getWidth() - x0, y = w.getHeight() * 0.3f;
+            send(w, t, MotionEvent.ACTION_DOWN, x0, y);
+            for (int i = 1; i <= 50; i++) {
+                send(w, t, MotionEvent.ACTION_MOVE, x0 + (x1 - x0) * i / 50f, y);
+                Thread.sleep(12);
+            }
+            send(w, t, MotionEvent.ACTION_UP, x1, y);
+            Thread.sleep(150);
+        }
+        onMain(() -> a.getWindow().removeOnFrameMetricsAvailableListener(l));
+        List<Long> s = new ArrayList<>(took);
+        Collections.sort(s);
+        int late = 0;
+        for (long f : s) if (f > 33) late++;
+        MotionEmu.log("P014 long " + what + ": " + s.size() + " frames, middle " + (s.isEmpty() ? -1 : s.get(s.size() / 2)) + " ms, slowest tenth "
+                + (s.isEmpty() ? -1 : s.get(s.size() * 9 / 10)) + " ms, worst " + (s.isEmpty() ? -1 : s.get(s.size() - 1)) + " ms, over 33 ms: " + late);
+    }
+
+    private static SoundDesk desk(FaditorEditorActivity a) { return (SoundDesk) field(a, "soundDesk"); }
+
+    private static CloseUpView closeUp(FaditorEditorActivity a) {
+        return (CloseUpView) field(desk(a), "wave");
+    }
+
+    private static View find(View in, String starts) {
+        if (in instanceof android.widget.TextView && String.valueOf(((android.widget.TextView) in).getText()).startsWith(starts)) return in;
+        if (in instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) in).getChildCount(); i++) {
+                View t = find(((ViewGroup) in).getChildAt(i), starts);
+                if (t != null) return t;
+            }
+        }
+        return null;
+    }
+
+    private static void send(View v, long down, int act, float x, float y) {
+        onMain(() -> {
+            MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), act, x, y, 0);
+            v.dispatchTouchEvent(e);
+            e.recycle();
+        });
+    }
+
+    private static void sweep(View v, float x0, float x1, float y) throws Exception {
+        long t = SystemClock.uptimeMillis();
+        send(v, t, MotionEvent.ACTION_DOWN, x0, y);
+        Thread.sleep(800);
+        for (int i = 1; i <= 8; i++) {
+            send(v, t, MotionEvent.ACTION_MOVE, x0 + (x1 - x0) * i / 8f, y);
+            Thread.sleep(30);
+        }
+        send(v, t, MotionEvent.ACTION_UP, x1, y);
+    }
+}

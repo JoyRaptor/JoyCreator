@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 312 points**
+**Total open: 310 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 46 |
-| JoyBrush | 74 |
+| JoyBrush | 72 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **312** |
+| **Total** | **310** |
 
 **Owner (needs the owner): 155 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 157.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 155.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -88,7 +88,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | A Lyric Flight look is empty in the paused preview, after a seek and after playing; the exported film has it (`order` test, emulator; not checked on a phone) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | Exports still to see on the Note 9: a full hour timed, 15 minutes with the screen off, and a 15 minute film whose process is ended once finishing whole (queued as 1445 and 1490 to 1492) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (74)
+## JoyBrush (72)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -106,7 +106,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
 | MED-b | 512 px oil (500-900 ms a stroke). 12-18 landed: the dab draws its edges in one go (big oil 5-8 % quicker, same pixels) and the trial ⋯ menu row "Paint detail: Fast" (16-bit planes, a step about a quarter quicker, look within run-to-run noise on the Note 9; off by default). Left: the owner tries Fast and says whether it becomes the default ([side by side](jobs/MEDIA-SPEED_large_brushes.md)) | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | owner |
 | MED-e | Large brushes on the Note 20 | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
-| MED-f | Big quick oil strokes while zoomed out: a 0.6 s stroke of Impasto flat 160 px, Oil round or the Scraper at 60 % zoom lands 130 to 1900 steps in one frame, so the picture stands still for 0.3 to 0.55 s on the Note 9 (queue 1367). Same pixels wanted: oil's steps many at a time, as the blades' are (MED-c), or a frame that shows part of them | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | PAP-a | S21: owner paints with the 40 papers and flags each (Keep / Maybe a pack / Don't like) | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | owner |
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | PAP-c | Phone decode of grey JPEG heights; final ids; brush and save/export checks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
@@ -1139,3 +1138,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 jb-lines JB-2.11b landed: hold still at the end of a stroke and it settles into a clean shape, with every brush; suites green (core 3450, androidkit 1718, jb-android 1110), emulator `jb_shape_hold`, `jb_rest_bench` and `select_bench` with no failure (the last for the first time: four of its checks judged the app by rules it no longer has, all were the checks' faults). 0 until the Note 9 run
 - 2026-12-24 jb-tools DOC-1v closed (5ff9d5b67b): a tapped link opens its note, its heading, or offers to start it, with Back to the same place; "Film this" on a document in the Library; Hebrew in its own order on the ticker, with English in it, in English and mirrored; pictures in JoyBrush's Look menu. Found on the way and fixed: a drag on the ticker changed the room (every script); Read was blank after Edit and back. Emulator capture_doc_links 51514663988 14/14 (before: 10 failures, 51506125267), capture_prompter 44/0, library_doc all; suites jb-core 3463, androidkit 1718, studio 431, jb-android 1107, 0 failed: -4. DOC-1w opened: +2
 - 2026-12-23 ACC-1a closed (-5): Studio's timeline read out: playhead, clips, layers and sounds by name, time and length, with pick, earlier, later, split and delete, one Undo each. Left out on purpose and opened as rows: ACC-1g trims, ACC-1h keyframes, ACC-1i transitions, ACC-1j a layer's switches: +5. ACC-1f: Sprite Lab, MusicScape, TitleScreen and the whole first run walked at the biggest text, sound told in writing checked by reading the code; plain faults fixed: -1
+- 2026-12-23 jb-paint: MED-f closed (-2): big quick oil, Scraper and palette knife strokes no longer freeze the picture for half a second. Old and new in one run on the Note 9 (queues 1391, 1417): longest wait of a quick zoomed-out stroke, Impasto flat 160 px 351-555 to 75-197 ms, Oil round 213-386 to 74-168, Scraper 189-227 to 29-168; 0 pixels different. Totals re-added by script

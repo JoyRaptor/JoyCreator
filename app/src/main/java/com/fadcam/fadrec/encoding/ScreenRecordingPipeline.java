@@ -495,8 +495,9 @@ public class ScreenRecordingPipeline {
             // for the rest of this process lifetime.
             int candidateWidth = candidates[0][0];
             int candidateHeight = candidates[0][1];
+            MediaCodec encoder = null;
             try {
-                MediaCodec encoder = MediaCodec.createEncoderByType(VIDEO_MIME_TYPE);
+                encoder = MediaCodec.createEncoderByType(VIDEO_MIME_TYPE);
                 configureVideoEncoder(encoder, false, candidateWidth, candidateHeight);
 
                 videoEncoder = encoder;
@@ -506,6 +507,7 @@ public class ScreenRecordingPipeline {
                 FLog.i(TAG, "Hardware H.264 encoder initialized: " + screenWidth + "x" + screenHeight);
                 return;
             } catch (Exception e) {
+                if (encoder != null) encoder.release();
                 lastException = new IOException("Hardware encoder failed for " + candidateWidth + "x" + candidateHeight, e);
                 preferSoftwareAvcEncoder = true;
                 FLog.w(TAG, "Hardware encoder failed for " + candidateWidth + "x" + candidateHeight + ": " + e.getMessage());
@@ -518,8 +520,9 @@ public class ScreenRecordingPipeline {
         for (int i = 0; i < candidates.length; i++) {
             int candidateWidth = candidates[i][0];
             int candidateHeight = candidates[i][1];
+            MediaCodec encoder = null;
             try {
-                MediaCodec encoder = softwareCodecName != null
+                encoder = softwareCodecName != null
                         ? MediaCodec.createByCodecName(softwareCodecName)
                         : MediaCodec.createEncoderByType(VIDEO_MIME_TYPE);
                 configureVideoEncoder(encoder, true, candidateWidth, candidateHeight);
@@ -531,6 +534,7 @@ public class ScreenRecordingPipeline {
                 FLog.i(TAG, "Software H.264 encoder initialized: " + screenWidth + "x" + screenHeight);
                 return;
             } catch (Exception e) {
+                if (encoder != null) encoder.release();
                 lastException = new IOException("Software encoder failed for " + candidateWidth + "x" + candidateHeight, e);
                 FLog.w(TAG, "Software encoder failed for " + candidateWidth + "x" + candidateHeight + ": " + e.getMessage());
             }
@@ -600,7 +604,19 @@ public class ScreenRecordingPipeline {
         // FLog.d(TAG, String.format("Configuring %s encoder: %dx%d @%dfps, bitrate=%d, mode=VBR",
         //     isSoftware ? "software" : "hardware", width, height, videoFramerate, effectiveBitrate));
 
-        encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        try {
+            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        } catch (RuntimeException refused) {
+            // Android 11 and older refuse a profile that comes without a level, some phones the bitrate mode: ask plainly.
+            FLog.w(TAG, "Encoder refused the full format at " + width + "x" + height + ", asking plainly: " + refused.getMessage());
+            encoder.reset();
+            MediaFormat plain = MediaFormat.createVideoFormat(VIDEO_MIME_TYPE, width, height);
+            plain.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
+            plain.setInteger(MediaFormat.KEY_BIT_RATE, effectiveBitrate);
+            plain.setInteger(MediaFormat.KEY_FRAME_RATE, videoFramerate);
+            plain.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, resolveIFrameInterval());
+            encoder.configure(plain, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        }
         encoderInputSurface = encoder.createInputSurface();
     }
     

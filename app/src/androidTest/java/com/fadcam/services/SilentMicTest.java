@@ -53,6 +53,15 @@ public class SilentMicTest {
         assertTrue("sound to the end", TakeRig.track(rig.take(), "audio/")[1] > 8);
     }
 
+    /** The same for the screen; it also shows that this phone's encoder takes the screen recorder's settings at all. */
+    @Test public void screenWithAWorkingMicrophone() throws Exception {
+        film(false, 15);
+        assertNotNull("the screen was not recorded at all", rig.take());
+        assertTrue("there is film", TakeRig.track(rig.take(), "video/")[0] > 5);
+        assertFalse("it was called dead: " + rig.heard(), rig.said(R.string.mic_gives_nothing));
+        assertTrue("sound to the end", TakeRig.track(rig.take(), "audio/")[1] > 8);
+    }
+
     private void dead(boolean camera) throws Exception {
         MicReader.forTest = MicReader.DEAD;
         film(camera, 20);

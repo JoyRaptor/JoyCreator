@@ -3,19 +3,18 @@
 adb shell "svc power stayon true; settings put system screen_off_timeout 1800000"
 size=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*: //'); W=${size%x*}; H=${size#*x}
 room() { adb shell am force-stop "$PKG" >/dev/null 2>&1; adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null; settle 15; }
-# The software GPU draws the ink brush blank, so the walk paints with Soft air.
-soft_air() { tap_text "tap again for the brushes"; settle 4; tap_text "Soft air"; settle 3; dump brushes_$1; }
+# The software GPU paints blank in the live room, so the change made to the drawing is a new layer.
+add_layer() { dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Add a layer above" | grep -qv '^0$' || { tap_text "=Layers"; settle 3; }; tap_text "Add a layer above" || echo "RESULT FAIL no add-layer button"; settle 3; }
 files() { echo "-- $1"; adb shell "cd /sdcard/Android/data/$PKG/files/joybrush && ls -l . recent/*" | tr -d '\r' | tee "$OUT/files_$1.txt"; }
 
 room
-soft_air one
 shot 1_start; dump start
-adb shell input swipe $((W * 3 / 10)) $((H * 35 / 100)) $((W * 7 / 10)) $((H * 35 / 100)) 700
+add_layer
 settle 40; shot 2_one_stroke; files one
 room
 shot 3_reopened
 dump reopened
-adb shell input swipe $((W * 3 / 10)) $((H * 55 / 100)) $((W * 7 / 10)) $((H * 55 / 100)) 700
+add_layer
 settle 40; shot 4_two_strokes; files two
 
 tap_text "Joybot — ask it" || echo "RESULT FAIL no Joybot button"

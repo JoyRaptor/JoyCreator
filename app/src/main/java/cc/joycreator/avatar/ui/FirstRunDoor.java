@@ -242,13 +242,14 @@ public final class FirstRunDoor {
         col.addView(n, nl);
         card.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         card.setOnClickListener(tap);
+        card.setMinimumHeight(px(dp, 148));                                 // taller only when bigger words need it
         SheetKit.label(card, hover);
         SheetKit.press(card);
         return card;
     }
 
     private static LinearLayout.LayoutParams cell(float dp, boolean last) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(dp, 148), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);   // (all three as tall as the tallest)
         if (!last) lp.rightMargin = px(dp, 8);
         return lp;
     }

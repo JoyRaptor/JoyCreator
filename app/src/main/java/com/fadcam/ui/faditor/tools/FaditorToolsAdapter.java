@@ -915,6 +915,10 @@ public class FaditorToolsAdapter {
         // rather than as the literal string "text:FX" in the icon font. 17, the record's
         // `.tools button em{font-size:17px}`; it was 22.
         FaditorTool.applyIcon(icon, tool.icon, GLYPH_SP);
+        float d = context.getResources().getDisplayMetrics().density;
+        float sd = context.getResources().getDisplayMetrics().scaledDensity;
+        // The picture keeps its box at a bigger text size (it was cut top and bottom); the name under it is what grows.
+        icon.setTextSize(TypedValue.COMPLEX_UNIT_PX, icon.getTextSize() * Math.min(1f, d / sd));
         // ── A CONTEXTUAL TOOL WEARS WHAT IT ACTS ON ─────────────────────────
         // The Studio manifest: "Tools 1-15 (act on selection) — Contextual row, filtered by
         // what is selected. Glyphs take the object colour."
@@ -936,7 +940,7 @@ public class FaditorToolsAdapter {
         // AppCompat behaviour), so "Transcript" was clipped mid-word rather than shrunk.
         // A bounded height is what makes the 7-11sp range actually engage.
         LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
-                dp(LABEL_MAX_DP), dp(12));
+                dp(LABEL_MAX_DP), Math.max(dp(12), Math.round(LABEL_SP * 1.41f * sd)));   // 12 dp at the usual text size
         labelLp.topMargin = dp(3);
         label.setLayoutParams(labelLp);
         label.setText(tool.label);
@@ -954,11 +958,14 @@ public class FaditorToolsAdapter {
         // The record sets 8.5. Autosize only DOWN from there, in half-steps, so a long name
         // like "Consolidate" shrinks a touch before it ever loses letters. Presets are in px
         // because the step granularity of the sp overload is a whole sp, and 8.5 isn't one.
-        float sd = context.getResources().getDisplayMetrics().scaledDensity;
-        TextViewCompat.setAutoSizeTextTypeUniformWithPresetSizes(label, new int[]{
-                Math.round(7f * sd), Math.round(7.5f * sd),
-                Math.round(8f * sd), Math.round(LABEL_SP * sd)},
-                TypedValue.COMPLEX_UNIT_PX);
+        // At a bigger text size a long name still steps down to the 7 dp it has at the usual one, so none loses its end.
+        float unit = Math.min(d, sd);
+        java.util.TreeSet<Integer> sizes = new java.util.TreeSet<>();
+        for (float s = LABEL_SP * sd; s >= 7f * unit - 0.01f; s -= 0.5f * unit) sizes.add(Math.round(s));
+        int[] steps = new int[sizes.size()];
+        int at = 0;
+        for (int s : sizes) steps[at++] = s;
+        TextViewCompat.setAutoSizeTextTypeUniformWithPresetSizes(label, steps, TypedValue.COMPLEX_UNIT_PX);
         cell.addView(label);
 
         // SPEC_20260829_QUICK_WINS S1: Image overlay is common; image-as-clip (spine)

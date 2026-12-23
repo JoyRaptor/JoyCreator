@@ -61,7 +61,7 @@ class V:
 
     def said(self):
         """What a screen reader says on this button: its own words, or those inside it that have no button of their own."""
-        if self.told:
+        if self.told and not self.quiet:
             return self.told
         out = []
         for k in self.kids:
@@ -145,7 +145,8 @@ def faults(path, picture):
         who = v.id or v.cls
         if v.press and v.able and not page and v.w > 8 and v.h > 8:
             whole = v.seen == v.b
-            if not deaf and not name and not v.parts:
+            deaf = deaf or v.quiet
+            if not deaf and not name and not v.parts and not re.search("List|Recycler", v.cls):
                 out.append(("NONAME", who, "", v))
             elif not deaf and not v.parts and (not re.search(r"\w", name) or icon(name) and name == name.lower() or any("_" in x and icon(x) for x in name.split(", "))):
                 out.append(("SIGN", who, name, v))

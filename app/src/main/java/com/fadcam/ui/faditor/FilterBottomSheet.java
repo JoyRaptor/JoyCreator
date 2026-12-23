@@ -186,6 +186,7 @@ public class FilterBottomSheet extends BottomSheetDialogFragment {
             label.setWidth((int) (92 * dp));
             label.setMaxLines(1);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            com.fadcam.ui.WordFit.shrinkWhenCut(label, 6f);
             labelRow.addView(label);
 
             TextView value = new TextView(requireContext());
@@ -194,6 +195,9 @@ public class FilterBottomSheet extends BottomSheetDialogFragment {
             com.fadcam.ui.type.Type.mono(value, com.fadcam.ui.type.Type.MEDIUM);
             value.setText(format(spec.g.get(stack)));
             value.setWidth((int) (52 * dp));
+            value.setMaxLines(1);                          // "0.00" broke over two lines at the biggest text size
+            value.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            com.fadcam.ui.WordFit.shrinkWhenCut(value, 6f);
             value.setGravity(Gravity.END);
             valueTexts[i] = value;
 

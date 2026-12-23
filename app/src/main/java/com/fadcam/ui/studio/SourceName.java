@@ -40,7 +40,7 @@ public final class SourceName {
                         int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
                         if (idx >= 0) {
                             String name = cursor.getString(idx);
-                            if (name != null && !name.isEmpty()) return stripExtension(name);
+                            if (name != null && !name.isEmpty()) return readable(name);
                         }
                     }
                 } catch (Exception e) {
@@ -54,15 +54,24 @@ public final class SourceName {
                     if (afterColon.contains("/")) {
                         afterColon = afterColon.substring(afterColon.lastIndexOf('/') + 1);
                     }
-                    if (!afterColon.isEmpty()) return stripExtension(afterColon);
+                    if (!afterColon.isEmpty()) return readable(afterColon);
                 }
                 String last = uri.getLastPathSegment();
-                if (last != null && !last.isEmpty()) return stripExtension(last);
+                if (last != null && !last.isEmpty()) return readable(last);
             }
         } catch (Exception e) {
             FLog.w(TAG, "Failed to extract display name from: " + uriString, e);
         }
         return null;
+    }
+
+    private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("(?i)[0-9a-f]{8}(-?[0-9a-f]{4}){3}-?[0-9a-f]{12}");
+
+    /** The name without its ending, or null for the code the app files a shared-in video under: nobody can read that. */
+    @Nullable
+    public static String readable(@NonNull String filename) {
+        String name = stripExtension(filename);
+        return CODE.matcher(name).matches() ? null : name;
     }
 
     @NonNull

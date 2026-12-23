@@ -91,9 +91,9 @@ def main(src, out):
     os.makedirs(out, exist_ok=True)
     made = []
     for name in sorted(os.listdir(src)):
-        if not (name.startswith("store_") and name.endswith(".png")):
+        if "store_" not in name or not name.endswith(".png"):
             continue
-        parts = name[:-4].split("_", 2)          # store, n, room
+        parts = name[name.index("store_"):-4].split("_", 2)          # store, n, room (the runner puts its own number in front)
         if len(parts) != 3 or parts[2] not in SHOTS:
             continue
         dest = os.path.join(out, "store_%s_%s.jpg" % (parts[1].zfill(2), parts[2]))

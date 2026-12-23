@@ -93,6 +93,7 @@ for petals, size in ((5, .34), (3, .16)):
         x, y = int(w * .54 + rad * math.cos(a)), int(h * .47 + rad * math.sin(a))
         print("input motionevent", "DOWN" if i == 0 else "UP" if i == n else "MOVE", x, y)
 PY
+settle 10   # the paper has to be up first: run 51230924849 drew on nothing
 adb push /tmp/rosette.sh /data/local/tmp/rosette.sh >/dev/null && adb shell sh /data/local/tmp/rosette.sh; settle 3
 snap 7 joybrush JoyBrush 3
 

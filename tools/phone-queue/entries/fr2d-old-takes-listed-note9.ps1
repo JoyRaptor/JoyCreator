@@ -30,7 +30,11 @@ try {
     $old = @(Invoke-Sh "find /sdcard/Android/data/$pkgName/files/FadCam -name '*.mp4' -size +0 2>/dev/null" | ForEach-Object { "$_".Trim() } | Where-Object { $_ -like "/*.mp4" })
     Add-Result "INFO $($old.Count) films in files/FadCam"
     if ($old.Count -eq 0) { throw "VOID nothing in the old folder to look for" }
-    $pick = @($old | Where-Object { $_ -match "FR2d-old-take" }) + @($old | Where-Object { $_ -notmatch "FR2d-old-take" } | Select-Object -First 4)
+    # the loose film at the top of the old folder is asked for second and last: asked first, after a cold start, it was "shown 0" twice
+    $loose = @($old | Where-Object { $_ -match "FR2d-old-take" })
+    $rest = @($old | Where-Object { $_ -notmatch "FR2d-old-take" } | Select-Object -First 4)
+    $pick = @($rest | Select-Object -First 1) + $loose + @($rest | Select-Object -Skip 1) + $loose
+    foreach ($f in $loose) { Add-Result "INFO the loose film: $(Invoke-Sh "ls -l '$f'")" }
     foreach ($f in $pick) {
         $base = [IO.Path]::GetFileNameWithoutExtension(($f -split "/")[-1])
         # the whole name: "sharp" alone found 75 things on 12-23, and the log names only the first 20

@@ -11,7 +11,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
@@ -233,7 +232,6 @@ public class SlideRenderActivity extends Activity {
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setUseWideViewPort(false);
         settings.setLoadWithOverviewMode(false);
@@ -243,7 +241,7 @@ public class SlideRenderActivity extends Activity {
 
         web = SlideOfflineClient.guard(webView);
         page = htmlFile;
-        webView.setWebChromeClient(new WebChromeClient() {
+        webView.setWebChromeClient(new SlideChrome() {
             @Override
             public void onReceivedTitle(WebView view, String title) {
                 super.onReceivedTitle(view, title);
@@ -282,15 +280,20 @@ public class SlideRenderActivity extends Activity {
     }
 
     /** A card that uses the web isn't filmed before its pictures, styles and fonts are in (or known to be missing). */
-    private void whenArrived(long until) {
+    private void whenArrived(long until) { whenArrived(until, 0); }
+
+    private void whenArrived(long until, int quiet) {
         if (webView == null) return;
         if (!web.usesWeb() || System.currentTimeMillis() > until) {
+            web.waitIsOver();
             beginCapture();
             return;
         }
         webView.evaluateJavascript("document.readyState==='complete'&&(!document.fonts||document.fonts.status==='loaded')", in -> {
-            if ("true".equals(in) && !web.waiting()) beginCapture();
-            else handler.postDelayed(() -> whenArrived(until), 150);
+            // Quiet three times running: what a script does with its data may ask for something more.
+            int now = "true".equals(in) && !web.waiting() ? quiet + 1 : 0;
+            if (now >= 3) beginCapture();
+            else handler.postDelayed(() -> whenArrived(until, now), 150);
         });
     }
 

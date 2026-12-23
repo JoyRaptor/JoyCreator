@@ -254,7 +254,7 @@ public final class SlideContract {
         if (countOccurrences(html, "gsap.timeline(") < 1) {
             return "must contain at least one gsap.timeline(...)";
         }
-        String[] banned = {"fetch(", "XMLHttpRequest", "setInterval(", "setTimeout(",
+        String[] banned = {"setInterval(", "setTimeout(",
                 "requestAnimationFrame(", "Date.now("};   // the web is SlideWeb's to allow, not a broken rule
         for (String b : banned) {
             if (html.contains(b)) return "contains forbidden token: " + b;

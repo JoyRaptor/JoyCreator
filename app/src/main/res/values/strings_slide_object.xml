@@ -21,9 +21,14 @@
     <string name="slide_web_save_copy">Save a copy</string>
     <string name="slide_web_saved">Copy saved in this project</string>
     <string name="slide_web_not_saved">The copy couldn\'t be saved. Is the phone full?</string>
-    <string name="slide_web_missing_title">A picture is missing</string>
-    <string name="slide_web_missing_not_allowed">A card uses a picture from %1$s, and you haven\'t allowed it. The film would show a note in its place.</string>
-    <string name="slide_web_missing_no_answer">A card uses a picture from %1$s, and it didn\'t answer. The film would show a note in its place.</string>
+    <string name="slide_web_missing_title">Something is missing</string>
+    <string name="slide_web_missing_not_allowed">A card uses something from %1$s, and you haven\'t allowed it. The film would be made without it.</string>
+    <string name="slide_web_missing_no_answer">This didn\'t load, so the film would be made without it:\n%1$s</string>
+    <string name="slide_web_no_answer">This didn\'t load: %1$s</string>
+    <string name="slide_web_and_more">and %1$d more</string>
+    <string name="slide_web_refresh">Refresh web copies</string>
+    <string name="slide_web_refreshed">Web copies are up to date</string>
+    <string name="slide_web_not_refreshed">These didn\'t load, so their old copies stay:\n%1$s</string>
     <string name="slide_web_try_again">Try again</string>
     <string name="slide_web_export_anyway">Export anyway</string>
     <!-- Joybot, after making a card with a picture the person asked for from the web. -->

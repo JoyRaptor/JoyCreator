@@ -22,31 +22,59 @@ public final class SlideOffline {
 
     private SlideOffline() { }
 
-    /** Something fetched by the page's markup, styles or scripts: src=, url(, @import, a stylesheet link. Never a plain &lt;a&gt; or xmlns. */
+    /** Something fetched by the page's markup, styles or scripts: src=, url(, @import, a stylesheet link, fetch(. Never a plain &lt;a&gt; or xmlns. */
     private static final Pattern WANTS = Pattern.compile("(?i)"
             + "(?:\\b(?:src|srcset|poster)\\s*=\\s*[\"'`]?\\s*(?:https?:)?//)"
             + "|(?:<(?!a\\b)[a-z][^>]*\\b(?:href|data)\\s*=\\s*[\"']?\\s*(?:https?:)?//)"
             + "|(?:\\burl\\(\\s*[\"'`]?\\s*(?:https?:)?//)"
-            + "|(?:@import\\s+[\"']\\s*(?:https?:)?//)");
+            + "|(?:@import\\s+[\"']\\s*(?:https?:)?//)"
+            + "|(?:\\bfetch\\(\\s*[\"'`]\\s*(?:https?:)?//)"
+            + "|(?:\\.open\\(\\s*[\"']\\w+[\"']\\s*,\\s*[\"'`]\\s*(?:https?:)?//)"
+            + "|(?:\\b(?:import|from)\\s*\\(?\\s*[\"']\\s*https?://)");
 
     private static final Pattern DOCTYPE = Pattern.compile("(?is)\\A\\s*(?:<!--.*?-->\\s*)*<!doctype[^>]*>");
 
     /**
-     * Put first in the page, so it rules everything after it: no lines out (fetch, sockets, beacons), no frames, no
-     * forms, no looking up of far names. Pictures are not named here: they must get as far as the client, which
-     * answers them with the note.
+     * Put first in the page, so it rules everything after it: no frames, no forms, no lines kept open, nothing kept
+     * between cards (a page finds an empty store of its own, not the app's). What is fetched must get as far as
+     * {@link SlideOfflineClient}, which decides. A frame would be a fresh window without this guard, so there are none.
      */
-    private static final String GUARD = "<meta http-equiv=\"Content-Security-Policy\" content=\"connect-src 'none'; frame-src 'none'; "
+    private static final String GUARD = "<meta http-equiv=\"Content-Security-Policy\" content=\"connect-src https: http:; frame-src 'none'; "
             + "object-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; webrtc 'block'\">"
             + "<meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">"
-            + "<script>['RTCPeerConnection','webkitRTCPeerConnection','WebSocket','WebTransport'].forEach(function(n){"
-            + "try{Object.defineProperty(window,n,{value:undefined})}catch(e){}});</script>";
+            + "<script>(function(){function put(n,v){try{Object.defineProperty(window,n,{value:v})}catch(e){}}"
+            + "['RTCPeerConnection','webkitRTCPeerConnection','WebSocket','WebTransport','EventSource','indexedDB','caches'].forEach(function(n){put(n,undefined)});"
+            + "function store(){var m={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},"
+            + "setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},"
+            + "key:function(i){var k=Object.keys(m)[i];return k===undefined?null:k},get length(){return Object.keys(m).length}}}"
+            + "put('localStorage',store());put('sessionStorage',store());"
+            + "['HTMLIFrameElement','HTMLFrameElement','HTMLObjectElement','HTMLEmbedElement'].forEach(function(n){var c=window[n];if(!c)return;"
+            + "['contentWindow','contentDocument'].forEach(function(p){try{Object.defineProperty(c.prototype,p,{value:null})}catch(e){}})});"
+            + "new MutationObserver(function(l){l.forEach(function(r){r.addedNodes.forEach(function(e){if(!e.querySelectorAll)return;"
+            + "var f=[].slice.call(e.querySelectorAll('iframe,frame,object,embed'));if(/^(iframe|frame|object|embed)$/i.test(e.nodeName))f.push(e);"
+            + "f.forEach(function(x){x.remove()})})})}).observe(document,{childList:true,subtree:true});})();</script>";
 
     /** Whether {@code url} is anything but the slide's own file, a file beside it, or something held inside the page. */
     public static boolean isOutside(@Nullable String url) {
         if (url == null) return true;
         String u = url.trim().toLowerCase(Locale.ROOT);
         return !(u.startsWith("file:///") || u.startsWith("data:") || u.startsWith("blob:") || u.startsWith("about:"));
+    }
+
+    /**
+     * Whether a card's page may read {@code path} on this phone: only what is in the card's own folder. Never the rest of
+     * the app: other projects, settings, keys. Both are real paths, with every ".." and link followed.
+     */
+    public static boolean isBeside(@NonNull String path, @NonNull String folder) {
+        return path.startsWith(folder.endsWith("/") ? folder : folder + "/");
+    }
+
+    /** Whether {@code host} is this phone itself, where the app's own doors are: never for a card. */
+    public static boolean isThisPhone(@Nullable String host) {
+        if (host == null || host.isEmpty()) return true;
+        String h = host.toLowerCase(Locale.ROOT).replaceAll("^\\[|\\]$|\\.$", "");
+        return h.equals("localhost") || h.endsWith(".localhost") || h.matches("127(\\.\\d+){0,3}|0(\\.0){0,3}|\\d+|0x[0-9a-f.x]+")
+                || h.equals("::1") || h.equals("::") || h.startsWith("::ffff:127.") || h.startsWith("::ffff:7f");
     }
 
     /** Whether the slide's code asks for something from the internet, so the person can be told it was left out. */
@@ -87,7 +115,8 @@ public final class SlideOffline {
             {"webp", "image/webp"}, {"avif", "image/avif"}, {"svg", "image/svg+xml"}, {"bmp", "image/bmp"}, {"css", "text/css"},
             {"js", "text/javascript"}, {"js", "application/javascript"}, {"json", "application/json"}, {"woff2", "font/woff2"},
             {"woff", "font/woff"}, {"ttf", "font/ttf"}, {"otf", "font/otf"}, {"mp4", "video/mp4"}, {"webm", "video/webm"},
-            {"mp3", "audio/mpeg"}};
+            {"mp3", "audio/mpeg"},
+            {"txt", "text/plain"}, {"html", "text/html"}, {"csv", "text/csv"}, {"xml", "application/xml"}, {"xml", "text/xml"}};
 
     /** The start of the name a copy of {@code url} is kept under; {@link #copyName} adds the kind of file. */
     @NonNull

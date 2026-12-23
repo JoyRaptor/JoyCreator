@@ -16,8 +16,10 @@ import com.fadcam.ui.faditor.StudioDialog;
 import com.fadcam.ui.faditor.model.FaditorProject;
 
 import java.io.File;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -63,6 +65,14 @@ public final class SlideWebPrompts implements SlideWeb.Asker {
         onlyPictures &= picture;
         handler.removeCallbacks(ask);
         handler.postDelayed(ask, 700);   // a card asks for its things one by one: one question for them all
+    }
+
+    /** Said once for each address while the editor is open, with the address: a missing style or script leaves no note to see. */
+    @Override
+    public void failed(@NonNull String projectId, @NonNull String url) {
+        FaditorProject p = host.project();
+        if (gone() || p == null || !host.folder(p).getName().equals(projectId) || !met.add(projectId + " " + url)) return;
+        JoyToast.warn(activity, activity.getString(R.string.slide_web_no_answer, SlideWeb.plain(url)), Toast.LENGTH_LONG).show();
     }
 
     private final Runnable ask = this::askNow;
@@ -133,6 +143,43 @@ public final class SlideWebPrompts implements SlideWeb.Asker {
         }, "slide-web-copies").start();
     }
 
+    public boolean hasCopies() {
+        FaditorProject p = host.project();
+        return p != null && SlideWeb.hasCopies(host.folder(p));
+    }
+
+    /** The person wants the websites as they are now: every copy is brought again, and the cards drawn again. */
+    public void refreshCopies() {
+        FaditorProject p = host.project();
+        if (p == null) return;
+        final File folder = host.folder(p);
+        new Thread(() -> {
+            final List<String> failed = SlideWeb.refreshCopies(activity, folder);
+            handler.post(() -> {
+                FaditorProject now = host.project();
+                if (gone() || now == null || !host.folder(now).equals(folder)) return;
+                SlideWeb.drawWebCardsAgain(now);
+                GeneratedSlideView.reloadAll();
+                host.drawCards();
+                if (failed.isEmpty()) JoyToast.done(activity, R.string.slide_web_refreshed, Toast.LENGTH_SHORT).show();
+                else JoyToast.warn(activity, activity.getString(R.string.slide_web_not_refreshed, list(failed)), Toast.LENGTH_LONG).show();
+            });
+        }, "slide-web-refresh").start();
+    }
+
+    /** Up to four addresses, one a line. */
+    @NonNull
+    private String list(@NonNull Collection<String> urls) {
+        StringBuilder b = new StringBuilder();
+        int n = 0;
+        for (String u : urls) {
+            if (n++ == 4) break;
+            b.append(b.length() == 0 ? "" : "\n").append(SlideWeb.plain(u));
+        }
+        if (urls.size() > 4) b.append("\n").append(activity.getString(R.string.slide_web_and_more, urls.size() - 4));
+        return b.toString();
+    }
+
     // ── before a film ────────────────────────────────────────────────────────
 
     /**
@@ -146,13 +193,13 @@ public final class SlideWebPrompts implements SlideWeb.Asker {
         final Set<String> from = SlideWeb.missingFrom(folder, p);
         if (from.isEmpty()) return false;
         final Set<String> notAllowed = new LinkedHashSet<>();
-        for (String place : from) if (!SlideWeb.allowed(activity, folder.getName(), place)) notAllowed.add(place);
+        for (String url : from) if (!SlideWeb.allowed(activity, folder.getName(), SlideWeb.place(url))) notAllowed.add(SlideWeb.place(url));
         final boolean ask = !notAllowed.isEmpty();
         final boolean[] chose = new boolean[1];
         StudioDialog.builder(activity).kind(DialogKind.WARN_MISSING)
                 .setTitle(R.string.slide_web_missing_title)
                 .setMessage(activity.getString(ask ? R.string.slide_web_missing_not_allowed : R.string.slide_web_missing_no_answer,
-                        TextUtils.join(", ", ask ? notAllowed : from)))
+                        ask ? TextUtils.join(", ", notAllowed) : list(from)))
                 .setPositiveButton(ask ? R.string.slide_web_allow : R.string.slide_web_try_again, (d, w) -> {
                     chose[0] = true;
                     if (ask) {

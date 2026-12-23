@@ -3,7 +3,6 @@ package com.fadcam.ui.faditor.slides;
 import android.content.Context;
 import android.graphics.Color;
 import android.util.AttributeSet;
-import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
@@ -56,7 +55,6 @@ public class GeneratedSlideView extends WebView {
         setBackgroundColor(Color.TRANSPARENT);
         WebSettings settings = getSettings();
         settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
         // The fixed-pixel stage is scaled to fit by fitStage(), NOT by page zoom. Overview mode
         // used to do it, but WebView will not zoom out past 25%, and a 1080-wide stage in a
@@ -66,7 +64,7 @@ public class GeneratedSlideView extends WebView {
         settings.setLoadWithOverviewMode(false);
 
         SlideOfflineClient.guard(this);
-        setWebChromeClient(new WebChromeClient() {
+        setWebChromeClient(new SlideChrome() {
             @Override
             public void onReceivedTitle(WebView view, String title) {
                 super.onReceivedTitle(view, title);

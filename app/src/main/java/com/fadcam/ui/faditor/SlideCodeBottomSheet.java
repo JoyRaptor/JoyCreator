@@ -42,6 +42,7 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
     @Nullable private String initialHtml;
     @Nullable private EditText codeBox;
     @Nullable private Runnable saveWebCopies;
+    @Nullable private Runnable refreshWebCopies;
     private boolean pastedWhole;
 
     public static SlideCodeBottomSheet newInstance() {
@@ -52,7 +53,12 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
         this.callback = callback;
     }
 
-    /** Shows "Save web pictures": something this project's cards use from the web has no copy in it yet. */
+    /** Shows "Refresh web copies": the project has copies of things from the web. */
+    public void setRefreshWebCopies(@Nullable Runnable refresh) {
+        this.refreshWebCopies = refresh;
+    }
+
+    /** Shows "Save a copy": something this project's cards use from the web has no copy in it yet. */
     public void setSaveWebCopies(@Nullable Runnable save) {
         this.saveWebCopies = save;
     }
@@ -190,14 +196,22 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
             }
             dismiss();
         }));
-        if (saveWebCopies != null) {
+        if (saveWebCopies != null || refreshWebCopies != null) {
             LinearLayout web = new LinearLayout(requireContext());
             web.setGravity(Gravity.END);
             web.setPadding(0, 0, 0, (int) (8 * dp));
-            web.addView(makeButton(getString(R.string.slide_web_save_copy), false, dp, () -> {
-                if (saveWebCopies != null) saveWebCopies.run();
-                dismiss();
-            }));
+            if (refreshWebCopies != null) {
+                web.addView(makeButton(getString(R.string.slide_web_refresh), false, dp, () -> {
+                    refreshWebCopies.run();
+                    dismiss();
+                }));
+            }
+            if (saveWebCopies != null) {
+                web.addView(makeButton(getString(R.string.slide_web_save_copy), false, dp, () -> {
+                    saveWebCopies.run();
+                    dismiss();
+                }));
+            }
             root.addView(web);
         }
         root.addView(buttons);

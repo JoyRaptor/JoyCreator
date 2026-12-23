@@ -48,7 +48,11 @@ public final class SlideWeb {
     private static final long MOST_MS = 15_000;
 
     /** Told (on the main thread) when a card wants something from a place the person hasn't answered about. */
-    public interface Asker { void wants(@NonNull String projectId, @NonNull String place, boolean picture); }
+    public interface Asker {
+        void wants(@NonNull String projectId, @NonNull String place, boolean picture);
+        /** A place the person allows didn't give {@code url}. */
+        default void failed(@NonNull String projectId, @NonNull String url) { }
+    }
 
     @Nullable private static volatile Asker asker;
     /** What the last drawing of a card's page went without, by the page's path. */
@@ -111,6 +115,21 @@ public final class SlideWeb {
         });
     }
 
+    static void sayFailed(@NonNull String projectId, @NonNull String url) {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            Asker a = asker;
+            if (a != null) a.failed(projectId, url);
+        });
+    }
+
+    /** A test's stand-in website is on this phone; everything else on this phone is out of bounds. */
+    @androidx.annotation.VisibleForTesting public static volatile int standInPort = -1;
+
+    /** The phone itself, where the app's own doors are (Joybot's line to the computer): no card gets there, asked or not. */
+    static boolean isOwnDoor(@NonNull android.net.Uri u) {
+        return SlideOffline.isThisPhone(u.getHost()) && (standInPort < 0 || u.getPort() != standInPort);
+    }
+
     // ── fetching and copies ──────────────────────────────────────────────────
 
     /** The project folder a card's page is in: {@code <project>/slides/<card>.html}. */
@@ -137,10 +156,17 @@ public final class SlideWeb {
 
     /**
      * Brings {@code url} and keeps it in the phone's cache; when the place doesn't answer, what it gave last time.
-     * Null when there is neither. A plain http address is asked for over https (this phone refuses the plain kind).
+     * Null when there is neither.
      */
     @Nullable
     static File fetch(@NonNull Context c, @NonNull File project, @NonNull String url, boolean picture) {
+        File f = fetchNew(c, project, url, picture);
+        return f != null ? f : find(fetchedDir(c, project), url);
+    }
+
+    /** As {@link #fetch}, but null when the place doesn't answer now. Plain http is asked for over https (this phone refuses the plain kind). */
+    @Nullable
+    private static File fetchNew(@NonNull Context c, @NonNull File project, @NonNull String url, boolean picture) {
         File dir = fetchedDir(c, project);
         HttpURLConnection line = null;
         try {
@@ -151,10 +177,10 @@ public final class SlideWeb {
             line.setConnectTimeout(6000);
             line.setReadTimeout(8000);
             line.setRequestProperty("User-Agent", "JoyCreator");   // the usual one names the phone
-            if (line.getResponseCode() != 200) return find(dir, url);
+            if (line.getResponseCode() != 200) return null;
             String type = line.getContentType() == null ? ""
                     : line.getContentType().replaceFirst(";.*$", "").trim().toLowerCase(Locale.ROOT);
-            if (picture && type.startsWith("text/")) return find(dir, url);   // a sign-in page, not the picture
+            if (picture && type.startsWith("text/")) return null;   // a sign-in page, not the picture
             ByteArrayOutputStream body = new ByteArrayOutputStream();
             long until = System.currentTimeMillis() + MOST_MS;
             try (InputStream in = line.getInputStream()) {
@@ -166,10 +192,11 @@ public final class SlideWeb {
             }
             File out = new File(dir, SlideOffline.copyName(url, type));
             write(out, body.toByteArray());
+            noteAddress(dir, url);
             return out;
         } catch (Exception e) {
             FLog.w("SlideWeb", "not brought: " + e.getClass().getSimpleName());
-            return find(dir, url);
+            return null;
         } finally {
             if (line != null) line.disconnect();
         }
@@ -183,11 +210,69 @@ public final class SlideWeb {
         if (!part.renameTo(out)) throw new IOException("couldn't keep " + out.getName());   // replaces, on Android
     }
 
+    /** Beside the copies: which address each came from, so they can be refreshed. */
+    private static final String ADDRESSES = "addresses.txt";
+
+    private static synchronized void noteAddress(@NonNull File dir, @NonNull String url) throws IOException {
+        Set<String> all = addresses(dir);
+        if (all.add(url)) write(new File(dir, ADDRESSES), String.join("\n", all).getBytes(StandardCharsets.UTF_8));
+    }
+
+    @NonNull
+    private static Set<String> addresses(@NonNull File dir) {
+        Set<String> out = new LinkedHashSet<>();
+        String all = SlideHtmlReader.read(new File(dir, ADDRESSES));
+        if (all != null) for (String u : all.split("\n")) if (!u.trim().isEmpty()) out.add(u.trim());
+        return out;
+    }
+
+    /** Whether the project has copies that could be brought up to date. */
+    public static boolean hasCopies(@NonNull File project) { return !addresses(new File(project, COPIES)).isEmpty(); }
+
+    /**
+     * Brings every copy in the project again from where it came. One that doesn't answer keeps its old copy. Returns the
+     * addresses that didn't work; a place the person hasn't allowed is asked about and counts as one.
+     */
+    @NonNull
+    public static List<String> refreshCopies(@NonNull Context c, @NonNull File project) {
+        List<String> failed = new ArrayList<>();
+        File copies = new File(project, COPIES);
+        for (String url : addresses(copies)) {
+            String place = place(url);
+            boolean allowed = allowed(c, project.getName(), place) && !isOwnDoor(android.net.Uri.parse(url));
+            if (!allowed) ask(project.getName(), place, false);
+            File old = find(copies, url);
+            File fresh = allowed ? fetchNew(c, project, url, old != null && SlideOffline.typeOf(old.getName()).startsWith("image/")) : null;
+            try {
+                if (fresh == null) throw new IOException("no answer");
+                copy(fresh, new File(copies, fresh.getName()));
+                if (old != null && !old.getName().equals(fresh.getName()) && !old.delete()) throw new IOException("old copy stays");
+            } catch (IOException e) {
+                failed.add(url);
+            }
+        }
+        return failed;
+    }
+
+    /** Every card of {@code p} that names a place on the web is drawn again next time. */
+    public static void drawWebCardsAgain(@NonNull FaditorProject p) {
+        for (GeneratedSource gs : cards(p)) {
+            String path = gs.htmlUri == null ? null : android.net.Uri.parse(gs.htmlUri).getPath();
+            if (path != null && !SlideOffline.namedIn(SlideHtmlReader.read(new File(path))).isEmpty()) gs.renderStateHash = null;
+        }
+    }
+
+    private static void copy(@NonNull File from, @NonNull File to) throws IOException {
+        byte[] body = new byte[(int) from.length()];
+        try (DataInputStream in = new DataInputStream(new FileInputStream(from))) { in.readFully(body); }
+        write(to, body);
+    }
+
     /** What came from the web for this project's cards and has no copy in the project yet. */
     @NonNull
     public static List<File> unsaved(@NonNull Context c, @NonNull File project) {
         List<File> out = new ArrayList<>();
-        File[] all = fetchedDir(c, project).listFiles((d, n) -> !n.endsWith(".part"));
+        File[] all = fetchedDir(c, project).listFiles((d, n) -> n.startsWith("web-") && !n.endsWith(".part"));
         if (all == null) return out;
         for (File f : all) if (!new File(new File(project, COPIES), f.getName()).isFile()) out.add(f);
         return out;
@@ -196,15 +281,13 @@ public final class SlideWeb {
     /** Puts a copy of each in the project: the cards then work with no internet. False when one couldn't be written. */
     public static boolean saveCopies(@NonNull Context c, @NonNull File project) {
         boolean all = true;
-        for (File f : unsaved(c, project)) {
-            byte[] body = new byte[(int) f.length()];
-            try (DataInputStream in = new DataInputStream(new FileInputStream(f))) {
-                in.readFully(body);
-                write(new File(new File(project, COPIES), f.getName()), body);
-            } catch (IOException e) {
-                FLog.w("SlideWeb", "copy not saved", e);
-                all = false;
-            }
+        File copies = new File(project, COPIES);
+        try {
+            for (File f : unsaved(c, project)) copy(f, new File(copies, f.getName()));
+            for (String url : addresses(fetchedDir(c, project))) if (find(copies, url) != null) noteAddress(copies, url);
+        } catch (IOException e) {
+            FLog.w("SlideWeb", "copy not saved", e);
+            all = false;
         }
         return all;
     }
@@ -265,11 +348,11 @@ public final class SlideWeb {
         return out;
     }
 
-    /** The places whose pictures the drawn cards of {@code p} are missing. */
+    /** The addresses the drawn cards of {@code p} had to go without. */
     @NonNull
     public static Set<String> missingFrom(@NonNull File project, @NonNull FaditorProject p) {
         Set<String> out = new LinkedHashSet<>();
-        for (GeneratedSource gs : cards(p)) for (String u : missing(project, gs)) out.add(place(u));
+        for (GeneratedSource gs : cards(p)) out.addAll(missing(project, gs));
         return out;
     }
 
@@ -285,6 +368,13 @@ public final class SlideWeb {
             }
         }
         return any;
+    }
+
+    /** An address as the person reads it: no "https://", and cut when it is long. */
+    @NonNull
+    static String plain(@NonNull String url) {
+        String u = url.replaceFirst("(?i)^https?://", "");
+        return u.length() <= 70 ? u : u.substring(0, 67) + "…";
     }
 
     @NonNull

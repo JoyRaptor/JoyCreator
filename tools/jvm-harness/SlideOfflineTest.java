@@ -44,6 +44,25 @@ public class SlideOfflineTest {
         wants("an address in the words", "<div>Find us at https://example.com</div>", false);
         wants("a picture inside the file", "<img src=\"data:image/png;base64,AA//BB==\">", false);
         wants("a picture beside the file", "<img src=\"mine.png\">", false);
+        wants("some data", "<script>fetch('https://e.com/a.json').then(r=>r.json())</script>", true);
+        wants("some data, the old way", "<script>x.open('GET', \"https://e.com/a.json\")</script>", true);
+        wants("a library as a module", "<script type=module>import a from 'https://e.com/a.js'</script>", true);
+        check("their own card may fetch data", SlideContract.validate(page("<script>fetch('https://e.com/a.json')</script>")) == null, "");
+
+        // ── a card never reaches the app's insides
+        String own = "/data/user/0/app/files/faditor/projects/A/slides";
+        check("beside: its own picture", SlideOffline.isBeside(own + "/mine.png", own), "");
+        for (String no : new String[]{"/data/user/0/app/files/faditor/projects/B/slides/x.png", "/data/user/0/app/shared_prefs/keys.xml",
+                own + "-other/x.png", "/data/user/0/app/files/faditor/projects/A/project.json", own, "/"}) {
+            check("not beside: " + no, !SlideOffline.isBeside(no, own), "");
+        }
+        for (String h : new String[]{"localhost", "LOCALHOST.", "x.localhost", "127.0.0.1", "127.1", "127.8.8.8", "2130706433", "0x7f.1",
+                "0.0.0.0", "0", "[::1]", "::1", "[::]", "[::ffff:127.0.0.1]", "", null}) {
+            check("this phone's own door: " + h, SlideOffline.isThisPhone(h), "");
+        }
+        for (String h : new String[]{"example.com", "localhost.example.com", "12.example.com", "10.0.0.4", "1.1.1.1"}) {
+            check("somewhere else: " + h, !SlideOffline.isThisPhone(h), "");
+        }
         String plain = SlideContract.buildFallbackHtml(1080, 1920, SlideContract.MODE_FULLSCREEN, "Hi https://example.com", 3000);
         check("the built-in slide wants nothing", !SlideOffline.wantsOutside(plain), "");
         for (String kind : SlideDesigns.KINDS) for (String mood : SlideDesigns.MOODS) {
@@ -92,7 +111,7 @@ public class SlideOfflineTest {
         check("guard: right after the doctype, before anything of the slide's",
                 g.startsWith("<!doctype html><meta http-equiv=\"Content-Security-Policy\""), g);
         check("guard: the slide itself is untouched", g.endsWith(page.substring("<!doctype html>".length())), g);
-        check("guard: no lines out", g.contains("connect-src 'none'") && g.contains("frame-src 'none'"), g);
+        check("guard: no lines out", !g.contains("ws:") && g.contains("frame-src 'none'") && g.contains("form-action 'none'"), g);
         check("guard: a comment before the doctype keeps the page modern", SlideOffline.guarded("<!-- a --> <!DOCTYPE HTML><p>x")
                 .startsWith("<!-- a --> <!DOCTYPE HTML><meta"), SlideOffline.guarded("<!-- a --> <!DOCTYPE HTML><p>x"));
         check("guard: no doctype, first of all", SlideOffline.guarded("<p>x").startsWith("<meta"), "");

@@ -17,12 +17,13 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Stands between a card's page and the web, the same way in the preview and in the film (rules in {@link SlideOffline}
@@ -35,7 +36,7 @@ final class SlideOfflineClient extends WebViewClient {
     private final Context context;
     @Nullable private volatile File page;
     private volatile boolean usesWeb;
-    private final AtomicInteger bringing = new AtomicInteger();
+    private final List<String> bringing = Collections.synchronizedList(new ArrayList<>());
     private final Set<String> without = ConcurrentHashMap.newKeySet();
 
     private SlideOfflineClient(@NonNull Context context) { this.context = context; }
@@ -43,7 +44,15 @@ final class SlideOfflineClient extends WebViewClient {
     /** Every WebView that draws a slide calls this before it loads one. */
     @NonNull
     static SlideOfflineClient guard(@NonNull WebView view) {
-        view.getSettings().setBlockNetworkLoads(true);   // even what this client is never asked about
+        android.webkit.WebSettings s = view.getSettings();
+        s.setBlockNetworkLoads(true);   // even what this client is never asked about
+        // Nothing a card brings from the web may reach the app's insides. Not settings: never loosen these.
+        s.setDomStorageEnabled(false);   // one store for every card in the app, so it would leak between projects
+        s.setAllowContentAccess(false);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setGeolocationEnabled(false);
+        s.setJavaScriptCanOpenWindowsAutomatically(false);
         SlideOfflineClient c = new SlideOfflineClient(view.getContext());
         view.setWebViewClient(c);
         return c;
@@ -53,11 +62,16 @@ final class SlideOfflineClient extends WebViewClient {
     boolean usesWeb() { return usesWeb; }
 
     /** Something is still on its way. */
-    boolean waiting() { return bringing.get() > 0; }
+    boolean waiting() { return !bringing.isEmpty(); }
 
-    /** The addresses this page had to go without. */
+    /** The addresses this page had to go without; one still on its way when the wait ran out is among them. */
     @NonNull
     Set<String> without() { return without; }
+
+    /** The film starts now: what isn't here yet won't be in it. */
+    void waitIsOver() {
+        synchronized (bringing) { without.addAll(bringing); }
+    }
 
     @Override
     public boolean shouldOverrideUrlLoading(@NonNull WebView view, @NonNull WebResourceRequest request) {
@@ -68,7 +82,10 @@ final class SlideOfflineClient extends WebViewClient {
     @Override
     public WebResourceResponse shouldInterceptRequest(@NonNull WebView view, @NonNull WebResourceRequest request) {
         String url = request.getUrl().toString();
-        if (!SlideOffline.isOutside(url)) return request.isForMainFrame() ? guardedPage(request) : null;
+        if (!SlideOffline.isOutside(url)) {
+            if (request.isForMainFrame()) return guardedPage(request);
+            return url.regionMatches(true, 0, "file:", 0, 5) && !beside(request.getUrl().getPath()) ? refuse() : null;
+        }
         String accept = null;
         Map<String, String> asked = request.getRequestHeaders();
         if (asked != null) {
@@ -80,13 +97,13 @@ final class SlideOfflineClient extends WebViewClient {
         File project = html == null ? null : SlideWeb.projectOf(html);
         // Only something fetched to be looked at: a page that sends, or goes somewhere, gets nothing.
         if (request.isForMainFrame() || project == null || !"GET".equalsIgnoreCase(request.getMethod())
-                || !url.toLowerCase(Locale.ROOT).startsWith("http")) return refuse();
+                || !url.toLowerCase(Locale.ROOT).startsWith("http") || SlideWeb.isOwnDoor(request.getUrl())) return refuse();
         usesWeb = true;
-        bringing.incrementAndGet();
+        bringing.add(url);
         try {
             return bring(project, url, SlideOffline.isPicture(accept, url));
         } finally {
-            bringing.decrementAndGet();
+            bringing.remove(url);
         }
     }
 
@@ -105,11 +122,23 @@ final class SlideOfflineClient extends WebViewClient {
             }
         }
         without.add(url);
+        if (allowed) SlideWeb.sayFailed(id, url);
         if (!allowed && !SlideWeb.refused(context, id, place)) SlideWeb.ask(id, place, picture);
         if (!picture) return refuse();
         return answer(200, "OK", "image/svg+xml", bytes(SlideOffline.note(
                 context.getString(allowed ? R.string.slide_picture_missing : R.string.slide_picture_left_out),
                 context.getString(allowed ? R.string.slide_picture_missing_why : R.string.slide_picture_left_out_why, place))));
+    }
+
+    /** In the card's own folder, or the app's published pieces (assets hold nothing secret). */
+    private boolean beside(@Nullable String path) {
+        File html = page;
+        if (path == null || html == null || html.getParentFile() == null) return false;
+        try {
+            return SlideOffline.isBeside(new File(path).getCanonicalPath(), html.getParentFile().getCanonicalPath());
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     /** The slide's own file with the guard in front; null (the WebView reads it itself) for anything that isn't a file. */

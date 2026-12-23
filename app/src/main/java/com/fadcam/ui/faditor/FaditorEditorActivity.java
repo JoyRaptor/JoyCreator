@@ -58125,6 +58125,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         sheet.setInitialHtml(html);
         final String before = html;
         sheet.setCallback((newHtml, pastedWhole) -> applySlideCodeEdit(clip, before, newHtml, pastedWhole));
+        if (slideWeb.hasCopies()) sheet.setRefreshWebCopies(slideWeb::refreshCopies);
         if (slideWeb.hasSomethingToSave()) sheet.setSaveWebCopies(slideWeb::saveCopies);
         sheet.show(getSupportFragmentManager(), "slideCode");
     }

@@ -28,6 +28,7 @@ public class PuppetDangleBakeTest {
         aChainWithNothingToHangFromIsLeftAlone();
         twoTailsAreTwoChains();
         theBakeIsIdempotent();
+        anItemMadeLongerSwingsOn();
         aStaleMeshBakesNothing();
         otherPinsKeepTheirAnimation();
         aHeadBentByHandStaysBentAndTheTailFollows();
@@ -280,6 +281,53 @@ public class PuppetDangleBakeTest {
         MeshWarpSpec spec = specFor(rig);
         check("two ears off one head are two chains",
                 PuppetDangleBake.bakeAll(spec, rig, 1500L) == 2);
+    }
+
+    /** 12-23: lengthening an item left its tail still in the added time until the next puppet edit. */
+    static void anItemMadeLongerSwingsOn() {
+        PuppetRig rig = new PuppetRig();
+        rig.addPin(PuppetPin.Type.PIN, 0.5f, 0.3f);
+        rig.addPin(PuppetPin.Type.DANGLE, 0.7f, 0.3f);
+        MeshWarpSpec spec = specFor(rig);
+        MeshPoseTrack tr = spec.ensureTrack();
+        float[] pose = new float[spec.arity()];
+        tr.put(0L, new float[spec.arity()], null);
+        pose[1] = -0.2f;
+        tr.put(900L, pose, null);                          // the waist stops moving just before the old end
+        check("no first bake is made by a length change", !PuppetDangleBake.cover(spec, rig, 1000L));
+        PuppetDangleBake.bakeAll(spec, rig, 1000L);
+        float[] early = new float[spec.arity()], again = new float[spec.arity()];
+        spec.handlesAt(600L, early);
+        check("the same length asks for nothing", !PuppetDangleBake.cover(spec, rig, 1000L));
+        check("a shorter one asks for nothing", !PuppetDangleBake.cover(spec, rig, 400L));
+        float still = travel(spec, 1000L, 2500L);
+        check("made longer, the tail swings on", PuppetDangleBake.cover(spec, rig, 3000L));
+        float swings = travel(spec, 1000L, 2500L);
+        System.out.printf("    tail travel in the added time: before %.4f, after %.4f%n", still, swings);
+        check("and really moves in the added time", still < 1e-4f && swings > 0.01f);
+        spec.handlesAt(600L, again);
+        check("what was there before the old end is unchanged", java.util.Arrays.equals(early, again));
+        check("once is enough", !PuppetDangleBake.cover(spec, rig, 3000L));
+        check("to the end of the project: once, too", PuppetDangleBake.cover(spec, rig, Long.MAX_VALUE)
+                && !PuppetDangleBake.cover(spec, rig, Long.MAX_VALUE));
+        spec.track().shiftAll(500L);                       // its start dragged earlier: the keys stay on the film
+        check("a start dragged earlier swings from the new start", PuppetDangleBake.cover(spec, rig, 3500L)
+                && !PuppetDangleBake.cover(spec, rig, 3500L));
+        PuppetDangleBake.strip(spec, rig);
+        check("the person's own two keys are all that was ever theirs", spec.track().size() == 2);
+    }
+
+    /** How far the tail travels, in all, between two moments. */
+    static float travel(MeshWarpSpec spec, long from, long to) {
+        float sum = 0f;
+        float[] a = new float[spec.arity()], b = new float[spec.arity()];
+        spec.handlesAt(from, a);
+        for (long t = from + 33; t <= to; t += 33) {
+            spec.handlesAt(t, b);
+            sum += Math.abs(b[3] - a[3]) + Math.abs(b[2] - a[2]);
+            System.arraycopy(b, 0, a, 0, a.length);
+        }
+        return sum;
     }
 
     static void theBakeIsIdempotent() {

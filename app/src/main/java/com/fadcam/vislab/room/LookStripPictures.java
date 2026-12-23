@@ -37,7 +37,17 @@ public final class LookStripPictures {
     private static final class Job {
         final String json, cacheKey;
         final ImageView into;
-        Job(String json, String cacheKey, ImageView into) { this.json = json; this.cacheKey = cacheKey; this.into = into; }
+        final int w, h;
+        /** Not null: a Library card, whose still is also kept in the app's cache; run once the picture is in. */
+        final Runnable shown;
+        Job(String json, String cacheKey, ImageView into, int w, int h, Runnable shown) {
+            this.json = json; this.cacheKey = cacheKey; this.into = into; this.w = w; this.h = h; this.shown = shown;
+        }
+
+        void put(Bitmap b) {
+            into.setImageBitmap(b);
+            if (shown != null) shown.run();
+        }
     }
 
     private static final ArrayDeque<Job> QUEUE = new ArrayDeque<>();
@@ -61,11 +71,39 @@ public final class LookStripPictures {
         Bitmap have = CACHE.get(cacheKey);
         into.setImageBitmap(have);
         if (have != null) return;
-        QUEUE.add(new Job(json, cacheKey, into));
-        next(c.getApplicationContext(), w, h);
+        QUEUE.add(new Job(json, cacheKey, into, w, h, null));
+        next(c.getApplicationContext());
     }
 
-    private static void next(@NonNull Context app, int w, int h) {
+    /** The Library's cards (LF-b) are taller than a strip's, all one size so a look is drawn once for every grid. */
+    private static final int KEPT_W = 320, KEPT_H = 240;
+
+    /** As {@link #show}, for a Library card: the still is looked for in the app's cache first and kept there once drawn. */
+    public static void showKept(@NonNull Context c, @NonNull String json, @NonNull ImageView into, @NonNull Runnable shown) {
+        final Context app = c.getApplicationContext();
+        final String cacheKey = KEPT_W + "x" + KEPT_H + "|" + json.hashCode() + "|" + json.length();
+        final Job job = new Job(json, cacheKey, into, KEPT_W, KEPT_H, shown);
+        WANTS.put(into, cacheKey);
+        Bitmap have = CACHE.get(cacheKey);
+        if (have != null) { job.put(have); return; }
+        LookStillFiles.IO.execute(() -> {
+            Bitmap kept = LookStillFiles.read(app, json, KEPT_W, KEPT_H);
+            MAIN.post(() -> {
+                if (kept != null) CACHE.put(cacheKey, kept);
+                if (!cacheKey.equals(WANTS.get(into))) return;
+                if (kept != null) { job.put(kept); return; }
+                QUEUE.add(job);
+                next(app);
+            });
+        });
+    }
+
+    /** {@code into} shows something else now: a still on its way to it is not put there. */
+    public static void forget(@NonNull ImageView into) {
+        WANTS.remove(into);
+    }
+
+    private static void next(@NonNull Context app) {
         if (busy != null) return;
         Job j;
         while ((j = QUEUE.poll()) != null) {
@@ -73,12 +111,13 @@ public final class LookStripPictures {
         }
         if (j == null) return;
         if (CACHE.get(j.cacheKey) != null) {                                   // two cards with the same look
-            j.into.setImageBitmap(CACHE.get(j.cacheKey));
-            next(app, w, h);
+            j.put(CACHE.get(j.cacheKey));
+            next(app);
             return;
         }
         busy = j;
         final Job job = j;
+        final int w = j.w, h = j.h;
         final int mine = ++ticket;
         StudioVis vis = StudioVis.get(app);
         Runnable done = () -> {
@@ -91,16 +130,17 @@ public final class LookStripPictures {
                 Bitmap copy = got.copy(Bitmap.Config.ARGB_8888, false);           // StudioVis owns its picture: keep a copy
                 if (copy != null) {
                     CACHE.put(job.cacheKey, copy);
-                    if (job.cacheKey.equals(WANTS.get(job.into))) job.into.setImageBitmap(copy);
+                    if (job.cacheKey.equals(WANTS.get(job.into))) job.put(copy);
+                    if (job.shown != null) LookStillFiles.IO.execute(() -> LookStillFiles.write(app, job.json, w, h, copy));
                 }
             }
             busy = null;
-            next(app, w, h);
+            next(app);
         };
         if (vis.cannotDraw(KEY, job.json)) {                                   // VisLab already knows it cannot draw this one
             com.fadcam.FLog.i("LookStripPictures", "still " + job.cacheKey + ": cannot draw");
             busy = null;
-            next(app, w, h);
+            next(app);
             return;
         }
         // What this first call returns is the previous look's still (the newest for the key): only the answer after done counts.
@@ -108,7 +148,7 @@ public final class LookStripPictures {
         MAIN.postDelayed(() -> {                                               // a look that never answers keeps its swatch
             if (busy == job && mine == ticket) {
                 com.fadcam.FLog.i("LookStripPictures", "still " + job.cacheKey + ": no answer in " + GIVE_UP_MS + " ms");
-                busy = null; next(app, w, h);
+                busy = null; next(app);
             }
         }, GIVE_UP_MS);
     }

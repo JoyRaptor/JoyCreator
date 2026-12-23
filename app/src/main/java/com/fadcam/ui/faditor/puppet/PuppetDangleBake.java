@@ -101,6 +101,30 @@ public final class PuppetDangleBake {
         return baked;
     }
 
+    /**
+     * The item may be longer than when its tail was baked: bake again if the swing stops short of the end, or starts
+     * after the beginning. Never a first bake, and never for an item made shorter (its swing runs on past the edge,
+     * unseen, and is there when it is made longer again).
+     *
+     * @return true when the swing was baked again
+     */
+    public static boolean cover(MeshWarpSpec spec, PuppetRig rig, long spanMs) {
+        if (spec == null || rig == null || spec.track() == null) return false;
+        boolean dangles = false;
+        for (int i = 0; i < rig.pinCount(); i++) dangles |= rig.pin(i).type == PuppetPin.Type.DANGLE;
+        if (!dangles) return false;
+        adoptUnmarked(spec, rig);
+        long first = Long.MAX_VALUE, last = Long.MIN_VALUE;
+        for (MeshPoseTrack.Pose p : spec.track().poses()) {
+            if (!p.derived && p.under == null) continue;
+            first = Math.min(first, p.timeMs);
+            last = Math.max(last, p.timeMs);
+        }
+        if (last == Long.MIN_VALUE) return false;
+        if (first <= 0L && last + STEP_MS > Math.min(MAX_SPAN_MS, spanMs)) return false;
+        return bakeAll(spec, rig, spanMs) > 0;
+    }
+
     private static final String LINEAR = "LINEAR";
 
     /**

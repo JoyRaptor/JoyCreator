@@ -122,6 +122,10 @@ final class LibrarySource {
                         post(gen, listener, VideoLengths.apply(app, all), true, stateOf(f.state));
                     }
                 });
+                if (f.state == FolderReader.State.READ) {   // LIB-MESS: so Move to Trash still works once the phone is full
+                    com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(app);
+                    if (jf != null) jf.keepRoom();
+                }
             });
             // While the folder is walked on its own thread: each project's layers and running time
             // (slow on first sight, remembered after; see ProjectFacts).

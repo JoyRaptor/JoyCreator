@@ -71,6 +71,12 @@ public final class SoundDesk {
         /** Only sounds in the project: the close-up may have the picture's whole place. */
         boolean nothingToSee();
         boolean recording();
+        /** Whether these pieces of one recording can be cleaned: not cleaned yet, and all from one file. */
+        boolean canClean(@NonNull List<AudioClip> pieces);
+        /** Cleans them (noise, echo, hum, even loudness) as one step, and says whether it did. */
+        void clean(@NonNull List<AudioClip> pieces, @NonNull Consumer<Boolean> done);
+        /** The next step remembered belongs to the one before it: one Undo for both. */
+        void joinNextStep();
     }
 
     private final Activity a;
@@ -85,6 +91,10 @@ public final class SoundDesk {
     private final View close;
     private final SoundBar bar;
     private final FindPanel panel;
+    private final TidyPanel tidy;
+    /** What Tidy found; null while it listens. */
+    @Nullable private Found found;
+    private boolean tidying;
     @Nullable private StretchCards cards;
 
     @Nullable private String voiceId;
@@ -121,6 +131,7 @@ public final class SoundDesk {
         row.setPadding(side, side, side, side / 2);
         mark = small(row, R.string.sound_mark, this::mark);
         small(row, R.string.sound_find, this::find);
+        small(row, R.string.sound_tidy, this::openTidy);
         wordsButton = small(row, R.string.sound_words, host::openWords);
         HorizontalScrollView s = new HorizontalScrollView(a);
         s.setHorizontalScrollBarEnabled(false);
@@ -150,6 +161,10 @@ public final class SoundDesk {
             @Override public void cut() { cutFound(); }
             @Override public void close() { focus.stopFinding(); }
             @Override public void writeWords() { focus.stopFinding(); host.openWords(); }
+        });
+        tidy = new TidyPanel(a, new TidyPanel.Actions() {
+            @Override public void go(@NonNull boolean[] want) { tidyUp(want); }
+            @Override public void close() { closeTidy(); }
         });
         focus.addListener(this::focusChanged);
         stage.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -214,7 +229,10 @@ public final class SoundDesk {
         for (Seams.Seam s : allSeams) if (v != null && Seams.sameLane(s.left, v)) mine.add(s);
         seams = mine;
         words = null;
-        if (changed || moved) focus.clear();
+        if (changed || moved) {
+            focus.clear();
+            closeTidy();
+        }
         placeCloseUp();
         tellWords();
         wave.invalidate();
@@ -286,7 +304,10 @@ public final class SoundDesk {
 
     public void show(boolean on) {
         asked = on;
-        if (!on) focus.clear();
+        if (!on) {
+            focus.clear();
+            closeTidy();
+        }
         placeCloseUp();
     }
 
@@ -313,6 +334,7 @@ public final class SoundDesk {
 
     /** Back closes the newest thing first. */
     public boolean back() {
+        if (tidying) { closeTidy(); return true; }
         if (focus.finding()) { focus.stopFinding(); return true; }
         if (focus.picked() || focus.markedAt() >= 0) { focus.dropPick(); return true; }
         if (isShown() && !host.nothingToSee()) { show(false); return true; }
@@ -320,6 +342,7 @@ public final class SoundDesk {
     }
 
     private void focusChanged() {
+        if (focus.finding() || focus.picked()) closeTidy();
         boolean marking = focus.markedAt() >= 0;
         mark.setText(marking ? R.string.sound_mark_end : R.string.sound_mark);
         SheetKit.label(mark, mark.getText());
@@ -382,6 +405,11 @@ public final class SoundDesk {
     }
 
     private void cut(@NonNull List<long[]> spans, @NonNull String step, @NonNull Function<StretchCut, String> say) {
+        cut(spans, step, say, false);
+    }
+
+    /** @param joined it belongs to the step before: one Undo for both */
+    private void cut(@NonNull List<long[]> spans, @NonNull String step, @NonNull Function<StretchCut, String> say, boolean joined) {
         Timeline tl = host.timeline();
         AudioClip v = voice;
         if (tl == null || v == null) return;
@@ -402,6 +430,7 @@ public final class SoundDesk {
                 JoyToast.warn(a, R.string.sound_cut_nothing, Toast.LENGTH_SHORT).show();
                 return;
             }
+            if (joined) host.joinNextStep();
             took(c, v, step, say.apply(c), spans.get(0)[0]);
         });
     }
@@ -459,7 +488,25 @@ public final class SoundDesk {
 
     // ── ums and gaps ─────────────────────────────────────────────────────────────────────────────────────────────
 
+    private static final class Found {
+        List<SoundMarks.Mark> marks = new ArrayList<>();
+        List<long[]> ends = Collections.emptyList();
+
+        int count(@NonNull SoundMarks.Kind k) {
+            int n = 0;
+            for (SoundMarks.Mark m : marks) if (m.kind == k) n++;
+            return n;
+        }
+    }
+
     private void find() {
+        search(() -> focus.find(SoundMarks.words(words())), f -> {
+            if (focus.finding()) focus.find(f.marks);
+        });
+    }
+
+    /** Listens to everybody who talks, then says what could go; {@code first} runs before, when it may take a while. */
+    private void search(@NonNull Runnable first, @NonNull Consumer<Found> then) {
         Timeline tl = host.timeline();
         AudioClip v = voice;
         if (tl == null || v == null) return;
@@ -470,15 +517,76 @@ public final class SoundDesk {
         for (AudioClip c : StretchCut.across(tl.getAudioClips(), v, all)) ask.addAll(Seams.whole(tl.getAudioClips(), c));
         String was = signature;
         listening = !allHeard(ask);
-        focus.find(SoundMarks.words(words()));
+        first.run();
         listen(ask, () -> {
             listening = false;
-            if (!focus.finding() || host.timeline() != tl || !was.equals(signature)) return;
+            if (host.timeline() != tl || !was.equals(signature)) return;
             Map<AudioClip, List<long[]>> h = heardIn(ask);
-            List<SoundMarks.Mark> found = new ArrayList<>(SoundMarks.words(words()));
-            found.addAll(SoundMarks.gaps(tl.getAudioClips(), v, StretchCut.together(tl.getAudioClips(), v, all, h), h));
-            focus.find(found);
+            List<AudioClip> others = StretchCut.together(tl.getAudioClips(), v, all, h);
+            Found f = new Found();
+            f.marks.addAll(SoundMarks.words(words()));
+            f.marks.addAll(SoundMarks.gaps(tl.getAudioClips(), v, others, h));
+            f.ends = SoundMarks.ends(tl.getAudioClips(), v, others, h);
+            then.accept(f);
         });
+    }
+
+    // ── tidy ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    private void openTidy() {
+        if (voice == null) return;
+        focus.clear();
+        tidying = true;
+        found = null;
+        tidy.reset();
+        search(this::showTidy, f -> {
+            found = f;
+            if (tidying) showTidy();
+        });
+    }
+
+    private void showTidy() {
+        put(tidy, root, true, false);
+        Timeline tl = host.timeline();
+        tidy.show(tl != null && host.canClean(Seams.whole(tl.getAudioClips(), voice)),
+                found == null ? null : new int[]{0, found.ends.size(), found.count(SoundMarks.Kind.GAP), found.count(SoundMarks.Kind.UM)},
+                !words().words.isEmpty());
+    }
+
+    private void closeTidy() {
+        if (!tidying) return;
+        tidying = false;
+        put(tidy, root, false, false);
+    }
+
+    /** Everything that is ticked, in one go and one Undo. */
+    private void tidyUp(@NonNull boolean[] want) {
+        Timeline tl = host.timeline();
+        Found f = found;
+        if (tl == null || voice == null || f == null) return;
+        List<long[]> spans = new ArrayList<>();
+        if (want[TidyPanel.ENDS]) spans.addAll(f.ends);
+        for (SoundMarks.Mark m : f.marks) {
+            if (m.kind == SoundMarks.Kind.GAP && want[TidyPanel.GAPS] || m.kind == SoundMarks.Kind.UM && want[TidyPanel.UMS]) {
+                spans.add(new long[]{m.from, m.to});
+            }
+        }
+        spans.sort(java.util.Comparator.comparingLong(s -> s[0]));
+        closeTidy();
+        if (!want[TidyPanel.CLEAN]) {
+            if (!spans.isEmpty()) cutTidy(spans, false);
+            return;
+        }
+        String was = signature;
+        host.pause();
+        host.clean(Seams.whole(tl.getAudioClips(), voice), did -> {
+            look();
+            if (!spans.isEmpty() && host.timeline() == tl && was.equals(signature)) cutTidy(spans, did);
+        });
+    }
+
+    private void cutTidy(@NonNull List<long[]> spans, boolean joined) {
+        cut(spans, a.getString(R.string.sound_tidy), c -> a.getString(R.string.sound_tidy_done, seconds(c.savedMs)), joined);
     }
 
     private boolean allHeard(@NonNull List<AudioClip> clips) {

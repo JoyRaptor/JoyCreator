@@ -97,6 +97,13 @@ public class FanOnPhoneTest {
 
     private void take(int n, boolean withPause) {
         long asked = System.currentTimeMillis();
+        try {
+            rig.openMenu();
+        } catch (AssertionError e) {
+            rig.shot("phone_lost");
+            throw new AssertionError(e.getMessage() + "; tab at " + rig.place(C.TAB).toShortString() + ", touches that fell through: " + rig.fellThrough
+                    + ", locked: " + rig.app.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked(), e);
+        }
         rig.press(C.RECORD);
         until("take " + n + " starts, or Android asks", 25_000, () -> recording() || questionUp());
         if (questionUp()) {

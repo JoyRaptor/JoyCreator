@@ -751,11 +751,10 @@ public class GLRecordingPipeline {
                     }
                 });
 
+                // On the drawing thread: laid out here its picture went nowhere, and words that never change
+                // (Joy Creator, one's own) then never came into the film at all.
                 try {
-                    if (watermarkInfoProvider != null) {
-                        String initial = watermarkInfoProvider.getWatermarkText();
-                        glRenderer.setWatermarkText(initial != null ? initial : "");
-                    }
+                    updateWatermark();
                 } catch (Exception e) {
                     FLog.w(TAG, "Failed to apply initial watermark", e);
                 }

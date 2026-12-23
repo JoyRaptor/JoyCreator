@@ -16,14 +16,9 @@ import static com.fadcam.fadrec.ui.PageTouch.words;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import android.annotation.SuppressLint;
 import android.graphics.Bitmap;
 import android.graphics.Matrix;
-import android.hardware.camera2.CameraDevice;
-import android.hardware.camera2.CameraManager;
 import android.media.MediaMetadataRetriever;
-import android.os.Handler;
-import android.os.HandlerThread;
 import android.util.Log;
 import android.view.TextureView;
 import android.view.View;
@@ -45,7 +40,6 @@ import org.junit.runners.MethodSorters;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 
 /** The camera page: by touch, every choice changes the picture on it, and the film made next is that picture. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -105,17 +99,17 @@ public class CameraPageTest extends CameraRoomCase {
         calm(true);
         room();
         page();
-        AtomicReference<CameraDevice> mine = new AtomicReference<>();
-        HandlerThread t = new HandlerThread("another app");
-        t.start();
-        grab(mine, new Handler(t.getLooper()));
-        until("it says the camera is taken", 20_000, () -> said(R.string.camera_page_busy));
-        rig.shot("page_3_busy");
-        open(R.id.camera_page_shape);
-        assertTrue("choices still work", chips().size() > 1);
-        if (mine.get() != null) mine.get().close();
+        // Android itself takes the camera away and keeps it, as when another app has it.
+        shell("cmd media.camera set-uid-state " + rig.app.getPackageName() + " idle");
+        try {
+            until("it says the camera is taken", 30_000, () -> said(R.string.camera_page_busy));
+            rig.shot("page_3_busy");
+            open(R.id.camera_page_shape);
+            assertTrue("choices still work", chips().size() > 1);
+        } finally {
+            shell("cmd media.camera reset-uid-state " + rig.app.getPackageName());
+        }
         until("the picture comes back by itself", 40_000, () -> !shown(byId(R.id.camera_page_words)) && live(R.id.camera_page_picture));
-        t.quitSafely();
         tap(byId(R.id.livepage_back));
         until("the room", 6000, () -> !shown(byId(R.id.camera_page)));
         until("live", 20_000, CameraRoomCase::live);
@@ -288,10 +282,16 @@ public class CameraPageTest extends CameraRoomCase {
         return fresh().iterator().next();
     }
 
+    /** A second before the end. */
+    private static long at(MediaMetadataRetriever r) {
+        String ms = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+        return ms == null ? 6_000_000L : Math.max(6000L, Long.parseLong(ms) - 1000L) * 1000L;
+    }
+
     private static Bitmap frame(File f) throws Exception {
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         r.setDataSource(f.getAbsolutePath());
-        Bitmap b = r.getFrameAtTime(6_000_000L, MediaMetadataRetriever.OPTION_CLOSEST);     // the light has settled by then
+        Bitmap b = r.getFrameAtTime(at(r), MediaMetadataRetriever.OPTION_CLOSEST);     // the light has settled by then
         Log.i(TAG, f.getName() + " " + b.getWidth() + "x" + b.getHeight() + " at "
                 + r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE));
         r.release();
@@ -339,16 +339,5 @@ public class CameraPageTest extends CameraRoomCase {
         float k = Math.min(seen.getWidth() / (float) saved.getWidth(), seen.getHeight() / (float) saved.getHeight());
         int w = Math.min(seen.getWidth(), Math.round(saved.getWidth() * k)), h = Math.min(seen.getHeight(), Math.round(saved.getHeight() * k));
         return FilmTruthTest.apart(saved, Bitmap.createBitmap(seen, (seen.getWidth() - w) / 2, (seen.getHeight() - h) / 2, w, h));
-    }
-
-    /** Takes the back camera as another app would. */
-    @SuppressLint("MissingPermission")
-    private void grab(AtomicReference<CameraDevice> to, Handler h) throws Exception {
-        CameraManager m = rig.app.getSystemService(CameraManager.class);
-        m.openCamera("0", new CameraDevice.StateCallback() {
-            @Override public void onOpened(CameraDevice d) { to.set(d); }
-            @Override public void onDisconnected(CameraDevice d) { d.close(); }
-            @Override public void onError(CameraDevice d, int e) { d.close(); }
-        }, h);
     }
 }

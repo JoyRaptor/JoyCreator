@@ -238,6 +238,7 @@ public class StampPageFragment extends BaseFragment implements FilmStage.Host {
             @Override public void onTextChanged(CharSequence s, int a, int n, int m) { }
             @Override public void afterTextChanged(Editable e) {
                 prefs.setWatermarkCustomText(e.toString().trim());      // the picture reads it within a second
+                page.refresh();
             }
         });
         t.setOnEditorActionListener((v, a, e) -> {

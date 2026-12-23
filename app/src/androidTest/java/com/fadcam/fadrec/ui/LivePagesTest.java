@@ -176,6 +176,7 @@ public class LivePagesTest extends CameraRoomCase {
         r.setDataSource(f.getAbsolutePath());
         Bitmap saved = r.getFrameAtTime(6_000_000L, MediaMetadataRetriever.OPTION_CLOSEST);
         r.release();
+        f.delete();
         PageTouch.save(rig.app.getFilesDir(), "stamp_saved", saved);
         assertTrue("the film has the words", ink(corner(saved)) > 50);
         float d = FilmTruthTest.apart(corner(saved), corner(seen));

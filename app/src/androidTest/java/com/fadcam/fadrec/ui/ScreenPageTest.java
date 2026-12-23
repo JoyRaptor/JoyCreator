@@ -89,7 +89,7 @@ public class ScreenPageTest extends HoverCase {
         chip("Auto");
         until("and auto", 3000, () -> prefs.getScreenRecordingBitrate() == 0);
 
-        film("full_hd", R.id.screen_page_quality, "Full HD");
+        film("full_hd", R.id.screen_page_quality, "FHD");
         film("half", R.id.screen_page_quality, "½");
         film("sideways", R.id.screen_page_way, "Sideways");
         assertTrue(wrong.toString(), wrong.isEmpty());

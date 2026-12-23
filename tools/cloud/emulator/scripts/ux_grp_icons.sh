@@ -7,8 +7,9 @@ pick_assets
 P=TEST-icons
 seed_project $P "TEST icons" "$(pick_timeline 0)"
 park $P
-# icon <label>: the middle of the icon: the button's box is the biggest thing with that hover label, the icon sits above
-# the name in it, so 6 dp over its middle
+# icon <label>: the middle of the icon: the button's box is the biggest thing with that hover label. Its
+# bottom is cut off in the dump (2125 of 2220), so its reported middle is a strip above the icon, where a tap always
+# worked: count from its top, 20 dp down
 icon() {
     dump >/dev/null
     python3 - "$1" "$(adb shell wm density | grep -oE '[0-9]+' | tail -1)" "$HERE_LIB" > /tmp/icon.xy <<'PY'
@@ -20,7 +21,7 @@ for k in n: print("  has", k["b"], k["text"], k["click"], file=sys.stderr)
 n = [k for k in n if k["b"][2] > k["b"][0] and k["b"][3] > k["b"][1]]
 if n:
     k = max(n, key=lambda k: (k["b"][2] - k["b"][0]) * (k["b"][3] - k["b"][1]))
-    print(k["cx"], int(k["cy"] - 6 * int(sys.argv[2]) / 160))
+    print(k["cx"], int(k["b"][1] + 20 * int(sys.argv[2]) / 160))
 PY
     IX=""; IY=""; read -r IX IY < /tmp/icon.xy || true
     [ -n "$IX" ] || { fail "no button called $1 on the screen"; return; }

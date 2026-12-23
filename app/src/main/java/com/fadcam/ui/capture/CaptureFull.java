@@ -421,13 +421,13 @@ final class CaptureFull {
 
     void paint() {
         if (!on) return;
-        CameraType cam = prefs.getCameraSelection();
+        CameraType cam = CaptureCamera.big(picture.getContext());
         tapFocus.paint(prefs.isFullscreenTapToFocusEnabled());
         holdFocus.paint(focusHeld());
         holdLight.paint(prefs.isAeLockedSaved());
         mirror.view.setVisibility(cam == CameraType.FRONT ? View.VISIBLE : View.GONE);
         mirror.paint(prefs.isFrontVideoMirrorEnabled());
-        float z = cam == null ? 1f : prefs.getSpecificZoomRatio(cam);
+        float z = prefs.getSpecificZoomRatio(cam);
         boolean zoomed = Math.abs(z - 1f) > 0.04f;
         zoom.setVisibility(zoomed ? View.VISIBLE : View.GONE);
         if (zoomed) {

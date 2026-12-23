@@ -782,7 +782,7 @@ public class RecordingService extends Service {
      * Also saves the zoom ratio to preferences for the current camera type.
      */
     private void applyZoomRatio(float zoomRatio) {
-        CameraType currentCamera = sharedPreferencesManager.getCameraSelection();
+        CameraType currentCamera = cameraNow();
         float panX = sharedPreferencesManager.getSpecificPanX(currentCamera);
         float panY = sharedPreferencesManager.getSpecificPanY(currentCamera);
         applyZoomAndPan(zoomRatio, panX, panY);
@@ -840,7 +840,7 @@ public class RecordingService extends Service {
                 captureSession.setRepeatingRequest(
                         captureRequestBuilder.build(), null, backgroundHandler);
 
-                CameraType currentCamera = sharedPreferencesManager.getCameraSelection();
+                CameraType currentCamera = cameraNow();
                 sharedPreferencesManager.setSpecificZoomRatio(currentCamera, clampedZoom);
                 sharedPreferencesManager.setSpecificPan(currentCamera, 0.0f, 0.0f);
                 FLog.d(TAG, "applyZoomAndPan: CONTROL_ZOOM_RATIO ultra-wide ratio=" + clampedZoom);
@@ -886,7 +886,7 @@ public class RecordingService extends Service {
                             captureRequestBuilder.build(), null, backgroundHandler);
 
                     // Persist both zoom and pan
-                    CameraType currentCamera = sharedPreferencesManager.getCameraSelection();
+                    CameraType currentCamera = cameraNow();
                     sharedPreferencesManager.setSpecificZoomRatio(currentCamera, clampedZoom);
                     sharedPreferencesManager.setSpecificPan(currentCamera, clampedPanX, clampedPanY);
 
@@ -901,7 +901,7 @@ public class RecordingService extends Service {
                         android.hardware.camera2.CaptureRequest.CONTROL_ZOOM_RATIO, clampedZoom);
                 captureSession.setRepeatingRequest(
                         captureRequestBuilder.build(), null, backgroundHandler);
-                CameraType currentCamera = sharedPreferencesManager.getCameraSelection();
+                CameraType currentCamera = cameraNow();
                 sharedPreferencesManager.setSpecificZoomRatio(currentCamera, clampedZoom);
                 FLog.d(TAG, "applyZoomAndPan: CONTROL_ZOOM_RATIO fallback (no sensor info) ratio=" + clampedZoom);
             } else {
@@ -1074,12 +1074,6 @@ public class RecordingService extends Service {
             return START_STICKY;
         }
         if (Constants.INTENT_ACTION_START_PREVIEW_ONLY.equals(action)) {
-            CameraType selectedType = sharedPreferencesManager.getCameraSelection();
-            if (selectedType != null && selectedType.isDual()) {
-                FLog.w(TAG, "Preview-only mode is not supported for Dual PiP");
-                JoyToast.warn(this, getString(R.string.toast_preview_only_front_back), Toast.LENGTH_SHORT).show();
-                return START_STICKY;
-            }
             if (isWorkingInProgress()) {
                 FLog.d(TAG, "Ignoring preview-only start: recording already active");
                 return START_STICKY;
@@ -1255,7 +1249,7 @@ public class RecordingService extends Service {
                 askedWith = new Intent(intent);
                 clearRecordingTimelineState();
                 sharedPreferencesManager.setRecordingInProgress(true);
-                CameraType selectedType = sharedPreferencesManager.getCameraSelection();
+                CameraType selectedType = cameraNow();
                 recordingSessionCameraSource = selectedType == CameraType.FRONT
                         ? RecordingStoragePaths.CameraSource.FRONT
                         : RecordingStoragePaths.CameraSource.BACK;
@@ -1482,7 +1476,7 @@ public class RecordingService extends Service {
                     applyZoomAndPan(zoomRatio, panX, panY);
                     // Notify HomeFragment so pan overlay updates in real time
                     android.content.Intent zoomBcast = new android.content.Intent(Constants.BROADCAST_ON_ZOOM_CHANGED);
-                    CameraType cam = sharedPreferencesManager.getCameraSelection();
+                    CameraType cam = cameraNow();
                     zoomBcast.putExtra(Constants.EXTRA_BROADCAST_ZOOM_RATIO, sharedPreferencesManager.getSpecificZoomRatio(cam));
                     zoomBcast.putExtra(Constants.EXTRA_BROADCAST_PAN_X, sharedPreferencesManager.getSpecificPanX(cam));
                     zoomBcast.putExtra(Constants.EXTRA_BROADCAST_PAN_Y, sharedPreferencesManager.getSpecificPanY(cam));
@@ -1490,7 +1484,7 @@ public class RecordingService extends Service {
                 } else {
                     applyZoomRatio(zoomRatio); // preserves saved pan internally
                     // Notify HomeFragment; read effective pan from SharedPreferences
-                    CameraType cam = sharedPreferencesManager.getCameraSelection();
+                    CameraType cam = cameraNow();
                     float broadcastPanX = sharedPreferencesManager.getSpecificPanX(cam);
                     float broadcastPanY = sharedPreferencesManager.getSpecificPanY(cam);
                     android.content.Intent zoomBcast = new android.content.Intent(Constants.BROADCAST_ON_ZOOM_CHANGED);
@@ -1587,7 +1581,7 @@ public class RecordingService extends Service {
             }
             backgroundHandler.post(() -> {
                 CameraType selected = sharedPreferencesManager != null
-                        ? sharedPreferencesManager.getCameraSelection()
+                        ? cameraNow()
                         : CameraType.BACK;
                 PhotoStorageHelper.ShotSource shotSource = selected == CameraType.FRONT
                         ? PhotoStorageHelper.ShotSource.SELFIE
@@ -3473,6 +3467,13 @@ public class RecordingService extends Service {
 
     }
 
+    /** The camera this recorder uses: the chosen one, and with two at once the one that has the big picture. */
+    private CameraType cameraNow() {
+        CameraType chosen = sharedPreferencesManager.getCameraSelection();
+        if (chosen == null || !chosen.isDual()) return chosen;
+        return sharedPreferencesManager.isDualFrontMain() ? CameraType.FRONT : CameraType.BACK;
+    }
+
     private void openCamera() {
         if (cameraManager == null) {
             FLog.e(TAG, "openCamera: CameraManager (class field) is null.");
@@ -3486,13 +3487,7 @@ public class RecordingService extends Service {
             return;
         }
 
-        CameraType selectedType = sharedPreferencesManager.getCameraSelection();
-
-        // DUAL_PIP is handled by DualCameraRecordingService — guard against accidental use here.
-        if (selectedType != null && selectedType.isDual()) {
-            FLog.w(TAG, "openCamera: DUAL_PIP reached RecordingService — falling back to BACK");
-            selectedType = CameraType.BACK;
-        }
+        CameraType selectedType = cameraNow();
 
         String cameraToOpenId = null;
 
@@ -3882,7 +3877,7 @@ public class RecordingService extends Service {
                 failoverTo = EarlyFailover.fallbackFor(error,
                         recordingState == RecordingState.STARTING || recordingState == RecordingState.IN_PROGRESS,
                         takeAskedAtMs > 0 ? SystemClock.elapsedRealtime() - takeAskedAtMs : -1L,
-                        sharedPreferencesManager.getCameraSelection() == CameraType.FRONT,
+                        cameraNow() == CameraType.FRONT,
                         camera.getId(), Constants.DEFAULT_BACK_CAMERA_ID, earlyFailoverTried);
             } catch (Exception e) {
                 FLog.w(TAG, "REC-uw: failover check: " + e.getMessage());
@@ -4093,7 +4088,7 @@ public class RecordingService extends Service {
             }
             // Get camera characteristics for frame rate handling
             CameraManager cameraManager = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
-            CameraType cameraType = sharedPreferencesManager.getCameraSelection();
+            CameraType cameraType = cameraNow();
             String cameraId = getCameraId(cameraManager, cameraType);
             CameraCharacteristics characteristics = null;
             if (cameraId != null) {
@@ -4180,7 +4175,7 @@ public class RecordingService extends Service {
 
             // Get camera characteristics for frame rate handling
             CameraManager cameraManager = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
-            CameraType cameraType = sharedPreferencesManager.getCameraSelection();
+            CameraType cameraType = cameraNow();
             String cameraId = getCameraId(cameraManager, cameraType);
             CameraCharacteristics characteristics = null;
 
@@ -4433,7 +4428,7 @@ public class RecordingService extends Service {
             try {
                 // Can't get surfaces from the failed session, need to recreate them
                 CameraManager cameraManager = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
-                CameraType cameraType = sharedPreferencesManager.getCameraSelection();
+                CameraType cameraType = cameraNow();
                 String cameraId = getCameraId(cameraManager, cameraType);
                 CameraCharacteristics characteristics = null;
 
@@ -6472,7 +6467,7 @@ public class RecordingService extends Service {
             Size resolution = sharedPreferencesManager.getCameraResolution();
             int videoWidth = resolution.getWidth();
             int videoHeight = resolution.getHeight();
-            CameraType cameraType = sharedPreferencesManager.getCameraSelection();
+            CameraType cameraType = cameraNow();
             int videoFramerate = sharedPreferencesManager.getSpecificVideoFrameRate(cameraType);
             String orientation = sharedPreferencesManager.getVideoOrientation();
             VideoCodec selectedCodec = sharedPreferencesManager.getVideoCodec();
@@ -6862,7 +6857,7 @@ public class RecordingService extends Service {
             int videoHeight = resolution.getHeight();
             
             int recordingBitrate = getVideoBitrate();  // Reads preset bitrate if streaming
-            int recordingFps = sharedPreferencesManager.getSpecificVideoFrameRate(sharedPreferencesManager.getCameraSelection());
+            int recordingFps = sharedPreferencesManager.getSpecificVideoFrameRate(cameraNow());
             if (isStreamingActive && recordingFps > 0) {
                 int streamFpsCap = fadcamPrefs.getInt("stream_fps_cap", -1);
                 if (streamFpsCap > 0 && recordingFps > streamFpsCap) {
@@ -6875,7 +6870,7 @@ public class RecordingService extends Service {
 
             // Get sensor orientation
             CameraManager cameraManager = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
-            CameraType cameraType = sharedPreferencesManager.getCameraSelection();
+            CameraType cameraType = cameraNow();
             String cameraId = getCameraId(cameraManager, cameraType);
             int sensorOrientation = 0;
             if (cameraId != null) {
@@ -7231,7 +7226,7 @@ public class RecordingService extends Service {
         // Save the current camera ID for reconnection
         String cameraToReconnect = null;
         try {
-            CameraType cameraType = sharedPreferencesManager.getCameraSelection();
+            CameraType cameraType = cameraNow();
             cameraToReconnect = getCameraId(cameraManager, cameraType);
             if (cameraToReconnect == null) {
                 FLog.e(TAG, "Could not determine camera ID for reconnection");

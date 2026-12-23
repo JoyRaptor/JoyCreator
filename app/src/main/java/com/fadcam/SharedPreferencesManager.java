@@ -2463,6 +2463,11 @@ public class SharedPreferencesManager {
         sharedPreferences.edit().putBoolean("capture_sound_trigger", enabled).apply();
     }
 
+    /** Two cameras at once: the front camera has the big picture. */
+    public boolean isDualFrontMain() {
+        return "FRONT".equals(sharedPreferences.getString(Constants.PREF_DUAL_CAMERA_PRIMARY, "BACK"));
+    }
+
     /** Front and back saved as two files, to arrange as layers in Studio (FOLD-1). */
     public boolean isDualTwoFiles() {
         return sharedPreferences.getBoolean("dualcam_two_files", false);

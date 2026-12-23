@@ -160,7 +160,11 @@ public class GLWatermarkRenderer {
         pipInRecording = in;
     }
     /** Whether cameras are swapped — when true, textures are drawn in reverse roles. */
-    private volatile boolean camerasSwapped = false;
+    private boolean camerasSwapped = false;
+    /** Asked for from outside; taken up before a frame is drawn, never in the middle of one. */
+    private volatile boolean wantSwapped = false;
+    /** The camera that has the big picture unless swapped is the front one. */
+    private boolean firstIsFront;
     /** PiP shader program handle for rounded corner + border rendering. */
     private int pipProgram = 0;
     private int pipPositionHandle;
@@ -678,7 +682,8 @@ public class GLWatermarkRenderer {
             // recordingMvpMatrix (getRequiredRotation, distinct per ROTATION_0/90/180/270), so the old
             // hardcoded landscape vertical-flip — which keyed off the orientation SETTING string and so
             // treated ROTATION_90 and _270 identically (one came out upside-down) — is removed.
-            float[] encoderTexMatrix = withScreenTurn(texMatrix);
+            if (pipEnabled) updatePipTexture();
+            float[] encoderTexMatrix = withScreenTurn(camerasSwapped ? pipLatestTexMatrix : texMatrix);
             float[] encoderCameraMvp = recordingMvpMatrix;
             if (isFullscreenCameraFront() && frontVideoMirrorEnabled) {
                 encoderTexMatrix = applyHorizontalTexFlip(encoderTexMatrix);
@@ -694,30 +699,16 @@ public class GLWatermarkRenderer {
                 if (oesTextureId != 0) {
                     GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId);
                 }
-                // Full-screen draw — always uses oesTextureId (which points to the correct
-                // camera after any swap). When swapped, use pipLatestTexMatrix since the
-                // texture data comes from the PiP camera but encoderTexMatrix is from primary.
-                // Apply mirror flip if the front camera's texture is being shown fullscreen.
-                float[] fsTexMatrix = camerasSwapped ? pipLatestTexMatrix : encoderTexMatrix;
-                // pipLatestTexMatrix is raw from pipSurfaceTexture — apply flip if fullscreen camera is front
-                if (camerasSwapped && isFullscreenCameraFront() && frontVideoMirrorEnabled) {
-                    fsTexMatrix = applyHorizontalTexFlip(fsTexMatrix);
-                }
                 if (mFullFrameBlit != null) {
-                    if (!camerasSwapped) {
-                        drawOESTexture(encoderCameraMvp, fsTexMatrix);
-                    } else {
-                        drawOESTextureWithId(oesTextureId, encoderCameraMvp, fsTexMatrix);
-                    }
+                    drawOESTexture(encoderCameraMvp, encoderTexMatrix);
                 } else {
-                    drawWithFallbackMethodId(oesTextureId, encoderCameraMvp, fsTexMatrix);
+                    drawWithFallbackMethodId(bigTextureId(), encoderCameraMvp, encoderTexMatrix);
                 }
 
                 // Draw PiP overlay (if dual camera mode is active)
                 // Use identity MVP for PiP so rotation doesn't distort the PiP rectangle.
                 // The PiP geometry is computed in post-rotation NDC space.
                 if (pipEnabled) {
-                    updatePipTexture();
                     if (pipInRecording) drawPipOverlay(pipMvpMatrix); // identity, not recordingMvpMatrix
                 }
 
@@ -892,7 +883,8 @@ public class GLWatermarkRenderer {
 
             // Raw transform in every orientation; previewMvpMatrix handles the rotation (mirrors the
             // encoder path above). The orientation-string landscape flip is removed.
-            float[] previewTexMatrix = withScreenTurn(texMatrix);
+            if (pipEnabled) updatePipTexture();
+            float[] previewTexMatrix = withScreenTurn(camerasSwapped ? pipLatestTexMatrix : texMatrix);
             float[] previewCameraMvp = previewMvpMatrix;
             if (isFullscreenCameraFront() && frontVideoMirrorEnabled) {
                 previewTexMatrix = applyHorizontalTexFlip(previewTexMatrix);
@@ -930,7 +922,6 @@ public class GLWatermarkRenderer {
             // Draw PiP overlay on preview too (if dual camera mode is active)
             // Use identity MVP for PiP so aspect-ratio correction doesn't distort it.
             if (pipEnabled) {
-                updatePipTexture();
                 drawPipOverlay(pipMvpMatrix); // identity, not previewMvpMatrix
             }
 
@@ -1642,7 +1633,7 @@ public class GLWatermarkRenderer {
 
     private void drawOESTexture(float[] mvpMatrix, float[] texMatrix) {
         try {
-            if (released || oesTextureId == 0) {
+            if (released || bigTextureId() == 0) {
                 FLog.w(TAG, "drawOESTexture: Renderer released or OES texture invalid, skipping draw");
                 return;
             }
@@ -1662,7 +1653,7 @@ public class GLWatermarkRenderer {
                     lastNoExternalTextureWarnMs = now;
                 }
                 try {
-                    GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId);
+                    GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, bigTextureId());
                     // Clear any existing GL errors
                     int error = GLES20.glGetError();
                     if (error != GLES20.GL_NO_ERROR) {
@@ -1717,7 +1708,7 @@ public class GLWatermarkRenderer {
                         }
                     }
                     try {
-                        mFullFrameBlit.drawFrame(oesTextureId, texMatrix);
+                        mFullFrameBlit.drawFrame(bigTextureId(), texMatrix);
                     } catch (RuntimeException e) {
                         FLog.e(TAG, "Error with mFullFrameBlit, trying fallback method", e);
                         drawWithFallbackMethod(mvpMatrix, texMatrix);
@@ -1760,7 +1751,7 @@ public class GLWatermarkRenderer {
 
             // Set up texture
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId);
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, bigTextureId());
             GLES20.glUniform1i(oesTextureHandle, 0);
 
             // Set exposure compensation uniform
@@ -1776,42 +1767,6 @@ public class GLWatermarkRenderer {
             GLES20.glUseProgram(0);
         } catch (Exception e) {
             FLog.e(TAG, "Error in fallback drawing method", e);
-        }
-    }
-
-    /**
-     * Draws a specific OES texture ID as full-screen using the grafika FullFrameRect.
-     * Used when cameras are swapped — draws the PiP texture as the primary full-screen image.
-     *
-     * @param textureId OES texture ID to draw.
-     * @param mvpMatrix Model-View-Projection matrix.
-     * @param texMatrix Texture transform matrix.
-     */
-    private void drawOESTextureWithId(int textureId, float[] mvpMatrix, float[] texMatrix) {
-        try {
-            if (released || textureId == 0) return;
-
-            if (mFullFrameBlit != null) {
-                try {
-                    com.fadcam.opengl.grafika.Texture2dProgram program = mFullFrameBlit.getProgram();
-                    if (program != null) {
-                        int programHandle = program.getProgramHandle();
-                        GLES20.glUseProgram(programHandle);
-                        int mvpLoc = GLES20.glGetUniformLocation(programHandle, "uMVPMatrix");
-                        if (mvpLoc >= 0) {
-                            GLES20.glUniformMatrix4fv(mvpLoc, 1, false, mvpMatrix, 0);
-                        }
-                    }
-                    mFullFrameBlit.drawFrame(textureId, texMatrix);
-                } catch (Exception e) {
-                    FLog.w(TAG, "drawOESTextureWithId: grafika draw failed, using fallback", e);
-                    drawWithFallbackMethodId(textureId, mvpMatrix, texMatrix);
-                }
-            } else {
-                drawWithFallbackMethodId(textureId, mvpMatrix, texMatrix);
-            }
-        } catch (Exception e) {
-            FLog.e(TAG, "Error in drawOESTextureWithId", e);
         }
     }
 
@@ -2251,6 +2206,7 @@ public class GLWatermarkRenderer {
         }
         this.pipConfig = config;
         this.pipEnabled = true;
+        this.firstIsFront = config.getPrimaryCamera() == DualCameraConfig.PrimaryCamera.FRONT;
 
         // Create second OES texture for PiP camera
         int[] textures = new int[1];
@@ -2303,23 +2259,16 @@ public class GLWatermarkRenderer {
     }
 
     /**
-     * Swaps primary ↔ PiP camera rendering by exchanging texture IDs and frame flags.
-     * SurfaceTextures are NOT swapped because the camera sessions write to fixed Surface
-     * objects tied to specific SurfaceTexture producers. Only the texture IDs the renderer
-     * reads from are swapped, so the full-screen draw uses the PiP camera's texture and
-     * the PiP overlay uses the primary camera's texture.
+     * Draws the second camera big and the first one small (or back again). Both cameras go on filming into their own
+     * textures; only which texture is drawn where changes, so a take has no gap and no camera is set up again.
      */
-    public void swapCameras() {
-        camerasSwapped = !camerasSwapped;
-        FLog.d(TAG, "Cameras swapped: " + camerasSwapped);
+    public void setCamerasSwapped(boolean swapped) {
+        wantSwapped = swapped;
     }
 
-    /** Set by dual camera service when it swaps camera sessions.
-     *  Used by isFullscreenCameraFront() for correct rotation/flip. */
-    private volatile boolean fullscreenCameraIsFront;
-
-    public void setFullscreenCameraIsFront(boolean front) {
-        this.fullscreenCameraIsFront = front;
+    /** The texture of the camera that has the big picture. */
+    private int bigTextureId() {
+        return camerasSwapped ? pipOesTextureId : oesTextureId;
     }
 
     /**
@@ -2500,7 +2449,7 @@ public class GLWatermarkRenderer {
             return;
         }
 
-        // PiP always draws pipOesTextureId (which points to the correct camera
+        // The small picture is the other camera's texture (the correct camera
         // after swap). Use the SurfaceTexture that produced this texture for the matrix.
         SurfaceTexture pipMatrixST = camerasSwapped ? cameraSurfaceTexture : pipSurfaceTexture;
         float[] currentPipTexMatrix = new float[16];
@@ -2563,7 +2512,7 @@ public class GLWatermarkRenderer {
 
         // Bind PiP texture
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, pipOesTextureId);
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, camerasSwapped ? oesTextureId : pipOesTextureId);
         GLES20.glUniform1i(pipTextureHandle, 0);
 
         // Draw PiP quad
@@ -2598,7 +2547,7 @@ public class GLWatermarkRenderer {
             try { GLES20.glDeleteProgram(pipProgram); } catch (Exception e) { /* ignored */ }
             pipProgram = 0;
         }
-        camerasSwapped = false;
+        camerasSwapped = wantSwapped = false;
         pipConfig = null;
     }
 
@@ -2608,6 +2557,7 @@ public class GLWatermarkRenderer {
      * Does NOT block — if no new frame, keeps the last frame.
      */
     private void updatePipTexture() {
+        camerasSwapped = wantSwapped;
         if (!pipEnabled || pipSurfaceTexture == null) return;
 
         boolean needUpdate;
@@ -2919,21 +2869,21 @@ public class GLWatermarkRenderer {
 
     /** Returns true if the camera currently rendered full-screen is front-facing. */
     private boolean isFullscreenCameraFront() {
-        // In dual camera with swap, the front camera becomes the fullscreen texture
-        if (pipEnabled && camerasSwapped) return true;
         return isFrontCamera();
     }
 
     private boolean isFrontCamera() {
-        // For dual camera, use the explicit flag set by session-level swap
-        if (pipEnabled && fullscreenCameraIsFront) return true;
+        if (pipEnabled) return firstIsFront != camerasSwapped;
         // Prefer user-selected camera source; sensor orientation alone is not reliable
         try {
             CameraType selected = SharedPreferencesManager.getInstance(context).getCameraSelection();
             if (selected == CameraType.FRONT) {
                 return true;
             }
-            if (selected == CameraType.BACK || selected.isDual()) {
+            if (selected.isDual()) {
+                return SharedPreferencesManager.getInstance(context).isDualFrontMain();
+            }
+            if (selected == CameraType.BACK) {
                 return false;
             }
         } catch (Exception ignored) {

@@ -24,6 +24,8 @@
     <string name="capture_ui_fullscreen_hint">Double-tap for full screen</string>
     <!-- The picture filling the screen (CaptureFull) -->
     <item name="capture_full_bar" type="id" />
+    <item name="capture_both_box" type="id" />
+    <item name="capture_lens_both" type="id" />
     <item name="capture_full_leave" type="id" />
     <item name="capture_full_tap_focus" type="id" />
     <item name="capture_full_hold_focus" type="id" />
@@ -53,7 +55,7 @@
 
     <string name="capture_ui_back_short">Back</string>
     <string name="capture_ui_front_short">Front</string>
-    <string name="capture_ui_dual_short">Dual</string>
+    <string name="capture_ui_dual_short">Both</string>
     <string name="capture_ui_screen_short">Screen</string>
     <!-- Camera fact: which camera, quality, frame rate: "Back · FHD 30" -->
     <string name="capture_ui_camera_need">Joy Creator needs the camera to show and record the picture.</string>
@@ -65,7 +67,12 @@
     <string name="capture_ui_fact_left">Time left</string>
     <string name="capture_ui_fact_elapsed">Elapsed</string>
 
-    <string name="capture_ui_dual_classic">Dual camera records from the Classic Capture screen (Settings, Video player).</string>
+    <!-- Two cameras at once: the last choice in the lens row, and the small camera's box on the picture -->
+    <string name="capture_both">Both</string>
+    <string name="capture_both_hint">Front and back cameras at once</string>
+    <string name="capture_both_how">Tap the small picture to swap the cameras. Drag it to a corner, pinch it to size it.</string>
+    <!-- %1$s: Front or Back -->
+    <string name="capture_both_box">Small picture: %1$s camera. Tap to swap, drag to a corner, pinch to size, hold for more.</string>
     <string name="capture_ui_screen_unavailable">Screen recording is not available on this phone.</string>
     <string name="capture_ui_screen_muted">Recording the screen without sound: the microphone is not allowed.</string>
 

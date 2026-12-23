@@ -371,6 +371,7 @@ public class DualCameraRecordingService extends Service {
         secondCameraAsked = false;
         startFailed = false;
         isStopping = false;
+        swapped = false;
         camerasOpened = 0;
 
         // ── Foreground notification ───────────────────────────────────
@@ -493,9 +494,12 @@ public class DualCameraRecordingService extends Service {
         FLog.i(TAG, "Dual recording resumed");
     }
 
+    /** The camera that began small has the big picture now. */
+    private boolean swapped;
+
     /**
-     * Swap primary ↔ secondary cameras by closing and recreating capture sessions.
-     * Cameras are reassigned to surfaces so the GL renderer needs no swap logic.
+     * Swap which camera has the big picture. Both keep filming; only the drawing changes. (Setting the cameras up again
+     * on each other's surface ended the take when one had not let go of it yet.)
      */
     private void handleSwapCameras() {
         if (state != DualCameraState.RECORDING && state != DualCameraState.PAUSED) {
@@ -509,6 +513,11 @@ public class DualCameraRecordingService extends Service {
             return;
         }
 
+        if (fallbackMode || primarySession == null || secondarySession == null || recordingPipeline == null) {
+            FLog.w(TAG, "Cannot swap cameras: only one of them is filming");
+            return;
+        }
+
         DualCameraConfig.PrimaryCamera newPrimary =
                 (config.getPrimaryCamera() == DualCameraConfig.PrimaryCamera.BACK)
                         ? DualCameraConfig.PrimaryCamera.FRONT
@@ -519,39 +528,19 @@ public class DualCameraRecordingService extends Service {
                 .build();
         prefs.saveDualCameraConfig(config);
 
-        // Notify renderer which camera is now front (for rotation/flip logic)
-        if (recordingPipeline != null) {
-            recordingPipeline.setFullscreenCameraIsFront(
-                newPrimary == DualCameraConfig.PrimaryCamera.FRONT);
-        }
+        swapped = !swapped;
+        recordingPipeline.setCamerasSwapped(swapped);
 
-        // Close existing sessions and stop repeating requests
-        if (primarySession != null) {
-            try { primarySession.stopRepeating(); primarySession.close(); } catch (Exception ignored) {}
-            primarySession = null;
-        }
-        if (secondarySession != null) {
-            try { secondarySession.stopRepeating(); secondarySession.close(); } catch (Exception ignored) {}
-            secondarySession = null;
-        }
-
-        // Swap camera device references
-        CameraDevice tmp = primaryCameraDevice;
+        // "Primary" is the big one: zoom, light and focus go to it.
+        CameraDevice device = primaryCameraDevice;
         primaryCameraDevice = secondaryCameraDevice;
-        secondaryCameraDevice = tmp;
-
-        // Recreate sessions: each camera targets the SAME surface as before
-        // (primaryCameraDevice → cameraInputSurface, secondaryCameraDevice → pipCameraInputSurface)
-        if (recordingPipeline != null) {
-            Surface ps = recordingPipeline.getPrimaryCameraInputSurface();
-            Surface ss = recordingPipeline.getSecondaryCameraInputSurface();
-            if (ps != null && primaryCameraDevice != null) {
-                createCaptureSession(primaryCameraDevice, ps, true);
-            }
-            if (ss != null && secondaryCameraDevice != null) {
-                createCaptureSession(secondaryCameraDevice, ss, false);
-            }
-        }
+        secondaryCameraDevice = device;
+        CameraCaptureSession session = primarySession;
+        primarySession = secondarySession;
+        secondarySession = session;
+        CaptureRequest.Builder request = primaryRequestBuilder;
+        primaryRequestBuilder = secondaryRequestBuilder;
+        secondaryRequestBuilder = request;
 
         broadcastAction(Constants.BROADCAST_ON_DUAL_CAMERAS_SWAPPED);
         FLog.i(TAG, "Cameras swapped — new primary: " + newPrimary);
@@ -1374,11 +1363,12 @@ public class DualCameraRecordingService extends Service {
                     new CameraCaptureSession.StateCallback() {
                         @Override
                         public void onConfigured(@NonNull CameraCaptureSession session) {
-                            if (isStopping) return;
+                            if (isStopping || state == DualCameraState.ERROR) return;
 
                             try {
                                 session.setRepeatingRequest(builder.build(), null, backgroundHandler);
-                            } catch (CameraAccessException e) {
+                            } catch (CameraAccessException | IllegalStateException e) {
+                                if (isStopping || state == DualCameraState.ERROR) return;    // closed meanwhile
                                 FLog.e(TAG, "Failed to start repeating request", e);
                                 transitionToError("Capture request failed");
                                 return;

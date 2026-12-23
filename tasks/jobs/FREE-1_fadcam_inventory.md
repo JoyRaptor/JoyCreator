@@ -101,7 +101,7 @@ Addendum at the end of [fadcam_inventory_20261028.md](../audits/fadcam_inventory
 | Smart Detection and motion | 9,500 | Owner: keep or cut |
 | Remote | 6,500 | Rebuild smaller (kept for launch by the 10-28 ruling) |
 | Classic Trash | 3,500 | Parity check of Recently deleted, then re-point the hidden doors; `TrashManager` holds the user's deleted recordings, so its rewrite needs its own careful job |
-| Dual camera | 3,000 | Owner: keep or cut |
+| Dual camera | 3,000 | Kept: the owner had two files built on it; Capture films with it since 12-23 |
 | Wear watch | 2,400 | Owner: cut for launch? |
 | Classes nothing calls | about 4,500 | S10 (owner's yes) |
 
@@ -197,7 +197,7 @@ Owner: "that blasted screen recording warning showing up every time... It should
 ## 12-23 Full-screen camera (FR1-f)
 Not a second screen: Capture's own picture grows to the edges and its record row moves onto it, so a take, the teleprompter and sleeping
 Joybot carry on. It wears the Capture look the owner already picked. Code: `ui/capture/CaptureFull.java`. FadCam's view
-(`FullscreenPreviewActivity`) stays with the Classic Capture screen and for two cameras at once.
+(`FullscreenPreviewActivity`) stays with the Classic Capture screen.
 Pictures: `tasks/screens/capture-full-20261223/` (old, new and the room side by side).
 
 **FadCam's does well:** hold to hide the picture, change camera during a take, focus lock, light lock, front mirror. All kept.
@@ -259,3 +259,30 @@ Touches, the item's own sheet open.
 Note 9 queue 1297 r2: the facts agree with ffprobe on the PC.
 **To know:** the town's name comes from the phone's own place service, which is sent the coordinates when the sheet opens. FadCam's did the same; the
 privacy text should say it.
+
+## 12-23 Two cameras at once, in Capture (FR1-f)
+Not a new screen: Both is the last choice in Capture's lens row, and the small picture is a thing you touch. Code: `ui/capture/BothBox.java`,
+`BothRule.java`. The film is still made by `dualcam/`. Pictures: `tasks/screens/capture-both-20261223/`.
+
+**FadCam's does well:** corner, three sizes, border, round corners, margin, swapping during a take, and pause, torch, zoom and photo. All kept.
+**Clumsy:** hidden three levels down in Settings, no picture at all before a take, and the corner and size only on a settings page with a mock picture.
+
+### Scoreboard: two cameras at once
+
+| Job | FadCam | Ours |
+|---|---|---|
+| Choose both, from the camera | 5 or more (Settings, three levels) | 1 |
+| Back to one camera | the same again | 1 |
+| See the picture before filming | not there | yes, the big camera |
+| Swap the cameras before a take | settings page, sheet | 1 |
+| Swap during a take | 1, and it could end the take | 1, with no gap |
+| Move the small picture | settings page, sheet | 1 drag, also during a take |
+| Size it | settings page, sheet | 1 pinch, also during a take |
+| Border, margin, one or two files | settings page | hold the small picture |
+| Start, pause, go on, stop | 1 | 1 |
+| Full screen | shows no small picture to touch | 1, with it |
+
+**Fault found and closed:** FadCam's swap set both cameras up again on each other's surface. When one had not let go yet, the take stopped
+and the app closed (emulator run 51368694395). Now both keep filming and only the drawing changes.
+**Proof:** BothCamerasTest 2/2 and FullCameraTest 5/5 (emulator), BothRuleTest 4/4.
+**Left:** a real phone that can run both cameras; the finished film watched there after a swap.

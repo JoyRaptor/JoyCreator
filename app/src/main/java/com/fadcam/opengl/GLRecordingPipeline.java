@@ -575,21 +575,9 @@ public class GLRecordingPipeline {
         return secondaryCameraInputSurface;
     }
 
-    /**
-     * Swaps primary ↔ PiP camera rendering without changing camera sessions.
-     * Thread-safe — can be called from any thread.
-     */
-    public void swapCameras() {
-        if (glRenderer != null) {
-            glRenderer.swapCameras();
-            FLog.d(TAG, "Camera rendering swapped");
-        }
-    }
-
-    public void setFullscreenCameraIsFront(boolean front) {
-        if (glRenderer != null) {
-            glRenderer.setFullscreenCameraIsFront(front);
-        }
+    /** Two cameras: the second one has the big picture (the first one again: false). */
+    public void setCamerasSwapped(boolean swapped) {
+        if (glRenderer != null) glRenderer.setCamerasSwapped(swapped);
     }
 
     /**

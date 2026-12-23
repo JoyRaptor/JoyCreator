@@ -40,6 +40,9 @@ public class LensRow extends LinearLayout {
         void onPick(@NonNull String cameraId);
     }
 
+    /** The id that lights {@link #addBoth}'s choice. */
+    public static final String BOTH = "both";
+
     private static final int CHIP_DP = 32, ICON_DP = 20, GAP_DP = 6;
 
     private final List<Lens> lenses = new ArrayList<>();
@@ -73,6 +76,20 @@ public class LensRow extends LinearLayout {
             items.add(item);
             addView(item);
         }
+        paint();
+    }
+
+    /** Two cameras at once, as the last choice in the row (Capture only). Lit with {@code setActive(BOTH)}. */
+    public void addBoth(@NonNull Runnable onPick) {
+        View item = item(R.drawable.capture_lens_both, getContext().getString(R.string.capture_both),
+                getContext().getString(R.string.capture_both_hint), lenses.size());
+        item.setId(R.id.capture_lens_both);
+        item.setClickable(true);
+        item.setOnClickListener(v -> {
+            if (isEnabled() && !BOTH.equals(activeId)) onPick.run();
+        });
+        items.add(item);
+        addView(item);
         paint();
     }
 
@@ -110,7 +127,7 @@ public class LensRow extends LinearLayout {
     // ── drawing ─────────────────────────────────────────────────────────────
 
     @NonNull
-    private View build(@NonNull Lens l, int i) {
+    private LinearLayout item(@DrawableRes int drawing, @NonNull String name, @NonNull String hint, int i) {
         Context c = getContext();
         LinearLayout item = new LinearLayout(c);
         item.setOrientation(VERTICAL);
@@ -121,14 +138,13 @@ public class LensRow extends LinearLayout {
 
         FrameLayout chip = new FrameLayout(c);
         ImageView icon = new ImageView(c);
-        icon.setImageResource(icon(l.kind));
+        icon.setImageResource(drawing);
         icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         chip.addView(icon, new FrameLayout.LayoutParams(dp(ICON_DP), dp(ICON_DP), Gravity.CENTER));
         item.addView(chip, new LayoutParams(dp(CHIP_DP), dp(CHIP_DP)));
 
         TextView word = new TextView(c);
-        String times = LensRule.multiplier(l);
-        word.setText(times.isEmpty() ? c.getString(word(l.kind)) : times);
+        word.setText(name);
         word.setTextSize(9);
         word.setGravity(Gravity.CENTER);
         word.setIncludeFontPadding(false);
@@ -136,15 +152,22 @@ public class LensRow extends LinearLayout {
         LayoutParams wp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         wp.topMargin = dp(2);
         item.addView(word, wp);
+        item.setContentDescription(hint);
+        TooltipCompat.setTooltipText(item, hint);
+        item.setFocusable(true);
+        return item;
+    }
 
+    @NonNull
+    private View build(@NonNull Lens l, int i) {
+        Context c = getContext();
+        String times = LensRule.multiplier(l);
         String hint = l.kind == Kind.PLAIN ? c.getString(R.string.capture_lens_plain_hint, l.id) : c.getString(hint(l.kind));
         if (!times.isEmpty()) hint = c.getString(R.string.capture_lens_hint_times, hint, times);
         boolean reachable = LensRule.canSwitch(l);
         // A lens that cannot be opened here: shown, dimmed, and the label says why it will not switch.
         if (!reachable) hint = c.getString(R.string.capture_lens_physical_hint, hint);
-        item.setContentDescription(hint);
-        TooltipCompat.setTooltipText(item, hint);
-        item.setFocusable(true);
+        View item = item(icon(l.kind), times.isEmpty() ? c.getString(word(l.kind)) : times, hint, i);
         if (reachable) {
             item.setClickable(true);
             item.setOnClickListener(v -> {
@@ -165,13 +188,13 @@ public class LensRow extends LinearLayout {
             FrameLayout chip = (FrameLayout) item.getChildAt(0);
             ImageView icon = (ImageView) chip.getChildAt(0);
             TextView word = (TextView) item.getChildAt(1);
-            Lens l = lenses.get(i);
-            boolean lit = l.id.equals(activeId);
-            boolean dim = LensRule.dimmed(l, on);
+            Lens l = i < lenses.size() ? lenses.get(i) : null;       // null: both at once
+            boolean lit = (l == null ? BOTH : l.id).equals(activeId);
+            boolean dim = l == null ? !on : LensRule.dimmed(l, on);
             item.setSelected(lit);
             item.setEnabled(on);
             int chipColor, iconColor, wordColor;
-            if (!LensRule.canSwitch(l)) {                // cannot be opened at all: faintest grey, never lit
+            if (l != null && !LensRule.canSwitch(l)) {                // cannot be opened at all: faintest grey, never lit
                 chipColor = 0;
                 iconColor = Studio.INK_OFF;
                 wordColor = iconColor;

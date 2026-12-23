@@ -1020,6 +1020,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             if (current instanceof com.google.android.material.chip.Chip) return true;
             if (current instanceof com.google.android.material.chip.ChipGroup) return true;
             if (current instanceof BottomNavigationView) return true;
+            if (current.getId() == R.id.capture_both_box) return true;
             if (current.getId() == R.id.textureView || current.getId() == R.id.fullscreenTextureView) return true;
             if (current instanceof RecyclerView) {
                 RecyclerView rv = (RecyclerView) current;

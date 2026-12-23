@@ -16,6 +16,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Surface;
 import android.view.TextureView;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -36,7 +37,10 @@ import com.fadcam.MainActivity;
 import com.fadcam.R;
 import com.fadcam.RecordingState;
 import com.fadcam.SharedPreferencesManager;
+import com.fadcam.dualcam.DualCameraCapability;
+import com.fadcam.dualcam.ui.DualCameraSettingsFragment;
 import com.fadcam.motion.domain.trigger.CaptureTrigger;
+import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.capture.CaptureRule.Mode;
 import com.fadcam.ui.capture.prompter.Prompter;
 import com.fadcam.ui.dialogkit.JoyToast;
@@ -61,6 +65,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     static final String PREF_MODE = "capture_ui_mode";
     private static final String STATE_FULL = "capture_full";
     static final String PREF_HINTS = "capture_ui_hints_shown";
+    private static final String PREF_BOTH_HINTS = "capture_ui_both_hints_shown";
     private static final long TICK_MS = 1000L;
     private static final long HINT_MS = 5000L;
     private static final long PREVIEW_AFTER_TAKE_MS = 700L;
@@ -85,6 +90,11 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private TextView[] modeButtons;
     private RecordButton record;
     private LensRow lensRow;
+    private BothBox bothBox;
+    /** The take of two that is running was begun with the phone on its side: its film stays that way. */
+    private boolean bothWide;
+    /** That take has been given this screen's picture to draw on. */
+    private boolean bothSeen;
     private CaptureInfo info;
     private CaptureWhen when;
     @Nullable private CameraJoybot joybot;
@@ -196,6 +206,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         lensRow = v.findViewById(R.id.capture_lens_row);
         lensRow.setLenses(LensList.read(c));
         lensRow.setOnPick(this::pickLens);
+        if (new DualCameraCapability(c).isSupported()) lensRow.addBoth(this::pickBoth);
 
         dress(c);
         buildModes(c);
@@ -221,13 +232,30 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         });
         flip.setOnClickListener(b -> {
             full.poke();
+            if (dualChosen()) {
+                small.onSwap();
+                return;
+            }
             camera.flip(requireContext());
-            evRange = CaptureCamera.exposureRange(requireContext());
-            zoomRange = CaptureCamera.zoomRange(requireContext());
+            ranges();
         });
         photo.setOnClickListener(b -> takePhoto());
         eye.setOnClickListener(b -> toggleEye());
-        v.findViewById(R.id.capture_touch).setOnTouchListener(new CapturePicture(c, this));
+        View touch = v.findViewById(R.id.capture_touch);
+        CapturePicture fingers = new CapturePicture(c, this);
+        touch.setOnTouchListener((t, e) -> {
+            if (!bothBox.between(e)) return fingers.onTouch(t, e);
+            if (e.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN) {
+                MotionEvent no = MotionEvent.obtain(e);
+                no.setAction(MotionEvent.ACTION_CANCEL);
+                fingers.onTouch(t, no);
+                no.recycle();
+            }
+            return true;
+        });
+        bothBox = new BothBox(c, small);
+        picture.setMotionEventSplittingEnabled(false);      // a pinch begun on the small picture is all its own
+        picture.addView(bothBox, picture.indexOfChild(touch) + 1);
 
         texture.setSurfaceTextureListener(surfaces);
         prompter = new Prompter(this, v);
@@ -235,8 +263,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         joybot = CameraJoybot.replace(v.findViewById(R.id.capture_sleep_spot));
         if (joybot != null) joybot.show(false, false);
 
-        evRange = CaptureCamera.exposureRange(c);
-        zoomRange = CaptureCamera.zoomRange(c);
+        ranges();
 
         root.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != lastW || b - t != lastH) {
@@ -364,7 +391,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     }
 
     private void goFull(boolean again) {
-        if (root == null || full == null || full.on() || mode != Mode.CAMERA || dualChosen() || !shown()) return;
+        if (root == null || full == null || full.on() || mode != Mode.CAMERA || !shown()) return;
         hideHints.run();
         full.enter(again);
         afterFull();
@@ -527,7 +554,6 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         eye.setVisibility(cam ? View.VISIBLE : View.GONE);
         torch.setVisibility(cam ? View.VISIBLE : View.GONE);
         photo.setVisibility(cam ? View.VISIBLE : View.GONE);
-        whenSlot.setVisibility(cam ? View.VISIBLE : View.GONE);
         if (!cam) {
             hint.setVisibility(View.GONE);
             fullHint.setVisibility(View.GONE);
@@ -570,7 +596,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (cameraAsk_ != null) cameraAsk_.setVisibility(
                 mode == Mode.CAMERA && !camera.live() && !cameraAllowed(c) ? View.VISIBLE : View.GONE);
         if (camera.live()) return;                 // a take owns the camera; the surface follows it instead
-        boolean want = shown() && mode == Mode.CAMERA && previewOn() && !dualChosen() && cameraAllowed(c);
+        boolean want = shown() && mode == Mode.CAMERA && previewOn() && cameraAllowed(c);
         if (want) {
             long now = SystemClock.elapsedRealtime();
             // An unanswered ask is repeated after a while (a start deferred for a surface may never answer);
@@ -691,15 +717,11 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             camera.stop(c);
             return;
         }
-        if (dualChosen()) {
-            JoyToast.makeText(c, R.string.capture_ui_dual_classic, Toast.LENGTH_LONG).show();
-            return;
-        }
         if (getActivity() instanceof MainActivity && !((MainActivity) getActivity()).captureReady()) {
             ((MainActivity) getActivity()).askForCapture(this::onRecordTapped);
             return;
         }
-        triggeredTake = when.chosen() != CaptureTrigger.ALWAYS;   // D2 applies when the take starts
+        triggeredTake = !dualChosen() && when.chosen() != CaptureTrigger.ALWAYS;   // D2 applies when the take starts
         previewAsked = false;
         camera.start(c, previewOn() ? surface : null);
         tick();
@@ -752,9 +774,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     @Override
     public void onPinch(float scale, boolean begin) {
         if (mode != Mode.CAMERA || !previewOn()) return;
-        CameraType cam = prefs.getCameraSelection();
-        if (cam == null || cam.isDual()) return;
-        if (begin) zoomStart = prefs.getSpecificZoomRatio(cam);
+        if (dualChosen() && !CaptureCamera.canZoomBoth()) return;
+        if (begin) zoomStart = prefs.getSpecificZoomRatio(CaptureCamera.big(requireContext()));
         camera.zoom(requireContext(), CaptureRule.zoom(zoomStart, scale, zoomRange[0], zoomRange[1]));
         if (full != null) full.poke();
     }
@@ -800,20 +821,103 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         java.util.List<LensRule.Lens> row = lensRow.lenses();
         int at = LensRule.indexOf(row, id);
         if (at < 0) { FLog.i(TAG, "lens pick " + id + " ignored: not in the row " + row); return; }
+        if (dualChosen()) {                              // from two back to one: the one that was picked
+            CaptureCamera.choose(c, CameraType.BACK);
+            Lenses.switchTo(c, row.get(at), false, false);
+            pictureAgain();
+            chosen();
+            return;
+        }
         boolean restart = Lenses.switchTo(c, row.get(at), camera.previewOnly, false);
         FLog.i(TAG, "lens pick " + row.get(at) + ": preview " + camera.previewOnly + ", restart " + restart);
         onCameraChanged();
         if (restart) {
-            // The preview was stopped to let go of the old lens: start it again, as after a take. syncPreview
-            // also answers the recorder's "preview stopped"; these are the backstops past its minimum gap.
-            previewAsked = false;
-            main.removeCallbacks(previewAgain);
-            main.postDelayed(previewAgain, PREVIEW_AFTER_TAKE_MS);
-            main.postDelayed(previewAgain, PREVIEW_MIN_GAP_MS + PREVIEW_AFTER_TAKE_MS);
+            startAgain();          // the preview was stopped to let go of the old lens: as after a take
         }
-        evRange = CaptureCamera.exposureRange(c);
-        zoomRange = CaptureCamera.zoomRange(c);
+        ranges();
         tick();
+    }
+
+    /** What the big camera can do. */
+    private void ranges() {
+        evRange = CaptureCamera.exposureRange(requireContext());
+        zoomRange = CaptureCamera.zoomRange(requireContext());
+    }
+
+    // ── two cameras at once ─────────────────────────────────────────────────
+
+    private void pickBoth() {
+        Context c = getContext();
+        if (c == null || camera.live()) return;
+        CameraType was = CaptureCamera.big(c);
+        String lens = prefs.getSelectedBackCameraId() + prefs.getSelectedPhysicalCameraId();
+        CaptureCamera.choose(c, CameraType.DUAL_PIP);
+        prefs.setSelectedBackCameraId(new DualCameraCapability(c).getConcurrentBackCameraId());     // the back lens the two film with
+        prefs.setSelectedPhysicalCameraId(null);
+        // The camera on screen may not be the one that is big in the film.
+        if (CaptureCamera.big(c) != was || !lens.equals(prefs.getSelectedBackCameraId() + prefs.getSelectedPhysicalCameraId())) {
+            pictureAgain();
+        }
+        int told = prefs.sharedPreferences.getInt(PREF_BOTH_HINTS, 0);
+        if (CaptureRule.showHint(told)) {
+            prefs.sharedPreferences.edit().putInt(PREF_BOTH_HINTS, told + 1).apply();
+            JoyToast.makeText(c, R.string.capture_both_how, Toast.LENGTH_LONG).show();
+        }
+        chosen();
+    }
+
+    /** Another camera has the big picture: let the recorder put the old one down, then start again on the new one. */
+    private void pictureAgain() {
+        if (!camera.previewOnly && !previewAsked) return;
+        camera.stopPreview(requireContext());
+        startAgain();
+    }
+
+    private void startAgain() {
+        // syncPreview also answers the recorder's "preview stopped"; these are the backstops past its minimum gap.
+        previewAsked = false;
+        main.removeCallbacks(previewAgain);
+        main.postDelayed(previewAgain, PREVIEW_AFTER_TAKE_MS);
+        main.postDelayed(previewAgain, PREVIEW_MIN_GAP_MS + PREVIEW_AFTER_TAKE_MS);
+    }
+
+    private void chosen() {
+        if (full != null) full.poke();
+        ranges();
+        applyMode(false);
+    }
+
+    private final BothBox.Host small = new BothBox.Host() {
+        @Override public void onSwap() {
+            Context c = getContext();
+            if (c == null || camera.state == RecordingState.STARTING) return;
+            camera.swap(c);
+            if (!camera.live()) pictureAgain();
+            chosen();
+        }
+
+        @Override public void onPlaced() {
+            if (getContext() != null) camera.placed(getContext());
+            if (full != null) full.poke();
+        }
+
+        @Override public void onMore() {
+            if (getActivity() == null) return;
+            leaveFull();
+            OverlayNavUtil.show(getActivity(), new DualCameraSettingsFragment(), "DualCameraSettingsFragment");
+        }
+    };
+
+    /** The small camera's box is there while two are chosen and the picture shows. */
+    private void paintBoth() {
+        boolean take = camera.live() && camera.both;
+        if (mode != Mode.CAMERA || !previewOn() || !(take || !camera.live() && dualChosen())) {
+            bothBox.hide();
+            return;
+        }
+        boolean filming = take && camera.state != RecordingState.STARTING;
+        if (!filming) bothWide = picture.getWidth() > picture.getHeight();
+        bothBox.show(filming, bothWide);
     }
 
     // ── the recorder answered ──────────────────────────────────────────────────
@@ -824,8 +928,14 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         boolean live = camera.live();
         if (live && !wasLive && camera.state != RecordingState.STARTING && !triggeredTake) {
             // Joined a take that started elsewhere (a shortcut, the notification): judge D2 by today's choice.
-            triggeredTake = when.chosen() != CaptureTrigger.ALWAYS;
+            triggeredTake = !camera.both && when.chosen() != CaptureTrigger.ALWAYS;
         }
+        // The recorder of two begins without the screen; it is handed over once it draws.
+        boolean bothFilm = live && camera.both && camera.state != RecordingState.STARTING;
+        if (bothFilm && !bothSeen && previewOn() && surface != null && getContext() != null) {
+            camera.surface(getContext(), surface, surfaceW, surfaceH, false);
+        }
+        bothSeen = bothFilm;
         if (camera.previewOnly || live) previewAsked = false;   // answered, or a take has the camera
         if (wasLive && !live) {
             triggeredTake = false;
@@ -848,7 +958,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         long since = now - camera.startAskedAt;
         boolean check = camera.live() && now - aliveCheckedAt > CaptureRule.ALIVE_CHECK_MS;
         if (check) aliveCheckedAt = now;
-        if (check && CaptureRule.askRecorder(true, camera.startedAt > 0L, CaptureCamera.serviceRunning(c), since)) {
+        if (check && CaptureRule.askRecorder(true, camera.startedAt > 0L, camera.recorderRunning(c), since)) {
             boolean began = camera.startedAt > 0L;
             camera.startAskedAt = now;
             camera.query(c);
@@ -895,11 +1005,11 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         }
         // The lens row: camera mode with a choice of lenses; greyed during a take (no live lens change).
         java.util.List<LensRule.Lens> lenses = lensRow.lenses();
-        boolean lensesShown = cam && LensRule.worthShowing(lenses) && !dualChosen();
+        boolean lensesShown = cam && LensRule.worthShowing(lenses);
         lensRow.setVisibility(lensesShown ? View.VISIBLE : View.GONE);
         if (lensesShown) {
             lensRow.setEnabled(!live);
-            lensRow.setActive(Lenses.activeId(c, lenses));      // a physical sub-camera lights its own icon
+            lensRow.setActive(dualChosen() ? LensRow.BOTH : Lenses.activeId(c, lenses));      // a physical sub-camera lights its own icon
         }
         boolean torchLit = camera.torchOn;
         if (torchPainted == null || torchPainted != torchLit) {        // ON: solid cyan, the icon cut out
@@ -909,7 +1019,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             torch.setText(torchLit ? "flashlight_on" : "flashlight_off");
         }
 
+        paintBoth();
+
         // D2 and I3.
+        whenSlot.setVisibility(cam && !dualChosen() ? View.VISIBLE : View.GONE);   // two at once record straight away
         when.setTake(camera.live(), CaptureRule.waiting(triggeredTake, camera.live(), camera.paused()));
         boolean marks = live && mode != Mode.AUDIO;
         recLine.setVisibility(marks ? View.VISIBLE : View.GONE);

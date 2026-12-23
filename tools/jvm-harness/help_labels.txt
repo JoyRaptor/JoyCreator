@@ -312,8 +312,7 @@ capture_photo	Take a photo	app/src/main/res/values/strings_capture.xml	<string n
 capture_photo	Selfie	app/src/main/res/values/strings.xml	<string name="shortcut_take_photo_front">Selfie<
 capture_screenshot	Screenshot	app/src/main/res/values/strings.xml	<string name="shortcut_take_screenshot">Screenshot<
 capture_screenshot	Add to Home screen	app/src/main/res/values/strings.xml	<string name="shortcuts_add_to_home">Add to Home screen<
-dual_camera	Dual (PiP)	app/src/main/res/values/strings.xml	<string name="button_settings_cam_dual">Dual (PiP)<
-dual_camera	Classic Capture screen	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_classic_title">Classic Capture screen<
+dual_camera	Both	app/src/main/res/values/strings_capture.xml	<string name="capture_both">Both<
 dual_camera	Two files	app/src/main/res/values/strings_dual_files.xml	<string name="dual_files_two">Two files<
 watermark	Watermark style	app/src/main/res/values/strings.xml	<string name="watermark_style_row_title">Watermark style<
 watermark	Brand label only	app/src/main/res/values/strings.xml	<string name="watermark_style_badge_label">Brand label only<

@@ -4,9 +4,13 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
+import android.hardware.camera2.CaptureRequest;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Range;
 import android.view.Surface;
 
@@ -17,9 +21,12 @@ import androidx.core.content.ContextCompat;
 import com.fadcam.CameraType;
 import com.fadcam.Constants;
 import com.fadcam.FLog;
+import com.fadcam.R;
 import com.fadcam.RecordingControlIntents;
 import com.fadcam.RecordingState;
 import com.fadcam.SharedPreferencesManager;
+import com.fadcam.dualcam.DualCameraConfig;
+import com.fadcam.dualcam.service.DualCameraRecordingService;
 import com.fadcam.services.RecordingService;
 import com.fadcam.utils.ServiceStartPolicy;
 import com.fadcam.utils.ServiceUtils;
@@ -28,6 +35,8 @@ import com.fadcam.utils.ServiceUtils;
  * The Capture screen's line to the camera recorder. It sends the same intents the classic home screen sends and
  * listens to the same broadcasts (RecordingService), so the engine underneath is untouched: start / pause / resume
  * / stop, the idle preview, the surface, torch, flip, photo, focus, zoom and exposure.
+ * With two cameras chosen a take goes to their own recorder (DualCameraRecordingService) and so do these controls while
+ * it runs; between takes the camera recorder shows the big camera's picture.
  */
 final class CaptureCamera {
 
@@ -45,8 +54,16 @@ final class CaptureCamera {
     /** When a start was asked for (elapsed clock), so a start that never answers can be checked on. */
     long startAskedAt;
 
+    /** The take that is running, or being started, films with both cameras. */
+    boolean both;
+
+    /** The recorder lets go of the idle picture's camera a moment after it says so. */
+    private static final long LET_GO_MS = 350L, LET_GO_AT_MOST_MS = 2500L;
+
     private final Listener listener;
+    private final Handler main = new Handler(Looper.getMainLooper());
     private boolean registered;
+    @Nullable private Context waitingToStart;
 
     CaptureCamera(@NonNull Listener listener) {
         this.listener = listener;
@@ -65,6 +82,24 @@ final class CaptureCamera {
         return ServiceUtils.isServiceRunning(c, RecordingService.class);
     }
 
+    private static boolean bothRunning(@NonNull Context c) {
+        return ServiceUtils.isServiceRunning(c, DualCameraRecordingService.class);
+    }
+
+    /** The recorder of the take on screen runs (or is about to be asked). */
+    boolean recorderRunning(@NonNull Context c) {
+        return both ? waitingToStart != null || bothRunning(c) : serviceRunning(c);
+    }
+
+    /** The camera with the big picture: with two at once, the main one of the two. */
+    @NonNull
+    static CameraType big(@NonNull Context c) {
+        SharedPreferencesManager p = SharedPreferencesManager.getInstance(c);
+        CameraType t = p.getCameraSelection();
+        if (t == null) return CameraType.BACK;
+        return !t.isDual() ? t : p.isDualFrontMain() ? CameraType.FRONT : CameraType.BACK;
+    }
+
     // ── state ────────────────────────────────────────────────────────────
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
@@ -72,7 +107,31 @@ final class CaptureCamera {
         public void onReceive(Context context, Intent intent) {
             String a = intent.getAction();
             if (a == null) return;
+            if (both && a.equals(Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK)) return;     // the other recorder's
             switch (a) {
+                case Constants.BROADCAST_ON_DUAL_RECORDING_STARTED:
+                    both = true;
+                    keepSettings(context, true);
+                    // fall through
+                case Constants.BROADCAST_ON_DUAL_RECORDING_RESUMED:
+                    state = RecordingState.IN_PROGRESS;
+                    previewOnly = false;
+                    times(intent);
+                    break;
+                case Constants.BROADCAST_ON_DUAL_RECORDING_PAUSED:
+                    state = RecordingState.PAUSED;
+                    times(intent);
+                    break;
+                case Constants.BROADCAST_ON_DUAL_CAMERA_ERROR:
+                    onRefused(context, intent.getStringExtra("error_reason"));
+                    ended();
+                    break;
+                case Constants.BROADCAST_ON_DUAL_RECORDING_STOPPED:
+                    ended();
+                    break;
+                case Constants.BROADCAST_ON_DUAL_CAMERAS_SWAPPED:
+                    keepSettings(context, false);
+                    break;
                 case Constants.BROADCAST_ON_RECORDING_STARTED:
                 case Constants.BROADCAST_ON_RECORDING_RESUMED:
                     state = RecordingState.IN_PROGRESS;
@@ -84,8 +143,7 @@ final class CaptureCamera {
                     times(intent);
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STOPPED:
-                    state = RecordingState.NONE;
-                    startedAt = pauseStartedAt = pausedTotal = 0L;
+                    ended();
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK: {
                     Object s = intent.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
@@ -100,6 +158,10 @@ final class CaptureCamera {
                     break;
                 case Constants.BROADCAST_ON_PREVIEW_ONLY_STOPPED:
                     previewOnly = false;
+                    if (waitingToStart != null) {
+                        main.removeCallbacks(startBoth);
+                        main.postDelayed(startBoth, LET_GO_MS);
+                    }
                     break;
                 case Constants.BROADCAST_ON_TORCH_STATE_CHANGED:
                     torchOn = intent.getBooleanExtra(Constants.INTENT_EXTRA_TORCH_STATE, false);
@@ -110,6 +172,46 @@ final class CaptureCamera {
             listener.onCameraChanged();
         }
     };
+
+    private void ended() {
+        state = RecordingState.NONE;
+        both = false;
+        waitingToStart = null;
+        startedAt = pauseStartedAt = pausedTotal = 0L;
+    }
+
+    /** A phone that runs one camera at a time has just said so (the recorder told the person): film with the big one. */
+    private static void onRefused(@NonNull Context c, @Nullable String why) {
+        if (!c.getString(R.string.dual_not_at_once).equals(why)) return;
+        choose(c, big(c));
+    }
+
+    static void choose(@NonNull Context c, @NonNull CameraType t) {
+        SharedPreferencesManager p = SharedPreferencesManager.getInstance(c);
+        p.sharedPreferences.edit().putString(Constants.PREF_CAMERA_SELECTION, t.toString()).apply();
+        p.setDualCameraModeEnabled(t.isDual());
+    }
+
+    /** Give the big one of two cameras what the screen shows: at the start of a take (torch too), and after a swap. */
+    private void keepSettings(@NonNull Context c, boolean start) {
+        SharedPreferencesManager p = SharedPreferencesManager.getInstance(c);
+        if (start && torchOn) {
+            control(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_TOGGLE_RECORDING_TORCH));
+        }
+        float z = p.getSpecificZoomRatio(big(c));
+        if (canZoomBoth() && (!start || Math.abs(z - 1f) > 0.01f)) control(c, RecordingControlIntents.setZoomRatio(c, z));
+        int ev = p.getSavedExposureCompensation();
+        if (!start || ev != 0) control(c, RecordingControlIntents.setExposureCompensation(c, ev));
+        if (!start || p.isAeLockedSaved()) control(c, RecordingControlIntents.toggleAeLock(c, p.isAeLockedSaved()));
+        if (!start || p.getSavedAfMode() == CaptureRequest.CONTROL_AF_MODE_OFF) {
+            control(c, RecordingControlIntents.setAfMode(c, p.getSavedAfMode()));
+        }
+    }
+
+    /** The recorder of two zooms from Android 11 on. */
+    static boolean canZoomBoth() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
+    }
 
     private void times(@NonNull Intent i) {
         long s = i.getLongExtra(Constants.INTENT_EXTRA_RECORDING_START_TIME, 0L);
@@ -129,6 +231,12 @@ final class CaptureCamera {
         f.addAction(Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED);
         f.addAction(Constants.BROADCAST_ON_PREVIEW_ONLY_STOPPED);
         f.addAction(Constants.BROADCAST_ON_TORCH_STATE_CHANGED);
+        f.addAction(Constants.BROADCAST_ON_DUAL_RECORDING_STARTED);
+        f.addAction(Constants.BROADCAST_ON_DUAL_RECORDING_RESUMED);
+        f.addAction(Constants.BROADCAST_ON_DUAL_RECORDING_PAUSED);
+        f.addAction(Constants.BROADCAST_ON_DUAL_RECORDING_STOPPED);
+        f.addAction(Constants.BROADCAST_ON_DUAL_CAMERA_ERROR);
+        f.addAction(Constants.BROADCAST_ON_DUAL_CAMERAS_SWAPPED);
         // The recorder broadcasts without a package on some paths; the classic screen registers exported too.
         ContextCompat.registerReceiver(c, receiver, f, ContextCompat.RECEIVER_EXPORTED);
         registered = true;
@@ -145,10 +253,28 @@ final class CaptureCamera {
 
     /** Ask the recorder where it is; only when it runs (asking would start it otherwise). */
     void query(@NonNull Context c) {
-        if (!serviceRunning(c)) {
-            state = RecordingState.NONE;
+        if (waitingToStart != null) return;
+        if (bothRunning(c)) {                       // it keeps its times where the camera recorder keeps them
+            SharedPreferences sp = c.getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE);
+            long began = SharedPreferencesManager.getInstance(c).isRecordingInProgress()
+                    ? sp.getLong(Constants.PREF_RECORDING_START_TIME, 0L) : 0L;
+            both = true;
             previewOnly = false;
-            startedAt = pauseStartedAt = pausedTotal = 0L;
+            if (began <= 0L) {
+                state = RecordingState.STARTING;
+                startAskedAt = android.os.SystemClock.elapsedRealtime();
+            } else {
+                startedAt = began;
+                pauseStartedAt = sp.getLong(Constants.PREF_RECORDING_PAUSE_STARTED_AT, 0L);
+                pausedTotal = sp.getLong(Constants.PREF_RECORDING_ACCUMULATED_PAUSED_DURATION, 0L);
+                state = pauseStartedAt > 0L ? RecordingState.PAUSED : RecordingState.IN_PROGRESS;
+            }
+            listener.onCameraChanged();
+            return;
+        }
+        if (!serviceRunning(c)) {
+            previewOnly = false;
+            ended();
             listener.onCameraChanged();
             return;
         }
@@ -171,6 +297,19 @@ final class CaptureCamera {
     }
 
     void start(@NonNull Context c, @Nullable Surface s) {
+        CameraType chosen = SharedPreferencesManager.getInstance(c).getCameraSelection();
+        both = chosen != null && chosen.isDual();
+        if (both) {
+            state = RecordingState.STARTING;
+            startAskedAt = android.os.SystemClock.elapsedRealtime();
+            startedAt = 0L;
+            waitingToStart = c.getApplicationContext();
+            boolean busy = serviceRunning(c);       // the idle picture has one of the two cameras: ask for it back first
+            if (busy) stopPreview(c);
+            main.removeCallbacks(startBoth);
+            main.postDelayed(startBoth, busy ? LET_GO_AT_MOST_MS : 0L);
+            return;
+        }
         Intent i = new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_START_RECORDING);
         i.putExtra(Constants.INTENT_EXTRA_INITIAL_TORCH_STATE, torchOn);
         i.putExtra("SURFACE", s != null && s.isValid() ? s : null);
@@ -179,15 +318,44 @@ final class CaptureCamera {
         send(c, i);
     }
 
+    private final Runnable startBoth = () -> {
+        Context c = waitingToStart;
+        waitingToStart = null;
+        if (c != null) send(c, dual(c, Constants.INTENT_ACTION_START_DUAL_RECORDING));
+    };
+
+    @NonNull
+    private static Intent dual(@NonNull Context c, @NonNull String action) {
+        return new Intent(c, DualCameraRecordingService.class).setAction(action);
+    }
+
     void stop(@NonNull Context c) {
+        if (both) {
+            if (waitingToStart != null) {           // not asked for yet: nothing to stop
+                main.removeCallbacks(startBoth);
+                ended();
+                listener.onCameraChanged();
+            } else {
+                send(c, dual(c, Constants.INTENT_ACTION_STOP_DUAL_RECORDING));
+            }
+            return;
+        }
         send(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_STOP_RECORDING));
     }
 
     void pause(@NonNull Context c) {
+        if (both) {
+            send(c, dual(c, Constants.INTENT_ACTION_PAUSE_DUAL_RECORDING));
+            return;
+        }
         send(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_PAUSE_RECORDING));
     }
 
     void resume(@NonNull Context c, @Nullable Surface s) {
+        if (both) {
+            send(c, dual(c, Constants.INTENT_ACTION_RESUME_DUAL_RECORDING));
+            return;
+        }
         Intent i = new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_RESUME_RECORDING);
         if (s != null && s.isValid()) i.putExtra("SURFACE", s);
         send(c, i);
@@ -195,7 +363,7 @@ final class CaptureCamera {
 
     /** Hand the recorder a new picture surface (or none: {@code s} null), as the classic screen does. */
     void surface(@NonNull Context c, @Nullable Surface s, int w, int h, boolean fromFullscreen) {
-        if (!serviceRunning(c)) return;
+        if (!recorderRunning(c)) return;
         Intent i = new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_CHANGE_SURFACE);
         if (s != null && s.isValid()) {
             i.putExtra("SURFACE", s);
@@ -207,11 +375,7 @@ final class CaptureCamera {
             i.putExtra("SURFACE", (Surface) null);
         }
         if (fromFullscreen) i.putExtra("IS_FULLSCREEN_TRANSITION", true);
-        try {
-            c.startService(i);
-        } catch (Exception e) {
-            FLog.w(TAG, "surface: " + e.getMessage());
-        }
+        control(c, i);
     }
 
     // ── controls ───────────────────────────────────────────────────────────
@@ -219,11 +383,11 @@ final class CaptureCamera {
     /** Torch: through the recorder while it has the camera; straight to the flash otherwise. */
     void torch(@NonNull Context c) {
         if (live() || previewOnly) {
-            send(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_TOGGLE_RECORDING_TORCH));
+            control(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_TOGGLE_RECORDING_TORCH));
             return;
         }
         CameraManager cm = (CameraManager) c.getSystemService(Context.CAMERA_SERVICE);
-        String id = flashCamera(cm, SharedPreferencesManager.getInstance(c).getCameraSelection());
+        String id = flashCamera(cm, big(c));
         if (cm == null || id == null) return;
         try {
             boolean on = !torchOn;
@@ -247,32 +411,42 @@ final class CaptureCamera {
         listener.onCameraChanged();
     }
 
+    /** Two at once: which one has the big picture. During a take the recorder swaps them (and tells); else it is saved. */
+    void swap(@NonNull Context c) {
+        if (both) {
+            control(c, dual(c, Constants.INTENT_ACTION_SWAP_DUAL_CAMERAS));
+            return;
+        }
+        SharedPreferencesManager p = SharedPreferencesManager.getInstance(c);
+        p.saveDualCameraConfig(new DualCameraConfig.Builder(p.getDualCameraConfig()).primaryCamera(p.isDualFrontMain()
+                ? DualCameraConfig.PrimaryCamera.BACK : DualCameraConfig.PrimaryCamera.FRONT).build());
+    }
+
+    /** The small picture's place or look was changed: a running take follows. */
+    void placed(@NonNull Context c) {
+        if (both) control(c, dual(c, Constants.INTENT_ACTION_UPDATE_PIP_CONFIG));
+    }
+
     /** Photo: from the recorder's own frames while it has the camera; the photo screen otherwise. */
     boolean photoFromRecorder(@NonNull Context c) {
         if (!(live() || previewOnly)) return false;
-        try {
-            c.startService(new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_CAPTURE_PHOTO));
-        } catch (Exception e) {
-            FLog.w(TAG, "photo: " + e.getMessage());
-        }
+        control(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_CAPTURE_PHOTO));
         return true;
     }
 
     void focus(@NonNull Context c, float nx, float ny) {
-        if (!serviceRunning(c)) return;
-        startQuiet(c, RecordingControlIntents.tapToFocus(c, nx, ny));
+        control(c, RecordingControlIntents.tapToFocus(c, nx, ny));
     }
 
     void zoom(@NonNull Context c, float ratio) {
         SharedPreferencesManager p = SharedPreferencesManager.getInstance(c);
-        CameraType cam = p.getCameraSelection();
-        if (cam != null) p.setSpecificZoomRatio(cam, ratio);
-        if (serviceRunning(c)) startQuiet(c, RecordingControlIntents.setZoomRatio(c, ratio));
+        p.setSpecificZoomRatio(big(c), ratio);
+        control(c, RecordingControlIntents.setZoomRatio(c, ratio));
     }
 
     void exposure(@NonNull Context c, int ev) {
         SharedPreferencesManager.getInstance(c).setSavedExposureCompensation(ev);
-        if (serviceRunning(c)) startQuiet(c, RecordingControlIntents.setExposureCompensation(c, ev));
+        control(c, RecordingControlIntents.setExposureCompensation(c, ev));
     }
 
     /** Focus stays where it is, or follows by itself. The recorder saves it too; saved here for when it is not running. */
@@ -280,20 +454,19 @@ final class CaptureCamera {
         int af = hold ? android.hardware.camera2.CaptureRequest.CONTROL_AF_MODE_OFF
                 : android.hardware.camera2.CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO;
         SharedPreferencesManager.getInstance(c).setSavedAfMode(af);
-        if (serviceRunning(c)) startQuiet(c, RecordingControlIntents.setAfMode(c, af));
+        control(c, RecordingControlIntents.setAfMode(c, af));
     }
 
     /** Brightness stays where it is, or follows by itself. */
     void holdLight(@NonNull Context c, boolean hold) {
         SharedPreferencesManager.getInstance(c).setSavedAeLock(hold);
-        if (serviceRunning(c)) startQuiet(c, RecordingControlIntents.toggleAeLock(c, hold));
+        control(c, RecordingControlIntents.toggleAeLock(c, hold));
     }
 
     /** The front camera's picture as in a mirror, or as others see you. */
     void mirror(@NonNull Context c, boolean on) {
         SharedPreferencesManager.getInstance(c).setFrontVideoMirrorEnabled(on);
-        if (!serviceRunning(c)) return;
-        startQuiet(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_SET_FRONT_VIDEO_MIRROR)
+        control(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_SET_FRONT_VIDEO_MIRROR)
                 .putExtra(Constants.EXTRA_FRONT_VIDEO_MIRROR_ENABLED, on));
     }
 
@@ -333,7 +506,7 @@ final class CaptureCamera {
         try {
             CameraManager cm = (CameraManager) c.getSystemService(Context.CAMERA_SERVICE);
             if (cm == null) return null;
-            CameraType t = SharedPreferencesManager.getInstance(c).getCameraSelection();
+            CameraType t = big(c);
             int want = t == CameraType.FRONT ? CameraCharacteristics.LENS_FACING_FRONT
                     : CameraCharacteristics.LENS_FACING_BACK;
             for (String id : cm.getCameraIdList()) {
@@ -376,7 +549,10 @@ final class CaptureCamera {
         }
     }
 
-    private static void startQuiet(@NonNull Context c, @NonNull Intent i) {
+    /** To the recorder that has the camera; nothing when neither runs (asking would start it). */
+    private void control(@NonNull Context c, @NonNull Intent i) {
+        if (both ? waitingToStart != null || !bothRunning(c) : !serviceRunning(c)) return;
+        if (both) i.setClass(c, DualCameraRecordingService.class);
         try {
             c.startService(i);
         } catch (Exception e) {

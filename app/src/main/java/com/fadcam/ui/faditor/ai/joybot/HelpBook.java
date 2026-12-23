@@ -1046,11 +1046,11 @@ public final class HelpBook {
             new Topic("dual_camera", "dual camera|dual cam|both cameras|front and back|back and front|front and rear"
                     + "|two cameras|picture in picture camera|pip camera|camera pip"
                     + "|two camera files|cameras in separate files|front and back as two files|two separate videos",
-                    "Both cameras at once needs the older recorder screen: in Settings › Studio › Video player tick "
-                            + "Classic Capture screen. Then in Settings › Recording › Camera video › Camera choose Dual (PiP) "
-                            + "(listed only if your phone can). In Dual Camera Settings pick One picture, or Two files: the "
-                            + "second camera gets its own silent video, and Studio's Add offers them as a pair. Switch camera "
-                            + "swaps them, but not during a two-file take.",
+                    "In Capture, Camera, touch Both at the end of the lens row (it is there only if your phone can). Tap the "
+                            + "small picture to swap the cameras, drag it to a corner, pinch it to size it, also while filming. "
+                            + "Hold it for its border, its margin, and One picture or Two files: with two files the second "
+                            + "camera gets its own silent video, Studio's Add offers them as a pair, and the cameras can't be "
+                            + "swapped during the take.",
                     "setup", null),
             new Topic("watermark", "watermark|stamp on my video|stamp the time|time stamp on|timestamp on"
                     + "|burn the time|captured by|recorded by joy",

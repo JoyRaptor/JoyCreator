@@ -224,6 +224,9 @@ final class HoverRig {
         });
     }
 
+    /** On the main thread. */
+    void floorColour(int colour) { if (floor != null) floor.setBackgroundColor(colour); }
+
     void liftFloor() {
         main(() -> {
             if (floor != null) ((WindowManager) app.getSystemService(Context.WINDOW_SERVICE)).removeViewImmediate(floor);

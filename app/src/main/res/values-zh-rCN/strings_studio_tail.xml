@@ -8,5 +8,4 @@
     <string name="studio_tail_split_linked_pair">分割关联的一对</string>
     <string name="studio_tail_delete_linked_pair">删除关联的一对</string>
     <string name="studio_tail_duplicate">复制一份</string>
-    <string name="studio_tail_link_clips_pair">链接片段（屏幕加摄像头）</string>
 </resources>

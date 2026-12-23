@@ -21,7 +21,6 @@
     <string name="studio_toast_exporting_in_background_edits_won_t">正在后台导出：之后的修改不会影响这次导出</string>
     <string name="studio_toast_visualizer_removed">可视化效果已移除</string>
     <string name="studio_toast_nothing_deletable_in_the_selection">选中的内容里没有可以删除的</string>
-    <string name="studio_toast_clips_linked_edits_mirror_across_both">片段已链接：修改会同步到两个</string>
     <string name="studio_toast_clip_unlinked">片段已取消链接</string>
     <string name="studio_toast_clips_unlinked">多个片段已取消链接</string>
     <string name="studio_toast_nothing_to_duck_under_no_speech">没有要压低音量的地方：那条通道里没找到说话声</string>

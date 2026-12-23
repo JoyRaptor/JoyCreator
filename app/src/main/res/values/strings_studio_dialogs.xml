@@ -8,7 +8,6 @@
     <string name="studio_ui_consolidate">Consolidate</string>
     <string name="studio_ui_export_failed">Export failed</string>
     <string name="studio_ui_export_error_details">Export error details</string>
-    <string name="studio_ui_link_objects">Link objects</string>
     <string name="studio_ui_duck_under_which_lane">Duck under which lane?</string>
     <string name="studio_ui_react_to_which_band">React to which band?</string>
     <string name="studio_ui_drive_which_property">Drive which property?</string>
@@ -62,7 +61,6 @@
     <string name="studio_ui_retry">Retry</string>
     <string name="studio_ui_copy">Copy</string>
     <string name="studio_ui_delete">Delete</string>
-    <string name="studio_ui_link">Link</string>
     <string name="studio_ui_remove">Remove</string>
     <string name="studio_ui_save">Save</string>
     <string name="studio_ui_set">Set</string>

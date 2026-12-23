@@ -8,5 +8,4 @@
     <string name="studio_tail_split_linked_pair">Bağlı çifti böl</string>
     <string name="studio_tail_delete_linked_pair">Bağlı çifti sil</string>
     <string name="studio_tail_duplicate">Çoğalt</string>
-    <string name="studio_tail_link_clips_pair">Klipleri bağla (ekran + web kamerası)</string>
 </resources>

@@ -5,8 +5,6 @@
     <string name="studio_label_separate_overlapping_objects">Διαχωρισμός αντικειμένων που επικαλύπτονται</string>
     <string name="studio_label_add_transition">Προσθήκη μετάβασης</string>
     <string name="studio_label_remove_visualizer">Αφαίρεση οπτικοποιητή</string>
-    <string name="studio_label_link_objects">Σύνδεση αντικειμένων</string>
-    <string name="studio_label_link_clips">Σύνδεση κλιπ</string>
     <string name="studio_label_unlink_clips">Αποσύνδεση κλιπ</string>
     <string name="studio_label_duck_under_voice">Χαμήλωμα κάτω από τη φωνή</string>
     <string name="studio_label_beat_reactive_link">Σύνδεση με αντίδραση στο beat</string>

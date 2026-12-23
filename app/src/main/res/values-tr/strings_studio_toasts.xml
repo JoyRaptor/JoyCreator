@@ -21,7 +21,6 @@
     <string name="studio_toast_exporting_in_background_edits_won_t">Arka planda dışa aktarılıyor: düzenlemeler bu dışa aktarmayı etkilemez</string>
     <string name="studio_toast_visualizer_removed">Görselleştirici kaldırıldı</string>
     <string name="studio_toast_nothing_deletable_in_the_selection">Seçimde silinebilecek bir şey yok</string>
-    <string name="studio_toast_clips_linked_edits_mirror_across_both">Klipler bağlandı: düzenlemeler ikisine de yansır</string>
     <string name="studio_toast_clip_unlinked">Klibin bağlantısı kaldırıldı</string>
     <string name="studio_toast_clips_unlinked">Klip bağlantıları kaldırıldı</string>
     <string name="studio_toast_nothing_to_duck_under_no_speech">Altında kısılacak bir şey yok: o şeritte konuşma bulunamadı</string>

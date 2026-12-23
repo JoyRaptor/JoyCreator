@@ -87,14 +87,6 @@
     <string name="studio_marquee_deleted">Удалено: %1$d</string>
     <string name="studio_marquee_locked_kept">\" · заблокировано и оставлено: %1$d\"</string>
     <string name="studio_marquee_skipped">\" · пропущено: %1$d\"</string>
-    <string name="studio_link_axis_timing_option">Время (двигаются вместе)</string>
-    <string name="studio_link_axis_opacity_option">Прозрачность (гаснут вместе — текст и спрайты)</string>
-    <string name="studio_link_dropped_timing_linked">время (уже связано)</string>
-    <string name="studio_link_dropped_opacity_linked">прозрачность (уже связана)</string>
-    <string name="studio_link_dropped_opacity_unsupported">прозрачность (тип не поддерживается)</string>
-    <string name="studio_link_nothing_to_link">Нечего связывать — %1$s</string>
-    <string name="studio_link_objects_linked">Объектов связано: %1$d (%2$s)</string>
-    <string name="studio_link_objects_linked_dropped">Объектов связано: %1$d (%2$s) — пропущено: %3$s</string>
     <string name="studio_link_axes_timing_opacity">время + прозрачность</string>
     <string name="studio_link_axes_opacity">прозрачность</string>
     <string name="studio_link_axes_timing">время</string>

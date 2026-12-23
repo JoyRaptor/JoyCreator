@@ -3493,6 +3493,8 @@ public class ProjectStorage {
                     gj.add("properties", props);
                     JsonArray members = new JsonArray();
                     for (com.fadcam.ui.faditor.layers.LinkMember m : g.members) {
+                        // Deleted things stay in their group until the project closes, for Undo; they are not saved.
+                        if (src.getTimeline().resolveLinkStartMs(m.kind, m.id) == Long.MIN_VALUE) continue;
                         JsonObject mj = new JsonObject();
                         mj.addProperty("kind", m.kind);
                         mj.addProperty("id", m.id);
@@ -3502,6 +3504,7 @@ public class ProjectStorage {
                         }
                         members.add(mj);
                     }
+                    if (members.size() < 2) continue;
                     gj.add("members", members);
                     lgArray.add(gj);
                 }

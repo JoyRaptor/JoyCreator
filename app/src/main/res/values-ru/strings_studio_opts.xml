@@ -11,8 +11,6 @@
     <string name="studio_opt_volume_keyframes_off">Ключевые кадры громкости ВЫКЛ</string>
     <string name="studio_opt_opacity_keyframes_on_adjust_opacity">Ключевые кадры прозрачности ВКЛ — меняй прозрачность в каждой точке, чтобы задать затухания</string>
     <string name="studio_opt_opacity_keyframes_off">Ключевые кадры прозрачности ВЫКЛ</string>
-    <string name="studio_opt_not_enough_linkable_objects">Мало объектов для связи</string>
-    <string name="studio_opt_select_at_least_2_linkable">Выбери хотя бы 2 объекта, которые можно связать</string>
     <string name="studio_opt_show_object">Показать объект</string>
     <string name="studio_opt_hide_object">Скрыть объект</string>
     <string name="studio_opt_unlock_object">Разблокировать объект</string>
@@ -132,6 +130,5 @@
     <string name="studio_opt_everything_selected_is_locked">Всё выбранное заблокировано</string>
     <string name="studio_opt_nothing_in_the_selection_can">Ничего из выбранного нельзя дублировать</string>
     <string name="studio_opt_delete_selected">Удалить выбранное</string>
-    <string name="studio_opt_link_objects">Связать объекты…</string>
     <string name="studio_opt_unlink_clips">Разделить клипы</string>
 </resources>

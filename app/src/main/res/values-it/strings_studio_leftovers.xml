@@ -87,14 +87,6 @@
     <string name="studio_marquee_deleted">%1$d eliminati</string>
     <string name="studio_marquee_locked_kept">\" · %1$d bloccati, tenuti\"</string>
     <string name="studio_marquee_skipped">\" · %1$d saltati\"</string>
-    <string name="studio_link_axis_timing_option">Tempi (si muovono insieme)</string>
-    <string name="studio_link_axis_opacity_option">Opacità (sfumano insieme: testi e sprite)</string>
-    <string name="studio_link_dropped_timing_linked">tempi (già collegati)</string>
-    <string name="studio_link_dropped_opacity_linked">opacità (già collegata)</string>
-    <string name="studio_link_dropped_opacity_unsupported">opacità (tipo non supportato)</string>
-    <string name="studio_link_nothing_to_link">Niente da collegare: %1$s</string>
-    <string name="studio_link_objects_linked">%1$d oggetti collegati (%2$s)</string>
-    <string name="studio_link_objects_linked_dropped">%1$d oggetti collegati (%2$s): esclusi %3$s</string>
     <string name="studio_link_axes_timing_opacity">tempi + opacità</string>
     <string name="studio_link_axes_opacity">opacità</string>
     <string name="studio_link_axes_timing">tempi</string>

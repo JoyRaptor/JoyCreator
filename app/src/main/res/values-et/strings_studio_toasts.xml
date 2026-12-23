@@ -21,7 +21,6 @@
     <string name="studio_toast_exporting_in_background_edits_won_t">Ekspordin taustal – muudatused sellele ekspordile ei mõju</string>
     <string name="studio_toast_visualizer_removed">Visualiseerija eemaldatud</string>
     <string name="studio_toast_nothing_deletable_in_the_selection">Valikus pole midagi kustutatavat</string>
-    <string name="studio_toast_clips_linked_edits_mirror_across_both">Klipid seotud – muudatused kehtivad mõlemal</string>
     <string name="studio_toast_clip_unlinked">Klipp eraldatud</string>
     <string name="studio_toast_clips_unlinked">Klipid eraldatud</string>
     <string name="studio_toast_nothing_to_duck_under_no_speech">Pole midagi, mille all vaigistada – sellel real pole kõnet</string>

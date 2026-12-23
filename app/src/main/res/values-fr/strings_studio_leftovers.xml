@@ -87,14 +87,6 @@
     <string name="studio_marquee_deleted">%1$d supprimé(s)</string>
     <string name="studio_marquee_locked_kept">\" · %1$d verrouillé(s), gardé(s)\"</string>
     <string name="studio_marquee_skipped">\" · %1$d ignoré(s)\"</string>
-    <string name="studio_link_axis_timing_option">Minutage (bougent ensemble)</string>
-    <string name="studio_link_axis_opacity_option">Opacité (fondu ensemble : textes et sprites)</string>
-    <string name="studio_link_dropped_timing_linked">minutage (déjà lié)</string>
-    <string name="studio_link_dropped_opacity_linked">opacité (déjà liée)</string>
-    <string name="studio_link_dropped_opacity_unsupported">opacité (type non pris en charge)</string>
-    <string name="studio_link_nothing_to_link">Rien à lier : %1$s</string>
-    <string name="studio_link_objects_linked">%1$d objets liés (%2$s)</string>
-    <string name="studio_link_objects_linked_dropped">%1$d objets liés (%2$s) — écartés : %3$s</string>
     <string name="studio_link_axes_timing_opacity">minutage + opacité</string>
     <string name="studio_link_axes_opacity">opacité</string>
     <string name="studio_link_axes_timing">minutage</string>

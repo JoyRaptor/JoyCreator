@@ -7,7 +7,6 @@
     <string name="studio_ui_consolidate">Consolida</string>
     <string name="studio_ui_export_failed">Esportazione non riuscita</string>
     <string name="studio_ui_export_error_details">Dettagli dell\'errore di esportazione</string>
-    <string name="studio_ui_link_objects">Collega oggetti</string>
     <string name="studio_ui_duck_under_which_lane">Abbassare sotto quale corsia?</string>
     <string name="studio_ui_react_to_which_band">Reagire a quale banda?</string>
     <string name="studio_ui_drive_which_property">Guidare quale proprietà?</string>
@@ -59,7 +58,6 @@
     <string name="studio_ui_retry">Riprova</string>
     <string name="studio_ui_copy">Copia</string>
     <string name="studio_ui_delete">Elimina</string>
-    <string name="studio_ui_link">Collega</string>
     <string name="studio_ui_remove">Rimuovi</string>
     <string name="studio_ui_save">Salva</string>
     <string name="studio_ui_set">Imposta</string>

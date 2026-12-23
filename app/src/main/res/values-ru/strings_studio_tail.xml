@@ -8,5 +8,4 @@
     <string name="studio_tail_split_linked_pair">Разделить связанную пару</string>
     <string name="studio_tail_delete_linked_pair">Удалить связанную пару</string>
     <string name="studio_tail_duplicate">Дублировать</string>
-    <string name="studio_tail_link_clips_pair">Связать клипы (экран + веб-камера)</string>
 </resources>

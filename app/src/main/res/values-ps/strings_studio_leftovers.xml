@@ -87,14 +87,6 @@
     <string name="studio_marquee_deleted">%1$d ړنګ شول</string>
     <string name="studio_marquee_locked_kept">\" · %1$d قفل شوي، وساتل شول\"</string>
     <string name="studio_marquee_skipped">\" · %1$d پرېښودل شول\"</string>
-    <string name="studio_link_axis_timing_option">وخت (یو ځای خوځېږي)</string>
-    <string name="studio_link_axis_opacity_option">شفافیت (یو ځای کمرنګېږي — متن او سپرایټونه)</string>
-    <string name="studio_link_dropped_timing_linked">وخت (لا دمخه تړل شوی)</string>
-    <string name="studio_link_dropped_opacity_linked">شفافیت (لا دمخه تړل شوی)</string>
-    <string name="studio_link_dropped_opacity_unsupported">شفافیت (ناملاتړ شوی ډول)</string>
-    <string name="studio_link_nothing_to_link">د نښلولو لپاره هېڅ نشته — %1$s</string>
-    <string name="studio_link_objects_linked">%1$d شیان وتړل شول (%2$s)</string>
-    <string name="studio_link_objects_linked_dropped">%1$d شیان وتړل شول (%2$s) — پرېښودل شول: %3$s</string>
     <string name="studio_link_axes_timing_opacity">وخت + شفافیت</string>
     <string name="studio_link_axes_opacity">شفافیت</string>
     <string name="studio_link_axes_timing">وخت</string>

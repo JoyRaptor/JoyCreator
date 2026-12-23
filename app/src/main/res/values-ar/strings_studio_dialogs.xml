@@ -7,7 +7,6 @@
     <string name="studio_ui_consolidate">تجميع</string>
     <string name="studio_ui_export_failed">تعذّر التصدير</string>
     <string name="studio_ui_export_error_details">تفاصيل خطأ التصدير</string>
-    <string name="studio_ui_link_objects">ربط العناصر</string>
     <string name="studio_ui_duck_under_which_lane">خفض الصوت أسفل أي مسار؟</string>
     <string name="studio_ui_react_to_which_band">التفاعل مع أي نطاق؟</string>
     <string name="studio_ui_drive_which_property">التحكم بأي خاصية؟</string>
@@ -59,7 +58,6 @@
     <string name="studio_ui_retry">إعادة المحاولة</string>
     <string name="studio_ui_copy">نسخ</string>
     <string name="studio_ui_delete">حذف</string>
-    <string name="studio_ui_link">ربط</string>
     <string name="studio_ui_remove">إزالة</string>
     <string name="studio_ui_save">حفظ</string>
     <string name="studio_ui_set">تعيين</string>

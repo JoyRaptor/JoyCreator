@@ -53,7 +53,7 @@ public final class PushMove {
         blend = f > 0 && gap == 0 ? tl.overlapBeforeClipMs(f) - tl.overlapBeforeClipMs(f - 1) : 0L;
         Set<String> moved = new HashSet<>();
         for (int i = f; f >= 0 && i < n; i++) moved.add(tl.getClip(i).getId());
-        riders = new Riders(tl, Riders.startingFrom(tl, from), moved);
+        riders = new Riders(tl, Riders.pushed(tl, from, moved), moved);
         long room = riders.isEmpty() ? Long.MAX_VALUE : riders.earliest();
         floor = -Math.min(room, f >= 0 ? gap : roomOnLanes());
     }
@@ -76,7 +76,7 @@ public final class PushMove {
         for (int i = 0; i < n; i++) {
             if (tl.getClipStartMs(i) >= from && !FilmState.isGap(tl.getClip(i))) out.add(tl.getClip(i).getId());
         }
-        out.addAll(Riders.startingFrom(tl, from));
+        out.addAll(Riders.pushed(tl, from, new HashSet<>(out)));
         return out;
     }
 
@@ -99,9 +99,15 @@ public final class PushMove {
     }
 
     /** Layers and sounds follow the finger as it goes; the film's clips are drawn shifted by the timeline. */
-    public void preview(long deltaMs) { riders.placeAll(landing(deltaMs)); }
+    public void preview(long deltaMs) {
+        riders.placeAll(landing(deltaMs));
+        tl.rebaselineLinkOffsets();
+    }
 
-    public void cancel() { before.restoreRiders(tl); }
+    public void cancel() {
+        before.restoreRiders(tl);
+        tl.rebaselineLinkOffsets();
+    }
 
     /** Do it. Null when nothing moved. */
     @Nullable

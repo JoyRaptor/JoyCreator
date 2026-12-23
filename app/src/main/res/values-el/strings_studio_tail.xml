@@ -8,5 +8,4 @@
     <string name="studio_tail_split_linked_pair">Διαχωρισμός συνδεδεμένου ζεύγους</string>
     <string name="studio_tail_delete_linked_pair">Διαγραφή συνδεδεμένου ζεύγους</string>
     <string name="studio_tail_duplicate">Διπλασιασμός</string>
-    <string name="studio_tail_link_clips_pair">Σύνδεση κλιπ (οθόνη + webcam)</string>
 </resources>

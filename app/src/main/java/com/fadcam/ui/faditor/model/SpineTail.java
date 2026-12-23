@@ -46,6 +46,22 @@ public final class SpineTail {
         return c != null && AUTO_BLANK_NAME.equals(c.getDisplayName());
     }
 
+    /** How many of the spine's clips are the user's own: all but the automatic black at the end. */
+    public static int realClipCount(@NonNull Timeline tl) {
+        int n = tl.getClipCount();
+        return n > 0 && isAutoBlank(tl.getClip(n - 1)) ? n - 1 : n;
+    }
+
+    /**
+     * Where the film ends, sounds and the automatic black left out: the end of the last clip, or of a picture, title or
+     * sprite that stays longer. 0 when there is nothing to see. A sound that ends after this runs past the film.
+     */
+    public static long filmEndMs(@NonNull Timeline tl) {
+        int n = realClipCount(tl);
+        long end = n > 0 ? tl.getClipStartMs(n - 1) + tl.getClipSpanMs(n - 1) : 0;
+        return Math.max(end, tl.maxBoundedPictureEndMs());
+    }
+
     @NonNull
     public static Plan plan(@NonNull Timeline tl) {
         int n = tl.getClipCount();

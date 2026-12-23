@@ -214,6 +214,12 @@ public final class HelpBook {
                             + "silence it, or Bleep to put a tone over it. A bar under the wave shows it; tap the bar and the same "
                             + "button to take it off. Nothing outside that part changes, and your recording is never touched.",
                     "studio", null),
+            new Topic("sound_send", "send just the sound|send the sound|only the sound|just the audio|as an mp3|as mp3|make an mp3|save as mp3|export the audio"
+                    + "|export audio only|podcast file|share my recording|as a wav|podcast loudness",
+                    "Select the sound, tap Close-up, then Send. Choose M4A (small, for phones and most apps), MP3 (plays anywhere) or "
+                            + "WAV (nothing left out, for editing elsewhere); each says how big it will be. Then choose As it is, or Like "
+                            + "a podcast, as loud as other shows. Send makes the file and asks where it should go.",
+                    "studio", null),
             new Topic("voice_which", "which clean up|which clean-up|which clean up button|do it all"
                     + "|older clean-ups|older clean ups|fix audio vs|what does each clean",
                     "Clean up, in the clip's Effects tab: Do it all runs every step in order. Remove background "

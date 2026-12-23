@@ -440,3 +440,7 @@ why is the preview out of step with the film	STUDIO	studio_preview_in_step
 how do I clean one part of my recording	STUDIO	sound_stretch
 a car went past while I was talking	STUDIO	sound_stretch
 how do I mute a part of my recording	STUDIO	sound_stretch
+# send just the sound (W1-P014)
+how do I save my recording as an mp3	STUDIO	sound_send
+send just the sound	STUDIO	sound_send
+how do I make a podcast file	STUDIO	sound_send

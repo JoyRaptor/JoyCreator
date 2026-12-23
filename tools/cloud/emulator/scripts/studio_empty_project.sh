@@ -10,7 +10,7 @@ yes_no() { if [ "$2" = 1 ]; then say "PASS $1"; else say "FAIL $1"; fi; }
 open_studio TEST-empty; see empty_open; calm "empty: opening"
 has "Add a video, picture or sound" && r=1 || r=0; yes_no "the empty project shows the Add button" $r
 tap_text btn_export >/dev/null 2>&1; settle 2; see empty_export
-has "Export Now" && r=0 || r=1; yes_no "Export does not open for nothing" $r
+has "Export now" && r=0 || r=1; yes_no "Export does not open for nothing" $r
 settle 4
 tap_text "Add a video, picture or sound" >/dev/null 2>&1; settle 3; see empty_add_sheet
 has "Audio" && r=1 || r=0; yes_no "the button opens the Add sheet" $r

@@ -942,12 +942,47 @@ public class ProjectStorage {
         if (dirs == null) return result;
 
         for (File dir : dirs) {
-            File file = new File(dir, PROJECT_FILE);
-            if (!file.exists()) continue;
+            File file = new File(dir, PROJECT_FILE), bak = new File(dir, PROJECT_FILE + ".bak");
+            if (!file.exists()) {
+                synchronized (writeLock(dir)) { finishStoppedSave(dir, dir.getName()); }
+            }
+            // The list follows the opening: a project whose newest save is damaged opens from the save before it, so it
+            // is listed from there. Read from project.json alone it was left out, and nobody could tap what would have
+            // opened (12-23). With both damaged it is listed all the same, and the editor says so when it is opened.
+            ProjectSummary s = summaryOf(dir, file);
+            if (s == null) s = summaryOf(dir, bak);
+            if (s == null && (file.exists() || bak.exists())) s = damagedSummary(dir, file.exists() ? file : bak);
+            if (s != null) result.add(s);
+        }
 
+        // Sort by lastModified descending
+        Collections.sort(result, (a, b) -> Long.compare(b.lastModified, a.lastModified));
+        return result;
+    }
+
+    /** What can still be read of a damaged save: its name, when the cut came after it. */
+    @NonNull
+    private static ProjectSummary damagedSummary(@NonNull File dir, @NonNull File file) {
+        String name = "Untitled";
+        try (FileReader reader = new FileReader(file)) {
+            char[] head = new char[4096];
+            int n = Math.max(0, reader.read(head));
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("\"name\"\\s*:\\s*(\"(?:\\\\.|[^\"\\\\])*\")").matcher(new String(head, 0, n));
+            if (m.find()) name = com.google.gson.JsonParser.parseString(m.group(1)).getAsString();
+        } catch (Exception e) {
+            FLog.w(TAG, "No name left in the damaged project " + dir.getName(), e);
+        }
+        return new ProjectSummary(dir.getName(), name, file.lastModified(), file.lastModified(), null);
+    }
+
+    /** The list's line for a project read from {@code file}, or null when that file is not there or not whole. */
+    @Nullable
+    private ProjectSummary summaryOf(@NonNull File dir, @NonNull File file) {
+            if (!file.exists()) return null;
             try (FileReader reader = new FileReader(file)) {
                 JsonObject json = gson.fromJson(reader, JsonObject.class);
-                if (json == null) continue;
+                if (json == null) return null;
 
                 String id = json.has("id") ? json.get("id").getAsString() : dir.getName();
                 String name = hasValue(json, "name") ? json.get("name").getAsString() : "Untitled";
@@ -987,16 +1022,12 @@ public class ProjectStorage {
                     }
                 }
 
-                result.add(new ProjectSummary(id, name, createdAt, lastModified, videoUri,
-                        ProjectCover.pick(clipUris, pictureUris)));
+                return new ProjectSummary(id, name, createdAt, lastModified, videoUri,
+                        ProjectCover.pick(clipUris, pictureUris));
             } catch (Exception e) {
-                FLog.w(TAG, "Skipping corrupt project: " + dir.getName(), e);
+                FLog.w(TAG, "Damaged save: " + dir.getName() + "/" + file.getName(), e);
+                return null;
             }
-        }
-
-        // Sort by lastModified descending
-        Collections.sort(result, (a, b) -> Long.compare(b.lastModified, a.lastModified));
-        return result;
     }
 
     /**
@@ -1131,7 +1162,8 @@ public class ProjectStorage {
      * Check if a project exists on disk.
      */
     public boolean exists(@NonNull String projectId) {
-        return new File(getProjectDir(projectId), PROJECT_FILE).exists();
+        File dir = getProjectDir(projectId);
+        return new File(dir, PROJECT_FILE).exists() || new File(dir, PROJECT_FILE + ".bak").exists();   // load opens either
     }
 
     // ── Serialization helpers (for snapshot capture) ─────────────────

@@ -26,6 +26,9 @@ public final class FragmentFileWriter {
         void truncate(long size) throws IOException;
     }
 
+    /** Tests only: the storage is full once this many bytes are in; below 0 never. */
+    public static volatile long fullAfterForTest = -1;
+
     private final Target target;
     private final Runnable onFailure;
     private long good;
@@ -53,6 +56,7 @@ public final class FragmentFileWriter {
     public synchronized boolean write(byte[] data) {
         if (failed) return false;
         try {
+            if (fullAfterForTest >= 0 && good + data.length > fullAfterForTest) throw new IOException("full, for a test");
             target.write(data);
             target.flush();
             good += data.length;

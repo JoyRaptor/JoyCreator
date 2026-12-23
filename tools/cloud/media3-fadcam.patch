@@ -270,8 +270,47 @@ index 310f6c3..3950617 100644
        int supportedEncodingLevel =
            EncoderUtil.findHighestSupportedEncodingLevel(
                encoderInfo, mimeType, expectedEncodingProfile);
+diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
+index 912d394..a6a00cc 100644
+--- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
++++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
+@@ -316,6 +316,13 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+ 
+     private boolean sentEos;
+ 
++    /**
++     * FadCam patch: how far the samples' times are behind their audio, in microseconds. A file whose encoder delay is
++     * given as gapless metadata keeps its original sample times; that metadata is only applied when playing from the
++     * very start, so audio clipped from the middle of such a file was late by the encoder delay.
++     */
++    private long encoderDelayUs;
++
+     public ClippingSampleStream(SampleStream childStream) {
+       this.childStream = childStream;
+     }
+@@ -352,6 +359,10 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+           // Clear gapless playback metadata if the start/end points don't match the media.
+           int encoderDelay = startUs != 0 ? 0 : format.encoderDelay;
+           int encoderPadding = endUs != C.TIME_END_OF_SOURCE ? 0 : format.encoderPadding;
++          encoderDelayUs =
++              startUs != 0 && format.sampleRate > 0
++                  ? format.encoderDelay * C.MICROS_PER_SECOND / format.sampleRate
++                  : 0;
+           formatHolder.format =
+               format
+                   .buildUpon()
+@@ -361,6 +372,9 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+         }
+         return C.RESULT_FORMAT_READ;
+       }
++      if (result == C.RESULT_BUFFER_READ && !buffer.isEndOfStream()) {
++        buffer.timeUs -= encoderDelayUs;
++      }
+       if (endUs != C.TIME_END_OF_SOURCE
+           && ((result == C.RESULT_BUFFER_READ && buffer.timeUs >= endUs)
+               || (result == C.RESULT_NOTHING_READ
 diff --git a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
-index 0d32e28..de6f4dd 100644
+index 0d32e28..486cb4b 100644
 --- a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
 +++ b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
 @@ -22,6 +22,7 @@ import android.media.metrics.LogSessionId;
@@ -324,7 +363,7 @@ index 0d32e28..de6f4dd 100644
    /**
     * Attempts to get decoded audio data and pass it to the sample consumer.
     *
-@@ -98,10 +119,17 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
+@@ -98,10 +119,19 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
          return false;
        }
  
@@ -334,8 +373,10 @@ index 0d32e28..de6f4dd 100644
 -      sampleConsumerInputBuffer.timeUs = bufferInfo.presentationTimeUs;
 +      long timeUs =
 +          trimToStart(decoderOutputBuffer, bufferInfo.presentationTimeUs - streamStartPositionUs);
-+      if (!decoderOutputBuffer.hasRemaining()) {
-+        // All of it lies before the start.
++      if (!decoderOutputBuffer.hasRemaining()
++          && bufferInfo.presentationTimeUs < streamStartPositionUs) {
++        // All of it lies before the start. (An empty buffer at the start is passed on: the decoder has taken off the
++        // encoder delay, and the time of the first buffer places the whole sequence.)
 +        decoder.releaseOutputBuffer(/* render= */ false);
 +        return true;
 +      }
@@ -345,42 +386,3 @@ index 0d32e28..de6f4dd 100644
        sampleConsumerInputBuffer.setFlags(bufferInfo.flags);
        decoder.releaseOutputBuffer(/* render= */ false);
        hasPendingConsumerInput = true;
-diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
-index 912d394..a6a00cc 100644
---- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
-+++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
-@@ -316,6 +316,13 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
- 
-     private boolean sentEos;
- 
-+    /**
-+     * FadCam patch: how far the samples' times are behind their audio, in microseconds. A file whose encoder delay is
-+     * given as gapless metadata keeps its original sample times; that metadata is only applied when playing from the
-+     * very start, so audio clipped from the middle of such a file was late by the encoder delay.
-+     */
-+    private long encoderDelayUs;
-+
-     public ClippingSampleStream(SampleStream childStream) {
-       this.childStream = childStream;
-     }
-@@ -352,6 +359,10 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
-           // Clear gapless playback metadata if the start/end points don't match the media.
-           int encoderDelay = startUs != 0 ? 0 : format.encoderDelay;
-           int encoderPadding = endUs != C.TIME_END_OF_SOURCE ? 0 : format.encoderPadding;
-+          encoderDelayUs =
-+              startUs != 0 && format.sampleRate > 0
-+                  ? format.encoderDelay * C.MICROS_PER_SECOND / format.sampleRate
-+                  : 0;
-           formatHolder.format =
-               format
-                   .buildUpon()
-@@ -361,6 +372,9 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
-         }
-         return C.RESULT_FORMAT_READ;
-       }
-+      if (result == C.RESULT_BUFFER_READ && !buffer.isEndOfStream()) {
-+        buffer.timeUs -= encoderDelayUs;
-+      }
-       if (endUs != C.TIME_END_OF_SOURCE
-           && ((result == C.RESULT_BUFFER_READ && buffer.timeUs >= endUs)
-               || (result == C.RESULT_NOTHING_READ

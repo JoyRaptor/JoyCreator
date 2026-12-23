@@ -1,3 +1,28 @@
+diff --git a/libraries/common/src/main/java/androidx/media3/common/C.java b/libraries/common/src/main/java/androidx/media3/common/C.java
+index 590a60e..2975028 100644
+--- a/libraries/common/src/main/java/androidx/media3/common/C.java
++++ b/libraries/common/src/main/java/androidx/media3/common/C.java
+@@ -662,6 +662,7 @@ public final class C {
+       value = {
+         BUFFER_FLAG_KEY_FRAME,
+         BUFFER_FLAG_END_OF_STREAM,
++        BUFFER_FLAG_PAST_CLIP_END,
+         BUFFER_FLAG_NOT_DEPENDED_ON,
+         BUFFER_FLAG_FIRST_SAMPLE,
+         BUFFER_FLAG_HAS_SUPPLEMENTAL_DATA,
+@@ -680,6 +681,12 @@ public final class C {
+   /** Indicates that no other buffers depend on the data in this buffer. */
+   @UnstableApi public static final int BUFFER_FLAG_NOT_DEPENDED_ON = 1 << 26; // 0x04000000
+ 
++  /**
++   * FadCam patch: a video sample at or after the end of a clip, read because frames before the end are stored after it.
++   * It is decoded and never shown.
++   */
++  @UnstableApi public static final int BUFFER_FLAG_PAST_CLIP_END = 1 << 25; // 0x02000000
++
+   /** Indicates that a buffer is known to contain the first media sample of the stream. */
+   @UnstableApi public static final int BUFFER_FLAG_FIRST_SAMPLE = 1 << 27; // 0x08000000
+ 
 diff --git a/libraries/common/src/main/java/androidx/media3/common/audio/AudioMixingUtil.java b/libraries/common/src/main/java/androidx/media3/common/audio/AudioMixingUtil.java
 index 33b03fe..15f1469 100644
 --- a/libraries/common/src/main/java/androidx/media3/common/audio/AudioMixingUtil.java
@@ -78,6 +103,80 @@ index 33b03fe..15f1469 100644
    private static float getPcmSample(ByteBuffer buffer, boolean int16Buffer, boolean int16Output) {
      if (int16Output) {
        return int16Buffer ? buffer.getShort() : floatSampleToInt16Pcm(buffer.getFloat());
+diff --git a/libraries/decoder/src/main/java/androidx/media3/decoder/Buffer.java b/libraries/decoder/src/main/java/androidx/media3/decoder/Buffer.java
+index b992c5d..4e4c976 100644
+--- a/libraries/decoder/src/main/java/androidx/media3/decoder/Buffer.java
++++ b/libraries/decoder/src/main/java/androidx/media3/decoder/Buffer.java
+@@ -45,6 +45,11 @@ public abstract class Buffer {
+     return getFlag(C.BUFFER_FLAG_END_OF_STREAM);
+   }
+ 
++  /** FadCam patch: returns whether the {@link C#BUFFER_FLAG_PAST_CLIP_END} flag is set. */
++  public final boolean isPastClipEnd() {
++    return getFlag(C.BUFFER_FLAG_PAST_CLIP_END);
++  }
++
+   /** Returns whether the {@link C#BUFFER_FLAG_KEY_FRAME} flag is set. */
+   public final boolean isKeyFrame() {
+     return getFlag(C.BUFFER_FLAG_KEY_FRAME);
+diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTimestampPoller.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTimestampPoller.java
+index 3d76201..e750cbc 100644
+--- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTimestampPoller.java
++++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTimestampPoller.java
+@@ -107,7 +107,18 @@ import java.lang.annotation.Target;
+    */
+   private static final long MAX_AUDIO_TIMESTAMP_OFFSET_US = 5 * C.MICROS_PER_SECOND;
+ 
++  /**
++   * FadCam: set by the app. After the output ran dry the position was guessed from a timestamp taken before that, for up to
++   * ten seconds, and all that follows it was off by the stall. With this the timestamp is taken afresh once the output has
++   * run without a gap for {@link #STEADY_US}.
++   */
++  private static final String AFTER_STALLS_PROPERTY = "joycreator.audio.clock.after.stalls";
++
++  private static final int STEADY_US = 300_000;
++
+   private final AudioTimestampWrapper audioTimestamp;
++  private final AudioTrack audioTrack;
++  private final boolean afterStalls;
+   private final int sampleRate;
+   private final AudioTrackPositionTracker.Listener errorListener;
+ 
+@@ -117,6 +128,8 @@ import java.lang.annotation.Target;
+   private long lastTimestampSampleTimeUs;
+   private long initialTimestampPositionFrames;
+   private long initialTimestampSystemTimeUs;
++  private int underruns;
++  private long stalledAtUs;
+ 
+   /**
+    * Creates a new audio timestamp poller.
+@@ -127,6 +140,8 @@ import java.lang.annotation.Target;
+   public AudioTimestampPoller(
+       AudioTrack audioTrack, AudioTrackPositionTracker.Listener errorListener) {
+     this.audioTimestamp = new AudioTimestampWrapper(audioTrack);
++    this.audioTrack = audioTrack;
++    this.afterStalls = Boolean.getBoolean(AFTER_STALLS_PROPERTY);
+     this.sampleRate = audioTrack.getSampleRate();
+     this.errorListener = errorListener;
+     reset();
+@@ -144,6 +159,16 @@ import java.lang.annotation.Target;
+    */
+   public void maybePollTimestamp(
+       long systemTimeUs, float audioTrackPlaybackSpeed, long playbackHeadPositionEstimateUs) {
++    if (afterStalls && state == STATE_TIMESTAMP_ADVANCING) {
++      int now = audioTrack.getUnderrunCount();
++      if (now != underruns) {
++        underruns = now;
++        stalledAtUs = systemTimeUs;
++      } else if (stalledAtUs != 0 && systemTimeUs - stalledAtUs > STEADY_US) {
++        stalledAtUs = 0;
++        reset();
++      }
++    }
+     if ((systemTimeUs - lastTimestampSampleTimeUs) < sampleIntervalUs) {
+       return;
+     }
 diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/DefaultAudioSink.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/DefaultAudioSink.java
 index 0a0f8b5..4ff6df9 100644
 --- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/DefaultAudioSink.java
@@ -210,124 +309,6 @@ index 0a0f8b5..4ff6df9 100644
      if (isAudioTrackInitialized()) {
        resetSinkStateForFlush();
  
-diff --git a/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultEncoderFactory.java b/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultEncoderFactory.java
-index 310f6c3..3950617 100644
---- a/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultEncoderFactory.java
-+++ b/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultEncoderFactory.java
-@@ -371,7 +371,14 @@ public final class DefaultEncoderFactory implements Codec.EncoderFactory {
-     }
- 
-     if (mimeType.equals(MimeTypes.VIDEO_H264)) {
--      adjustMediaFormatForH264EncoderSettings(format.colorInfo, encoderInfo, mediaFormat);
-+      // FadCam patch: pass the ORIGINAL requested profile (from requestedVideoEncoderSettings,
-+      // the factory field) rather than supportedVideoEncoderSettings.profile. The latter is reset
-+      // to NO_VALUE by the validation at findVideoEncoderWithClosestSupportedFormat (see the
-+      // profile/level guard ~30 lines below the resolution filter) whenever no level is supplied,
-+      // so a level-less Baseline request would be silently dropped. The original field is never
-+      // touched by that reset, so the requested Baseline survives to reach MediaCodec.
-+      adjustMediaFormatForH264EncoderSettings(
-+          format.colorInfo, encoderInfo, mediaFormat, requestedVideoEncoderSettings.profile);
-     }
- 
-     if (SDK_INT >= 31 && ColorInfo.isTransferHdr(format.colorInfo)) {
-@@ -748,7 +755,10 @@ public final class DefaultEncoderFactory implements Codec.EncoderFactory {
-    * <p>The adjustment is applied in-place to {@code mediaFormat}.
-    */
-   private static void adjustMediaFormatForH264EncoderSettings(
--      @Nullable ColorInfo colorInfo, MediaCodecInfo encoderInfo, MediaFormat mediaFormat) {
-+      @Nullable ColorInfo colorInfo,
-+      MediaCodecInfo encoderInfo,
-+      MediaFormat mediaFormat,
-+      int requestedProfile) {
-     // TODO: b/210593256 - Remove overriding profile/level (before API 29) after switching to in-app
-     //  muxing.
-     String mimeType = MimeTypes.VIDEO_H264;
-@@ -763,6 +773,15 @@ public final class DefaultEncoderFactory implements Codec.EncoderFactory {
-           expectedEncodingProfile = codecProfiles.get(0);
-         }
-       }
-+      // FadCam patch: honor an explicitly requested H.264 Baseline profile (low-bandwidth /
-+      // max-compatibility export). Only when HDR hasn't forced a profile (i.e. it's still the
-+      // High default). The level is auto-derived just below via findHighestSupportedEncodingLevel
-+      // against this profile, so it is guaranteed supported — no invalid-level rejection risk.
-+      // Default exports never request Baseline, so the High path stays byte-identical.
-+      if (requestedProfile == MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline
-+          && expectedEncodingProfile == MediaCodecInfo.CodecProfileLevel.AVCProfileHigh) {
-+        expectedEncodingProfile = MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline;
-+      }
-       int supportedEncodingLevel =
-           EncoderUtil.findHighestSupportedEncodingLevel(
-               encoderInfo, mimeType, expectedEncodingProfile);
-@@ -776,6 +795,11 @@ public final class DefaultEncoderFactory implements Codec.EncoderFactory {
-       }
-     } else if (SDK_INT >= 26 && !deviceNeedsNoH264HighProfileWorkaround()) {
-       int expectedEncodingProfile = MediaCodecInfo.CodecProfileLevel.AVCProfileHigh;
-+      // FadCam patch: honor an explicitly requested Baseline profile on API 26-28 too (same
-+      // rationale as the SDK >= 29 branch). Level is auto-derived below and thus safe.
-+      if (requestedProfile == MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline) {
-+        expectedEncodingProfile = MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline;
-+      }
-       int supportedEncodingLevel =
-           EncoderUtil.findHighestSupportedEncodingLevel(
-               encoderInfo, mimeType, expectedEncodingProfile);
-diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTimestampPoller.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTimestampPoller.java
-index 3d76201..e750cbc 100644
---- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTimestampPoller.java
-+++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTimestampPoller.java
-@@ -107,7 +107,18 @@ import java.lang.annotation.Target;
-    */
-   private static final long MAX_AUDIO_TIMESTAMP_OFFSET_US = 5 * C.MICROS_PER_SECOND;
- 
-+  /**
-+   * FadCam: set by the app. After the output ran dry the position was guessed from a timestamp taken before that, for up to
-+   * ten seconds, and all that follows it was off by the stall. With this the timestamp is taken afresh once the output has
-+   * run without a gap for {@link #STEADY_US}.
-+   */
-+  private static final String AFTER_STALLS_PROPERTY = "joycreator.audio.clock.after.stalls";
-+
-+  private static final int STEADY_US = 300_000;
-+
-   private final AudioTimestampWrapper audioTimestamp;
-+  private final AudioTrack audioTrack;
-+  private final boolean afterStalls;
-   private final int sampleRate;
-   private final AudioTrackPositionTracker.Listener errorListener;
- 
-@@ -117,6 +128,8 @@ import java.lang.annotation.Target;
-   private long lastTimestampSampleTimeUs;
-   private long initialTimestampPositionFrames;
-   private long initialTimestampSystemTimeUs;
-+  private int underruns;
-+  private long stalledAtUs;
- 
-   /**
-    * Creates a new audio timestamp poller.
-@@ -127,6 +140,8 @@ import java.lang.annotation.Target;
-   public AudioTimestampPoller(
-       AudioTrack audioTrack, AudioTrackPositionTracker.Listener errorListener) {
-     this.audioTimestamp = new AudioTimestampWrapper(audioTrack);
-+    this.audioTrack = audioTrack;
-+    this.afterStalls = Boolean.getBoolean(AFTER_STALLS_PROPERTY);
-     this.sampleRate = audioTrack.getSampleRate();
-     this.errorListener = errorListener;
-     reset();
-@@ -144,6 +159,16 @@ import java.lang.annotation.Target;
-    */
-   public void maybePollTimestamp(
-       long systemTimeUs, float audioTrackPlaybackSpeed, long playbackHeadPositionEstimateUs) {
-+    if (afterStalls && state == STATE_TIMESTAMP_ADVANCING) {
-+      int now = audioTrack.getUnderrunCount();
-+      if (now != underruns) {
-+        underruns = now;
-+        stalledAtUs = systemTimeUs;
-+      } else if (stalledAtUs != 0 && systemTimeUs - stalledAtUs > STEADY_US) {
-+        stalledAtUs = 0;
-+        reset();
-+      }
-+    }
-     if ((systemTimeUs - lastTimestampSampleTimeUs) < sampleIntervalUs) {
-       return;
-     }
 diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java
 index 70bad25..0cb17c4 100644
 --- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java
@@ -441,10 +422,76 @@ index 70bad25..0cb17c4 100644
          codec.releaseOutputBuffer(bufferIndex, false);
        }
 diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java
-index 43ff0a8..fefd676 100644
+index 43ff0a8..261644a 100644
 --- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java
 +++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java
-@@ -2349,6 +2349,16 @@ public abstract class MediaCodecRenderer extends BaseRenderer {
+@@ -389,6 +389,13 @@ public abstract class MediaCodecRenderer extends BaseRenderer {
+   private boolean codecReceivedEos;
+   private boolean codecHasOutputMediaFormat;
+   private long largestQueuedPresentationTimeUs;
++
++  /**
++   * FadCam patch: times of the queued samples past the end of their clip, which are decoded and not shown. They are output
++   * before anything of the next clip, whose frames may have the same times.
++   */
++  private final ArrayDeque<Long> pastClipEndTimesUs = new ArrayDeque<>();
++
+   private long lastBufferInStreamPresentationTimeUs;
+   private boolean inputStreamEnded;
+   private boolean outputStreamEnded;
+@@ -1041,6 +1048,7 @@ public abstract class MediaCodecRenderer extends BaseRenderer {
+     largestQueuedPresentationTimeUs = C.TIME_UNSET;
+     lastBufferInStreamPresentationTimeUs = C.TIME_UNSET;
+     lastProcessedOutputBufferTimeUs = C.TIME_UNSET;
++    pastClipEndTimesUs.clear();
+   }
+ 
+   /** Resets the renderer internal state after a codec flush. */
+@@ -1529,7 +1537,12 @@ public abstract class MediaCodecRenderer extends BaseRenderer {
+       }
+       waitingForFirstSampleInFormat = false;
+     }
+-    largestQueuedPresentationTimeUs = max(largestQueuedPresentationTimeUs, presentationTimeUs);
++    boolean pastClipEnd = buffer.isPastClipEnd();
++    if (pastClipEnd) {
++      pastClipEndTimesUs.add(presentationTimeUs);
++    } else {
++      largestQueuedPresentationTimeUs = max(largestQueuedPresentationTimeUs, presentationTimeUs);
++    }
+     if (hasReadStreamToEnd() || buffer.isLastSample()) {
+       // Notify output queue of the last buffer's timestamp.
+       lastBufferInStreamPresentationTimeUs = largestQueuedPresentationTimeUs;
+@@ -1542,6 +1555,7 @@ public abstract class MediaCodecRenderer extends BaseRenderer {
+     onQueueInputBuffer(buffer);
+     int flags = getCodecBufferFlags(buffer);
+     if ((SDK_INT < 34 || (flags & MediaCodec.BUFFER_FLAG_DECODE_ONLY) == 0)
++        && !pastClipEnd
+         && !getConfiguration().tunneling) {
+       largestQueuedPresentationTimeOfExpectedOutputBufferUs =
+           max(largestQueuedPresentationTimeOfExpectedOutputBufferUs, buffer.timeUs);
+@@ -2152,6 +2166,11 @@ public abstract class MediaCodecRenderer extends BaseRenderer {
+     isLastOutputBuffer =
+         lastBufferInStreamPresentationTimeUs != C.TIME_UNSET
+             && lastBufferInStreamPresentationTimeUs <= outputBufferInfo.presentationTimeUs;
++    boolean pastClipEnd = pastClipEndTimesUs.contains(outputBufferInfo.presentationTimeUs);
++    if (pastClipEnd) {
++      isDecodeOnlyOutputBuffer = true;
++      isLastOutputBuffer = false;
++    }
+ 
+     boolean processedOutputBuffer = false;
+     if (skippedFlushAndWaitingForEarlierFrame) {
+@@ -2205,6 +2224,9 @@ public abstract class MediaCodecRenderer extends BaseRenderer {
+               checkNotNull(outputFormat));
+     }
+     if (processedOutputBuffer) {
++      if (pastClipEnd) {
++        pastClipEndTimesUs.removeFirstOccurrence(outputBufferInfo.presentationTimeUs);
++      }
+       onProcessedOutputBuffer(outputBufferInfo.presentationTimeUs);
+       boolean isEndOfStream = (outputBufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
+       if (!isEndOfStream && codecReceivedEos && isLastOutputBuffer) {
+@@ -2349,6 +2371,16 @@ public abstract class MediaCodecRenderer extends BaseRenderer {
      return outputStreamInfo.startPositionUs;
    }
  
@@ -462,10 +509,50 @@ index 43ff0a8..fefd676 100644
      this.outputStreamInfo = outputStreamInfo;
      if (outputStreamInfo.streamOffsetUs != C.TIME_UNSET) {
 diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
-index 912d394..753f3ce 100644
+index 912d394..b16c884 100644
 --- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
 +++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
-@@ -316,6 +316,19 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+@@ -184,12 +184,20 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+ 
+   @Override
+   public long getBufferedPositionUs() {
+-    long bufferedPositionUs = mediaPeriod.getBufferedPositionUs();
+-    if (bufferedPositionUs == C.TIME_END_OF_SOURCE
+-        || (endUs != C.TIME_END_OF_SOURCE && bufferedPositionUs >= endUs)) {
+-      return C.TIME_END_OF_SOURCE;
++    return clipLoadedPosition(mediaPeriod.getBufferedPositionUs());
++  }
++
++  /**
++   * FadCam patch: how far past the end to load before the clip counts as loaded, in microseconds. Frames before the end
++   * may be stored after the first one past it (see {@link C#BUFFER_FLAG_PAST_CLIP_END}).
++   */
++  private static final long REORDER_MARGIN_US = 1_000_000;
++
++  private long clipLoadedPosition(long positionUs) {
++    if (positionUs == C.TIME_END_OF_SOURCE || endUs == C.TIME_END_OF_SOURCE) {
++      return positionUs;
+     }
+-    return bufferedPositionUs;
++    return positionUs >= endUs + REORDER_MARGIN_US ? C.TIME_END_OF_SOURCE : min(positionUs, endUs);
+   }
+ 
+   @Override
+@@ -215,12 +223,7 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+ 
+   @Override
+   public long getNextLoadPositionUs() {
+-    long nextLoadPositionUs = mediaPeriod.getNextLoadPositionUs();
+-    if (nextLoadPositionUs == C.TIME_END_OF_SOURCE
+-        || (endUs != C.TIME_END_OF_SOURCE && nextLoadPositionUs >= endUs)) {
+-      return C.TIME_END_OF_SOURCE;
+-    }
+-    return nextLoadPositionUs;
++    return clipLoadedPosition(mediaPeriod.getNextLoadPositionUs());
+   }
+ 
+   @Override
+@@ -316,12 +319,32 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
  
      private boolean sentEos;
  
@@ -482,10 +569,28 @@ index 912d394..753f3ce 100644
 +     */
 +    private long encoderDelayUs;
 +
++    /** FadCam patch: whether this is video whose frames may be stored in another order than they are shown in. */
++    private boolean mayReorder;
++
++    /** FadCam patch: the time of the first sample read past the end, or {@link C#TIME_UNSET}. */
++    private long firstPastEndUs = C.TIME_UNSET;
++
      public ClippingSampleStream(SampleStream childStream) {
        this.childStream = childStream;
      }
-@@ -352,6 +365,15 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+ 
+     public void clearSentEos() {
+       sentEos = false;
++      firstPastEndUs = C.TIME_UNSET;
+     }
+ 
+     @Override
+@@ -348,10 +371,20 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+       @ReadDataResult int result = childStream.readData(formatHolder, buffer, readFlags);
+       if (result == C.RESULT_FORMAT_READ) {
+         Format format = Assertions.checkNotNull(formatHolder.format);
++        mayReorder = MimeTypes.isVideo(format.sampleMimeType) && format.maxNumReorderSamples != 0;
+         if (format.encoderDelay != 0 || format.encoderPadding != 0) {
            // Clear gapless playback metadata if the start/end points don't match the media.
            int encoderDelay = startUs != 0 ? 0 : format.encoderDelay;
            int encoderPadding = endUs != C.TIME_END_OF_SOURCE ? 0 : format.encoderPadding;
@@ -501,12 +606,25 @@ index 912d394..753f3ce 100644
            formatHolder.format =
                format
                    .buildUpon()
-@@ -361,6 +383,9 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
+@@ -361,6 +394,22 @@ public final class ClippingMediaPeriod implements MediaPeriod, MediaPeriod.Callb
          }
          return C.RESULT_FORMAT_READ;
        }
 +      if (result == C.RESULT_BUFFER_READ && !buffer.isEndOfStream()) {
 +        buffer.timeUs -= encoderDelayUs;
++        // FadCam patch: with B-frames, the first sample past the end comes before frames that are shown before the end.
++        // Reading stopped there, and a clip lost up to its last few frames. It is passed on, to be decoded and not shown;
++        // one that is shown later still follows all of them, and is where the clip ends.
++        if (mayReorder
++            && endUs != C.TIME_END_OF_SOURCE
++            && buffer.timeUs >= endUs
++            && (firstPastEndUs == C.TIME_UNSET || buffer.timeUs <= firstPastEndUs)) {
++          if ((readFlags & FLAG_PEEK) == 0 && firstPastEndUs == C.TIME_UNSET) {
++            firstPastEndUs = buffer.timeUs;
++          }
++          buffer.addFlag(C.BUFFER_FLAG_PAST_CLIP_END);
++          return result;
++        }
 +      }
        if (endUs != C.TIME_END_OF_SOURCE
            && ((result == C.RESULT_BUFFER_READ && buffer.timeUs >= endUs)
@@ -646,6 +764,66 @@ index b1e0488..2e8187b 100644
    /**
     * Returns the index of the synchronization sample before or at {@code timeUs}, or the index of
     * the first synchronization sample if located after {@code timeUs}, or {@link C#INDEX_UNSET} if
+diff --git a/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultEncoderFactory.java b/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultEncoderFactory.java
+index 310f6c3..3950617 100644
+--- a/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultEncoderFactory.java
++++ b/libraries/transformer/src/main/java/androidx/media3/transformer/DefaultEncoderFactory.java
+@@ -371,7 +371,14 @@ public final class DefaultEncoderFactory implements Codec.EncoderFactory {
+     }
+ 
+     if (mimeType.equals(MimeTypes.VIDEO_H264)) {
+-      adjustMediaFormatForH264EncoderSettings(format.colorInfo, encoderInfo, mediaFormat);
++      // FadCam patch: pass the ORIGINAL requested profile (from requestedVideoEncoderSettings,
++      // the factory field) rather than supportedVideoEncoderSettings.profile. The latter is reset
++      // to NO_VALUE by the validation at findVideoEncoderWithClosestSupportedFormat (see the
++      // profile/level guard ~30 lines below the resolution filter) whenever no level is supplied,
++      // so a level-less Baseline request would be silently dropped. The original field is never
++      // touched by that reset, so the requested Baseline survives to reach MediaCodec.
++      adjustMediaFormatForH264EncoderSettings(
++          format.colorInfo, encoderInfo, mediaFormat, requestedVideoEncoderSettings.profile);
+     }
+ 
+     if (SDK_INT >= 31 && ColorInfo.isTransferHdr(format.colorInfo)) {
+@@ -748,7 +755,10 @@ public final class DefaultEncoderFactory implements Codec.EncoderFactory {
+    * <p>The adjustment is applied in-place to {@code mediaFormat}.
+    */
+   private static void adjustMediaFormatForH264EncoderSettings(
+-      @Nullable ColorInfo colorInfo, MediaCodecInfo encoderInfo, MediaFormat mediaFormat) {
++      @Nullable ColorInfo colorInfo,
++      MediaCodecInfo encoderInfo,
++      MediaFormat mediaFormat,
++      int requestedProfile) {
+     // TODO: b/210593256 - Remove overriding profile/level (before API 29) after switching to in-app
+     //  muxing.
+     String mimeType = MimeTypes.VIDEO_H264;
+@@ -763,6 +773,15 @@ public final class DefaultEncoderFactory implements Codec.EncoderFactory {
+           expectedEncodingProfile = codecProfiles.get(0);
+         }
+       }
++      // FadCam patch: honor an explicitly requested H.264 Baseline profile (low-bandwidth /
++      // max-compatibility export). Only when HDR hasn't forced a profile (i.e. it's still the
++      // High default). The level is auto-derived just below via findHighestSupportedEncodingLevel
++      // against this profile, so it is guaranteed supported — no invalid-level rejection risk.
++      // Default exports never request Baseline, so the High path stays byte-identical.
++      if (requestedProfile == MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline
++          && expectedEncodingProfile == MediaCodecInfo.CodecProfileLevel.AVCProfileHigh) {
++        expectedEncodingProfile = MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline;
++      }
+       int supportedEncodingLevel =
+           EncoderUtil.findHighestSupportedEncodingLevel(
+               encoderInfo, mimeType, expectedEncodingProfile);
+@@ -776,6 +795,11 @@ public final class DefaultEncoderFactory implements Codec.EncoderFactory {
+       }
+     } else if (SDK_INT >= 26 && !deviceNeedsNoH264HighProfileWorkaround()) {
+       int expectedEncodingProfile = MediaCodecInfo.CodecProfileLevel.AVCProfileHigh;
++      // FadCam patch: honor an explicitly requested Baseline profile on API 26-28 too (same
++      // rationale as the SDK >= 29 branch). Level is auto-derived below and thus safe.
++      if (requestedProfile == MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline) {
++        expectedEncodingProfile = MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline;
++      }
+       int supportedEncodingLevel =
+           EncoderUtil.findHighestSupportedEncodingLevel(
+               encoderInfo, mimeType, expectedEncodingProfile);
 diff --git a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
 index 0d32e28..b02c056 100644
 --- a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
@@ -726,3 +904,32 @@ index 0d32e28..b02c056 100644
        sampleConsumerInputBuffer.setFlags(bufferInfo.flags);
        decoder.releaseOutputBuffer(/* render= */ false);
        hasPendingConsumerInput = true;
+diff --git a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderBaseRenderer.java b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderBaseRenderer.java
+index 3850948..131d676 100644
+--- a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderBaseRenderer.java
++++ b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderBaseRenderer.java
+@@ -318,6 +318,11 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
+       if (!readInput(sampleConsumerInputBuffer)) {
+         return false;
+       }
++      if (sampleConsumerInputBuffer.isPastClipEnd()) {
++        // FadCam patch: samples copied as they are cannot be hidden, so the clip ends here.
++        sampleConsumerInputBuffer.clear();
++        sampleConsumerInputBuffer.addFlag(C.BUFFER_FLAG_END_OF_STREAM);
++      }
+       if (shouldDropInputBuffer(sampleConsumerInputBuffer)) {
+         return true;
+       }
+diff --git a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderVideoRenderer.java b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderVideoRenderer.java
+index 9571370..4021750 100644
+--- a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderVideoRenderer.java
++++ b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderVideoRenderer.java
+@@ -158,7 +158,7 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
+ 
+   @Override
+   protected void onDecoderInputReady(DecoderInputBuffer inputBuffer) {
+-    if (inputBuffer.timeUs < getLastResetPositionUs()) {
++    if (inputBuffer.timeUs < getLastResetPositionUs() || inputBuffer.isPastClipEnd()) {
+       decodeOnlyPresentationTimestamps.add(inputBuffer.timeUs);
+     }
+   }

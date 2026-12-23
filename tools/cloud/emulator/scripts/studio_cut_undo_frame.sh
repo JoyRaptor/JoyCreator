@@ -60,7 +60,7 @@ proj TEST-fast '{"clips":[c("long",12000,speedMultiplier=2.0),c("other",9000,1)]
 proj TEST-blend '{"clips":[c("long",12000),c("other",10000,1)],"clipsOverlapAtTransitions":True,"transitions":[{"type":"CROSS_DISSOLVE","durationMs":1000,"clipIndex":0}]}'
 run TEST-one "one clip" 1 400
 run TEST-later "the second of three clips" 2 400
+ALLOW=60000   # either side of a cut is a neighbouring frame (34241 points on the phone, 49654 on the tablet; four frames off measured 85632)
 run TEST-fast "a clip at 2x" 1 400
-ALLOW=60000   # the picture before the cut may be the neighbouring frame (34241 points there)
 run TEST-blend "a film with a dissolve" 1 400
 grep -q "^F" "$RES" && echo "SOME FAILED" || echo "ALL PASS"

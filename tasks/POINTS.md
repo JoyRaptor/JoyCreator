@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 304 points**
+**Total open: 302 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 17 |
-| FadCam freedom | 52 |
+| FadCam freedom | 50 |
 | Library/files/safety | 13 |
 | App-wide UI | 20 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 33 |
-| **Total** | **304** |
+| **Total** | **302** |
 
 **Owner (needs the owner): 165 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 139.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 137.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -198,7 +198,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (52)
+## FadCam freedom (50)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -208,7 +208,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | CAP-OVL | The floating screen-recording overlay (owner's favourite early feature) back within reach: an Overlay pill beside New in the Lobby's Capture room starts and stops it; its record button now records with no classic Capture home (built 12-16, emulator 7/7 run 49732570225, base 0 takes run 49732570031). Left: a phone check of the real "Display over other apps" page and the capture prompt, one take saved | 1 | [STATE](STATE.md#shared-feature-map--read-before-building-or-writing-help) | worker |
-| HOV-fix | The floating recorder's faults in [HOVER_WIDGET_CONTRACT.md](HOVER_WIDGET_CONTRACT.md) that people hit: 17 unreadable boxes, 14 and 15 Close cut off, 8 and 9 the tab cannot close the menu, 13, 2, 3, 11, 6 (1 and 16 mended 12-22) | 3 | same | free1-ui1 |
+| HOV-rest | The floating recorder's small faults left in [HOVER_WIDGET_CONTRACT.md](HOVER_WIDGET_CONTRACT.md): 5 (board and tool buttons after opening another project), 7 (some messages English only), 10 (the full menu cannot be dragged by its body), 12 (the background beside words set left or right). To go with the new look | 1 | same | free1-ui1 |
 | REC-kill | A take when things go wrong around it. **Killed app: survives (Note 9, 12-22, `capture-killed-take-note9`): stopped about 42 s in, 40.9 s plays at 30 pictures a second; a 1.5 s take and a 10 s take are whole too.** Turning, locking and a call hold on the emulator. Left: another app really taking the camera (the phone's camera app was opened and recording carried on, but the log shows no camera loss), and a phone filling up mid-take (`capture_edges` full_phone, once starts are reliable: REC-start) | 1 | `tools/phone-queue/entries` | worker |
 | REC-dbl | Recorder double start (owner Note 20 can hit it): while a take is STARTING, the camera-opened callback and a preview surface change each posted startRecording; two sessions, the second closed the first, every take on the Z Fold 4 came out 0.0 s (queue 287). Fix: TakeStartGate, once per take (claude/rec-double-start; JVM fail-first 1/6 -> 6/6); owed: emulator, Fold re-walk, Note 9 safety | 0 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -988,3 +988,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 Trash (front door + files; found by the wording session): Restore on a recording whose file is gone said "Restored 1 item" and dropped its entry. It now says the file is gone, offers to clear it, and counts only what came back, for one and for many, in the new and the classic Trash and in the Library's Undo (51220935318; the old build fails, 51209708940). Opened and closed: 0
 - 2026-12-22 DR2-e on the Note 9 (front door + files; queue dr2e-frontdoor-pills-palette-fan-r2): pills, palette and fan work by touch. Two FAIL lines are the check's own: it looked for palette words that only come after typing (the picture shows the palette open), and the clip was too short to catch the transcribe pill: 2 -> 1
 - 2026-12-22 jb-paint: STY-b closed (-1): Note 9 queues 1274 (board), 1277 and 1293 (selection, through bend, swap, cut and group), pictures judged; 1293's one FAIL is the bench's own screenshot handshake at the last step. W1-MEDa 2 -> 1, now owner: the grey ghost was the sheet's look drawing coarse water on the full-detail grid (9584318d8), proved in 1290/1291. ATL-e step 3 and MED-c banded pairs: no gain on the Note 9, stay off, points unchanged. L2: paint matches, the look still differs in 25 tiles, points unchanged. Totals re-added by script.
+- 2026-12-22 HOV-fix closed (-3), HOV-rest opened for the four small ones (+1): the floating recorder's question boxes are the app's own and readable, a small webcam and visualiser keep all their buttons, the tab closes the menu on every edge and in the middle, a picked shape moves, shapes, moves, sizes, turns and deleted words can be undone (also after a restart), handles catch a fingertip, drawing stays off after the text editor, the Snap switch tells the truth. Each test failed on the widget before it (emulator 51207581685, 51208591781); 47/47 with it (51216954036 and the corrected undo test after it). Not on a phone yet.

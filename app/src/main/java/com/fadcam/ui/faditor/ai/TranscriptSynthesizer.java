@@ -12,7 +12,7 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.transcript.NamedTranscript;
 import com.fadcam.ui.faditor.transcript.Transcript;
-import com.fadcam.ui.faditor.transcript.TranscriptWord;
+import com.fadcam.ui.faditor.transcript.TwoListens;
 import com.fadcam.ui.faditor.util.SilenceDetector;
 
 import java.util.ArrayList;
@@ -28,20 +28,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * words) and Whisper (clean words, rough timing) — into a single "best of
  * both" transcript. Uses silence detection data to confirm filler-word gaps.</p>
  *
- * <p>The algorithm:
- * <ol>
- *   <li><b>Align</b>: Subsequence-align Whisper's clean words against Vosk's
- *       word list by position (like git diff for words).</li>
- *   <li><b>Transfer timing</b>: For each aligned Whisper word, take Vosk's
- *       precise timestamp for that position.</li>
- *   <li><b>Detect fillers</b>: Where Vosk has a word but Whisper doesn't,
- *       check if the timespan overlaps a silence gap. If yes → mark as a
- *       filler word and pre-strike it (cuttable).</li>
- *   <li><b>Detect mishears</b>: If no silence overlap, the Vosk word was
- *       likely a mishearing — drop it silently.</li>
- *   <li><b>Output</b>: A new transcript with Whisper's words, Vosk's timing,
- *       and filler words pre-marked for cutting.</li>
- * </ol></p>
+ * <p>How the two are put together, and how an um neither wrote down is found: {@link TwoListens}.</p>
  */
 public class TranscriptSynthesizer {
 
@@ -131,22 +118,28 @@ public class TranscriptSynthesizer {
         if (vosk.words.isEmpty()) return Result.fail("Vosk transcript is empty");
         if (whisper.words.isEmpty()) return Result.fail("Whisper transcript is empty");
 
-        // Optionally run silence detection to get gap data
-        List<long[]> silenceSpans = clip.getSilenceCandidates();
-        if (runSilence && (silenceSpans == null || silenceSpans.isEmpty())) {
-            FLog.i(TAG, "Running silence detection for synthesis...");
-            silenceSpans = runSilenceDetection(clip, sensitivity);
-            if (silenceSpans == null) silenceSpans = new ArrayList<>();
-        }
+        // The short pauses around an um, not the long gaps the silence tool cuts: a finer look of its own.
+        List<long[]> pauses = null;
+        if (runSilence) pauses = runSilenceDetection(clip, sensitivity);
+        if (pauses == null) pauses = new ArrayList<>();
 
-        // Run the core synthesis algorithm
-        SynthesisOutput output = alignAndMerge(vosk.words, whisper.words, silenceSpans);
-
-        // Build the new transcript
+        TwoListens output = TwoListens.merge(vosk.words, whisper.words, pauses);
         Transcript synthesized = new Transcript();
-        for (MergedWord mw : output.mergedWords) {
-            TranscriptWord w = new TranscriptWord(mw.text, mw.startMs, mw.endMs, mw.struck);
-            synthesized.words.add(w);
+        synthesized.words.addAll(output.words);
+
+        // Listening for pauses takes a while on a long clip: add to the project as it is now, never save the old copy back
+        // over what the person did meanwhile.
+        if (runSilence) {
+            FaditorProject fresh = storage.load(projectId);
+            Clip now = null;
+            for (int i = 0; fresh != null && i < fresh.getTimeline().getClipCount(); i++) {
+                if (fresh.getTimeline().getClip(i).getId().equals(clipId)) now = fresh.getTimeline().getClip(i);
+            }
+            if (now == null || !java.util.Objects.equals(now.getSourceUri(), clip.getSourceUri())) {
+                return Result.fail("That clip was removed or changed meanwhile");
+            }
+            proj = fresh;
+            clip = now;
         }
 
         // Save as a new named transcript version
@@ -164,216 +157,16 @@ public class TranscriptSynthesizer {
             com.fadcam.ui.faditor.transcript.TranscriptDedup.dedupClip(clip, true);
         }
 
-        // Save the silence candidates if we ran detection
-        if (runSilence && silenceSpans != null && !silenceSpans.isEmpty()) {
-            clip.setSilenceCandidates(silenceSpans);
-        }
-
         storage.save(proj);
         AIChatState.signalModified(projectId);
 
         FLog.i(TAG, "Synthesis complete: " + synthesized.words.size() + " words, "
-                + output.fillerCount + " fillers detected");
+                + output.marked + " fillers detected");
 
-        return Result.ok(newId, synthesized.words.size(), output.fillerCount);
+        return Result.ok(newId, synthesized.words.size(), output.marked);
     }
 
     // ── Core algorithm ──────────────────────────────────────────────
-
-    private static class MergedWord {
-        String text;
-        long startMs;
-        long endMs;
-        boolean struck; // pre-marked as filler/cuttable
-    }
-
-    private static class SynthesisOutput {
-        List<MergedWord> mergedWords = new ArrayList<>();
-        int fillerCount = 0;
-    }
-
-    /**
-     * The core merge algorithm — bidirectional subsequence alignment.
-     *
-     * <p>Both transcripts can have extra words the other doesn't:
-     * <ul>
-     *   <li>Vosk may have fillers (um/uh) that Whisper cleaned up</li>
-     *   <li>Whisper may have words Vosk missed (better recognition)</li>
-     *   <li>Whisper may expand contractions ("don't" → "do not")</li>
-     * </ul></p>
-     *
-     * <p>Uses a dynamic-programming LCS (longest common subsequence) approach
-     * for robust alignment, then walks the alignment to produce merged output.
-     * For each aligned pair, we prefer the word that looks more correct
-     * (longer = usually better, since mishears tend to be shorter/garbled).</p>
-     */
-    @NonNull
-    private SynthesisOutput alignAndMerge(
-            @NonNull List<TranscriptWord> voskWords,
-            @NonNull List<TranscriptWord> whisperWords,
-            @NonNull List<long[]> silenceSpans) {
-
-        SynthesisOutput output = new SynthesisOutput();
-
-        // Build LCS alignment table
-        int n = voskWords.size();
-        int m = whisperWords.size();
-        int[][] lcs = new int[n + 1][m + 1];
-        for (int i = n - 1; i >= 0; i--) {
-            for (int j = m - 1; j >= 0; j--) {
-                if (wordsMatch(voskWords.get(i).text, whisperWords.get(j).text)) {
-                    lcs[i][j] = lcs[i + 1][j + 1] + 1;
-                } else {
-                    lcs[i][j] = Math.max(lcs[i + 1][j], lcs[i][j + 1]);
-                }
-            }
-        }
-
-        // Walk the alignment
-        int vi = 0, wi = 0;
-        while (vi < n && wi < m) {
-            if (wordsMatch(voskWords.get(vi).text, whisperWords.get(wi).text)) {
-                // Aligned! Pick the better word + Vosk timing
-                MergedWord mw = new MergedWord();
-                mw.startMs = voskWords.get(vi).startMs;
-                mw.endMs = voskWords.get(vi).endMs;
-
-                // Prefer the longer/less-garbled word
-                String vText = voskWords.get(vi).text;
-                String wText = whisperWords.get(wi).text;
-                // Strip possessive 's for comparison
-                String vNorm = normalize(vText);
-                String wNorm = normalize(wText);
-                if (wNorm.length() > vNorm.length() && wText.length() > vText.length()) {
-                    mw.text = wText; // Whisper's version is more complete
-                } else if (vNorm.length() > wNorm.length() && vText.length() > wText.length()) {
-                    mw.text = vText; // Vosk's version is more complete
-                } else {
-                    // Same length — prefer Whisper (usually cleaner capitalization/punctuation)
-                    mw.text = wText;
-                }
-                mw.struck = false;
-                output.mergedWords.add(mw);
-                vi++;
-                wi++;
-            } else if (lcs[vi + 1][wi] >= lcs[vi][wi + 1]) {
-                // Vosk has an extra word here (filler or mishearing)
-                TranscriptWord vWord = voskWords.get(vi);
-                if (overlapsSilence(vWord, silenceSpans)) {
-                    // Real filler — keep it but mark for cutting
-                    MergedWord mw = new MergedWord();
-                    mw.text = vWord.text;
-                    mw.startMs = vWord.startMs;
-                    mw.endMs = vWord.endMs;
-                    mw.struck = true;
-                    output.mergedWords.add(mw);
-                    output.fillerCount++;
-                } else if (isLikelyFiller(vWord.text)) {
-                    // Common filler word even without silence overlap
-                    MergedWord mw = new MergedWord();
-                    mw.text = vWord.text;
-                    mw.startMs = vWord.startMs;
-                    mw.endMs = vWord.endMs;
-                    mw.struck = true;
-                    output.mergedWords.add(mw);
-                    output.fillerCount++;
-                }
-                // If not a filler and no silence, it's likely a mishearing — drop
-                vi++;
-            } else {
-                // Whisper has an extra word here — Vosk missed it
-                // Keep it with Whisper's own timing (estimated)
-                TranscriptWord wWord = whisperWords.get(wi);
-                MergedWord mw = new MergedWord();
-                mw.text = wWord.text;
-                mw.startMs = wWord.startMs;
-                mw.endMs = wWord.endMs;
-                mw.struck = false;
-                output.mergedWords.add(mw);
-                wi++;
-            }
-        }
-
-        // Handle remaining Vosk words
-        while (vi < n) {
-            TranscriptWord vWord = voskWords.get(vi);
-            if (overlapsSilence(vWord, silenceSpans) || isLikelyFiller(vWord.text)) {
-                MergedWord mw = new MergedWord();
-                mw.text = vWord.text;
-                mw.startMs = vWord.startMs;
-                mw.endMs = vWord.endMs;
-                mw.struck = true;
-                output.mergedWords.add(mw);
-                output.fillerCount++;
-            }
-            vi++;
-        }
-
-        // Handle remaining Whisper words
-        while (wi < m) {
-            TranscriptWord wWord = whisperWords.get(wi);
-            MergedWord mw = new MergedWord();
-            mw.text = wWord.text;
-            mw.startMs = wWord.startMs;
-            mw.endMs = wWord.endMs;
-            mw.struck = false;
-            output.mergedWords.add(mw);
-            wi++;
-        }
-
-        return output;
-    }
-
-    /** Common filler words that should be marked as cuttable. */
-    private boolean isLikelyFiller(@NonNull String word) {
-        String n = normalize(word);
-        return n.equals("um") || n.equals("uh") || n.equals("ah") || n.equals("er")
-                || n.equals("umm") || n.equals("uhh") || n.equals("hmm")
-                || n.equals("mm") || n.equals("hm") || n.equals("like")
-                || n.equals("so") || n.equals("basically") || n.equals("literally")
-                || n.equals("actually") || n.equals("right") || n.equals("okay")
-                || n.equals("ok") || n.equals("yeah");
-    }
-
-    // ── Helpers ─────────────────────────────────────────────────────
-
-    /**
-     * Case-insensitive, punctuation-stripped word comparison.
-     * "So," matches "so" matches "SO".
-     */
-    private boolean wordsMatch(@NonNull String a, @NonNull String b) {
-        String na = normalize(a);
-        String nb = normalize(b);
-        if (na.equals(nb)) return true;
-        // Handle common Vosk/Whisper disagreements:
-        // "gonna" vs "going to", "yeah" vs "ya", etc.
-        // For now, also check if one starts with the other (short words)
-        if (na.length() >= 3 && nb.length() >= 3) {
-            if (na.startsWith(nb) || nb.startsWith(na)) return true;
-        }
-        return false;
-    }
-
-    @NonNull
-    private String normalize(@NonNull String s) {
-        return s.toLowerCase()
-                .replaceAll("[^a-z0-9]", "")
-                .trim();
-    }
-
-    /**
-     * Check if a word's timespan overlaps any silence gap.
-     */
-    private boolean overlapsSilence(@NonNull TranscriptWord word,
-                                    @NonNull List<long[]> silenceSpans) {
-        for (long[] span : silenceSpans) {
-            // Overlap if word starts before span ends AND word ends after span starts
-            if (word.startMs < span[1] && word.endMs > span[0]) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     /**
      * Run silence detection synchronously and return the silent spans.
@@ -385,7 +178,7 @@ public class TranscriptSynthesizer {
 
         SilenceDetector sd = new SilenceDetector(context);
         sd.detect(clip.getSourceUri(), clip.getInPointMs(), clip.getOutPointMs(),
-                sensitivity, new SilenceDetector.Callback() {
+                sensitivity, 120, 40, new SilenceDetector.Callback() {
                     @Override
                     public void onResult(@NonNull List<long[]> keepRangesMs,
                                          int gapsRemoved, long msSaved) {

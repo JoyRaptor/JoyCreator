@@ -317,6 +317,12 @@ public class Timeline {
         overlayClips.remove(clip);
     }
 
+    /** Put {@code now} where {@code was} is, so the layer films keep their order. */
+    public void replaceOverlayClip(@NonNull Clip was, @NonNull Clip now) {
+        int at = overlayClips.indexOf(was);
+        if (at >= 0) overlayClips.set(at, now);
+    }
+
     /** Find a floating overlay clip by id, or null. */
     @Nullable
     public Clip findOverlayClip(@NonNull String id) {

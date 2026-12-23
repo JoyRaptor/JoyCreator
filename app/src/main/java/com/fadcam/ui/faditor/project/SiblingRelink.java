@@ -44,5 +44,23 @@ public final class SiblingRelink {
         return byCleanName != null ? new Match(false, byCleanName) : null;
     }
 
+    /**
+     * The part of the new file a relinked piece plays: the part it played before. A shorter file ends the piece where
+     * the file ends; a piece that lay wholly past the new end takes the file's last stretch of the same length (it
+     * was clamped to one millisecond, so the piece all but disappeared).
+     *
+     * @param newDurationMs the new file's length, 0 or less when unknown (then nothing changes)
+     * @return {in, out}
+     */
+    @NonNull
+    public static long[] trim(long inMs, long outMs, long newDurationMs) {
+        if (newDurationMs <= 0) return new long[]{inMs, outMs};
+        if (inMs >= newDurationMs) {
+            long length = Math.max(1L, Math.min(outMs - inMs, newDurationMs));
+            return new long[]{newDurationMs - length, newDurationMs};
+        }
+        return new long[]{inMs, Math.min(Math.max(outMs, inMs + 1), newDurationMs)};
+    }
+
     @Nullable private static File readable(@NonNull File f) { return f.isFile() && f.canRead() ? f : null; }
 }

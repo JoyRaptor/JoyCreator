@@ -751,7 +751,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private RelinkCatalogBottomSheet relinkCatalogSheet;
     /** Missing-files reports shown, and held back because the Media Catalog was already open (read by StudioMissingReportTest). */
     @androidx.annotation.VisibleForTesting int integrityWarningsShown, integrityWarningsHeld;
-    private int relinkPendingIndex = -1;
+    /** The media list's row that waits for a file, or NONE. Taken by whichever picker answers, a cancelled one too. */
+    private int relinkPendingIndex = com.fadcam.ui.faditor.project.RelinkIndex.NONE;
+
+    private int takeRelinkPending() {
+        int row = relinkPendingIndex;
+        relinkPendingIndex = com.fadcam.ui.faditor.project.RelinkIndex.NONE;
+        return row;
+    }
 
     // Pre-edit state capture for undo recording
     private long preTrimInMs = -1;
@@ -1781,6 +1788,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 hideImagePreview();
                 hideSlidePreview();
                 showMissingOverlay(clip);
+                if (gaplessNow()) {   // its empty stretch: play goes on from here
+                    playerManager.loadClip(clip);
+                    editorTimeline.setPlayheadPositionMs(segStartMs + localMs);
+                    playerManager.seekTo(sourcePositionMs - clip.getInPointMs());
+                    updateCurrentTimeDisplay(sourcePositionMs - clip.getInPointMs());
+                }
                 return;
             }
 
@@ -2323,7 +2336,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         showAssetBrowser();
                     } else {
                         // User cancelled — clear relink mode
-                        relinkPendingIndex = -1;
+                        relinkPendingIndex = com.fadcam.ui.faditor.project.RelinkIndex.NONE;
                     }
                 });
 
@@ -2707,7 +2720,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 dropSceneFromIntent();
                 return;
             }
-            FLog.w(TAG, "Could not load saved project: " + projectId + ", falling back");
+            FLog.w(TAG, "Could not load saved project: " + projectId);
+            // It went on to "no video" in a line that goes by, and closed: the project looked lost (12-23).
+            initViews();
+            StudioDialog.builder(this).kind(DialogKind.WARN)
+                    .setTitle(R.string.studio_project_unreadable_title)
+                    .setMessage(R.string.studio_project_unreadable_message)
+                    .setPositiveButton(R.string.studio_ui_got_it, null)
+                    .setOnDismissListener(d -> finish())
+                    .show();
+            return;
         }
 
         // G21: a BLANK AUDIO start is legal — no video pick, empty spine. The editor's own
@@ -4193,8 +4215,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             tl, segmentIndex, editorTimeline.getPlayheadPositionMs());
                 }
                 // MISSING video clip: skip ExoPlayer seek (no media loaded)
-                boolean isMissingVideo = !clip.isGeneratedSlide() && !clip.isImageClip()
-                        && !isSourceResolvable(clip.getSourceUri());
+                boolean isMissingVideo = !clip.isImageClip() && isMissing(clip) && !gaplessNow();
                 if (clip.isGeneratedSlide()) {
                     // AI slide: drive the live WebView timeline instead of ExoPlayer.
                     showSlidePreview(clip, seekPosition);
@@ -4376,6 +4397,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             long playheadMs = editorTimeline.getPlayheadPositionMs();
                             long segStartMs = editorTimeline.getSegmentStartTimeMs(segmentAtPlayhead);
                             showSlidePreview(clip, Math.max(0, playheadMs - segStartMs));
+                        } else if (isMissing(clip) && !gaplessNow()) {
+                            hideImagePreview();
+                            hideSlidePreview();
+                            showMissingOverlay(clip);
                         } else {
                                 hideImagePreview();
                                 hideSlidePreview();
@@ -5569,6 +5594,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             dropOpeningOverlay();   // E5: no frame will ever come to lift it
         } else if (initialClip.isGeneratedSlide()) {
             showSlidePreview(initialClip, 0);
+        } else if (isMissing(initialClip)) {
+            showMissingOverlay(initialClip);
+            if (gaplessNow()) playerManager.loadClip(initialClip);
+            dropOpeningOverlay();
         } else if (initialClip.isImageClip() && isSourceResolvable(initialClip.getSourceUri())) {
             // STU-TAB-PREVIEW: a PICTURE first clip is shown as a picture, as selectSegment and
             // undo do. Handing the JPEG to the video player (legacy path: any transition makes the
@@ -5666,8 +5695,46 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
+    /** Files that are there but that no player can read (cut off, half copied, empty). Treated as missing. */
+    private final java.util.Set<Uri> unreadableSources = new java.util.HashSet<>();
+
+    /** The clip has no film or picture to show: its file is gone, or cannot be read. */
+    private boolean isMissing(@NonNull Clip clip) {
+        return !clip.isGeneratedSlide() && !isSourceResolvable(clip.getSourceUri());
+    }
+
+    /** Whether the one player serves the whole film; a missing clip is then an empty stretch in it, and plays. */
+    private boolean gaplessNow() {
+        return playerManager != null && playerManager.isGapless();
+    }
+
+    /**
+     * The player failed on {@code clip}. If its file really cannot be read (gone since the project opened, empty, cut
+     * off) it counts as missing from here on: marked on the timeline, the Missing card over the preview, listed for
+     * relinking.
+     *
+     * @return true when that is news; false for a file that reads fine, or that was known already
+     */
+    private boolean noteUnreadable(@Nullable Clip clip) {
+        if (clip == null || clip.isGeneratedSlide() || isMissing(clip)) return false;
+        Uri uri = clip.getSourceUri();
+        if (com.fadcam.ui.faditor.project.MediaReadable.isReadable(this, uri, clip.isImageClip())) return false;
+        unreadableSources.add(uri);
+        FLog.w(TAG, "The file of clip " + clip.getId() + " cannot be read: it counts as missing");
+        dropOpeningOverlay();
+        if (editorTimeline != null) editorTimeline.setMissingSegments(computeMissingSegmentIndices());
+        Clip shown = getSelectedClip();
+        if (shown != null && isMissing(shown)) {
+            hideImagePreview();
+            hideSlidePreview();
+            showMissingOverlay(shown);
+        }
+        return true;
+    }
+
     /** Like {@link #isSourceAccessible} but caches the result per URI. */
     private boolean isSourceResolvable(@NonNull Uri uri) {
+        if (unreadableSources.contains(uri)) return false;
         Boolean cached = resolvableCache.get(uri);
         if (cached != null) return cached;
         boolean accessible = isSourceAccessible(uri);
@@ -5885,18 +5952,68 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private int countMissingMedia() {
         if (project == null) return 0;
         int count = 0;
+        resolvableCache.clear();   // asked afresh, but each file once: an hour in 300 pieces is three files
         Timeline tl = project.getTimeline();
         for (int i = 0; i < tl.getClipCount(); i++) {
             // A generated slide's MP4 is a regenerable render cache, not source
             // media — an unrendered slide is never "missing" (the export pre-pass
             // materializes it from the authored HTML).
             if (tl.getClip(i).isGeneratedSlide()) continue;
-            if (!isSourceAccessible(tl.getClip(i).getSourceUri())) count++;
+            if (!isSourceResolvable(tl.getClip(i).getSourceUri())) count++;
         }
         for (AudioClip ac : tl.getAudioClips()) {
-            if (!isSourceAccessible(ac.getSourceUri())) count++;
+            if (!isSourceResolvable(ac.getSourceUri())) count++;
         }
         return count;
+    }
+
+    /** Count the layers (films over the film, pictures) whose file is gone. The film can be exported without them. */
+    private int countMissingLayers() {
+        if (project == null) return 0;
+        int count = 0;
+        for (Clip c : project.getTimeline().getOverlayClips()) if (isMissing(c)) count++;
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : project.getTimeline().getTextOverlays()) {
+            if (o != null && o.getImageUri() != null && !o.getImageUri().isEmpty()
+                    && !isSourceResolvable(Uri.parse(o.getImageUri()))) count++;
+        }
+        return count;
+    }
+
+    /**
+     * Before an export: a missing clip or sound stops it; missing layers ask first, because the export simply left
+     * them out (12-23).
+     *
+     * @param without carries on with the export after "Export without"
+     * @return true when the export must not go on by itself
+     */
+    private boolean stopForMissingMedia(@NonNull Runnable without) {
+        final int gone = countMissingMedia();
+        final int layers = gone > 0 ? 0 : countMissingLayers();
+        if (gone == 0 && layers == 0) return false;
+        final java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Region> regions = pendingMarkerExportRegions;
+        final boolean stems = pendingStemExport;
+        final long from = pendingRangeStartMs, to = pendingRangeEndMs;
+        pendingMarkerExportRegions = null;
+        pendingStemExport = false;
+        pendingRangeStartMs = pendingRangeEndMs = -1L;
+        if (gone > 0) {
+            JoyToast.error(this, getString(R.string.studio_export_missing_media, gone), Toast.LENGTH_LONG).show();
+            showRelinkCatalog();   // the line above goes by; this stays, and is where they are relinked
+            return true;
+        }
+        StudioDialog.builder(this).kind(DialogKind.WARN_MISSING)
+                .setTitle(getResources().getQuantityString(R.plurals.studio_missing_layers_title, layers, layers))
+                .setMessage(R.string.studio_missing_layers_message)
+                .setPositiveButton(R.string.studio_missing_layers_find, (d, w) -> showRelinkCatalog())
+                .setNegativeButton(R.string.studio_missing_layers_export, (d, w) -> {
+                    pendingMarkerExportRegions = regions;
+                    pendingStemExport = stems;
+                    pendingRangeStartMs = from;
+                    pendingRangeEndMs = to;
+                    without.run();
+                })
+                .show();
+        return true;
     }
 
     /** Build the full media catalog entry list (all clips + audio, OK + MISSING). */
@@ -5905,6 +6022,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         java.util.List<RelinkCatalogBottomSheet.MediaEntry> entries = new java.util.ArrayList<>();
         if (project == null) return entries;
         Timeline tl = project.getTimeline();
+        resolvableCache.clear();   // asked afresh, but each file once
 
         for (int i = 0; i < tl.getClipCount(); i++) {
             Clip c = tl.getClip(i);
@@ -5918,7 +6036,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             || isImageName(name))
                     ? RelinkCatalogBottomSheet.MediaType.IMAGE
                     : RelinkCatalogBottomSheet.MediaType.VIDEO;
-            RelinkCatalogBottomSheet.Status status = isSourceAccessible(c.getSourceUri())
+            RelinkCatalogBottomSheet.Status status = !isMissing(c)
                     ? RelinkCatalogBottomSheet.Status.OK
                     : RelinkCatalogBottomSheet.Status.MISSING;
             entries.add(new RelinkCatalogBottomSheet.MediaEntry(
@@ -5933,14 +6051,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     : originalFilename(ac.getSourceUri());
             if (name == null) name = "audio_" + audioIdx;
             boolean generated = isGeneratedMedia(ac.getSourceUri());
-            RelinkCatalogBottomSheet.Status status = isSourceAccessible(ac.getSourceUri())
+            RelinkCatalogBottomSheet.Status status = isSourceResolvable(ac.getSourceUri())
                     ? RelinkCatalogBottomSheet.Status.OK
                     : RelinkCatalogBottomSheet.Status.MISSING;
             entries.add(new RelinkCatalogBottomSheet.MediaEntry(
-                    -(audioIdx + 1), RelinkCatalogBottomSheet.MediaType.AUDIO,
+                    com.fadcam.ui.faditor.project.RelinkIndex.ofSound(audioIdx), RelinkCatalogBottomSheet.MediaType.AUDIO,
                     name, ac.getSourceUri().toString(),
                     ac.getSourceDurationMs(), generated, status));
             audioIdx++;
+        }
+
+        // Films on layers. They were not listed here, so a missing one could be neither seen nor relinked (12-23).
+        for (int i = 0; i < tl.getOverlayClips().size(); i++) {
+            Clip c = tl.getOverlayClips().get(i);
+            String file = c.getDisplayName() != null ? c.getDisplayName() : originalFilename(c.getSourceUri());
+            if (file == null) file = "layer_" + i;
+            String name = com.fadcam.ui.faditor.model.ItemLabel.where(c.getName(), file, file);
+            entries.add(new RelinkCatalogBottomSheet.MediaEntry(
+                    com.fadcam.ui.faditor.project.RelinkIndex.ofLayerFilm(i),
+                    c.isImageClip() ? RelinkCatalogBottomSheet.MediaType.IMAGE : RelinkCatalogBottomSheet.MediaType.VIDEO,
+                    name, c.getSourceUri().toString(), c.getSourceDurationMs(), isGeneratedMedia(c.getSourceUri()),
+                    isMissing(c) ? RelinkCatalogBottomSheet.Status.MISSING : RelinkCatalogBottomSheet.Status.OK));
         }
 
         // Picture layers (their link lives on the overlay).
@@ -5951,7 +6082,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             Uri uri = Uri.parse(o.getImageUri());
             String file = originalFilename(uri);
             if (file == null) file = "picture_" + i;
-            RelinkCatalogBottomSheet.Status status = isSourceAccessible(uri)
+            RelinkCatalogBottomSheet.Status status = isSourceResolvable(uri)
                     ? RelinkCatalogBottomSheet.Status.OK
                     : RelinkCatalogBottomSheet.Status.MISSING;
             entries.add(new RelinkCatalogBottomSheet.MediaEntry(
@@ -6018,7 +6149,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Auto-show the catalog if media is missing on project load. */
     private void checkMissingMedia() {
         if (project == null) return;
-        if (countMissingMedia() > 0) {
+        if (countMissingMedia() + countMissingLayers() > 0) {
             // E5: a missing first clip never reaches "ready", so the opening cover would stay.
             dropOpeningOverlay();
             showRelinkCatalog();
@@ -6057,10 +6188,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** Start the file picker for a specific catalog entry. */
     private void startRelinkForEntry(@NonNull RelinkCatalogBottomSheet.MediaEntry entry) {
-        relinkPendingIndex = entry.timelineIndex;
+        // Set only as a picker opens: closing the film sheet without choosing used to leave the row waiting, and the
+        // next film added to the project replaced that clip.
         if (entry.type == RelinkCatalogBottomSheet.MediaType.IMAGE) {
+            relinkPendingIndex = entry.timelineIndex;
             imagePickerLauncher.launch(openDocumentIntent("*/*"));
         } else if (entry.type == RelinkCatalogBottomSheet.MediaType.AUDIO) {
+            relinkPendingIndex = entry.timelineIndex;
             audioPickerLauncher.launch(openDocumentIntent("*/*"));
         } else {
             VideoSourceBottomSheet vs = new VideoSourceBottomSheet();
@@ -6073,6 +6207,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
                 @Override
                 public void onBrowseDevice() {
+                    relinkPendingIndex = entry.timelineIndex;
                     videoPickerLauncher.launch(openDocumentIntent("video/*"));
                 }
             });
@@ -6153,7 +6288,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Build confirmation message
         StringBuilder msg = new StringBuilder();
         msg.append(getString(R.string.faditor_relink_confirm_msg,
-                entry.timelineIndex >= 0 ? entry.timelineIndex + 1 : 0,
+                com.fadcam.ui.faditor.project.RelinkIndex.position(entry.timelineIndex) + 1,
                 entry.displayName,
                 entry.type.name().toLowerCase(),
                 newName,
@@ -6189,7 +6324,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     applyRelink(fnIdx, fnUri, fnName, fnDur);
                 })
                 .setNegativeButton(R.string.faditor_relink_skip, (d, w) -> {
-                    relinkPendingIndex = -1;
+                    relinkPendingIndex = com.fadcam.ui.faditor.project.RelinkIndex.NONE;
                     // If relinking all, move to next missing
                     if (relinkCatalogSheet != null) {
                         relinkAllMissing();
@@ -6198,7 +6333,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Skip advances a relink-ALL sweep to the next missing file, so on a project with
                 // several of them the only way out was to answer every prompt. Cancel stops the
                 // sweep where it stands and relinks nothing further.
-                .setNeutralButton(android.R.string.cancel, (d, w) -> relinkPendingIndex = -1)
+                .setNeutralButton(android.R.string.cancel, (d, w) -> relinkPendingIndex = com.fadcam.ui.faditor.project.RelinkIndex.NONE)
                 .show();
     }
 
@@ -6225,7 +6360,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                              @NonNull String newName, long newDuration) {
         // Invalidate resolvability cache — sources may have changed
         resolvableCache.clear();
+        unreadableSources.clear();   // a file put back in place is read again
         Timeline tl = project.getTimeline();
+        int sameFile = 0;
 
         if (com.fadcam.ui.faditor.project.RelinkIndex.isImageLayer(timelineIndex)) {
             int at = com.fadcam.ui.faditor.project.RelinkIndex.imageLayer(timelineIndex);
@@ -6233,12 +6370,23 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             final com.fadcam.ui.faditor.model.TextOverlayItem picture = tl.getTextOverlays().get(at);
             final String was = picture.getImageUri();
             if (was == null) return;
-            final String now = copyUriToInternalStorage(newUri, "images").toString();
+            final Uri nowUri = copyUriToInternalStorage(newUri, "images");
+            final String now = nowUri.toString();
             Runnable apply = () -> { resolvableCache.clear(); picture.setImageUri(now); syncTimelineOverlays(); };
             Runnable restore = () -> { resolvableCache.clear(); picture.setImageUri(was); syncTimelineOverlays(); };
             apply.run();
             undoManager.recordAction(new EditActions.LambdaAction(
                     getString(R.string.faditor_relink_confirm_title), apply, restore));
+            sameFile = relinkSameFile(Uri.parse(was), nowUri, newName, 0, true);
+        } else if (com.fadcam.ui.faditor.project.RelinkIndex.isLayerFilm(timelineIndex)) {
+            int at = com.fadcam.ui.faditor.project.RelinkIndex.position(timelineIndex);
+            if (at >= tl.getOverlayClips().size()) return;
+            Clip film = tl.getOverlayClips().get(at);
+            Uri was = film.getSourceUri();
+            boolean isImage = isImageMime(newUri);
+            newUri = copyUriToInternalStorage(newUri, isImage ? "images" : "videos");
+            undoManager.recordAction(relinkLayerFilm(film, newUri, newName, newDuration, isImage));
+            sameFile = relinkSameFile(was, newUri, newName, newDuration, isImage);
         } else if (timelineIndex >= 0) {
             // Video/image clip
             if (timelineIndex >= tl.getClipCount()) return;
@@ -6250,12 +6398,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             // Update duration + clamp trim points if the new file is shorter
             if (newDuration > 0) {
-                newClip.setSourceDurationMs(newDuration);
-                long in = Math.min(oldClip.getInPointMs(), newDuration - 1);
-                long out = Math.min(Math.max(oldClip.getOutPointMs(), in + 1), newDuration);
-                if (out <= in) { in = 0; out = newDuration; }
-                newClip.setInPointMs(in);
-                newClip.setOutPointMs(out);
+                trimToNewFile(oldClip, newClip, newDuration);
             }
             newClip.setDisplayName(newName);
 
@@ -6269,7 +6412,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         tl, timelineIndex, oldClip, newClip));
                 tl.removeClip(timelineIndex);
                 tl.addClip(timelineIndex, newClip);
-                // Auto-relink siblings from the same folder
+                // Every other piece of the same lost file, whatever the new one is called; then the others by name
+                sameFile = relinkSameFile(oldClip.getSourceUri(), newUri, newName, newDuration, isImage);
                 autoFound = autoRelinkSiblings(newUri, timelineIndex);
             } finally {
                 endStructuralEdit(relinkAnchors, "replaceSource");
@@ -6280,18 +6424,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         Toast.LENGTH_LONG).show();
             }
         } else {
-            // Audio clip (negative index: -1 = first, -2 = second, ...)
-            int audioIdx = -(timelineIndex + 1);
+            int audioIdx = com.fadcam.ui.faditor.project.RelinkIndex.position(timelineIndex);
             java.util.List<AudioClip> audioClips = tl.getAudioClips();
             if (audioIdx < 0 || audioIdx >= audioClips.size()) return;
             AudioClip ac = audioClips.get(audioIdx);
-            ac.setSourceUri(newUri);
-            if (newDuration > 0) {
-                ac.setSourceDurationMs(newDuration);
-                ac.setOutPointMs(newDuration);
-            }
-            // A name the person gave stays; only the automatic label follows the new file.
-            if (com.fadcam.ui.faditor.model.ItemLabel.ownName(ac.getLabel(), "Audio") == null) ac.setLabel(newName);
+            Uri was = ac.getSourceUri();
+            undoManager.recordAction(relinkSound(ac, newUri, newName, newDuration));
+            sameFile = relinkSameFile(was, newUri, newName, newDuration, false);
+            prepareAudioPlayer();
+        }
+        if (sameFile > 0) {
+            JoyToast.done(this, getString(R.string.studio_relink_same_file, sameFile), Toast.LENGTH_LONG).show();
         }
 
         saveProjectNow();
@@ -6320,7 +6463,109 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // Don't auto-advance; let the user pick the next one from the catalog
         }
 
-        relinkPendingIndex = -1;
+        relinkPendingIndex = com.fadcam.ui.faditor.project.RelinkIndex.NONE;
+    }
+
+    /** The relinked piece plays the part of the new file it played of the old one ({@code SiblingRelink.trim}). */
+    private static void trimToNewFile(@NonNull Clip was, @NonNull Clip now, long newDurationMs) {
+        if (newDurationMs <= 0) return;
+        long[] t = com.fadcam.ui.faditor.project.SiblingRelink.trim(was.getInPointMs(), was.getOutPointMs(), newDurationMs);
+        now.setSourceDurationMs(newDurationMs);
+        now.setInPointMs(0);   // each setter holds the other's bound: open both, then set them
+        now.setOutPointMs(t[1]);
+        now.setInPointMs(t[0]);
+    }
+
+    /** Give a layer's film another file, keeping its edits; returns the step to record (already done). */
+    @NonNull
+    private EditActions.LambdaAction relinkLayerFilm(@NonNull Clip was, @NonNull Uri uri, @NonNull String fileName,
+                                                     long durationMs, boolean isImage) {
+        final Timeline tl = project.getTimeline();
+        final Clip now = was.relinked(uri);
+        now.setImageClip(isImage);
+        now.setDisplayName(fileName);
+        trimToNewFile(was, now, durationMs);
+        Runnable apply = () -> { resolvableCache.clear(); tl.replaceOverlayClip(was, now); refreshAfterOverlayLayerChange(); };
+        Runnable restore = () -> { resolvableCache.clear(); tl.replaceOverlayClip(now, was); refreshAfterOverlayLayerChange(); };
+        apply.run();
+        return new EditActions.LambdaAction(getString(R.string.faditor_relink_confirm_title), apply, restore);
+    }
+
+    /**
+     * Give a sound another file, keeping its trim; returns the step to record (already done). It used to take the
+     * whole new file, so a sound cut to one line came back with everything around it, and there was no Undo.
+     */
+    @NonNull
+    private EditActions.LambdaAction relinkSound(@NonNull AudioClip ac, @NonNull Uri uri, @NonNull String fileName,
+                                                 long durationMs) {
+        final Uri wasUri = ac.getSourceUri();
+        final long wasDur = ac.getSourceDurationMs(), wasIn = ac.getInPointMs(), wasOut = ac.getOutPointMs();
+        final String wasLabel = ac.getLabel();
+        final long[] t = com.fadcam.ui.faditor.project.SiblingRelink.trim(wasIn, wasOut, durationMs);
+        final boolean ownName = com.fadcam.ui.faditor.model.ItemLabel.ownName(wasLabel, "Audio") != null;
+        Runnable apply = () -> {
+            resolvableCache.clear();
+            ac.setSourceUri(uri);
+            if (durationMs > 0) ac.setSourceDurationMs(durationMs);
+            ac.setInPointMs(t[0]);
+            ac.setOutPointMs(t[1]);
+            if (!ownName) ac.setLabel(fileName);   // a name the person gave stays
+        };
+        Runnable restore = () -> {
+            resolvableCache.clear();
+            ac.setSourceUri(wasUri);
+            ac.setSourceDurationMs(wasDur);
+            ac.setInPointMs(wasIn);
+            ac.setOutPointMs(wasOut);
+            if (wasLabel != null) ac.setLabel(wasLabel);
+        };
+        apply.run();
+        return new EditActions.LambdaAction(getString(R.string.faditor_relink_confirm_title), apply, restore);
+    }
+
+    /**
+     * One file is usually many pieces: an hour cut into 300 is three files. Relinking one piece gives the new file to
+     * every other piece that points at the same lost one, on the film, on layers and among the sounds, in the same
+     * Undo step. Matching by file name alone missed them whenever the new file had another name (a renamed film, a
+     * small one copied into the app).
+     */
+    private int relinkSameFile(@NonNull Uri was, @NonNull Uri now, @NonNull String fileName, long durationMs,
+                               boolean isImage) {
+        if (was.equals(now) || isSourceResolvable(was)) return 0;   // the old file still plays: only this piece changes
+        final Timeline tl = project.getTimeline();
+        int found = 0;
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            Clip c = tl.getClip(i);
+            if (c.isGeneratedSlide() || !was.equals(c.getSourceUri())) continue;
+            Clip relinked = c.relinked(now);
+            relinked.setImageClip(isImage);
+            relinked.setDisplayName(fileName);
+            trimToNewFile(c, relinked, durationMs);
+            undoManager.amendOrRecord(new EditActions.ReplaceClipSourceAction(tl, i, c, relinked));
+            tl.removeClip(i);
+            tl.addClip(i, relinked);
+            found++;
+        }
+        for (Clip c : new java.util.ArrayList<>(tl.getOverlayClips())) {
+            if (!was.equals(c.getSourceUri())) continue;
+            undoManager.amendOrRecord(relinkLayerFilm(c, now, fileName, durationMs, isImage));
+            found++;
+        }
+        for (AudioClip ac : tl.getAudioClips()) {
+            if (isImage || !was.equals(ac.getSourceUri())) continue;
+            undoManager.amendOrRecord(relinkSound(ac, now, fileName, durationMs));
+            found++;
+        }
+        final String wasText = was.toString(), nowText = now.toString();
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
+            if (!isImage || o == null || !wasText.equals(o.getImageUri())) continue;
+            o.setImageUri(nowText);
+            undoManager.amendOrRecord(new EditActions.LambdaAction(getString(R.string.faditor_relink_confirm_title),
+                    () -> { o.setImageUri(nowText); syncTimelineOverlays(); },
+                    () -> { o.setImageUri(wasText); syncTimelineOverlays(); }));
+            found++;
+        }
+        return found;
     }
 
     /**
@@ -6363,14 +6608,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // trim points from the remuxed file, causing seeks and
                 // playback to break (play goes to start of clip).
                 long newDur = getVideoDuration(matchedUri);
-                if (newDur > 0) {
-                    relinked.setSourceDurationMs(newDur);
-                    long newIn = Math.min(c.getInPointMs(), newDur - 1);
-                    long newOut = Math.min(c.getOutPointMs(), newDur);
-                    if (newOut <= newIn) { newIn = 0; newOut = newDur; }
-                    relinked.setInPointMs(newIn);
-                    relinked.setOutPointMs(newOut);
-                }
+                trimToNewFile(c, relinked, newDur);
                 // Part of the same press as the relink just recorded: fold it into that step, so
                 // one Undo puts every clip back (before 11-24 the siblings stayed relinked).
                 undoManager.amendOrRecord(new EditActions.ReplaceClipSourceAction(tl, i, c, relinked));
@@ -6604,14 +6842,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                        @Nullable String resumeClipId, long resumeVisualPosMs) {
         // Poison the reversed URI. Prefer the URI the engine reported; if absent, derive it from the
         // clip's current trim range so a re-resolve still returns null.
+        if (reversedUri == null && clipId != null && noteUnreadable(findClipById(clipId))) {
+            rebuildAfterFailure();   // the clip's place is an empty stretch now
+            return;
+        }
         Uri toPoison = reversedUri;
         if (toPoison == null && clipId != null) {
             Clip c = findClipById(clipId);
-            if (c != null
+            // Only a ping-pong loop has a reversed copy. Without this test every short clip "had" one, so a film that
+            // would not open was never counted below and the player was rebuilt about eight times a second for good.
+            if (c != null && c.getLoopMode() == Clip.LOOP_MODE_PING_PONG && c.hasLoopExtension()
                     && com.fadcam.ui.faditor.export.ReversedSegmentCache.canBake(
                             c.getInPointMs(), c.getOutPointMs())) {
                 toPoison = Uri.fromFile(reversedCache().fileFor(
                         c.getSourceUri(), c.getInPointMs(), c.getOutPointMs()));
+                if (poisonedReversedUris.contains(toPoison)) toPoison = null;   // known already: it is something else
             }
         }
         if (toPoison != null) {
@@ -6646,6 +6891,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             int n = 1 + unpoisonedRecoveryFailures.getOrDefault(key, 0);
             unpoisonedRecoveryFailures.put(key, n);
             if (n > MAX_UNPOISONED_RECOVERY_REBUILDS) {
+                dropOpeningOverlay();   // no first frame will come to lift it
                 FLog.e(TAG, "RANK-1 recovery: clip " + key + " failed " + n
                         + "x with no poisonable URI — STOPPING the rebuild loop"
                         + " (malformed/corrupt source?)");
@@ -6669,6 +6915,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     + ") — rebuilding");
             }
         }
+        rebuildAfterFailure();
+    }
+
+    private void rebuildAfterFailure() {
         if (playerManager == null) return;
         // A recovery rebuild is a user-visible timeline change → bump the generation so any in-flight
         // stale bake auto-promote is discarded (rank-1c) and can't re-introduce the poisoned file.
@@ -7706,6 +7956,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         public Uri resolveReversed(@NonNull Clip clip) {
                             return resolveReversedUri(clip);
                         }
+
+                        @Override
+                        public boolean isUnplayable(@NonNull Clip clip) {
+                            return isMissing(clip);
+                        }
                     },
                     this::onGaplessSeam);
             // STU-5o: a project opened with ping-pong loops needs their reversed copies too, as the
@@ -7832,6 +8087,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             public void onPlayerError(@NonNull androidx.media3.common.PlaybackException error) {
                 // STU-TAB-PREVIEW: a clip the player cannot read never reaches READY, so the cover would never go.
                 dropOpeningOverlay();
+                if (!gaplessNow()) noteUnreadable(getSelectedClip());   // the one player reports through onReverseWindowFailed
             }
         });
 
@@ -7880,10 +8136,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Image windows are DISPLAYED by the proven Glide overlay (showImagePreview hides the
         // PlayerView) while the engine's image window drives the clock underneath; crossing back
         // into a video window must restore the player surface or the image would cover it.
-        if (nextClip.isImageClip()) {
+        if (isMissing(nextClip)) {
+            hideImagePreview();
+            showMissingOverlay(nextClip);
+        } else if (nextClip.isImageClip()) {
             hideMissingOverlay();
             showImagePreview(nextClip.getSourceUri());
         } else {
+            hideMissingOverlay();
             hideImagePreview();
         }
         editorTimeline.setTimeline(timeline, selectedClipIndex);
@@ -8884,7 +9144,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         btnPlayPause.setOnClickListener(v -> {
             Clip c = getSelectedClip();
             // MISSING source: show overlay and don't attempt playback
-            if (c != null && !c.isGeneratedSlide() && !isSourceResolvable(c.getSourceUri())) {
+            // (in a film the one player serves, the missing clip is an empty stretch and play runs through it)
+            if (c != null && isMissing(c) && !gaplessNow()) {
                 showMissingOverlay(c);
                 return;
             }
@@ -15553,7 +15814,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (selectedClipIndex < 0 || selectedClipIndex >= tl.getClipCount()) return false;
         Clip clip = tl.getClip(selectedClipIndex);
         if (clip == null || clip.isImageClip() || clip.isGeneratedSlide()
-                || !isSourceResolvable(clip.getSourceUri())) {
+                || (isMissing(clip) && !gaplessNow())) {
             return false;
         }
         long seekPos = com.fadcam.ui.faditor.model.PreviewClock.seekMediaMs(tl, selectedClipIndex,
@@ -16970,7 +17231,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         refreshToolRow();
         applyPreviewColorGrade(nextClip);
 
-        if (nextClip.isImageClip()) {
+        if (isMissing(nextClip)) {
+            // A film with blends plays clip by clip, and this clip has no file: stop here and say which one it is.
+            hideImagePreview();
+            if (playerManager != null) playerManager.pause();
+            pauseAudioPlayer();
+            stopImagePlayback();
+            imagePlaybackStartOffsetMs = startMediaMs;
+            showMissingOverlay(nextClip);
+        } else if (nextClip.isImageClip()) {
+            hideMissingOverlay();
             // Image clip: show image preview and start timer
             showImagePreview(nextClip.getSourceUri());
             // Stop the OUTGOING clip's player. startImagePlayback is documented as "internal
@@ -16996,6 +17266,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
         } else {
             // Video clip: load and play
+            hideMissingOverlay();
             hideImagePreview();
             // (The image-timer flag is cleared inside loadClipForPlayback, the funnel every
             // video-clip load goes through — see the comment there for why the call site is the
@@ -17661,16 +17932,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     Toast.LENGTH_LONG).show();
             return;
         }
-        if (countMissingMedia() > 0) {
-            pendingMarkerExportRegions = null;
-            pendingStemExport = false;
-            pendingRangeStartMs = pendingRangeEndMs = -1L;
-            JoyToast.error(this,
-                    getString(R.string.studio_export_missing_media, countMissingMedia()),
-                    Toast.LENGTH_LONG).show();
-            showRelinkCatalog();   // the line above goes by; this stays, and is where they are relinked
-            return;
-        }
+        if (stopForMissingMedia(() -> startOutOfProcessExport(false, Long.valueOf(frameTimeMs), frameJpeg))) return;
         startOutOfProcessExport(false, Long.valueOf(frameTimeMs), frameJpeg);
     }
 
@@ -17780,16 +18042,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
 
         // Pre-flight check for missing media
-        if (countMissingMedia() > 0) {
-            pendingMarkerExportRegions = null;
-            pendingStemExport = false;
-            pendingRangeStartMs = pendingRangeEndMs = -1L;
-            JoyToast.error(this,
-                    getString(R.string.studio_export_missing_media, countMissingMedia()),
-                    Toast.LENGTH_LONG).show();
-            showRelinkCatalog();   // the line above goes by; this stays, and is where they are relinked
-            return;
-        }
+        if (stopForMissingMedia(() -> startOutOfProcessExport(audioOnly))) return;
 
         startOutOfProcessExport(audioOnly);
     }
@@ -55173,13 +55426,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         imagePickerLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
+                    final int relinkRow = takeRelinkPending();
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                         Uri uri = result.getData().getData();
                         if (uri != null) {
-                            if (relinkPendingIndex >= 0) {
-                                int idx = relinkPendingIndex;
-                                relinkPendingIndex = -1;
-                                handleRelinkPick(idx, uri);
+                            if (relinkRow != com.fadcam.ui.faditor.project.RelinkIndex.NONE) {
+                                handleRelinkPick(relinkRow, uri);
                             } else {
                                 onImageAssetPicked(uri);
                             }
@@ -55190,18 +55442,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         videoPickerLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
+                    final int relinkRow = takeRelinkPending();
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                         android.content.ClipData several = result.getData().getClipData();
                         Uri uri = result.getData().getData();
                         if (uri == null && several != null && several.getItemCount() > 0) uri = several.getItemAt(0).getUri();
                         if (uri != null) {
-                            if (relinkPendingIndex < 0 && !overlayVideoPickerPending
+                            if (relinkRow == com.fadcam.ui.faditor.project.RelinkIndex.NONE && !overlayVideoPickerPending
                                     && several != null && several.getItemCount() > 1) {
                                 onVideosPicked(several);
-                            } else if (relinkPendingIndex >= 0) {
-                                int idx = relinkPendingIndex;
-                                relinkPendingIndex = -1;
-                                handleRelinkPick(idx, uri);
+                            } else if (relinkRow != com.fadcam.ui.faditor.project.RelinkIndex.NONE) {
+                                handleRelinkPick(relinkRow, uri);
                             } else if (overlayVideoPickerPending) {
                                 overlayVideoPickerPending = false;
                                 onOverlayVideoPicked(uri);
@@ -55236,15 +55487,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         audioPickerLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
+                    final int relinkRow = takeRelinkPending();
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                         Uri uri = result.getData().getData();
                         if (uri != null) {
-                            if (relinkPendingIndex < 0) {
+                            if (relinkRow == com.fadcam.ui.faditor.project.RelinkIndex.NONE) {
                                 onAudioFilePicked(uri);
                             } else {
-                                int idx = relinkPendingIndex;
-                                relinkPendingIndex = -1;
-                                handleRelinkPick(idx, uri);
+                                handleRelinkPick(relinkRow, uri);
                             }
                         }
                     }
@@ -55464,9 +55714,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         assetBrowserPanel.setCallback(new com.fadcam.ui.faditor.assetbrowser.AssetBrowserPanel.Callback() {
             @Override
             public void onAssetSelected(@NonNull com.fadcam.ui.faditor.assetbrowser.AssetItem item) {
-                if (relinkPendingIndex >= 0) {
-                    int idx = relinkPendingIndex;
-                    relinkPendingIndex = -1;
+                if (relinkPendingIndex != com.fadcam.ui.faditor.project.RelinkIndex.NONE) {
+                    int idx = takeRelinkPending();
                     // Copy to internal storage and apply
                     Uri picked = item.uri;
                     String subDir = item.type == com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE
@@ -55525,7 +55774,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             public void onPanelCollapsed() {
                 assetBrowserPanel = null;
                 // Clear relink mode if user dismissed without picking
-                relinkPendingIndex = -1;
+                relinkPendingIndex = com.fadcam.ui.faditor.project.RelinkIndex.NONE;
                 // The insert affordance belongs to the open panel — clear it so a
                 // stray tap can't insert the last-selected asset after closing.
                 selectedAsset = null;

@@ -20,6 +20,11 @@ public class SiblingRelinkTest {
         return f;
     }
 
+    static void trim(long in, long out, long now, long wantIn, long wantOut, String what) {
+        long[] t = SiblingRelink.trim(in, out, now);
+        check(t[0] == wantIn && t[1] == wantOut, what + " (" + t[0] + " to " + t[1] + ")");
+    }
+
     public static void main(String[] a) throws Exception {
         File dir = Files.createTempDirectory("sibling-relink").toFile();
         File picked = write(new File(dir, "garden.mp4"), "GARDEN");
@@ -42,6 +47,12 @@ public class SiblingRelinkTest {
         check(SiblingRelink.find(null, "beach.mp4", "garden.mp4") == null, "no folder: another clip stays missing");
         File sub = new File(dir, "beach2.mp4"); sub.mkdirs();
         check(SiblingRelink.find(dir, "beach2.mp4", "garden.mp4") == null, "a folder with the clip's name is not a file");
+
+        trim(2000, 5000, 8000, 2000, 5000, "a file long enough: the same part plays");
+        trim(2000, 5000, 4000, 2000, 4000, "a shorter file: the piece ends where the file ends");
+        trim(50000, 53000, 10000, 7000, 10000, "a piece past the new end keeps its length (it was one millisecond)");
+        trim(50000, 53000, 2000, 0, 2000, "a file shorter than the piece: all of it");
+        trim(2000, 5000, 0, 2000, 5000, "a file of unknown length changes nothing");
 
         System.out.println("SiblingRelinkTest: " + passes + " passed, " + fails + " failed");
         System.exit(fails == 0 ? 0 : 1);

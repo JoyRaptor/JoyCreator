@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Projects whose files were moved, deleted or damaged. -->
+<resources>
+    <plurals name="studio_missing_layers_title">
+        <item quantity="one">%1$d layer\'s file is missing</item>
+        <item quantity="other">%1$d layers\' files are missing</item>
+    </plurals>
+    <string name="studio_missing_layers_message">Find the files, or export without those layers. They stay in your project either way.</string>
+    <string name="studio_missing_layers_find">Find them</string>
+    <string name="studio_missing_layers_export">Export without</string>
+    <string name="studio_project_unreadable_title">This project can\'t be opened</string>
+    <string name="studio_project_unreadable_message">Its saved file is damaged, and so is the save before it. Nothing was deleted: the project\'s folder and your videos are still there.</string>
+    <string name="studio_relink_same_file">%1$d more from the same file relinked</string>
+</resources>

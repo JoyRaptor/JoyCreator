@@ -64,6 +64,18 @@ public class ItemLabelTest {
         eq(com.fadcam.ui.faditor.project.RelinkIndex.isImageLayer(-1), false, "-1 is the first sound");
         eq(com.fadcam.ui.faditor.project.RelinkIndex.isImageLayer(com.fadcam.ui.faditor.project.RelinkIndex.ofImageLayer(0)), true, "picture layer row");
         eq(com.fadcam.ui.faditor.project.RelinkIndex.imageLayer(com.fadcam.ui.faditor.project.RelinkIndex.ofImageLayer(7)), 7, "picture layer back");
+        int[] rows = {com.fadcam.ui.faditor.project.RelinkIndex.NONE, 0, 299, com.fadcam.ui.faditor.project.RelinkIndex.ofSound(0),
+                com.fadcam.ui.faditor.project.RelinkIndex.ofSound(299), com.fadcam.ui.faditor.project.RelinkIndex.ofLayerFilm(0),
+                com.fadcam.ui.faditor.project.RelinkIndex.ofLayerFilm(299), com.fadcam.ui.faditor.project.RelinkIndex.ofImageLayer(0),
+                com.fadcam.ui.faditor.project.RelinkIndex.ofImageLayer(299)};
+        int[] kinds = {0, 1, 1, 2, 2, 3, 3, 4, 4}, places = {-1, 0, 299, 0, 299, 0, 299, 0, 299};
+        for (int i = 0; i < rows.length; i++) {
+            int r = rows[i];
+            int is = (com.fadcam.ui.faditor.project.RelinkIndex.isMainClip(r) ? 1 : 0) + (com.fadcam.ui.faditor.project.RelinkIndex.isSound(r) ? 2 : 0)
+                    + (com.fadcam.ui.faditor.project.RelinkIndex.isLayerFilm(r) ? 3 : 0) + (com.fadcam.ui.faditor.project.RelinkIndex.isImageLayer(r) ? 4 : 0);
+            eq(is, kinds[i], "row " + r + " is one kind only");
+            eq(com.fadcam.ui.faditor.project.RelinkIndex.position(r), places[i], "row " + r + " place");
+        }
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

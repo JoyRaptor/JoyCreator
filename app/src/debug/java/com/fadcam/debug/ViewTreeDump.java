@@ -165,7 +165,7 @@ public final class ViewTreeDump {
             // a line's room for tails and accents may be cut with nothing lost: count from the first baseline's top to the last's foot
             int foot = l.getLineBaseline(shown - 1) + Math.round(t.getPaint().getFontMetrics().descent * 0.6f);
             if (shown < l.getLineCount() || foot > high + 2) how = "below";
-            else for (int n = 0; n < shown; n++) if (l.getLineWidth(n) > wide + 3) how = "side";
+            else for (int n = 0; n < shown; n++) if (l.getLineMax(n) > wide + 3) how = "side";
         }
         if (!how.isEmpty()) put(sb, "cut", t.getEllipsize() == android.text.TextUtils.TruncateAt.MARQUEE ? "marquee" : how);
     }

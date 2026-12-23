@@ -3,7 +3,7 @@
   python access_faults.py <folder of a run> [kind ...]      The folder holds the pictures and access/*.xml. Needs Pillow.
 
 NONAME   a button a screen reader can only call "button"
-SIGN     its name is a sign, not words (a screen reader reads "multiplication sign", or nothing)
+SIGN     its name is a sign or an icon's own word (a screen reader reads "multiplication sign", or "arrow underscore back")
 FINGER   only a finger works it: a screen reader's double tap does nothing there
 CHOSEN   one of a row is lit, and the screen reader isn't told which
 CUT      words cut off: end = three dots, below = lines that don't fit, side = wider than its room, edge = under an edge
@@ -68,6 +68,16 @@ class V:
             if not k.press and not k.hidden and k.w > 0 and k.h > 0:
                 out.append(k.said())
         return ", ".join(x for x in out if x)
+
+
+SPOKEN = {"menu", "undo", "redo", "flip", "delete", "download", "search", "folder", "backup", "translate", "animation", "apps",
+          "movie", "cast", "palette", "brush", "smartphone", "videocam", "dashboard", "close", "check", "add", "remove", "tune",
+          "pause", "build", "mic", "stop", "edit", "share", "crop", "layers", "lock", "image", "photo", "info", "help", "send"}
+
+
+def icon(words):
+    """An icon font's own word: arrow_back is drawn as an arrow, and must not be read out as words."""
+    return bool(re.fullmatch(r"[a-z0-9]+(_[a-z0-9]+)+", words)) or words in SPOKEN
 
 
 def read(path):
@@ -137,7 +147,7 @@ def faults(path, picture):
             whole = v.seen == v.b
             if not deaf and not name and not v.parts:
                 out.append(("NONAME", who, "", v))
-            elif not deaf and not v.parts and not re.search(r"\w", name):
+            elif not deaf and not v.parts and (not re.search(r"\w", name) or icon(name) and name == name.lower() or any("_" in x and icon(x) for x in name.split(", "))):
                 out.append(("SIGN", who, name, v))
             if whole and min(v.w, v.h) < 31.5 * DP:
                 out.append(("SMALL", who, "%s  %d x %d dp" % (name[:40], v.w / DP, v.h / DP), v))
@@ -146,9 +156,9 @@ def faults(path, picture):
         if v.touch and not v.press and not v.scrolls and not page and not deaf and not v.parts and v.w > 20 and v.h > 20 \
                 and not any(k.press or k.scrolls for k in v.all()) and not any(u.press for u in v.ups()):
             out.append(("FINGER", who, (v.told or v.cls)[:60], v))
-        if v.text and v.h > 0:
+        if v.text and v.h > 0 and not icon(v.text):
             inside = not any(u.scrolls for u in v.ups())
-            if v.cut and v.cut != "marquee":
+            if v.cut and v.cut != "marquee" and not (v.cut == "side" and v.h > 2 * v.px):
                 out.append(("CUT", who, "%s: %s" % (v.cut, v.text[:70].replace("\n", " / ")), v))
             elif inside and v.b[2] <= im.width and ((v.seen[3] - v.seen[1]) < v.h * .75 or (v.seen[2] - v.seen[0]) < v.w * .9):
                 out.append(("CUT", who, "edge: " + v.text[:70].replace("\n", " / "), v))
@@ -159,7 +169,7 @@ def faults(path, picture):
                     ink = [int(v.ink[k:k + 2], 16) * a + b[0][m] * (1 - a) for m, k in enumerate((2, 4, 6))]
                     r = contrast(ink, b[0])
                     if r < 3 and v.able:
-                        out.append(("FAINT", who, "%.1f:1  %s" % (r, v.text[:50].replace("\n", " / ")), v))
+                        out.append(("FAINT", who, "%.1f to 1  %s" % (r, v.text[:50].replace("\n", " / ")), v))
         # a row of buttons with one lit, and nobody told
         row = [k for k in v.kids if k.press and k.visible()]
         if 2 <= len(row) <= 9 and not deaf and not any(x.on or x.state for k in row for x in k.all()):
@@ -184,15 +194,15 @@ def main():
         for kind, who, what, v in fs:
             key = (kind, who, re.sub(r"\d+", "0", what) if kind != "SMALL" else what.split("  ")[0] or v.b)
             if key not in seen:
-                seen[key] = (name, v.b)
+                seen[key] = (name, v.b, what)
                 count[kind] += 1
     for kind in ("NONAME", "SIGN", "FINGER", "CHOSEN", "CUT", "SMALL", "FAINT"):
         if kinds and kind not in kinds:
             continue
         print("== %s: %d" % (kind, count[kind]))
-        for (k, who, what), (name, b) in seen.items():
+        for (k, who, _), (name, b, what) in seen.items():
             if k == kind:
-                print("   [%s] %s  %s  %s" % (name, who, what if isinstance(what, str) else "", b))
+                print("   [%s] %s  %s  %s" % (name, who, what, b))
     print("== buttons between 32 and 48 dp, over every picture: %d" % mid)
 
 

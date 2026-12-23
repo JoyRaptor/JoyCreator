@@ -56674,7 +56674,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         long length = com.fadcam.ui.faditor.model.SpineTail.filmEndMs(project.getTimeline()) - song.getOffsetMs();
         if (length < 500 || length >= song.getTrimmedDurationMs()) return;   // the film changed meanwhile
         final com.fadcam.ui.faditor.model.ItemOpsBind.SoundState before = com.fadcam.ui.faditor.model.ItemOpsBind.state(song);
-        song.setOutPointMs(song.getInPointMs() + Math.round((double) length * song.getSpeed()));
+        song.setOutPointMs(song.clipLocalToSourceMs(length));
         song.setFadeOutMs(SONG_END_FADE_MS);
         final com.fadcam.ui.faditor.model.ItemOpsBind.SoundState after = com.fadcam.ui.faditor.model.ItemOpsBind.state(song);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.stf_song_end_with_film),

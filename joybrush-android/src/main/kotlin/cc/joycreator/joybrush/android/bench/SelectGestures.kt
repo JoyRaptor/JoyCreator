@@ -146,7 +146,27 @@ class SelectGestures(private val canvas: View) {
         return out
     }
 
-    private fun send(down: Long, t: Long, action: Int, ps: List<P>, pen: Boolean) = send(down, t, action, ps, List(ps.size) { pen })
+    private fun send(down: Long, t: Long, action: Int, ps: List<P>, pen: Boolean) {
+        if (!pen || !palm || ps.size != 1) return send(down, t, action, ps, List(ps.size) { pen })
+        // The hand is there first, slides as the pen goes, and is still there a little after the pen has lifted.
+        val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        val both = listOf(false, true)
+        fun hand(more: Float) = P((ps[0].x + .18f * canvas.width).coerceAtMost(canvas.width - 4f), (ps[0].y + .12f * canvas.height + more).coerceAtMost(canvas.height - 4f))
+        when (action) {
+            MotionEvent.ACTION_DOWN -> {
+                send(down, t, MotionEvent.ACTION_DOWN, listOf(hand(0f)), listOf(false))
+                for (i in 1..4) send(down, t, MotionEvent.ACTION_MOVE, listOf(hand(8f * i)), listOf(false))
+                send(down, t, MotionEvent.ACTION_POINTER_DOWN or second, listOf(hand(32f), ps[0]), both)
+            }
+            MotionEvent.ACTION_MOVE -> send(down, t, action, listOf(hand(32f), ps[0]), both)
+            MotionEvent.ACTION_UP -> {
+                send(down, t, MotionEvent.ACTION_POINTER_UP or second, listOf(hand(32f), ps[0]), both)
+                for (i in 1..4) send(down, t + 8 * i, MotionEvent.ACTION_MOVE, listOf(hand(32f + 9f * i)), listOf(false))
+                send(down, t + 40, MotionEvent.ACTION_UP, listOf(hand(68f)), listOf(false))
+            }
+            else -> send(down, t, action, ps, listOf(true))
+        }
+    }
 
     private fun send(down: Long, t: Long, action: Int, ps: List<P>, pens: List<Boolean>) {
         if (stopped) return
@@ -171,6 +191,11 @@ class SelectGestures(private val canvas: View) {
         } }
         val source = if (pens.any { it }) InputDevice.SOURCE_STYLUS or InputDevice.SOURCE_TOUCHSCREEN else InputDevice.SOURCE_TOUCHSCREEN
         return MotionEvent.obtain(down, t, action, ps.size, props, coords, 0, 0, 1f, 1f, 0, 0, source, 0)
+    }
+
+    companion object {
+        /** `jb_palm`: a hand rests beside the pen in every gesture. */
+        var palm = false
     }
 
     /** [path] walked at constant speed, one point per 1/120 s: (point, ms from the first). */

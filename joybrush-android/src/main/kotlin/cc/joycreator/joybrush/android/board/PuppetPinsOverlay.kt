@@ -256,6 +256,7 @@ class PuppetPinsOverlay private constructor(
         override fun onTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    if (e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER && canvas.hand.isHandNow()) return true   // a palm pins nothing
                     val r = AvatarExport.frame(canvas) ?: return true
                     val (x, y) = toFrame(e.x, e.y) ?: return true
                     val z = canvas.view.zoom

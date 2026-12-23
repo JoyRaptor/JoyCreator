@@ -255,6 +255,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var wordsBench: WordsBench? = null
     private var movePlacesBench: MovePlacesBench? = null
     private var handBench: HandBench? = null
+    private var restBench: RestBench? = null
     /** Null for ordinary/non-Select work; a request captures the exact Select session's read-only guard. */
     internal val selectCopyGuard: (() -> Boolean)? get() =
         selectBench?.acceptsCopyResult ?: selectBrushModeBench?.acceptsCopyResult
@@ -265,7 +266,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val a10Stopped = selectBrushModeBench?.abort() == true
         val paintStopped = selectPaintBench?.abort() == true
         val fillStopped = fillBench?.abort() == true
-        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort(); movePlacesBench?.abort(); handBench?.abort()
+        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort(); movePlacesBench?.abort(); handBench?.abort(); restBench?.abort()
         if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
@@ -402,6 +403,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             movePlacesBench = MovePlacesBench(canvas, screen, onDone).also { it.start() }
             return
         }
+        if ("rest" in spec.cases) { restBench = RestBench(canvas, onDone).also { it.start() }; return }
         if ("hand" in spec.cases || "manyLines" in spec.cases) {
             val screen = wordsScreen
             if (screen == null) { Log.i(TAG, "hand TOTAL failed=no screen"); onDone(); return }
@@ -1864,6 +1866,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         fun spec(intent: Intent?, info: ApplicationInfo): Spec? {
             if (intent == null || info.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return null
             val cases = intent.getStringExtra("jb_bench") ?: return null
+            // `jb_palm`: every pen gesture of the benches that play through the window has a hand resting beside it.
+            SelectGestures.palm = intent.getBooleanExtra("jb_palm", false)
             // ATL-k: the drawing may grow past the line a phone can open again, to measure what happens there (debug builds only).
             if (intent.getBooleanExtra("jb_reopen_line_off", false)) cc.joycreator.joybrush.core.layers.LayerBudget.reopenLineOn = false
             fun list(s: String?) = s?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()

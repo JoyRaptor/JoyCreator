@@ -119,6 +119,12 @@ class DocBoardRuntime(private val host: Host) {
             if (scroll != s.board.doc?.scroll) android.util.Log.i("JoyBrushHiddenTap", "document scrolled: ${s.board.name} to ${scroll.toInt()} of ${max.toInt()}")
             if (scroll != s.board.doc?.scroll) host.saveView { d -> BoardDocumentOps.setDocScroll(d, id, scroll, max) }
         }
+
+        override fun putBack() {
+            val s = dragging ?: return
+            s.scroll = s.board.doc?.scroll ?: return
+            push(s)
+        }
     }
 
     /** Whether a finger here scrolls a document (view px), whatever job a finger has elsewhere. */

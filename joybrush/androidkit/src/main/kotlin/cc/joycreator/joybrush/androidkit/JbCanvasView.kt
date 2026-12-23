@@ -35,6 +35,7 @@ import cc.joycreator.joybrush.androidkit.gl.MASK_SUFFIX
 import cc.joycreator.joybrush.androidkit.gl.maskStoreId
 import cc.joycreator.joybrush.androidkit.gl.SmudgeParams
 import cc.joycreator.joybrush.androidkit.input.MotionEventSamples
+import cc.joycreator.joybrush.androidkit.input.RestingHand
 import cc.joycreator.joybrush.androidkit.io.JbArchiveException
 import cc.joycreator.joybrush.androidkit.tools.EyedropState
 import cc.joycreator.joybrush.androidkit.tools.Eyedropper
@@ -2366,7 +2367,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             for (i in docPoints.indices) {
                 val action = if (i == 0) MotionEvent.ACTION_DOWN else if (i == docPoints.lastIndex) MotionEvent.ACTION_UP else MotionEvent.ACTION_MOVE
                 val e = event(i, action)
-                try { onTouchEvent(e) } finally { e.recycle() }
+                try { touched(e) } finally { e.recycle() }
                 if (i == 0) { ok = drawing; if (!ok) return false }
             }
             return ok
@@ -2407,6 +2408,20 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         notePenHold(ev)
         onRawEvent?.invoke(ev)
         reportPen(ev)
+        return hand.filter(ev, ::touched)
+    }
+
+    /** The hand resting on the glass, which nothing below ever sees: not the tools, not the page's gestures, not the brush. */
+    val hand = RestingHand(resources.displayMetrics.xdpi / 25.4f, page = true, penHovers = { penHovering }, width = { width }).also { it.onHand = ::handWas }
+
+    /** What a hand had begun before the pen came is put back: the page where it was, and no blot under a palm. */
+    private fun handWas(maybeMeant: Boolean) {
+        gestures.putBack()
+        // Kids: what little fingers have painted for a while stays when it is only the phone that took the touch.
+        if (drawing && !strokeByPen && !(maybeMeant && fingersStroke)) { fingersStroke = false; fingerPens.clear(); strokePens.clear(); cancelStroke() }
+    }
+
+    private fun touched(ev: MotionEvent): Boolean {
         if (eyedropTouch(ev)) return true
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) fingerLands(ev)
         if (toolTouch(ev)) return true
@@ -2544,7 +2559,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // A tool in the hand that lets a drag go (the bucket: "drag to move the page") lets it move the page.
         gestures.onePans = hosts || held || fingerSettings.job(FingerMove.ONE_DRAG) == FingerJob.MOVE_PAGE
         val hold = fingerSettings.job(FingerMove.ONE_HOLD)
-        if (!hosts && !isPalm() && (!held && hold == FingerJob.PICK_COLOUR || hold == FingerJob.LAST_TOOL && !toolTakesHold())) {
+        // Not at the very edge, where the thumb that holds the tablet lies.
+        if (!hosts && !isPalm() && !hand.atEdge(ev.x) && (!held && hold == FingerJob.PICK_COLOUR || hold == FingerJob.LAST_TOOL && !toolTakesHold())) {
             watchForHold(ev, 0)
             holdOverPage = holdPointer >= 0
         }
@@ -2602,6 +2618,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private fun startFingers(ev: MotionEvent, i: Int) {
         clipDownDoc = view.screenToDoc(ev.getX(i), ev.getY(i))
         pointerId = ev.getPointerId(i)
+        strokeByPen = false
         onGl { fingerMark = engine.undo.undoDepth }
         startStroke(eraser = false)
         if (!drawing) return

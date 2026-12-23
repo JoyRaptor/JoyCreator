@@ -996,6 +996,8 @@ class JoyBrushActivity : Activity() {
         val line = cc.joycreator.joybrush.android.picture.StartLine(this, kit.p.drawerInk, kit.p.ground) { askForPictures() }
         overlays.addView(line, 1, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
         startLine = line
+        val glass = cc.joycreator.joybrush.androidkit.input.RestingHand(resources.displayMetrics.xdpi / 25.4f, page = false)
+        canvas.hand.beside = glass
         val root = object : FrameLayout(this) {
             private val overlaysAt = IntArray(2)
             private val rootAt = IntArray(2)
@@ -1009,7 +1011,8 @@ class JoyBrushActivity : Activity() {
             override fun dispatchTouchEvent(event: MotionEvent): Boolean {
                 restingFingers.seen(event) // G15: every pointer, before any child splits the stream
                 return if (loadingDrawing || replacingDrawing || recoveringDrawing || canvas.needsRecovery || drawingUnopened) true
-                    else startTouch.seen(event) || super.dispatchTouchEvent(event)
+                    // The hand holding the pen presses no button, and is no tap on the empty page's words.
+                    else glass.filter(event) { startTouch.seen(it) || super.dispatchTouchEvent(it) }
             }
         }
         root.addView(canvas, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -1027,14 +1030,16 @@ class JoyBrushActivity : Activity() {
         // The eyedropper's ring is drawn over the canvas and is exactly its size, so the canvas's own coordinates are the ring's.
         root.addView(ring, FrameLayout.LayoutParams(MATCH, MATCH))
         // The pinned reference floats over the drawing, full-bleed like it, under the chrome. It is a view, never a layer.
+        val overPage = cc.joycreator.joybrush.android.chrome.OverPageLayout(this, canvas.hand)
+        root.addView(overPage, FrameLayout.LayoutParams(MATCH, MATCH))
         reference = ReferenceView(kit)
-        root.addView(reference, FrameLayout.LayoutParams(MATCH, MATCH))
+        overPage.addView(reference, FrameLayout.LayoutParams(MATCH, MATCH))
         // JB-2.12: the guides, over the drawing and the reference, under the chrome. A view, never a layer.
         guideOverlay = GuideOverlayView(kit, canvas.view).apply {
             // JBX-04: a finished drag (finger up or cancelled) reaches guidesChanged() once, which makes it ONE Undo step.
             onChanged = { next, done -> guides = next; placeSymmetryWidget(); if (done) guidesChanged() }
         }
-        root.addView(guideOverlay, FrameLayout.LayoutParams(MATCH, MATCH))
+        overPage.addView(guideOverlay, FrameLayout.LayoutParams(MATCH, MATCH))
         // The media brushes' safe zone: the canvas knows the brush's reach and the pin's own window,
         // so it hands the radius over; the overlay draws the circle and the darkening outside it.
         val showSafeZone = {
@@ -1053,11 +1058,11 @@ class JoyBrushActivity : Activity() {
                 if (done) guidesChanged()
             }
         }
-        root.addView(symmetryWidget, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.START))
+        overPage.addView(symmetryWidget, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.START))
         symmetryWidget.topClearance = { if (::topBar.isInitialized && topBar.visibility == View.VISIBLE && topBar.alpha > 0f) topBar.bottom else 0 }
         boardOverlay = cc.joycreator.joybrush.android.board.BoardUnderChrome(this) { listOf(strip, column) }
             .apply { onMoved = { post { boardController?.refreshTransform() } } }
-        root.addView(boardOverlay, FrameLayout.LayoutParams(MATCH, MATCH))
+        overPage.addView(boardOverlay, FrameLayout.LayoutParams(MATCH, MATCH))
         boardController = BoardRuntimeController(this, boardOverlay, object : BoardRuntimeController.Host {
             override fun ensureDocument(ready: (cc.joycreator.joybrush.core.doc.JbDocument) -> Unit) = canvas.ensureBoardDocument(ready)
             override fun edit(change: (cc.joycreator.joybrush.core.doc.JbDocument) -> cc.joycreator.joybrush.core.doc.RegionChange) = canvas.editBoards(change)
@@ -2360,7 +2365,7 @@ class JoyBrushActivity : Activity() {
             workingFile()?.name?.let { file -> coverRow(box, file) }
             // W1-P026: pin the parts and open the drawing in Avatar Studio (board/PuppetPinsOverlay, handoff/AvatarExport).
             box.addView(menuRow(getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_row), getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_label)) {
-                cc.joycreator.joybrush.android.board.PuppetPinsOverlay.open(this, kit, boardOverlay.parent as android.view.ViewGroup, canvas, workingFile(), joybotEnv.drawingName() ?: canvas.boardDocument?.name ?: "New character", overlaysView)
+                cc.joycreator.joybrush.android.board.PuppetPinsOverlay.open(this, kit, boardOverlay.parent.parent as android.view.ViewGroup, canvas, workingFile(), joybotEnv.drawingName() ?: canvas.boardDocument?.name ?: "New character", overlaysView)
             })
 
         }

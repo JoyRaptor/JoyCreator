@@ -1,0 +1,105 @@
+package cc.joycreator.joybrush.android.hand
+
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import cc.joycreator.joybrush.android.JoyBrushActivity
+import cc.joycreator.joybrush.android.chrome.GuideOverlayView
+import cc.joycreator.joybrush.androidkit.JbCanvasView
+import cc.joycreator.joybrush.core.brush.BrushPreset
+import cc.joycreator.joybrush.core.brush.Param
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
+
+/** A hand resting on the whole JoyBrush screen: on its buttons, and on what floats over the page. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], qualifiers = "w800dp-h1200dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class RestingHandScreenTest {
+    private val activity = Robolectric.buildActivity(JoyBrushActivity::class.java).setup().get()
+    private val canvas = field("canvas") as JbCanvasView
+    private val window: View = activity.window.decorView
+    private val on = java.util.TreeMap<Int, Triple<Boolean, Float, Float>>()
+
+    private fun field(name: String): Any? = JoyBrushActivity::class.java.getDeclaredField(name).also { it.isAccessible = true }.get(activity)
+
+    private fun open() {
+        for (f in listOf("loadingDrawing", "replacingDrawing", "recoveringDrawing", "drawingUnopened"))
+            JoyBrushActivity::class.java.getDeclaredField(f).also { it.isAccessible = true }.setBoolean(activity, false)
+        canvas.preset = BrushPreset(id = "stamp", name = "Stamp", size = Param(12f))
+        idle(5000)
+    }
+    private fun idle(ms: Long) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(ms)) }
+
+    private fun say(action: Int, id: Int) {
+        val ids = on.keys.toList()
+        val props = Array(ids.size) { i -> MotionEvent.PointerProperties().apply {
+            this.id = ids[i]; toolType = if (on.getValue(ids[i]).first) MotionEvent.TOOL_TYPE_STYLUS else MotionEvent.TOOL_TYPE_FINGER } }
+        val at = Array(ids.size) { i -> MotionEvent.PointerCoords().apply {
+            x = on.getValue(ids[i]).second; y = on.getValue(ids[i]).third; pressure = .5f; size = .1f } }
+        val now = SystemClock.uptimeMillis()
+        val which = if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP) ids.indexOf(id) shl MotionEvent.ACTION_POINTER_INDEX_SHIFT else 0
+        val e = MotionEvent.obtain(now, now, action or which, ids.size, props, at, 0, 0, 1f, 1f, 0, 0,
+            if (on.values.any { it.first }) InputDevice.SOURCE_STYLUS or InputDevice.SOURCE_TOUCHSCREEN else InputDevice.SOURCE_TOUCHSCREEN, 0)
+        try { window.dispatchTouchEvent(e) } finally { e.recycle() }
+        idle(8)
+    }
+    private fun down(id: Int, pen: Boolean, x: Float, y: Float) {
+        on[id] = Triple(pen, x, y)
+        say(if (on.size == 1) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_POINTER_DOWN, id)
+    }
+    private fun move(id: Int, x: Float, y: Float) { on[id] = Triple(on.getValue(id).first, x, y); say(MotionEvent.ACTION_MOVE, id) }
+    private fun up(id: Int) { say(if (on.size == 1) MotionEvent.ACTION_UP else MotionEvent.ACTION_POINTER_UP, id); on.remove(id) }
+
+    @Test fun aPalmOnAButtonPressesNothingWhenThePenDraws() {
+        open()
+        val button = field("undoBtn") as View
+        var pressed = 0
+        button.isEnabled = true; button.setOnClickListener { pressed++ }
+        val at = IntArray(2); button.getLocationInWindow(at)
+        val bx = at[0] + button.width / 2f; val by = at[1] + button.height / 2f
+        down(5, false, bx, by); down(0, true, 400f, 600f)
+        assertTrue("the pen draws", canvas.strokeInProgress)
+        move(0, 430f, 620f); up(5); up(0); idle(500)
+        assertEquals("the hand was there first", 0, pressed)
+        down(0, true, 400f, 600f); down(5, false, bx, by); move(0, 430f, 620f); up(0); up(5); idle(500)
+        assertEquals("the hand came down while the pen drew", 0, pressed)
+        assertFalse(canvas.strokeInProgress)
+        // The other hand may press right after a line.
+        down(0, true, 400f, 600f); move(0, 430f, 620f); up(0)
+        down(5, false, bx, by); idle(40); up(5); idle(500)
+        assertEquals("a finger's own tap", 1, pressed)
+    }
+
+    @Test fun aPalmTakesHoldOfNothingThatFloatsOverThePage() {
+        open()
+        val guides = field("guideOverlay") as GuideOverlayView
+        var got = 0
+        val probe = object : View(activity) {
+            override fun onTouchEvent(e: MotionEvent): Boolean { if (e.actionMasked == MotionEvent.ACTION_DOWN) got++; return true }
+        }
+        (guides.parent as ViewGroup).let { it.addView(probe, it.indexOfChild(guides) + 1, ViewGroup.LayoutParams(-1, -1)) }
+        idle(100)
+        down(5, false, 420f, 640f); up(5)
+        assertEquals("a finger takes hold of it", 1, got)
+        idle(3000)
+        down(0, true, 400f, 600f); move(0, 430f, 620f); up(0)
+        assertEquals("and so does the pen", 2, got)
+        idle(60); down(5, false, 420f, 640f); up(5)
+        assertEquals("the palm coming down after the pen does not", 2, got)
+        idle(3000)
+        down(5, false, 420f, 640f); up(5)
+        assertEquals(3, got)
+    }
+}

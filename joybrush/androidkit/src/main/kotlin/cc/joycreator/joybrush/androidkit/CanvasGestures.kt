@@ -72,6 +72,8 @@ class CanvasGestures(
     interface FingerScroll {
         fun move(startX: Float, startY: Float, dx: Float, dy: Float): FloatArray
         fun end()
+        /** The drag was no finger's after all: what it scrolled goes back. [end] follows. */
+        fun putBack() {}
     }
     var fingerScroll: FingerScroll? = null
 
@@ -184,6 +186,15 @@ class CanvasGestures(
         maxPointers = 0
         downX.clear()
         downY.clear()
+    }
+
+    /** The gesture was a hand resting, not fingers: the page, and what a drag of theirs had changed, are as it found them. */
+    fun putBack() {
+        if (!active) return
+        endDragJob(Phase.CANCEL)
+        if (scrolled) fingerScroll?.putBack()
+        if (navigated) { view.panX = panX0; view.panY = panY0; view.zoom = zoom0; view.rotation = turn0; navigated = false; onViewChanged() }
+        reset()
     }
 
     /**

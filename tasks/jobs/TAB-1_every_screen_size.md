@@ -352,7 +352,12 @@ By thumb and pen, with a long project name and big text; pictures looked at. Fix
 
 [Before and after](../screens/studio-wide-20261223/sideways_before_after.png). Walks: `tools/cloud/emulator/stwide.py`
 (`stwide_side_*`, `stwide_tab_*`, `stwide_up_tools`).
-- [ ] TAB-f, the owner's pick: Puppet's four buttons lie on the small picture where pins are placed on a sideways phone
-  ([one picture](../screens/studio-wide-20261223/puppet_buttons_choice.png); suggested: under the picture, two by two).
-- The emulator's picture sometimes freezes while a title's looks are drawn; the controls go on. Whether a real phone does it
-  is queued on the Note 9 (1416). Not seen on a real tablet.
+- [x] TAB-f: Puppet's four buttons stand under the small picture, two by two; they lay on the very spot where pins are placed.
+  [Before and now](../screens/studio-joint-20261223/puppet_sideways.png). Pins are dragged out of them and dropped back on them.
+- [x] The same fault upright: the first pin made the drawer grow over the pinned picture, so a second had nowhere to go. It now
+  keeps to the name, the tools and the page buttons; the rest is under MORE (`drawer_peek_rows`, `PuppetDrawerPeek.shortUpright`).
+  [Before and now](../screens/studio-joint-20261223/puppet_upright_first_pin.png). Walks `stwide_up_puppet` 15 of 15,
+  `stwide_side_puppet` 16 of 16 (run 51441196132).
+- Seen, not chased: about a second after its first pin the picture itself can be blank on the emulator, before this work too.
+- The emulator's picture sometimes freezes while a title's looks are drawn; the controls go on. A real phone does not
+  (Note 9, queue 1416). Not seen on a real tablet.

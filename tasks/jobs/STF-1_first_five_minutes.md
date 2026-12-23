@@ -58,3 +58,25 @@ Pictures side by side: [before and after](../screens/studio-first-five-20261222/
   finished screen go round it.
 - Two films with the same name in different project folders: the buttons could open the wrong one (not seen happen).
 - Not seen on a phone yet; timings on the emulator say nothing about a phone.
+
+## 12-23: a two-minute film from nothing, by one thumb, every moment of doubt written down
+
+Ten clips, a voice, a song, two titles, on a fresh emulator, scripted touches at Note 9 size (`stfirst_twomin`), not a person's hand.
+Made, exported and shared: 63 touches from the lobby, 11 checks passed, none failed (run 51440545778,
+[picture](../screens/studio-joint-20261223/film_done.png)). The new clip rule was not put to the test here (all ten clips came in at
+once, in the order tapped); the song's note did what it says.
+
+| Step | Moment of doubt | Now |
+|---|---|---|
+| Ten clips | Android's file picker sometimes opens on an empty Recent page, and shows no numbers: clips come in the order they are tapped, which nothing says | Android's own screen; left |
+| First title | "One good day" is wider than an upright picture and runs off both sides | **the owner's choice** (his Auto width rule of 09-29) |
+| Voice | Nothing said a recording was running but a white Stop; past the end of the film even that went back to Play, and it recorded on unseen, over three minutes in one walk | **fixed**: a red Stop and the running length, also past the end ([picture](../screens/studio-joint-20261223/voice_recording.png)) |
+| Song after a voice | The playhead stays where the voice stopped, so a song added now starts there | **the owner's choice** |
+| Song | Its note says how far it runs past the film and offers to end it with the film, for a few seconds only. Missed, the film keeps black at its end (30 s here) | **the owner's choice** |
+| Song under the voice | Nothing in sight makes the song quieter while someone speaks. "Duck under..." is only in the sound lane's own menu | **settled** by W1-P014 the same day: music steps back by itself (not walked again here) |
+| Second title | With a sound picked, Text is two swipes along the tool row | open |
+| To the middle | A quick flick along the film started on a clip's cyan end and trimmed 4 seconds off it, unasked, while the song was picked. Nothing said so | **bug STF-b** |
+| Move a clip | With a clip picked, Move is one to three swipes along the tool row | open |
+
+Suggested: a new title shrinks to fit the picture until its size is touched; Stop puts the playhead back where the voice began;
+the song's note stays up until it is answered or the film is touched.

@@ -1,10 +1,12 @@
 # A small phone (2 GB, 256 MB an app; profile phonelow) and big pictures (12-23): it may shrink them or say no, never close.
 adb shell "svc power stayon true; settings put system screen_off_timeout 1800000"
 FILES="/sdcard/Android/data/$PKG/files"
-# The emulator hands a large-heap app 512 MB whatever the profile asks; a 3 GB phone often gives 256. Set it and restart Android's apps.
-adb shell "setprop dalvik.vm.heapsize 256m; stop; start" ; settle 10
+# The emulator hands a large-heap app 512 MB whatever the profile asks; a 3 GB phone often gives 256. On the small
+# profile (2 GB) set it and restart Android's apps; on any other the same cases run at the phone's own memory.
+if [ "$(adb shell grep MemTotal /proc/meminfo | tr -dc 0-9)" -lt 2500000 ]; then
 for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell pm path $PKG >/dev/null 2>&1 && break; settle 2; done
 settle 30; adb shell input keyevent 82; adb shell wm dismiss-keyguard
+fi
 for p in dalvik.vm.heapsize dalvik.vm.heapgrowthlimit; do echo "-- $p = $(adb shell getprop $p | tr -d '\r')"; done
 adb shell grep MemTotal /proc/meminfo | tr -d '\r'
 python3 - <<'PY'
@@ -38,15 +40,17 @@ then_use() { name=$1; p=$(pid); shot "${name}_in"
   adb shell input swipe 300 700 700 1300 400; settle 2
   n=$(layers "${name}_a"); tap_text "Add a layer above" >/dev/null; settle 4; m=$(layers "${name}_b")
   tap_text "=Undo" >/dev/null; settle 4; u=$(layers "${name}_c")
-  before=$(exports); psd; after=$(exports); shot "${name}_out"
+  adb logcat -d -v time > "$OUT/logcat-${name}-in.txt"; adb logcat -c 2>/dev/null; before=$(exports); psd; after=$(exports); shot "${name}_out"
+  layered=no; [ "$after" != "$before" ] && layered=yes
+  adb logcat -d | grep -q "shown as plain words:.*too little memory" && layered="${layered}, said too little memory"
   # a page from a photo must also save as a flat picture, from the export sheet
   case $name in new_12mp|new_48mp)
     before=$(pngs); tap_text "Joybot"; settle 3; tap_text "Files:" || tap_text "Files"; settle 2; tap_text "Export…"; settle 3; tap_text "This board"; settle 2
-    tap_text "Choose a format" || tap_text "Export  "; settle 4; tap_text "=Export" || tap_text "Export Board"; settle 6; tap_text "=SAVE" || tap_text "=Save" || tap_text "SAVE"; settle 30; after=$(pngs); shot "${name}_png"
-    [ "$after" != "$before" ] && echo "RESULT PASS ${name} png written" || echo "RESULT FAIL ${name} no png";; esac
-  echo "STEP $name layers $n -> $m -> $u, psd written: $([ "$after" != "$before" ] && echo yes || echo no)"
+    tap_text "Choose a format" || tap_text "Export  "; settle 4; tap_text "=Export" || tap_text "Export Board"; settle 6; tap_text "=SAVE" || tap_text "=Save" || tap_text "SAVE"; settle 30; flat=$(pngs); shot "${name}_png"
+    [ "$flat" != "$before" ] && echo "RESULT PASS ${name} png written" || echo "RESULT FAIL ${name} no png"; echo "$flat" | sed "s/^/   /";; esac
+  echo "STEP $name layers $n -> $m -> $u, psd written: $layered"
   if [ "$(pid)" != "$p" ]; then echo "RESULT FAIL $name closed by itself"
-  elif [ "$after" = "$before" ]; then echo "RESULT FAIL $name no export"
+  elif [ "$layered" = no ]; then echo "RESULT FAIL $name no export and no word about it"
   else echo "RESULT PASS $name"; fi; }
 note() { adb logcat -d -v time > "$OUT/logcat-$1.txt"; adb logcat -d | grep -E "JoyBrushImport|OutOfMemory|lowmemorykiller|FATAL|am_proc_died|ran out|placed " | grep -v "folder brushes" | tail -8; }
 room() { echo "=== room $1"; adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/cc.joycreator.joybrush.android.picture.NewDrawingActivity" >/dev/null; settle 15

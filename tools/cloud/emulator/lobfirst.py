@@ -382,9 +382,15 @@ def walk_looks():
     def log(word):
         return [l for l in sh("logcat -d | grep LookStripPictures").splitlines() if word in l]
 
+    def cards():
+        """Every 7th pixel's three colours over the first cards."""
+        w, h, d = j.pixels()
+        return [d[4 * (y * w + x) + k] for y in range(220, 1760, 7) for x in range(20, w - 20, 7) for k in range(3)]
+
     p.goal("the pictures")
     sh("logcat -c")
     supplies("first visit", (1, 6, 12))
+    fresh_px = cards()
     for i in range(5):
         swipe(540, 1500, 540, 600, 500)
         time.sleep(12)
@@ -398,6 +404,9 @@ def walk_looks():
     supplies("second visit", (1, 3))
     again = [l for l in log("still 320x240") if ": drawn" in l]
     check(not again and bool(find("SUPPLY") or find("Neon Bars")), "looks: a second visit has them at once (%d drawn again)" % len(again))
+    kept_px = cards()
+    off = sum(abs(a - b) for a, b in zip(fresh_px, kept_px)) / len(kept_px)
+    check(off < 2, "looks: kept pictures look as they did when drawn (%.2f of 255 apart; 7.8 when the glow was lost)" % off)
 
 
 WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}

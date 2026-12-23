@@ -13741,7 +13741,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         releaseAudioPlayer();
         if (project == null || !project.getTimeline().hasAudioClips()) return;
         pickLaneSync();
-        playheadHandler.post(this::lookAtPreviewWay);   // many more sounds than before may want the other way
+        if (switchPreviewWay()) pickLaneSync();   // many more sounds than before may want the other way: before players are made, 300 of them do not fit
+        playheadHandler.post(this::lookAtPreviewWay);   // it still played: when it stands still
 
         List<AudioClip> clips = project.getTimeline().getAudioClips();
         if (liveLanes != null) {   // one mix: it compares the lanes with what it has, and plays on
@@ -13750,10 +13751,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (editorTimeline != null) liveLanes.onPlayheadScrubbed(editorTimeline.getPlayheadPositionMs());
             return;
         }
+        boolean[] near = com.fadcam.ui.faditor.audio.live.LiveLanesSetting.playersFor(clips, editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L);
         for (int i = 0; i < clips.size(); i++) {
             AudioClip ac = clips.get(i);
             if (ac == null) continue;
             final int idx = i;
+            if (!near[i]) { audioPlayers.add(null); continue; }
 
             try {
                 com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer player =
@@ -14044,14 +14047,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /** Nothing plays: is the way the preview plays this project still the right one (Preview in step)? */
-    private void lookAtPreviewWay() {
+    private void lookAtPreviewWay() { if (switchPreviewWay()) prepareAudioPlayer(); }
+
+    /** True when the other way holds from now on, and the sounds' players have to be made anew. */
+    private boolean switchPreviewWay() {
         if (project == null || isDestroyed() || audioTailActive || imagePlaybackActive || transitionPlaybackActive
-                || playerManager != null && (playerManager.isPlaying() || playerManager.getPlayWhenReady() && !playerManager.isEnded())) return;
-        if (!com.fadcam.ui.faditor.audio.live.LiveLanesSetting.choose(this, project.getTimeline())) return;
+                || playerManager != null && (playerManager.isPlaying() || playerManager.getPlayWhenReady() && !playerManager.isEnded())) return false;
+        if (!com.fadcam.ui.faditor.audio.live.LiveLanesSetting.choose(this, project.getTimeline())) return false;
         if (playerManager != null) {
             if (playerManager.isGapless()) playerManager.rebuildGaplessTimeline();   // the film's player has a new way too
         }
-        prepareAudioPlayer();
+        return true;
     }
 
     // ── Live Preview Transforms ──────────────────────────────────────

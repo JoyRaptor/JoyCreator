@@ -396,10 +396,10 @@ def layer_menu(nodes=None):
     if not tap("tap to paint on it", nodes):
         return []
     n = ui()
-    if not find("Delete layer", n):
+    if not find("Delete layer", n) and not find("Make a copy of this layer", n):     # a short screen has Delete below the fold
         tap("tap to paint on it", n)
         n = ui()
-    if not find("Delete layer", n):
+    if not find("Delete layer", n) and not find("Make a copy of this layer", n):
         tap("tap again for its options", n)
         n = ui()
     return n

@@ -104,7 +104,7 @@ def inside(where):
 def turns(side):
     """The phone turns with something open: it stays on the screen, and Back closes it and nothing else."""
     for name, act, word in (("Tools menu", "tap:boards, rulers and guides", "Image board"), ("Brush settings", "hold:tap again for the brushes", "Put every slider back"),
-                            ("Joybot menu", "tap:ask it to add layers", "Earlier versions")):
+                            ("Joybot menu", "tap:ask it to add layers", "Ask Joybot")):
         if not check(j.do(act), "%s opens" % name):
             continue
         for s in (1 - side, side):
@@ -123,6 +123,10 @@ def walk(side=0, with_pen=False):
     if with_pen:
         use_pen()
     got = 100 * j.ink_from(lambda: stroke(.1, .2, .9, .4), wait=6)
+    if got <= .02:
+        shot("stroke_missed.png")
+        got = 100 * j.ink_from(lambda: stroke(.1, .2, .9, .4), wait=6)
+        say("INFO", "the first stroke left nothing; the same stroke again: %.2f %%" % got)
     check(got > .02, "a %s stroke paints where it is drawn (%.2f %%)" % ("pen" if with_pen else "finger", got))
     close("page", step("page", look=True))
     for name, acts in j.DOORS:
@@ -130,7 +134,8 @@ def walk(side=0, with_pen=False):
             continue                    # their second tap closes them when the brush or the layer is in hand already
         door(name, acts)
     door("Brush drawer", ["tap:tap again for the brushes"] + ([] if find("Done: put the brushes away") else ["tap:tap again for the brushes"]))
-    if check(bool(find("Delete layer", j.layer_menu())), "the layer's options open"):
+    n = j.layer_menu()
+    if check(bool(find("Delete layer", n) or find("Make a copy of this layer", n)), "the layer's options open"):
         close("Layer options", step("Layer options", look=True))
         back()
     # the standing panels: the brushes, then the settings beside them

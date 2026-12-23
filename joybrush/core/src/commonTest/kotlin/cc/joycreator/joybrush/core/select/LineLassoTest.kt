@@ -80,4 +80,55 @@ class LineLassoTest {
         assertEquals(emptyList(), LineLasso.take(listOf(dot), square.take(2), LineLasso.Reach.TOUCHING), "two points are not a loop")
         assertEquals(emptyList(), LineLasso.take(listOf(dot), square + Pt(Double.NaN, 0.0), LineLasso.Reach.TOUCHING))
     }
+
+    /** The answer as it was worked out before 12-23: every piece against every edge. */
+    private fun everyEdge(l: InkLine, loop: List<Pt>): Double {
+        fun inside(x: Double, y: Double): Boolean {
+            var w = 0
+            for (i in loop.indices) {
+                val a = loop[i]; val b = loop[(i + 1) % loop.size]
+                val side = (b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)
+                if (a.y <= y) { if (b.y > y && side > 0) w++ } else if (b.y <= y && side < 0) w--
+            }
+            return w != 0
+        }
+        var total = 0.0; var held = 0.0
+        for (i in 0 until l.xs.size - 1) {
+            val ax = l.xs[i]; val ay = l.ys[i]; val rx = l.xs[i + 1] - ax; val ry = l.ys[i + 1] - ay
+            val len = kotlin.math.hypot(rx, ry)
+            total += len
+            val cuts = mutableListOf(0.0, 1.0)
+            for (k in loop.indices) {
+                val c = loop[k]; val d = loop[(k + 1) % loop.size]
+                val sx = d.x - c.x; val sy = d.y - c.y
+                val den = rx * sy - ry * sx
+                if (den == 0.0) continue
+                val t = ((c.x - ax) * sy - (c.y - ay) * sx) / den
+                val u = ((c.x - ax) * ry - (c.y - ay) * rx) / den
+                if (t > 0.0 && t < 1.0 && u >= 0.0 && u <= 1.0) cuts.add(t)
+            }
+            cuts.sort()
+            for (k in 0 until cuts.size - 1) {
+                val m = (cuts[k] + cuts[k + 1]) / 2
+                if (inside(ax + rx * m, ay + ry * m)) held += (cuts[k + 1] - cuts[k]) * len
+            }
+        }
+        return held / total
+    }
+
+    @Test
+    fun theQuickAnswerIsTheSameAsTestingEveryEdge() {
+        val rnd = kotlin.random.Random(1223)
+        repeat(300) { round ->
+            // tangled loops, so winding, self-crossings and level edges (whole numbers) all come up
+            val whole = round % 3 == 0
+            fun v(span: Double) = (rnd.nextDouble() * span - span * .1).let { if (whole) kotlin.math.floor(it / 10) * 10 else it }
+            val loop = List(3 + rnd.nextInt(120)) { Pt(v(400.0), v(400.0)) }
+            val n = 2 + rnd.nextInt(60)
+            // odd offsets on the line's side: a point exactly on an edge has no side to agree about
+            val line = InkLine("l", DoubleArray(n) { v(500.0) + .37 }, DoubleArray(n) { v(500.0) + .41 }, DoubleArray(n) { 1.0 })
+            val a = everyEdge(line, loop); val b = LineLasso.insideFraction(line, loop)
+            assertTrue(abs(a - b) < 1e-6, "round $round: every edge $a, quick $b")
+        }
+    }
 }

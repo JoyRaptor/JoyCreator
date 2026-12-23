@@ -17,14 +17,25 @@ ffmpeg -loglevel error -y $pic $(tone 400) $(tone 900) -filter_complex "[1][2]jo
 ffmpeg -loglevel error -y $pic $(tone 600) -map 0:v -map 1:a -ac 1 $enc $M/mono.mp4
 cp $M/six.mp4 "$OUT/source_six.mp4"
 
+exports() {   # every export on the device, wherever the app put it
+    { adb shell "find /sdcard -type f -name 'JoyCreator_*.mp4' 2>/dev/null"
+      adb shell "run-as $PKG find /sdcard/Android/data/$PKG files -type f -name 'JoyCreator_*.mp4' 2>/dev/null"; } | tr -d '\r' | sort -u
+}
 run() {   # <name> <film> <true|false: the 5.1 tick>
     proj "TEST-$1" "{\"clips\":[c(\"$2\",4000,0)]}"
     adb shell "run-as $PKG sed -i 's/\"cleanAudio\": false/\"cleanAudio\": false, \"surround51\": $3/' files/faditor/projects/TEST-$1/project.json"
     adb logcat -c; C0=0; open_studio "TEST-$1"; settle 3
-    adb shell "touch /sdcard/surround_mark"; settle 2
+    exports > /tmp/before.txt
     export_now "$1" 120
-    local f; f=$(adb shell "find /sdcard -type f -name '*.mp4' -newer /sdcard/surround_mark 2>/dev/null" | tr -d '\r' | head -1)
-    if [ -n "$f" ]; then adb pull "$f" "$OUT/$1.mp4" >/dev/null && say "got $1: $f"; else say "FAULT $1: no file"; fi
+    local f; f=$(exports | grep -vxF -f /tmp/before.txt | head -1)
+    if [ -z "$f" ]; then say "FAULT $1: no file"
+    else
+        case "$f" in
+            /sdcard/*) adb pull "$f" "$OUT/$1.mp4" >/dev/null 2>&1 || adb exec-out "run-as $PKG cat '$f'" > "$OUT/$1.mp4" ;;
+            *) adb exec-out "run-as $PKG cat '$f'" > "$OUT/$1.mp4" ;;
+        esac
+        say "got $1: $f ($(stat -c %s "$OUT/$1.mp4") bytes)"
+    fi
     adb logcat -d | grep -E "AUDIO_OUT|SurroundSupport" | tail -5 | tee -a "$RES"
     calm "$1"; key 4; settle 2; adb shell am force-stop $PKG; settle 2
 }

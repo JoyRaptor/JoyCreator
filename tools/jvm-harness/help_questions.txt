@@ -74,6 +74,7 @@ how do I use one of the ready made characters	AVATAR	avatar_ready_made
 how do I make a cool title	TEXTLAB	title_cool
 how do I make a music video	VISLAB	music_video
 how do I make a gif	SPRITELAB	make_gif
+how do I use my sprite in studio	SPRITELAB	sprite_studio
 how do I turn my drawings into a sprite	SPRITELAB	drawings_to_sprite
 # joybot
 what can you do	STUDIO	joybot

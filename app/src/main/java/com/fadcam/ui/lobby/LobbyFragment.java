@@ -1407,8 +1407,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
      *   <li>Studio: the Library on its Projects view, with the new-project sheet already open.</li>
      *   <li>Viz Lab: the room on a new, empty look (VisLab needs no project).</li>
      *   <li>Avatar: a new character in Avatar Studio (the room menu's Create new avatar).</li>
-     *   <li>Sprite Lab: the Library on its Projects view, WITHOUT the sheet. A sheet is made
-     *       inside a project, so the list of projects is the honest first step.</li>
+     *   <li>Sprite Lab: the picture picker over a new sheet in a new project of its own. (It was the list of
+     *       projects, and with none yet a newcomer was asked for a video: spfirst.py, 12-23.)</li>
      * </ul>
      */
     private void startNewInRoom() {
@@ -1424,7 +1424,15 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             cc.joycreator.avatar.NewCharacterDoor.open(requireActivity());
             return;
         }
+        if (r.id == ROOM_SPRITE) { newSheet(); return; }
         openProjects(r.id == ROOM_STUDIO);
+    }
+
+    /** A new sprite sheet: its picture is asked for at once, and its project is made when there is one. A double tap opens one. */
+    private void newSheet() {
+        if (!com.fadcam.ui.library.OpenOnce.ok()) return;
+        startActivity(new Intent(requireContext(), com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity.class)
+                .putExtra(com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity.EXTRA_NEW_PROJECT, true));
     }
 
     /** Viz Lab on a new, empty look (VisLab needs no project): its New, the hero's New and the New row's chip. */
@@ -1565,7 +1573,6 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             return;
         }
 
-        String projectId = projects.isEmpty() ? null : projects.get(0).id;
         int idx = r.id;
         if (idx == ROOM_JOYBRUSH) {                                  // Joy Brush: the last drawing, or a new one
             try {
@@ -1576,12 +1583,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             }
         }
         try {
-            if (idx == ROOM_SPRITE && projectId != null) {
-                Intent i = new Intent(requireContext(),
-                        com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity.class);
-                i.putExtra(com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity.EXTRA_PROJECT_ID,
-                        projectId);
-                startActivity(i);
+            if (idx == ROOM_SPRITE) {                                // no sheet to go back to: a new one
+                newSheet();
                 return;
             }
             if (idx == ROOM_AVATAR) {   // the new character room (AVA-1); the older room stays in the code
@@ -1591,8 +1594,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         } catch (Exception e) {
             FLog.w("Lobby", "enterRoom failed for " + r.title, e);
         }
-        // Neither bench has anywhere to live without a project (Viz Lab returned above).
-        // The Library's Projects view is the honest fallback: it is where they will make one.
+        // A room that would not open: the Library's Projects view is the honest fallback.
         openProjects(false);
     }
 

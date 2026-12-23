@@ -302,6 +302,62 @@ public class SpriteLabEdgeTest {
         return f;
     }
 
+    private static SpriteSheetEditorActivity newOne(Context app, File file) {
+        Picker picker = new Picker(file);
+        Emu.ins().addMonitor(picker);
+        try {
+            app.startActivity(new Intent(app, SpriteSheetEditorActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra("sprite_editor_new_project", true));
+            if (file == null) { Emu.sleep(4000); return null; }
+            SpriteSheetEditorActivity a = Emu.resumed(SpriteSheetEditorActivity.class, 30_000);
+            Emu.sleep(3500);
+            return a;
+        } finally { Emu.ins().removeMonitor(picker); }
+    }
+
+    private void firstMinutes() throws Exception {
+        int before = storage.listProjects().size();
+        newOne(app, null);
+        check(storage.listProjects().size() == before, "New, then no picture: no empty project is left behind");
+        SpriteSheetEditorActivity a = newOne(app, picture(Emu.dir("spritelab-edge-in"), "TEST eight.png", 4, 2));
+        SpriteSheet s = sheet(a);
+        check(s.getCols() == 4 && s.getRows() == 2, "the grid is read off the picture: " + s.getCols() + " x " + s.getRows());
+        check("TEST eight".equals(s.getName()), "it is called what the picture is called: " + s.getName());
+        check("0x1 1x1 2x1 3x1 4x1 5x1 6x1 7x1".equals(roll(a)), "every cell is in the strip: " + roll(a));
+        Object pv = field(a, "preview");
+        Method playing = pv.getClass().getDeclaredMethod("isPlaying");
+        playing.setAccessible(true);
+        check("play".equals(field(a, "labSection")) && Boolean.TRUE.equals(playing.invoke(pv)), "it lands moving, in Play");
+        check(steps(a) == 0, "its arrival is no step to undo: " + steps(a));
+        shot("14-lands-moving");
+        call(a, "showSection", new Class<?>[]{String.class}, "out");
+        Emu.sleep(500);
+        shot("14-out");
+        press(a, "Use in Studio");
+        FaditorProject p = (FaditorProject) field(a, "project");
+        com.fadcam.ui.faditor.FaditorEditorActivity st = Emu.resumed(com.fadcam.ui.faditor.FaditorEditorActivity.class, 30_000);
+        Emu.sleep(5000);
+        shot("14-studio");
+        FaditorProject kept = storage.load(p.getId());
+        check(kept != null && kept.getTimeline().getSpriteOverlays().size() == 1 && kept.getTimeline().getClipCount() == 1,
+                "Studio's project has the sprite and its canvas");
+        check(kept != null && kept.getTimeline().getTotalDurationMs() >= 3000, "long enough to see: "
+                + (kept == null ? 0 : kept.getTimeline().getTotalDurationMs()) + " ms");
+        check("TEST eight".equals(kept == null ? null : kept.getName()), "the project has the picture's name");
+        Emu.ins().runOnMainSync(st::finish);
+        a = Emu.resumed(SpriteSheetEditorActivity.class, 15_000);
+        Emu.sleep(1500);
+        call(a, "showSection", new Class<?>[]{String.class}, "out");
+        Emu.sleep(500);
+        press(a, "Use in Studio");
+        st = Emu.resumed(com.fadcam.ui.faditor.FaditorEditorActivity.class, 30_000);
+        Emu.sleep(3000);
+        kept = storage.load(p.getId());
+        check(kept != null && kept.getTimeline().getSpriteOverlays().size() == 1, "asked for again: the same layer, not a second one");
+        Emu.ins().runOnMainSync(st::finish);
+        Emu.sleep(1000);
+    }
+
     // ── the checks ───────────────────────────────────────────────────────
 
     @Test
@@ -323,6 +379,7 @@ public class SpriteLabEdgeTest {
         group("(11) numbered frames", this::numberedFrames);
         group("(12) Put back outlives a change of section", this::putBackStays);
         group("(13) Send as GIF, tapped twice", this::gifTwice);
+        group("(14) New from the lobby: a sheet of one's own, moving, into Studio", this::firstMinutes);
 
         try (FileOutputStream o = new FileOutputStream(new File(out, "log.txt"))) { o.write(log.toString().getBytes(StandardCharsets.UTF_8)); }
         assertTrue(log.toString(), fails == 0);

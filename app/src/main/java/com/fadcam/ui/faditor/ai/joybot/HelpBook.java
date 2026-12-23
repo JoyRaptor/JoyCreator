@@ -629,7 +629,7 @@ public final class HelpBook {
             new Topic("sprite_open", "open sprite|sprite lab|new sprite sheet|make a sprite sheet",
                     "Open the Sprite Lab room from the lobby. It opens your last sheet, or asks for a picture or "
                             + "video to make one from. Or in the Studio, tap Sprites in the tool strip, then + New sprite "
-                            + "sheet. Sprite Lab works inside a project, so start one first.",
+                            + "sheet. New always starts another one: pick a picture, GIF or video.",
                     "spritelab", null, "sprites"),
             new Topic("sprite_slice", "slice my sprite sheet|slice a sprite sheet|slice the sprite sheet|slice the sheet"
                             + "|slice my sheet|slice|cut up the sheet|cut the sheet|split the sheet|sprite grid"
@@ -2167,6 +2167,11 @@ public final class HelpBook {
                     "From a video: open it from the Library, tap the scissors beside me, then Make a GIF, slide From "
                             + "and To (up to 15 seconds) and tap Do it. From a drawing: a JoyBrush Animation board's export "
                             + "icon has GIF. From a sprite: in Sprite Lab's Clips tab, tap a clip, then Send as GIF.",
+                    "spritelab", null),
+            new Topic("sprite_studio", "sprite in studio|sprite into studio|use in studio|sprite in a video|animation into my video",
+                    "In Sprite Lab, open the Out tab (last icon at the top) and tap Use in Studio: what the strip plays "
+                            + "becomes a layer of this project and Studio opens on it. For a saved clip, tap it in the Clips "
+                            + "tab first; Use in Studio is there too.",
                     "spritelab", null),
             new Topic("drawings_to_sprite", "drawings into a sprite|drawing+sprite|picture+into+sprite|make a sprite|make+sprite sheet|"
                     + "create a sprite|make a game character",

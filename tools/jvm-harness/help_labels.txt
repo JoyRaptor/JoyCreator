@@ -815,6 +815,8 @@ make_gif	Make a GIF	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	
 make_gif	Do it	app/src/main/res/values/strings_button_words.xml	<string name="btn_do_it">Do it<
 make_gif	Send as GIF	app/src/main/res/values/strings_spritelab_words.xml	<string name="spritelab_gif_share">Send as GIF<
 make_gif	Clips	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	addNav(nav, "clips"
+sprite_studio	Use in Studio	app/src/main/res/values/strings_spritelab_words.xml	<string name="spritelab_use_in_studio">Use in Studio<
+sprite_studio	Clips	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	addNav(nav, "clips"
 drawings_to_sprite	Sprite board	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	Triple("Sprite board"
 drawings_to_sprite	Open in SpriteLab	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BoardExportLayout.kt	SPRITE_LAB("Open in SpriteLab"
 drawings_to_sprite	Sprites	app/src/main/res/values/strings.xml	<string name="faditor_export_note_sprites">Sprites<

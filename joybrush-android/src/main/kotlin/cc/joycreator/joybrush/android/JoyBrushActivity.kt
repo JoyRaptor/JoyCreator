@@ -548,6 +548,8 @@ class JoyBrushActivity : Activity() {
                                  val toStudio: Boolean = false,
                                  /** AVA-k: written into the cache like [toStudio], then handed to the room that asked (PartReturn). */
                                  val toPart: Boolean = false,
+                                 /** JBF-1: written into the cache, then handed to Android's share sheet. */
+                                 val toShare: Boolean = false,
                                  /** JBX-19: the editable lines written as an SVG, not pixels. */
                                  val svg: Boolean = false,
                                  /** JBX-19: with [layered], the layers go out as a Photoshop file instead of OpenRaster. */
@@ -1556,7 +1558,7 @@ class JoyBrushActivity : Activity() {
         }, onSettings = { held ->
             chooseDrawerBrush(held, settings = true)
         }, previews = drawerPreviewSource(), editableLines = { BrushLinePreferences(prefs).enabled(it) },
-            onImport = { popovers.close(); brushImports.ask() })
+            onImport = { popovers.close(); brushImports.ask() }, marks = cc.joycreator.joybrush.android.chrome.BrushMarks(this))
         // Full width on a phone (the Note 9 at its dense setting is ~548 dp); capped on a tablet so strokes stay readable.
         popovers.showSheet(drawer, maxWidthDp = 600f, alignEnd = placement.edge == StripPlacement.Edge.RIGHT)
     }
@@ -2055,6 +2057,7 @@ class JoyBrushActivity : Activity() {
             })
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.FILES && !lockedSketch) {
+            box.addView(menuRow("Share a picture…", "Send this drawing as a picture to another app: a message, an email, your photos") { startSharePicture() })
             box.addView(menuRow("Save a copy…", "Save a copy of this drawing where you choose") { askWhereToSave() })
             box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
             // EVD-a / EVD-b / EVD-e / EVD-d: pictures in, and a new drawing at a chosen size or a photo's.
@@ -3750,6 +3753,10 @@ class JoyBrushActivity : Activity() {
                         sendPictureToStudio(dest.uri)
                         if (dest.warnings.isNotEmpty()) toast(dest.warnings.joinToString(". "))
                     }
+                    else if (dest.target.toShare) {
+                        sharePicture(dest.uri)
+                        if (dest.warnings.isNotEmpty()) toast(dest.warnings.joinToString(". "))
+                    }
                     else exported(dest, if (dest.target.svg) "Vector file exported" else if (dest.target.psd) "Photoshop file exported" else if (dest.target.layered) "Layered file exported" else "Picture exported", dest.warnings)
                 } else if (problem == null && dest is SaveDest.BoardExport && !destroyed) {
                     val saved=if(dest.target.folder) "Board files exported into a new folder" else "Board exported"
@@ -4555,6 +4562,26 @@ class JoyBrushActivity : Activity() {
             Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
             PngTarget(doc.id, page, null, cc.joycreator.joybrush.android.handoff.StudioPaper.under(paper, studioItem), layered = false, toStudio = true)))
         return null
+    }
+
+    /** JBF-1: the page (the chosen board, else the drawing's page, else all of it) as a PNG on its paper, then Android's share sheet. */
+    private fun startSharePicture() {
+        popovers.close()
+        val doc = canvas.boardDocument
+        if (doc == null) { canvas.ensureBoardDocument { startSharePicture() }; return }
+        boardController?.stopPreview()
+        val board = boardController?.selectedBoardId ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
+        val name = workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
+        val file = cc.joycreator.joybrush.android.board.FolderExport.stage(cacheDir, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")
+        toast("Preparing picture…")
+        saves.request(SaveReason.EXPLICIT, SaveDest.Png(Uri.fromFile(file),
+            PngTarget(doc.id, board, null, prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true), toShare = true)))
+    }
+
+    private fun sharePicture(picture: Uri) {
+        val file = picture.path?.let { File(it) } ?: return
+        try { startActivity(cc.joycreator.joybrush.android.handoff.SharePicture.chooser(this, file)) }
+        catch (e: ActivityNotFoundException) { toast("This phone has no app to share a picture with.") }
     }
 
     /** AVA-k: the room this drawing goes back to (PartReturn), or null. */

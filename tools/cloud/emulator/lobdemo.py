@@ -10,7 +10,7 @@ import time
 import lobfirst as l
 import jbout as j
 from jbfirst import Person, fresh, to_lobby
-from jbout import check, find, say, sh, shot
+from jbout import check, find, say, sh, shot, tap_xy
 
 HERE = os.path.dirname(os.path.abspath(__file__)) + "/assets/lobby_demos/"
 THERE = "/sdcard/Android/data/%s/files/lobby_demos" % j.PKG
@@ -31,9 +31,23 @@ def put(name, source=None):
 
 
 def room(name, wait=4):
+    """To the room whose big name should stand at the left. The front one is never tapped: that opens it."""
     n = l.lobby()
-    ok = j.tap(name, n, wait=wait)
-    check(bool(ok), "demo: the %s room is there to tap" % name)
+    for _ in range(10):
+        row = [m for m in n if m.click and m.text and m.b[3] < 360 and m.b[1] > 200]
+        if any(m.text.upper() == name and 0 <= m.b[0] < 60 for m in row):
+            time.sleep(wait)
+            check(True, "demo: in front: " + name)
+            return
+        ahead = [m for m in row if m.b[0] > 200]
+        if not ahead:
+            break
+        m = next((m for m in ahead if m.text.upper() == name and m.b[0] < 940), min(ahead, key=lambda m: m.b[0]))
+        tap_xy(m.b[0] + 90, m.cy)
+        time.sleep(2.5)
+        n = l.ui()
+    check(False, "demo: %s comes to the front" % name)
+    shot("not in front " + name)
 
 
 def moving(what, want=True):
@@ -58,7 +72,7 @@ def walk_none():
     for name in ("STUDIO", "CAPTURE", "JOYBRUSH", "AVATAR"):
         room(name)
         shot("none " + name)
-    said("lobby_demos", "without clips nothing is played", False)
+    said(".mp4", "without clips nothing is played", False)
 
 
 def walk_play():
@@ -72,13 +86,14 @@ def walk_play():
         room(name, 5)
         shot("plays " + name)
         moving(name)
-        said("plays file://%s/%s.mp4" % ("/storage/emulated/0" + THERE[7:], name.lower()), name + " plays its own clip")
+        said("plays %s.mp4" % name.lower(), name + " plays its own clip")
     room("AVATAR")
     shot("no clip for AVATAR")
     moving("AVATAR, which has no clip", False)
     room("JOYBRUSH")
     clear()
     time.sleep(16)
+    print("   ", "\n    ".join(re.findall(r"loop gap.*", log())))
     gaps = [int(x) for x in re.findall(r"loop gap (-?\d+) ms", log())]
     check(len(gaps) >= 2, "demo: it goes round (%s)" % gaps)
     # a phone shows each picture for 33 ms; the emulator draws in software and is slower, so this only catches a stop

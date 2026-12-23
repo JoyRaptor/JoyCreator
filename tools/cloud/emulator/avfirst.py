@@ -140,8 +140,12 @@ def walk_artist():
         p.count(c.desc.split(":")[0])
         t = time.time()
         tap_xy(c.cx, c.cy)
-        while time.time() - t < 60 and find(ask):
-            time.sleep(.5)
+        time.sleep(1)
+        while time.time() - t < 120:        # "Mixing the paint" stands in the question's place while he works
+            n = ui()
+            if not find(ask, n) and not find("Mixing the paint", n):
+                break
+            time.sleep(1)
         say("INFO", "%s: went on after %.0f s" % (name, time.time() - t))
         time.sleep(3)
         seen("after picking " + name)
@@ -165,12 +169,13 @@ def walk_artist():
         drag_figure(p, 2500)
         time.sleep(1)
         n = ui()
-        r = find("Stop", n) or find("Record a pass", n)
-        if r:
+        r = find("Record a pass", n)
+        if r:                           # the same round button, a square while it records
             p.count("stop")
             tap_xy(r.cx, r.cy)
         time.sleep(4)
-        seen("after recording")
+        n = seen("after recording")
+        check(not find("Everything you do is kept", n), "artist: the second tap on the red button stops the recording")
     p.goal("share it")
     if not p.tap("Export:", wait=4):
         p.doubt("nothing in the room says Export or Share")

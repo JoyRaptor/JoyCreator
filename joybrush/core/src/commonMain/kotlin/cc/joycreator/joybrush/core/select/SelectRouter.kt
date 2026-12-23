@@ -46,6 +46,8 @@ class SelectRouter(private val env: Env, private val sink: Sink, private val clo
         /** JB-FINGERS: with a finger that moves the page (or does nothing), a tap picks / a hold lifts the crosshair. */
         val fingerTapSelects: Boolean get() = false
         val fingerHoldSelects: Boolean get() = false
+        /** JB-FINGERS: a pen stroke with its button down selects (null), pushes lines (true), or does nothing (false). */
+        val penButtonNudges: Boolean? get() = null
         /** P4 B: a still finger lifts a crosshair. */
         val crosshair: Boolean
         /** The ＋ chip is on (P6 A). */
@@ -73,7 +75,7 @@ class SelectRouter(private val env: Env, private val sink: Sink, private val clo
         fun cancelled()
     }
 
-    private enum class Mode { IDLE, PENDING, LASSO, CROSSHAIR, BUTTON, NUDGE_PENDING, NUDGE, TIP, PAN_PENDING }
+    private enum class Mode { IDLE, PENDING, LASSO, CROSSHAIR, BUTTON, NUDGE_PENDING, NUDGE, TIP, PAN_PENDING, REST }
 
     private var mode = Mode.IDLE
     private var owner = -1
@@ -140,25 +142,29 @@ class SelectRouter(private val env: Env, private val sink: Sink, private val clo
             Mode.PENDING -> if (far) {
                 mode = Mode.LASSO; loop.add(x0); loop.add(y0); loop.add(x); loop.add(y); sink.lassoMoved(loop.toFloatArray())
             }
-            Mode.BUTTON -> if (far) { mode = Mode.LASSO; loop.add(x0); loop.add(y0); loop.add(x); loop.add(y); sink.lassoMoved(loop.toFloatArray()) }
+            Mode.BUTTON -> if (far && env.penButtonNudges != null) { if (env.penButtonNudges == false || !nudgeFrom(x, y)) mode = Mode.REST }
+            else if (far) { mode = Mode.LASSO; loop.add(x0); loop.add(y0); loop.add(x); loop.add(y); sink.lassoMoved(loop.toFloatArray()) }
             Mode.LASSO -> {
                 val n = loop.size
                 if (hypot(x - loop[n - 2], y - loop[n - 1]) >= dp(2f)) { loop.add(x); loop.add(y); sink.lassoMoved(loop.toFloatArray()) }
             }
             Mode.CROSSHAIR -> sink.crosshairMoved(x, y - dp(CROSSHAIR_LIFT_DP))
-            Mode.NUDGE_PENDING -> if (far) {
-                // A finger that nudges picks the line it started on; with no line there it has nothing to push.
-                if (!env.nudging) {
-                    if (env.selection == Selection.NONE) sink.tap(x0, y0, false)
-                    if (env.selection != Selection.LINES) { reset(); return false }
-                }
-                mode = Mode.NUDGE; sink.nudge(Phase.START, x0, y0); sink.nudge(Phase.MOVE, x, y)
-            }
+            Mode.NUDGE_PENDING -> if (far && !nudgeFrom(x, y)) { reset(); return false }
             Mode.NUDGE -> sink.nudge(Phase.MOVE, x, y)
             Mode.TIP -> sink.tip(Phase.MOVE, x, y)
             Mode.PAN_PENDING -> if (far) { reset(); return false }
-            Mode.IDLE -> {}
+            Mode.IDLE, Mode.REST -> {}
         }
+        return true
+    }
+
+    /** Nudging starts: it picks the line it started on when none is picked; false with no line there, so nothing to push. */
+    private fun nudgeFrom(x: Float, y: Float): Boolean {
+        if (!env.nudging) {
+            if (env.selection == Selection.NONE) sink.tap(x0, y0, false)
+            if (env.selection != Selection.LINES) return false
+        }
+        mode = Mode.NUDGE; sink.nudge(Phase.START, x0, y0); sink.nudge(Phase.MOVE, x, y)
         return true
     }
 
@@ -189,7 +195,7 @@ class SelectRouter(private val env: Env, private val sink: Sink, private val clo
             Mode.NUDGE_PENDING -> sink.tap(x0, y0, false) // inside the selection: nothing; outside: it ends (Sink decides)
             Mode.NUDGE -> sink.nudge(Phase.END, x, y)
             Mode.TIP -> sink.tip(Phase.END, x, y)
-            Mode.IDLE -> {}
+            Mode.IDLE, Mode.REST -> {}
         }
         reset()
     }

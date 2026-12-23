@@ -74,6 +74,10 @@ class SelectTool(
     var shape: cc.joycreator.joybrush.core.select.SelectShape = cc.joycreator.joybrush.core.select.SelectShape.LASSO
     /** P6 A: the ＋ chip. */
     var addArmed = false
+    /** JB-FINGERS: what a stroke with the pen's button down does: selects (null), pushes lines (true), nothing (false). */
+    var penButtonNudges: Boolean? = null
+    /** A finger held still has a job of the person's own (their last tool), so it lifts no crosshair. */
+    var fingerHoldTaken = false
     /** D13: nudging instead of moving the box. */
     var nudging = false
     /** D13 / P7: the nudge ring's radius on screen, in dp (the same on screen at any zoom). */
@@ -212,7 +216,8 @@ class SelectTool(
         override val fingerNudges get() = this@SelectTool.fingerNudges
         override val fingerTapSelects get() = this@SelectTool.fingerTapSelects
         override val fingerHoldSelects get() = this@SelectTool.fingerHoldSelects
-        override val crosshair get() = this@SelectTool.crosshair && (this@SelectTool.selectToolInHand || this@SelectTool.fingerHoldSelects)
+        override val penButtonNudges get() = this@SelectTool.penButtonNudges
+        override val crosshair get() = this@SelectTool.crosshair && !this@SelectTool.fingerHoldTaken && (this@SelectTool.selectToolInHand || this@SelectTool.fingerHoldSelects)
         override val addArmed get() = this@SelectTool.addArmed
         override fun onTip(x: Float, y: Float) = tipAt(x, y) != null
     }

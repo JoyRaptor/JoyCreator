@@ -84,11 +84,16 @@ interface JoybotEnv {
     // JB-FINGERS: what fingers and the pen do. Null, false, empty: this screen has none.
     /** Does what [words] ask of the finger and pen settings ("switch to present", "lock turning") and answers the sentence to
      *  say; null when they are about something else. No AI needed. */
-    fun fingers(words: String): String? = null
-    /** Puts the last change of those settings back. */
-    fun fingersUndo(): Boolean = false
-    /** Every mode's id, name and one line on what it does; the first is the one that is on. */
-    fun fingerModes(): List<Triple<String, String, String>> = emptyList()
+    fun fingers(words: String): cc.joycreator.joybrush.android.fingers.FingerAnswer? = null
+    /** What [fingers] would answer; changes nothing. */
+    fun fingersWould(words: String): cc.joycreator.joybrush.android.fingers.FingerAnswer? = null
+    /** The newest change of those settings; 0: none to put back. */
+    fun fingersUndoId(): Long = 0L
+    /** Puts change [id] back; false when it is not the newest any more. */
+    fun fingersUndo(id: Long): Boolean = false
+    /** Every mode's name, always in the same order, and the one that is on. */
+    fun fingerModes(): List<String> = emptyList()
+    fun fingerMode(): String? = null
     fun openFingerSettings() {}
 }
 
@@ -179,18 +184,39 @@ object JoybotHands {
         }
     }
 
-    /** JB-FINGERS: a finger or pen setting asked for in words, done at once; the sentence to answer, or null: not about that. */
-    @JvmStatic fun fingers(words: String): String? = readNow { it.fingers(words) }
-    /** Puts the last finger or pen setting back; false: nothing to put back. */
-    @JvmStatic fun fingersUndo(): Boolean = readNow { if (it.fingersUndo()) "" else null } != null
-    /** "id\tname\twhat it does", a line a mode, the one that is on first; null when JoyBrush isn't open. */
-    @JvmStatic fun fingerModes(): String? = readNow { e -> e.fingerModes().joinToString("\n") { "${it.first}\t${it.second}\t${it.third}" } }
-    /** Opens those settings on the screen. */
-    @JvmStatic fun openFingerSettings() { readNow { it.openFingerSettings(); null } }
+    /**
+     * JB-FINGERS: a finger or pen setting asked for in words, done at once, with what to answer and to undo; null: they are
+     * not about that (or JoyBrush isn't open). A mode's exact name always switches to it. For orders, not questions.
+     */
+    @JvmStatic fun fingers(words: String): cc.joycreator.joybrush.android.fingers.FingerAnswer? = readNow { it.fingers(words) }
+    /** The sentence [fingers] would answer, with nothing changed; null: not about that. */
+    @JvmStatic fun fingersWould(words: String): String? = readNow { it.fingersWould(words)?.said }
+    /** The newest finger or pen change (0: none), and putting it back. False when it is not the newest any more, or the
+     *  person has changed a setting by hand since: an old card never overwrites a newer choice. Apart from the drawing's Undo. */
+    @JvmStatic fun fingersUndoId(): Long = readNow { it.fingersUndoId() } ?: 0L
+    @JvmStatic fun fingersUndo(id: Long): Boolean = readNow { it.fingersUndo(id) } ?: false
+    @JvmStatic fun fingersUndo(): Boolean = fingersUndo(fingersUndoId())
+    /** The modes' names in an order that never changes, and the one that is on (null: JoyBrush isn't open). */
+    @JvmStatic fun fingerModes(): List<String> = readNow { it.fingerModes() } ?: emptyList()
+    @JvmStatic fun fingerMode(): String? = readNow { it.fingerMode() }
+    /** What [fingers] understands, a line each. */
+    @JvmStatic fun fingerPhrases(): String = cc.joycreator.joybrush.core.input.FingerWords.PHRASES.joinToString("\n")
+    /** Opens those settings on the screen; JoyBrush may only just be coming back to the front. */
+    @JvmStatic fun openFingerSettings() {
+        var tries = 0
+        val go = object : Runnable {
+            override fun run() {
+                val e = env
+                if (e != null && try { e.ready() } catch (t: Throwable) { false }) e.openFingerSettings()
+                else if (tries++ < 30) ui.postDelayed(this, 100)
+            }
+        }
+        ui.post(go)
+    }
 
     /** [block] on the UI thread against an open, ready screen; null when there is none, it throws, or it takes over 5 s. */
-    private fun readNow(block: (JoybotEnv) -> String?): String? {
-        val out = AtomicReference<String?>(null)
+    private fun <T : Any> readNow(block: (JoybotEnv) -> T?): T? {
+        val out = AtomicReference<T?>(null)
         val latch = CountDownLatch(1)
         val run = Runnable {
             try {

@@ -19,6 +19,7 @@ class SelectRouterTest {
         override var penSeen = true
         override var fingerSelects = false
         override var fingerNudges = false
+        override var penButtonNudges: Boolean? = null
         override var fingerTapSelects = false
         override var fingerHoldSelects = false
         var lineUnder = false
@@ -173,6 +174,26 @@ class SelectRouterTest {
         drag(1, 10f to 10f, 60f to 10f); r.up(1, 60f, 10f)
         assertEquals(listOf("tap 10,10", "nudge START", "nudge MOVE"), log.events.take(3))
         assertEquals("nudge END", log.events.last())
+    }
+
+    @Test
+    fun thePensButtonSelectsNudgesOrRests() {
+        fingerBesideABrush()
+        assertTrue(r.down(1, 10f, 10f, Kind.PEN, true)); drag(1, 10f to 10f, 90f to 10f); drag(1, 90f to 10f, 90f to 90f); r.up(1, 10f, 90f)
+        assertTrue(log.events.last().startsWith("loop"), "held: it selects: ${log.events}")
+        log.events.clear(); env.penButtonNudges = true; env.lineUnder = true
+        r.down(2, 10f, 10f, Kind.PEN, true); drag(2, 10f to 10f, 60f to 10f); r.up(2, 60f, 10f)
+        assertEquals(listOf("tap 10,10", "nudge START", "nudge MOVE"), log.events.take(3))
+        log.events.clear(); env.lineUnder = false; env.selection = Selection.NONE
+        r.down(3, 10f, 10f, Kind.PEN, true)
+        assertTrue(r.move(3, 60f, 10f), "nothing to push: the pen neither paints nor moves the page"); r.up(3, 60f, 10f)
+        assertFalse(log.events.any { it.startsWith("nudge") || it.startsWith("loop") })
+        log.events.clear(); env.penButtonNudges = false
+        r.down(4, 10f, 10f, Kind.PEN, true); assertTrue(r.move(4, 60f, 10f)); r.up(4, 60f, 10f)
+        assertEquals(emptyList<String>(), log.events.toList())
+        r.down(5, 10f, 10f, Kind.PEN, true); r.up(5, 10f, 10f)
+        assertEquals("button-tap", log.events.last(), "a tap still picks a colour, whatever a drag does")
+        assertFalse(r.busy)
     }
 
     @Test

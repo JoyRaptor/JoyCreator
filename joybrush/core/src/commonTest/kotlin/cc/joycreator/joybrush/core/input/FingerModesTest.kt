@@ -148,6 +148,114 @@ class FingerWordsTest {
         assertTrue(assertNotNull(hear("open finger settings")).opens)
     }
 
+    /** However it is said: (words, gesture, job). From Draw as it ships. */
+    @Test fun thingsPeopleSay() {
+        val said = listOf(
+            "three fingers up and down should change the size" to (FingerMove.THREE_UP_DOWN to FingerJob.BRUSH_SIZE),
+            "Can you make four fingers sideways change my hardness please?" to (FingerMove.FOUR_SIDEWAYS to FingerJob.HARDNESS),
+            "four fingers left and right for softness" to (FingerMove.FOUR_SIDEWAYS to FingerJob.HARDNESS),
+            "swipe up with three fingers to make the brush bigger" to (FingerMove.THREE_UP_DOWN to FingerJob.BRUSH_SIZE),
+            "scroll through my history with three fingers side to side" to (FingerMove.THREE_SIDEWAYS to FingerJob.HISTORY),
+            "fade the layer with four fingers up and down" to (FingerMove.FOUR_UP_DOWN to FingerJob.LAYER_OPACITY),
+            "undo with three fingers" to (FingerMove.THREE_TAP to FingerJob.UNDO),
+            "I want three fingers to undo" to (FingerMove.THREE_TAP to FingerJob.UNDO),
+            "when I tap with two fingers, redo" to (FingerMove.TWO_TAP to FingerJob.REDO),
+            "three finger tap: hide everything" to (FingerMove.THREE_TAP to FingerJob.HIDE),
+            "make the buttons disappear with a two finger tap" to (FingerMove.TWO_TAP to FingerJob.HIDE),
+            "hold one finger for the last tool" to (FingerMove.ONE_HOLD to FingerJob.LAST_TOOL),
+            "holding still with my finger should go back to the last brush I used" to (FingerMove.ONE_HOLD to FingerJob.LAST_TOOL),
+            "swap tools when I hold two fingers" to (FingerMove.TWO_HOLD to FingerJob.LAST_TOOL),
+            "a three finger hold swaps colours" to (FingerMove.THREE_HOLD to FingerJob.LAST_COLOUR),
+            "four finger hold switches to the next mode" to (FingerMove.FOUR_HOLD to FingerJob.NEXT_MODE),
+            "move the page with one finger" to (FingerMove.ONE_DRAG to FingerJob.MOVE_PAGE),
+            "I'd like one finger to pan" to (FingerMove.ONE_DRAG to FingerJob.MOVE_PAGE),
+            "let me paint with my finger" to (FingerMove.ONE_DRAG to FingerJob.PAINT),
+            "use one finger to nudge lines" to (FingerMove.ONE_DRAG to FingerJob.NUDGE),
+            "stop four fingers hiding the buttons" to (FingerMove.FOUR_TAP to FingerJob.NOTHING),
+            "turn off the four finger tap" to (FingerMove.FOUR_TAP to FingerJob.NOTHING),
+            "two finger tap off" to (FingerMove.TWO_TAP to FingerJob.NOTHING),
+        )
+        for ((w, want) in said) assertEquals(want.second, hear(w)?.modes?.settings?.job(want.first), "$w -> ${hear(w)?.said}")
+        val both = assertNotNull(hear("four fingers scrolling up and down could be hardness or side to side could be layer opacity")).modes.settings
+        assertEquals(FingerJob.HARDNESS, both.job(FingerMove.FOUR_UP_DOWN)); assertEquals(FingerJob.LAYER_OPACITY, both.job(FingerMove.FOUR_SIDEWAYS))
+        val rest = assertNotNull(hear("four fingers do nothing")).modes.settings
+        assertTrue(FingerMove.entries.filter { it.fingers == 4 }.all { rest.job(it) == FingerJob.NOTHING })
+        assertFalse(assertNotNull(hear("stop my finger from painting")).modes.settings.oneFingerPaints(penSeen = false))
+    }
+
+    @Test fun aMissingDirectionIsAskedForOrTheFreeOneTaken() {
+        for (w in listOf("make four fingers change my hardness", "four fingers for hardness", "change hardness with a four finger drag", "swipe with four fingers to make it softer")) {
+            val h = assertNotNull(hear(w), w)
+            assertEquals(m, h.modes, w)
+            assertTrue(h.said.startsWith("Up and down, or sideways?"), h.said)
+            assertEquals(listOf("Up and down", "Sideways"), h.choices.map { it.label })
+        }
+        val free = m.change(1) { it.with(FingerMove.FOUR_SIDEWAYS, FingerJob.NOTHING) }
+        val h = assertNotNull(hear("make four fingers change my hardness", free))
+        assertEquals(FingerJob.HARDNESS, h.modes.settings.job(FingerMove.FOUR_SIDEWAYS))
+        assertEquals("Four fingers, sideways: hardness. That way was free.", h.said)
+        assertEquals("Four fingers, up and down, is already: brush size.", hear("four fingers change the brush size")?.said)
+    }
+
+    @Test fun whatItCannotDoGetsAKindAnswerAndChangesNothing() {
+        for (w in listOf("a three finger tap should play music", "make four fingers copy", "two fingers up and down for hardness", "two fingers change the size",
+            "make a four finger tap change the brush size", "three fingers should rotate the page", "five fingers undo", "two fingers should paint",
+            "one finger tap undo", "three finger tap picks a colour", "erase with two fingers", "three fingers sideways hide the buttons", "what can four fingers do",
+            "one finger tap picks the colour", "double press the side button to select", "make the pen button do something")) {
+            val h = assertNotNull(hear(w), w)
+            assertEquals(m, h.modes, "$w -> ${h.said}")
+            assertTrue(h.said.length > 20, h.said)
+        }
+        val kids = m.switchTo(FingerModes.KIDS, 1)
+        assertEquals(kids, hear("three fingers undo", kids)?.modes, "nothing changes that nobody could feel")
+    }
+
+    @Test fun everyButtonOfferedDoesWhatItSays() {
+        val asked = listOf("make four fingers change my hardness", "two fingers up and down for hardness", "two fingers for size", "make a four finger tap change the brush size",
+            "one finger tap undo", "three finger tap picks a colour", "two fingers should nudge", "three fingers sideways hide the buttons", "two finger tap paints",
+            "three finger tap moves the page", "one finger tap picks the colour", "double press the side button to select", "make the pen button do something", "change the eraser end")
+        val kids = m.switchTo(FingerModes.KIDS, 1); val present = m.switchTo(FingerModes.PRESENT, 1)
+        for ((w, from) in asked.map { it to m } + ("three fingers undo" to kids) + ("one finger should rotate the page" to present) + ("two fingers drag off" to m))
+            for (c in assertNotNull(hear(w, from), w).choices) {
+                val next = assertNotNull(hear(c.words, from), "$w: ${c.words}")
+                assertTrue(next.modes != from || next.choices.isNotEmpty() || "already" in next.said, "$w: ${c.words}: ${next.said}")
+            }
+    }
+
+    @Test fun thePenAndTheRest() {
+        fun pen(w: String, s: PenSlot) = hear(w)?.modes?.settings?.penButtons?.let { PenTricksSettings.decode(it).of(s) }
+        assertEquals(PenTrick.NUDGE, pen("make the side button nudge", PenSlot.SIDE_HELD))
+        assertEquals("Side button, held while you draw, is already: select.", hear("the pen button should select")?.said)
+        assertEquals(PenTrick.LAST_TOOL, pen("side button goes back to my last tool", PenSlot.SIDE_PRESS))
+        assertEquals(PenTrick.UNDO, pen("double press the pen button for undo", PenSlot.SIDE_DOUBLE))
+        assertEquals(PenTrick.NONE, pen("turn off the pen button", PenSlot.SIDE_PRESS))
+        assertEquals(FingerJob.NOTHING, hear("the eraser end does nothing")?.modes?.settings?.eraserEnd)
+        assertEquals(300, hear("make holding quicker")?.modes?.settings?.holdMs)
+        assertEquals("Lecture", hear("Save these finger settings as Lecture")?.modes?.current?.name)
+        val changed = m.change(1) { it.copy(turn = false) }
+        assertEquals(m.modes, hear("put my fingers back to normal", changed)?.modes?.modes)
+        assertEquals("Draw is already on.", hear("Draw")?.said)
+        assertEquals(m, hear("lock turning", changed)?.modes?.copy(modes = m.modes, changedAt = 0))
+    }
+
+    @Test fun aModesExactNameAlwaysSwitches() {
+        for (n in listOf("Hand", "Undo", "Lecture #2", "four fingers", "É cole")) {
+            val mine = m.saveAs(n, "a", 1).switchTo(FingerModes.DRAW, 1)
+            assertEquals("a", hear(n, mine)?.modes?.currentId, n)
+        }
+    }
+
+    /** Joybot asks here before anything else, so a sentence that is not about fingers must never be taken. */
+    @Test fun sentencesThatOnlySoundLikeIt() {
+        for (w in listOf("draw a hand with four fingers", "make the lines thicker", "I'm presenting this on Friday, make a title", "draw two fingers holding a pen",
+            "make a drawing of four fingers holding a brush", "make the finger thinner", "make four fingers longer", "make all the fingers bigger", "select one finger",
+            "erase the finger", "paint every finger red", "draw all my fingers", "paint a page with one finger pointing", "rotate the page", "turn the page back", "turn off the paper", "don't rotate the selection",
+            "unlock the layer", "start recording", "record my voice", "move the layer up", "hide the layer", "clear the page", "undo that", "change the brush", "make the brush softer",
+            "make the edges softer", "fade this layer", "pick a colour", "last colour", "zoom in", "draw a line with one finger", "add two fingers to the glove", "two fingers up for peace", "the kids drew this, frame it",
+            "present for my mum's birthday", "switch to the red brush", "draw mode icons", "select the lines", "turn it upside down", "make holding hands clearer", "undo the last two steps", "make it bigger"))
+            assertNull(hear(w)?.said, w)
+    }
+
     @Test fun ordinaryChatIsLeftAlone() {
         for (w in listOf("draw a cat", "draw cat", "undo", "make the brush bigger", "turn the sky blue", "add a layer", "how do I zoom in?",
             "present the layers in a grid with frames", "draw four fingers on the hand", "paint a hand with four fingers", "draw one finger",

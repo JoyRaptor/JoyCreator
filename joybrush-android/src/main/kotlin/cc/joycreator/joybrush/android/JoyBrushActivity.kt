@@ -207,6 +207,7 @@ private const val PREF_TILT_PHONE = "tilt_phone"
 private const val PREF_MENU_GROUP = "menu_group"
 /** W1-P030/P031: what the pen's side button and remote button do (PenTricksSettings, five slots). */
 private const val KIDS_HOLD_MS = 2000L
+private const val KIDS_HINT = "To leave Kids, hold this down for two seconds."
 /** UI-JBRAND: the tilt pad's mode, "phone" (the start) or "manual". */
 private const val PREF_TILT_PAD_MODE = "tilt_pad_mode"
 /** What "Tilt with phone" takes as level: "flat" (lying on a table; the default since 2026-11-11) or "hold" (how it was held). */
@@ -480,6 +481,7 @@ class JoyBrushActivity : Activity() {
         override fun canUndo() = guideHistory.canUndo(canvasCanUndo)
         override fun canRedo() = guideHistory.canRedo(canvasCanRedo)
         override fun lastColour() = runPenTrick(cc.joycreator.joybrush.core.input.PenTrick.NEXT_COLOUR)
+        override fun lastTool() = takeLastTool()
         override fun size() = tools.current?.sizePx
         override fun sizeTo(px: Float, done: Boolean) {
             tools = tools.withSize(px)
@@ -510,6 +512,40 @@ class JoyBrushActivity : Activity() {
         return " (or tap with ${listOf("two", "three", "four")[n - 2]} fingers)"
     }
 
+    /** JB-FINGERS "Last tool": what was used before the brush or tool in the hand. */
+    private val lastTool = cc.joycreator.joybrush.core.chrome.LastTool()
+    private fun handNow(): cc.joycreator.joybrush.core.chrome.LastTool.Hand = when {
+        selectInHand -> cc.joycreator.joybrush.core.chrome.LastTool.Hand(cc.joycreator.joybrush.core.chrome.LastTool.Kind.SELECT)
+        fillInHand -> cc.joycreator.joybrush.core.chrome.LastTool.Hand(cc.joycreator.joybrush.core.chrome.LastTool.Kind.FILL)
+        cloneInHand -> cc.joycreator.joybrush.core.chrome.LastTool.Hand(cc.joycreator.joybrush.core.chrome.LastTool.Kind.CLONE)
+        else -> cc.joycreator.joybrush.core.chrome.LastTool.Hand(cc.joycreator.joybrush.core.chrome.LastTool.Kind.BRUSH, tools.active, tools.current)
+    }
+
+    private fun takeLastTool() {
+        val h = lastTool.back(handNow())
+        val brush = h?.state?.let { s -> brushes.firstOrNull { it.id == s.brushId } }
+        val slot = h?.slot
+        if (h == null || h.kind == cc.joycreator.joybrush.core.chrome.LastTool.Kind.BRUSH && (brush == null || slot == null)) {
+            toast("Use another brush or tool first, then this goes back to it."); return
+        }
+        popovers.close()
+        val name = when (h.kind) {
+            cc.joycreator.joybrush.core.chrome.LastTool.Kind.SELECT -> { takeSelectInHand(); "Select" }
+            cc.joycreator.joybrush.core.chrome.LastTool.Kind.FILL -> { takeFill(); "Paint bucket" }
+            cc.joycreator.joybrush.core.chrome.LastTool.Kind.CLONE -> { takeClone(); loadCloneSettings(); "Clone" }
+            cc.joycreator.joybrush.core.chrome.LastTool.Kind.BRUSH -> {
+                if (selectInHand) leaveSelect()
+                leaveFill()
+                val kept = tools.slots[slot!!]?.takeIf { it.brushId == h.state!!.brushId } ?: h.state!!
+                tools = ToolMemory(slot, tools.slots + (slot to kept))
+                applyTool()
+                brush!!.name
+            }
+        }
+        lastTool.used(handNow())
+        toast(name)
+    }
+
     /** Kids mode's way out: a two-second hold, which a small hand does not do by accident. */
     private var kidsPill: View? = null
 
@@ -529,7 +565,7 @@ class JoyBrushActivity : Activity() {
                     v.removeCallbacks(go)
                     v.animate().cancel(); v.alpha = 1f
                     if (e.actionMasked == android.view.MotionEvent.ACTION_UP && e.eventTime - e.downTime < KIDS_HOLD_MS)
-                        toast("Hold for two seconds to leave Kids.")
+                        toast(KIDS_HINT)
                 }
             }
             true
@@ -550,6 +586,7 @@ class JoyBrushActivity : Activity() {
         overlaysView.addView(pill, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = kit.dpi(28f) })
         kidsPill = pill
         canvas.fingerToolInHand = { selectInHand || fillInHand || cloneInHand || lineEraserInHand() }
+        canvas.toolTakesHold = { cloneInHand }
         canvas.fingerKeepsPage = { x, y -> !chromeShown || docBoardsRef?.scrollsAt(x, y) == true }
         canvas.onFingerJob = { fingerModes.run(it) }
         canvas.onFingerDragJob = { job, phase, travel -> fingerModes.drag(job, phase, travel) }
@@ -565,7 +602,7 @@ class JoyBrushActivity : Activity() {
         for (m in now.modes) {
             val on = m.id == now.currentId
             val row = menuRow(m.name + if (on) "  ✓" else "", cc.joycreator.joybrush.android.fingers.FingerSentences.about(m)) {
-                popovers.close(); fingerModes.switchTo(m.id)
+                if (on && fingerModes.inKids) toast(KIDS_HINT) else { popovers.close(); fingerModes.switchTo(m.id) }
             }
             if (fingerModes.inKids && !on) holdToLeave(row) { popovers.close(); fingerModes.switchTo(m.id) }
             box.addView(row)
@@ -600,6 +637,9 @@ class JoyBrushActivity : Activity() {
             cc.joycreator.joybrush.core.input.PenTrick.UNDO -> canvas.undo()
             cc.joycreator.joybrush.core.input.PenTrick.PLAY_PAUSE -> boardController?.togglePlaySelected()
             cc.joycreator.joybrush.core.input.PenTrick.ONION -> boardController?.toggleOnionSelected()
+            cc.joycreator.joybrush.core.input.PenTrick.LAST_TOOL -> takeLastTool()
+            // Select and Nudge are what a stroke does while the button is down (SelectTool), not a press.
+            cc.joycreator.joybrush.core.input.PenTrick.SELECT, cc.joycreator.joybrush.core.input.PenTrick.NUDGE,
             cc.joycreator.joybrush.core.input.PenTrick.NONE -> Unit
         }
     }
@@ -1095,7 +1135,8 @@ class JoyBrushActivity : Activity() {
         updateHistoryButtons(false, false)
         // JB-0.06: the diagnostics overlay sees every pen event. It only stores numbers, and only
         // while it is visible, so drawing is untouched.
-        canvas.onRawEvent = { ev -> diag.onRawEvent(ev); boardController?.penEvent(ev); penTrickAdapter.onMotion(ev) }
+        canvas.onRawEvent = { ev -> diag.onRawEvent(ev); boardController?.penEvent(ev); penTrickAdapter.onMotion(ev)
+            if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) lastTool.used(handNow()) }
         goFullScreen(overlays)
 
         // Debug: the owner's underpaint options as picture sheets (bench/UnderpaintSheetBench); nothing is read or saved.
@@ -1441,13 +1482,7 @@ class JoyBrushActivity : Activity() {
 
         override fun fillHeld(anchor: View) {
             // GOTO-a: holding a tool opens its settings; the bucket comes into the hand too.
-            if (!fillInHand) {
-                if (selectInHand) leaveSelect()
-                leaveClone()
-                fillInHand = true
-                strip.showFill(shown = true, chosen = true)
-                applyTool()
-            }
+            takeFill()
             openBucketSettings(anchor)
         }
 
@@ -2043,6 +2078,9 @@ class JoyBrushActivity : Activity() {
             prefs.edit().putString(PREF_MENU_GROUP, g.id).apply()
             popovers.close(); moreMenu(anchor)
         }, LinearLayout.LayoutParams(MATCH, WRAP))
+        // Whichever group is open: a grown-up looking for the way out of Kids looks here.
+        if (fingerModes.inKids) box.addView(menuRow("Kids is on: hold here to leave", KIDS_HINT) {}.also { row ->
+            holdToLeave(row) { popovers.close(); fingerModes.switchTo(cc.joycreator.joybrush.core.input.FingerModes.DRAW) } })
         if (!lockedSketch && workingFile()?.let { cc.joycreator.joybrush.android.library.EarlierVersions.any(it) } == true) {
             box.addView(menuRow("Earlier versions…", "Go back to how this drawing looked earlier; what is on the page now is kept too") { earlierVersions(anchor) })
         }
@@ -2114,8 +2152,8 @@ class JoyBrushActivity : Activity() {
 
             // W1-P030/P031: what the pen's buttons do. Tap a row to go to its next choice; "Off" turns it off.
             menuHeading(box, "Pen buttons")
-            box.addView(drawerText("The side button works while the pen hovers; the remote button needs the S Pen's Bluetooth remote. " +
-                "Neither does anything while you are drawing a line.", 11f).apply { setTextColor(kit.p.drawerDim) },
+            box.addView(drawerText("Hold the side button down while you draw to select or nudge. Presses work while the pen hovers; " +
+                "the remote button needs the S Pen's Bluetooth remote.", 11f).apply { setTextColor(kit.p.drawerDim) },
                 LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), dp(2), dp(10), dp(4)) })
             for (slot in cc.joycreator.joybrush.core.input.PenSlot.entries) {
                 val now = penTricksNow().of(slot)
@@ -2951,11 +2989,18 @@ class JoyBrushActivity : Activity() {
         override fun canUndo() = guideHistory.canUndo(canvasCanUndo)
         override fun canRedo() = guideHistory.canRedo(canvasCanRedo)
         // JB-FINGERS: the finger and pen modes, changed by asking.
-        override fun fingers(words: String) = fingerModes.hear(words) { openFingerSettings() }
-        override fun fingersUndo() = fingerModes.undoChange()
-        override fun fingerModes() = this@JoyBrushActivity.fingerModes.modes.let { m -> m.modes.sortedByDescending { it.id == m.currentId } }
-            .map { Triple(it.id, it.name, cc.joycreator.joybrush.android.fingers.FingerSentences.about(it)) }
-        override fun openFingerSettings() {
+        override fun fingers(words: String) = fingerModes.hear(words)
+        override fun fingersWould(words: String) = fingerModes.hear(words, only = true)
+        override fun fingersUndoId() = fingerModes.changeId
+        override fun fingersUndo(id: Long) = fingerModes.undoChange(id)
+        override fun fingerModes() = this@JoyBrushActivity.fingerModes.modes.modes.map { it.name }
+        override fun fingerMode() = this@JoyBrushActivity.fingerModes.modes.current.name
+        override fun openFingerSettings() = openFingerSettings(0)
+        /** The chat that asked is only just closing: the panel waits until this window is in front, or it would shut again. */
+        private fun openFingerSettings(tries: Int) {
+            if (destroyed) return
+            if (tries < 40 && (!hasWindowFocus() || !joybotBtn.isLaidOut)) { joybotBtn.postDelayed({ openFingerSettings(tries + 1) }, 50); return }
+            popovers.close()
             menuGroup = cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PEN
             moreMenu(joybotBtn)
         }
@@ -5173,6 +5218,15 @@ class JoyBrushActivity : Activity() {
         if (cloneLoaded) return
         cloneLoaded = true
         cloneSettings = cc.joycreator.joybrush.android.heal.CloneSettings.decode(prefs.getString(PREF_CLONE, null))
+    }
+
+    private fun takeFill() {
+        if (fillInHand) return
+        if (selectInHand) leaveSelect()
+        leaveClone()
+        fillInHand = true
+        strip.showFill(shown = true, chosen = true)
+        applyTool()
     }
 
     private fun takeClone() {

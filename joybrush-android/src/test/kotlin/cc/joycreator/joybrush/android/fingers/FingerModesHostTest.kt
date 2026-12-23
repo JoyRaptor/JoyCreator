@@ -43,6 +43,7 @@ class FingerModesHostTest {
         override fun canUndo() = undos > 0
         override fun canRedo() = redos > 0
         override fun lastColour() { said += "colour" }
+        override fun lastTool() { said += "tool" }
         override fun size() = size
         override fun sizeTo(px: Float, done: Boolean) { size = px; if (done) kept += "size" }
         override fun hardness() = hard
@@ -79,6 +80,46 @@ class FingerModesHostTest {
         screen.action!!()
         assertEquals(FingerModes.DRAW, h.modes.currentId)
         assertFalse("one press, one step", h.undoChange())
+    }
+
+    @Test fun anOldCardNeverUndoesANewerChoice() {
+        val h = host()
+        assertEquals("nothing to undo", 0L, h.changeId)
+        val a = h.hear("lock turning")!!
+        assertTrue(a.changed); assertEquals(h.changeId, a.undoId)
+        val b = h.hear("lock turning")!!
+        assertFalse("so already", b.changed); assertEquals(0L, b.undoId)
+        h.change { it.with(FingerMove.FOUR_TAP, FingerJob.UNDO) }   // by hand
+        assertFalse(h.undoChange(a.undoId))
+        assertFalse("still locked", h.settings.turn)
+        val c = h.hear("lock zooming")!!
+        assertTrue(h.undoChange(c.undoId)); assertTrue(h.settings.zoom)
+        assertFalse("once", h.undoChange(c.undoId))
+        assertEquals(FingerJob.UNDO, h.settings.job(FingerMove.FOUR_TAP))
+        assertFalse(h.undoChange(0L))
+    }
+
+    @Test fun whatItWouldDoIsNotDone() {
+        val h = host()
+        val was = h.modes
+        assertEquals("Turning is locked.", h.hear("lock turning", only = true)!!.said)
+        assertEquals(was, h.modes); assertEquals(0L, h.changeId)
+        assertTrue(h.hear("finger settings")!!.opens)
+        assertEquals(listOf("Up and down", "Sideways"), h.hear("make four fingers change my hardness")!!.choices.map { it.label })
+        assertNull(h.hear("draw a hand with four fingers"))
+    }
+
+    @Test fun aTapThatPassedForADragPutsEverythingBack() {
+        val h = host()
+        for ((job, at) in listOf(FingerJob.BRUSH_SIZE to { screen.size }, FingerJob.HARDNESS to { screen.hard }, FingerJob.LAYER_OPACITY to { screen.opacity })) {
+            val was = at()
+            h.drag(job, Phase.START, 0f); h.drag(job, Phase.MOVE, 60f)
+            assertTrue(job.word, at() != was)
+            h.drag(job, Phase.CANCEL, 0f)
+            assertEquals(job.word, was, at())
+        }
+        h.drag(FingerJob.HISTORY, Phase.START, 0f); h.drag(FingerJob.HISTORY, Phase.MOVE, -120f); assertEquals(3, screen.undos)
+        h.drag(FingerJob.HISTORY, Phase.CANCEL, 0f); assertEquals(5, screen.undos); assertNull(screen.hint)
     }
 
     @Test fun whatWasSetBeforeModesComesAlong() {

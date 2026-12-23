@@ -40,6 +40,8 @@ class FingerModesHost(
         fun canUndo(): Boolean
         fun canRedo(): Boolean
         fun lastColour()
+        /** The brush or tool used before the one in the hand. */
+        fun lastTool()
         /** The brush's size, doc px, or null with no brush; [sizeTo] shows it and keeps it at [done]. */
         fun size(): Float?
         fun sizeTo(px: Float, done: Boolean)
@@ -81,7 +83,7 @@ class FingerModesHost(
         io.execute {
             val theirs = f.read()
             ui(Runnable {
-                if (theirs != null && theirs.changedAt > modes.changedAt) { modes = theirs; keep(); applied() }
+                if (theirs != null && theirs.changedAt > modes.changedAt) { modes = theirs; before = null; keep(); applied() }
                 else if (modes.changedAt > (theirs?.changedAt ?: 0L)) { val m = modes; io.execute { f.write(m) } }
             })
         }
@@ -105,9 +107,13 @@ class FingerModesHost(
     /** Newer than any copy already written, even when the phone's clock went back. */
     fun stamp(): Long = maxOf(now(), modes.changedAt + 1)
 
-    /** Puts the last change back; false when there is none. */
-    fun undoChange(): Boolean {
+    /** The newest change, for a card that stays on the screen: [undoChange] with it undoes that one and no other. 0: none. */
+    val changeId: Long get() = if (before == null) 0L else modes.changedAt
+
+    /** Puts the last change back; false when there is none, or it is not [id]'s (an older card, a newer choice by hand). */
+    fun undoChange(id: Long = changeId): Boolean {
         val b = before ?: return false
+        if (id != changeId) return false
         set(b.copy(changedAt = stamp()))
         before = null
         return true
@@ -124,11 +130,15 @@ class FingerModesHost(
         screen.say("${modes.current.name} is on.", "Undo") { undoChange() }
     }
 
-    /** Settings asked for in words; the sentence to answer, or null when it is about something else. [open] opens the settings. */
-    fun hear(words: String, open: () -> Unit): String? {
+    /**
+     * Settings asked for in words: done, and what to answer; null when they are about something else. With [only] nothing is
+     * done: what it would answer. Opening the settings is left to the asker (its own window is in front).
+     */
+    fun hear(words: String, only: Boolean = false): FingerAnswer? {
         val heard = FingerWords.read(words, modes, stamp()) ?: return null
-        if (heard.opens) open() else { set(heard.modes); lockSaid = false }
-        return heard.said
+        val changes = heard.modes.copy(changedAt = modes.changedAt) != modes
+        if (changes && !only) { set(heard.modes); lockSaid = false }
+        return FingerAnswer(heard.said, changes, if (changes && !only) changeId else 0L, heard.opens, heard.choices.map { FingerAnswer.Choice(it.label, it.words) })
     }
 
     // ── jobs ──
@@ -138,6 +148,7 @@ class FingerModesHost(
         when (job) {
             FingerJob.NEXT_MODE -> { set(modes.next(stamp())); sayMode() }
             FingerJob.LAST_COLOUR -> screen.lastColour()
+            FingerJob.LAST_TOOL -> screen.lastTool()
             else -> {}
         }
     }
@@ -179,9 +190,11 @@ class FingerModesHost(
             return
         }
         if (value == null) return
-        val end = phase == CanvasGestures.Phase.END
+        val put = phase == CanvasGestures.Phase.CANCEL   // it was a tap: back to where it was
+        val end = put || phase == CanvasGestures.Phase.END
+        if (put) value = from
         when (job) {
-            FingerJob.HISTORY -> if (end) screen.hint(null) else history(dp)
+            FingerJob.HISTORY -> { if (put) history(0f); if (end) screen.hint(null) else history(dp) }
             FingerJob.BRUSH_SIZE -> {
                 if (!end) value = from * 2f.pow(dp / SIZE_DOUBLES_DP)
                 screen.sizeTo(value ?: from, end)

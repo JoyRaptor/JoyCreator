@@ -17,7 +17,10 @@ class PenTrickMapperTest {
         settings = PenTricksSettings(PenTricksSettings.DEFAULTS + pairs)
     }
 
-    @Test fun defaultsAreKnifeFlipAndUndoOnly() {
+    private fun PenTrickMapper.press(): PenTrick? { assertNull(onSideButton(true, false)); return onSideButton(false, false) }
+
+    @Test fun defaultsAreSelectKnifeFlipAndUndo() {
+        assertEquals(PenTrick.SELECT, settings.of(PenSlot.SIDE_HELD))
         assertEquals(PenTrick.KNIFE_FLIP, settings.of(PenSlot.SIDE_PRESS))
         assertEquals(PenTrick.NONE, settings.of(PenSlot.SIDE_DOUBLE))
         assertEquals(PenTrick.UNDO, settings.of(PenSlot.REMOTE_PRESS))
@@ -25,12 +28,29 @@ class PenTrickMapperTest {
         assertEquals(PenTrick.NONE, settings.of(PenSlot.REMOTE_DOUBLE))
     }
 
-    @Test fun pressFiresOnceOnTheEdgeNotOnHoldOrRelease() {
+    @Test fun aPressFiresOnceWhenItIsLetGo() {
         val m = mapper()
-        assertEquals(PenTrick.KNIFE_FLIP, m.onSideButton(down = true, strokeActive = false))
-        assertNull(m.onSideButton(down = true, strokeActive = false))   // still held
-        assertNull(m.onSideButton(down = false, strokeActive = false))  // release
-        assertEquals(PenTrick.KNIFE_FLIP, m.onSideButton(down = true, strokeActive = false))
+        assertNull(m.onSideButton(down = true, strokeActive = false))
+        assertNull(m.onSideButton(down = true, strokeActive = false))   // still down
+        assertEquals(PenTrick.KNIFE_FLIP, m.onSideButton(down = false, strokeActive = false))
+        assertNull(m.onSideButton(down = false, strokeActive = false))
+        assertEquals(PenTrick.KNIFE_FLIP, m.press())
+    }
+
+    @Test fun drawingWithTheButtonDownIsNotAlsoAPress() {
+        val m = mapper()
+        assertNull(m.onSideButton(down = true, strokeActive = false))   // pressed on the way down, as everyone does
+        assertNull(m.onSideButton(down = true, strokeActive = true))
+        assertNull(m.onSideButton(down = true, strokeActive = false))
+        assertNull(m.onSideButton(down = false, strokeActive = false))
+        assertEquals(PenTrick.KNIFE_FLIP, m.press(), "the next real press still counts")
+    }
+
+    @Test fun aButtonHeldLongAndLetGoIsNotAPress() {
+        val m = mapper()
+        m.onSideButton(down = true, strokeActive = false)
+        t += 900
+        assertNull(m.onSideButton(down = false, strokeActive = false))
     }
 
     @Test fun pressWhileAStrokeIsInFlightIsIgnored() {
@@ -56,7 +76,7 @@ class PenTrickMapperTest {
         val m = mapper()
         assertNull(m.onSideButton(true, false)); m.onSideButton(false, false)
         t += 200
-        assertEquals(PenTrick.NEXT_COLOUR, m.onSideButton(true, false)); m.onSideButton(false, false)
+        assertEquals(PenTrick.NEXT_COLOUR, m.press())
         t += 1000
         assertTrue(m.poll().isEmpty())
     }
@@ -77,14 +97,14 @@ class PenTrickMapperTest {
         val m = mapper()
         m.onSideButton(true, false); m.onSideButton(false, false)
         t += 600
-        assertNull(m.onSideButton(true, false))  // a new first press; the old one is still owed to poll
+        assertNull(m.press())  // a new first press; the old one is still owed to poll
         assertEquals(listOf(PenTrick.KNIFE_FLIP), m.poll())
     }
 
     @Test fun offSwitchesDoNothing() {
         with(PenSlot.SIDE_PRESS to PenTrick.NONE, PenSlot.REMOTE_PRESS to PenTrick.NONE)
         val m = mapper()
-        assertNull(m.onSideButton(true, false))
+        assertNull(m.press())
         assertNull(m.onKey(27, true, 0, false))
         assertNull(m.onKey(27, false, 0, false))
         assertFalse(m.waiting)
@@ -92,9 +112,10 @@ class PenTrickMapperTest {
 
     @Test fun penLeavingRangeLetsTheNextPressCount() {
         val m = mapper()
-        assertEquals(PenTrick.KNIFE_FLIP, m.onSideButton(true, false))
+        assertNull(m.onSideButton(true, false))
         m.onPenGone()
-        assertEquals(PenTrick.KNIFE_FLIP, m.onSideButton(true, false))
+        assertNull(m.onSideButton(false, false), "the press left with the pen")
+        assertEquals(PenTrick.KNIFE_FLIP, m.press())
     }
 
     @Test fun remoteSinglePressIsUndoOnRelease() {

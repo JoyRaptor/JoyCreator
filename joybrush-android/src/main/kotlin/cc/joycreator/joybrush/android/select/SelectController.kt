@@ -249,6 +249,12 @@ class SelectController(
         tool.fingerNudges = !s.everyFingerPaints && drag == cc.joycreator.joybrush.core.input.FingerJob.NUDGE
         tool.fingerTapSelects = !s.everyFingerPaints && s.oneTapIsFree && s.job(cc.joycreator.joybrush.core.input.FingerMove.ONE_TAP) == select
         tool.fingerHoldSelects = !s.everyFingerPaints && s.job(cc.joycreator.joybrush.core.input.FingerMove.ONE_HOLD) == select
+        tool.fingerHoldTaken = s.job(cc.joycreator.joybrush.core.input.FingerMove.ONE_HOLD) == cc.joycreator.joybrush.core.input.FingerJob.LAST_TOOL
+        tool.penButtonNudges = when (cc.joycreator.joybrush.core.input.PenTricksSettings.decode(s.penButtons).of(cc.joycreator.joybrush.core.input.PenSlot.SIDE_HELD)) {
+            cc.joycreator.joybrush.core.input.PenTrick.NUDGE -> true
+            cc.joycreator.joybrush.core.input.PenTrick.NONE -> false
+            else -> null
+        }
         val selects = !s.everyFingerPaints && drag == select
         if (picks.fingerSelects != selects) picks = picks.copy(fingerSelects = selects)
         if (s.everyFingerPaints && tool.selection != null) { tool.end(); refresh() }

@@ -20,6 +20,12 @@ import kotlin.math.hypot
  * A TAP is every finger back up within [TAP_MS] of the first going down, with no finger having
  * wandered more than [TAP_SLOP_PX]. A tap of one finger is a drawing tap when fingers draw.
  *
+ * Three and four fingers never land, press and lift together, a small or slow hand's least of all, and their drags change
+ * things (the brush's size), so a tap of theirs that is missed must never pass for a drag (12-23). Theirs is a [slowTap]:
+ * timed from the last finger landing to the first one lifting, with room to roll ([FEW_SLOP_DP]) and to peel off one by
+ * one. A drag of theirs needs all but one finger going the same way, further than a tap's roll; one that began and was over
+ * at once was a sloppy tap after all, and what it changed is put back ([Phase.CANCEL]).
+ *
  * THREE OR FOUR FINGERS dragging have a job each way ([FingerMove]). While any of those jobs is not "move page" the
  * page waits until the fingers have gone [TAP_SLOP_PX] and the way they went decides the job, which then keeps the whole
  * gesture: a finger lifted ends it, and what is left on the glass moves nothing. TWO fingers are always the page's.
@@ -86,7 +92,10 @@ class CanvasGestures(
     var settings: FingerSettings = FingerSettings()
     /** A tap's or a hold's job that is not undo, redo or hide (those have their own callbacks). Screen px of the first finger. */
     var onJob: ((FingerJob, Float, Float) -> Unit)? = null
-    enum class Phase { START, MOVE, END }
+    /** [CANCEL] ends a drag that turned out to be a tap: everything back as it was at [START]. */
+    enum class Phase { START, MOVE, END, CANCEL }
+    /** Screen px per dp: how far three or four fingers may roll in a tap. */
+    var density: Float = 1f
     /** A drag job: [travel] is screen px since it began, up or right counting as more. */
     var onDragJob: ((FingerJob, Phase, travel: Float) -> Unit)? = null
     /** The fingers pinched or twisted a page whose zoom or turning is locked: told once per gesture, true = turning. */
@@ -121,6 +130,15 @@ class CanvasGestures(
     private var maxPointers = 0
     private var wandered = false
     private var navigated = false
+    /** The furthest any finger got from where it landed, before the first one lifted. */
+    private var stray = 0f
+    private var landedMs = 0L
+    /** The page as this gesture found it. */
+    private var panX0 = 0f
+    private var panY0 = 0f
+    private var zoom0 = 1f
+    private var turn0 = 0f
+    private var liftedMs = -1L
 
     // Where each pointer went down, so the tap test can ask how far it strayed.
     private val downX = HashMap<Int, Float>()
@@ -187,10 +205,36 @@ class CanvasGestures(
         lockedTurn = 0f; lockedZoom = 1f; lockTold = false
     }
 
-    private fun endDragJob() {
+    private fun endDragJob(phase: Phase = Phase.END) {
         val job = dragJob ?: return
         dragJob = null
-        if (job != FingerJob.NOTHING) onDragJob?.invoke(job, Phase.END, 0f)
+        if (job != FingerJob.NOTHING) onDragJob?.invoke(job, phase, 0f)
+    }
+
+    /** Three or four fingers, down and up again as a person does it: see the class. */
+    private fun slowTap(now: Long): Boolean {
+        val lifted = if (liftedMs >= 0) liftedMs else now
+        val pressed = lifted - landedMs
+        if (landedMs - downTimeMs > FEW_LAND_MS || pressed > FEW_PRESS_MS || now - lifted > FEW_LIFT_MS) return false
+        return stray <= slop() || brief(pressed)
+    }
+
+    /** Over so soon, and so short, that it was a tap by a hand that slid. */
+    private fun brief(pressed: Long) = pressed <= BRIEF_MS && stray <= BRIEF_DP * density
+
+    private fun pageWas() { panX0 = view.panX; panY0 = view.panY; zoom0 = view.zoom; turn0 = view.rotation }
+
+    private fun slop() = if (maxPointers >= 3) maxOf(TAP_SLOP_PX, FEW_SLOP_DP * density) else TAP_SLOP_PX
+
+    /** All but one finger have gone at least half of [need] the way the hand goes. */
+    private fun together(ev: MotionEvent, dx: Float, dy: Float, need: Float): Boolean {
+        val far = hypot(dx, dy)
+        val along = (0 until ev.pointerCount).count { i ->
+            val id = ev.getPointerId(i)
+            val x0 = downX[id]; val y0 = downY[id]
+            x0 != null && y0 != null && ((ev.getX(i) - x0) * dx + (ev.getY(i) - y0) * dy) / far >= need / 2
+        }
+        return along >= ev.pointerCount - 1
     }
 
     /** The hold of the fingers now down, watched from the last one landing. */
@@ -227,7 +271,9 @@ class CanvasGestures(
         if (dragJob == null) {
             if (ev.pointerCount < maxPointers) return true
             val dx = cx - dragX0; val dy = cy - dragY0
-            if (hypot(dx, dy) < TAP_SLOP_PX) return true
+            val need = slop()
+            if (hypot(dx, dy) < need || !together(ev, dx, dy, need)) return true
+            if (ev.eventTime - landedMs < SETTLE_MS && hypot(dx, dy) < 2 * need) return true   // so soon it may still be a tap
             wandered = true
             dragSideways = abs(dx) > abs(dy)
             val job = settings.job(if (dragSideways) sideways else upDown)
@@ -250,6 +296,8 @@ class CanvasGestures(
         active = true
         downTimeMs = ev.eventTime
         maxPointers = 1
+        pageWas()
+        stray = 0f; landedMs = ev.eventTime; liftedMs = -1L
         wandered = false
         navigated = false
         turnArmed = false
@@ -280,6 +328,12 @@ class CanvasGestures(
         val i = ev.actionIndex
         downX[ev.getPointerId(i)] = ev.getX(i)
         downY[ev.getPointerId(i)] = ev.getY(i)
+        // Fingers of one hand landing one after another: the first two have not begun to move the page, they are settling.
+        if (ev.pointerCount >= 3 && ev.eventTime - downTimeMs <= FEW_LAND_MS && stray <= slop()) {
+            wandered = false; pageHas = false
+            if (navigated) { view.panX = panX0; view.panY = panY0; view.zoom = zoom0; view.rotation = turn0; navigated = false; turnBase = 0f; turnArmed = false; onViewChanged() }
+        }
+        landedMs = ev.eventTime; liftedMs = -1L
         // One more finger is another gesture, unless the page is moving or a job has it already.
         if (dragJob != null) { endDragJob(); spent = true }
         landed(ev)
@@ -305,6 +359,8 @@ class CanvasGestures(
         handedOver = false
         downTimeMs = ev.downTime
         maxPointers = ev.pointerCount
+        pageWas()
+        stray = 0f; landedMs = ev.eventTime; liftedMs = -1L
         wandered = false
         navigated = false
         turnArmed = false
@@ -324,6 +380,8 @@ class CanvasGestures(
         checkWander(ev)
         if (wandered) { callOffHold?.invoke(); callOffHold = null }
         if (spent || dragged(ev)) return
+        // Three or four fingers pressing: the page waits to see a drag, and is still while they lift one by one.
+        if (maxPointers >= 3 && !pageHas && (!wandered || ev.pointerCount < maxPointers)) { rebase(ev, -1); return }
         if (ev.pointerCount >= 2) {
             pinch(ev)
             if (wandered) pageHas = true
@@ -362,13 +420,17 @@ class CanvasGestures(
         // the page does not jump once when it goes.
         rebase(ev, i)
         callOffHold?.invoke(); callOffHold = null
-        if (dragJob != null) { endDragJob(); spent = true }
+        if (liftedMs < 0) liftedMs = ev.eventTime
+        if (dragJob != null) {
+            if (brief(liftedMs - landedMs)) endDragJob(Phase.CANCEL) else { endDragJob(); spent = true }
+        }
     }
 
     private fun up(ev: MotionEvent) {
         if (!active) return
         checkWander(ev)
-        val isTap = !spent && !wandered && ev.eventTime - downTimeMs <= TAP_MS
+        val isTap = !spent && if (maxPointers >= 3) !pageHas && slowTap(ev.eventTime)
+            else !wandered && ev.eventTime - downTimeMs <= TAP_MS
         if (navigated && maxPointers >= 2 && settings.turn) {
             val c = centroid(ev, -1)
             view.snapRotation(c.first, c.second)
@@ -436,22 +498,20 @@ class CanvasGestures(
      * that has plainly moved pass the tap test and fire an undo.
      */
     private fun checkWander(ev: MotionEvent) {
+        if (maxPointers >= 3 && liftedMs >= 0) return   // a hand peeling off the glass slides
         for (i in 0 until ev.pointerCount) {
             val id = ev.getPointerId(i)
             val sx = downX[id]
             val sy = downY[id]
             if (sx == null || sy == null) {
-                wandered = true
+                stray = Float.MAX_VALUE
                 continue
             }
-            for (h in 0 until ev.historySize) {
-                if (strayed(ev.getHistoricalX(i, h) - sx, ev.getHistoricalY(i, h) - sy)) wandered = true
-            }
-            if (strayed(ev.getX(i) - sx, ev.getY(i) - sy)) wandered = true
+            for (h in 0 until ev.historySize) stray = maxOf(stray, hypot(ev.getHistoricalX(i, h) - sx, ev.getHistoricalY(i, h) - sy))
+            stray = maxOf(stray, hypot(ev.getX(i) - sx, ev.getY(i) - sy))
         }
+        if (stray > slop()) wandered = true
     }
-
-    private fun strayed(dx: Float, dy: Float): Boolean = hypot(dx, dy) > TAP_SLOP_PX
 
     /** Mean of every pointer but [skip] (-1 for all of them), in screen px. */
     private fun centroid(ev: MotionEvent, skip: Int): Pair<Float, Float> {
@@ -508,6 +568,17 @@ class CanvasGestures(
 
         /** …and none of them may wander further than this, screen px. */
         const val TAP_SLOP_PX = 20f
+
+        /** Three and four fingers: how far each may roll in a tap, and how long they may take to land, press and lift. */
+        const val FEW_SLOP_DP = 14f
+        const val FEW_LAND_MS = 450L
+        const val FEW_PRESS_MS = 400L
+        const val FEW_LIFT_MS = 350L
+        /** A drag of theirs waits this long after the last finger lands, unless it is plainly one. */
+        const val SETTLE_MS = 120L
+        /** Up again this soon and gone no further than this: a tap that slid. */
+        const val BRIEF_MS = 200L
+        const val BRIEF_DP = 24f
 
         /** Below this separation the two-finger angle is noise, so a move only translates, screen px. */
         const val MIN_SPREAD_PX = 12f

@@ -11,20 +11,24 @@ enum class PenTrick(val label: String) {
     UNDO("Undo"),
     PLAY_PAUSE("Play or pause the animation"),
     ONION("Show or hide onion skin"),
+    SELECT("Select"),
+    NUDGE("Nudge"),
+    LAST_TOOL("Last tool"),
 }
 
-/** The five places a trick can be assigned. */
+/** The places a trick can be assigned. [SIDE_HELD] is what a stroke is while the button is down; the others are presses. */
 enum class PenSlot(val label: String, val options: List<PenTrick>) {
-    SIDE_PRESS("Side button, one press", listOf(PenTrick.NONE, PenTrick.KNIFE_FLIP, PenTrick.NEXT_COLOUR, PenTrick.UNDO)),
-    SIDE_DOUBLE("Side button, two quick presses", listOf(PenTrick.NONE, PenTrick.NEXT_COLOUR, PenTrick.KNIFE_FLIP, PenTrick.UNDO)),
+    SIDE_HELD("Side button, held while you draw", listOf(PenTrick.SELECT, PenTrick.NUDGE, PenTrick.NONE)),
+    SIDE_PRESS("Side button, one press", listOf(PenTrick.NONE, PenTrick.LAST_TOOL, PenTrick.KNIFE_FLIP, PenTrick.NEXT_COLOUR, PenTrick.UNDO)),
+    SIDE_DOUBLE("Side button, two quick presses", listOf(PenTrick.NONE, PenTrick.LAST_TOOL, PenTrick.NEXT_COLOUR, PenTrick.KNIFE_FLIP, PenTrick.UNDO)),
     REMOTE_PRESS("Remote button, one press", listOf(PenTrick.NONE, PenTrick.UNDO, PenTrick.PLAY_PAUSE, PenTrick.ONION)),
     REMOTE_HOLD("Remote button, held", listOf(PenTrick.NONE, PenTrick.PLAY_PAUSE, PenTrick.ONION, PenTrick.UNDO)),
     REMOTE_DOUBLE("Remote button, two quick presses", listOf(PenTrick.NONE, PenTrick.ONION, PenTrick.PLAY_PAUSE, PenTrick.UNDO)),
 }
 
 /**
- * What each slot does. Defaults: the side button flips a knife, the remote button undoes, everything else is off.
- * Saved as five names; anything unreadable falls back to the default for that slot (never an error).
+ * What each slot does. Defaults: held, the side button selects; one press flips a knife; the remote button undoes, everything else is off.
+ * Saved as names; anything unreadable falls back to the default for that slot (never an error).
  */
 data class PenTricksSettings(val slots: Map<PenSlot, PenTrick> = DEFAULTS) {
 
@@ -41,6 +45,7 @@ data class PenTricksSettings(val slots: Map<PenSlot, PenTrick> = DEFAULTS) {
 
     companion object {
         val DEFAULTS: Map<PenSlot, PenTrick> = mapOf(
+            PenSlot.SIDE_HELD to PenTrick.SELECT,
             PenSlot.SIDE_PRESS to PenTrick.KNIFE_FLIP,
             PenSlot.SIDE_DOUBLE to PenTrick.NONE,
             PenSlot.REMOTE_PRESS to PenTrick.UNDO,

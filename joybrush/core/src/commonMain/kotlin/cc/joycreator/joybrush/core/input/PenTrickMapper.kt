@@ -17,6 +17,7 @@ class PenTrickMapper(
     private val remote = ClickResolver(windowMs, now)
     private val clock = now
     private var sideDown = false
+    private var sideDownAt = -1L   // a press waiting to be let go; -1: none, or the pen landed with it
     private var keyDownAt = 0L
     private var keyDown = false
     private var keyHeld = false
@@ -26,19 +27,24 @@ class PenTrickMapper(
 
     /**
      * The side button's state, as read from a hover or touch event ([down] = the button bit is set). Returns the trick
-     * to run now, if any. Only a press edge counts; holding or releasing does nothing.
+     * to run now, if any. A press counts when it is let go, soon and without the pen landing: held down, the button is for
+     * drawing with ([PenSlot.SIDE_HELD]), and selecting with it must not also flip the knife (12-23).
      */
     fun onSideButton(down: Boolean, strokeActive: Boolean): PenTrick? {
-        val pressed = down && !sideDown
+        val edge = down != sideDown
         sideDown = down
-        if (strokeActive) { side.reset(); return null }
-        if (!pressed) return null
+        if (strokeActive) { side.reset(); sideDownAt = -1L; return null }
+        if (!edge) return null
+        if (down) { sideDownAt = clock(); return null }
+        val quick = sideDownAt >= 0 && clock() - sideDownAt <= SIDE_PRESS_MS
+        sideDownAt = -1L
+        if (!quick) return null
         val s = settings()
         return side.press(s.of(PenSlot.SIDE_PRESS), s.of(PenSlot.SIDE_DOUBLE))
     }
 
     /** The pen left the screen's range: forget a half-seen press and a "down" that will never be released. */
-    fun onPenGone() { sideDown = false; side.reset() }
+    fun onPenGone() { sideDown = false; sideDownAt = -1L; side.reset() }
 
     /** True for the keycodes the remote button is known to send; the adapter only consumes these. */
     fun handles(keyCode: Int): Boolean = keyCode in REMOTE_KEYS
@@ -73,6 +79,8 @@ class PenTrickMapper(
 
     companion object {
         const val REMOTE_HOLD_MS = 500L
+        /** A side button down for longer was held, not pressed. */
+        const val SIDE_PRESS_MS = 700L
 
         /** Plain Android keycodes the S Pen remote may send without Samsung's SDK: CAMERA, HEADSETHOOK, MEDIA_PLAY_PAUSE, STYLUS_BUTTON_PRIMARY. */
         val REMOTE_KEYS: Set<Int> = setOf(27, 79, 85, 308)

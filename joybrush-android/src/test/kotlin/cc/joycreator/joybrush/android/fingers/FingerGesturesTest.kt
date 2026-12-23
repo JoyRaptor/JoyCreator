@@ -75,6 +75,96 @@ class FingerGesturesTest {
         assertEquals("a tap never moves the page", 0f, view.panX, 0f)
     }
 
+    // ── small, slow and uneven hands ──
+
+    /** Each finger's touch: when it lands, when it lifts, and how far it has slid by then. */
+    private class Touch(val down: Long, val up: Long, val dx: Float = 0f, val dy: Float = 0f)
+
+    /** A hand whose fingers come and go one by one, sampled every 8 ms, as the glass would tell it. */
+    private fun hand(touches: List<Touch>) {
+        val at = hand(touches.size)
+        fun where(i: Int, t: Long): Pair<Float, Float> {
+            val k = ((t - touches[i].down).toFloat() / (touches[i].up - touches[i].down)).coerceIn(0f, 1f)
+            return at[i].first + touches[i].dx * k to at[i].second + touches[i].dy * k
+        }
+        val on = sortedSetOf<Int>()
+        fun event(action: Int, t: Long, who: Int) {
+            val ids = on.toList()
+            val props = Array(ids.size) { MotionEvent.PointerProperties().apply { id = ids[it]; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+            val coords = Array(ids.size) { val p = where(ids[it], t); MotionEvent.PointerCoords().apply { x = p.first; y = p.second; pressure = 1f; size = 1f } }
+            val e = MotionEvent.obtain(touches.minOf { it.down }, t, action or (ids.indexOf(who) shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), ids.size, props, coords, 0, 0, 1f, 1f, 0, 0,
+                InputDevice.SOURCE_TOUCHSCREEN, 0)
+            try { g.onEvent(e) } finally { e.recycle() }
+        }
+        for (t in touches.minOf { it.down }..touches.maxOf { it.up }) {
+            for (i in touches.indices) if (touches[i].up == t) { event(if (on.size == 1) MotionEvent.ACTION_UP else MotionEvent.ACTION_POINTER_UP, t, i); on.remove(i) }
+            for (i in touches.indices) if (touches[i].down == t) { on.add(i); event(if (on.size == 1) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_POINTER_DOWN, t, i) }
+            if (t % 8 == 0L && on.isNotEmpty()) event(MotionEvent.ACTION_MOVE, t, on.first())
+        }
+    }
+
+    private fun taps(what: String, vararg t: Touch) {
+        log.clear(); hand(t.toList())
+        assertEquals("$what: a tap, and nothing else", listOf(listOf("undo", "redo", "hide")[t.size - 2]), log)
+        assertEquals("$what: the page is still", 0f, view.panX, 0f); assertEquals(0f, view.panY, 0f); assertEquals(1f, view.zoom, 0f); assertEquals(0f, view.rotation, 0f)
+    }
+
+    /** A phone as dense as the Note 9 at its usual setting. */
+    private fun onAPhone() { g.density = 2.6f }
+
+    @Test fun aSlowOrUnevenTapIsStillATap() {
+        onAPhone()
+        taps("one by one, landing and lifting", Touch(0, 300), Touch(60, 380), Touch(130, 430), Touch(200, 520))
+        taps("slow, all together", Touch(0, 340), Touch(20, 340), Touch(40, 350), Touch(50, 360))
+        taps("rolling as they press", Touch(0, 200, 22f, 14f), Touch(30, 210, 25f, -10f), Touch(50, 220, 18f, 20f), Touch(60, 230, 24f, 8f))
+        taps("sliding down together, a quick jab", Touch(0, 130, 0f, 45f), Touch(8, 130, 4f, 50f), Touch(16, 140, 0f, 48f), Touch(20, 150, -4f, 52f))
+        taps("one finger slides far", Touch(0, 240, 2f, 34f), Touch(30, 260, 0f, 0f), Touch(50, 260, 1f, 2f), Touch(60, 270, 0f, 1f))
+        taps("three, the same way", Touch(0, 300, 10f, 16f), Touch(90, 340, 5f, 20f), Touch(170, 420, 0f, 22f))
+    }
+
+    @Test fun aSmallHandsJabThatBeganADragIsPutBackAndIsATap() {
+        onAPhone()
+        // 60 px in 190 ms, every finger: far enough to have begun the brush's size.
+        log.clear(); hand(List(4) { Touch(it * 4L, 190L + it, 0f, -60f) })
+        assertEquals(listOf("brush size START", "brush size CANCEL", "hide"), log)
+    }
+
+    @Test fun noTapHoweverMadeEverKeepsAChange() {
+        onAPhone()
+        val r = java.util.Random(7)
+        repeat(3000) { n ->
+            log.clear(); view.panX = 0f; view.panY = 0f; view.zoom = 1f; view.rotation = 0f
+            val fingers = 3 + r.nextInt(2)
+            g.settings = FingerSettings().with(FingerMove.THREE_UP_DOWN, FingerJob.HARDNESS).with(FingerMove.THREE_SIDEWAYS, FingerJob.HISTORY)
+            val slide = r.nextFloat() * 36f; val way = r.nextFloat() * 6.283f   // up to 14 dp, a hand's slide
+            val t = List(fingers) {
+                val down = r.nextInt(150).toLong(); val own = r.nextFloat() * 10f
+                val a = r.nextFloat() * 6.283f
+                Touch(down, 200L + r.nextInt(200), slide * kotlin.math.cos(way) * 0.7f + own * kotlin.math.cos(a), slide * kotlin.math.sin(way) * 0.7f + own * kotlin.math.sin(a))
+            }
+            hand(t)
+            assertTrue("tap $n of $fingers changed something: $log", log.none { it.endsWith("END") })
+            assertEquals("tap $n moved the page", 0f, kotlin.math.abs(view.panX) + kotlin.math.abs(view.panY) + kotlin.math.abs(view.rotation), 0f)
+            assertEquals("tap $n of $fingers: $log", if (fingers == 3) "redo" else "hide", log.lastOrNull())
+        }
+    }
+
+    @Test fun aRealDragStillStartsAtOnceAndKeeps() {
+        onAPhone()
+        log.clear(); hand(List(4) { Touch(it * 15L, 500L + 10 * it, 0f, -320f) })
+        assertEquals(listOf("brush size START", "brush size END"), log)
+        // Quick but long: a flick.
+        log.clear(); hand(List(4) { Touch(it * 5L, 180L, 0f, -200f) })
+        assertEquals(listOf("brush size START", "brush size END"), log)
+    }
+
+    @Test fun threeFingersStillSlideThePage() {
+        onAPhone()
+        hand(List(3) { Touch(it * 15L, 500L + 10 * it, 300f, 0f) })
+        assertEquals(emptyList<String>(), log)
+        assertTrue("moved ${view.panX}", view.panX > 200f)
+    }
+
     @Test fun everyTapDoesItsOwnJobAndNoOther() {
         for (n in 2..4) for (job in FingerMove.of(n, FingerMove.Kind.TAP)!!.options) {
             log.clear(); g.settings = allJobs().with(FingerMove.of(n, FingerMove.Kind.TAP)!!, job)

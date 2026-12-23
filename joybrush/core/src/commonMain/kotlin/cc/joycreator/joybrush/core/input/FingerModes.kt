@@ -35,9 +35,10 @@ enum class FingerJob(val word: String, val label: String, val about: String) {
     HARDNESS("hardness", "Hardness", "Soft edge one way, crisp the other"),
     LAYER_OPACITY("layer opacity", "Layer opacity", "Fades the layer you are on"),
     ERASE("erase", "Erase", "Rubs out with the brush in your hand"),
+    LAST_TOOL("last tool", "Last tool", "Back to the brush or tool you used before; again to return"),
 }
 
-private val TAPS = listOf(FingerJob.NOTHING, FingerJob.UNDO, FingerJob.REDO, FingerJob.HIDE, FingerJob.NEXT_MODE, FingerJob.LAST_COLOUR)
+private val TAPS = listOf(FingerJob.NOTHING, FingerJob.UNDO, FingerJob.REDO, FingerJob.HIDE, FingerJob.LAST_TOOL, FingerJob.LAST_COLOUR, FingerJob.NEXT_MODE)
 private val DRAGS = listOf(FingerJob.MOVE_PAGE, FingerJob.NOTHING, FingerJob.BRUSH_SIZE, FingerJob.HISTORY, FingerJob.HARDNESS, FingerJob.LAYER_OPACITY)
 
 /**
@@ -49,7 +50,7 @@ enum class FingerMove(val fingers: Int, val kind: Kind, val key: String, val lab
     ONE_DRAG(1, Kind.DRAG, "one finger drag", "One finger, drag",
         listOf(FingerJob.PAINT, FingerJob.SELECT, FingerJob.NUDGE, FingerJob.MOVE_PAGE, FingerJob.NOTHING)),
     ONE_TAP(1, Kind.TAP, "one finger tap", "One finger, tap", listOf(FingerJob.NOTHING, FingerJob.SELECT, FingerJob.PICK_COLOUR)),
-    ONE_HOLD(1, Kind.HOLD, "one finger hold", "One finger, hold still", listOf(FingerJob.NOTHING, FingerJob.PICK_COLOUR, FingerJob.SELECT)),
+    ONE_HOLD(1, Kind.HOLD, "one finger hold", "One finger, hold still", listOf(FingerJob.NOTHING, FingerJob.PICK_COLOUR, FingerJob.LAST_TOOL, FingerJob.SELECT)),
     TWO_TAP(2, Kind.TAP, "two finger tap", "Two fingers, tap", TAPS),
     TWO_HOLD(2, Kind.HOLD, "two finger hold", "Two fingers, hold still", TAPS),
     THREE_TAP(3, Kind.TAP, "three finger tap", "Three fingers, tap", TAPS),

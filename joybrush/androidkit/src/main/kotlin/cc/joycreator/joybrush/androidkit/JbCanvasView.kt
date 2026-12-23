@@ -1876,6 +1876,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         onRedo = { redo() },
         onToggleUi = { onToggleUi?.invoke() },
     ).also { g ->
+        g.density = resources.displayMetrics.density
         g.later = { ms, run -> val r = Runnable { run() }; postDelayed(r, ms); { removeCallbacks(r) } }
         g.onJob = { job, x, y -> if (job == FingerJob.PICK_COLOUR) sampleAt(x, y) { take(it) } else onFingerJob?.invoke(job) }
         g.onDragJob = { job, phase, travel -> onFingerDragJob?.invoke(job, phase, travel) }
@@ -1898,6 +1899,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     var fingerKeepsPage: ((Float, Float) -> Boolean)? = null
     /** A tool that a finger works is in the hand (Select, the bucket, clone…): the finger is its, not the mode's. */
     var fingerToolInHand: () -> Boolean = { false }
+    /** …and that tool has a use for a finger held still (clone's source), so a hold stays its own. */
+    var toolTakesHold: () -> Boolean = { false }
 
     /**
      * A pen has touched or hovered this canvas: from then on one finger navigates, it never paints. Remembered across restarts
@@ -2497,7 +2500,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         gestures.oneIsHosts = hosts || held
         // A tool in the hand that lets a drag go (the bucket: "drag to move the page") lets it move the page.
         gestures.onePans = hosts || held || fingerSettings.job(FingerMove.ONE_DRAG) == FingerJob.MOVE_PAGE
-        if (!hosts && !isPalm() && !held && fingerSettings.job(FingerMove.ONE_HOLD) == FingerJob.PICK_COLOUR) {
+        val hold = fingerSettings.job(FingerMove.ONE_HOLD)
+        if (!hosts && !isPalm() && (!held && hold == FingerJob.PICK_COLOUR || hold == FingerJob.LAST_TOOL && !toolTakesHold())) {
             watchForHold(ev, 0)
             holdOverPage = holdPointer >= 0
         }
@@ -2680,7 +2684,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private var holdOverPage = false
 
     private val holdFired = Runnable {
-        if (!longPressEyedropper || !(drawing || holdOverPage)) return@Runnable
+        val lastTool = holdIsFinger && fingerSettings.job(FingerMove.ONE_HOLD) == FingerJob.LAST_TOOL
+        if (!(longPressEyedropper || lastTool) || !(drawing || holdOverPage)) return@Runnable
         // A hold that stayed still: the dot the pen made is thrown away (nothing is committed) and the ring comes up.
         if (drawing) cancelStroke()
         else {
@@ -2688,6 +2693,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             gestures.reset()
         }
         holdPointer = -1; holdOverPage = false
+        if (lastTool) { onFingerJob?.invoke(FingerJob.LAST_TOOL); return@Runnable }   // the rest of this touch does nothing
         startEyedrop(holdX, holdY, withCancelCircle = true, finger = holdIsFinger)
     }
 
@@ -2734,8 +2740,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     private fun watchForHold(ev: MotionEvent, index: Int) {
         stopHoldWatch()
-        if (!longPressEyedropper) return
-        if (!isPenAt(ev, index) && fingerSettings.job(FingerMove.ONE_HOLD) != FingerJob.PICK_COLOUR) return
+        val job = if (isPenAt(ev, index)) FingerJob.PICK_COLOUR else fingerSettings.job(FingerMove.ONE_HOLD)
+        if (job != FingerJob.LAST_TOOL && (job != FingerJob.PICK_COLOUR || !longPressEyedropper)) return
         holdPointer = ev.getPointerId(index)
         holdX = ev.getX(index)
         holdY = ev.getY(index)

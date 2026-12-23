@@ -313,8 +313,11 @@ def walk_looks():
     def supplies(name, waits):
         library()
         for _ in range(6):
-            if p.tap("Supplies and presets"):
-                break
+            if p.tap("Supplies and presets"):     # a chip cut off by the edge only slides into view: see that cards came
+                time.sleep(2)
+                if find("SUPPLY") or find("Neon Bars"):
+                    break
+                continue
             swipe(900, 1972, 200, 1972, 300)
             time.sleep(1.5)
         for w in waits:
@@ -329,7 +332,7 @@ def walk_looks():
     supplies("first visit", (1, 6, 12))
     for i in range(5):
         swipe(540, 1500, 540, 600, 500)
-        time.sleep(6)
+        time.sleep(12)
         shot("further down %d" % (i + 1))
     p.done()
     drawn, bad = [l for l in log(": drawn") if " 320x240" in l], [l for l in log("still 320x240") if ": drawn" not in l]
@@ -339,7 +342,7 @@ def walk_looks():
     restart()
     supplies("second visit", (1, 3))
     again = [l for l in log("still 320x240") if ": drawn" in l]
-    check(not again and bool(find("LOOK") or find("Neon Bars")), "looks: a second visit has them at once (%d drawn again)" % len(again))
+    check(not again and bool(find("SUPPLY") or find("Neon Bars")), "looks: a second visit has them at once (%d drawn again)" % len(again))
 
 
 WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}

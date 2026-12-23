@@ -87,8 +87,10 @@ class BrushDrawerView(
         val fl = box as? FrameLayout ?: return
         fl.background = if (on) android.graphics.drawable.GradientDrawable().apply { cornerRadius = kit.dp(10f); setColor(kit.p.drawerInk) } else null
         (fl.getChildAt(0) as? TextView)?.setTextColor(if (on) kit.p.ground else kit.p.drawerDim)
+        // JBW-5: a smudge's picture is a whole checkerboard, not a stroke on nothing: tinted, the chosen row was a black block.
+        val solid = p != null && cc.joycreator.joybrush.androidkit.preview.PreviewPlan.onCheckerboard(p)
         if (p?.media == null) (fl.getChildAt(1) as? ImageView)?.colorFilter =
-            if (on) android.graphics.PorterDuffColorFilter(kit.p.ground, android.graphics.PorterDuff.Mode.SRC_IN) else null
+            if (on && !solid) android.graphics.PorterDuffColorFilter(kit.p.ground, android.graphics.PorterDuff.Mode.SRC_IN) else null
     }
 
     /** UI-JBRAND §K "Brush shelf": only the icon inverts (in a disc) when its shelf is chosen, never the word. */

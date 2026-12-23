@@ -674,6 +674,8 @@ class JoyBrushActivity : Activity() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         if (chatMade) roomChat?.onConfigurationChanged(newConfig)
+        // JBW-4: the standing brush panels belong to a wide window; turned upright, a phone has no room beside them.
+        if (newConfig.screenWidthDp < BRUSH_DOCK_FROM_DP) closeBrushDock()
     }
 
     /** Pausing the GL thread, once a snapshot has answered or the wait for one is up. */
@@ -818,7 +820,7 @@ class JoyBrushActivity : Activity() {
         }
         root.addView(symmetryWidget, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.START))
         symmetryWidget.topClearance = { if (::topBar.isInitialized && topBar.visibility == View.VISIBLE && topBar.alpha > 0f) topBar.bottom else 0 }
-        boardOverlay = FrameLayout(this)
+        boardOverlay = cc.joycreator.joybrush.android.board.BoardUnderChrome(this) { listOf(strip, column) }
         root.addView(boardOverlay, FrameLayout.LayoutParams(MATCH, MATCH))
         boardController = BoardRuntimeController(this, boardOverlay, object : BoardRuntimeController.Host {
             override fun ensureDocument(ready: (cc.joycreator.joybrush.core.doc.JbDocument) -> Unit) = canvas.ensureBoardDocument(ready)
@@ -1584,7 +1586,7 @@ class JoyBrushActivity : Activity() {
      */
     private fun toggleBrushDock(start: BrushShelf.Kind, current: String?) {
         val host = topBar.parent as? FrameLayout ?: return
-        brushDock?.let { host.removeView(it); brushDock = null; closeSettingsDock(); return }
+        if (brushDock != null) { closeBrushDock(); return }
         popovers.close()
         lateinit var drawer: BrushDrawerView
         drawer = BrushDrawerView(kit, tunedBrushes(), start, current, onPick = { picked ->
@@ -1608,7 +1610,7 @@ class JoyBrushActivity : Activity() {
             gravity = Gravity.CENTER
             setTextColor(kit.p.roomEnd)
             kit.label(this, "Done: put the brushes away")
-            setOnClickListener { brushDock?.let { host.removeView(it) }; brushDock = null; closeSettingsDock() }
+            setOnClickListener { closeBrushDock() }
         }
         head.addView(close, LinearLayout.LayoutParams(dp(40), dp(40)))
         dock.addView(head, LinearLayout.LayoutParams(MATCH, WRAP))
@@ -1623,6 +1625,15 @@ class JoyBrushActivity : Activity() {
         })
         brushDock = dock
         fitPaperBesidePanels()
+        backWatch.sync()
+    }
+
+    /** Puts the standing brush panel away, and the settings beside it. */
+    private fun closeBrushDock() {
+        val dock = brushDock ?: return
+        (dock.parent as? android.view.ViewGroup)?.removeView(dock)
+        brushDock = null
+        closeSettingsDock()
     }
 
     /** Size on a slider: a log scale, so a 2 px pen and a 400 px wash are both easy to set. */
@@ -1731,11 +1742,12 @@ class JoyBrushActivity : Activity() {
      * phone held sideways or a tablet's landscape screen.
      */
     private fun scrollingBelow(box: View, anchor: View): View {
-        val at = IntArray(2).also { anchor.getLocationOnScreen(it) }
-        val room = resources.displayMetrics.heightPixels - (at[1] + anchor.height) - dp(48)
         return object : android.widget.ScrollView(this) {
-            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val at = IntArray(2).also { anchor.getLocationOnScreen(it) }     // read each time: the phone may turn under an open menu
+                val room = resources.displayMetrics.heightPixels - (at[1] + anchor.height) - dp(48)
                 super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxOf(room, dp(200)), MeasureSpec.AT_MOST))
+            }
         }.apply { isVerticalScrollBarEnabled = true; addView(box) }
     }
 
@@ -1764,7 +1776,7 @@ class JoyBrushActivity : Activity() {
      */
     private val backWatch: cc.joycreator.joybrush.android.chrome.BackWatch by lazy {
         cc.joycreator.joybrush.android.chrome.BackWatch(
-            anyOpen = { (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() },
+            anyOpen = { (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || brushDock != null || settingsDock != null || workingSaveNotice.unsaved || owesASave() },
             closeOne = { closeOneOver() || run { leave(); true } },
             register = register@{ step ->
                 if (android.os.Build.VERSION.SDK_INT < 33) return@register null
@@ -1802,6 +1814,9 @@ class JoyBrushActivity : Activity() {
     private fun closeOneOver(): Boolean {
         if (chatMade && roomChat?.back() == true) return true
         if (popovers.isOpen) { popovers.close(); return true }
+        // JBW-1: Back with the standing panels open (a tablet, a phone sideways) left JoyBrush.
+        if (settingsDock != null) { closeSettingsDock(); return true }
+        if (brushDock != null) { closeBrushDock(); return true }
         return false
     }
 
@@ -2358,6 +2373,7 @@ class JoyBrushActivity : Activity() {
             closed?.invoke()
         }
         fitPaperBesidePanels()
+        backWatch.sync()
     }
 
     /** TAB-1 K11: how far the drawing is slid aside for the standing panels, screen px (0 = not slid). */
@@ -2416,6 +2432,7 @@ class JoyBrushActivity : Activity() {
         settingsDock = dock
         settingsDockClosed = onClosed
         fitPaperBesidePanels()
+        backWatch.sync()
     }
 
     /** The preview's crossing stroke: the colour in hand turned well round the wheel, so it reads against it (and dark on light). */

@@ -48,6 +48,9 @@ object PreviewPlan {
         else -> PreviewKind.STAMP
     }
 
+    /** True when the picture is a whole checkerboard with the brush's work on it (smudge, push, pinch, bloat), not a stroke on nothing. */
+    fun onCheckerboard(p: BrushPreset): Boolean = kindOf(p) == PreviewKind.SMUDGE || p.engine == cc.joycreator.joybrush.core.brush.ENGINE_PUSH
+
     /** The share of the row's height the brush may fill at its fullest, so a 300 px airbrush still fits a row. */
     const val MAX_SHARE = 0.55f
 

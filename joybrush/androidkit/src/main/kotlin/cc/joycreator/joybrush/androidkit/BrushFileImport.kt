@@ -161,8 +161,17 @@ object BrushFileImport {
             val more = if (leftOut.size > 3) " and ${leftOut.size - 3} more" else ""
             " ${leftOut.size} could not come across: $shown$more."
         }
-        return Outcome(brushes, leftOut, reasons, added + ImportNotes.summary(brushes.map { it.preset }) + missing, title)
+        return Outcome(brushes, leftOut, reasons, added + ImportNotes.summary(brushes.map { it.preset }) + missing + why(reasons), title)
     }
+
+    /** JBR-1: why some stayed behind, where a person can know it; a damaged brush only has its name said. */
+    private fun why(reasons: List<String>): String =
+        WHY.filter { (mark, _) -> reasons.any { mark in it } }.map { it.second }.distinct().joinToString("") { " $it" }
+
+    private const val TIPS = "JoyBrush has no match for Photoshop's bristle and wearing-down tips."
+    private val WHY = listOf("a bristle tip" to TIPS, "an erodible tip" to TIPS,
+        "which is a Krita engine" to "JoyBrush has no match for some of Krita's special kinds of brush.",
+        "Procreate's built-in shape" to "Procreate leaves its own built-in shapes out of its files.")
 
     /**
      * True when the PNG [bytes] carry a text chunk (tEXt, zTXt or iTXt) whose keyword is [key]. Walks the chunk list up to

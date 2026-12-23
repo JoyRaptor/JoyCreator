@@ -73,8 +73,13 @@ public final class PuppetDangleBake {
             rest[i * 2] = topo.handleRestX(i);
             rest[i * 2 + 1] = topo.handleRestY(i);
         }
+        strip(spec, rig);
         MeshPoseTrack track = spec.ensureTrack();
         if (track.arity() != topo.handleArity()) return 0;
+        // The person's own keys, as they stand before the simulation writes over the tail's share.
+        MeshPoseTrack own = track.copy();
+        // A picture bent by hand with no keys: the simulation starts from that bend, not from flat.
+        if (track.isEmpty()) track.put(0L, spec.handles(), LINEAR);
 
         int baked = 0;
         for (int i = 0; i < rig.pinCount(); i++) {
@@ -86,9 +91,106 @@ public final class PuppetDangleBake {
             DangleSim.Params params = paramsFor(rig, rig.pin(i));
             PuppetRigSolver.Chain c = new PuppetRigSolver.Chain();
             c.pins = chain;
-            if (PuppetRigSolver.bakeDangle(c, rest, track, 0L, span, STEP_MS, params) > 0) baked++;
+            if (PuppetRigSolver.bakeDangle(c, rest, track, 0L, span, STEP_MS, params) > 0) {
+                settleOwnKeys(track, own, chain, span);
+                baked++;
+            }
         }
+        if (baked == 0) spec.setTrack(own);
+        else mark(track, own);
         return baked;
+    }
+
+    private static final String LINEAR = "LINEAR";
+
+    /**
+     * Take a bake away again: what is left is what the person keyed (or bent) by hand. EVERY edit
+     * of the pins happens on this, with {@link #bakeAll} after it. An edit made on the baked track
+     * met a key every 33 ms: a pin dragged by hand moved for one frame and jumped back, a take left
+     * the old pose flickering through its end, and the tail never heard that its head had moved.
+     *
+     * @return true when there was a bake to take away
+     */
+    public static boolean strip(MeshWarpSpec spec, PuppetRig rig) {
+        if (spec == null || spec.track() == null) return false;
+        adoptUnmarked(spec, rig);
+        return spec.track().stripDerived();
+    }
+
+    /** A bake saved before bakes were marked (12-23): a pose on every step that says nothing by itself is ours. */
+    private static void adoptUnmarked(MeshWarpSpec spec, PuppetRig rig) {
+        java.util.List<MeshPoseTrack.Pose> poses = spec.track().poses();
+        int onStep = 0;
+        for (MeshPoseTrack.Pose p : poses) {
+            if (p.derived) return;
+            if (p.timeMs % STEP_MS == 0) onStep++;
+        }
+        int n = poses.size();
+        if (rig == null || n < 4 || spec.arity() != rig.pinCount() * 2) return;
+        long length = poses.get(n - 1).timeMs - poses.get(0).timeMs;
+        if (poses.get(0).timeMs != 0 || onStep < length / STEP_MS) return;     // not one on every step
+        boolean dangles = false;
+        for (int i = 0; i < rig.pinCount(); i++) dangles |= rig.pin(i).type == PuppetPin.Type.DANGLE;
+        if (!dangles) return;
+        float[] still = spec.handles();
+        boolean[] ours = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            MeshPoseTrack.Pose p = poses.get(i);
+            if (p.timeMs % STEP_MS != 0 || p.autoEasing != null || p.presetOwned) continue;
+            boolean says = false;
+            for (int c = 0; c < p.values.length; c++) {
+                if (rig.pin(c / 2).type == PuppetPin.Type.DANGLE) continue;
+                float expect;
+                if (i == 0 || i == n - 1) {
+                    expect = still[c];                    // an end holds a value: only the resting one is nobody's
+                } else {
+                    MeshPoseTrack.Pose a = poses.get(i - 1), b = poses.get(i + 1);
+                    float u = (p.timeMs - a.timeMs) / (float) Math.max(1L, b.timeMs - a.timeMs);
+                    expect = a.values[c] + (b.values[c] - a.values[c]) * u;
+                }
+                says |= Math.abs(p.values[c] - expect) > 1e-4f;
+            }
+            ours[i] = !says;
+        }
+        for (int i = 0; i < n; i++) poses.get(i).derived = ours[i];
+    }
+
+    /**
+     * A key of the person's own that falls BETWEEN two steps gets the tail's place at that moment
+     * too; left alone it would hold the tail still for that one instant, which shows as a twitch.
+     */
+    private static void settleOwnKeys(MeshPoseTrack track, MeshPoseTrack own, int[] chain, long span) {
+        long last = span / STEP_MS * STEP_MS;
+        for (MeshPoseTrack.Pose k : own.poses()) {
+            if (k.timeMs >= 0 && k.timeMs <= last && k.timeMs % STEP_MS == 0) continue;
+            long lo = Math.max(0L, Math.min(last, Math.floorDiv(k.timeMs, STEP_MS) * (long) STEP_MS));
+            long hi = k.timeMs < 0 ? lo : Math.min(last, lo + STEP_MS);
+            MeshPoseTrack.Pose at = poseAt(track, k.timeMs), a = poseAt(track, lo), b = poseAt(track, hi);
+            if (at == null || a == null || b == null) continue;
+            float u = hi == lo ? 0f : (k.timeMs - lo) / (float) (hi - lo);
+            for (int i = 1; i < chain.length; i++) for (int c = chain[i] * 2; c <= chain[i] * 2 + 1; c++) {
+                at.values[c] = a.values[c] + (b.values[c] - a.values[c]) * u;
+            }
+        }
+    }
+
+    /** Say which poses the simulation made, and keep the person's values under the ones it wrote over. */
+    private static void mark(MeshPoseTrack track, MeshPoseTrack own) {
+        for (MeshPoseTrack.Pose p : track.poses()) {
+            MeshPoseTrack.Pose k = poseAt(own, p.timeMs);
+            if (k == null) {
+                p.derived = true;
+                p.easing = LINEAR;                        // (33 ms apart: anything else shimmers)
+            } else {
+                p.easing = k.easing;
+                p.under = k.values.clone();
+            }
+        }
+    }
+
+    private static MeshPoseTrack.Pose poseAt(MeshPoseTrack track, long t) {
+        for (MeshPoseTrack.Pose p : track.poses()) if (p.timeMs == t) return p;
+        return null;
     }
 
     /** True when any bone starts or ends at this pin. */

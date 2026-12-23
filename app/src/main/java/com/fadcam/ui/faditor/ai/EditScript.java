@@ -107,6 +107,8 @@ public class EditScript {
         REGENERATE_SLIDE,
         SPLIT_CLIP_AT_TIME,
         REORDER_CLIPS,
+        /** Take one whole clip out, by name (a reorder may never do it by leaving it off the list). */
+        DELETE_CLIP,
         INSERT_BROLL_CUTAWAY,
         ADD_VISUALIZER,
         /** W1-P006: cut one sound clip into kept pieces in a new order ({@link AudioRecut}). */

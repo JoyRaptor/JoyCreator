@@ -70,10 +70,11 @@ final class LibraryChipsView extends HorizontalScrollView {
 
     /**
      * @param counts  per kind, under the current search and shared-in settings
+     * @param inAll   how many All shows
      * @param present kinds that hold anything at all, whatever the filters (decides OTHER's chip)
      */
-    void setCounts(@NonNull Map<LibraryKind, Integer> counts, @NonNull Set<LibraryKind> present) {
-        all.setCount(LibraryFilter.allCount(counts));
+    void setCounts(@NonNull Map<LibraryKind, Integer> counts, int inAll, @NonNull Set<LibraryKind> present) {
+        all.setCount(inAll);
         for (Map.Entry<LibraryKind, Chip> e : chips.entrySet()) {
             LibraryKind k = e.getKey();
             boolean listed = k.alwaysListed() || present.contains(k) || k == selected;

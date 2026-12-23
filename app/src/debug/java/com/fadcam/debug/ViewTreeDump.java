@@ -24,7 +24,7 @@ import java.nio.charset.StandardCharsets;
  *   adb shell am broadcast -n com.fadcam.beta/com.fadcam.debug.ViewTreeDumpReceiver --es out dump1.xml
  *   adb shell run-as com.fadcam.beta cat files/viewtree/dump1.xml
  * The receiver's result data is "ok" or "failed: ...". Each call first deletes the older dumps so none can be read by mistake.
- * Limits: the activity's own views only (no system dialogs or other windows); a Compose screen shows as one node.
+ * Limits: the activity's own views only, or with "--ez all true" every window of the app (no system dialogs); a Compose screen shows as one node.
  */
 public final class ViewTreeDump {
     private static WeakReference<Activity> resumed = new WeakReference<>(null);
@@ -45,7 +45,7 @@ public final class ViewTreeDump {
     }
 
     /** Must run on the main thread (a broadcast receiver does). Returns "ok" or "failed: why". */
-    static String dumpTo(Context ctx, String name) {
+    static String dumpTo(Context ctx, String name, boolean allWindows) {
         Activity a = resumed.get();
         if (a == null) return "failed: no activity in front";
         if (name == null || !name.matches("[A-Za-z0-9_.-]{1,60}\\.xml")) return "failed: bad file name";
@@ -58,7 +58,9 @@ public final class ViewTreeDump {
                 f.delete();
             StringBuilder sb = new StringBuilder(8192);
             sb.append("<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n<hierarchy rotation=\"0\">\n");
-            walk(a.getWindow().getDecorView(), sb, 0);
+            if (allWindows && android.os.Build.VERSION.SDK_INT >= 29) {
+                for (View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) walk(w, sb, 0);
+            } else walk(a.getWindow().getDecorView(), sb, 0);
             sb.append("</hierarchy>\n");
             File tmp = new File(dir, name + ".tmp");
             try (FileOutputStream out = new FileOutputStream(tmp)) { out.write(sb.toString().getBytes(StandardCharsets.UTF_8)); }

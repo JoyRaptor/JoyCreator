@@ -22551,6 +22551,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 com.fadcam.ui.faditor.model.TextOverlayItem o = item.getTextOverlay();
                 if (o != null && o.getMesh() != null && o.getMesh().track() != null) {
                     puppetTapeBefore = o.getMesh().track().copy();
+                    com.fadcam.ui.faditor.puppet.PuppetDangleBake.strip(o.getMesh(), o.getPuppet());
                 }
             }
 
@@ -22577,7 +22578,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 final com.fadcam.ui.faditor.transform.mesh.MeshPoseTrack before = puppetTapeBefore;
                 puppetTapeBefore = null;
                 if (o == null || o.getMesh() == null) return;
+                if (!changed && before != null) o.getMesh().setTrack(before);   // the swing taken off at the start
                 if (changed && before != null) {
+                    com.fadcam.ui.faditor.puppet.PuppetDangleBake.bakeAll(o.getMesh(), o.getPuppet(),
+                            Math.max(0L, o.getEndMs() - o.getStartMs()));
                     final com.fadcam.ui.faditor.transform.mesh.MeshPoseTrack after =
                             o.getMesh().track() == null ? null : o.getMesh().track().copy();
                     undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_retime_performance),
@@ -40553,6 +40557,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** The whole spec as it was before the gesture — undo, and the blend-out's "resume" value. */
     @Nullable private com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec puppetSpecBefore;
+    /** The same, with the Dangle swing taken off: what "did this touch change anything" is measured against. */
+    @Nullable private com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec puppetSpecAtTouch;
 
     /**
      * The frame grid a take is quantised to, in ms — 30fps.
@@ -40713,6 +40719,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }
                 final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec was = now.copy();
                 final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec made = now.copy();
+                com.fadcam.ui.faditor.puppet.PuppetDangleBake.strip(made, o.getPuppet());
                 int keys = com.fadcam.ui.faditor.puppet.PuppetVoiceDrive.drive(made, o.getPuppet(), pin, dx, dy,
                         new com.fadcam.ui.faditor.puppet.PuppetVoiceDrive.Sound(clip.getOffsetMs(),
                                 clip.getEndOnTimelineMs(), clip.getInPointMs(), data.amplitudes, data.bucketMs,
@@ -40721,6 +40728,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     JoyToast.warn(this, R.string.puppet_voice_silent, Toast.LENGTH_LONG).show();
                     return;
                 }
+                com.fadcam.ui.faditor.puppet.PuppetDangleBake.bakeAll(made, o.getPuppet(), Math.max(0L, o.getEndMs() - o.getStartMs()));
                 undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.puppet_voice_title),
                         () -> puppetTakeMesh(o, made.copy()), () -> puppetTakeMesh(o, was.copy())));
                 puppetTakeMesh(o, made.copy());
@@ -40813,6 +40821,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = puppetSpec();
         if (spec == null || spec.arity() <= 0) { puppetWorkPose = null; return; }
         puppetSpecBefore = spec.copy();
+        // The pins are posed on the keys the person made; the tail's swing is run again at the end.
+        com.fadcam.ui.faditor.puppet.PuppetDangleBake.strip(spec, puppetItem == null ? null : puppetItem.getPuppet());
+        puppetSpecAtTouch = spec.copy();
         puppetWorkPose = new float[spec.arity()];
         if (!com.fadcam.ui.faditor.puppet.PuppetKeys.readPose(spec, puppetClockMs(), puppetWorkPose)) {
             java.util.Arrays.fill(puppetWorkPose, 0f);
@@ -40922,14 +40933,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (puppetWorkPose == null && puppetSpecBefore == null && !puppetRecording && !puppetRolledForTake) return;
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = puppetSpec();
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec before = puppetSpecBefore;
-        boolean wrote = spec != null && before != null
-                && !String.valueOf(spec.toJson()).equals(String.valueOf(before.toJson()));
+        boolean wrote = spec != null && before != null && puppetSpecAtTouch != null
+                && !String.valueOf(spec.toJson()).equals(String.valueOf(puppetSpecAtTouch.toJson()));
         if (keep && wrote) {
             puppetCommitPose("Bend");   // closes the take, stops our playback, one undo step
             return;
         }
-        if (!keep && wrote && puppetItem != null) {
-            puppetItem.setMesh(before.copy());
+        if (before != null && puppetItem != null) {
+            puppetItem.setMesh(before.copy());   // nothing changed, or it is not wanted: the swing comes back too
             repaintPuppetPicture();
         }
         puppetWorkPose = null;
@@ -41010,7 +41021,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // comps is the CHAIN that was dragged, so the easing is fitted to the limb as one
             // thing rather than to whichever pin happened to be touched. A limb that eases as a
             // unit is what a limb does.
-            int recorded = before.track() == null ? 0 : before.track().size();
+            int recorded = spec.track() == null ? 0 : spec.track().size();
             int dropped = com.fadcam.ui.faditor.puppet.PuppetKeys.simplify(
                     spec, from, to + blend, detail, comps);
             FLog.w(TAG, "Puppet take " + from + ".." + to + "ms — thinned " + dropped
@@ -41028,14 +41039,24 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         // ONE step for the whole gesture, take or not. The snapshot already holds the entire
         // spec, so this restores the static pose AND every key the take wrote, together.
-        final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec after = spec.copy();
         final com.fadcam.ui.faditor.puppet.PuppetSubject target = puppetItem;
         if (target == null) return;
+        // THE TAIL HEARS ABOUT IT. Until 12-23 the swing was only worked out when pins were added
+        // or a slider moved, so a head dragged afterwards left its tail hanging where it was.
+        if (rebakePuppetDangle(target)) repaintPuppetPicture();
+        final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec after = spec.copy();
         undoManager.recordAction(new EditActions.LambdaAction(
                 wasTake ? "Record " + label : label,
                 () -> { target.setMesh(after.copy()); repaintPuppetPicture(); },
                 () -> { target.setMesh(before.copy()); repaintPuppetPicture(); }));
         scheduleAutoSave();
+    }
+
+    /** Run the Dangle pins again over what the person has now keyed. @return true when a tail swings. */
+    private boolean rebakePuppetDangle(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject it) {
+        if (it == null || it.getMesh() == null || it.getPuppet() == null) return false;
+        return com.fadcam.ui.faditor.puppet.PuppetDangleBake.bakeAll(it.getMesh(), it.getPuppet(),
+                Math.max(0L, it.getEndMs() - it.getStartMs())) > 0;
     }
 
     /**
@@ -41099,11 +41120,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (spec == null || target == null) return;
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec before = spec.copy();
         long t = puppetKeyTimeNow();
+        com.fadcam.ui.faditor.puppet.PuppetDangleBake.strip(spec, target.getPuppet());
         boolean changed = drop
                 ? com.fadcam.ui.faditor.puppet.PuppetKeys.dropKey(spec, target.getPuppet(),
                         puppetSelectedPin, t)
                 : com.fadcam.ui.faditor.puppet.PuppetKeys.deleteKey(spec, puppetSelectedPin, t);
-        if (!changed) return;
+        if (!changed) {
+            target.setMesh(before.copy());
+            return;
+        }
+        rebakePuppetDangle(target);
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec after = spec.copy();
         undoManager.recordAction(new EditActions.LambdaAction(label,
                 () -> { target.setMesh(after.copy()); repaintPuppetPicture(); },
@@ -41119,10 +41145,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (spec == null || target == null) return;
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec before = spec.copy();
         long t = puppetKeyTimeNow();
+        com.fadcam.ui.faditor.puppet.PuppetDangleBake.strip(spec, target.getPuppet());
         boolean changed = easingName == null
                 ? com.fadcam.ui.faditor.puppet.PuppetKeys.easingBackToAutomatic(spec, t)
                 : com.fadcam.ui.faditor.puppet.PuppetKeys.setEasing(spec, t, easingName);
-        if (!changed) return;
+        if (!changed) {
+            target.setMesh(before.copy());
+            return;
+        }
+        rebakePuppetDangle(target);
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec after = spec.copy();
         undoManager.recordAction(new EditActions.LambdaAction(
                 getString(easingName == null ? com.fadcam.R.string.puppet_ease_undo_auto : com.fadcam.R.string.puppet_ease_undo_pick),
@@ -41540,7 +41571,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec old =
                 (it.getMesh() != null && it.getMesh().topology()
                         instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology)
-                        ? it.getMesh() : null;
+                        ? it.getMesh().copy() : null;
+        com.fadcam.ui.faditor.puppet.PuppetDangleBake.strip(old, rig);   // the pins' own keys carry over; the swing is run afresh below
         // P010: a VIDEO frame is opaque edge to edge, so its mesh is the frame's rectangle; no
         // decoded picture is needed and there are no islands to warn about. Same solver after.
         android.graphics.Bitmap bmp = null;

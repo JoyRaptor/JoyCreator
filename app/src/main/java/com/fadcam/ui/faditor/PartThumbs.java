@@ -197,6 +197,20 @@ public final class PartThumbs {
         row.setCompoundDrawablesRelative(moving, null, null, null);
     }
 
+    /** A plain list of names where each row gets its picture; a null key leaves a row as a name. For {@code setAdapter}. */
+    @NonNull
+    public static android.widget.ArrayAdapter<String> listAdapter(@NonNull Context c, @NonNull String[] names,
+                                                                  @NonNull Source source) {
+        return listAdapter(c, names, source, android.R.layout.simple_list_item_1);
+    }
+
+    /** The same with a chosen row layout (for example {@code simple_list_item_multiple_choice} for ticks). */
+    @NonNull
+    public static android.widget.ArrayAdapter<String> listAdapter(@NonNull Context c, @NonNull String[] names,
+                                                                  @NonNull Source source, int rowLayout) {
+        return new Names(c, rowLayout, names, source);
+    }
+
     /** The same for a sheet row: the glyph gives way to the picture. */
     public static void onRow(@NonNull SheetKit.Row row, @NonNull String key, @NonNull Callable<Bitmap> loader) {
         if (row.icon != null) row.icon.setVisibility(android.view.View.GONE);

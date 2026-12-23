@@ -179,11 +179,11 @@ class LayerOpsMidStrokeTest {
         val stack = LayerStack(listOf(LayerState(first, "Shape"), LayerState("second", "Shade", clip = true), LayerState("third", "Sky")), "third")
         set(view, "stackUi", stack)
         view.moveLayer("third", 1)
-        assertEquals("\"Sky\" is clipped now: it shows only where \"Shape\" has paint.", notices.single())
+        assertEquals("\"Sky\" is clipped to \"Shape\" now: it shows only where that has paint.", notices.single())
         // The shape taken from under its clipped layer: that layer follows whatever is under it now.
         set(view, "stackUi", LayerStack(listOf(LayerState("base", "Ground"), LayerState(first, "Shape"), LayerState("second", "Shade", clip = true)), first))
         view.moveLayer(first, 2)
-        assertEquals("\"Shade\" is clipped now: it shows only where \"Ground\" has paint.", notices.last())
+        assertEquals("\"Shade\" is clipped to \"Ground\" now: it shows only where that has paint.", notices.last())
         assertEquals(2, notices.size)
         // Moved inside its own clip, nothing about the clip changes, so nothing is said.
         set(view, "stackUi", LayerStack(listOf(LayerState(first, "Shape"), LayerState("second", "Shade", clip = true), LayerState("third", "Light", clip = true)), first))

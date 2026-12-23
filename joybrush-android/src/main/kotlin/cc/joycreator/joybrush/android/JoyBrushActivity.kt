@@ -885,6 +885,14 @@ class JoyBrushActivity : Activity() {
         canvas.onRefused = { why -> toast(why) }
         canvas.onCombineClipsRequired = { a,b -> boardController?.offerCombine(a,b) }
         canvas.onNotice = { sentence -> toast(sentence) }
+        canvas.onNoticeUndo = { sentence, undo ->
+            cc.joycreator.joybrush.android.chrome.JbPopups.note(this, sentence, action = "Undo", onAction = Runnable { undo() })
+        }
+        canvas.onMergeWouldChange = { why, flatten, anyway ->
+            cc.joycreator.joybrush.android.chrome.JbPopups.ask(this, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.YES_NO)
+                .title("This would change your picture").message(why)
+                .positive("Keep the layers").negative(if (flatten) "Flatten anyway" else "Merge anyway") { anyway() }.show()
+        }
         // ATLAS-SOLID item 2: a drawing goes onto the canvas a graphics task at a time, and each finished task says the load
         // is still moving. A watchdog waiting on this load then times thirty seconds without progress, not the whole load,
         // so a large drawing is never called stuck while a stuck one still is.

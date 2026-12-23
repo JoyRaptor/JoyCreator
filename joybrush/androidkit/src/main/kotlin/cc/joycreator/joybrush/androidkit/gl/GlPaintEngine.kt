@@ -197,6 +197,9 @@ internal object RegionTransferTiles {
 /** A layer id with this on the end names its MASK's tile store (JB-2.23): strokes, tiles, undo and thumbnails all take it. */
 const val MASK_SUFFIX = "#mask"
 
+/** Said when a merged shade could not stay a live multiply or screen above the lines under it. */
+internal const val BAKED_SHADE = "The picture is as it was. If you move a line under the merged part, its shade stays where it is."
+
 fun maskStoreId(layerId: String): String = layerId + MASK_SUFFIX
 
 /** Refusal of a media write past [GlPaintEngine.mediaBudgetBytes]: [message] is the sentence to show. */
@@ -268,6 +271,8 @@ class GlPaintEngine(
     private lateinit var tuftProg: GlProgram
     /** Compiled the first time a blended stack is drawn, not at [init]: see [drawComposited]. */
     private var compositeProg: GlProgram? = null
+    /** Merging a blend mode without changing the picture; made on the first such merge. */
+    private var mergeProg: GlProgram? = null
 
     /**
      * Why the composite shader could not be built on this GPU, or null. While it is set, [draw] takes the
@@ -1011,6 +1016,7 @@ class GlPaintEngine(
         boardPreview.forget()
         loadedPaper = null; lookTexture = null; surfaceTexture = null; fluidTexture = null
         mediaPaperFor = null; mediaPaperGl = null
+        mergeProg = null
         compositeProg = null      // a name from the dead context; the new one compiles on first use
         recordedComposeProg = null
         unmixProg = null
@@ -1074,6 +1080,7 @@ class GlPaintEngine(
         liquifyPass?.release(); liquifyPass = null
         boardPreview.release()
         compositeProg?.release(); compositeProg = null
+        mergeProg?.release(); mergeProg = null
         recordedComposeProg?.release(); recordedComposeProg = null
         unmixProg?.release(); unmixProg = null
         recordedWorkingTiles.reset(physicalContextEpoch)
@@ -1348,6 +1355,29 @@ class GlPaintEngine(
      * [MergeDownPlan.Way.PIXELS] keeps no upper items (and, with [flattenLower], none of the lower's either).
      * Layers with animation frames or realistic paint are refused by the plan before this is called.
      */
+    /**
+     * Why merging [upperId] into [lowerId] cannot keep the picture as it is, or null when it can (nearly always: the merged
+     * paint is worked out against everything beneath it). The canvas asks before it goes on. GL thread.
+     */
+    fun mergeWouldChange(upperId: String, lowerId: String, frameBoardId: String? = null): String? {
+        val order = layers.values.toList()
+        val u = layers[upperId] ?: return null; val l = layers[lowerId] ?: return null
+        val shows = visibleTiles(u).keys
+        if (shows.isEmpty() || u.blend == BlendMode.NORMAL) return null
+        if (u.blend == BlendMode.ERASE_BELOW) return "\"${u.name}\" cuts through every layer under it and the paper. Merged, it can only cut \"${l.name}\", and what is beneath would show through."
+        // The blend is worked out once, against the frame on screen; a layer beneath that animates would change under it.
+        val moving = order.take(order.indexOf(l)).firstOrNull { b ->
+            b.visible && b.plan?.frames?.any { it.boardId != frameBoardId } == true && visibleTiles(b).keys.any { it in shows }
+        } ?: return null
+        return "\"${moving.name}\" animates under these layers. Merged, the ${u.blend.name.lowercase().replace('_', ' ')} blend keeps the colours of the frame you see now on every frame."
+    }
+
+    /** The same for flattening [merged]: only a layer that cuts through the paper can't be kept. */
+    fun flattenWouldChange(merged: List<String>): String? {
+        val cut = merged.mapNotNull { layers[it] }.firstOrNull { it.visible && it.blend == BlendMode.ERASE_BELOW && visibleTiles(it).isNotEmpty() } ?: return null
+        return "\"${cut.name}\" cuts through every layer under it and the paper. Flattened, the paper shows through the cut."
+    }
+
     /** [MergeDownPlan.Side] for [state], filled with what only the engine knows (items, frames, realistic paint). GL thread. */
     fun mergeSide(state: cc.joycreator.joybrush.core.layers.LayerState, frameBoardId: String? = null): MergeDownPlan.Side {
         val layer = layers[state.id]
@@ -1399,6 +1429,7 @@ class GlPaintEngine(
         val footprints = HashMap<Pair<LinePlane, String>, Set<Long>>()
         val tileChanges = ArrayList<UndoLog.TileChange<Int>>()
         var itemsApplied = false
+        var baked = false
         try {
             val lItemCel = engineCel(l, lPlane)
             val lCrossed = nativeLines.crossedKeys(lPlane)
@@ -1437,10 +1468,12 @@ class GlPaintEngine(
                 MergeDownPlan.Way.PRESS -> {
                     // The upper layer as ONE sheet, its settings applied, where the lower's items cross; elsewhere pixels.
                     val slabs = ArrayList<UndoLog.SlabChange<Int>>()
+                    val live = sheetKeepsLook(u, l, lCrossed.filter { it in uTiles }, { uTiles[it] }, { lTiles[it] })
+                    baked = !live
                     for (k in lCrossed) {
                         val src = uTiles[k] ?: continue
-                        val sheet = keep(compositeTile(u, k, src, clearTex, lTiles[k], BlendMode.NORMAL))
-                        slabs += UndoLog.SlabChange(l.id, lItemCel, k, s0, null, UndoLog.SlabValue(sheet, sheetOp))
+                        val sheet = keep(if (live) compositeTile(u, k, src, clearTex, lTiles[k], BlendMode.NORMAL) else mergedTile(u, l, k, src, lTiles[k], null))
+                        slabs += UndoLog.SlabChange(l.id, lItemCel, k, s0, null, UndoLog.SlabValue(sheet, if (live) sheetOp else "normal"))
                     }
                     items += LineItems.Changes(slabs, emptyList())
                 }
@@ -1451,7 +1484,7 @@ class GlPaintEngine(
             items += LineItems.removal(nativeLines, uPlane, u.id, engineCel(u, uPlane))
             // The merged pixels: what the screen showed, through the compositor.
             for ((k, src) in uTiles) {
-                val merged = keep(compositeTile(u, k, src, lTiles[k] ?: clearTex, lTiles[k], u.blend))
+                val merged = keep(mergedTile(u, l, k, src, lTiles[k], lTiles[k]))
                 tileChanges += UndoLog.TileChange(l.id, k, lTiles[k], merged, lCel)
             }
             applyItemChanges(items.slabs, items.lines, forward = true, footprints = footprints)
@@ -1487,6 +1520,7 @@ class GlPaintEngine(
         }
         if (!frameMode) { u.floats.clear(); u.celFloats.clear() }
         val said = listOfNotNull(
+            if (baked) BAKED_SHADE else null,
             if (finished) "\"${before[upperId]?.name ?: "The upper layer"}\"'s pencil, watercolour or oil is finished paint now." else null,
             if (dried) "Where it covered pencil, watercolour or oil on \"${before[lowerId]?.name ?: "the layer under it"}\", that paint is dry now; the rest stays live." else null,
         ).joinToString(" ").ifEmpty { null }
@@ -1507,6 +1541,93 @@ class GlPaintEngine(
         undo.push(UndoLog.Step(tileChanges, before, after, documentBefore = oldDoc, documentAfter = next,
             lines = items.lines, slabs = items.slabs))
         return said
+    }
+
+    /** The paper's colour in the picture last drawn: what a blend mode met where nothing was painted. */
+    private var shownPaperArgb = 0xFFFFFFFF.toInt()
+
+    /**
+     * The picture at [key] under layer number [until] of [order]: the paper and every shown layer below it, as the display
+     * composites them, in a tile the caller owns. Transparent paper counts as nothing at all, as it does in an export (the
+     * checks on screen are not paint).
+     */
+    private fun pictureUnder(order: List<Layer>, until: Int, key: Long): Int {
+        var out = paperTile(key)
+        try {
+            for (i in 0 until until) {
+                val b = order[i]
+                if (!b.visible || b.isMask) continue
+                val src = visibleTiles(b)[key] ?: continue
+                val base = LayerMask.clipBase(i) { order[it].clip }?.let { order[it] }
+                if (base != null && !base.visible) continue
+                val baseTex = if (base != null) visibleTiles(base)[key] ?: continue else null
+                val next = compositeTile(b, key, src, out, baseTex, b.blend, base?.mask?.tiles?.get(key))
+                recycleLayerTex(out); out = next
+            }
+            return out
+        } catch (e: Throwable) { recycleLayerTex(out); throw e }
+    }
+
+    /** The paper at [key], as the screen draws it at full size, in a tile the caller owns. */
+    private fun paperTile(key: Long): Int {
+        val out = newLayerTile(); var turned = 0
+        try {
+            initializeTile(out, null, false)
+            if ((loadedPaper?.paper?.screenTransparent) == true) return out
+            turned = newLayerTile()
+            // Drawn the screen's way up (the paper is lit from one side), then turned to a tile's own rows.
+            val x = (Tiles.tx(key) * size).toFloat(); val y = (Tiles.ty(key) * size).toFloat()
+            val m = floatArrayOf(2f / size, 0f, 0f, 0f, -2f / size, 0f, -1f - 2f * x / size, 1f + 2f * y / size, 1f)
+            GLES30.glDisable(GLES30.GL_SCISSOR_TEST); GLES30.glDisable(GLES30.GL_BLEND)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo); attach(turned)
+            GLES30.glViewport(0, 0, size, size)
+            drawPaper(size, size, m, shownPaperArgb, fbo)
+            GLES30.glDisable(GLES30.GL_BLEND)
+            GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, fbo)
+            GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, copyFbo)
+            GLES30.glFramebufferTexture2D(GLES30.GL_DRAW_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, out, 0)
+            GLES30.glBlitFramebuffer(0, 0, size, size, 0, size, size, 0, GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_NEAREST)
+            check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Reading the paper under the layers failed on the graphics card" }
+            return out
+        } catch (e: Throwable) { recycleLayerTex(out); throw e } finally {
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+            if (turned != 0) recycleLayerTex(turned)
+        }
+    }
+
+    /**
+     * [u]'s tile [src] merged into [into] (a tile of [l], null for none) so the picture stays what it was, in a NEW tile the
+     * caller owns. [lTile] is [l]'s whole tile there: what the blend sees, with everything beneath it, and the clip's shape.
+     * [into] null gives [u]'s own paint with its blend already worked out: a plain sheet that looks the same on top of [l].
+     */
+    private fun mergedTile(u: Layer, l: Layer, key: Long, src: Int, lTile: Int?, into: Int?): Int {
+        if (u.blend == BlendMode.NORMAL || u.blend == BlendMode.ERASE_BELOW) return compositeTile(u, key, src, into ?: clearTex, lTile, u.blend)
+        val order = layers.values.toList()
+        var seen = pictureUnder(order, order.indexOf(l), key)
+        try {
+            if (lTile != null) { val with = compositeTile(l, key, lTile, seen, null, BlendMode.NORMAL); recycleLayerTex(seen); seen = with }
+            return mergeTile(u, key, src, seen, into ?: clearTex, lTile, null)
+        } finally { recycleLayerTex(seen) }
+    }
+
+    /**
+     * Would [u] kept as a multiply or screen sheet above [l]'s lines look like the picture does now? It meets [l] alone there,
+     * so on white paper a multiply does, and over a colour it does not. A tile more than rounding apart says no.
+     */
+    private fun sheetKeepsLook(u: Layer, l: Layer, keys: Collection<Long>, uTile: (Long) -> Int?, lTile: (Long) -> Int?): Boolean {
+        if (u.blend == BlendMode.NORMAL) return true
+        for (k in keys) {
+            val src = uTile(k) ?: continue
+            val exact = mergedTile(u, l, k, src, lTile(k), lTile(k))
+            try {
+                val sheet = compositeTile(u, k, src, lTile(k) ?: clearTex, lTile(k), u.blend)
+                try {
+                    val a = readTexture(exact); val b = readTexture(sheet)
+                    for (i in a.indices) if (kotlin.math.abs((a[i].toInt() and 255) - (b[i].toInt() and 255)) > 2) return false
+                } finally { recycleLayerTex(sheet) }
+            } finally { recycleLayerTex(exact) }
+        }
+        return true
     }
 
     /** Merge the selected linked drawing through its physical ownership fragments, keeping lower lines as sheets. */
@@ -1549,6 +1670,9 @@ class GlPaintEngine(
         }
         try {
             val upper=projectedTiles(u); val lower=projectedTiles(l)
+            // Lines on the lower layer stay lines under a sheet of the upper one: a multiply or screen sheet where that looks right.
+            val crossedHere=if(flattenLower) emptySet<Long>() else lowerCopy.copies.flatMap { nativeLines.crossedKeys(linePlane(l,it.fromCelId)) }.toSet()
+            val live=sheetKeepsLook(u,l,upper.keys.filter { it in crossedHere },{ upper[it] },{ lower[it] })
             for(copy in lowerCopy.copies) {
                 for(key in l.cels[copy.fromCelId].orEmpty().keys) mutableTile(l,copy.toCelId,key)
                 if(!flattenLower) {
@@ -1562,10 +1686,10 @@ class GlPaintEngine(
                 if(own.isEmpty()) continue
                 val source=clipped(tex,own)
                 admitTile()
-                val result=compositeTile(u,key,source,lower[key] ?: clearTex,lower[key],u.blend).also { scratch += it }
+                val result=mergedTile(u,l,key,source,lower[key],lower[key]).also { scratch += it }
                 val slices=lPlan.tileSlices(key).filter { it.plane.boardId==boardId }
                 val appearance=if(!flattenLower && slices.any { key in nativeLines.crossedKeys(linePlane(l,cloneSources.getValue(it.plane.celId))) })
-                    run { admitTile(); compositeTile(u,key,source,clearTex,lower[key],BlendMode.NORMAL).also { scratch += it } } else null
+                    run { admitTile(); (if(live) compositeTile(u,key,source,clearTex,lower[key],BlendMode.NORMAL) else mergedTile(u,l,key,source,lower[key],null)).also { scratch += it } } else null
                 for(slice in slices) {
                     val cel=slice.plane.celId; val target=mutableTile(l,cel,key)
                     copyTextureRect(result,target,slice.rect)
@@ -1581,7 +1705,7 @@ class GlPaintEngine(
             }
             for((at,tex) in sheets) {
                 val seq=nativeLines.nextSeq(linePlane(l,cloneSources.getValue(at.first)))
-                items += LineItems.Changes(listOf(UndoLog.SlabChange(l.id,at.first,at.second,seq,null,UndoLog.SlabValue(tex,sheetOp))),emptyList())
+                items += LineItems.Changes(listOf(UndoLog.SlabChange(l.id,at.first,at.second,seq,null,UndoLog.SlabValue(tex,if(live) sheetOp else "normal"))),emptyList())
             }
             // The upper current frame is now an empty detached cel; reclaim only graph pieces no other frame uses.
             for(drop in drops) {
@@ -1594,6 +1718,7 @@ class GlPaintEngine(
             applyItemChanges(items.slabs,items.lines,true,footprints=copiedFootprints); itemsApplied=true
             published=true; pending.values.forEach { put(it.layerId,it.key,it.after,it.celId) }
             invalidateProjection(u); invalidateProjection(l); setBoardDocument(next); undo.push(step)
+            if(!live && sheets.isNotEmpty()) onLineNotice?.invoke(BAKED_SHADE)
             if(hadUpperLines) onLineNotice?.invoke("Lines on ${u.name} became paint while merging linked drawings; ${l.name} keeps its lines.")
         } catch(e:Throwable) {
             if(published) { pending.values.forEach { put(it.layerId,it.key,it.before,it.celId) }; setBoardDocument(original) }
@@ -1657,8 +1782,12 @@ class GlPaintEngine(
         try {
             val keys = LinkedHashSet<Long>()
             for (l in order) if (l.id in inMerge) keys += tilesOf(l).keys
+            val blends = order.any { it.id in inMerge && it.visible && it.blend != BlendMode.NORMAL }
             for (key in keys) {
                 var out: Int? = null
+                // The picture as it builds up, paper first: what a blend mode takes its colour from (the result has no paper in it).
+                var seen: Int? = if (blends) paperTile(key) else null
+                try {
                 for ((index, l) in order.withIndex()) {
                     if (l.id !in inMerge || !l.visible || l.isMask) continue
                     val src = tilesOf(l)[key] ?: continue
@@ -1666,10 +1795,12 @@ class GlPaintEngine(
                     val base = LayerMask.clipBase(index) { order[it].clip }?.let { order[it] }
                     if (base != null && !base.visible) continue
                     val baseTex: Int? = if (base != null) (tilesOf(base)[key] ?: continue) else null
-                    val next = compositeTile(l, key, src, out ?: clearTex, baseTex, l.blend, base?.mask?.tiles?.get(key))
+                    val next = stackedTile(l, key, src, seen, out, baseTex, base?.mask?.tiles?.get(key))
                     out?.let(::recycleLayerTex)
                     out = next
+                    seen?.let { s -> seen = compositeTile(l, key, src, s, baseTex, l.blend, base?.mask?.tiles?.get(key)); recycleLayerTex(s) }
                 }
+                } catch (e: Throwable) { out?.let(::recycleLayerTex); throw e } finally { seen?.let(::recycleLayerTex) }
                 out?.let { made += it }
                 val beforeTex = tilesOf(target)[key]
                 if (out != null || beforeTex != null) tileChanges += UndoLog.TileChange(target.id, key, beforeTex, out, tCel)
@@ -1763,6 +1894,7 @@ class GlPaintEngine(
         var graphicsTouched=false
         val changes=LinkedHashMap<Triple<String,String?,Long>,UndoLog.TileChange<Int>>()
         fun remember(c: UndoLog.TileChange<Int>) { changes[Triple(c.layerId,c.celId,c.key)]=c }
+        val blends=order.any { it.id in merged && it.visible && it.blend != BlendMode.NORMAL }
         fun collect(planes: Map<String,Map<Long,Int>>, cel: String, crop: RectPx?) {
             val keys=LinkedHashSet<Long>(); merged.forEach { keys += planes[it].orEmpty().keys }
             for(key in keys) {
@@ -1772,6 +1904,7 @@ class GlPaintEngine(
                 if((made.size.toLong()+2)*size*size*4 > boardSnapshotAllowanceBytes) throw IllegalArgumentException("Flatten needs more memory; shorten the clips or flatten fewer layers")
                 graphicsTouched=true
                 var out: Int?=null
+                var seen: Int?=if(blends) paperTile(key) else null
                 try {
                     for((index,l) in order.withIndex()) {
                         if(l.id !in merged || !l.visible || l.isMask) continue
@@ -1779,15 +1912,16 @@ class GlPaintEngine(
                         val base=LayerMask.clipBase(index) { order[it].clip }?.let { order[it] }
                         if(base != null && !base.visible) continue
                         val baseTex=if(base != null) planes[base.id]?.get(key) ?: continue else null
-                        val painted=compositeTile(l,key,src,out ?: clearTex,baseTex,l.blend,base?.mask?.tiles?.get(key))
+                        val painted=stackedTile(l,key,src,seen,out,baseTex,base?.mask?.tiles?.get(key))
                         out?.let(::recycleLayerTex); out=painted
+                        seen?.let { s -> seen=compositeTile(l,key,src,s,baseTex,l.blend,base?.mask?.tiles?.get(key)); recycleLayerTex(s) }
                     }
                     val source=out ?: continue
                     val bounded=newLayerTile()
                     try { initializeTile(bounded,null,false); slices.forEach { copyTextureRect(source,bounded,it) } }
                     catch(e:Throwable) { recycleLayerTex(bounded); throw e }
                     made += bounded; staged[Triple(targetId,cel,key)]=bounded
-                } finally { out?.let(::recycleLayerTex) }
+                } finally { out?.let(::recycleLayerTex); seen?.let(::recycleLayerTex) }
             }
         }
         fun retainRaw(l: Layer, cel: String, source: Map<Long,Int>, outputPlan: RegionPaintPlan, crop: RectPx?) {
@@ -1861,6 +1995,46 @@ class GlPaintEngine(
         if(plan.combinedNames.isNotEmpty()) notices += "Combined ${plan.combinedNames.joinToString()} before flattening; Undo brings the clips and layers back."
         if(frozenKeptNames.isNotEmpty()) notices += "Lines and sheets on kept layers ${frozenKeptNames.joinToString()} became pixels while combining their clips; Undo restores them."
         return notices.takeIf { it.isNotEmpty() }?.joinToString(" ")
+    }
+
+    /** One more layer of a flatten: [u] on [out], its blend mode seeing [seen] (the picture so far, paper and all; null = no blend modes). */
+    private fun stackedTile(u: Layer, key: Long, src: Int, seen: Int?, out: Int?, clipBase: Int?, clipMask: Int?): Int =
+        if (seen == null || u.blend == BlendMode.NORMAL || u.blend == BlendMode.ERASE_BELOW) compositeTile(u, key, src, out ?: clearTex, clipBase, u.blend, clipMask)
+        else mergeTile(u, key, src, seen, out ?: clearTex, clipBase, clipMask)
+
+    /** jb_merge.frag: [u]'s tile on [into], its blend mode looking at [seen]; a NEW tile the caller owns. See the shader for why it is exact. */
+    private fun mergeTile(u: Layer, key: Long, src: Int, seen: Int, into: Int, clipBase: Int?, clipMask: Int?): Int {
+        if (u.clip && clipBase == null) return if (into == clearTex) newLayerTile().also { initializeTile(it, null, false) } else copyOfTile(into)
+        val prog = mergeProg ?: GlProgram(shaders.source("jb_tile.vert"), shaders.source("jb_merge.frag"), "merge").also { mergeProg = it }
+        val out = newLayerTile()
+        try {
+            initializeTile(out, null, false)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo); attach(out)
+            GLES30.glViewport(0, 0, size, size)
+            GLES30.glDisable(GLES30.GL_SCISSOR_TEST); GLES30.glDisable(GLES30.GL_BLEND)
+            prog.use()
+            val ox = (Tiles.tx(key) * size).toFloat(); val oy = (Tiles.ty(key) * size).toFloat()
+            GLES30.glUniform1f(prog.loc("u_tileSize"), size.toFloat())
+            GLES30.glUniformMatrix3fv(prog.loc("u_docToClip"), 1, false, tileToClip(ox, oy), 0)
+            GLES30.glUniform2f(prog.loc("u_tileOrigin"), ox, oy)
+            GLES30.glUniform1f(prog.loc("u_layerOpacity"), u.opacity)
+            GLES30.glUniform1f(prog.loc("u_mode"), BlendCodes.codeOf(u.blend))
+            GLES30.glUniform1f(prog.loc("u_clipped"), if (u.clip) 1f else 0f)
+            GLES30.glBindVertexArray(tileVao)
+            val inputs = listOf("u_layer" to src, "u_seen" to seen, "u_mask" to (u.mask?.tiles?.get(key) ?: whiteTex),
+                "u_clipBase" to (clipBase ?: whiteTex), "u_clipMask" to (clipMask ?: whiteTex), "u_into" to into)
+            for (i in inputs.indices.reversed()) {
+                GLES30.glUniform1i(prog.loc(inputs[i].first), i)
+                GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + i); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, inputs[i].second)
+            }
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+            GLES30.glBindVertexArray(0)
+            check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Merging the layers failed on the graphics card" }
+        } catch (e: Throwable) {
+            recycleLayerTex(out)
+            throw e
+        }
+        return out
     }
 
     /**
@@ -9167,6 +9341,7 @@ class GlPaintEngine(
      * framebuffer. [docToClip] is a column-major 3×3 matrix from document px to clip space.
      */
     fun draw(viewportW: Int, viewportH: Int, docToClip: FloatArray, paperArgb: Int, targetFbo: Int = 0) {
+        shownPaperArgb = paperArgb
         paintWaitingTileStroke()
         if (needsComposite()) { drawComposited(viewportW, viewportH, docToClip, paperArgb, targetFbo); return }
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, targetFbo)

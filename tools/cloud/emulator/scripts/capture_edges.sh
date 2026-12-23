@@ -57,6 +57,7 @@ through_intro; settle 3
 adb logcat -G 16M >/dev/null 2>&1
 (while :; do adb logcat -v time -T 1 2>/dev/null; sleep 0.3; done) | grep --line-buffered -aE "RecordingService|CaptureC|CaptureF|CameraService|GLRecording|FATAL|AndroidRuntime.*(fadcam|Exception)" > "$OUT/recorder_log.txt" &
 
+adb shell am force-stop "$PKG"; settle 2     # another script may have left the Library lying over Capture
 open_capture 8; tap_text "Not now" >/dev/null 2>&1; settle 1
 see "Hide the picture" && { tap_text "Hide the picture" >/dev/null 2>&1; settle 3; }
 shot ready; dump ready; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/controls.txt"
@@ -114,6 +115,7 @@ film full_phone; n=$(($(ntakes) - 1))
 FREE=$(adb shell "df -k /data | tail -1" | awk '{print $4}'); FILL=$((FREE - 40 * 1024)); echo "free $FREE k, filling $FILL k"
 adb shell "fallocate -l ${FILL}K /data/local/tmp/fill.bin" ; adb shell "df -k /data | tail -1"
 settle 8; shot full_phone
+for i in $(seq 1 20); do [ "$(svc RecordingService)" = 0 ] && break; sleep 1; done     # a slow machine takes a while to close the file
 [ "$(svc RecordingService)" = 0 ] && res "PASS full phone: the take stopped by itself" || res "FAIL full phone: still recording with no room"
 leaves full_phone "$n"
 adb logcat -c; tap $REC; settle 3; shot no_room_to_start

@@ -494,9 +494,7 @@ def puppet(side):
         got = pins()
         check(len(got) == k + 1, "dragged from the buttons onto the picture: %d pin(s): %s" % (k + 1, got))
         d = box("ObjectDrawer")
-        if not side and d and d[3] > two[1]:        # TAB-g: the drawer grows over the picture once a pin is there
-            say("LOOK", "the drawer now lies over the pinned picture, down to %d px: no second pin can be placed" % d[3])
-            return
+        check(bool(side) or not d or d[3] < two[1], "the drawer leaves the picture free for the next pin (it ends at %s)" % (d and d[3]))
     before = pins()
     hold(*button(0))
     shot("pin_types_shown")

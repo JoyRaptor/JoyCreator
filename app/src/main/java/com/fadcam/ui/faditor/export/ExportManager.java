@@ -6815,7 +6815,8 @@ public class ExportManager {
             List<long[]> keptLane = timeMap.cuts().isEmpty()
                     ? Collections.singletonList(new long[]{acEditorStart, ac.getEndOnTimelineMs()})
                     : timeMap.cuts().keptRanges(acEditorStart, ac.getEndOnTimelineMs());
-            for (long[] kr : keptLane) {
+            for (int k = 0; k < keptLane.size(); k++) {
+                long[] kr = keptLane.get(k);
                 // STU-8p: the piece's span on the timeline, read from the source at the clip's own speed.
                 long pieceIn = ac.timelineToSourceMs(kr[0]);
                 long pieceOut = Math.min(ac.getOutPointMs(), ac.timelineToSourceMs(kr[1]));
@@ -6832,7 +6833,8 @@ public class ExportManager {
                     cursorMs = clipStartMs;
                 }
                 audioItems.add(laneAudioItem(ac, pieceIn, pieceOut, kr[0] - acEditorStart,
-                        projectSampleRate, kr[1] - kr[0]));
+                        projectSampleRate, kr[1] - kr[0],
+                        com.fadcam.ui.faditor.sound.SoftJoin.of(clips, ac, k == 0, k == keptLane.size() - 1)));
                 cursorMs = clipStartMs + (kr[1] - kr[0]);
             }
         }
@@ -6855,7 +6857,8 @@ public class ExportManager {
      */
     @NonNull
     private EditedMediaItem laneAudioItem(@NonNull AudioClip ac, long inMs, long outMs,
-                                          long localStartMs, int projectSampleRate, long timelineMs) {
+                                          long localStartMs, int projectSampleRate, long timelineMs,
+                                          @NonNull long[] join) {
         {
             // Build the audio clip item with trim & volume
             MediaItem.ClippingConfiguration clipping =
@@ -6897,6 +6900,10 @@ public class ExportManager {
             fitToSpan(processors, ac.getSpeed(), seekableUriFor(ac.getSourceUri()), inMs, outMs);
             if (clipSampleRate > 0 && clipSampleRate != projectSampleRate) {
                 FLog.d(TAG, "A6: audio clip " + ac.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
+            }
+            // W1-P014: where a cut left a jump in the recording, a few ms of fade each side, so the join does not click.
+            if (join[0] > 0L || join[1] > 0L) {
+                processors.add(new com.fadcam.ui.faditor.sound.JoinFadeProcessor(join[0], join[1], timelineMs));
             }
             // GEN-1: the adjustment layers above, on what the lane plays
             com.fadcam.ui.faditor.audio.bus.SoundLayers.addTo(processors, soundLayers, ac.getOffsetMs() + localStartMs, timelineMs);

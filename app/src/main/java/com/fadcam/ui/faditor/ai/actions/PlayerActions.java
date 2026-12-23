@@ -49,7 +49,8 @@ final class PlayerActions {
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the player › Joybot › Rename")
                 .build(), (c, a) -> {
                     PlayerHands.Result r0 = onMain(() -> video().askToRename());
-                    c.route = "room";                                  // the name field shows on the player
+                    // the name field shows on the player; a refusal is read here, in the chat (it used to close on it, unread)
+                    if (r0.said.equals(c.app.getString(com.fadcam.R.string.player_rename_asked))) c.route = "room";
                     return ActionResult.unchanged(r0.said);
                 });
 
@@ -58,7 +59,7 @@ final class PlayerActions {
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the player › Joybot › Move")
                 .build(), (c, a) -> {
                     PlayerHands.Result r0 = onMain(() -> video().askToMove());
-                    c.route = "room";
+                    if (r0.said.equals(c.app.getString(com.fadcam.R.string.player_move_asked))) c.route = "room";
                     return ActionResult.unchanged(r0.said);
                 });
 

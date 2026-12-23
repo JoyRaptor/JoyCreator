@@ -33,8 +33,11 @@ import java.nio.ByteOrder;
 final class LaneOutput extends HandlerThread {
     private static final String TAG = "LaneOutput";
     private static final int BLOCK = LaneMixer.RATE / 100;
-    /** How much is mixed ahead: what a knob takes to be heard. */
-    private static final int AHEAD_MS = 80;
+    /**
+     * How much is mixed ahead: what a knob takes to be heard. Not less than 100 ms: below that Android sends a sound through
+     * another mixer than the film's, with a delay of its own.
+     */
+    private static final int AHEAD_MS = 120;
 
     private final Context context;
     private final LaneMixer mixer;

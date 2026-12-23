@@ -56,7 +56,7 @@ shot project_with_sound; listing project_with_sound 40
 
 # open the sound's drawer: double-tap where the sound row sits (a few likely rows; the timeline draws clips itself)
 opened=0
-for xy in "540 1800" "800 1945" "540 1700" "540 1900" "540 1600"; do
+for xy in "800 2000" "540 1800" "800 1945" "540 1700" "540 1900" "540 1600"; do
     adb shell "input tap $xy & sleep 0.12; input tap $xy"; settle 4
     if has "Sound late on this phone?" || has "Hear dry" || has "Left only"; then opened=1; echo "drawer opened at $xy"; break; fi
     key 4; settle 2

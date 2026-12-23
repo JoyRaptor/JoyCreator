@@ -49893,6 +49893,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Transition sample = new Transition(type, 1500, 0);
         if (type == Transition.Type.GL_SHADER) sample.glTransitionId = glId;
         view.setTransition(sample);
+        view.noBadge();
         return new com.fadcam.ui.faditor.MovingThumb(1500L, view::drawThumb);
     }
 

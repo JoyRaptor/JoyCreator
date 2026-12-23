@@ -122,11 +122,12 @@ def kids_brushes():
         time.sleep(4)
         a = pixels()
         four_lines(late=5)
-        b = pixels()
-        for _ in range(20):         # wet paint takes a slow emulator a while to lay
+        b, still = pixels(), 0
+        for _ in range(25):         # wet paint takes a slow emulator a while to lay, with long stops: three looks the same
             time.sleep(4)
             b, last = pixels(), b
-            if same(b, last):
+            still = still + 1 if same(b, last) else 0
+            if still == 3:
                 break
         shot("kids_" + name.lower().replace(" ", "_"))
         each = lines_painted(a, b)

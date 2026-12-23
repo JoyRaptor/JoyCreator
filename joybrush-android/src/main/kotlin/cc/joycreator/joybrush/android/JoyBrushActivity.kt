@@ -3715,11 +3715,18 @@ class JoyBrushActivity : Activity() {
         try {
             write()
         } catch (full: Exception) {
-            if (full.message?.startsWith(cc.joycreator.joybrush.androidkit.io.ArchivePlain.NO_SPACE) != true ||
-                !cc.joycreator.joybrush.androidkit.io.SpaceReserve.release(drawing)) throw full
+            val reserve = cc.joycreator.joybrush.androidkit.io.SpaceReserve.file(drawing)
+            val held = reserve.length()
+            val out = cc.joycreator.joybrush.androidkit.io.ArchivePlain.noSpace(full) &&
+                cc.joycreator.joybrush.androidkit.io.SpaceReserve.release(drawing)
+            android.util.Log.w("JoyBrushSave", "no room (${full.javaClass.simpleName}): reserve $held bytes, let go: $out, free ${drawing.parentFile?.usableSpace}")
+            if (!out) throw full
             for ((tried, wait) in RESERVE_WAITS_MS.withIndex()) {
                 Thread.sleep(wait)
-                try { write(); break } catch (again: Exception) { if (tried == RESERVE_WAITS_MS.lastIndex) throw again }
+                try { write(); break } catch (again: Exception) {
+                    android.util.Log.w("JoyBrushSave", "still no room after $wait ms, free ${drawing.parentFile?.usableSpace}")
+                    if (tried == RESERVE_WAITS_MS.lastIndex) throw again
+                }
             }
             savedFromReserve = true
         }

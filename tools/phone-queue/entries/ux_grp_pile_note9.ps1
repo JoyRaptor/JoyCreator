@@ -87,8 +87,8 @@ else:
         $screen = Get-Screen    # kept first: it comes back as one list, which a pipe would pass on whole
         $row = $screen | Where-Object { ($_.Text -eq 'UNDER' -or $_.Desc -eq 'UNDER') -and $_.L -gt $cx } | Sort-Object { $_.L - $_.R } | Select-Object -First 1
         if (-not $row) { Add-Result "FAIL the pile's list did not open (pile_open_$round)"; continue }
-        # a place in that row with no words, over the film's red
-        $px = [int]($row.R - 12 * $d); $py = [int]$row.Y
+        # a place in that row with no words, over the film's red (its right end lies past the film, dark either way: run 1349)
+        $px = [int]($cx + 0.24 * $script:ScreenW); $py = [int]$row.Y
         & $Phone shell-write "screenrecord --time-limit 8 $Film & sleep 2; input tap $($row.X) $($row.Y); wait" | Out-Null
         $mp4 = Join-Path $Out "pile_$round.mp4"
         & $Phone adb pull $Film $mp4 | Out-Null

@@ -293,6 +293,30 @@ public class DocObjectTest extends WorkLossStorageTest {
         check(td.keys().get(DocObject.PROGRESS).keyframes.get(0).timeMs == 2200, "redo moves it again");
         check(tape.snapshotTransform().matches(tape.snapshotTransform()), "an untouched document snapshots equal (a tap records nothing)");
 
+        // a title in a slow look is drawn once its last letter has arrived, and never half blown away
+        String title = "Light in the first line";
+        java.io.File looks = new java.io.File("app/src/main/assets/textlab/looks");
+        if (!looks.isDirectory()) looks = new java.io.File("../../app/src/main/assets/textlab/looks");
+        int seen = 0, late = 0;
+        for (java.io.File f : looks.listFiles()) {
+            if (!f.getName().endsWith(".text.json")) continue;
+            String json = new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            cc.joycreator.textlab.TitleLook tl = cc.joycreator.textlab.TitleLook.of(f.getName(), f.getName(), json);
+            com.google.gson.JsonObject in = com.google.gson.JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("motion").getAsJsonObject("in");
+            com.google.gson.JsonArray rv = in.getAsJsonArray("reveal");
+            double lastS = (title.length() - 1) * in.get("each").getAsDouble() + (rv == null ? 0 : rv.get(0).getAsDouble() + rv.get(1).getAsDouble());
+            long at = tl.settledMs(title, 3000);
+            if (at < 3000 || at < lastS * 1000) check(false, f.getName() + ": the last letter arrives at " + lastS + " s, drawn at " + at + " ms");
+            if (at > 3000) late++;
+            seen++;
+            tl.holdReadable();
+            if (tl.hasProgress() && !tl.progressPinned()) check(false, f.getName() + " is left to break up by itself");
+        }
+        check(seen > 30 && late >= 5, "every built-in look waits for a long title's last letter (" + seen + " looks, " + late + " need longer than 3 s)");
+        cc.joycreator.textlab.TitleLook hand = cc.joycreator.textlab.TitleLook.of("h", "h",
+                "{\"motion\":{\"in\":{\"each\":0.45,\"time\":0.01,\"reveal\":[0,5.0]}}}");
+        check(hand.settledMs("Hi", 3000) == 5850 && hand.settledMs(title, 3000) == 15300, "longer words wait longer");
+
         System.out.println("DocObjectTest: " + passes + " passed, " + fails + " failed");
         if (fails > 0) System.exit(1);
     }

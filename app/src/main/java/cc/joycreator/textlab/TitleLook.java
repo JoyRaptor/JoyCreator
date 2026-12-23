@@ -183,6 +183,40 @@ public final class TitleLook {
         return t != null && !t.isEmpty();
     }
 
+    /**
+     * When a still picture of {@code words} is whole: every letter has arrived, never before {@code atLeastMs}. Letters
+     * come in one after another, and the slow ones (written by hand, bleeding ink) take most of a second each: at one
+     * fixed moment "Light in the first line" was still "LIG".
+     */
+    public long settledMs(@NonNull String words, long atLeastMs) {
+        JsonElement m = look.get("motion");
+        JsonElement in = m != null && m.isJsonObject() ? m.getAsJsonObject().get("in") : null;
+        if (in == null || !in.isJsonObject()) return atLeastMs;
+        JsonObject a = in.getAsJsonObject();
+        double each = a.has("each") ? num(a, "each") : 0.06, time = a.has("time") ? num(a, "time") : 0.4;
+        double shown = time;   // as the renderer has it: with no reveal of its own a letter shows over its arrival
+        JsonElement rv = a.get("reveal");
+        if (rv != null && rv.isJsonArray() && rv.getAsJsonArray().size() >= 2) {
+            try {
+                shown = rv.getAsJsonArray().get(0).getAsDouble() + rv.getAsJsonArray().get(1).getAsDouble();
+            } catch (RuntimeException e) {
+                shown = time;
+            }
+        }
+        int n = words.trim().isEmpty() ? sample().length() : words.trim().length();
+        double seconds = Math.max(0, n - 1) * each + Math.max(time, shown) + 0.4;   // 0.4: the renderer's own settling
+        return Math.max(atLeastMs, Math.round(seconds * 1000));
+    }
+
+    /**
+     * For a title that has to be read: a look that breaks, blows away or burns by itself is held near its start, and
+     * one that grows is held grown. A progress the person pinned stays theirs.
+     */
+    public void holdReadable() {
+        if (!hasProgress() || progressPinned()) return;
+        pinProgress(0, feature("SHATTER") && !feature("FRONT") ? 0f : feature("VINE") ? 1f : 0.05f);
+    }
+
     /** Pin the progress at {@code localMs} to {@code value} (0..1): one key. */
     public void pinProgress(long localMs, float value) {
         keys.getOrCreate(PROGRESS).put(localMs, Math.max(0f, Math.min(1f, value)), Easing.LINEAR);

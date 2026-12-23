@@ -35,7 +35,9 @@ public final class LibraryPreviewPlan {
         /** A paper: its colour with a little grain. */
         PAPER,
         /** A brush: a sample stroke at its thickness. */
-        BRUSH_STROKE
+        BRUSH_STROKE,
+        /** A MusicScape look with no preview sheet beside it: a still the look draws of itself. */
+        LOOK_STILL
     }
 
     public static Style styleOf(LibraryItem it) {
@@ -49,6 +51,8 @@ public final class LibraryPreviewPlan {
             return it.thumbSheet != null && com.fadcam.joyfolder.SheetName.parse(it.thumbSheet) != null
                     ? Style.SHEET_LOOP : Style.STILL;
         }
+        if (it.uri != null && it.folderPath != null
+                && it.folderPath.toLowerCase(java.util.Locale.ROOT).endsWith(".vis.json")) return Style.LOOK_STILL;
         return Style.GLYPH;
     }
 

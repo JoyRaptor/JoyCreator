@@ -138,3 +138,4 @@ Removed `VideoPlayerSettingsBottomSheetFragment`, `ViewPagerAdapter`, `AdvancedS
   and it looks at least as good as the best rooms of Joy Creator, judged by eye with FadCam's, ours and one of those rooms side by side.
   Look at current pictures of those rooms first, and build from their own parts.
 - The hover widget has its own promise: [HOVER_WIDGET_CONTRACT.md](../HOVER_WIDGET_CONTRACT.md).
+- Its new look (12-22): three working designs, Rail, Fan and Card, wait for the owner's pick: https://claude.ai/artifact/MCqF1MuZ1A3FQ42erJqPsz (source `tasks/design/hover-widget/index.html`). Nine everyday jobs take 26 touches today, 19 in the rail and the card, 10 in the fan. No code until he picks; then it is built beside today's with a switch.

@@ -44,6 +44,8 @@ final class KitList extends ListView {
     /** Where a beside-row's words start, in px from the row's start. */
     private int besideStart;
     @Nullable private View card;
+    /** Set before the rows are first drawn: a picture before each row's words. */
+    @Nullable com.fadcam.ui.faditor.PartThumbs.Source pictures;
 
     KitList(@NonNull Context c, @NonNull CharSequence[] items, int mode) { this(c, items, mode, null); }
 
@@ -115,13 +117,15 @@ final class KitList extends ListView {
             Context c = parent.getContext();
             TextView t = old instanceof TextView ? (TextView) old : row(c);
             CharSequence words = items[i];
-            boolean on = getChoiceMode() != CHOICE_MODE_NONE && isItemChecked(i);
+            boolean on = getChoiceMode() != CHOICE_MODE_NONE && isItemChecked(i)
+                    || pictures != null && pictures.chosen(i);
             t.setText(words);
             // A menu's on/off row ends in the house tick box; its hover label and spoken name say which it is.
             Boolean tick = tickAt(i);
             CharSequence hover = tick == null ? words
                     : c.getString(tick ? R.string.dialogkit_row_ticked : R.string.dialogkit_row_unticked, words);
             t.setCompoundDrawablesRelative(null, null, tick == null ? null : tickBox(c, tick), null);
+            if (pictures != null) com.fadcam.ui.faditor.PartThumbs.onText(t, pictures, i);
             t.setContentDescription(tick == null ? null : hover);
             // The hover label makes the row take its own touches (Android 8+), so the list never heard a tap and no row
             // could be picked (Send to which project?, 12-05). The row hands its tap to the list, as the list's own tap would.
@@ -132,7 +136,7 @@ final class KitList extends ListView {
             });
             GradientDrawable bg = (GradientDrawable) t.getBackground();
             bg.setColor(on ? ContextCompat.getColor(c, R.color.s_armed) : ContextCompat.getColor(c, R.color.s_zinc_60));
-            t.setTextColor(on ? 0xFF000000 : losesSomething(words)
+            t.setTextColor(on ? 0xFF000000 : losesSomething(words) || pictures != null && pictures.warns(i)
                     ? ContextCompat.getColor(c, R.color.s_danger) : ContextCompat.getColor(c, R.color.s_ink));
             t.setTypeface(KitButtons.body(c, on ? 600 : 400));
             return t;

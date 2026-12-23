@@ -220,6 +220,13 @@ public class TransitionPreviewCardView extends View {
         canvas.drawBitmap(glStrip, stripSrc, stripDst, stripPaint);
     }
 
+    /** Draw this preview into a box of a list row, {@code at} (0 to 1) through the transition; the view stays off screen. */
+    public void drawThumb(@NonNull Canvas canvas, int w, int h, float at) {
+        progress = at;
+        if (getWidth() != w || getHeight() != h) layout(0, 0, w, h);
+        onDraw(canvas);
+    }
+
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         super.onDraw(canvas);

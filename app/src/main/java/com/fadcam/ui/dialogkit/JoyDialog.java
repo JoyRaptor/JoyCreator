@@ -260,8 +260,13 @@ public final class JoyDialog extends AlertDialog {
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         titleView.setTypeface(KitButtons.display(c, 800));
         titleView.setTextColor(titleColour(c));
-        titleView.setVisibility(spec.title == null ? View.GONE : View.VISIBLE);
+        titleView.setVisibility(spec.title == null || spec.titleView != null ? View.GONE : View.VISIBLE);
         t.addView(titleView);
+        if (spec.titleView != null) {
+            spec.titleView.setPadding(0, 0, 0, 0);   // the card has its own margins
+            t.addView(spec.titleView, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         hd.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (showX) {
             ImageButton x = new ImageButton(c);
@@ -283,7 +288,7 @@ public final class JoyDialog extends AlertDialog {
         lp.topMargin = Math.round(6 * d);                 // clear of the title tab
         lp.bottomMargin = Math.round(8 * d);
         hd.setLayoutParams(lp);
-        if (spec.title == null && spec.eyebrow == null && !showX) hd.setVisibility(View.GONE);
+        if (spec.title == null && spec.titleView == null && spec.eyebrow == null && !showX) hd.setVisibility(View.GONE);
         return hd;
     }
 
@@ -333,6 +338,7 @@ public final class JoyDialog extends AlertDialog {
     private KitList rows(@NonNull Context c) {
         CharSequence[] items = spec.items == null ? new CharSequence[0] : spec.items;
         KitList l = new KitList(c, items, spec.choice, spec.ticks);
+        l.pictures = spec.pictures;
         if (spec.choice == KitList.SINGLE && spec.checked >= 0 && spec.checked < items.length) l.setItemChecked(spec.checked, true);
         if (spec.choice == KitList.MULTI && spec.checkedItems != null) {
             for (int i = 0; i < Math.min(items.length, spec.checkedItems.length); i++) l.setItemChecked(i, spec.checkedItems[i]);

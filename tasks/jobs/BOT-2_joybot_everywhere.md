@@ -167,3 +167,14 @@ Select, symmetry, Send to Studio. Hover labels: ~220 controls done 10-15; the ch
   17 buttons, and 34 checks named the answers to fix. **A new feature adds its rows
   to both files.** Emulator walk `help_doit`: captions and cutting the ums, done from the answer and taken back whole by Undo. 26 old
   translations of the wrong answers were dropped; those answers read in English until they are translated again.
+- [x] 2026-12-22 **BOT2-j every "Do it for me", walked:** ask, press, one Undo, for each job, then the awkward presses. The walk on
+  the old code found: with several clips only the first was done; a second press added a second set of crossfades (or a second
+  visualizer); a button pressed after its clip was deleted failed with "Clip not found: <id>"; two clips with ums gave two identical
+  buttons; Rename and Move in the player closed the chat on their own refusal. Found by reading and fixed with them: beside an open
+  Studio the card had no Undo, and one job could become two undo steps when the chat closed half way. **Now:** the job is worked out
+  again from the project the moment it runs (`DirectRunner.runNow`, `IdeaEngine.Offer.now`), covers every clip as one step, and with
+  nothing left to do he says so and changes nothing. **Tests:** `run-joybot-bench.sh --doit` (`DoItE2E`, in the joybot suite),
+  `run-ideas.sh`, emulator walks `help_doit_all` and `help_doit_awkward`. Transcribe and captions from nothing: Note 9 PASS on
+  two spoken clips, each with one Undo (queue `1298-bot2j-doit-speech-note9`). **Owed (BOT2-k):** finding hidden ums (offered from
+  40 words a clip; the first round's clips were shorter) and an edit rendered in the player with its card's Undo: Note 9 queue
+  `1298-bot2k-ums-player-r2-note9`.

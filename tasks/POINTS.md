@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 300 points**
+**Total open: 301 points**
 
 | Wing | Points |
 |---|---|
@@ -27,7 +27,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
-| Joybot | 23 |
+| Joybot | 24 |
 | Lobby/first-run | 17 |
 | FadCam freedom | 50 |
 | Library/files/safety | 13 |
@@ -168,6 +168,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT1-b | S14: an OpenRouter key on the PC (or about $10 credit) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT2-f | Mouse / S Pen hover look: hold the S Pen over a few buttons (Studio's Joybot, JoyBrush's tools) and see each hover label. A phone shell cannot hover (sendevent is refused on the Note 9, `input` has no hover), so it is an owner look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | owner |
+| BOT2-k | "Do it for me" on a real phone for what the emulator cannot run: finding hidden ums on two spoken clips, and one player edit taken back with its card's Undo (Note 9 queue `1298-bot2k-ums-player-r2-note9`; transcribe and captions passed there) | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model. Needs a live OpenRouter key on the phone (the free router is enough). Everything a stand-in model can show is proven on the bench (honest-claim ledger, Director review, size budget, Kill and Carry on); Studio guard and request sizes live 12-17 | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | owner |
 | BOT4-d | Placed reference pictures: the open drawing goes to the picture model, result on its own layer (built 12-10); a live-model check owed. Needs an OpenRouter key with a picture model (may be paid: the owner's yes); the size cap, kept pictures and wording are proven (PictureRefsTest 34, emulator joybot_jb_hands) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | owner |
@@ -1001,3 +1002,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 Recently deleted opened and closed: it listed all of Trash once per item; now one listing (8.1 s to 0.2 s on the Note 9). Net 0
 - 2026-12-22 three Studio faults opened and closed (emulator 51236174032, 7 of 7, pictures looked at): a saved look now keeps the title's text look; Captions with nothing captioned says how to start; the Media Catalog counts only the files it found. Net 0
 - 2026-12-22 Avatar, Happy's eyes (points unchanged, no row was open): the lower lid at 0.55, the owner's pick between 0.80 and middle, and the risk he named closed: Happy stacked with Sleepy or with a laugh on the camera shut every character's eyes completely; two lids now leave about 45% of the eye open, a blink and a wink still close (`run-avatar-lidlimit.sh`, failed first; the pilot page matches): 0
+- 2026-12-22 capture-edges: BOT2-j (orchestrator's ask, opened and closed the same day): every "Do it for me" walked on the emulator with its Undo and the awkward presses; seven faults fixed (only the first clip done, a second press doubled the change, a stale button failed, twin buttons, no Undo beside an open Studio, one job as two undo steps, Rename and Move closing the chat on their refusal). Transcribe and captions passed on the Note 9. BOT2-k new, hidden ums and the player card's Undo on a real phone: +1

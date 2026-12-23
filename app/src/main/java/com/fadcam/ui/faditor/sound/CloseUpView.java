@@ -122,11 +122,11 @@ public final class CloseUpView extends View {
             c.restore();
         }
         painter.marks(c, focus, this::x, 0, w, top, bottom, true);
-        painter.seams(c, src.seams(), this::x, 0, w, top, bottom, true);
         painter.picked(c, focus, this::x, src.playheadMs(), top, bottom, true);
         words(c, bottom + 4 * d);
         fill.setColor(Studio.LIVE);
         c.drawRect(w / 2f - d, 0, w / 2f + d, bottom + 2 * d, fill);
+        painter.seams(c, src.seams(), this::x, 0, w, top, bottom, true);   // over the playhead, which stands there after a cut
     }
 
     /** Before the sound is read in full: the plain wave the project already has, or a line. */

@@ -1402,6 +1402,11 @@ public class ScreenRecordingService extends Service {
             // live audio tap / shared clock before the screen pipeline tears down.
             stopDualStreamWebcam();
 
+            // "Stay ready": the capture is set aside before the take is finished, which would close it
+            if (recordingPipeline != null && !projectionGone && MediaProjectionHelper.stayReady(this)) {
+                restingDisplay = recordingPipeline.giveUpDisplay();
+            }
+
             // Stop recording pipeline
             if (recordingPipeline != null) {
                 try {
@@ -1413,9 +1418,6 @@ public class ScreenRecordingService extends Service {
             }
             
             // Cleanup resources
-            if (recordingPipeline != null && !projectionGone && MediaProjectionHelper.stayReady(this)) {
-                restingDisplay = recordingPipeline.giveUpDisplay();
-            }
             cleanupPipeline();
             if (emptyTake.removeIfEmpty(this)) {        // no film got in: nothing is called saved
                 outputFile = null;
